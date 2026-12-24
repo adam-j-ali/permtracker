@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import build_census_days as bcd  # noqa: E402
-from ingest_case_status_direct import SOURCE  # noqa: E402
+from ingest_case_status_direct import SOURCE, TEST_FIXTURE_EMPLOYER  # noqa: E402
 from lib_sqlite_shim import SqliteTurso  # noqa: E402
 
 FAILED: list[str] = []
@@ -33,7 +33,7 @@ def ms(day: str, hour: int) -> int:
 def seed() -> SqliteTurso:
     db = SqliteTurso()
     db.script([
-        "CREATE TABLE perm_case_status (case_number TEXT PRIMARY KEY, filing_date TEXT, current_status TEXT, is_final INTEGER)",
+        "CREATE TABLE perm_case_status (case_number TEXT PRIMARY KEY, filing_date TEXT, current_status TEXT, is_final INTEGER, employer_name TEXT)",
         "CREATE TABLE perm_case_events (case_number TEXT NOT NULL, changed_at INTEGER NOT NULL, from_status TEXT NOT NULL, "
         "to_status TEXT NOT NULL, to_final INTEGER NOT NULL, source TEXT NOT NULL, PRIMARY KEY (case_number, changed_at))",
     ])
@@ -52,7 +52,9 @@ def seed() -> SqliteTurso:
         ("G-7", "2025-06-01", "RECONSIDERATION APPEALS", 0),
     ]
     for r in rows:
-        db.execute("INSERT INTO perm_case_status VALUES (?,?,?,?)", list(r))
+        db.execute("INSERT INTO perm_case_status VALUES (?,?,?,?,NULL)", list(r))
+    # DOL's own test record: on no day, as the live census leaves it out.
+    db.execute("INSERT INTO perm_case_status VALUES ('G-8', '2026-01-12', 'ANALYST REVIEW', 0, ?)", [TEST_FIXTURE_EMPLOYER])
     for case, at, frm, to, fin, src in [
         ("G-2", ms("2026-09-02", 15), "ANALYST REVIEW", "RFI ISSUED", 0, SOURCE),
         ("G-2", ms("2026-09-04", 15), "RFI ISSUED", "ANALYST REVIEW", 0, SOURCE),
@@ -102,7 +104,7 @@ def main() -> int:
     check("the first write stores every row", first["written"], len(rows))
     check("an unchanged night writes nothing", bcd.write(db, rows)["written"], 0)
     # A case found later (the walk) with an older filing day joins the days it belonged to, rewriting only those rows.
-    db.execute("INSERT INTO perm_case_status VALUES ('G-5','2026-09-05','ANALYST REVIEW',0)")
+    db.execute("INSERT INTO perm_case_status (case_number, filing_date, current_status, is_final) VALUES ('G-5','2026-09-05','ANALYST REVIEW',0)")
     again = bcd.to_rows(bcd.replay(bcd.read_cases(db), bcd.read_events(db), days))
     check("a late-found case rewrites only its own days' rows", bcd.write(db, again)["written"], 2)
 

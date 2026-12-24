@@ -1299,9 +1299,9 @@ def write_stage_cohorts(db) -> None:
     month expression), far too slow for a page render, so it runs here once a
     sweep.
 
-    Not folded from live_census: that counts every row, while every reader in
-    rfi.ts excludes DOL's own test-fixture employer, and two surfaces must not
-    disagree about one cohort. The whole matrix is stored, decided cases
+    DOL's own test-fixture employer is left out, as live_census and every
+    reader in rfi.ts leave it out: two surfaces must not disagree about one
+    cohort. The whole matrix is stored, decided cases
     included, because `filed` is its own denominator and each stage page
     filters to the statuses it wants.
 
@@ -1489,8 +1489,8 @@ def write_stage_stats(db) -> None:
         SELECT current_status AS s, COUNT(*) AS n,
                CAST(AVG(julianday('now') - julianday(filing_date)) AS INT) AS mean_age
           FROM perm_case_status
-         WHERE is_final IN (0, '0') AND filing_date IS NOT NULL AND filing_date <> ''
-         GROUP BY s HAVING n >= 5""")
+         WHERE is_final IN (0, '0') AND filing_date IS NOT NULL AND filing_date <> '' AND employer_name IS NOT ?
+         GROUP BY s HAVING n >= 5""", [TEST_FIXTURE_EMPLOYER])
 
     # Where a stage's cases go when they leave it. Left-truncated - the event
     # log opens 2026-08-26 and cannot see an entry before that - so this is
@@ -1680,8 +1680,8 @@ def write_perm_day_queue(db) -> None:
         SELECT filing_date, COUNT(*)
           FROM perm_case_status
          WHERE current_status = 'ANALYST REVIEW'
-           AND filing_date IS NOT NULL AND filing_date <> ''
-         GROUP BY filing_date""")
+           AND filing_date IS NOT NULL AND filing_date <> '' AND employer_name IS NOT ?
+         GROUP BY filing_date""", [TEST_FIXTURE_EMPLOYER])
     doc = perm_day_queue_doc(rows, as_of_day())
     if not doc["byDay"]:
         log(f"NOT writing {DAY_QUEUE_KEY}: no case in analyst review")
@@ -1739,6 +1739,9 @@ def write_live_census(db, months: list[str] | None = None) -> None:
     each lookup is far too many rows read per visit; two group-bys here, twice
     a day, become one doc read.
 
+    DOL's own test records are left out, as review_stages leaves them out: the
+    two docs print the same count of waiting cases on different pages.
+
     The doc must reconcile or it isn't written: sum(matrix) + noFilingDate ==
     totalCases is asserted before the write, and the reader re-checks it and
     treats a mismatch as no census at all.
@@ -1751,8 +1754,8 @@ def write_live_census(db, months: list[str] | None = None) -> None:
                  for m, st, f, n in query_rows(db, f"""
                      SELECT substr(filing_date, 1, 7) AS month, current_status, is_final, COUNT(*)
                        FROM perm_case_status
-                      WHERE substr(filing_date, 1, 7) IN ({marks})
-                      GROUP BY month, current_status, is_final""", wanted)]
+                      WHERE substr(filing_date, 1, 7) IN ({marks}) AND employer_name IS NOT ?
+                      GROUP BY month, current_status, is_final""", [*wanted, TEST_FIXTURE_EMPLOYER])]
         kept = [r for r in prev["matrix"] if r.get("month") not in wanted]
         old_n = sum(int(r["n"]) for r in prev["matrix"] if r.get("month") in wanted)
         doc = {**prev, "asOf": as_of_day(), "matrix": kept + fresh,
@@ -1767,12 +1770,13 @@ def write_live_census(db, months: list[str] | None = None) -> None:
                is_final                  AS is_final,
                COUNT(*)                  AS n
           FROM perm_case_status
-         WHERE filing_date IS NOT NULL AND filing_date <> ''
-         GROUP BY month, status, is_final""")
+         WHERE filing_date IS NOT NULL AND filing_date <> '' AND employer_name IS NOT ?
+         GROUP BY month, status, is_final""", [TEST_FIXTURE_EMPLOYER])
     no_filing = int(db.scalar(
         "SELECT COUNT(*) FROM perm_case_status "
-        "WHERE filing_date IS NULL OR filing_date = ''") or 0)
-    total = int(db.scalar("SELECT COUNT(*) FROM perm_case_status") or 0)
+        "WHERE (filing_date IS NULL OR filing_date = '') AND employer_name IS NOT ?", [TEST_FIXTURE_EMPLOYER]) or 0)
+    total = int(db.scalar(
+        "SELECT COUNT(*) FROM perm_case_status WHERE employer_name IS NOT ?", [TEST_FIXTURE_EMPLOYER]) or 0)
 
     matrix = [{"month": str(m), "status": str(s),
                "is_final": int(f), "n": int(n)}
@@ -2128,8 +2132,8 @@ def write_month_detail(db) -> None:
     letters = [(str(mo), str(l or ""), int(n), int(d or 0)) for mo, l, n, d in query_rows(
         db,
         "SELECT substr(filing_date, 1, 7), upper(substr(trim(employer_name), 1, 1)), COUNT(*), SUM(is_final) "
-        "FROM perm_case_status WHERE filing_date >= ? GROUP BY 1, 2",
-        [first])]
+        "FROM perm_case_status WHERE filing_date >= ? AND employer_name IS NOT ? GROUP BY 1, 2",
+        [first, TEST_FIXTURE_EMPLOYER])]
     detail = fold_month_detail(decisions, letters, publishable, months)
     # The busiest employers in each filing month, from the live table (every
     # case, decided or not), the slug from whichever case table holds it.

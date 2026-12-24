@@ -56,7 +56,8 @@ def seeded() -> SqliteTurso:
         to_final INTEGER NOT NULL, source TEXT NOT NULL,
         PRIMARY KEY (case_number, changed_at))""")
     db.conn.execute("""CREATE TABLE perm_case_status (
-        case_number TEXT PRIMARY KEY, filing_date TEXT, current_status TEXT, is_final INTEGER)""")
+        case_number TEXT PRIMARY KEY, filing_date TEXT, current_status TEXT, is_final INTEGER,
+        employer_name TEXT)""")
     final = {"CERTIFIED", "DENIED", "WITHDRAWN"}
 
     def event(case: str, day: str, frm: str, to: str, source: str = core.SOURCE, hour: int = 8) -> None:
@@ -87,7 +88,7 @@ def seeded() -> SqliteTurso:
         event(f"W-{i}", "2026-10-20", R, "NORD ISSUED")
     # The cases still waiting, so the stage has an age to report.
     for i in range(8):
-        db.conn.execute("INSERT INTO perm_case_status VALUES (?, '2025-06-01', ?, 0)", [f"P-{i}", R])
+        db.conn.execute("INSERT INTO perm_case_status (case_number, filing_date, current_status, is_final) VALUES (?, '2025-06-01', ?, 0)", [f"P-{i}", R])
     db.conn.commit()
     return db
 

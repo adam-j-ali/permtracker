@@ -33,6 +33,7 @@ import { OLDER_YEAR_REFUSAL } from "@/lib/wagePlaceFilters";
 import { socGroupClause } from "@/lib/socCode";
 import { alsoCoveredNote, predecessorsOf, type EarlierSocCode } from "@/lib/socCrosswalk";
 import { getLiveCensus, type CensusMatrixRow } from "./liveCensus";
+import { TEST_FIXTURE_EMPLOYER } from "./rfi";
 import { softFail } from "@/lib/softRead";
 import { buildI485Change, type I485ChangeRow, type I485ChangeTable } from "@/lib/i485/change";
 import { budgetFor } from "@/lib/freshnessBudget";
@@ -1660,8 +1661,9 @@ export async function getLiveBacklog(): Promise<LiveCohortMonth[]> {
             SUM(CASE WHEN is_final = 0 THEN 1 ELSE 0 END)  AS pending,
             SUM(CASE WHEN current_status = 'ANALYST REVIEW' THEN 1 ELSE 0 END) AS analyst
        FROM perm_case_status
-      WHERE filing_date IS NOT NULL AND filing_date <> ''
+      WHERE filing_date IS NOT NULL AND filing_date <> '' AND employer_name IS NOT ?
       GROUP BY month ORDER BY month`,
+    [TEST_FIXTURE_EMPLOYER],
   );
   return r.map((x) => {
     const total = Number(x.total) || 0;
@@ -1683,7 +1685,8 @@ export async function getLiveMirrorSize(): Promise<number> {
   const census = await getLiveCensus();
   if (census) return census.totalCases;
   const r = await one<Record<string, unknown>>(
-    "SELECT COUNT(*) AS n FROM perm_case_status",
+    "SELECT COUNT(*) AS n FROM perm_case_status WHERE employer_name IS NOT ?",
+    [TEST_FIXTURE_EMPLOYER],
   );
   return Number(r?.n ?? 0);
 }
