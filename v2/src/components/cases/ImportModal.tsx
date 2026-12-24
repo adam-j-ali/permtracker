@@ -169,8 +169,7 @@ export function ImportModal({
     } catch (error) {
       console.error("[ImportModal] Failed to parse file:", error);
       captureError(error, { operation: "parseImportFile" });
-      const message = error instanceof Error ? error.message : "Unknown error parsing file";
-      toast.error(`Couldn’t read the file: ${message}`);
+      toast.error("Couldn’t read that file. Save it again as JSON or CSV and try once more.");
       setParseResult(null);
     } finally {
       setIsParsing(false);

@@ -94,7 +94,14 @@ OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", 
                 # The premium of each paper that can have it (8 CFR 106.4: a change to student or exchange status on
                 # the I-539, and an OPT or STEM OPT work permit), and which kind of I-539 it was.
                 "opt_premium", "stem_premium", "i539_premium", "o1_premium", "i539_kind",
+                # A biometrics appointment or an interview that wasn't the usual one (STEP_NOTES): said, never a day.
+                "biometrics_how", "interview_how",
                 *STATUS_ROUNDS)
+# USCIS reused earlier biometrics or took none, and an interview it waived or held for a whole family at once.
+STEP_NOTES = {"biometrics_how": ("reused", "waived"), "interview_how": ("waived", "family")}
+# Whether a post's own words for these are kept. Off until the Privacy Policy's "Posts people share about their own
+# cases" names them.
+STEP_NOTES_OPEN = False
 PREMIUM_FIELDS = ("premium", "h1b_premium", "opt_premium", "stem_premium", "i539_premium", "o1_premium")
 META_FIELDS = ("source", "key", "person", "as_of", "checked", "shows")
 FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
@@ -198,6 +205,9 @@ def check_record(r: dict) -> None:
     for f in STATUS_ROUNDS:
         if r.get(f) is not None and r[f] not in EAD_ROUNDS:
             raise ValueError(f"{f} must be one of {EAD_ROUNDS}, got {r[f]!r}")
+    for f, allowed in STEP_NOTES.items():
+        if r.get(f) is not None and r[f] not in allowed:
+            raise ValueError(f"{f} must be one of {allowed}, got {r[f]!r}")
     if r.get("family_line") is not None and r["family_line"] not in FAMILY_LINES:
         raise ValueError(f"family_line must be one of {FAMILY_LINES}, got {r['family_line']!r}")
     if r.get("basis") is not None and r["basis"] not in BASES:

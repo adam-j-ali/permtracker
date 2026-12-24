@@ -36,6 +36,15 @@
       "last_day": "2027-09-30",
       "read": "2026-12-22",
       "source": "91 FR 62540"
+    },
+    {
+      "name": "Immigration suits in federal court, newest court year",
+      "file": "scripts/data/immigration_suits.json",
+      "key": "newest",
+      "value": 2026,
+      "last_day": "2028-01-31",
+      "read": "2026-12-24",
+      "source": "US Courts, Table C-2 (run scripts/build_immigration_suits.py)"
     }
   ]
 }

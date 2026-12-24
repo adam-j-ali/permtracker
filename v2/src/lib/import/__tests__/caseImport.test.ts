@@ -574,7 +574,7 @@ describe("parseCaseImportFile", () => {
 
       expect(result.valid).toHaveLength(0);
       expect(result.errors.length).toBeGreaterThan(0);
-      expect(result.errors[0]?.message).toContain("Invalid JSON");
+      expect(result.errors[0]?.message).toContain("isn't readable as JSON");
     });
 
     it("rejects non-array, non-object JSON", async () => {

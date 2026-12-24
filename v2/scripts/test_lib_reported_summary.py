@@ -130,6 +130,10 @@ def main() -> int:
     kept = [d for _, d in rs.spans([bio(35), bio(240), bio(395)], step("i485-bio"))]
     check(kept == [35, 240], f"biometrics past the step's longest believable span is left out: {kept}")
 
+    # A reused or waived biometrics is no appointment, whatever day another source typed for it.
+    check(rs.spans([{**bio(35), "biometrics_how": how} for how in ("reused", "waived")], step("i485-bio")) == [],
+          "a reused or waived biometrics was counted as a wait")
+
     # Regular means one kind of case (Dec 8 2026: the row held 8 NIW self-petitions at 440 days, and a PERM-based reader
     # took it for their own wait). The regular row is PERM-based EB-2 and EB-3; the NIW without premium is its own row.
     # Premium too: the NIW's clock is 45 business days and PERM-based cases' 15, so one premium row read 63 days for

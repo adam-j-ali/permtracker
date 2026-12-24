@@ -12,7 +12,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
@@ -383,6 +383,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: BIOMETRICS_OUTCOME_OPEN,
     heading: "Timelines You Share",
     says: /biometrics[\s"+]+appointment[\s\S]{0,120}reused/,
+  },
+  {
+    name: "INTERVIEW_FOR_OPEN (whether one interview saw a whole family, on a shared timeline)",
+    on: INTERVIEW_FOR_OPEN,
+    heading: "Timelines You Share",
+    says: /interview[\s"+]+was[\s"+]+held[\s"+]+or[\s"+]+waived[\s\S]{0,120}whole[\s"+]+family/,
   },
   {
     name: "PAPERS_OPEN (OPT, I-539, Supplement J and PERM request dates on a shared timeline)",

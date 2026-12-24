@@ -274,6 +274,33 @@ def _i539_kind(t: str) -> str | None:
     return found[0] if len(found) == 1 else None
 
 
+# Biometrics USCIS reused or didn't take, and an interview it waived or held for a whole family at once, in a post's words.
+_GONE = r"(?:was\s+|were\s+|is\s+|are\s+|has\s+been\s+|have\s+been\s+|been\s+|got\s+|gets\s+)?"
+_BIO_NOTE = re.compile(rf"\b(?:bio(?:metrics?|s)?|fingerprints?)\s*(?:appointment\s*|appt\s*)?(?:[:,-]\s*)?{_GONE}(waiv|re-?us)\w*"
+                       r"|\b(waiv|re-?us)ed\s+(?:my\s+|our\s+|the\s+|earlier\s+|old\s+|previous\s+)*(?:bio(?:metrics?|s)?|fingerprints?)\b", re.I)
+_INTERVIEW_WAIVED = re.compile(rf"\binterview\s*(?:[:,-]\s*)?{_GONE}waived\b|\bwaived\s+(?:my\s+|our\s+|the\s+)?interview\b", re.I)
+_INTERVIEW_FAMILY = re.compile(r"\b(?:family|joint)\s+interview\b|\binterview(?:ed)?\s+(?:together|for\s+(?:the\s+|my\s+|our\s+)?(?:whole|entire)\s+family)\b"
+                               r"|\b(?:whole|entire)\s+family\s+(?:was\s+|were\s+|got\s+)?interviewed\b", re.I)
+_NOT_SO = re.compile(r"\b(?:not|n't|never|no|if|may|might|could|can|hop\w*|wonder\w*|will|would|ask\w*|whether|chance\w*)\b|n't\b|\?", re.I)
+
+
+def step_notes(text: str) -> dict[str, str]:
+    """What a post says about its own case's biometrics and interview when neither was the usual appointment (the
+    merge's STEP_NOTES). A line that asks, hopes or denies says nothing, and two answers for one step give none."""
+    found: dict[str, set[str]] = {}
+    for line in (text or "").splitlines():
+        for part in re.split(r"(?<=[.;!?])\s+", line):
+            if HEARSAY.search(part) or SUPPOSING.search(part) or _NOT_SO.search(part):
+                continue
+            for m in _BIO_NOTE.finditer(part):
+                found.setdefault("biometrics_how", set()).add("waived" if (m[1] or m[2]).lower() == "waiv" else "reused")
+            if _INTERVIEW_WAIVED.search(part):
+                found.setdefault("interview_how", set()).add("waived")
+            if _INTERVIEW_FAMILY.search(part):
+                found.setdefault("interview_how", set()).add("family")
+    return {f: v.pop() for f, v in found.items() if len(v) == 1}
+
+
 EB = re.compile(r"\beb[- ]?([123])(?:[- ]?([abc]))?\b|\b(niw)\b", re.I)
 
 # Another case's petition, named in passing: a clause holding one of these words is about that case, never this one

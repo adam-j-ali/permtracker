@@ -125,7 +125,7 @@ export function useFormSubmission({
             ? errorMessages[0]!
             : `${errorMessages.join("; ")}${remainingCount > 0 ? ` (+${remainingCount} more)` : ""}`;
 
-        toast.error(`Validation failed: ${toastMessage}`, { duration: 5000 });
+        toast.error(`Check the form. ${toastMessage}`, { duration: 5000 });
 
         // A validation failure is the form doing its job, not a fault, so it
         // is a breadcrumb and a PostHog event, never a Sentry issue (it had
@@ -221,7 +221,7 @@ export function useFormSubmission({
             .slice(0, 3)
             .map((e) => e.message)
             .join("; ");
-          toast.error(`Validation failed: ${errorSummary}`, { duration: 5000 });
+          toast.error(`Check the form. ${errorSummary}`, { duration: 5000 });
           window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
           // Non-validation errors (network, permission, generic) - clear error state

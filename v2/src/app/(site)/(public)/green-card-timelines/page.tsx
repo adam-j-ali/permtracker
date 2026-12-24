@@ -18,6 +18,7 @@ import {
   BoardTable,
   ContactOutcomes,
   BiometricsLine,
+  FamilyInterviewLine,
   InterviewLine,
   RecentApprovals,
   RfeBars,
@@ -564,7 +565,8 @@ export default async function GreenCardTimelinesPage() {
               </h2>}>
                 {board.interviews ? (
                   <div className="mt-4">
-                    <InterviewLine r={board.interviews} />
+                    <InterviewLine r={board.interviews} />{" "}
+                    <FamilyInterviewLine r={board.familyInterviews} />
                   </div>
                 ) : null}{" "}
                 {board.biometrics ? <BiometricsLine r={board.biometrics} /> : null}{" "}

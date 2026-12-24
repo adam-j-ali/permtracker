@@ -1,0 +1,62 @@
+{
+  "source": "US Courts, Table C-2, civil cases commenced in the district courts",
+  "readOn": "2026-12-24",
+  "newest": 2026,
+  "years": [
+    {
+      "year": 2016,
+      "suits": 1330,
+      "page": "https://www.uscourts.gov/data-news/data-tables/2017/09/30/judicial-business/c-2"
+    },
+    {
+      "year": 2017,
+      "suits": 1540,
+      "page": "https://www.uscourts.gov/data-news/data-tables/2018/09/30/judicial-business/c-2"
+    },
+    {
+      "year": 2018,
+      "suits": 1411,
+      "page": "https://www.uscourts.gov/data-news/data-tables/2019/09/30/judicial-business/c-2"
+    },
+    {
+      "year": 2019,
+      "suits": 1770,
+      "page": "https://www.uscourts.gov/data-news/data-tables/2020/09/30/judicial-business/c-2"
+    },
+    {
+      "year": 2020,
+      "suits": 2231,
+      "page": "https://www.uscourts.gov/data-news/data-tables/2021/09/30/judicial-business/c-2"
+    },
+    {
+      "year": 2021,
+      "suits": 4298,
+      "page": "https://www.uscourts.gov/data-news/data-tables/2022/09/30/judicial-business/c-2"
+    },
+    {
+      "year": 2022,
+      "suits": 7373,
+      "page": "https://www.uscourts.gov/data-news/data-tables/2023/09/30/judicial-business/c-2"
+    },
+    {
+      "year": 2023,
+      "suits": 10692,
+      "page": "https://www.uscourts.gov/data-news/data-tables/2024/09/30/judicial-business/c-2"
+    },
+    {
+      "year": 2024,
+      "suits": 11878,
+      "page": "https://www.uscourts.gov/data-news/data-tables/2025/09/30/judicial-business/c-2"
+    },
+    {
+      "year": 2025,
+      "suits": 9784,
+      "page": "https://www.uscourts.gov/data-news/data-tables/2026/09/30/judicial-business/c-2"
+    },
+    {
+      "year": 2026,
+      "suits": 10231,
+      "page": "https://www.uscourts.gov/data-news/data-tables/2026/09/30/judicial-business/c-2"
+    }
+  ]
+}
