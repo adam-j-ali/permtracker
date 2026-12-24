@@ -20,7 +20,6 @@ import { readTrend } from "@/lib/figureTrend";
 import { STOP } from "@/lib/roadStops";
 import { answerOf } from "@/lib/stepAnswer";
 import { cn } from "@/lib/utils";
-import { MONTH_NAMES } from "@convex/lib/months";
 
 /**
  * The road as one board: a row for each step, its mark, its name and question on the left, the answer, its line and
@@ -38,7 +37,7 @@ const MARK: Record<string, { Icon: Icon; tile: string }> = {
   "uscis-day": { Icon: PulseIcon, tile: "bg-foreground text-background" },
 };
 
-const LONG_MONTH = new RegExp(`\\b(${MONTH_NAMES.join("|")})\\b`, "g");
+const LONG_MONTH = /\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/g;
 /** "Checked December 23, 2026" as a row's small print: "Dec 23, 2026". What isn't a plain day keeps its words ("quarter ended Sep 30, 2026"). */
 const shortWhen = (when: string) =>
   when

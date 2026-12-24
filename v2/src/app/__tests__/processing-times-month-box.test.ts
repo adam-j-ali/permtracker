@@ -8,7 +8,7 @@ import { embedBySlug } from "@/lib/embeds";
  * The month DOL is deciding, where a reader can act on it. DOL's page stopped printing a filing month on Oct 31
  * 2026, and this page still measures it. A reader found the answer and, 62% of the way down the page, the box that
  * emails them when DOL reaches their own month. Since Dec 2026 the processing times are the PERM board's wait
- * section (/perm-queue#wait): the board carries one email box, under its figures and its filing months, and the wait
+ * section (/perm-queue#wait): the board carries one email box, under its figures, and the wait
  * section keeps a way to it. The answer and its figures can still be pasted into another site.
  */
 const times = readFileSync(join(__dirname, "..", "..", "components", "board", "perm", "WaitSection.tsx"), "utf8");
@@ -62,14 +62,14 @@ describe("the processing times, the board's wait section", () => {
 });
 
 describe("the board has the email box", () => {
-  it("under its figures and its filing months, with the reached months from our own check", () => {
+  it("right under its figures, above its filing months, with the reached months from our own check", () => {
     const figures = queue.indexOf('aria-label="The PERM queue in five figures"');
     const months = queue.indexOf('<section id="months"');
     const alert = queue.indexOf('<section id="month-alert"');
     const next = queue.indexOf('<section className="mt-6 border-2 shadow-hard', figures);
     expect(figures).toBeGreaterThan(0);
-    expect(months).toBeGreaterThan(figures);
-    expect(alert).toBeGreaterThan(months);
+    expect(alert).toBeGreaterThan(figures);
+    expect(months).toBeGreaterThan(alert);
     expect(next).toBeGreaterThan(alert);
     expect(queue).toContain('<QueueAlertForm source="perm-queue" newestMonth={currentMonthEastern()} frontierMonth={line?.month ?? undefined} />');
   });

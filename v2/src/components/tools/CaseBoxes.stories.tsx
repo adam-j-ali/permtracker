@@ -27,7 +27,7 @@ export const CaseBoxFilledIn: Story = {
 };
 
 export const NameOrNumber: Story = {
-  args: { names: true, label: "Case number or employer", stack: true },
+  args: { names: true, label: "Case number or employer" },
 };
 
 export const WithItsQuestion: Story = {

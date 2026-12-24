@@ -77,7 +77,7 @@ export function shapedPage(
 
   const eb = /\beb ?([1-5])\b/.exec(text);
   if (eb && /\b(priority date|cutoff|pd)\b/.test(text)) {
-    const country = Object.keys(LINE_COUNTRIES).find((c) => new RegExp(`\\b${c}\\b`).test(text));
+    const country = Object.keys(LINE_COUNTRIES).find((c) => ` ${text} `.includes(` ${c} `));
     if (!country) return { href: "/visa-bulletin/categories", label: "Visa bulletin by category and country" };
     const key = LINE_COUNTRIES[country]!;
     const category = `EB${eb[1]}`;
@@ -92,7 +92,7 @@ export function shapedPage(
       : { href: "/pwd-cases", label: "Wage requests" };
   }
 
-  if (/\bperms? (cases? )?filed\b/.test(text)) {
+  if (/\bperms? (?:case |cases )?filed\b/.test(text)) {
     const date = DATE_AT_END.exec(text)?.[1];
     if (date) {
       const read = readQuery(date.replace(/^(\d{4}) (\d+) (\d+)$/, "$1-$2-$3"), today);
