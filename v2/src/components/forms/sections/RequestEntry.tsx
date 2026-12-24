@@ -85,6 +85,11 @@ const RFE_TITLE_PLACEHOLDER: Record<Exclude<RfeEntryForm, "I-140">, string> = {
   "I-129": "e.g., More about the job and its duties",
   "I-130": "e.g., More proof of the relationship",
   "I-129F": "e.g., Proof that you met in person",
+  "N-400": "e.g., Tax transcripts",
+  "I-751": "e.g., More proof of the marriage",
+  "I-821": "e.g., Proof of nationality",
+  "I-821D": "e.g., Proof of continuous residence",
+  "I-730": "e.g., More proof of the relationship",
 };
 
 /**

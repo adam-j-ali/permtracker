@@ -16,6 +16,7 @@
 import { NATURALIZATION_RESIDENCE_YEARS, type NaturalizationPath } from "./calculators/naturalization";
 import type { CountryKey } from "./calculators/priorityDate";
 import { I539_FIELDS } from "../i539";
+import { withoutOwnFilingRequests } from "./rfeForms";
 import { PERSONAL_DOC_DATE_FIELDS } from "../personalDocDates";
 import { STEM_REPORT_FIELDS } from "../stemReports";
 import { H2_APPEAL_FIELDS, WORK_VISA_DETAIL_FIELDS } from "../workVisaDetails";
@@ -483,11 +484,12 @@ export const PERSONAL_ONLY_COPIES = ["receiptChecks", "calendarEventIds"] as con
 
 /**
  * USCIS's requests for evidence as the assistant may read them on a case whose kind is the person's own business
- * (PERSONAL_ONLY_BASES): their dates. The form a request was about names the kind, and so can its words.
+ * (PERSONAL_ONLY_BASES): their dates. The form a request was about names the kind, and so can its words. One on the
+ * filing the case is about isn't there at all (rfeForms.ts isOwnFilingRequest).
  */
 export function requestsInDates<T>(basis: unknown, entries: T): T {
   if (!isCaseBasis(basis) || !PERSONAL_ONLY_BASES.has(basis) || !Array.isArray(entries)) return entries;
-  return entries.map(({ form: _form, title: _title, description: _description, notes: _notes, ...dates }) => dates) as T;
+  return withoutOwnFilingRequests(basis, entries).map(({ form: _form, title: _title, description: _description, notes: _notes, ...dates }) => dates) as T;
 }
 
 /**

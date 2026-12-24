@@ -1,12 +1,15 @@
+import { denialStands } from '../../road/caseRoadView';
 import { describe, expect, it } from 'vitest';
 import {
   calculateBalcaRequestDeadline,
   calculateDenialReviewDeadline,
   denialReviewDeadline,
   denialReviewStep,
+  denialStanding,
 } from './denialReview';
 import { DENIAL_REVIEW_DAYS } from '../constants';
 import { calculateAutoStatus } from '../statusCalculation';
+import { buildDeadlineInput } from '../deadlines/buildDeadlineInput';
 import { extractActiveDeadlines } from '../deadlines/extractActiveDeadlines';
 import { isDeadlineActive } from '../deadlines/isDeadlineActive';
 import { validateDenialReview } from '../validators/denialReview';
@@ -156,5 +159,49 @@ describe('the dates a case can hold', () => {
     expect(v({ eta9089_reconsideration_date: '2026-03-20', eta9089_balca_request_date: '2026-03-21' }).warnings.map((w) => w.ruleId)).toEqual([
       'V-DEN-04',
     ]);
+  });
+});
+
+describe("DOL's own record, beside the case's dates", () => {
+  const G = 'G-100-25300-123456';
+  const at = (liveStatus: string, more = {}) => ({ ...denied, caseNumber: G, liveStatus, ...more });
+  const due = (c: object) =>
+    extractActiveDeadlines(buildDeadlineInput(c as never), '2026-03-20')
+      .filter((d) => d.type === 'denial_review_due' || d.type === 'balca_request_due')
+      .map((d) => [d.type, d.date]);
+
+  it('ends the 30 days once DOL lists the appeal, or reversed or finished the denial', () => {
+    expect(due(at('DENIED'))).toEqual([['denial_review_due', '2026-04-01']]);
+    for (const s of ['RECONSIDERATION APPEALS', 'Reconsideration Appeals - RFI Issued', 'BALCA APPEALS', 'REQUEST FOR REVIEW', 'DENIED - BALCA AFFIRMED', 'CERTIFIED']) {
+      expect(due(at(s)), s).toEqual([]);
+      expect(denialReviewDeadline(at(s)), s).toBeNull();
+    }
+  });
+
+  it("never counts from DOL's status: a kept denial waits for its notice's day", () => {
+    expect(denialStanding(at('NORD ISSUED'))).toBe('request-balca');
+    expect(due(at('NORD ISSUED'))).toEqual([]);
+    const noticed = { eta9089ReconsiderationDate: '2026-03-10', eta9089ReconsiderationDeniedDate: '2026-03-18' };
+    expect(due(at('NORD ISSUED', noticed))).toEqual([['balca_request_due', '2026-04-17']]);
+    // DOL's word can trail the notice: the day typed still sets its deadline.
+    expect(due(at('RECONSIDERATION APPEALS', noticed))).toEqual([['balca_request_due', '2026-04-17']]);
+    expect(due(at('BALCA APPEALS', noticed))).toEqual([]);
+  });
+
+  it("reads the status only as a PERM number's own, and never past a certification", () => {
+    expect(due(at('BALCA APPEALS', { caseNumber: 'P-100-25300-123456' }))).toEqual([['denial_review_due', '2026-04-01']]);
+    expect(denialStanding(at('BALCA APPEALS', { eta9089CertificationDate: '2026-06-01' }))).toBeNull();
+    expect(denialStanding({ caseNumber: G, liveStatus: 'CERTIFIED' })).toBeNull();
+    expect(denialStanding({ caseNumber: G, liveStatus: 'BALCA APPEALS' })).toBe('at-balca');
+  });
+});
+
+describe("the road's PERM step", () => {
+  it("is stopped by a denial only while no appeal is open, on the case or in DOL's record", () => {
+    const c = { ...denied, caseNumber: 'G-100-25300-123456' };
+    expect(denialStands(c, 'perm')).toBe(true);
+    expect(denialStands({ ...c, liveStatus: 'NORD ISSUED' }, 'perm')).toBe(true);
+    expect(denialStands({ ...c, liveStatus: 'DENIED - BALCA AFFIRMED' }, 'perm')).toBe(true);
+    for (const liveStatus of ['RECONSIDERATION APPEALS', 'BALCA APPEALS', 'CERTIFIED']) expect(denialStands({ ...c, liveStatus }, 'perm'), liveStatus).toBe(false);
   });
 });

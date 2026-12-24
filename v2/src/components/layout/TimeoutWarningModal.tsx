@@ -4,20 +4,14 @@
  * TimeoutWarningModal Component
  * Warning modal shown before automatic logout due to inactivity.
  *
- * Features:
- * - Glass panel with backdrop blur
- * - Countdown timer with pulsing animation
- * - "Stay Logged In" and "Log Out Now" buttons
- * - Accessible (ARIA roles, keyboard support)
- *
- * Design: the site's calm look, over a dimmed page
- * Inspired by: v1/frontend/src/js/components/TimeoutWarningModal.js
+ * A countdown over a dimmed page, "Stay signed in" with the focus, and "Sign out now".
  */
 
 import { useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ClockIcon, SignOutIcon } from "@phosphor-icons/react";
 import { formatTimeRemaining } from "@/hooks/useInactivityTimeout";
+import { useLockPageScroll } from "@/hooks/useLockPageScroll";
 import { Z_INDEX } from "@/lib/constants/zIndex";
 
 interface TimeoutWarningModalProps {
@@ -79,17 +73,7 @@ export default function TimeoutWarningModal({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
 
-  // Prevent body scroll when modal is open
-  useEffect(() => {
-    if (isVisible) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isVisible]);
+  useLockPageScroll(isVisible);
 
   if (!isVisible) return null;
 
@@ -106,7 +90,6 @@ export default function TimeoutWarningModal({
       aria-labelledby="timeout-title"
       aria-describedby="timeout-description"
     >
-      {/* Backdrop with blur */}
       <div
         className="absolute inset-0 bg-black/60 duration-150"
         aria-hidden="true"

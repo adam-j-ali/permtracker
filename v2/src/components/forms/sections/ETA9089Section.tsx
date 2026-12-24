@@ -21,7 +21,7 @@ import {
   calculateFilingWindow,
   pwdFilingLimitFromCase,
   denialReviewDeadline,
-  denialReviewStep,
+  denialStanding,
 } from "@/lib/perm";
 import type { ValidationState } from "@/hooks/useDateFieldValidation";
 import { CharLimit } from "@/components/ui/char-limit";
@@ -107,8 +107,8 @@ function whenFromToday(isoDate: string): string {
  * pending, from the central denial rules (perm/calculators/denialReview.ts).
  */
 function denialStatusLine(values: Partial<CaseFormData>): { text: string; late: boolean } | null {
-  const step = denialReviewStep(values);
-  if (!step) return null;
+  const step = denialStanding(values);
+  if (!step || step === "certified") return null;
   const due = denialReviewDeadline(values);
   if (due) {
     const what = due.kind === "review" ? "Reconsideration or BALCA review" : "BALCA review";
@@ -127,6 +127,10 @@ function denialStatusLine(values: Partial<CaseFormData>): { text: string; late: 
       late: false,
     };
   }
+  if (step === "request-balca") {
+    return { text: "DOL kept the denial. Add the date on its notice: BALCA review is due 30 days after it.", late: false };
+  }
+  if (step === "over") return { text: "The appeals board's decision is the last step at DOL, and the denial stands.", late: false };
   return { text: "Waiting on BALCA's decision.", late: false };
 }
 

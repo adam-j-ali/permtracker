@@ -323,10 +323,10 @@ describe("what comes next after a USCIS receipt moves", () => {
     expect(one("I-140", "bad", false)!.steps[0]?.link?.href).toBe("https://permtracker.app/tools/rfe-response-deadline");
   });
 
-  it("an approved I-140 goes on to the bulletin alert and the planner", () => {
+  it("an approved I-140 goes on to the bulletin alert and the guide to what happens next", () => {
     const next = one("I-140", "good", true)!;
     expect(next.steps.find((s) => s.button)?.link?.href).toBe("https://permtracker.app/visa-bulletin#bulletin-alert");
-    expect(allLinks(next).map((l) => l.href)).toContain("https://permtracker.app/tools/green-card-timeline");
+    expect(allLinks(next).map((l) => l.href)).toContain("https://permtracker.app/guides/i140-approved-what-next");
   });
 
   it("an approved green card says it comes in the mail, what happens to the papers filed with it, and asks for the timeline", () => {

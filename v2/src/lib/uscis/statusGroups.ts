@@ -291,6 +291,12 @@ export function whatToDo(title: string): string | null {
   return STATUS_NEXT[title] ?? USCIS_STATUS_GROUPS.find((g) => g.titles.includes(title))?.next ?? null;
 }
 
+/** Whether a status says USCIS sent the filing itself back, so it was never filed: an attorney's form (G-28) isn't it. */
+export function filingRejected(status: unknown): boolean {
+  const title = uscisStatusTitle(status);
+  return !!title && !title.startsWith("Form G-28") && !!USCIS_STATUS_GROUPS.find((g) => g.key === "rejected")?.titles.includes(title);
+}
+
 /** A status's place on /uscis-case-statuses. */
 export const statusAnchor = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 

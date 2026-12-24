@@ -5,7 +5,7 @@ import { useConvex, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { longDate } from "@convex/lib/months";
-import { dolCarriedFields, fillsFromDol, type DolCarried } from "@/lib/dolCarried";
+import { appealOf, dolCarriedFields, fillsFromDol, type DolCarried } from "@/lib/dolCarried";
 import { RECEIPT_DATE_FIELDS } from "@convex/lib/receiptReconcile";
 import { RECEIPT_FIELD, type RoadForm } from "@convex/lib/roadNumbers";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
@@ -59,7 +59,7 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
     return [
       "Filled in from DOL's record:",
       filed ? `filed ${filed}` : null,
-      decided && status ? `${status} ${decided}` : seen && status ? `${status} on or just before ${seen}` : status ? `now ${status}` : null,
+      decided && status && appealOf(got.record) ? `denied ${decided}, now ${status}` : decided && status ? `${status} ${decided}` : seen && status ? `${status} on or just before ${seen}` : status ? `now ${status}` : null,
     ]
       .filter(Boolean)
       .join(" ")

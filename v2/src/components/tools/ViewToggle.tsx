@@ -62,7 +62,7 @@ export function ViewToggle<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              "min-h-11 px-4 text-sm transition-colors focus-visible:relative focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring",
+              "min-h-11 px-3 text-sm transition-colors min-[360px]:px-4 focus-visible:relative focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring",
               i > 0 && "border-l-2 border-input",
               active ? "bg-tint font-semibold text-foreground" : "bg-card text-soft hover:text-foreground",
             )}

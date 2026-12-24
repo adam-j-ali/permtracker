@@ -22,6 +22,7 @@ import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "@convex/lib/calendarT
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
+import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
 import { GA4_COUNTS_OPEN } from "@/lib/ga4";
 import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
@@ -47,6 +48,12 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 }
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
+  {
+    name: "OWN_FILING_RFE_OPEN (a request for evidence on a filing of the person's own)",
+    on: OWN_FILING_RFE_OPEN,
+    heading: "Case Data",
+    says: passage("the day USCIS asked for more evidence, the day your answer is due, the day you sent it", "never to a calendar you connect"),
+  },
   {
     name: "JOB_LEVEL_QUESTIONS_OPEN (the job's code and state asked on a person's own PERM case)",
     on: JOB_LEVEL_QUESTIONS_OPEN,

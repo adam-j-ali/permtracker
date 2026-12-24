@@ -20,6 +20,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
+import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { api } from "@convex/_generated/api";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,7 @@ export default function BulkActions({ className }: BulkActionsProps) {
   );
 
   // Mutations
-  const markAllAsRead = useMutation(api.notifications.markAllAsRead);
+  const { markAllAsRead } = useNotificationActions();
   const deleteAllRead = useMutation(api.notifications.deleteAllRead);
 
   // Handlers
@@ -67,7 +68,9 @@ export default function BulkActions({ className }: BulkActionsProps) {
     setIsMarkingAllRead(true);
     try {
       const result = await markAllAsRead({});
-      if (result.count > 0) {
+      if (result.hasMore) {
+        toast.success("Marked them all as read");
+      } else if (result.count > 0) {
         toast.success(`Marked ${result.count} notification${result.count !== 1 ? "s" : ""} as read`);
       } else {
         toast.info("No unread notifications to mark");
@@ -87,7 +90,9 @@ export default function BulkActions({ className }: BulkActionsProps) {
     setIsDeletingRead(true);
     try {
       const result = await deleteAllRead({});
-      if (result.count > 0) {
+      if (result.hasMore) {
+        toast.success("Deleting all your read notifications");
+      } else if (result.count > 0) {
         toast.success(`Deleted ${result.count} notification${result.count !== 1 ? "s" : ""}`);
       } else {
         toast.info("No read notifications to delete");

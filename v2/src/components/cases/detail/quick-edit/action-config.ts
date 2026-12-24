@@ -87,7 +87,7 @@ const JOB_ORDER_FIELDS: QuickEditFieldConfig[] = [
     label: "Job order end",
     type: "date",
     autoCalculated: true,
-    placeholder: "Auto-calculated (30 calendar days)",
+    placeholder: "Fills in: the 30th day",
   },
 ];
 
@@ -105,7 +105,7 @@ const PWD_DETERMINATION_FIELDS: QuickEditFieldConfig[] = [
     label: "Expiration date",
     type: "date",
     autoCalculated: true,
-    placeholder: "Auto-calculated",
+    placeholder: "Fills in from the determination",
   },
 ];
 
@@ -127,7 +127,7 @@ const CERTIFICATION_FIELDS: QuickEditFieldConfig[] = [
     label: "Expiration date",
     type: "date",
     autoCalculated: true,
-    placeholder: "Auto-calculated (+179 days)",
+    placeholder: "Fills in: 179 days later",
   },
 ];
 
@@ -197,7 +197,7 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
         label: "Notice end",
         type: "date",
         autoCalculated: true,
-        placeholder: "Auto-calculated (+10 business days)",
+        placeholder: "Fills in: 10 business days",
       },
     ],
   },
@@ -233,9 +233,9 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     waitingInfo: {
       estimatedTime: "Check deadline countdown",
       tips: [
-        "30-day waiting period after last recruitment step",
-        "Filing window opens automatically",
-        "Prepare ETA 9089 application in advance",
+        "30 days have to pass after the last recruitment step",
+        "We count the days and show when the filing window opens",
+        "Get the ETA 9089 ready while you wait",
       ],
     },
   },
@@ -266,6 +266,15 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
   "Add the denial date": {
     type: "editable",
     fields: [DENIAL_FIELD],
+  },
+
+  "Add the date on DOL's notice": {
+    type: "editable",
+    fields: [
+      DENIAL_FIELD,
+      { name: "eta9089ReconsiderationDate", label: "Reconsideration requested", type: "date", placeholder: "Select the date" },
+      { name: "eta9089ReconsiderationDeniedDate", label: "Date on DOL's notice", type: "date", placeholder: "Select the date" },
+    ],
   },
 
   "Answer the audit": {
@@ -393,7 +402,7 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
 
   "Plan the next step": {
     type: "complex",
-    complexMessage: "Record a new I-485 filing, or choose the consulate, in the full edit form.",
+    complexMessage: "Record what you decide in the full edit form.",
     linkToFullForm: true,
   },
 

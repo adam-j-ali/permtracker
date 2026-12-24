@@ -25,16 +25,22 @@ export interface RFEValidationInput {
   i765_filing_date?: string | null;
   /** The travel document's filing day (Form I-131), which a request on it is judged against. */
   i131_filing_date?: string | null;
-  /** An H-1B or H-2 petition's filing day (Form I-129), which a request on it is judged against. */
+  /** An H-1B, H-2 or O-1 petition's filing day (Form I-129), which a request on it is judged against. */
   i129_filing_date?: string | null;
   /** A family-based case's petition's filing day (Form I-130), which a request on it is judged against. */
   i130_filing_date?: string | null;
   /** A K-1 case's petition's filing day (Form I-129F), which a request on it is judged against. */
   i129f_filing_date?: string | null;
+  /** The person's own filings, each judged against its own day. */
+  n400_filing_date?: string | null;
+  i751_filing_date?: string | null;
+  i821_filing_date?: string | null;
+  i821d_filing_date?: string | null;
+  i730_filing_date?: string | null;
 }
 
 /** The filing day each form's request must come after (the I-129F's is kept by a K-1 case alone). */
-const FILED: Record<RfeEntryForm, 'i140_filing_date' | 'i485_filing_date' | 'i765_filing_date' | 'i131_filing_date' | 'i129_filing_date' | 'i130_filing_date' | 'i129f_filing_date'> = {
+export const RFE_FILED_FIELD: Record<RfeEntryForm, Extract<keyof RFEValidationInput, `${string}_filing_date`>> = {
   'I-140': 'i140_filing_date',
   'I-485': 'i485_filing_date',
   'I-765': 'i765_filing_date',
@@ -42,6 +48,11 @@ const FILED: Record<RfeEntryForm, 'i140_filing_date' | 'i485_filing_date' | 'i76
   'I-129': 'i129_filing_date',
   'I-130': 'i130_filing_date',
   'I-129F': 'i129f_filing_date',
+  'N-400': 'n400_filing_date',
+  'I-751': 'i751_filing_date',
+  'I-821': 'i821_filing_date',
+  'I-821D': 'i821d_filing_date',
+  'I-730': 'i730_filing_date',
 };
 
 /**
@@ -49,7 +60,7 @@ const FILED: Record<RfeEntryForm, 'i140_filing_date' | 'i485_filing_date' | 'i76
  *
  * Rules:
  * - V-RFE-01: Received date must be after its own form's filing date (the I-140's, the I-485's, the I-765's, the
- *   I-131's, the I-129's or the I-130's)
+ *   I-131's, the I-129's, the I-130's or the person's own filing's)
  * - V-RFE-02: Due date must be after received date
  * - V-RFE-03: Submitted date must be after received date
  * - V-RFE-04: Warning if submitted after due date
@@ -65,7 +76,7 @@ export function validateRFE(input: RFEValidationInput): ValidationResult {
   const warnings: ValidationIssue[] = [];
   const { rfe_received_date, rfe_due_date, rfe_submitted_date } = input;
   const form = rfeFormOf(input);
-  const filedField = FILED[form];
+  const filedField = RFE_FILED_FIELD[form];
   const filed = (filedField && input[filedField]) || null;
   const field = (name: 'rfe_received_date' | 'rfe_due_date' | 'rfe_submitted_date') => `${RFE_FIELD_PREFIX[form]}${name}`;
 

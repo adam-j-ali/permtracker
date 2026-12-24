@@ -209,7 +209,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
                   placeholder="e.g. initials or internal ID"
                 />
                 <p className="text-sm text-muted-foreground">
-                  A privacy-safe label to identify the beneficiary
+                  So you can tell your cases apart. It doesn&rsquo;t need a name.
                 </p>
               </div>
 
@@ -219,7 +219,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
             </div>
 
             {errors.form && (
-              <p className="text-sm text-destructive mb-4">{errors.form}</p>
+              <p role="alert" className="text-sm text-destructive mb-4">{errors.form}</p>
             )}
 
             <Button

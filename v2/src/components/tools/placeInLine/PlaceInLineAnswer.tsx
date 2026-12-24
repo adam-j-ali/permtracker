@@ -139,7 +139,7 @@ function Tile({
       </dt>{" "}
       <dd className="mt-2">
         <span className="block font-heading text-2xl font-bold leading-tight tabular-nums">{value}</span>{" "}
-        <span className="mt-1 block text-base leading-relaxed text-soft">{note}</span>
+        <span className="mt-1 block text-base leading-relaxed text-soft">{typeof note === "string" ? keepWhole(note) : note}</span>
         {href ? (
           <>
             {" "}

@@ -89,7 +89,7 @@ export function OutcomeMix({
         <div aria-hidden="true" className="mt-1.5 flex gap-[2px] sm:gap-1">
           {quarters.map((q, i) => (
             <Fragment key={q.quarter}>
-              <span className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-sm tabular-nums text-muted-foreground">
+              <span className="bar-axis">
                 {q.quarter.endsWith("-Q1") || (i === 0 && (firstQ1 < 0 || firstQ1 >= 3))
                   ? `’${q.quarter.slice(2, 4)}`
                   : ""}

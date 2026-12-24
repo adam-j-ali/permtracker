@@ -119,6 +119,10 @@ PART_MANY = 5
 # (lib_dol_records.NOT_REFRESHED; test_ingest_health.py pins the two equal). That's a break, never a one-source watch:
 # the pages print the old records for up to their 30-day window.
 REFRESH_REFUSED_NOTE = "pages not refreshed: "
+# A STEP THAT RECORDS ONLY ITS FAILURES. Cloudflare's purge runs after every 15-minute pass and writes a row only when
+# it's refused, so one refusal read as broken for 40 days (Dec 24 2026). With no newer row inside these hours, every
+# run since has passed.
+FAILURE_ONLY_HOURS = {"purge_edge.py": 3}
 # A FREQUENT READER'S ONE REFUSED FETCH. A reader that runs every few hours and finishes `partial` once, right after a
 # clean run, is a watch: its next run, hours away, decides (Dec 10 2026: ingest_flag_notice's one refused fetch failed
 # the whole morning check). A second partial run in a row is a break, and so is one from a reader that runs less often
@@ -225,6 +229,11 @@ def check_runs(db) -> int:
         bare = newest.get(base)
         if bare and bare[0] == "ok" and bare[2] > finished and bare[1].startswith(mode.lstrip("-") + ":"):
             newest[key] = ("ok", f"failure superseded by a clean {mode} run (recorded bare)", finished)
+
+    for key, hours in FAILURE_ONLY_HOURS.items():
+        run = newest.get(key)
+        if run and run[0] in BROKEN_STATUSES and NOW_MS - run[2] > hours * 3_600_000:
+            newest[key] = ("ok", "refused once; every run since has passed", run[2])
 
     print(f"\ningests with a run in {RUN_FAILURE_WINDOW_DAYS}d: {len(newest)} "
           f"({len(rows)} runs)")

@@ -20,7 +20,7 @@ import {
   I140_CATEGORIES,
   isCountryCode,
 } from '@convex/lib/perm/greenCard';
-import { RFE_ENTRY_FORMS } from '@convex/lib/perm/rfeForms';
+import { ASSISTANT_RFE_FORMS } from '@convex/lib/perm/rfeForms';
 import { DOCUMENT_CATEGORIES } from '@convex/lib/documents';
 import { RECRUITMENT_STEPS } from '@convex/lib/perm/recruitment/steps';
 import { isSocCode } from '@convex/lib/socCode';
@@ -1115,7 +1115,7 @@ export const UpdateCaseInputSchema = z.object({
     .describe('A new RFE from USCIS. Only one open RFE per form at a time.'),
   rfeResponseSubmittedDate: ISODateString.optional().describe('Marks the open RFE as answered on this date'),
   rfeForm: z
-    .enum(RFE_ENTRY_FORMS)
+    .enum(ASSISTANT_RFE_FORMS)
     .optional()
     .describe('The form an RFE is about (addRfe, rfeResponseSubmittedDate): the I-140 petition, the I-485, the work permit (I-765), the travel document (I-131), or an H-1B or H-2 case\'s petition (I-129). Ask when the case has more than one pending; without it, the I-140 (the I-129 on an H-1B or H-2 case)'),
 

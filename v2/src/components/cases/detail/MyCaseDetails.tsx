@@ -4,7 +4,7 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
-import { denialReviewStep, type DenialReviewInput } from "@convex/lib/perm/calculators/denialReview";
+import { denialStanding, type DenialReviewInput, type DolReviewInput } from "@convex/lib/perm/calculators/denialReview";
 import type { PwdReviewInput } from "@convex/lib/perm/calculators/pwdReview";
 import { openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { useI539Open } from "@/hooks/useI539Open";
@@ -23,6 +23,9 @@ import type { CaseBasis, GreenCardFields } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { H4RenewalNote } from "./H4Note";
 import { I485DeniedNote } from "./I485DeniedNote";
+import { filingRejected } from "@/lib/uscis/statusGroups";
+import { FilingDeniedNote } from "./FilingDeniedNote";
+import { PetitionDeniedNote } from "./PetitionDeniedNote";
 import { I751WindowNote } from "./I751Note";
 import { K1MarryNote } from "./K1Note";
 import { N400EligibilityNote } from "./N400Note";
@@ -77,6 +80,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "@convex/lib/caseReceipts";
 import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
 import { longDate, shortDate } from "@convex/lib/months";
+import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
@@ -135,8 +139,10 @@ import {
   savingStepRfe,
   stepRfeFiledOn,
   stepRfeOf,
+  stepRfeOffered,
   stepRfePending,
   stepRfeProblems,
+  waitingStepRfe,
   type StepRfeDraft,
   type StepRfeForm,
   type StepRfeQuestion,
@@ -593,6 +599,7 @@ export function MyCaseDetails({
                 // The line's card shows while the person waits on it, and once it's current until the next step starts.
                 lineCard={s.key === "line" && (s.state === "now" || (s.state === "done" && roadData.visaCurrent === true && road.steps[i + 1]?.state === "now"))}
                 step={s}
+                rfeForm={stepRfeForm(s, road.steps)}
                 last={i === road.steps.length - 1}
                 open={open}
                 asked={road.ask?.field ?? null}
@@ -770,6 +777,7 @@ function YourI539({
           </li>
         ))}
       </ul>
+      <FilingDeniedNote caseData={caseData} of="i539" className="mt-3" />{" "}
       {check && check.receipt === facts.i539ReceiptNumber ? <ReceiptRecord caseId={caseId} field={I539_RECEIPT_FIELD} check={check} /> : null}
     </details>
   );
@@ -1021,15 +1029,9 @@ function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; fill
 }
 
 function Progress({ filled, total }: { filled: number; total: number }) {
-  const share = total > 0 ? Math.round((filled / total) * 100) : 0;
-  return (
-    <span className="flex items-center gap-2 text-sm font-semibold">
-      <span aria-hidden="true" className="block h-2.5 w-28 border-2 border-foreground bg-card">
-        <span className="block h-full bg-foreground" style={{ width: `${share}%` }} />
-      </span>{" "}
-      <span>{`${filled} of ${total} added`}</span>
-    </span>
-  );
+  const share = total > 0 ? filled / total : 0;
+  const words = `${filled} of ${total} added`;
+  return <ProgressStrip label="Details added" share={share} done={share} words={words} valueText={words} className="w-40" />;
 }
 
 const STATE_CHIP: Record<MyRoadStep["state"], { words: string; cls: string }> = {
@@ -1048,19 +1050,26 @@ const STEP_RFE: Partial<Record<MyRoadStep["key"], StepRfeForm>> = {
   h4Decision: "I-765",
   k1Decision: "I-129F",
   k1GreenCard: "I-485",
+  o1Decision: "I-129",
 };
-/** That form for one step: the petition's is the I-140's entry, and a family case's is the I-130's (rfeForms.ts). */
-function stepRfeForm(step: MyRoadStep): StepRfeForm | undefined {
+/**
+ * That form for one step: the petition's is the I-140's entry, and a family case's is the I-130's (rfeForms.ts). An
+ * N-400's, I-751's, I-821's or I-821D's sits on whichever of its waiting steps the road is at.
+ */
+function stepRfeForm(step: MyRoadStep, steps: readonly MyRoadStep[]): StepRfeForm | undefined {
+  const waiting = waitingStepRfe(step.key, steps);
+  if (waiting) return waiting;
   if (step.key === "petition") return step.dates.some((d) => d.field === "i140FilingDate") ? "I-140" : step.dates.some((d) => d.field === "i130FilingDate") ? "I-130" : undefined;
   return STEP_RFE[step.key];
 }
-const FOLD_RFE: Partial<Record<string, StepRfeForm>> = { ead: "I-765", ap: "I-131" };
+const FOLD_RFE: Partial<Record<string, StepRfeForm>> = { ead: "I-765", ap: "I-131", relative: "I-730" };
 
 /** One step of the road: its node on the rail, then its numbers and its dates, each opened in place. */
 function RoadStep({
   caseId,
   caseData,
   step,
+  rfeForm,
   last,
   open,
   asked,
@@ -1091,6 +1100,8 @@ function RoadStep({
   lineCard?: boolean;
   checks: ReceiptChecks;
   step: MyRoadStep;
+  /** The form a request for evidence on this step is on (stepRfeForm). */
+  rfeForm?: StepRfeForm;
   last: boolean;
   current: boolean;
   /** Under way beside the step the road is at. */
@@ -1106,7 +1117,6 @@ function RoadStep({
   const chip = STATE_CHIP[step.state];
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
-  const rfeForm = stepRfeForm(step);
   // Fields folded under their own heading (road.ts `folds`): kept out of the step's main tiles.
   const folded = new Set((step.folds ?? []).flatMap((f) => f.fields));
   const numbers = step.numbers.filter((n) => n.field !== asked && !folded.has(n.field));
@@ -1175,7 +1185,8 @@ function RoadStep({
               <div className="px-3 pb-3 [&>*]:mt-0">
                 <StepRfe caseId={caseId} caseData={caseData} form={form} />
               </div>
-            ) : null}
+            ) : null}{" "}
+            {fold.key === "relative" && caseData ? <FilingDeniedNote caseData={caseData} className="m-3 mt-0" /> : null}
           </details>
         );
       })}
@@ -1310,7 +1321,8 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
-  if (!entry && !pending) return null;
+  // An O-1 case that keeps a request as two days of its own shows those instead (road.ts), until they're cleared.
+  if (!stepRfeOffered(form) || (!entry && (!pending || (form === "I-129" && caseData.o1RfeIssuedDate)))) return null;
 
   const question: StepRfeQuestion = open === "new" ? STEP_RFE_QUESTIONS[at]! : open ?? "receivedDate";
   // The employer or its lawyer usually answers a petition's request, so its questions don't say "you".
@@ -1536,6 +1548,13 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
       <p className="font-semibold">
         <KeepWhole>{`USCIS's record: ${facts.join(", ")}`}</KeepWhole>
       </p>{" "}
+      {filingRejected(check.status) ? (
+        <p className="mt-1">
+          <KeepWhole>
+            {"USCIS sent this filing back, so it counts as never filed and has no place in line. Fix what the rejection notice names and send it again. Then put the new receipt number and filing day here in place of these."}
+          </KeepWhole>
+        </p>
+      ) : null}{" "}
       {check.movedFrom ? (
         <p className="mt-1">
           <KeepWhole>{`It was on your ${check.movedFrom} step. USCIS files it under Form ${check.form}, so it's here now.`}</KeepWhole>{" "}
@@ -1597,6 +1616,9 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     </>
   );
 }
+
+/** The decision steps of the person's own filings that a denial stops (convex/lib/perm/calculators/deniedFiling.ts). */
+const DENIED_FILING_STEPS: ReadonlySet<string> = new Set(["n400Decision", "i751Decision", "o1Decision", "k1Decision", "tpsDecision", "dacaDecision", "optDecision", "h4Decision"]);
 
 /**
  * What a step's own facts add: the asylum work permit clock from the I-589's filing day (src/lib/asylumClock.ts, the
@@ -1667,6 +1689,13 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "consulate" && caseData && typeof caseData.consularPost === "string") {
     return <PostStatusNote slug={caseData.consularPost} forCase className="mt-3" />;
   }
+  // A denial comes first: a denied step has no clock or posted time left to show.
+  if (step.state === "stopped" && caseData) {
+    if (step.key === "petition") return <PetitionDeniedNote caseData={caseData} className="mt-3" />;
+    if (step.key === "k1GreenCard") return <I485DeniedNote caseData={caseData} className="mt-3" />;
+    if (step.key === "h4StayDecision") return <FilingDeniedNote caseData={caseData} of="i539" className="mt-3" />;
+    if (DENIED_FILING_STEPS.has(step.key)) return <FilingDeniedNote caseData={caseData} className="mt-3" />;
+  }
   // An I-140 marked premium: its clock from the case's own dates (the one rule, convex/lib/perm casePremium).
   if (step.key === "petition" && caseData && i140PremiumCounts(caseData)) {
     return <PremiumNote caseData={caseData} className="mt-3" />;
@@ -1715,7 +1744,9 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "pwd" && caseData) return <PwdReviewNote own caseData={caseData as PwdReviewInput} today={easternDay()} className="mt-3" />;
   // An audited, denied or appealed PERM: what DOL's record shows of that step, as the case manager's page shows it.
   if (step.key === "perm" && step.state !== "done" && caseData) {
-    const denial = denialReviewStep(caseData as DenialReviewInput);
+    // By the case's dates or DOL's record, as the case manager's page reads it (calculators/denialReview.ts).
+    const standing = denialStanding(caseData as DenialReviewInput & DolReviewInput);
+    const denial = standing === "over" || standing === "certified" ? null : standing;
     return (
       <div className="mt-3 empty:hidden">
         <DolStepNow

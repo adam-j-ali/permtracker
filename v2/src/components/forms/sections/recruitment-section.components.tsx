@@ -71,8 +71,8 @@ export function RecruitmentDeadlineIndicator({
 }: RecruitmentDeadlineIndicatorProps) {
   const note = (text: string) => <p className="bg-tint p-3 text-sm text-muted-foreground">{text}</p>;
 
-  if (!pwdDeterminationDate) return note("Enter PWD determination date to see recruitment deadline");
-  if (!pwdExpirationDate) return note("PWD expiration date will be calculated...");
+  if (!pwdDeterminationDate) return note("Enter the wage determination date to see the recruitment deadline");
+  if (!pwdExpirationDate) return note("Enter the wage determination’s expiration date to see the recruitment deadline");
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);

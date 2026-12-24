@@ -30,6 +30,7 @@ import { n400FieldsOf } from "./n400Deadlines";
 import { optFieldsOf } from "./optDeadlines";
 import { dolReviewDaysOf } from "../../dolReviewSteps";
 import { premiumFieldsOf } from "../calculators/casePremium";
+import { dolReviewOf } from "../calculators/denialReview";
 
 /** Every field optional and nullable, the way case data arrives from a page. */
 export type LooseDeadlineCaseData = {
@@ -103,6 +104,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     eta9089ReconsiderationDate: date(c.eta9089ReconsiderationDate),
     eta9089ReconsiderationDeniedDate: date(c.eta9089ReconsiderationDeniedDate),
     eta9089BalcaRequestDate: date(c.eta9089BalcaRequestDate),
+    ...dolReviewOf(c),
     i140FilingDate: date(c.i140FilingDate),
     // The I-140's premium clock (calculators/premiumClock.ts), each only when the case has it.
     ...(c.i140PremiumProcessing ? { i140PremiumProcessing: true } : {}),

@@ -10,6 +10,7 @@
  * no PWD determination date or denial dates).
  */
 
+import { dolReviewOf } from "./perm/calculators/denialReview";
 import { auditFieldsOf } from "./perm/deadlines/auditAnswer";
 import { pwdRfiFieldsOf } from "./perm/deadlines/pwdRfi";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -226,6 +227,8 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     caseBasis: caseDoc.caseBasis,
     ebCategory: caseDoc.ebCategory,
     ...caseDeadlineDates(caseDoc),
+    // Where DOL's record puts a denied PERM, which can end its deadline (perm/calculators/denialReview.ts)
+    ...dolReviewOf(caseDoc),
     ...caseGreenCardDates(caseDoc),
     ...caseI130Interview(caseDoc),
     // The person's own passport, I-94 and visa stamp, while their switch is on (lib/personalDocDates.ts)
@@ -261,6 +264,7 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     progressStatus: caseDoc.progressStatus,
     deletedAt: caseDoc.deletedAt,
     ...dates,
+    ...dolReviewOf(caseDoc),
     caseBasis: caseDoc.caseBasis,
     ebCategory: caseDoc.ebCategory,
     // The I-140's premium clock, for USCIS's premium day (perm/calculators/premiumClock.ts)

@@ -279,12 +279,24 @@ export async function runExportCases(args: Args, token: string): Promise<ActionO
 // Someone else's address
 // =============================================================================
 
+const QUOTE_MARKS = "'‘’“”";
+
+/** A typed word without the quotes around it and the sentence's own stop after it. Walked from each end: a pattern
+ * anchored at the end re-reads a long run of "!" from every one of them. */
+function bareWord(word: string): string {
+  let from = 0;
+  let to = word.length;
+  while (from < to && QUOTE_MARKS.includes(word[from]!)) from++;
+  while (to > from && (QUOTE_MARKS + '.!?').includes(word[to - 1]!)) to--;
+  return word.slice(from, to);
+}
+
 /** The email addresses in the person's own words, as the pages store one. */
 export function typedAddresses(said: string): Set<string> {
   const out = new Set<string>();
   for (const word of said.split(/[\s<>()[\]{},;:"|]+/)) {
     if (!word.includes('@')) continue;
-    const email = normaliseRecipientEmail(word.replace(/^['‘’“”]+|['‘’“”.!?]+$/g, ''));
+    const email = normaliseRecipientEmail(bareWord(word));
     if (email) out.add(email);
   }
   return out;

@@ -116,6 +116,7 @@ describe("someone else's address", () => {
     expect([...typedAddresses(`Invite <Sam@Example.com>, or "pat.o'neil@example.org". Thanks`)]).toEqual([EMAIL, "pat.o'neil@example.org"]);
     expect(typedAddresses('mailto:sam@example.com').has(EMAIL)).toBe(true);
     expect(typedAddresses('no address here @ all').size).toBe(0);
+    expect([...typedAddresses('‘sam@example.com’!!! or a@' + '!'.repeat(200_000) + 'x')]).toEqual([EMAIL]);
   });
 
   it.each(both)('%s shows it in full, on the card', async (tool) => {

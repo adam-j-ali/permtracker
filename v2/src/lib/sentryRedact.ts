@@ -1,10 +1,10 @@
 import type { getClient } from "@sentry/nextjs";
 
 import { hideEmails, redactDeep, redactEmails } from "@convex/lib/redactEmails";
-import { redactShareKey } from "@/lib/analyticsRedact";
+import { redactNumbers } from "@/lib/analyticsRedact";
 
 /**
- * No email address, and no share link's key (scrubShareKeys, below), leaves the browser for Sentry.
+ * No email address, share link's key, case number or receipt number (scrubPrivate, below) leaves the browser for Sentry.
  *
  * Email addresses (Nov 4 2026): the backend already replaces each with a short
  * label (convex/lib/sentry.ts), and the browser had still sent the signed-in person's address and name as the
@@ -33,7 +33,7 @@ export async function redactBrowserEvent<E extends EventLike>(event: E): Promise
   }
   if (event.request?.url) event.request.url = await redactEmails(event.request.url);
   if (event.extra) event.extra = (await redactDeep(event.extra)) as Record<string, unknown>;
-  return scrubShareKeys(event);
+  return scrubPrivate(event);
 }
 
 /** How deep an event is walked. Sentry normalises events to a few levels, so nothing it sends is deeper. */
@@ -44,20 +44,23 @@ const SCRUB_DEPTH = 16;
  * anyone holding the key, and the Privacy Policy says we keep only a one-way hash of it, but an error, a trace or a
  * log line names the page by its address: the request URL, onRequestError's `extra.path` (src/instrumentation.ts), a
  * navigation breadcrumb, a span's name or `url.full`. Every string in the event, at any depth, has the key replaced by
- * "redacted" (redactShareKey), and the path before it stays, so the page is still recognisable. In place, and
+ * "redacted" (redactNumbers), and the path before it stays, so the page is still recognisable. In place, and
  * returned, for beforeSend, beforeSendSpan, beforeSendLog and whole envelopes alike; an object seen twice is walked
  * once.
+ *
+ * Nor does a case or receipt number (Dec 24 2026): a lookup's page and the link that carries a number to sign-up hold it
+ * in their address, and an error report's trail lists the addresses visited.
  */
-export function scrubShareKeys<E>(event: E): E {
-  return mapStrings(event, redactShareKey);
+export function scrubPrivate<E>(event: E): E {
+  return mapStrings(event, redactNumbers);
 }
 
 /**
- * A log line carries neither a share key nor an email address (beforeSendLog, browser and server). Sentry waits for
+ * A log line carries no share key, number or email address (beforeSendLog, browser and server). Sentry waits for
  * no promise there, so an address becomes "email#hidden" rather than its label.
  */
 export function scrubLog<L>(log: L): L {
-  return mapStrings(log, (text) => hideEmails(redactShareKey(text)));
+  return mapStrings(log, (text) => hideEmails(redactNumbers(text)));
 }
 
 /** Every string inside `event`, at any depth, passed through `change`, in place. */
@@ -85,13 +88,13 @@ function mapStrings<E>(event: E, change: (text: string) => string): E {
 }
 
 /**
- * Every envelope a Sentry client sends is scrubbed of share keys just before it goes, as the last step. beforeSend,
+ * Every envelope a Sentry client sends is scrubbed of the same just before it goes, as the last step. beforeSend,
  * beforeSendSpan and beforeSendLog see each item first, but Sentry writes two things into a span envelope after
  * beforeSendSpan has run: each span's `sentry.segment.name`, refreshed to the page span's later name, and the
  * envelope's trace header (`trace.transaction`), read from the live page span. Call once after each Sentry.init.
  */
-export function scrubShareKeysOnSend(client: ReturnType<typeof getClient>): void {
+export function scrubPrivateOnSend(client: ReturnType<typeof getClient>): void {
   client?.on("beforeEnvelope", (envelope) => {
-    scrubShareKeys(envelope);
+    scrubPrivate(envelope);
   });
 }

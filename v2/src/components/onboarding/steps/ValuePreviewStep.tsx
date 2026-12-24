@@ -27,8 +27,8 @@ const PATH_NOTES = [
 /** The line under the heading, true however the person got here: cases added by number, one by hand, or none. */
 export function previewLede(info: OnboardingCaseInfo | null): string {
   const count = info?.count ?? (info ? 1 : 0);
-  if (count > 1) return `Your ${count} cases are in. From here they run themselves.`;
-  if (count === 1) return "Your case is in. From here it runs itself.";
+  if (count > 1) return `Your ${count} cases are in. Here's what we do with them.`;
+  if (count === 1) return "Your case is in. Here's what we do with it.";
   return "Every case you add gets these, worked out from its dates.";
 }
 

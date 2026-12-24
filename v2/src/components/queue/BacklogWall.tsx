@@ -257,7 +257,7 @@ function MonthRow({
         <Link
           href={`/perm-queue/${month.month}`}
           className={cn(
-            "flex min-h-11 items-center truncate text-sm underline underline-offset-2 hover:text-primary",
+            "wall-month hover:text-primary",
             isFront ? "font-bold" : "text-soft",
           )}
         >

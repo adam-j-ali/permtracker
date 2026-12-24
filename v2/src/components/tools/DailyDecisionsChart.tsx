@@ -1,3 +1,4 @@
+import { packRows } from "@/lib/packRows";
 import { businessDayPace, type DailyTotal } from "@/lib/dolPace";
 import { evenTickIndices, tickAnchor } from "@/components/tools/chartTicks";
 import { ChartHoverLayer, type HoverPoint } from "@/components/tools/ChartHoverLayer";
@@ -98,8 +99,8 @@ export function DailyDecisionsChart({ points, className }: DailyDecisionsChartPr
     // it is the unit the readout names: reporting a day would be answering a
     // question the line does not ask.
     const hover: HoverPoint[] = weeks.map(([w, v], i) => ({
-      x: x(i),
-      y: y(v),
+      x: Math.round(x(i) * 10) / 10,
+      y: Math.round(y(v) * 10) / 10,
       label: monthly ? monthLong(w) : `Week of ${(shortDate(w) ?? w)}`,
       value: `${v.toLocaleString("en-US")} decisions`,
     }));
@@ -156,7 +157,7 @@ export function DailyDecisionsChart({ points, className }: DailyDecisionsChartPr
             </text>
           ))}
           <ChartHoverLayer
-            points={hover}
+            points={packRows(hover)}
             plot={{ x: PAD_L, y: PAD_T, width: plotW, height: plotH }}
             viewBox={{ width: W, height: H }}
             label={`Decisions per ${unit}. Use the arrow keys to step through the ${unit}s.`}

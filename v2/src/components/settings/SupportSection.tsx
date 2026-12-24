@@ -331,7 +331,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
                   action.
                 </p>{" "}
                 <p>After the grace period, the following will be permanently deleted:</p>
-                <ul className="list-disc list-inside text-sm space-y-1 ml-2">
+                <ul className="list-disc space-y-1 pl-5 text-left text-sm">
                   <li>All your cases and related data</li>{" "}
                   <li>Notification preferences and history</li>{" "}
                   <li>Calendar sync settings</li>{" "}
@@ -355,6 +355,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
               value={deleteConfirmation}
               onChange={(e) => setDeleteConfirmation(e.target.value)}
               placeholder={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
+              aria-label={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
               className={
                 deleteConfirmation === DELETE_CONFIRMATION_TEXT
                   ? "border-destructive focus:ring-destructive"

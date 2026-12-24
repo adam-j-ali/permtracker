@@ -396,6 +396,9 @@ def main() -> int:
     check("runs: a bare-key failure is superseded by a later clean --full run",
           health.check_runs(RunsDB([("ingest_pwd_status_direct.py --full", "ok", "", NOW - 2 * h),
                                     ("ingest_pwd_status_direct.py", "failed", "timeout", NOW - 30 * h)])) == 0)
+    check("runs: a refused purge with none since is a pass, a fresh one isn't",
+          health.check_runs(RunsDB([("purge_edge.py", "failed", "refused", NOW - 26 * h)])) == 0
+          and health.check_runs(RunsDB([("purge_edge.py", "failed", "refused", NOW - 1 * h)])) == 1)
     check("runs: a clean run BEFORE the bare failure does not supersede it",
           health.check_runs(RunsDB([("ingest_pwd_status_direct.py", "failed", "timeout", NOW - 2 * h),
                                     ("ingest_pwd_status_direct.py --full", "ok", "", NOW - 30 * h)])) == 1)

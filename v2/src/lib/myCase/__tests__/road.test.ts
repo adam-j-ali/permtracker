@@ -375,3 +375,21 @@ describe("an asylum case's fingerprints, an I-130's interview and an I-907's rec
     expect(shown({ ...cases.family, i130ApprovalDate: "2026-03-01" }, true)).toEqual([]);
   });
 });
+
+describe("a denied decision on a road of the person's own", () => {
+  // The step said "Done" with a tick under a "denied" label, and what can follow a denial never showed.
+  it.each([
+    ["n400", "n400Decision", "n400DenialDate"],
+    ["i751", "i751Decision", "i751DenialDate"],
+    ["o1", "o1Decision", "o1DenialDate"],
+    ["k1", "k1Decision", "k1DenialDate"],
+    ["tps", "tpsDecision", "i821DenialDate"],
+    ["daca", "dacaDecision", "i821dDenialDate"],
+    ["opt", "optDecision", "optDenialDate"],
+    ["h4", "h4Decision", "h4DenialDate"],
+  ])("%s: is stopped, and counts the denial alone", (caseBasis, key, field) => {
+    const step = myCaseRoad({ caseBasis, [field]: "2026-12-10" } as never).steps.find((s) => s.key === key);
+    expect(step?.state).toBe("stopped");
+    expect(step?.dates.find((d) => d.field === field)?.value).toBe("2026-12-10");
+  });
+});

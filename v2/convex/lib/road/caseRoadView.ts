@@ -11,8 +11,9 @@ import { casePriorityDate } from "../perm/calculators/priorityDate";
 import { certifiedByDol, holdsWageRequest } from "../dolCaseNumber";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
+import { denialStanding, type DenialReviewInput, type DolReviewInput } from "../perm/calculators/denialReview";
 import type { CaseStatus, ProgressStatus } from "../perm/statusTypes";
-import { namedRfeForm, rfeEntriesOn } from "../perm/rfeForms";
+import { namedRfeForm, rfeEntriesOn, type RfeEntryForm } from "../perm/rfeForms";
 import { dacaRenewalEvents, dacaRenewalFiled } from "../daca";
 import { h4RenewalEvents, h4RenewalFiled } from "../h4Road";
 import { i751WindowEvents } from "../i751Road";
@@ -272,9 +273,9 @@ export function denialStands(c: RoadCase, id: CaseRoadStepId): boolean {
   if (!denied) return false;
   if (id === "i140" && dateOf(c, "i140ApprovalDate")) return false;
   if (id === "perm") {
-    const reconsidering = dateOf(c, "eta9089ReconsiderationDate");
-    const appealed = dateOf(c, "eta9089BalcaRequestDate");
-    if ((reconsidering && reconsidering >= denied && !dateOf(c, "eta9089ReconsiderationDeniedDate")) || appealed) return false;
+    // By the case's dates or DOL's record, whichever is further along (perm/calculators/denialReview.ts).
+    const at = denialStanding(c as DenialReviewInput & DolReviewInput);
+    if (at === "reconsidering" || at === "at-balca" || at === "certified") return false;
   }
   return true;
 }
@@ -284,6 +285,15 @@ const entries = (v: unknown): Entry[] => (Array.isArray(v) ? (v as Entry[]) : []
 
 /** The petitions a request can be on: it sits on the case's own petition step. */
 const PETITION_RFE_FORMS: ReadonlySet<string> = new Set(["I-140", "I-130", "I-129F"]);
+
+/** The decision step of each of the person's own filings, and the form a request beside it is on. */
+const OWN_FILING_DECISION: Partial<Record<CaseRoadStepId, RfeEntryForm>> = {
+  n400Decision: "N-400",
+  i751Decision: "I-751",
+  tpsDecision: "I-821",
+  dacaDecision: "I-821D",
+  o1Decision: "I-129",
+};
 
 /**
  * DOL's RFIs on PERM, and USCIS's RFEs on the step of the form each names (rfeForms.ts): the work permit's and the
@@ -304,6 +314,7 @@ function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: s
     for (const e of entries(c.rfeEntries)) {
       const named = namedRfeForm(e);
       if (onAsylum && named === "I-765") continue;
+      if (named === "I-730") continue;
       const onI485 = named ? !PETITION_RFE_FORMS.has(named) : !!i485 && !!e.receivedDate && e.receivedDate >= i485;
       if ((id === "i485") === onI485) push(e, named === "I-765" ? "Work permit RFE" : named === "I-131" ? "Travel document RFE" : named === "I-129F" ? "Fiancé(e) petition RFE" : "RFE");
     }
@@ -311,6 +322,9 @@ function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: s
   if (id === "tpsWorkPermit" || id === "dacaWorkPermit" || id === "optDecision" || id === "h4Decision") {
     rfeEntriesOn(entries(c.rfeEntries), "I-765").forEach((e) => push(e, "RFE"));
   }
+  const ownFiling = OWN_FILING_DECISION[id];
+  if (ownFiling) rfeEntriesOn(entries(c.rfeEntries), ownFiling).forEach((e) => push(e, "RFE"));
+  if (id === "asylum") rfeEntriesOn(entries(c.rfeEntries), "I-730").forEach((e) => push(e, "I-730 RFE"));
   if (id === "k1Decision") rfeEntriesOn(entries(c.rfeEntries), "I-129F").forEach((e) => push(e, "RFE"));
   if (id === "k1GreenCard") {
     rfeEntriesOn(entries(c.rfeEntries), "I-485").forEach((e) => push(e, "RFE"));
@@ -1075,9 +1089,11 @@ function factRoadView(
 function renewedRoadView(c: RoadCase, r: RenewedRoad): RoadViewStep[] {
   const expires = dateOf(c, "eadExpirationDate");
   const workPermit = r.road[2]!.id;
+  const decision = r.road[3]!.id;
   const renewal = r.road[4]!.id;
   return factRoadView(c, r.road, renewedStepStates(c, r), {
     [workPermit]: [...noticeEvents(c, workPermit), ...(expires ? [{ label: "Work permit card expires", date: expires }] : [])],
+    [decision]: noticeEvents(c, decision),
     [renewal]: r.beside(c),
   });
 }
@@ -1086,9 +1102,9 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   const renewed = renewedRoadOf(c);
   if (renewed) return renewedRoadView(c, renewed);
   // A naturalization road: beside its first step, the first day to file until the N-400 is filed.
-  if (c.caseBasis === "n400") return factRoadView(c, N400_ROAD, n400StepStates(c), { n400Filed: n400EligibilityEvents(c) });
+  if (c.caseBasis === "n400") return factRoadView(c, N400_ROAD, n400StepStates(c), { n400Filed: n400EligibilityEvents(c), n400Decision: noticeEvents(c, "n400Decision") });
   // An O-1 road: beside its decision, a request for evidence and the answer.
-  if (c.caseBasis === "o1") return factRoadView(c, O1_ROAD, o1StepStates(c), { o1Decision: o1RfeEvents(c) });
+  if (c.caseBasis === "o1") return factRoadView(c, O1_ROAD, o1StepStates(c), { o1Decision: [...o1RfeEvents(c), ...noticeEvents(c, "o1Decision")] });
   if (c.caseBasis === "opt") return factRoadView(c, OPT_ROAD, optStepStates(c), { optDecision: noticeEvents(c, "optDecision") });
   if (isH4StatusOnly(c)) return factRoadView(c, H4_STAY_ROAD, h4StayStepStates(c), { h4StayDecision: h4StayEvents(c) });
   // An H-4 road: a request for evidence beside its decision, and beside its renewal the days it opens and the card ends.
@@ -1103,7 +1119,7 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
     });
   }
   // An I-751 road: beside its first step, the day the 90 days to file open and the day the card ends, until it's filed.
-  if (c.caseBasis === "i751") return factRoadView(c, I751_ROAD, i751StepStates(c), { i751Filed: i751WindowEvents(c) });
+  if (c.caseBasis === "i751") return factRoadView(c, I751_ROAD, i751StepStates(c), { i751Filed: i751WindowEvents(c), i751Decision: noticeEvents(c, "i751Decision") });
   const category = { caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined };
   const road = caseRoadShown({ ...(c as Record<string, unknown>), ...category });
   // An EB-4's petition is the I-360 and an EB-5's the I-526: the step and its dates carry the form's own name.

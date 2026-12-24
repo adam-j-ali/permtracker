@@ -88,6 +88,7 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
   i140ReceiptDate?: string | null;
   // An asylum case's own dates (greenCard.ts CASE_BASES)
   i589FilingDate?: string | null;
+  i730FilingDate?: string | null;
   asylumInterviewDate?: string | null;
   asylumDecisionDate?: string | null;
   // The days the person's own passport, I-94 and visa stamp end (../../personalDocDates.ts)
@@ -325,6 +326,7 @@ export function mapToValidatorFormat(
     i140_receipt_date: fields.i140ReceiptDate || null,
     i140_denial_date: fields.i140DenialDate || null,
     i589_filing_date: fields.i589FilingDate || null,
+    i730_filing_date: fields.i730FilingDate || null,
     asylum_interview_date: fields.asylumInterviewDate || null,
     asylum_decision_date: fields.asylumDecisionDate || null,
     passport_expiration_date: fields.passportExpirationDate || null,

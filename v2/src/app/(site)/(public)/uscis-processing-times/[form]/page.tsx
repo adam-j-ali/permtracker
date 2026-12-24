@@ -63,6 +63,7 @@ import { getPostedHistory, getPostedPair, getPostedReadings, getUscisPosted } fr
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { getEb5Receipts, getHumanitarianPetitions, getSijTiming, getWaiverApplications } from "@/lib/db/uscisFigures";
 import { Eb5Figures } from "@/components/uscis/Eb5Figures";
+import { Eb5Investment } from "@/components/uscis/Eb5Investment";
 import { WaiverFigures } from "@/components/uscis/WaiverFigures";
 import { PetitionsByYear, SijWaits } from "@/components/uscis/HumanitarianFigures";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
@@ -1580,6 +1581,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       <PetitionsByYear family="sij" data={sijFigures} />{" "}
       <SijWaits timing={sijTiming} />{" "}
       {waiverForm ? <WaiverFigures form={waiverForm} data={waivers} /> : null}{" "}
+      {eb5Form ? <Eb5Investment /> : null}{" "}
       {eb5Form ? <Eb5Figures form={eb5Form} data={eb5} /> : null}{" "}
       {i130Moved ? <I130Moved move={i130Moved} /> : null}{" "}
       {asylumOffices ? <AsylumOffices {...asylumOffices} /> : null}{" "}

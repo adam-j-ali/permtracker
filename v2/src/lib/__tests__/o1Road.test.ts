@@ -186,8 +186,8 @@ describe("an O-1 case's privacy and its saves", () => {
 describe("a request for evidence on a case whose kind stays with the person", () => {
   const entry = { id: "r1", form: "I-129", title: "O-1 evidence", description: "awards", notes: "O-1", receivedDate: "2026-12-01", responseDueDate: "2027-02-23", createdAt: 1 };
 
-  it("reaches the assistant as its dates alone, since its form and words name the kind", () => {
-    const read = withoutPersonalOnlyDetails({ caseBasis: "o1" as const, rfeEntries: [entry] });
+  it("reaches the assistant as its dates alone, since its form and words name the kind, and never when it's on the case's own filing", () => {
+    const read = withoutPersonalOnlyDetails({ caseBasis: "o1" as const, rfeEntries: [entry, { ...entry, form: "I-485" }] });
     expect(read).toEqual({ rfeEntries: [{ id: "r1", receivedDate: "2026-12-01", responseDueDate: "2027-02-23", createdAt: 1 }] });
     // An employment case keeps its own.
     expect(withoutPersonalOnlyDetails({ caseBasis: "employment" as const, rfeEntries: [entry] }).rfeEntries).toEqual([entry]);

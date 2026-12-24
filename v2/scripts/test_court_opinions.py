@@ -387,6 +387,19 @@ def main() -> int:
         docket("Acme Farms, LLC v. Mullin", 5004, "<mark>H-2A</mark>", court="District Court, D. Columbia"),
     ]})
     db = SqliteTurso()
+    # Who the case is with: a judgment form, a private suit and a contract's drawing all matched a word.
+    ina, visa = "<mark>Immigration and Nationality Act</mark>", "a <mark>labor certification</mark>"
+    def high(name: str, passage: str) -> bool:
+        return co.keep_result(co.parse_dockets(json.dumps({"results": [docket(name, 1, passage)]}))[0][0])[0]
+    check("a Supreme Court case with Homeland Security, State or the President is kept on the statute's name",
+          all(high(n, ina) for n in ("Markwayne Mullin, Secretary of Homeland Security, Applicants v. A Group",
+                                     "A Group v. Marco Rubio, Secretary of State",
+                                     "Donald J. Trump, President of the United States v. A Group")))
+    check("one against the United States, or between private parties, isn't",
+          not any(high(n, p) for n in ("Fulano v. United States", "Acme, Inc. v. Beta, LLC") for p in (ina, visa)))
+    check("one with the Secretary of Labor needs a visa word",
+          high("Acme, Inc. v. Keith Sonderling, Acting Secretary of Labor", visa)
+          and not high("Acme, Inc. v. Keith Sonderling, Acting Secretary of Labor", ina))
     f = by_query(work_answer, ref_answer, dockets)
     rc = co.run(db, fetch=f, sleep=no_sleep, force=True)
     row = {r["document_number"]: r for r in rows(db)}

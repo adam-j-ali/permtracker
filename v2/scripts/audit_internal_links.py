@@ -44,6 +44,8 @@ from lib_audit import audit_headers, audit_urlopen  # noqa: E402
 TOPICS: dict[str, set[str]] = {
     "processing time": {"/perm-queue#wait", "/perm-queue"},
     "processing times": {"/perm-queue#wait", "/perm-queue"},
+    # How good the estimates are is the scorecard's question; how long a case takes is the calculator's.
+    "processing time estimate": {"/estimate-scorecard", "/tools/perm-timeline-calculator"},
     "visa bulletin": {"/tools/i485-queue-position", "/guides/how-the-visa-bulletin-works", "/visa-bulletin", "/visa-bulletin/family"},
     "prevailing wage request": {"/pwd-cases", "/tools/pwd-calculator"},
     # The decisions page's day browser is the one list of each wage request DOL moved on a day (the wage board counts

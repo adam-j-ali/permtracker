@@ -118,9 +118,12 @@ export default async function UscisCaseInquiryPage() {
       <header>
         <h1 className={PAGE_TITLE}>When will USCIS decide my case, and when can I ask?</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          You can ask once your receipt date is earlier than the one USCIS posts for your form and office. Pick them and enter
-          your date to put USCIS&apos;s own figures on your case&apos;s calendar
-          {posted ? `, from its posting of ${longDate(posted.published) ?? posted.published}` : ""}.
+          You can ask USCIS about a case once your receipt date is earlier than the one it posts for your form and office.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          {`Pick your form and office and type your date. The day you can ask comes from USCIS's own figures${
+            posted ? `, posted ${longDate(posted.published) ?? posted.published}` : ""
+          }.`}
         </p>
       </header>
       <section data-embed="uscis-case-inquiry" className="mt-10">

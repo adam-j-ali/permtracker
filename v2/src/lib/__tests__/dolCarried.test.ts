@@ -77,3 +77,14 @@ describe("the kind of case a number opens", () => {
     expect(dolCarriedFields({ ...lca, outcome: "CERTIFIED" }).lcaCertificationDate).toBe("2026-06-01");
   });
 });
+
+describe("a PERM under appeal", () => {
+  it("fills the denial's day, which the appeal follows, and never a day for the appeal itself", () => {
+    const perm = { caseNumber: "G-100-25300-123456", filed: "2025-10-27", decided: "2026-03-02" };
+    for (const outcome of ["DENIED", "RECONSIDERATION APPEALS", "NORD ISSUED", "BALCA APPEALS", "DENIED - BALCA AFFIRMED"]) {
+      expect(dolCarriedFields({ ...perm, outcome }), outcome).toMatchObject({ eta9089DenialDate: "2026-03-02" });
+    }
+    expect(dolCarriedFields({ ...perm, outcome: "BALCA APPEALS" })).not.toHaveProperty("eta9089BalcaRequestDate");
+    for (const outcome of ["ANALYST REVIEW", "WITHDRAWN"]) expect(dolCarriedFields({ ...perm, outcome }).eta9089DenialDate, outcome).toBeUndefined();
+  });
+});

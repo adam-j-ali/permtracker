@@ -93,12 +93,12 @@ export default function DeleteNowDialog({
               >
                 <AlertTriangle className="w-4 h-4 text-destructive mt-0.5 flex-shrink-0" />
                 <p className="text-destructive font-bold text-sm">
-                  This will permanently delete your account and all data RIGHT
-                  NOW. This can’t be undone.
+                  This deletes your account and everything listed here at once. It
+                  can’t be undone.
                 </p>
               </div>
-              <p>The following will be permanently deleted immediately:</p>
-              <ul className="list-disc list-inside text-sm space-y-1 ml-2">
+              <p>What’s deleted for good:</p>
+              <ul className="list-disc space-y-1 pl-5 text-left text-sm">
                 <li>All your cases and related data</li>{" "}
                 <li>Notification preferences and history</li>{" "}
                 <li>Calendar sync settings</li>{" "}
@@ -136,6 +136,7 @@ export default function DeleteNowDialog({
               value={confirmation}
               onChange={(e) => setConfirmation(e.target.value)}
               placeholder={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
+              aria-label={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
               className={
                 confirmation === DELETE_CONFIRMATION_TEXT
                   ? "border-destructive focus:ring-destructive"
