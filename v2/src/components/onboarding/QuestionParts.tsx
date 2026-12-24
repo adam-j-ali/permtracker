@@ -7,52 +7,10 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 
 /**
- * The parts a one-question-a-screen flow is drawn with: the bar across the top and a choice to tap. The signed-in setup
+ * The choice to tap in a one-question-a-screen flow; its bar is `ui/progress-strip`. The signed-in setup
  * (WaitingSetup, the case manager's wizard) and the public timeline form (TimelineQuestions) both draw with these, so
  * the two ask the same way. Kept free of the app's data hooks, so a public page can carry them.
  */
-
-/**
- * A bar that fills as the person moves: the part behind them green, the screen they're on lime, the rest open. `share`
- * and `done` run from 0 to 1; `words` sit above it and `valueText` is what a screen reader hears.
- */
-export function ProgressStrip({
-  label,
-  share,
-  done,
-  words,
-  valueText,
-  className,
-}: {
-  label: string;
-  share: number;
-  done: number;
-  words: string;
-  valueText: string;
-  className?: string;
-}) {
-  const pct = Math.round(share * 100);
-  const donePct = Math.round(done * 100);
-  return (
-    <div className={className}>
-      <p className="text-sm font-semibold text-foreground" aria-hidden="true">
-        {words}
-      </p>{" "}
-      <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-        aria-valuetext={valueText}
-        className="mt-2 flex h-3 border-2 border-foreground bg-card"
-      >
-        <span className="h-full bg-[var(--chart-green)]" style={{ width: `${donePct}%` }} />
-        {pct > donePct ? <span className="h-full border-l-2 border-foreground bg-primary" style={{ width: `${pct - donePct}%` }} /> : null}
-      </div>
-    </div>
-  );
-}
 
 export type ChoiceIcon = ComponentType<{ className?: string; weight?: "bold" | "regular" }>;
 
