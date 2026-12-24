@@ -129,6 +129,15 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                 </ul>
   );
 
+  // What the list is, said under the total and the status choices: the page's answer starts on a phone's first screen.
+  const about = (
+    <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+      Each number our sample checked on USCIS&apos;s public Case Status page, with the last status we saw
+      {meta ? ` (the sample as of ${formatAsOf(meta.as_of)})` : ""}. USCIS may have moved a case since, and its own
+      page has today&apos;s status.
+    </p>
+  );
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -146,11 +155,6 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
         <h1 className={PAGE_TITLE}>
           {isOne ? "Receipt numbers checked in block" : "Receipt numbers checked that start"} <span className="font-mono">{block}</span>
         </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Each number our sample checked on USCIS&apos;s public Case Status page, with the last status we saw
-          {meta ? ` (the sample as of ${formatAsOf(meta.as_of)})` : ""}. USCIS may have moved a case since, and its own
-          page has today&apos;s status.
-        </p>
       </header>{" "}
       {facets.all === 0 ? (
         <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
@@ -162,22 +166,23 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
               {isOne ? "See block" : "See the receipts starting"} {block}
             </Link>
             .
-          </p>
+          </p>{" "}
+          {about}
         </div>
       ) : (
-        <section className="mt-8" aria-labelledby="numbers-title">
+        <section className="mt-4" aria-labelledby="numbers-title">
           <h2 id="numbers-title" className="font-heading text-2xl font-bold">
             {`${formatInt(facets.all)} numbers checked`}
           </h2>{" "}
           {wide ? (
-            <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
+            <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft" data-answer="">
               {cutShort
                 ? `In receipt order, the first ${formatInt(WIDE_PAGES * ask.per)}. To pick a status or a form, or to see the rest, open one of its blocks.`
                 : "In receipt order. To pick a status or a form, open one of its blocks."}
             </p>
           ) : (
           <div className="mt-4 space-y-4">
-            <nav aria-label="Status">
+            <nav aria-label="Status" data-answer="">
               <h3 className="text-base font-semibold">Last status we saw</h3>{" "}
               <ul className="mt-2 flex flex-wrap gap-2">
                 <li>
@@ -214,6 +219,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
             ) : null}
           </div>
           )}{" "}
+          {about}{" "}
           {facets.total === 0 ? (
             <p className="mt-6 text-base">
               {`No number in this ${noun} matches these choices.`}{" "}
