@@ -235,6 +235,16 @@ describe("readCase, H-2A, H-2B and CW-1", () => {
     expect(out.data.accepted).toMatchObject({ wage: 16.08, wageUnit: "HOUR", workBegins: "2026-11-27", jobOrderNumber: "JO-A-300-26271-264525" });
   });
 
+  it("dates an evening check by its Eastern day", async () => {
+    // 8:10 PM Eastern on December 22, already the 23rd in UTC.
+    seasonalLookup.mockResolvedValue({
+      caseNumber: "H-300-26272-266803", status: "IN PROCESS", isFinal: false, filingDate: "2026-09-29",
+      employerName: "MCRP Farms", jobTitle: "Farmworker", lastCheckedAt: "2026-12-23T01:10:00Z",
+    });
+    const out = await readCase("H-300-26272-266803");
+    expect(out).toMatchObject({ ok: true, data: { statusCheckedOn: "2026-12-22" }, meta: { asOf: "2026-12-22" } });
+  });
+
   it("answers an H-2B wage request from DOL's prevailing wage file when no live row exists", async () => {
     seasonalRecord.mockResolvedValue({
       caseNumber: "P-400-25100-000001", status: "DETERMINATION ISSUED", receivedDate: "2025-04-10",

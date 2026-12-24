@@ -187,9 +187,12 @@ def main():
                 frag = body[max(0, m.start()-40):m.start()+40].replace("\n", " ")
                 problems.append((rel, f"{why}: ...{frag.strip()}..."))
 
+        # A guide that answers one question (tagged "situation") is done when the question is: its figures are drawn by
+        # components this count can't see. The floor there catches a stub, never a short answer.
         words = len(re.findall(r"\b\w+\b", re.sub(r"<[^>]+>", " ", body)))
-        if words < 500:
-            problems.append((rel, f"only {words} words"))
+        floor = 250 if '"situation"' in fm.get("tags", "") else 500
+        if words < floor:
+            problems.append((rel, f"only {words} words (floor {floor})"))
 
     # Control: the checker must be able to SEE a defect. Feed it one.
     probe = "---\ntitle: x\n---\nThis is a real-time test — with an em-dash!\n"

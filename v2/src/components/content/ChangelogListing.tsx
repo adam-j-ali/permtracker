@@ -56,7 +56,7 @@ export default function ChangelogListing({ posts }: { posts: PostSummary[] }) {
             placeholder="Search the changelog..."
           />
         </div>{" "}
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <label className="flex flex-col gap-1 text-sm font-semibold max-[359px]:col-span-2">
           Kind
           <SelectInput
             value={kind}
@@ -64,7 +64,7 @@ export default function ChangelogListing({ posts }: { posts: PostSummary[] }) {
             options={[{ value: "", label: "Every change" }, ...KINDS.map((k) => ({ value: k, label: `${k}s` }))]}
           />
         </label>{" "}
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <label className="flex flex-col gap-1 text-sm font-semibold max-[359px]:col-span-2">
           Sort
           <SelectInput
             value={sort}

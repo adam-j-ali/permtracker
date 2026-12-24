@@ -123,9 +123,9 @@ export default function Page() {
             <li key={id}>
               <a
                 href={`#${id}`}
-                className="flex h-full min-h-[44px] items-center gap-2 border-2 border-border bg-card p-2 hover:bg-sage md:block md:p-0"
+                className="flex h-full min-h-[44px] items-center gap-2 border-2 border-border bg-card p-2 max-[359px]:gap-1.5 max-[359px]:p-1.5 hover:bg-sage md:block md:p-0"
               >
-                <BoldPicture name={picture} eager className="w-14 shrink-0 max-[359px]:w-10 md:w-full" />{" "}
+                <BoldPicture name={picture} eager className="w-14 shrink-0 max-[359px]:w-8 md:w-full" />{" "}
                 <span className="min-w-0 md:block md:border-t-2 md:border-border md:p-3">
                   <span className="block font-heading text-base font-bold leading-tight md:text-lg">{title}</span>{" "}
                   <span className="hidden text-sm leading-snug text-soft md:block">{note}</span>

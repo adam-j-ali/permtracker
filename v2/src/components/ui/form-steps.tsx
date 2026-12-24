@@ -6,7 +6,7 @@
  * state and one submit. Next checks the visible group's required fields first. A step already reached can be
  * opened again from the list of steps, so a saved form goes straight to the part being changed.
  */
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ProgressStrip } from "@/components/ui/progress-strip";
@@ -38,7 +38,6 @@ export function FormSteps({
   finishAlways?: boolean;
   className?: string;
 }) {
-  const uid = useId();
   const [at, setAt] = useState(0);
   const [reached, setReached] = useState(0);
   const groups = useRef<(HTMLDivElement | null)[]>([]);

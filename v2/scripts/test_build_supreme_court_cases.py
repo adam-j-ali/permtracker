@@ -191,6 +191,23 @@ check("a bound term's page gives none", b.parse_slips("<table><tr><td>Volume 550
 
 check("the weekly run reads the newest lists on the page", b.newest_terms({7: "", 26: "", 24: "", 25: ""}, 3) == [24, 25, 26])
 
+# The server has no pdftotext: pdfplumber's words are set out the same way (page_lines, hyphens_back).
+word = lambda text, x0, top, size=11.0: {"text": text, "x0": x0, "x1": x0 + 5.5 * len(text), "top": top, "bottom": top + size}  # noqa: E731
+PAGE = [word("18-1", 50, 100), word("CFX", 95, 100), word("SMITH", 130, 100), word("V.", 162, 100), word("BARR", 178, 100),
+        word("Court:", 130, 112), word("USCA-9", 166, 112), word("Granted:", 300, 112), word("6/25/18", 348, 112),
+        word("Argument", 130, 124), word("Date:", 178, 124), word("11/7/18", 210, 124), word("Decided:", 300, 124), word("3/26/19", 348, 124),
+        word("Result:", 130, 136), word("1", 172, 134, 7.0), word("AFFIRMED", 178, 136), word("- 7 -", 250, 160)]
+laid = b.page_lines(PAGE)
+got = b.parse_list(laid, 18)
+check("a page laid out from its words reads as a list", len(got) == 1 and got[0]["caption"] == "SMITH V. BARR"
+      and (got[0]["granted_on"], got[0]["argued_on"], got[0]["decided_on"]) == ("2018-06-25", "2018-11-07", "2019-03-26"), (laid, got))
+check("a raised footnote mark stays on its line", got[0]["result"].replace(" ", "") == "1AFFIRMED", got[0]["result"])
+check("the page number isn't part of a result", b.tidy_result("AFFIRMED\n   - 7 -") == "AFFIRMED" == b.tidy_result("AFFIRMED -7-"))
+glyph = lambda width: {"text": " ", "x0": 0.0, "x1": width, "fontname": "F", "size": 13.0}  # noqa: E731
+blanks = [glyph(2.9), glyph(3.95), glyph(6.5)]
+b.hyphens_back(blanks)
+check("a hyphen the file calls a blank comes back, a wide gap doesn't", [c["text"] for c in blanks] == [" ", "-", " "], blanks)
+
 row = {"docket": "08-651", "decided_on": "2010-03-31", "name": "P. v. Kentucky"}
 hit = {"docketNumber": "No. 08-651", "dateFiled": "2010-03-31", "absolute_url": "/opinion/1729/someone-v-kentucky/"}
 link = b.opinion_link({"results": [hit]}, row)
