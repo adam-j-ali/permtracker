@@ -149,7 +149,6 @@ export const getCalendarPreferences = query({
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
-      .filter((q) => q.eq(q.field("deletedAt"), undefined))
       .first();
 
     if (!profile) {
@@ -186,17 +185,20 @@ export const updateCalendarPreferences = mutation({
     const userId = await getCurrentUserId(ctx);
     const now = Date.now();
 
-    // Query user profile
+    // The account's one profile, one scheduled for deletion included: its owner still uses the app until that day, and a
+    // second profile would break every read that expects one, cancelling the deletion among them.
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
-      .filter((q) => q.eq(q.field("deletedAt"), undefined))
       .first();
 
     // Create profile if it doesn't exist
     if (!profile) {
+      // A session outlives its deleted account by a moment: no profile is made for it (as users.ensureUserProfile).
+      const user = await ctx.db.get(userId);
+      if (!user || user.deletedAt !== undefined) return null;
       const profileId = await ctx.db.insert("userProfiles", {
-        ...buildDefaultProfile(userId, { accountMadeAt: (await ctx.db.get(userId))?._creationTime }),
+        ...buildDefaultProfile(userId, { accountMadeAt: user._creationTime }),
         calendarHiddenCases: args.hiddenCases ?? [],
         calendarHiddenDeadlineTypes: args.hiddenDeadlineTypes ?? [],
         calendarShowCompleted: args.showCompleted ?? false,

@@ -88,9 +88,39 @@ describe("buildStepFigures", () => {
     expect(official({}).note).toContain("at its field offices and Service Center Operations (SCOPS),");
   });
 
+  it("reads the row USCIS posts for the case's own kind of I-485, and none where it posts none", () => {
+    // USCIS's November 20 2026 posting, read by hand: asylum 36 months, refugee 31.5, employment 10.5 and 47, and a
+    // family-based one at Atlanta 15.5.
+    const nov = {
+      ...POSTED,
+      published: "2026-11-20",
+      newest: [
+        row("I-485", "131A", "FOD", 10.5, "Employment-based adjustment applications", "All Field Offices"),
+        row("I-485", "131A", "SCD", 47, "Employment-based adjustment applications", "Service Center Operations (SCOPS)"),
+        row("I-485", "131B", "FOD", 36, "Based on grant of asylum more than 1 year ago", "All Field Offices"),
+        row("I-485", "131C", "FOD", 31.5, "Based on refugee admission more than 1 year ago", "All Field Offices"),
+        row("I-485", "131A-FAM", "ATL", 15.5, "Family-based adjustment applications", "Atlanta GA"),
+      ],
+    };
+    const months = (posted: UscisPosted, c: EstimateCaseDates) =>
+      officialTimeFor("i485", buildStepFigures({ posted, sample: null, summary: null, today: "2026-11-25", basis: null, office: { code: "ATL", name: "Atlanta", summary: null } }), c)?.max ?? null;
+    expect(months(nov, { caseBasis: "asylum" })).toBe(36);
+    expect(months(nov, { caseBasis: "asylum", i485FieldOffice: "ATL" })).toBe(36);
+    // A K-1's I-485 is a family-based one (Form I-485's instructions, "Family-Based Applicants").
+    expect(months(nov, { caseBasis: "k1", i485FieldOffice: "ATL" })).toBe(15.5);
+    // The roads with no I-485 of their own read no row at all.
+    for (const caseBasis of ["tps", "daca", "n400", "o1", "opt", "i751", "h4"]) expect(months(nov, { caseBasis }), caseBasis).toBeNull();
+    // With no asylum row posted, or one with a note and no figure: nothing, never another category's.
+    const without = { ...nov, newest: nov.newest.filter((r) => r.subtype !== "131B") };
+    expect(months(without, { caseBasis: "asylum" })).toBeNull();
+    const noted = { ...nov, newest: nov.newest.map((r) => (r.subtype === "131B" ? { ...r, posted: null } : r)) };
+    expect(months(noted, { caseBasis: "asylum" })).toBeNull();
+  });
+
   it("gives an asylum case no time from an answer kept before the times came by basis", () => {
     const old = { ...buildStepFigures({ posted: POSTED, sample: null, summary: null, today: "2026-11-25" }), i485Posted: undefined };
     expect(officialTimeFor("i485", old, { caseBasis: "asylum" })).toBeNull();
+    expect(officialTimeFor("i485", old, { caseBasis: "k1" })).toBeNull();
     expect(officialTimeFor("i485", old, {})).not.toBeNull();
   });
 

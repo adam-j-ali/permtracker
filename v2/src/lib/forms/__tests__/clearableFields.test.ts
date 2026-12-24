@@ -38,4 +38,8 @@ describe("every field the server can clear, the edit form can clear", () => {
   it("sends an emptied date as cleared", () => {
     expect(prepareUpdatePayload({ retainedPriorityDate: undefined, i140ReceiptDate: undefined })).toEqual({ retainedPriorityDate: null, i140ReceiptDate: null });
   });
+
+  it("sends a box emptied by hand as cleared, and an emptied employer as empty text", () => {
+    expect(prepareUpdatePayload({ socCode: "", socTitle: "", ebCategory: "", employerName: "" })).toEqual({ socCode: null, socTitle: null, ebCategory: null, employerName: "" });
+  });
 });

@@ -22,6 +22,7 @@ import {
   dateWindow,
   employerLike,
   rankCandidates,
+  SEARCH_ROWS,
   SEARCH_WINDOW_DAYS,
   type MatchResult,
 } from "./lib/caseMatch";
@@ -69,8 +70,8 @@ export const suggestDolCase = action({
     const table = program === "pwd" ? "pwd_case_status" : "perm_case_status";
     const prefix = program === "pwd" ? "P-100-%" : "G-%";
 
-    // Nearest filing date first, so the cut at 60 keeps every case close to the date: a big employer's
-    // unordered 60 could hold one close case and leave out the rest, and that one would read as the match.
+    // Nearest filing date first, so the cut at SEARCH_ROWS keeps every case close to the date: a big employer's
+    // unordered read could hold one close case and leave out the rest, and that one would read as the match.
     // A failed read throws rather than answering "no case matches": the card shows nothing either way, and
     // the failure stays a failure in the function's log.
     let mirror;
@@ -80,7 +81,7 @@ export const suggestDolCase = action({
            FROM ${table}
           WHERE employer_name LIKE ? AND filing_date BETWEEN ? AND ? AND case_number LIKE ?
           ORDER BY abs(julianday(filing_date) - julianday(?))
-          LIMIT 60`,
+          LIMIT ${SEARCH_ROWS}`,
         [like, from, to, prefix, filingDate],
       );
     } catch (e) {
@@ -97,6 +98,7 @@ export const suggestDolCase = action({
       })),
       filingDate,
       title,
+      { cut: mirror.length >= SEARCH_ROWS },
     );
   },
 });

@@ -11,6 +11,7 @@ import { rateLimiter } from "./rateLimitConfig";
 import { logCreate, logUpdate, logDelete } from "./lib/audit";
 import { DOCUMENTS_THROUGH_UPLOAD_MESSAGE, filesNotHeld, withFileAddresses } from "./lib/documents";
 import { validateCaseText } from "./lib/validation";
+import { blanksCleared, withoutBlanks } from "./lib/emptied";
 import { easternDay } from "./lib/time";
 import { readUserCases, USER_CASES_MAX } from "./lib/userCases";
 import { encryptToken, decryptToken, isEncryptedToken } from "./lib/crypto";
@@ -514,6 +515,10 @@ const caseUpdateArgs = {
   // The immigration court (lib/courtHearings.ts): null clears it. Its hearings are a list, cleared by an empty one.
   immigrationCourt: clearableText,
 };
+/** The fields an edit clears with null: a blank text in one is a clear too (lib/emptied.ts). */
+const CLEARABLE_FIELDS: ReadonlySet<string> = new Set(
+  Object.entries(caseUpdateArgs).flatMap(([field, arg]) => (arg.kind === "union" && arg.members.some((m: { kind: string }) => m.kind === "null") ? [field] : [])),
+);
 
 /**
  * Compile-time proof that every argument `create` and `update` take is a
@@ -883,7 +888,7 @@ export const previewCreate = query({
   }),
   handler: async (ctx, args) => {
     await getCurrentUserId(ctx);
-    const plan = planCaseCreate(args);
+    const plan = planCaseCreate(withoutBlanks(args));
     return {
       valid: plan.validationErrors.length === 0,
       errors: plan.validationErrors,
@@ -1112,7 +1117,8 @@ async function firmRoadRefusal(ctx: MutationCtx, userId: Id<"users">, made: read
 
 export const create = mutation({
   args: caseCreateArgs,
-  handler: async (ctx, args) => {
+  handler: async (ctx, sent) => {
+    const args = withoutBlanks(sent);
     const userId = await getCurrentUserId(ctx);
 
     // Per-user rate limit (caps compromised-JWT abuse)
@@ -1551,7 +1557,7 @@ export const previewUpdate = query({
     const caseDoc = await ctx.db.get(args.id);
     await verifyOwnership(ctx, caseDoc, "case");
     if (caseDoc!.deletedAt !== undefined) throw new ConvexError("Cannot update deleted case");
-    const plan = planCaseUpdate(caseDoc!, args);
+    const plan = planCaseUpdate(caseDoc!, blanksCleared(args, CLEARABLE_FIELDS));
     return {
       valid: plan.validationErrors.length === 0,
       errors: plan.validationErrors,
@@ -1564,7 +1570,8 @@ export const previewUpdate = query({
 
 export const update = mutation({
   args: caseUpdateArgs,
-  handler: async (ctx, args) => {
+  handler: async (ctx, sent) => {
+    const args = blanksCleared(sent, CLEARABLE_FIELDS);
     // Input length validation (PI1 — Processing Integrity)
     validateCaseText(args);
 
@@ -3122,7 +3129,7 @@ export const importCases = mutation({
     // Resolution choices for duplicates: key is the case index, value is "skip" or "replace"
     resolutions: v.optional(v.record(v.string(), v.union(v.literal("skip"), v.literal("replace")))),
   },
-  handler: async (ctx, args): Promise<{
+  handler: async (ctx, sent): Promise<{
     importedCount: number;
     skippedCount: number;
     replacedCount: number;
@@ -3133,6 +3140,7 @@ export const importCases = mutation({
       errors: Array<{ ruleId: string; message: string }>;
     }>;
   }> => {
+    const args = { ...sent, cases: sent.cases.map(withoutBlanks) };
     const userId = await getCurrentUserId(ctx);
     const now = Date.now();
 

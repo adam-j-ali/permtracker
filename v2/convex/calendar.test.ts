@@ -311,6 +311,34 @@ describe("Calendar Preferences", () => {
       expect(preferences.hiddenDeadlineTypes).toEqual(["pwd_expiration"]);
     });
 
+    it("keeps one profile for an account whose deletion is scheduled, so the deletion can still be cancelled", async () => {
+      const t = createTestContext();
+      const user = await createAuthenticatedContext(t, "User 1");
+      await insertProfile(user);
+      await t.run(async (ctx) => {
+        const profile = (await ctx.db.query("userProfiles").first())!;
+        const deletedAt = Date.now() + 30 * 86_400_000;
+        await ctx.db.patch(profile._id, { deletedAt });
+        await ctx.db.patch(profile.userId, { deletedAt });
+      });
+
+      await user.mutation(api.calendar.updateCalendarPreferences, { hiddenDeadlineTypes: ["pwd_expiration"] });
+
+      expect(await t.run(async (ctx) => (await ctx.db.query("userProfiles").collect()).length)).toBe(1);
+      expect((await user.query(api.calendar.getCalendarPreferences, {})).hiddenDeadlineTypes).toEqual(["pwd_expiration"]);
+      expect(await user.mutation(api.users.cancelAccountDeletion, {})).toEqual({ success: true });
+    });
+
+    it("makes no profile for an account that's already gone", async () => {
+      const t = createTestContext();
+      const user = await createAuthenticatedContext(t, "User 1");
+      await t.run(async (ctx) => {
+        for (const u of await ctx.db.query("users").collect()) await ctx.db.delete(u._id);
+      });
+      await user.mutation(api.calendar.updateCalendarPreferences, { hiddenDeadlineTypes: ["pwd_expiration"] });
+      expect(await t.run(async (ctx) => (await ctx.db.query("userProfiles").collect()).length)).toBe(0);
+    });
+
     it("should update hiddenCases", async () => {
       const t = createTestContext();
       const user = await createAuthenticatedContext(t, "User 1");
