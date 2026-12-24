@@ -20,7 +20,7 @@ describe("the privacy page and the lookup boxes' own numbers", () => {
   it("carries the approved sentence in the local storage list while the boxes offer own numbers", () => {
     expect(existsSync(join(root, "src/components/search/useOwnNumbers.ts"))).toBe(true);
     const at = page.indexOf(
-      "a mark that you're signed in on this device, so the case, receipt and visa bulletin boxes on our public pages can offer your own numbers; the numbers come from your account each time a box opens and are never kept in your browser, and signing out removes the mark",
+      "a mark that you're signed in on this device, so the case, receipt and visa bulletin boxes on our public pages can offer your own numbers, and a lookup's result can say the number is already on your case; the numbers come from your account each time a box or a result opens and are never kept in your browser, and signing out removes the mark",
     );
     expect(at).toBeGreaterThan(page.indexOf('id="cookies-local-storage"'));
   });

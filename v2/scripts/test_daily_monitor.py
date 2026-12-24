@@ -468,6 +468,13 @@ def main() -> int:
                               "  month_detail           2.1d ago  ok\n")
     check(len(stalled) == 2 and "STALLED" in stalled[0] and "MISSING" in stalled[1],
           f"a stalled frontier and a missing doc are kept, an ok row is not: {stalled}")
+    stopped = dm.health_lines("A REBUILD HAS STOPPED for: build_groups.py (120.0d ago, budget 100d). The pages\n"
+                              "THE CASE INDEX ISN'T CATCHING UP: it holds cases but no clean catch-up ran\n"
+                              "  1,200 published, 1,100 listed  DIFFERENT\n"
+                              "newest decision 2026-12-01 (FY2027), year chart through FY2026  BEHIND\n")
+    check(len(stopped) == 4, f"a stopped rebuild, a stopped index and two tables out of step are named: {stopped}")
+    crowded = dm.health_lines("".join(f"::warning::thing {i} is late\n" for i in range(15)) + "RUNS BROKEN: 1\n")
+    check(len(crowded) == 12 and crowded[0] == "RUNS BROKEN: 1", f"warnings never push a failure out: {crowded}")
 
     # stdout: one status word per section, nothing numeric.
     fake = {"day": "2026-09-28", "generatedAt": 1, "sections": [

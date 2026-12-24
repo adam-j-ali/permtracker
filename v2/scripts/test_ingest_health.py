@@ -173,9 +173,13 @@ def main() -> int:
             _re.search(rf"""doc(?:<[^()]*?>)?\(\s*{name}\s*\)""", corpus)
             for name in _re.findall(rf"""const\s+(\w+)\s*=\s*["']{_re.escape(k)}["']""", corpus)
         )
+    # A fourth: a point read that passes the key as its argument, and a named set of keys (`*_DOCS = {...}`).
+    def as_argument(k: str) -> bool:
+        return bool(_re.search(rf"""perm_docs WHERE key = \?["`],\s*\[\s*["']{_re.escape(k)}["']""", corpus)
+                    or _re.search(rf"""const \w+_DOCS = \{{[^}}]*["']{_re.escape(k)}["']""", corpus))
     unread = [
         k for k in health.PRECOMPUTED_DOCS
-        if not _re.search(
+        if not as_argument(k) and not _re.search(
             rf"""doc(?:<[^()]*?>)?\(\s*["']{_re.escape(k)}["']"""
             rf"""|key\s*=\s*["']{_re.escape(k)}["']""",
             corpus,
@@ -196,6 +200,8 @@ def main() -> int:
           run([("ingest_case_status_direct.py", "partial",
                 "full: 414,357 cases; 1/5 tail steps failed",
                 int(NOW - 2 * H))]) == 1)
+    check("a run recorded as an error fails the check",
+          run([("build_case_index.py", "error", "refused", int(NOW - 2 * H))]) == 1)
     check("a clean run passes",
           run([("ingest_case_status_direct.py", "ok", "full: 414,357 cases",
                 int(NOW - 2 * H))]) == 0)
@@ -225,8 +231,8 @@ def main() -> int:
                 int(NOW - 2 * H))]) == 0)
     check("'cancelled' is not in the broken set",
           "cancelled" not in health.BROKEN_STATUSES)
-    check("the broken set is failed, partial and the old mismatch",
-          health.BROKEN_STATUSES == frozenset({"failed", "partial", "mismatch"}),
+    check("the broken set is failed, error, partial and the old mismatch",
+          health.BROKEN_STATUSES == frozenset({"failed", "error", "partial", "mismatch"}),
           str(sorted(health.BROKEN_STATUSES)))
     check("a mismatch row (the live rebuild's old word for a failure) fails the check",
           run([("build_entity_detail.py --live-recent-only", "mismatch", "x", int(NOW - 2 * H))]) == 1)
@@ -516,7 +522,8 @@ def main() -> int:
                     for s, a in self.ages.items() if s in (args or [])]
             return {"response": {"result": {"rows": rows}}}
 
-    builders_fresh = {s: 0.4 for s in health.NIGHTLY_BUILDERS}
+    listed = health.listed_builders(health.fresh_lines())
+    builders_fresh = {s: 0.4 for s in [*health.NIGHTLY_BUILDERS, *listed]}
     check("nightly rebuilds: every one clean last night passes",
           health.check_nightly_builders(BuildDB(builders_fresh)) == 0)
     check("nightly rebuilds: the sponsor index 4 days old FAILS",
@@ -524,6 +531,14 @@ def main() -> int:
     check("nightly rebuilds: one with no clean run on record FAILS",
           health.check_nightly_builders(BuildDB({k: v for k, v in builders_fresh.items()
                                                   if k != "build_lca_cities.py"})) == 1)
+    check("listed rebuilds: the city pages' build past its 100 days FAILS",
+          health.check_nightly_builders(BuildDB({**builders_fresh, "build_groups.py": 101})) == 1)
+    check("listed rebuilds: the same build at 99 days passes",
+          health.check_nightly_builders(BuildDB({**builders_fresh, "build_groups.py": 99})) == 0)
+    check("listed rebuilds: a script name holding a colon keeps it",
+          listed.get("ingest_uscis_sample.py:history") == 4, str(listed))
+    check("listed rebuilds: the shortest of two budgets wins",
+          health.listed_builders({"a": "run:x.py:100", "b": "run:x.py:3"}) == {"x.py": 3})
     check("nightly rebuilds: an unreadable table FAILS", health.check_nightly_builders(Locked()) == 1)
 
     check("gap sweep: a daily run probing holes passes", health.check_gap_sweep(GapDB(fresh)) == 0)
@@ -916,7 +931,7 @@ CHECKS = ("check_runs", "check_frontier", "check_discovery_yield", "check_backfi
           "check_nightly_builders",
           "check_watched", "check_daytime_pass", "check_lookup_demand", "check_coverage_stated", "check_precomputed_docs",
           "check_wage_views", "check_lca_numbers", "check_lca_years", "check_run_intervals",
-          "check_case_index_fresh")
+          "check_case_index_fresh", "check_listed_datasets")
 
 
 class RunRowsDB:

@@ -36,6 +36,30 @@ describe("the page Sign in was pressed on", () => {
     expect(loginHrefWithReturn("")).toBeNull();
   });
 
+  it("is never one whose address holds a receipt or a key, and a press there clears an earlier one", () => {
+    const held = [
+      "/uscis-case-status?receipt=IOE0000000001",
+      "/uscis-case-status?receipt=",
+      "/review?t=abc123",
+      "/prefs?token=abc123",
+      "/a-page?KEY=abc123",
+      "/uscis-case-status?receipt=ioe%2A000000001&form=I-485",
+      "/search?q=IOE0000000001",
+      "/search?q=my+case+ioe0000000001",
+      "/search?q=IOE-00-000-00001",
+    ];
+    for (const address of held) {
+      at("/visa-bulletin");
+      press("/login");
+      at(address);
+      press("/login");
+      expect(loginHrefWithReturn(""), address).toBeNull();
+    }
+    at("/search?q=token+ring&state=TX");
+    press("/login");
+    expect(loginHrefWithReturn("")).not.toBeNull();
+  });
+
   it("is never the homepage or a sign-in page, and a press there clears an earlier one", () => {
     for (const path of ["/", "/signup", "/reset-password"]) {
       at("/visa-bulletin");

@@ -90,14 +90,31 @@ function absentTable<T>(empty: T) {
 const SUMMARY_COLS =
   "kind, slug, key, label, total, certified, denied, withdrawn, median_wage, fy_from, fy_to";
 
-/** Every group of one kind, busiest first. Empty when the table is absent. */
+/** Every group of one kind, busiest first (idx_pg_kind_summary read backwards, so no sort). Empty when the table is absent. */
 export const listGroups = cache(async (kind: GroupKind): Promise<GroupSummary[]> => {
   const got = await rows<Row>(
-    `SELECT ${SUMMARY_COLS} FROM perm_groups WHERE kind = ? ORDER BY total DESC`,
+    `SELECT ${SUMMARY_COLS} FROM perm_groups WHERE kind = ? ORDER BY total DESC, slug DESC`,
     [kind],
   ).catch(absentTable<Row[]>([]));
   return got.map(summary);
 });
+
+/** The state half of a city's key ("SEATTLE|WA"), or null for the other kinds. */
+const cityState = (kind: GroupKind, key: string): string | null => (kind === "city" ? key.split("|")[1] || null : null);
+
+/**
+ * The list a group's page is stepped through: the index page's own order, and for a city its state's cities alone, as
+ * that page's state filter shows them. Numbers and labels only, read from idx_pg_kind_summary without touching a row.
+ */
+export async function groupSiblings(kind: GroupKind, key: string): Promise<{ slug: string; key: string; label: string }[]> {
+  const state = cityState(kind, key);
+  return rows<{ slug: string; key: string; label: string }>(
+    `SELECT slug, key, label FROM perm_groups WHERE kind = ?${state ? " AND substr(key, instr(key, '|') + 1) = ?" : ""}
+      ORDER BY total DESC, slug DESC`,
+    state ? [kind, state] : [kind],
+    { deadlineMs: 1_500 },
+  );
+}
 
 export const getGroup = cache(
   async (kind: GroupKind, slug: string): Promise<(GroupSummary & { detail: GroupDetail }) | null> => {

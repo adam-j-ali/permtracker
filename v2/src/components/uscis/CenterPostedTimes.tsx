@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatAsOf } from "@/lib/dolFormat";
 import type { PostedAtOffice } from "@/lib/postedOffices";
 import { FORM_PAGES } from "@/lib/uscisForms";
@@ -16,9 +17,14 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
   const byOffice = offices.size > 1;
   return (
     <section id="scops" className="mt-12 scroll-mt-24" aria-labelledby="scops-h">
-      <h2 id="scops-h" className="font-heading text-2xl font-bold">
-        <KeepWhole>{"Posted times at SCOPS and the service centers"}</KeepWhole>
-      </h2>{" "}
+      <PhoneFold
+        anchored
+        title={
+          <h2 id="scops-h" className="font-heading text-2xl font-bold">
+            <KeepWhole>{"Posted times at SCOPS and the service centers"}</KeepWhole>
+          </h2>
+        }
+      >
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
         {`The time within which USCIS decided 8 cases in 10, as posted ${formatAsOf(published)}. SCOPS is USCIS's Service Center Operations.`}
         {offices.size === 1 ? ` This posting gives every time here under one office: ${[...offices][0]}.` : ""}
@@ -57,6 +63,7 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
           );
         })}
       />
+      </PhoneFold>
     </section>
   );
 }

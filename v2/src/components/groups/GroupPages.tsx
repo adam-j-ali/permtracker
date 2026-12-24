@@ -1,5 +1,6 @@
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -27,6 +28,7 @@ import { lcaCityByKey, lcaCityBySlug, type LcaCity } from "@/lib/db/lcaCities";
 import { CityReference } from "@/components/reference/CityReference";
 
 import { CityH1b } from "./CityH1b";
+import { GroupNeighbours } from "./GroupNeighbours";
 import { GroupIndexTable, type GroupIndexRow } from "./GroupIndexTable";
 import { GroupView, fySpan, groupAnswer, groupFigures } from "./GroupView";
 import { EntityAnswers } from "@/components/entities/EmployerAnswers";
@@ -400,6 +402,9 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
           <CityH1b city={h1b} className="" />
         </ChapterFold>
       ) : null}
+      <Suspense fallback={null}>
+        <GroupNeighbours kind={kind} slug={slug} groupKey={g.key} className="mt-10" />
+      </Suspense>{" "}
       <p className="mt-8 max-w-3xl text-sm leading-relaxed text-muted-foreground">{c.coverage}</p>
       <DataProvenance
         datasets={[

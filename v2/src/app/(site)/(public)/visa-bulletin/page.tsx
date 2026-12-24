@@ -19,7 +19,9 @@
 
 import { EarlierMonthFolds, cutoffLabel, datedMove, moveLabel } from "@/components/bulletin/EarlierMonthFolds";
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
+import { PickCutoff } from "@/components/bulletin/PickCutoff";
 import { TwoCountries } from "@/components/bulletin/TwoCountries";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { Fragment } from "react";
@@ -248,31 +250,38 @@ export default async function VisaBulletinPage() {
     })),
   }));
 
+  const pickRows = twoCountries.map((r) => {
+    const move = latestMoves.find((s) => s.key === r.category)?.rows.find((m) => m.country === r.country)?.move ?? null;
+    return { category: r.category, country: r.country, finalAction: r.finalAction, datesForFiling: r.datesForFiling, move: move ? moveLabel(move) : null };
+  });
+
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8 sm:px-6 sm:pb-24">
       <JsonLdScript schema={faqSchema} />
 
       {/* Two lines at most on a phone: the searched words alone, the past bulletins said in the lead under it. */}
       <h1 className={PAGE_TITLE}>{`${monthLabel(last.bulletinMonth)} visa bulletin`}</h1>{" "}
-      {/* The answer to a search for "visa bulletin" first: the bulletin that's out, with its cutoffs a
-          click away, then the picture of what it moved (owner, Oct 28 2026: pictures, not text). */}
+      {/* The reader's own line first: their category and country, with its cutoff in big type. */}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed">
-        The newest bulletin is {monthLabel(last.bulletinMonth)}&apos;s, with{" "}
+        Is your priority date before the cutoff? Pick your category and country of birth below, or see{" "}
         <Link href="/visa-bulletin/categories" className="link">
           every cutoff it prints
         </Link>
-        .{" "}
-        <span className="text-soft">
-          Then what it moved, and what each {monthName(targetMonth)} bulletin has done since{" "}
-          {monthLabel(series[0]!.bulletinMonth)}.
-        </span>
+        .
       </p>{" "}
+      {pickRows.length > 0 ? <PickCutoff month={monthLabel(last.bulletinMonth)} rows={pickRows} /> : null}{" "}
 
       {latestMoves.some((s) => s.rows.some((r) => r.move)) ? (
         <>
-          <h2 className="mt-12 font-heading text-2xl font-bold tracking-tight">
-            What the {monthLabel(last.bulletinMonth)} bulletin did
-          </h2>{" "}
+          <PhoneFold
+            anchored
+            className="mt-12"
+            title={
+              <h2 className="font-heading text-2xl font-bold tracking-tight">
+                What the {monthLabel(last.bulletinMonth)} bulletin did
+              </h2>
+            }
+          >
           <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
             Final action dates, each measured against {monthLabel(shiftMonth(last.bulletinMonth, -1))}.
           </p>{" "}
@@ -318,6 +327,7 @@ export default async function VisaBulletinPage() {
             </table>
           </ScrollBox>
           </CountryColumns>
+          </PhoneFold>
         </>
       ) : null}{" "}
       <StateNotes month={last.bulletinMonth} className="mt-8" />{" "}
@@ -355,14 +365,27 @@ export default async function VisaBulletinPage() {
       <UscisChartNote charts={uscisCharts} className="mt-6" />
       <ConsularPauseNote className="mt-6" />{" "}
 
-      <h2 id="two-countries" className="mt-12 scroll-mt-24 font-heading text-2xl font-bold tracking-tight">
-        Two countries of birth, side by side
-      </h2>{" "}
-      <TwoCountries month={monthLabel(last.bulletinMonth)} rows={twoCountries} />{" "}
+      <PhoneFold
+        anchored
+        className="mt-12"
+        title={
+          <h2 id="two-countries" className="scroll-mt-24 font-heading text-2xl font-bold tracking-tight">
+            Two countries of birth, side by side
+          </h2>
+        }
+      >
+        <TwoCountries month={monthLabel(last.bulletinMonth)} rows={twoCountries} />
+      </PhoneFold>{" "}
 
-      <h2 className="mt-12 font-heading text-2xl font-bold tracking-tight">
-        What earlier {monthName(targetMonth)} bulletins did, by category
-      </h2>{" "}
+      <PhoneFold
+        anchored
+        className="mt-12"
+        title={
+          <h2 className="font-heading text-2xl font-bold tracking-tight">
+            What earlier {monthName(targetMonth)} bulletins did, by category
+          </h2>
+        }
+      >
       <MoreText gist={"One row per country: the newest cutoff, what this month did in past years, and the line ahead of it."} className="mt-3">
         <p className="max-w-3xl text-base leading-relaxed text-soft">
           Each row is one country. The cutoff is the newest final action date we hold. The moves are every {monthName(targetMonth)} bulletin in the archive, measured against its own September. A median is printed only when there were date-to-date moves to take it over. &ldquo;Ahead of the cutoff&rdquo; is {inventoryAsOf ?? "USCIS's inventory"}: pending adjustment applications with an earlier priority date than the cutoff, a floor because USCIS withholds small cells.
@@ -378,7 +401,8 @@ export default async function VisaBulletinPage() {
         month={monthName(targetMonth)}
         newest={monthLabel(last.bulletinMonth)}
         showAhead
-      />{" "}
+      />
+      </PhoneFold>{" "}
 
       <MoreText gist={"Bulletins are the State Department's. The line ahead is USCIS's monthly inventory."} className="mt-6">
         <p className="text-sm text-muted-foreground">
@@ -398,7 +422,15 @@ export default async function VisaBulletinPage() {
         </div>
       ) : null}
 
-      <h2 id="bulletin-release" className="mt-12 scroll-mt-24 font-heading text-2xl font-bold tracking-tight">When it comes out</h2>{" "}
+      <PhoneFold
+        anchored
+        className="mt-12"
+        title={
+          <h2 id="bulletin-release" className="scroll-mt-24 font-heading text-2xl font-bold tracking-tight">
+            When it comes out
+          </h2>
+        }
+      >
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
         Expect {monthLabel(next)} in {monthName(targetMonth === 1 ? 12 : targetMonth - 1)}.
       </p>{" "}
@@ -424,6 +456,7 @@ export default async function VisaBulletinPage() {
         </Link>
         .
       </p>
+      </PhoneFold>
 
       {/* The year's limits are reference, read once a year: they wait behind one line, the words still in the page. */}
       {spill ? (
