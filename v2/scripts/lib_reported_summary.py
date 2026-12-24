@@ -185,9 +185,15 @@ SIDE_STEPS = (
 )
 # The interview some relatives get on the I-130 itself, from timelines shared here (I130_INTERVIEW_OPEN).
 I130_INTERVIEW = _s("i130-interview", "I-130 filed to its interview", "i130_receipt", "i130_interview", "side")
-SIDE_STEPS = (*SIDE_STEPS, I130_INTERVIEW)
+# After the consulate's interview, from timelines shared here (CONSULATE_STEPS_OPEN).
+CONSULATE_STEPS = (
+    _s("hold-visa", "221(g) to visa issued", "consular_admin_processing", "visa_issued", "side"),
+    _s("hold-documents-visa", "Documents sent for a 221(g) to visa issued", "consular_documents_sent", "visa_issued", "side"),
+    _s("visa-passport", "Visa issued to passport back", "visa_issued", "passport_returned", "side"),
+)
+SIDE_STEPS = (*SIDE_STEPS, I130_INTERVIEW, *CONSULATE_STEPS)
 # Figures named only once they have enough cases: never as "too few", and in no search row or reader's own time frame.
-QUIET_SIDE = (*STATUS_STEPS, I130_INTERVIEW)
+QUIET_SIDE = (*STATUS_STEPS, I130_INTERVIEW, *CONSULATE_STEPS)
 PLACED_SIDE = tuple(s for s in SIDE_STEPS if s not in QUIET_SIDE)
 # The steps an office's own summary carries (the I-485's), and a consulate's (its own two).
 OFFICE_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "i485" or x["id"] in ("i485-rfe-answer", "i485-rfe-decision", "i485j"))
@@ -485,7 +491,7 @@ def stage(c: dict) -> str:
     """The furthest step a case reports (the board's waitingStage, with the consulate's own stage)."""
     if c.get("visa_issued") or c.get("card") or (c.get("i485_decided") and c.get("i485_decision") in (None, "approved")):
         return "done"
-    if c.get("nvc_case") or c.get("nvc_complete") or c.get("consular_scheduled") or c.get("consular_interview") or c.get("post"):
+    if c.get("nvc_case") or c.get("nvc_complete") or c.get("consular_scheduled") or c.get("consular_interview") or c.get("consular_admin_processing") or c.get("post"):
         return "consular"
     if any(c.get(f) for f in ("i485_receipt", "biometrics", "ead", "ap", "transfer", "interview_scheduled", "interview")):
         return "i485"
@@ -706,7 +712,7 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> d
         return fig
     return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today), "week": week(own, today),
             "steps": [figure(s) for s in STEPS if family or not s.get("family_only")],
-            # Under the floor, a work permit from asylum, TPS or parole, or an I-130's interview, isn't named at all, not even as "too few".
+            # Under the floor, a work permit from asylum, TPS or parole, an I-130's interview or a consulate's step after its own, isn't named at all, not even as "too few".
             "side": [f for s in SIDE_STEPS if (f := step_figure(own, s, today))["median"] is not None or s not in QUIET_SIDE],
             "waiting": waiting(own, today), "i140": i140_figures(own, today),
             **({"i130Months": i130_months(own, today)} if family else {})}

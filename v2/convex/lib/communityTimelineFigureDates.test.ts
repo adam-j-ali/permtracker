@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { DENIED_DATES_OPEN, FIGURE_DATES, I130_INTERVIEW_OPEN, deniedIn, figureDates, figureDatesFor, timelineTextFields, validateTimeline, workDetailsRow, type TimelineInput } from "./communityTimeline";
+import { checkTimeline } from "./communityTimelineNvc";
+import { CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, FIGURE_DATES, I130_INTERVIEW_OPEN, deniedIn, figureDates, figureDatesFor, timelineTextFields, validateTimeline, workDetailsRow, type TimelineInput } from "./communityTimeline";
 
 const TODAY = "2026-12-24";
 const save = (input: TimelineInput, open = figureDates(true, true)) =>
@@ -19,7 +20,7 @@ describe("a denial and an I-130's interview on a shared timeline", () => {
   });
 
   it("asks each road for its own", () => {
-    const ids = (route: string, basis: "employment" | "family") => figureDatesFor(route, basis, FIGURE_DATES).map((f) => f.id);
+    const ids = (route: string, basis: "employment" | "family") => figureDatesFor(route, basis, figureDates(true, true, false)).map((f) => f.id);
     expect(ids("adjustment", "employment")).toEqual(["i140DeniedOn", "i485DeniedOn"]);
     expect(ids("consular", "employment")).toEqual(["i140DeniedOn"]);
     expect(ids("adjustment", "family")).toEqual(["i485DeniedOn", "i130InterviewOn"]);
@@ -47,5 +48,64 @@ describe("a denial and an I-130's interview on a shared timeline", () => {
     const r = { public: true, category: "eb2-niw", workField: "computing", i140DeniedOn: "2025-09-01" } as const;
     expect(deniedIn(r)).toBe(true);
     expect(workDetailsRow(r)).toMatchObject({ i140RfeDenied: true, i140Approved: false });
+  });
+});
+
+describe("the consulate's steps after its interview", () => {
+  const open = figureDates(false, false, true);
+  const check = (input: TimelineInput) => checkTimeline(input, TODAY, true, undefined, undefined, open);
+  const abroad = { category: "eb3", route: "consular", interviewOn: "2026-03-02" };
+  const whole = {
+    ...abroad,
+    consularAdminProcessingOn: "2026-03-02",
+    holdReason: "documents",
+    consularDocumentsSentOn: "2026-03-20",
+    greenCardOn: "2026-05-01",
+    passportReturnedOn: "2026-05-06",
+    usEntryOn: "2026-06-10",
+  };
+
+  it("wait for one switch, the reason with them", () => {
+    expect(CONSULATE_STEPS_OPEN).toBe(false);
+    expect(timelineTextFields()).not.toContain("holdReason");
+    expect(timelineTextFields(true, true, true, true, open).slice(-5)).toEqual([...open.map((f) => f.id), "holdReason"]);
+    expect(save({ ...abroad, holdReason: "admin" }, [])).toMatchObject({ code: "hold-reason-held" });
+    expect(save({ ...abroad, holdReason: null }, [])).toMatchObject({ ok: true });
+  });
+
+  it("keeps the whole road, for a job case and a family one", () => {
+    expect(check(whole)).toMatchObject({ ok: true, value: whole });
+    expect(check({ ...whole, category: "f2a" })).toMatchObject({ ok: true, value: { usEntryOn: "2026-06-10" } });
+    expect(check({ ...whole, passportReturnedOn: "2026-05-01", usEntryOn: "2026-05-01" })).toMatchObject({ ok: true });
+  });
+
+  it.each([
+    ["a 221(g) before the interview", { consularAdminProcessingOn: "2026-03-01" }],
+    ["documents sent before the 221(g)", { consularDocumentsSentOn: "2026-03-01" }],
+    ["documents sent after the visa", { consularDocumentsSentOn: "2026-05-02" }],
+    ["a 221(g) after the visa", { consularAdminProcessingOn: "2026-05-02", consularDocumentsSentOn: null }],
+    ["the passport back before the visa", { passportReturnedOn: "2026-04-30" }],
+    ["the passport back after the entry", { passportReturnedOn: "2026-06-11" }],
+    ["the entry before the visa", { usEntryOn: "2026-04-30", passportReturnedOn: null }],
+  ])("refuses %s", (_, change) => {
+    expect(check({ ...whole, ...change })).toMatchObject({ ok: false, code: "figure-date-order" });
+  });
+
+  it("refuses a 221(g) before the National Visa Center finished, by the case form's rule, with no interview day given", () => {
+    const early = { category: "eb3", route: "consular", i140FiledOn: "2025-01-02", nvcDocumentarilyCompleteOn: "2026-02-01", consularAdminProcessingOn: "2026-01-15" };
+    expect(check(early)).toMatchObject({ ok: false, code: "nvc-order", field: "consularAdminProcessingOn" });
+  });
+
+  it("asks for the day each one needs", () => {
+    expect(check({ ...abroad, holdReason: "admin" })).toMatchObject({ code: "hold-reason-alone" });
+    expect(check({ ...abroad, consularDocumentsSentOn: "2026-03-20" })).toMatchObject({ code: "figure-date-alone" });
+    expect(check({ ...abroad, usEntryOn: "2026-06-10" })).toMatchObject({ code: "figure-date-alone" });
+  });
+
+  it("are never on an adjustment", () => {
+    for (const f of open) {
+      expect(check({ category: "eb3", route: "adjustment", i485FiledOn: "2025-01-02", greenCardOn: "2026-01-02", [f.id]: "2026-03-01" })).toMatchObject({ code: "consulate-only", field: f.id });
+    }
+    expect(check({ category: "eb3", route: "adjustment", i485FiledOn: "2025-01-02", holdReason: "admin" })).toMatchObject({ code: "consulate-only" });
   });
 });

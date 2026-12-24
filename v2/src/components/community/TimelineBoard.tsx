@@ -19,6 +19,7 @@ import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
 import { StepFigures } from "@/components/community/StepFigures";
 import type { SideFigure } from "@/lib/reportedSummary";
+import { CONSULATE_SIDE } from "@/lib/formSteps";
 import { cn } from "@/lib/utils";
 import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -115,7 +116,8 @@ export function BesideTheCase({
       <FinePrint summary="How these are counted" className="mt-3">
         <p>
           <KeepWhole>
-            {"Each RFE counts on its own form, the I-140 or the I-485, from every source that reports one. " +
+            {(all.some((s) => s.id.includes("rfe-")) ? "Each RFE counts on its own form, the I-140 or the I-485, from every source that reports one. " : "") +
+              (all.some((s) => CONSULATE_SIDE.has(s.id)) ? "These dates come only from the timelines people saved here. " : "") +
               (all.some((s) => s.id.startsWith("h4-")) ? "The H-4 dates come only from the timelines people saved here. " : "") +
               "Each figure counts the last 6 months, or 12 when 6 hold too few."}
           </KeepWhole>

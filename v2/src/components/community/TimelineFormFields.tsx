@@ -20,8 +20,10 @@ import {
   CONTACT_KINDS,
   DENIED_DATES_OPEN,
   DETAIL_DATES,
+  FIGURE_DATES,
   figureDates,
   figureDatesFor,
+  CONSULATE_STEPS_OPEN,
   I130_INTERVIEW_OPEN,
   H4_DATES,
   H4_EAD_ROUTES,
@@ -54,6 +56,7 @@ import {
 import { USCIS_OFFICES, isCenter, officePlace } from "@/lib/uscisOffices";
 import { NOT_LISTED, SOURCE_WORDS, accountCode } from "@/lib/uscis/accountCodes";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { HOLD_REASONS } from "@convex/lib/holdReasons";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 
 /**
@@ -548,11 +551,11 @@ export function DetailDate({ uid, id, form, set }: { uid: string; id: (typeof DE
 }
 
 /** The days that count only in the figures (FIGURE_DATES) this road asks for; nothing while their switches are off. */
-export const figureDatesOn = (route: string, basis: "employment" | "family") => figureDatesFor(route, basis, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN));
+export const figureDatesOn = (route: string, basis: "employment" | "family") => figureDatesFor(route, basis, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN));
 
 /** Their boxes, with what happens to them said under the first. */
 export function FigureDates({ uid, form, set, route, basis, kind }: { uid: string; form: TimelineInput; set: Set; route: string; basis: "employment" | "family"; kind?: "denial" | "interview" }) {
-  const asked = figureDatesOn(route, basis).filter((f) => kind === undefined || f.kind === kind);
+  const asked = figureDatesOn(route, basis).filter((f) => (kind === undefined ? f.kind !== "consulate" : f.kind === kind));
   if (asked.length === 0) return null;
   const denial = asked.some((f) => f.kind === "denial");
   return (
@@ -570,6 +573,33 @@ export function FigureDates({ uid, form, set, route, basis, kind }: { uid: strin
       </p>
     </>
   );
+}
+
+/** What a consulate does after its interview: the 221(g) with its reason and the documents sent, then the passport and the entry. */
+export function ConsulateSteps({ uid, form, set, route, basis }: { uid: string; form: TimelineInput; set: Set; route: string; basis: "employment" | "family" }) {
+  const asked = figureDatesOn(route, basis).filter((f) => f.kind === "consulate");
+  if (asked.length === 0) return null;
+  return (
+    <>
+      {asked.map((f) => (
+        <Fragment key={f.id}>
+          <div>
+            <Label htmlFor={`${uid}-${f.id}`}>{keepWhole(f.label)}</Label>
+            <DateInput id={`${uid}-${f.id}`} value={form[f.id] ?? ""} onChange={(e) => set(f.id, e.target.value || null)} className="mt-1.5" />
+          </div>{" "}
+          {f.id === "consularAdminProcessingOn" ? <HoldReasonPick uid={uid} form={form} set={set} /> : null}{" "}
+        </Fragment>
+      ))}
+      <p className="text-sm text-muted-foreground sm:col-span-2">{CONSULATE_HINT}</p>
+    </>
+  );
+}
+
+export const CONSULATE_HINT = "These days count only in the consulate figures. They're never on a public list.";
+
+/** Why the consulate held the visa, asked beside the day of its 221(g). */
+export function HoldReasonPick({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
+  return <Pick id={`${uid}-holdReason`} label="Why the 221(g)" value={form.holdReason ?? ""} empty="Not saying" options={HOLD_REASONS} onChange={(v) => set("holdReason", v || null)} />;
 }
 
 /** How biometrics went: waived or reused ones have no appointment, so their day is cleared. */
@@ -872,6 +902,8 @@ export function pickRoute(form: TimelineInput, set: Set, v: string): void {
   if (v === "consular" && form.biometrics) set("biometrics", null);
   if (NVC_TIMELINE_OPEN && v !== "consular") for (const f of NVC_DATES) if (form[f.id]) set(f.id, null);
   if (v === "consular" && form.i485DeniedOn) set("i485DeniedOn", null);
+  if (v !== "consular") for (const f of FIGURE_DATES) if (f.kind === "consulate" && form[f.id]) set(f.id, null);
+  if (v !== "consular" && form.holdReason) set("holdReason", null);
 }
 
 export function TimelineFormFields({
@@ -955,6 +987,7 @@ export function TimelineFormFields({
         {nvc ? <NvcDates uid={uid} form={form} set={set} /> : null}{" "}
         {nvc ? <Dates uid={uid} ids={first.filter((id) => ABROAD_LAST.includes(id))} form={form} set={set} /> : null}{" "}
         <Details uid={uid} form={form} set={set} route={route} />{" "}
+        <ConsulateSteps uid={uid} form={form} set={set} route={route} basis={basis} />{" "}
         {permRoad ? <FigureDates uid={uid} form={form} set={set} route={route} basis={basis} /> : null}
       </fieldset>{" "}
       {permRoad ? null : (

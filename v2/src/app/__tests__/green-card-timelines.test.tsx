@@ -267,6 +267,12 @@ describe("/green-card-timelines", () => {
       expect(out).toMatch(/Too few cases yet for a figure:\s*H-4 extension, filed to approved/);
       vi.mocked(getReportedSummary).mockResolvedValue({ ...summary, side: [side("h4-i539", "H-4 extension, filed to approved", null)] });
       expect(htmlText(await html())).not.toContain("Beside the case");
+      // The consulate's steps have a heading of their own, never under the case's.
+      vi.mocked(getReportedSummary).mockResolvedValue({ ...summary, side: [side("hold-visa", "221(g) to visa issued", 31)] });
+      const consulate = htmlText(await html());
+      expect(consulate).toContain("After the consulate interview");
+      expect(consulate).toContain("221(g) to visa issued");
+      expect(consulate).not.toContain("Beside the case");
     });
 
     it("gives the last 30 days' green cards in the week's approvals, not as a fourth figure", async () => {

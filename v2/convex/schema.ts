@@ -1927,6 +1927,12 @@ export default defineSchema({
     i140DeniedOn: v.optional(v.string()),
     i485DeniedOn: v.optional(v.string()),
     i130InterviewOn: v.optional(v.string()),
+    consularAdminProcessingOn: v.optional(v.string()),
+    consularDocumentsSentOn: v.optional(v.string()),
+    passportReturnedOn: v.optional(v.string()),
+    usEntryOn: v.optional(v.string()),
+    /** Why the consulate held the visa under 221(g) (lib/holdReasons.ts), under the same switch as its day. */
+    holdReason: v.optional(v.union(v.literal("documents"), v.literal("admin"), v.literal("public-charge"), v.literal("not-told"))),
     /** Whether the interview was held or waived (lib INTERVIEW_OUTCOMES). */
     interview: v.optional(v.union(v.literal("held"), v.literal("waived"))),
     /** Who a held interview was for (lib INTERVIEW_FOR). Every save refuses it while INTERVIEW_FOR_OPEN is off. */

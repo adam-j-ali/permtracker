@@ -26,6 +26,7 @@
  */
 
 import { MIN_CASE_REPORTERS } from "./communityTimeline";
+import { HOLD_REASONS, type HoldReasonId } from "./holdReasons";
 import { monthDay } from "./months";
 import { MS_PER_DAY } from "./time";
 
@@ -130,14 +131,8 @@ export function linesFor(category: string | null | undefined): readonly (typeof 
   return REPORT_LINES.filter((l) => l.category === category);
 }
 
-/** Why the 221(g), as the officer put it; for any kind of visa. Public charge is the question people ask most. */
-export const HOLD_REASONS = [
-  { id: "documents", label: "Asked for documents" },
-  { id: "admin", label: "Administrative processing" },
-  { id: "public-charge", label: "Public charge or I-864" },
-  { id: "not-told", label: "Not told why" },
-] as const;
-export type HoldReasonId = (typeof HOLD_REASONS)[number]["id"];
+/** Why the 221(g): the one list a shared timeline asks from too. */
+export { HOLD_REASONS, type HoldReasonId };
 
 /** Who cancelled or moved the interview. */
 export const CANCELLED_BY = [

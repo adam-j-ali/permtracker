@@ -16,6 +16,9 @@ vi.mock("@/lib/communityTimeline", async (importOriginal) => {
     get I130_INTERVIEW_OPEN() {
       return flag.open;
     },
+    get CONSULATE_STEPS_OPEN() {
+      return flag.open;
+    },
   };
 });
 
@@ -64,5 +67,36 @@ describe("the days that count only in the figures, on the share form", () => {
     expect(container.textContent).toContain("A denial from USCIS");
     expect(container.textContent).toContain("When did USCIS deny it?");
     expect(container.textContent).toContain("A timeline with one is never on a public list.");
+  });
+
+  it("asks the consulate's steps abroad alone, and clears them when the road turns", () => {
+    const abroad: TimelineInput = { category: "eb3", route: "consular", interviewOn: "2026-03-02", greenCardOn: "2026-05-01" };
+    render(<Form start={abroad} />).unmount();
+    flag.open = true;
+    const home = render(<Form start={NIW} />);
+    expect(screen.queryByLabelText("Passport back with the visa")).toBeNull();
+    home.unmount();
+    render(<Form start={abroad} />);
+    fireEvent.change(screen.getByLabelText("Why the 221(g)"), { target: { value: "documents" } });
+    fireEvent.change(screen.getByLabelText("Passport back with the visa"), { target: { value: "2026-05-06" } });
+    expect(screen.getByTestId("kept").textContent).toContain('"holdReason":"documents","passportReturnedOn":"2026-05-06"');
+    fireEvent.change(screen.getByLabelText("After the I-140"), { target: { value: "adjustment" } });
+    expect(screen.getByTestId("kept").textContent).toContain('"holdReason":null,"passportReturnedOn":null');
+  });
+
+  it("gives a 221(g), and the passport with the entry, a screen each, and lists every answer at the end", () => {
+    const abroad: TimelineInput = {
+      category: "eb3", route: "consular", interviewOn: "2026-03-02", greenCardOn: "2026-05-01",
+      consularAdminProcessingOn: "2026-03-02", holdReason: "admin", usEntryOn: "2026-06-10",
+    };
+    const off = render(<Form start={abroad} guided />);
+    expect(off.container.textContent).not.toContain("When did your passport come back");
+    off.unmount();
+    flag.open = true;
+    const { container } = render(<Form start={abroad} guided />);
+    expect(container.textContent).toContain("Your 221(g) at the consulate");
+    expect(container.textContent).toContain("When did your passport come back, and when did you enter the US?");
+    expect(container.textContent).toContain("Entered the US");
+    expect(container.textContent).toContain("Administrative processing");
   });
 });

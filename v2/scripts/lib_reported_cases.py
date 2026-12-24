@@ -56,7 +56,10 @@ DATE_FIELDS = (
     # The day USCIS scheduled the interview or sent its notice (kept since Dec 22 2026), then the interview itself.
     "interview_scheduled", "interview", "i485_decided", "card",
     # Or the consular path.
-    "ds260_submitted", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued",
+    "nvc_welcome", "nvc_fees_paid", "ds260_submitted", "nvc_complete", "consular_scheduled", "consular_interview",
+    # After the consulate's interview: the 221(g) (its reason in `hold_reason`), the documents it asked for sent, the
+    # visa, the passport back with it, and the entry to the US (convex/lib/communityTimeline.ts CONSULATE_STEPS_OPEN).
+    "consular_admin_processing", "consular_documents_sent", "visa_issued", "passport_returned", "us_entry",
     # A spouse's H-4 papers while the case runs: the extension (I-539) and the work permit, each filed and approved.
     "h4_filed", "h4_approved", "h4_ead_filed", "h4_ead_approved",
     # Other papers beside the case (PAPER_DATES).
@@ -96,6 +99,8 @@ OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", 
                 "opt_premium", "stem_premium", "i539_premium", "o1_premium", "i539_kind",
                 # A biometrics appointment or an interview that wasn't the usual one (STEP_NOTES): said, never a day.
                 "biometrics_how", "interview_how",
+                # Why the consulate held the visa under 221(g) (HOLD_REASONS), beside the day it did.
+                "hold_reason",
                 *STATUS_ROUNDS)
 # USCIS reused earlier biometrics or took none, and an interview it waived or held for a whole family at once.
 STEP_NOTES = {"biometrics_how": ("reused", "waived"), "interview_how": ("waived", "family")}
@@ -122,6 +127,8 @@ I140_RFE_DETAIL = {"noid": 3, "rfe": 2, "none": 1}
 # How the H-4 work permit went in: with the I-539 extension, or on its own (USCIS posts the two as separate times).
 H4_EAD_ROUTES = ("with-i539", "alone")
 BASES = ("unclear",)
+# Why a consulate held a visa, as its reports and the timelines say it (convex/lib/holdReasons.ts).
+HOLD_REASONS = ("documents", "admin", "public-charge", "not-told")
 # The family categories: an immediate relative of a US citizen, and the four preferences as the bulletin prints them.
 FAMILY_LINES = ("IR", "F1", "F2A", "F2B", "F3", "F4")
 _LINE_START = re.compile(r"\s*(?:(ir|cr)[- ]?\d|f[- ]?(1|2[ab]|3|4))\b", re.I)
@@ -208,6 +215,8 @@ def check_record(r: dict) -> None:
     for f, allowed in STEP_NOTES.items():
         if r.get(f) is not None and r[f] not in allowed:
             raise ValueError(f"{f} must be one of {allowed}, got {r[f]!r}")
+    if r.get("hold_reason") is not None and r["hold_reason"] not in HOLD_REASONS:
+        raise ValueError(f"hold_reason must be one of {HOLD_REASONS}, got {r['hold_reason']!r}")
     if r.get("family_line") is not None and r["family_line"] not in FAMILY_LINES:
         raise ValueError(f"family_line must be one of {FAMILY_LINES}, got {r['family_line']!r}")
     if r.get("basis") is not None and r["basis"] not in BASES:

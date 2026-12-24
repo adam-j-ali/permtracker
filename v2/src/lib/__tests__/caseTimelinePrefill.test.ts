@@ -147,6 +147,18 @@ describe("timelineFromCase: the National Visa Center's steps (NVC_TIMELINE_OPEN)
   });
 });
 
+describe("timelineFromCase: the consulate's steps after its interview (CONSULATE_STEPS_OPEN)", () => {
+  const abroad = { greenCardPath: "consular" as const, visaIssuedDate: "2026-05-01", consularAdminProcessingDate: "2026-03-02", usEntryDate: "2026-05-20" };
+  const steps = { consularAdminProcessingOn: "2026-03-02", usEntryOn: "2026-05-20" };
+
+  it("fills the two days a case keeps once the switch is on, and only abroad", () => {
+    expect(timelineFromCase(abroad, "2026-12-24", true, false)).not.toMatchObject({ usEntryOn: "2026-05-20" });
+    expect(timelineFromCase(abroad, "2026-12-24", true, true)).toMatchObject(steps);
+    expect(timelineFromCase({ ...abroad, greenCardPath: "adjustment" }, "2026-12-24", true, true)).not.toHaveProperty("usEntryOn");
+    expect(timelineFromCase(abroad, "2026-05-10", true, true)).not.toHaveProperty("usEntryOn");
+  });
+});
+
 describe("the case's road, for the share form", () => {
   it("never fills a consular case with an adjustment's dates, which a save would refuse, and takes the visa as its green card day", () => {
     const got = timelineFromCase(

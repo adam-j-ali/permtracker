@@ -242,7 +242,16 @@ def timeline_record(row: dict) -> dict:
         "nvc_complete": row.get("nvcDocumentarilyCompleteOn") if consular else None,
         "consular_interview": row.get("interviewOn") if consular else None,
         "visa_issued": approved if consular else None,
-        "consular_outcome": "issued" if approved and consular else None,
+        # The other NVC days time nothing alone: they help tell that two reports are one case.
+        "nvc_welcome": row.get("nvcWelcomeLetterOn") if consular else None,
+        "nvc_fees_paid": row.get("nvcFeesPaidOn") if consular else None,
+        # After the interview (CONSULATE_STEPS_OPEN there): sent only while its switch is on.
+        "consular_admin_processing": row.get("consularAdminProcessingOn") if consular else None,
+        "hold_reason": row.get("holdReason") if consular else None,
+        "consular_documents_sent": row.get("consularDocumentsSentOn") if consular else None,
+        "passport_returned": row.get("passportReturnedOn") if consular else None,
+        "us_entry": row.get("usEntryOn") if consular else None,
+        "consular_outcome": None if not consular else "issued" if approved else "221g" if row.get("consularAdminProcessingOn") else None,
         **paper_dates(row),
     }
 

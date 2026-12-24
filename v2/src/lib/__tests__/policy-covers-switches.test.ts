@@ -12,7 +12,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
@@ -410,6 +410,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: I130_INTERVIEW_OPEN,
     heading: "Timelines You Share",
     says: passage("the day of an interview on your I-130", "never on a public list", 300),
+  },
+  {
+    name: "CONSULATE_STEPS_OPEN (a 221(g), its reason, the documents sent, the passport back and the entry, on a shared timeline)",
+    on: CONSULATE_STEPS_OPEN,
+    heading: "Timelines You Share",
+    says: passage("the day a consulate put your visa on hold under 221(g) and why", "never on a public list", 500),
   },
   {
     name: "PAPERS_OPEN (OPT, I-539, Supplement J and PERM request dates on a shared timeline)",
