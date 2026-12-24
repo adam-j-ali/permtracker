@@ -71,21 +71,24 @@ const SOURCES = [
  * figures name the agency, our sample of USCIS's case pages names us and its limits, and people's reports say they're
  * self-reported. /open-data lists each dataset with its date.
  */
-const MORE_DATA: { href: string; name: string; line: string; cite: string }[] = [
+const MORE_DATA: { href: string; name: string; line: string; cite: string; Icon: typeof GlobeHemisphereWestIcon }[] = [
   {
     href: "/uscis-processing-times",
+    Icon: BuildingsIcon,
     name: "USCIS's own figures",
     line: "Its posted processing times and its quarterly counts by form and office, as USCIS publishes them. They include the approved petitions still waiting for a visa number.",
     cite: "Name USCIS as the source, and PERM Tracker with a link as where you found it.",
   },
   {
     href: "/uscis-receipt-blocks",
+    Icon: IdentificationCardIcon,
     name: "Our sample of USCIS case statuses",
     line: "The share of filings approved, from receipt numbers we check on USCIS's Case Status page every day. Online (IOE) filings go by receipt month and by block, and paper filings by blocks of their own.",
     cite: "Call it PERM Tracker's sample, say whether a share covers online or paper filings, and give the margin and the date with each share.",
   },
   {
     href: "/green-card-timelines",
+    Icon: UsersThreeIcon,
     name: "Timelines people report",
     line: "How long each green card step took for the cases people shared, as medians and counts, each person once.",
     cite: "Say the figures are self-reported to PERM Tracker and unchecked, and give the number of cases behind them.",
@@ -204,6 +207,7 @@ export default async function PressPage() {
         <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3 [&>*]:min-w-0">
           {MORE_DATA.map((d) => (
             <li key={d.href} className="flex flex-col border-2 border-border bg-card p-5 shadow-hard-sm">
+              <d.Icon aria-hidden="true" weight="duotone" className="mb-3 size-14 text-primary-ink" />{" "}
               <h3 className="font-heading text-lg font-bold">{keepWhole(d.name)}</h3>{" "}
               <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(d.line)}</p>{" "}
               <p className="mt-3 text-base leading-relaxed">
