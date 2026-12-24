@@ -232,18 +232,14 @@ export const processInboundEmail = internalAction({
       status: "received",
     });
 
-    log.info("Email stored", {
-      from: args.fromEmail,
-      to: toEmail,
-      subject: args.subject,
-    });
+    log.info("Email stored", { resourceId: supportEmailId });
 
     // Forward inbound human mail to the catch-all inbox. DMARC machine reports
     // (dmarc@), the forward target itself and our own outbound mail are excluded — see shouldForwardInbound.
     // DMARC reports are still stored above for the record.
     const target = forwardTo();
     if (shouldForwardInbound(toEmail, target, args.fromEmail) && !(await ctx.runMutation(internal.supportEmail.admitForward, {}))) {
-      log.warn("Forward pool spent for today; the email is stored, not forwarded", { to: toEmail });
+      log.warn("Forward pool spent for today; the email is stored, not forwarded", { resourceId: supportEmailId });
     } else if (shouldForwardInbound(toEmail, target, args.fromEmail)) {
       try {
         const { error } = await sendOrQueue(ctx, "support-forward", resend, {
@@ -260,7 +256,7 @@ export const processInboundEmail = internalAction({
         if (error) {
           log.error("Failed to forward email", {
             error: error.message,
-            to: toEmail,
+            resourceId: supportEmailId,
           });
           await recordError(ctx, "action", "supportEmail.processInbound.forwardApi", new Error(error.message), { resourceId: args.resendEmailId });
         } else {
@@ -271,11 +267,7 @@ export const processInboundEmail = internalAction({
             // out of the action (that would read as a failed forward and retry).
             await recordError(ctx, "action", "supportEmail.processInbound.markForwarded", markError, { resourceId: args.resendEmailId });
           }
-          log.info("Email forwarded to catch-all", {
-            from: args.fromEmail,
-            originalTo: toEmail,
-            forwardedTo: target,
-          });
+          log.info("Email forwarded to catch-all", { resourceId: supportEmailId });
         }
       } catch (err) {
         log.error("Error forwarding email", {
@@ -380,11 +372,7 @@ export const replyToEmail = internalAction({
       replyMessageId: data?.id || "",
     });
 
-    log.info("Reply sent", {
-      from: fromHeader,
-      to: original.fromEmail,
-      subject: original.subject,
-    });
+    log.info("Reply sent", { resourceId: args.supportEmailId });
 
     return { success: true, to: original.fromEmail, subject: `Re: ${original.subject}` };
   },

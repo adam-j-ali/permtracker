@@ -467,7 +467,6 @@ export const sendConfirmation = internalAction({
       // silent one. See the module docstring.
       if (result.error) {
         log.error("confirmation send failed", {
-          email: args.email,
           error: result.error.message,
         });
         await recordError(
@@ -953,7 +952,7 @@ export const notifyQueueReached = internalAction({
           // outbox owns its retries from here.
           failed += 1;
           log.error("alert send failed", {
-            email: row.email,
+            resourceId: row._id,
             error: result.error,
           });
           await recordError(
@@ -972,7 +971,7 @@ export const notifyQueueReached = internalAction({
       } catch (error) {
         // One bad address must not stop the sweep for everyone behind it.
         failed += 1;
-        log.error("alert send threw", { email: row.email, error });
+        log.error("alert send threw", { resourceId: row._id, error });
         await recordError(ctx, "action", "queueAlerts.notifyQueueReached", error);
         // Free the row only if nothing went out. After a delivery the claim stays, so a run inside
         // SEND_CLAIM_MS skips the row, and a later one finds this alert in the outbox and marks the row told.

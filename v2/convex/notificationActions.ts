@@ -114,9 +114,7 @@ async function sendNotificationEmail(
       notificationId: params.notificationId,
     });
     if (!isValid) {
-      log.info(`Skipping ${params.logContext} email: notification or user invalid (deleted/unverified)`, {
-        to: params.to,
-      });
+      log.info(`Skipping ${params.logContext} email: notification or user invalid (deleted/unverified)`);
       return;
     }
   }
@@ -130,7 +128,7 @@ async function sendNotificationEmail(
   });
 
   if (error) {
-    log.error(`Failed to send ${params.logContext} email`, { error: error.message, to: params.to });
+    log.error(`Failed to send ${params.logContext} email`, { error: error.message });
     await recordError(ctx, "action", `notificationActions.${params.logContext}`, new Error(`Email failed: ${error.message}`));
     throw new Error(`Email failed: ${error.message}`);
   }
@@ -344,12 +342,12 @@ export const sendAccountDeletionEmail = internalAction({
     });
 
     if (error) {
-      log.error('Failed to send account deletion email', { error: error.message, to: args.to, immediate: isImmediate });
+      log.error('Failed to send account deletion email', { error: error.message, immediate: isImmediate });
       await recordError(ctx, "action", "notificationActions.sendAccountDeletionEmail", new Error(error.message), { extra: `to: ${args.to}` });
       throw new Error(`Email failed: ${error.message}`);
     }
 
-    log.info('Account deletion email sent', { to: args.to, immediate: isImmediate });
+    log.info('Account deletion email sent', { immediate: isImmediate });
   },
 });
 
@@ -460,7 +458,7 @@ export const sendWeeklyDigestEmail = internalAction({
       email: args.to,
     });
     if (!userActive) {
-      log.info('Skipping weekly digest email: user invalid (deleted/unverified)', { to: args.to });
+      log.info('Skipping weekly digest email: user invalid (deleted/unverified)');
       return;
     }
 
@@ -531,7 +529,7 @@ export const sendWeeklyDigestEmail = internalAction({
     });
 
     if (error) {
-      log.error('Failed to send weekly digest email', { error: error.message, to: args.to });
+      log.error('Failed to send weekly digest email', { error: error.message });
       await recordError(ctx, "action", "notificationActions.sendWeeklyDigestEmail", new Error(error.message), { extra: `to: ${args.to}` });
       throw new Error(`Email failed: ${error.message}`);
     }
@@ -548,7 +546,7 @@ export const sendWeeklyDigestEmail = internalAction({
       await ctx.runMutation(internal.newsletter.markFolded, { email: args.to, weekOf: args.fold.weekOf });
     }
 
-    log.info('Weekly digest email sent', { to: args.to });
+    log.info('Weekly digest email sent');
   },
 });
 
@@ -564,7 +562,7 @@ export const sendReengagementNudge = internalAction({
       email: args.to,
     });
     if (!isActive) {
-      log.info("Skipping reengagement nudge (unverified/inactive account)", { to: args.to });
+      log.info("Skipping reengagement nudge (unverified/inactive account)");
       return;
     }
 
@@ -585,11 +583,11 @@ export const sendReengagementNudge = internalAction({
     });
 
     if (error) {
-      log.error("Failed to send reengagement nudge", { error: error.message, to: args.to });
+      log.error("Failed to send reengagement nudge", { error: error.message });
       await recordError(ctx, "action", "notificationActions.sendReengagementNudge", new Error(error.message), { extra: `to: ${args.to}` });
       // Best-effort — don't throw; the cron still records the nudge as sent.
     } else {
-      log.info("Reengagement nudge sent", { to: args.to });
+      log.info("Reengagement nudge sent");
     }
   },
 });
@@ -612,7 +610,7 @@ export const sendDeadlineDigestEmail = internalAction({
       email: args.to,
     });
     if (!userActive) {
-      log.info('Skipping deadline digest email: user invalid (deleted/unverified)', { to: args.to });
+      log.info('Skipping deadline digest email: user invalid (deleted/unverified)');
       return;
     }
 
@@ -640,12 +638,12 @@ export const sendDeadlineDigestEmail = internalAction({
     });
 
     if (error) {
-      log.error('Failed to send deadline digest email', { error: error.message, to: args.to });
+      log.error('Failed to send deadline digest email', { error: error.message });
       await recordError(ctx, "action", "notificationActions.sendDeadlineDigestEmail", new Error(error.message), { extra: `to: ${args.to}` });
       throw new Error(`Email failed: ${error.message}`);
     }
 
-    log.info('Deadline digest email sent', { to: args.to, count: items.length });
+    log.info('Deadline digest email sent', { count: items.length });
   },
 });
 
@@ -699,7 +697,7 @@ export const sendTestEmail = action({
     }, { priority: "public", noQueue: true });
 
     if (error) {
-      log.error('Failed to send test email', { error: error.message, to: args.email });
+      log.error('Failed to send test email', { error: error.message });
       await recordError(ctx, "action", "notificationActions.sendTestEmail", new Error(error.message), { extra: `to: ${args.email}` });
       throw new Error(`Email failed: ${error.message}`);
     }
@@ -736,7 +734,7 @@ export const sendAdminNotificationEmail = internalAction({
   },
   handler: async (ctx, args) => {
     if (args.route && !isSentNow(args.route)) {
-      log.info("Admin notification left to the routing list's channel", { route: args.route, subject: args.subject });
+      log.info("Admin notification left to the routing list's channel", { route: args.route });
       return;
     }
     const { getSecurityAlertEmail } = await import("./lib/admin");
@@ -773,12 +771,11 @@ export const sendAdminNotificationEmail = internalAction({
     if (error) {
       log.error("Failed to send admin notification email", {
         error: error.message,
-        subject: args.subject,
       });
       await recordError(ctx, "action", "notificationActions.sendAdminNotificationEmail", new Error(error.message), { extra: `subject: ${args.subject}` });
       return;
     }
 
-    log.info("Admin notification email sent", { subject: args.subject });
+    log.info("Admin notification email sent");
   },
 });

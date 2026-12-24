@@ -592,7 +592,7 @@ async function isUserActiveAndVerified(
   ctx: QueryCtx,
   user: Doc<"users"> | null,
   caller: string,
-  logExtra?: Record<string, string>
+  logExtra?: { resourceId: string }
 ): Promise<boolean> {
   if (!user) {
     log.warn(`${caller}: user not found`, logExtra ?? {});
@@ -648,7 +648,7 @@ export const isUserActiveByEmail = internalQuery({
       .query("users")
       .withIndex("email", (q) => q.eq("email", email))
       .first();
-    return isUserActiveAndVerified(ctx, user, "isUserActiveByEmail", { email });
+    return isUserActiveAndVerified(ctx, user, "isUserActiveByEmail");
   },
 });
 

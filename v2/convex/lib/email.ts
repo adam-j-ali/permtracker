@@ -91,7 +91,7 @@ export async function sendEmailWithRetry(
   ];
   const blocked = recipients.filter(isEmailBlocked);
   if (blocked.length > 0) {
-    log.warn(`Skipping send: blocklisted recipient(s) ${blocked.join(", ")}`);
+    log.warn("Skipping send: blocklisted recipient(s)", { count: blocked.length });
     return {
       error: {
         message: `Blocklisted recipient(s): ${blocked.join(", ")}`,

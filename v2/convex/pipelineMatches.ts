@@ -364,7 +364,7 @@ export const sweep = internalAction({
         });
         if (result.status === "failed") {
           failed += 1;
-          log.error("match send failed", { caseNumber: watch.caseNumber, error: result.error });
+          log.error("match send failed", { resourceId: watch._id, error: result.error });
           // A refusal no retry fixes (a 422, a full day the queue couldn't keep) reaches the owner, as the case
           // and queue alert sweeps report theirs; a console line alone is read by nobody.
           await recordError(ctx, "action", "pipelineMatches.sweep", new Error(`Resend: ${result.error}`));
@@ -380,7 +380,7 @@ export const sweep = internalAction({
         else queued += 1;
       } catch (error) {
         failed += 1;
-        log.error("match send threw", { caseNumber: watch.caseNumber, error });
+        log.error("match send threw", { resourceId: watch._id, error });
         await recordError(ctx, "action", "pipelineMatches.sweep", error);
         // Free the PERMs only if nothing went out. After a delivery the reservation stays, so a run inside
         // SEND_CLAIM_MS doesn't tell them again, and a later one finds this email in the outbox and records them.
