@@ -1,5 +1,6 @@
-import type { StepFigure } from "@/lib/reportedSummary";
+import { MONTH_ROWS, type StepFigure, type StepMonth } from "@/lib/reportedSummary";
 import { parseTimeFrame } from "@/lib/timeFrame";
+import { shiftMonth } from "@convex/lib/months";
 import { dayNumber } from "@convex/lib/time";
 
 /**
@@ -8,8 +9,14 @@ import { dayNumber } from "@convex/lib/time";
  * the step's own stored cases ("days:<basis>:<step>"), which leave private timelines out: only the cases listed in public. Both sides are held to one fixture,
  * scripts/data/step_times_parity.json, so the last 6 months reads the same whichever worked it out.
  */
-export const STEP_BASES = ["employment", "family"] as const;
+/** The categories an employment step can be narrowed to; the build's READER_CATEGORIES holds the same keys. */
+export const STEP_CATEGORIES = { eb1: "EB-1", eb2: "EB-2", "eb2-niw": "EB-2 NIW", eb3: "EB-3", "eb3-ew": "EB-3 other workers" } as const;
+export type StepCategory = keyof typeof STEP_CATEGORIES;
+const CATEGORY_KEYS = Object.keys(STEP_CATEGORIES) as StepCategory[];
+/** Whose cases a figure counts, in the picker's order: all of employment, one of its categories, or family. */
+export const STEP_BASES = ["employment", ...CATEGORY_KEYS, "family"] as const;
 export type StepBasis = (typeof STEP_BASES)[number];
+export const BASIS_LABEL: Readonly<Record<StepBasis, string>> = { employment: "Every employment category", ...STEP_CATEGORIES, family: "Family-based" };
 
 /** Which day places a case in the frame: the day the step finished, or the day it started. */
 export const COUNTED_BY = ["finished", "started"] as const;
@@ -55,6 +62,8 @@ export interface StepTimes extends Pick<StepFigure, "n" | "median" | "p25" | "p7
   to: string;
   /** The step's cases over all time. */
   allTime: number;
+  /** The last months by the month each case finished, whatever frame was picked, oldest first. */
+  months: readonly StepMonth[];
 }
 
 /** One step at one place over a picked time frame: the count always, the days only over the floor. */
@@ -99,6 +108,18 @@ export function figureOver(days: readonly number[]): Pick<StepTimes, "n" | "medi
   };
 }
 
+/** Each of the last months' finished cases and their middle wait, the build's rule: no median under the floor. */
+function byMonth(stored: StepDays): StepMonth[] {
+  const zero = dayNumber(stored.from);
+  const last = stored.today.slice(0, 7);
+  return Array.from({ length: MONTH_ROWS }, (_, i) => {
+    const month = shiftMonth(last, i + 1 - MONTH_ROWS);
+    const [lo, hi] = [dayNumber(`${month}-01`) - zero, dayNumber(`${shiftMonth(month, 1)}-01`) - zero];
+    const { n, median } = figureOver(stored.rows.filter(([end]) => end >= lo && end < hi).map(([, took]) => took));
+    return { month, n, median };
+  });
+}
+
 /** The step's figure over the cases whose finishing (or starting) day falls in the frame, both ends included. */
 export function stepTimes(stored: StepDays, frame: { from: string; to: string }, by: CountedBy = "finished"): StepTimes {
   const zero = dayNumber(stored.from);
@@ -110,5 +131,6 @@ export function stepTimes(stored: StepDays, frame: { from: string; to: string },
     from: frame.from,
     to: frame.to,
     allTime: stored.rows.length,
+    months: byMonth(stored),
   };
 }

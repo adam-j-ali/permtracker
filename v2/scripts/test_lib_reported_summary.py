@@ -80,6 +80,16 @@ def main() -> int:
     check([(s["id"], s["bases"]) for s in rs.step_days(spread, TODAY)["days:index"]["steps"]].count(("i485-gc", ["employment"])) == 1,
           "the index names the step and whose cases it holds")
     check("days:family:i485-gc" not in rs.step_days(spread, TODAY), "a family list never holds an employment case")
+    # A reader's own category: a list of its own from FLOOR cases, EB-1 with its three kinds, and none for a handful or
+    # where every case is that category's anyway.
+    def card(cat, n, took=100):
+        return [{"category": cat, "i485_receipt": ago(took + 10 + i), "i485_decided": ago(10 + i), "i485_decision": "approved"} for i in range(n)]
+    mixed = rs.step_days(card("EB-3", 6, 150) + card("EB-1A", 3) + card("EB-1", 2) + card("EB-2 NIW", 4), TODAY)
+    check([d for _, d in mixed["days:eb3:i485-gc"]["rows"]] == [150] * 6 and len(mixed["days:eb1:i485-gc"]["rows"]) == 5,
+          "EB-3 alone, and EB-1 with its kinds")
+    check("days:eb2-niw:i485-gc" not in mixed and len(mixed["days:employment:i485-gc"]["rows"]) == 15, "four people make no list of their own")
+    check([s["categories"] for s in mixed["days:index"]["steps"] if s["id"] == "i485-gc"] == [["eb1", "eb3"]], "the index names the lists there are")
+    check("days:eb3:i485-gc" not in rs.step_days(card("EB-3", 9), TODAY), "one category's cases aren't listed twice")
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "step_times_parity.json"), encoding="utf-8") as fh:
         for c in json.load(fh)["cases"]:
             p25, median, p75 = rs._quartiles(c["days"])

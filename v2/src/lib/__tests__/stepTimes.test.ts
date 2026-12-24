@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { figureOver, stepTimes, type StepDays } from "@/lib/stepTimes";
+import { figureOver, parseStepAsk, STEP_CATEGORIES, stepTimes, type StepDays } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameDays, timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 
 import parity from "../../../scripts/data/step_times_parity.json";
@@ -29,6 +31,22 @@ describe("a time frame a reader picks", () => {
 describe("a step's figure over that frame", () => {
   it("works out what the hourly build works out over the same cases", () => {
     for (const c of parity.cases) expect(figureOver(c.days)).toEqual({ n: c.days.length, ...c.figure });
+  });
+
+  it("gives each of the last six months its own count, whatever frame was picked, and no middle wait to a handful", () => {
+    // 2026-12-01 is day 334 from 2026-01-01; the last day of November is 333.
+    const stored: StepDays = { today: TODAY, from: "2026-01-01", rows: [[100, 9], [333, 50], [334, 10], [335, 20], [336, 30], [337, 40], [338, 50]] };
+    const { months } = stepTimes(stored, { from: "2026-01-01", to: "2026-01-31" });
+    expect(months.map((m) => m.month)).toEqual(["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
+    expect(months.at(-2)).toEqual({ month: "2026-11", n: 1, median: null });
+    expect(months.at(-1)).toEqual({ month: "2026-12", n: 5, median: 30 });
+  });
+
+  it("asks for a category by the build's own keys, and for no other", () => {
+    const build = readFileSync("scripts/lib_reported_summary.py", "utf8").match(/^READER_CATEGORIES = \{(.*)\}$/m)![1]!;
+    expect([...build.matchAll(/"([a-z0-9-]+)": \(/g)].map((m) => m[1])).toEqual(Object.keys(STEP_CATEGORIES));
+    expect(parseStepAsk({ step: "i485-gc", basis: "eb3" })).toMatchObject({ basis: "eb3" });
+    expect(parseStepAsk({ step: "i485-gc", basis: "eb9" })).toBeNull();
   });
 
   it("counts a case by the day it finished, or by the day it started, and shows no share of a handful", () => {

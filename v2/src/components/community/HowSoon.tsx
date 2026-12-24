@@ -8,12 +8,13 @@ import { RequestFailed } from "@/components/tools/RequestFailed";
 import { ChoiceBox, TimeFrameBoxes } from "@/components/ui/time-frame";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { formatInt } from "@/lib/format";
-import { withinRows, type StepFigure } from "@/lib/reportedSummary";
-import { parseStepAsk, STEP_FLOOR, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "@/lib/stepTimes";
+import { formatDays, formatInt } from "@/lib/format";
+import { monthTick } from "@convex/lib/months";
+import { withinRows, type StepFigure, type StepMonth } from "@/lib/reportedSummary";
+import { BASIS_LABEL, parseStepAsk, STEP_CATEGORIES, STEP_FLOOR, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "@/lib/stepTimes";
 import { timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 
-type Figure = Pick<StepFigure, "n" | "median" | "p25" | "p75" | "within"> & { p90?: number | null };
+type Figure = Pick<StepFigure, "n" | "median" | "p25" | "p75" | "within"> & { p90?: number | null; months?: readonly StepMonth[] };
 
 /** The first day the picker offers: before it, almost nobody's dates are in the reports. */
 /** The first day a picked frame can reach back to. */
@@ -97,22 +98,26 @@ export function HowSoon({
               ))}
             </select>
           </label>{" "}
+          {choice && choice.bases.length > 1 ? (
+            <ChoiceBox label="Category" value={pick.basis} onChange={(b) => set({ basis: b as StepBasis })}>
+              {choice.bases.map((b) => (
+                <option key={b} value={b}>{`${BASIS_LABEL[b]} `}</option>
+              ))}
+            </ChoiceBox>
+          ) : null}{" "}
           <TimeFrameBoxes value={pick.time} onChange={(time) => set({ time })} today={today} earliest={EARLIEST} />{" "}
           <ChoiceBox label="Count people by" value={pick.by} onChange={(by) => set({ by: by as CountedBy })}>
             <option value="finished">{"Day finished "}</option>
             <option value="started">{"Day started "}</option>
-          </ChoiceBox>{" "}
-          {choice && choice.bases.length > 1 ? (
-            <ChoiceBox label="Cases" value={pick.basis} onChange={(b) => set({ basis: b as StepBasis })}>
-              <option value="employment">{"Employment-based "}</option>
-              <option value="family">{"Family-based "}</option>
-            </ChoiceBox>
-          ) : null}
+          </ChoiceBox>
         </div>
       ) : null}{" "}
       <div aria-live="polite">
         {shown ? (
-          <Answer figure={shown} label={label} time={pick.time} by={pick.by} />
+          <>
+            <Answer figure={shown} label={pick.basis in STEP_CATEGORIES ? `${BASIS_LABEL[pick.basis]}, ${label}` : label} time={pick.time} by={pick.by} />{" "}
+            {shown.months ? <Months months={shown.months} today={today} /> : null}
+          </>
         ) : got.failed ? (
           <RequestFailed what="That time frame's figure" failure={got.failure} onRetry={got.retry} />
         ) : (
@@ -125,6 +130,36 @@ export function HowSoon({
         Get an email when yours changes
       </Link>
     </div>
+  );
+}
+
+/** The last months one under another: how many people had it that month, and the days half of them waited. */
+function Months({ months, today }: { months: readonly StepMonth[]; today: string }) {
+  const most = Math.max(...months.map((m) => m.n), 1);
+  if (months.filter((m) => m.median !== null).length < 2) return null;
+  return (
+    <>
+      <p className="mt-6 font-heading text-lg font-bold leading-snug">Month by month, as people reported it</p>{" "}
+      <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 text-base [&>*]:min-w-0">
+        {months.map((m) => (
+          <div key={m.month} className="col-span-3 grid grid-cols-subgrid items-center [&>*]:min-w-0">
+            <dt className="whitespace-nowrap">
+              {monthTick(`${m.month}-01`)}
+              {m.month === today.slice(0, 7) ? <span className="block text-sm text-muted-foreground"> so far</span> : null}
+            </dt>{" "}
+            <dd className="contents">
+              <span aria-hidden="true" className="block h-5 border border-input bg-card">
+                <span className="block h-full bg-chart-blue" style={{ width: `${Math.round((m.n / most) * 1000) / 10}%` }} />
+              </span>{" "}
+              <span className="text-right tabular-nums">
+                <span className="block font-bold">{`${formatInt(m.n)} ${m.n === 1 ? "person" : "people"}`}</span>{" "}
+                <span className="block text-sm text-muted-foreground">{m.median === null ? "too few to time" : `half in ${formatDays(m.median)}`}</span>
+              </span>
+            </dd>{" "}
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 

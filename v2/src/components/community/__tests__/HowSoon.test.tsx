@@ -46,12 +46,23 @@ describe("how soon a step comes, over any time", () => {
 
   it("keeps a reader's two days in order, and drops the kind of case a step doesn't hold", () => {
     draw();
-    fireEvent.change(screen.getByLabelText("Cases"), { target: { value: "family" } });
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "family" } });
     fireEvent.change(screen.getByLabelText("Step"), { target: { value: "perm" } });
     fireEvent.change(screen.getByLabelText("Time frame"), { target: { value: "range" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-03-31" } });
     expect(ask).toHaveBeenLastCalledWith("/api/reported-step?step=perm&basis=employment&time=2026-03-31..2026-03-31&by=finished");
-    expect(screen.queryByLabelText("Cases")).toBeNull();
+    expect(screen.queryByLabelText("Category")).toBeNull();
+  });
+
+  it("narrows a step to one category, names it over the answer, and draws the months under it", () => {
+    const months = [{ month: "2026-10", n: 4, median: null }, { month: "2026-11", n: 82, median: 158 }, { month: "2026-12", n: 71, median: 171 }];
+    ask.mockImplementation((url: string) => (url === "skip" ? idle : { ...idle, data: { ...figure, months } }));
+    render(<HowSoon step={choices[0]!} figure={figure} choices={[{ ...choices[0]!, bases: ["employment", "eb3", "family"] }]} today="2026-12-24" keepInAddress={false} />);
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "eb3" } });
+    expect(ask).toHaveBeenLastCalledWith("/api/reported-step?step=i485-ap&basis=eb3&time=6&by=finished");
+    expect(document.body.textContent).toContain("EB-3, I-485 filed to travel document, finished in the last 6 months");
+    expect(document.body.textContent).toMatch(/Oct ’26\s*4 people\s*too few to time/);
+    expect(document.body.textContent).toMatch(/Dec ’26\s*so far\s*71 people\s*half in 171 days/);
   });
 
   it("answers only for a step the section offers, whatever the address asks", () => {

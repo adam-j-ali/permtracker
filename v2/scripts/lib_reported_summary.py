@@ -707,6 +707,9 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> d
 
 #: Where a step's finishing days are counted from in its stored list, so each is a short number.
 DAYS_FROM = dt.date(2015, 1, 1)
+#: The categories a reader can narrow a step to, and whose reports each holds: EB-1 holds its three kinds and the reports
+#: that named none. The keys are src/lib/stepTimes.ts STEP_CATEGORIES.
+READER_CATEGORIES = {"eb1": ("EB-1", *EB1_KINDS), "eb2": ("EB-2",), "eb2-niw": ("EB-2 NIW",), "eb3": ("EB-3",), "eb3-ew": ("EB-3 EW",)}
 
 
 def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
@@ -715,7 +718,8 @@ def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
     this site lists in public, by the dates it lists (build_reported_cases.py public_cases): a reader picks any first and
     last day, and two frames a day apart would tell one private timeline from the rest. The standing figures count the
     private ones too, over windows nobody picks. The route answers with counts and shares alone. "days:index" names every step that has one, in the
-    journey's order, for the picker."""
+    journey's order, for the picker. An employment step has a list for each category too ("days:eb3:<step>"), from
+    FLOOR cases and where the step isn't one category's already; a consulate's step counts every visa, so it has none."""
     out, index = {}, {}
     for basis in ("employment", "family"):
         own = [c for c in cases if case_basis(c) == basis]
@@ -724,10 +728,21 @@ def step_days(cases: list[dict], today: dt.date) -> dict[str, dict]:
                 continue
             pool = cases if s["group"] == "consular" and basis == "employment" else own
             rows = sorted([(e - DAYS_FROM).days, d] for e, d in spans(pool, s) if DAYS_FROM <= e <= today)
-            if rows:
-                out[f"days:{basis}:{s['id']}"] = {"today": today.isoformat(), "from": DAYS_FROM.isoformat(), "rows": rows}
-                index.setdefault(s["id"], {"id": s["id"], "label": s["label"], "group": s["group"],
-                                              "verified": s["verified"], "bases": []})["bases"].append(basis)
+            if not rows:
+                continue
+            keep = lambda key, r: out.update({f"days:{key}:{s['id']}": {"today": today.isoformat(), "from": DAYS_FROM.isoformat(), "rows": r}})  # noqa: E731,B023
+            keep(basis, rows)
+            entry = index.setdefault(s["id"], {"id": s["id"], "label": s["label"], "group": s["group"],
+                                               "verified": s["verified"], "bases": [], "categories": []})
+            entry["bases"].append(basis)
+            if basis == "family" or s["group"] == "consular":
+                continue
+            for key, names in READER_CATEGORIES.items():
+                part = sorted([(e - DAYS_FROM).days, d] for e, d in spans([c for c in own if c.get("category") in names], s)
+                              if DAYS_FROM <= e <= today)
+                if FLOOR <= len(part) < len(rows):
+                    keep(key, part)
+                    entry["categories"].append(key)
     if index:
         order = [s["id"] for s in STEPS + SIDE_STEPS]
         out["days:index"] = {"today": today.isoformat(), "steps": sorted(index.values(), key=lambda s: order.index(s["id"]))}

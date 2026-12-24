@@ -17,7 +17,7 @@ import {
 } from "../reportedSummary";
 import { parseStepPlaces, type StepPlaces } from "../stepPlaces";
 import { STEP_GROUP_NAMES } from "../stepSources";
-import { parseStepDays, stepTimes, type CountedBy, type PlaceFigure, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
+import { parseStepDays, STEP_BASES, stepTimes, type CountedBy, type PlaceFigure, type StepBasis, type StepChoice, type StepTimes } from "../stepTimes";
 import { timeFrameDays, type TimeFrame } from "../timeFrame";
 import { rows } from "./client";
 
@@ -140,7 +140,13 @@ export async function getStepChoices(): Promise<{ today: string; steps: StepChoi
   const d = JSON.parse(body) as { today?: unknown; steps?: unknown };
   if (typeof d.today !== "string" || !Array.isArray(d.steps)) return null;
   const names: Readonly<Record<string, string>> = STEP_GROUP_NAMES;
-  return { today: d.today, steps: (d.steps as StepChoice[]).map((s) => ({ ...s, group: names[s.group] ?? "Other steps" })) };
+  // The build names the categories a step has a list for apart from its two bases; the picker offers them in one box.
+  const steps = (d.steps as (Omit<StepChoice, "bases"> & { bases: readonly string[]; categories?: readonly string[] })[]).map(({ categories, ...s }) => ({
+    ...s,
+    bases: STEP_BASES.filter((b) => s.bases.includes(b) || categories?.includes(b)),
+    group: names[s.group] ?? "Other steps",
+  }));
+  return { today: d.today, steps };
 }
 
 /** Every step place by place (the build's "stepplaces"); null before the build makes it. */
