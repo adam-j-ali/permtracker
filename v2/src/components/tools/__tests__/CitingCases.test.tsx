@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { CitingCases } from "../CitingCases";
 
 /**
- * A wage request's page links the LCAs and seasonal job orders that cite it (the Nov 20 2026 sweep, item 36):
+ * A wage request's page links the LCAs and seasonal applications that cite it (the Nov 20 2026 sweep, item 36):
  * each a link to its own case page, with its program, employer, status and day as plain words.
  */
 describe("CitingCases", () => {
@@ -20,7 +20,7 @@ describe("CitingCases", () => {
     expect(html).toContain('href="/perm-case-status?case=I-200-21068-132354"');
     expect(html).toContain('href="/perm-case-status?case=H-400-24004-617686"');
     expect(html).toContain("H-1B LCA");
-    expect(html).toContain("H-2B job order");
+    expect(html).toContain("H-2B application");
     expect(html).toContain("Michigan State University");
     expect(html).toContain("Certified");
     expect(html).toContain("Filings that cite this wage request");

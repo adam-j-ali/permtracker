@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/constants/site";
+import { CitingCases } from "@/components/tools/CitingCases";
 import { DecidedPath, decidedSpan } from "@/components/tools/DecidedPath";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { ShareLine } from "@/components/updates/ShareLine";
@@ -52,6 +53,7 @@ import { caseHref } from "@/lib/caseLinks";
 import { entityHref } from "@/lib/entityPayload";
 import { naicsTitle } from "@/lib/naicsTitles";
 import { getPwdDetail, type PwdDetail } from "@/lib/db/pwdDetail";
+import { casesCitingPwd, type CaseCitingPwd } from "@/lib/db/caseLinks";
 import { linkTargets, linkableSlugs } from "@/lib/db/entityLinks";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -297,7 +299,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   // An H-2B or CW-1 wage request is decided in DOL's prevailing wage file, which prints the level and the job's
   // requirements the shared record leaves out.
   const isWageRequest = isSeasonalWageRequest(caseNumber);
-  const [outcome, record, posting, timing, checks, groupOf, groupTiming, detail, match] = await Promise.all([
+  const [outcome, record, posting, timing, checks, groupOf, groupTiming, detail, match, citing] = await Promise.all([
     lookupSeasonalCaseOutcome(caseNumber).catch(softFail("SeasonalStatusResult.lookupSeasonalCaseOutcome", { row: null, dolMiss: "records" as const })),
     lookupSeasonalRecord(caseNumber).catch(softFail("SeasonalStatusResult.lookupSeasonalRecord", null)),
     lookupSeasonalPosting(caseNumber).catch(softFail("SeasonalStatusResult.lookupSeasonalPosting", null)),
@@ -309,6 +311,10 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
     isWageRequest ? getPwdDetail(caseNumber.trim().toUpperCase()) : Promise.resolve(null),
     // A job order waits for its application: the one DOL accepted on it, once the feed shows it.
     /^JO-A-/i.test(caseNumber.trim()) ? jobOrderMatch(caseNumber).catch(softFail("SeasonalStatusResult.jobOrderMatch", null)) : Promise.resolve(null),
+    // An H-2B wage request's applications: DOL's SeasonalJobs feed names the request on each one it accepts.
+    isWageRequest
+      ? casesCitingPwd(caseNumber.trim().toUpperCase()).catch(softFail<CaseCitingPwd[]>("SeasonalStatusResult.casesCitingPwd", []))
+      : Promise.resolve([]),
   ]);
   const { row, dolMiss } = outcome;
   const form = formOf(caseNumber);
@@ -334,7 +340,8 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         >
           DOL decided this application: <b className="font-semibold">{publishedStatusLabel(record.status)}</b>
           {formatDay(record.decisionDate) ? `, ${formatDay(record.decisionDate)}` : ""}.
-        </AnswerPanel>
+        </AnswerPanel>{" "}
+        <CitingCases citing={citing} />{" "}
         <SeasonalDetails
           record={record}
           posting={posting}
@@ -488,7 +495,9 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
             {undated ? <SeenDecision status={row.status} seen={seen} filedOn={filedDay} daily={false} drawn={span !== null} /> : null}
           </>
         )}
-      </AnswerPanel>
+      </AnswerPanel>{" "}
+
+      <CitingCases citing={citing} />{" "}
 
       {view ? (
         <SeasonalTimingPanel

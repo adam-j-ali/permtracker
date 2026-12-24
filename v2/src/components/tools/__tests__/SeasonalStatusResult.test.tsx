@@ -16,6 +16,8 @@ const reads = vi.hoisted(() => ({
   employerPages: new Map<string, string>(),
   firmPages: new Set<string>(),
   detailAsked: [] as string[],
+  citing: [] as Record<string, unknown>[],
+  citingAsked: [] as string[],
 }));
 
 const RECORD = {
@@ -84,6 +86,12 @@ vi.mock("@/lib/db/pwdDetail", () => ({
     return reads.detail;
   }),
 }));
+vi.mock("@/lib/db/caseLinks", () => ({
+  casesCitingPwd: vi.fn(async (n: string) => {
+    reads.citingAsked.push(n);
+    return reads.citing;
+  }),
+}));
 vi.mock("@/lib/db/entityLinks", () => ({
   linkTargets: vi.fn(async (_kind: string, slugs: Iterable<string | null | undefined>) => {
     const out = new Map<string, string>();
@@ -106,6 +114,8 @@ beforeEach(() => {
   reads.employerPages = new Map([["acme-landscaping-llc", "acme-landscaping"]]);
   reads.firmPages = new Set(["example-visa-group"]);
   reads.detailAsked = [];
+  reads.citing = [];
+  reads.citingAsked = [];
 });
 
 async function page(caseNumber = "H-400-25301-000123") {
@@ -210,8 +220,19 @@ describe("an H-2B or CW-1 wage request", () => {
     expect(container.textContent).toMatch(/3 months of experience/);
   });
 
+  it("links the applications DOL's feed says used it, on its own page", async () => {
+    reads.record = { ...RECORD, caseNumber: "P-400-25200-000555", visaClass: "H-2B", workers: null, workersCertified: null };
+    reads.posting = null;
+    reads.citing = [{ caseNumber: "H-400-25301-000123", kind: "seasonal", program: "H-2B", employerName: "Acme Landscaping", status: null, day: "2025-11-02" }];
+    const { container } = await page("P-400-25200-000555");
+    expect(reads.citingAsked).toEqual(["P-400-25200-000555"]);
+    expect(screen.getByRole("link", { name: "H-400-25301-000123" })).toHaveAttribute("href", "/perm-case-status?case=H-400-25301-000123");
+    expect(container.textContent).toMatch(/H-2B application, Acme Landscaping/);
+  });
+
   it("never asks the prevailing wage file about an application", async () => {
     await page();
     expect(reads.detailAsked).toEqual([]);
+    expect(reads.citingAsked).toEqual([]);
   });
 });
