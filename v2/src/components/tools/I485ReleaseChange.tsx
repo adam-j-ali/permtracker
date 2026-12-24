@@ -5,7 +5,7 @@
  * priority-date year (`src/lib/i485/change.ts` holds the arithmetic). Words carry the direction ("825 fewer"), never a
  * colour or a sign alone, and a figure with withheld cells reads as the range USCIS allows.
  */
-import { Fragment, useMemo } from "react";
+import { useMemo } from "react";
 
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatAsOf, formatAsOfShort } from "@/lib/dolFormat";
@@ -93,17 +93,14 @@ export function I485ReleaseChange({
           </thead>
           <tbody>
             {line.years.map((y) => (
-              <Fragment key={y.year}>
-                {" "}
-                <tr className="border-b border-border">
-                  <th scope="row" className="px-2 py-2 sm:px-3 font-normal">
-                    {y.year === 0 ? (earliest ? `Before ${earliest}` : "Earlier years") : y.year}{" "}
-                  </th>
-                  <td className="px-2 py-2 sm:px-3 text-right tabular-nums">{span(y.prev)}{" "}</td>
-                  <td className="px-2 py-2 sm:px-3 text-right tabular-nums">{span(y.now)}{" "}</td>
-                  <td className="px-2 py-2 sm:px-3 text-right tabular-nums">{changeWords(y.moved)}{" "}</td>
-                </tr>
-              </Fragment>
+              <tr key={y.year} className="border-b border-border">
+                <th scope="row" className="px-2 py-2 sm:px-3 font-normal">
+                  {y.year === 0 ? (earliest ? `Before ${earliest}` : "Earlier years") : y.year}{" "}
+                </th>
+                <td className="px-2 py-2 sm:px-3 text-right tabular-nums">{span(y.prev)}{" "}</td>
+                <td className="px-2 py-2 sm:px-3 text-right tabular-nums">{span(y.now)}{" "}</td>
+                <td className="px-2 py-2 sm:px-3 text-right tabular-nums">{changeWords(y.moved)}{" "}</td>
+              </tr>
             ))}
           </tbody>
           <tfoot className="border-t-2 border-[var(--object-border)] font-bold">
