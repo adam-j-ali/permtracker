@@ -56,7 +56,7 @@ function StatusTile({ shift: s, href }: { shift: StatusShift["statuses"][number]
 /**
  * How a set of cases moved since a past DOL day: today's live counts against
  * the replay's count at the end of that day (`perm_census_days`). The day is
- * always named, because "since yesterday" is wrong the morning the replay is late.
+ * always named, because "since yesterday" is wrong the morning the replay is late. A day nothing moved draws nothing.
  */
 export function SinceDay({
   shift,
@@ -75,11 +75,12 @@ export function SinceDay({
   const lead = sinceLead(shift);
   const shown = shift.statuses.slice(0, SINCE_SHOWN);
   const rest = shift.statuses.slice(SINCE_SHOWN);
+  if (!lead && shown.length === 0) return null;
   return (
     <div className={className}>
       <p className="text-base font-bold">
         {`Since the end of ${day}`}
-        {lead ? <span className="font-normal text-soft">{`: ${lead}`}</span> : <span className="font-normal text-soft">: no status moved</span>}
+        {lead ? <span className="font-normal text-soft">{`: ${lead}`}</span> : null}
       </p>{" "}
       {shown.length ? (
         <ul className="mt-2 flex flex-wrap gap-2">

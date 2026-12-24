@@ -19,10 +19,9 @@ describe("SinceDay", () => {
     expect(screen.getByText("+290")).toBeTruthy();
   });
 
-  it("says nothing moved on a quiet day", () => {
-    render(<SinceDay shift={statusShift([s("ANALYST REVIEW", 5)], [s("ANALYST REVIEW", 5)])} since="2026-10-27" />);
-    expect(screen.getByText(/no status moved/)).toBeTruthy();
-    expect(screen.queryByRole("list")).toBeNull();
+  it("draws nothing on a day no status moved", () => {
+    const { container } = render(<SinceDay shift={statusShift([s("ANALYST REVIEW", 5)], [s("ANALYST REVIEW", 5)])} since="2026-10-27" />);
+    expect(container.textContent).toBe("");
   });
 
   it("counts reopened cases and new filings in words", () => {

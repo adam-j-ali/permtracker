@@ -40,13 +40,13 @@ export function dayTrend(date: string, changePct: number | null | undefined): Fi
 /**
  * A filing month's cases still waiting against the same month at the end of an
  * earlier day the census holds. Fewer is DOL deciding them, so good; more is
- * cases the sweep found or an appeal reopening one, so information, not bad.
+ * cases the sweep found or an appeal reopening one, so information, not bad. The same count has no line.
  */
 export function waitingTrend(now: number, then: number | null | undefined, sinceDay: string | null | undefined): FigureTrend | undefined {
   if (then == null || !Number.isFinite(then) || !sinceDay) return undefined;
   const since = formatMonthDay(sinceDay) ?? sinceDay;
   const d = now - then;
-  if (d === 0) return { text: `No change since ${since}`, dir: "level", tone: "neutral" };
+  if (d === 0) return undefined;
   return d < 0
     ? { text: `${formatInt(-d)} fewer since ${since}`, dir: "down", tone: "good" }
     : { text: `${formatInt(d)} more since ${since}`, dir: "up", tone: "info" };
