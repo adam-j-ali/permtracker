@@ -15,7 +15,7 @@ import { format, parseISO, differenceInDays } from "date-fns";
 import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, PencilSimpleIcon, UsersIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
-import { countBusinessDays, isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, calculateFilingWindowFromCase, calculateRecruitmentWindowFromCase, pwdBearingFromCase, secondAdInJournal } from "@/lib/perm";
+import { countBusinessDays, isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, getRecruitmentOverDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, calculateRecruitmentWindowFromCase, pwdBearingFromCase, secondAdInJournal } from "@/lib/perm";
 import { readerToday } from "@/lib/readerToday";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, QUIET_PERIOD_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
@@ -157,7 +157,10 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   const ended = (last: string | null | undefined) => !!last && last < today;
   const out = (day: string | null | undefined) => !!day && day <= today;
   const datesIn = isBasicRecruitmentComplete(caseData) && (!caseData.isProfessionalOccupation || isProfessionalRecruitmentComplete(caseData));
-  const recruitmentComplete = datesIn && ended(recruitEndDate);
+  // Every step over, the last additional one included: it may run inside the quiet period, so it's left out of the
+  // window's dates and still has to end.
+  const recruitmentOver = getRecruitmentOverDate(caseData, caseData.isProfessionalOccupation ?? false);
+  const recruitmentComplete = datesIn && ended(recruitmentOver);
   const noticeDays =
     caseData.noticeOfFilingStartDate && caseData.noticeOfFilingEndDate
       ? countBusinessDays(caseData.noticeOfFilingStartDate, caseData.noticeOfFilingEndDate)
@@ -173,7 +176,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   const ws = computeWindowStatus(windowStart, windowEnd, {
     filed: eta9089Filed(caseData),
     filedLabel: caseData.eta9089FilingDate ? `ETA 9089 filed ${fmtISODate(caseData.eta9089FilingDate)}` : "ETA 9089 filed",
-    done: begun && recruitmentComplete && recruitEndDate ? `Last step ended ${fmtISODate(recruitEndDate)}` : undefined,
+    done: begun && recruitmentComplete && recruitmentOver ? `Last step ended ${fmtISODate(recruitmentOver)}` : undefined,
   });
 
   // Which rule set the window the card shows.
@@ -185,8 +188,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
       ? PWD_LIMITED_RULE
       : [recruitmentCompleteRule(), pwdBearingFromCase(caseData) === "began-inside" ? BEGAN_INSIDE_RULE : ""].filter(Boolean).join(" ");
 
-  // The quiet period ends on the day the filing window opens, the engine's own.
-  const quietPeriodEndDate = calculateFilingWindowFromCase(caseData)?.opens ?? null;
+  const readyToFile = getReadyToFileDate(caseData) ?? null;
 
   return (
     <div className="space-y-6">
@@ -477,7 +479,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
               </div>
               <div className="fc-val num">
                 {recruitStartDate && recruitEndDate
-                  ? `${fmtISOShort(recruitStartDate)} to ${fmtISOShort(recruitEndDate)}`
+                  ? `${fmtISOShort(recruitStartDate)} to ${fmtISOShort(recruitmentOver ?? recruitEndDate)}`
                   : "-"}
               </div>
             </div>
@@ -492,7 +494,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                 )}
               </div>
               <div className="fc-val num">
-                {quietPeriodEndDate ? fmtISODate(quietPeriodEndDate) : "-"}
+                {readyToFile ? fmtISODate(readyToFile) : "-"}
               </div>
             </div>
           </div>

@@ -489,6 +489,16 @@ export function getFirstRecruitmentDate(data: {
   return formatUTC(min(parsed));
 }
 
+/** The days recruitment steps end on, as a case holds them. */
+interface RecruitmentEndFields {
+  sundayAdFirstDate?: string | null;
+  sundayAdSecondDate?: string | null;
+  jobOrderEndDate?: string | null;
+  noticeOfFilingEndDate?: string | null;
+  additionalRecruitmentEndDate?: string | null;
+  additionalRecruitmentMethods?: ReadonlyArray<MethodDateFields> | null;
+}
+
 /**
  * Extract last recruitment date for quiet period calculation.
  *
@@ -505,17 +515,40 @@ export function getFirstRecruitmentDate(data: {
  * @param isProfessionalOccupation - Whether to include additional recruitment dates (default: false)
  * @returns ISO date string or undefined
  */
-export function getLastRecruitmentDate(
-  data: {
-    sundayAdFirstDate?: string;
-    sundayAdSecondDate?: string;
-    jobOrderEndDate?: string;
-    noticeOfFilingEndDate?: string;
-    additionalRecruitmentEndDate?: string;
-    additionalRecruitmentMethods?: Array<MethodDateFields>;
-  },
-  isProfessionalOccupation: boolean = false
+export function getLastRecruitmentDate(data: RecruitmentEndFields, isProfessionalOccupation: boolean = false): string | undefined {
+  return latestStepEnd(data, isProfessionalOccupation, false);
+}
+
+/**
+ * The day the case's recruitment is really over: the end of every step it has, the latest additional one included.
+ * That one may run inside the 30 days before filing (20 CFR 656.17(e)(1)(ii)), so it never moves the filing window
+ * (getLastRecruitmentDate), but recruitment isn't complete while it's still up.
+ */
+export function getRecruitmentOverDate(data: RecruitmentEndFields, isProfessionalOccupation: boolean = false): string | undefined {
+  return latestStepEnd(data, isProfessionalOccupation, true);
+}
+
+/**
+ * The first day the ETA 9089 is ready to file: the day the window opens, or the day after the last additional step ends
+ * when that step is still running then. The rule counts activity that took place before the filing, so a step still up
+ * holds the filing, never the window's own days.
+ *
+ * @param opens - The day the window opens, when the caller holds it; worked out from the case otherwise
+ */
+export function getReadyToFileDate(
+  data: RecruitmentEndFields & { isProfessionalOccupation?: boolean | null },
+  opens?: string | null,
 ): string | undefined {
+  const professional = data.isProfessionalOccupation ?? false;
+  const last = safeParseISO(getLastRecruitmentDate(data, professional));
+  const opensOn = opens || (last ? formatUTC(addDaysUTC(last, FILING_WINDOW_WAIT_DAYS)) : undefined);
+  const over = safeParseISO(getRecruitmentOverDate(data, professional));
+  if (!opensOn || !over) return opensOn;
+  const dayAfter = formatUTC(addDaysUTC(over, 1));
+  return dayAfter > opensOn ? dayAfter : opensOn;
+}
+
+function latestStepEnd(data: RecruitmentEndFields, isProfessionalOccupation: boolean, withLastAdditional: boolean): string | undefined {
   // Base recruitment dates (required for all cases)
   const dates = [
     data.sundayAdSecondDate,
@@ -543,8 +576,7 @@ export function getLastRecruitmentDate(
         // Sort descending to find the latest
         const sorted = [...methodDates].sort().reverse();
         // Exclude the latest (first after sort) — it's the "special" method
-        const nonSpecialDates = sorted.slice(1);
-        dates.push(...nonSpecialDates);
+        dates.push(...(withLastAdditional ? sorted : sorted.slice(1)));
       }
     }
   }

@@ -13,10 +13,11 @@ import { daysBetween, easternDay } from "@/lib/time";
 import { useETA9089Section } from "@/components/forms/useCaseFormSection";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
-import { isRecruitmentComplete } from "@/lib/forms/date-constraints";
+import { formatDateForDisplay, isRecruitmentComplete } from "@/lib/forms/date-constraints";
 import {
   getFirstRecruitmentDate,
   getLastRecruitmentDate,
+  getReadyToFileDate,
   calculateFilingWindow,
   pwdFilingLimitFromCase,
   denialReviewDeadline,
@@ -301,6 +302,9 @@ export function ETA9089Section(props: ETA9089SectionProps) {
     recruitmentComplete
   );
 
+  // The window can open while the last additional step still runs.
+  const readyOn = getReadyToFileDate(values, windowData.opensOn);
+
   return (
     <div className="space-y-4">
       <div className="space-y-4">
@@ -309,6 +313,11 @@ export function ETA9089Section(props: ETA9089SectionProps) {
           window={windowData}
           label="ETA 9089 filing window"
         />
+        {readyOn && windowData.opensOn && readyOn > windowData.opensOn && !values.eta9089FilingDate ? (
+          <p className="text-sm text-muted-foreground">
+            Ready to file from {formatDateForDisplay(readyOn)}, the day after the last recruitment step ends.
+          </p>
+        ) : null}
 
         {/* ========== FORM FIELDS GRID ========== */}
         <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 md:grid-cols-2">

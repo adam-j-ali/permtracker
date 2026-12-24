@@ -25,6 +25,7 @@ import {
 import {
   getFirstRecruitmentDate,
   getLastRecruitmentDate,
+  getReadyToFileDate,
   FILING_WINDOW_WAIT_DAYS,
   FILING_WINDOW_CLOSE_DAYS,
   isDeadlineActive,
@@ -248,17 +249,17 @@ export function extractRangeBars(caseData: CaseWithDates): RangeBar[] {
     });
   }
 
-  // Filing Window (Ready to File → Filing Deadline) — calculated range
+  // Filing Window (opens → Filing Deadline) — calculated range
   const permCaseData = toCaseDataForDeadlines(caseData);
   const filingWindowActive = isDeadlineActive("filing_window_opens", permCaseData).isActive;
   if (filingWindowActive) {
-    const readyDate = calculateReadyToFileDate(caseData);
+    const opens = filingWindowOpensOn(caseData);
     const expiresDate = calculateRecruitmentExpiresDate(caseData);
-    if (readyDate && expiresDate) {
+    if (opens && expiresDate) {
       rangeBars.push({
         field: "filingWindow",
         label: "Filing window",
-        startDate: readyDate,
+        startDate: opens,
         endDate: expiresDate,
         stage: "eta9089",
         color: STAGE_COLORS.eta9089,
@@ -349,40 +350,17 @@ export function extractStepSpans(caseData: CaseWithDates & { caseStatus?: string
 // ============================================================================
 
 /**
- * Calculate the "Ready to File" date for ETA 9089.
- *
- * Ready to File = 30 days after recruitment ends.
- * Uses canonical getLastRecruitmentDate() from lib/perm.
- *
- * @param caseData - Case data with recruitment date fields
- * @returns ISO date string or null if insufficient data
+ * The day the ETA 9089 is ready to file (lib/perm's getReadyToFileDate): 30 days after recruitment, and never before
+ * the last additional step is over.
  */
-export function calculateReadyToFileDate(
-  caseData: CaseWithDates
-): string | null {
-  // Use canonical function from lib/perm
-  // Convert null to undefined for lib/perm compatibility
-  const lastRecruitmentDate = getLastRecruitmentDate(
-    {
-      sundayAdFirstDate: caseData.sundayAdFirstDate ?? undefined,
-      sundayAdSecondDate: caseData.sundayAdSecondDate ?? undefined,
-      jobOrderEndDate: caseData.jobOrderEndDate ?? undefined,
-      noticeOfFilingEndDate: caseData.noticeOfFilingEndDate ?? undefined,
-      additionalRecruitmentEndDate: caseData.additionalRecruitmentEndDate ?? undefined,
-      additionalRecruitmentMethods: caseData.additionalRecruitmentMethods ?? undefined,
-    },
-    caseData.isProfessionalOccupation ?? false
-  );
+export function calculateReadyToFileDate(caseData: CaseWithDates): string | null {
+  return getReadyToFileDate(caseData) ?? null;
+}
 
-  if (!lastRecruitmentDate) {
-    return null;
-  }
-
-  // Ready to File = 30 days after recruitment ends
-  const recruitmentEnd = parseISO(lastRecruitmentDate);
-  const readyToFile = addDays(recruitmentEnd, FILING_WINDOW_WAIT_DAYS);
-
-  return format(readyToFile, "yyyy-MM-dd");
+/** The day the filing window opens: 30 days after recruitment, the last additional step left out. */
+function filingWindowOpensOn(caseData: CaseWithDates): string | null {
+  const last = getLastRecruitmentDate(caseData, caseData.isProfessionalOccupation ?? false);
+  return last ? format(addDays(parseISO(last), FILING_WINDOW_WAIT_DAYS), "yyyy-MM-dd") : null;
 }
 
 /**

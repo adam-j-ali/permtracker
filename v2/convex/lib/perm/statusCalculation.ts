@@ -16,15 +16,13 @@
 
 import type { CaseStatus, ProgressStatus } from './statusTypes';
 import { isRecruitmentComplete } from './recruitment/isRecruitmentComplete';
-import { FILING_WINDOW_WAIT_DAYS } from './constants';
-import { getLastRecruitmentDate } from './dates/filingWindow';
+import { getReadyToFileDate } from './dates/filingWindow';
 import { denialReviewStep } from './calculators/denialReview';
 import { caseRoadShown, greenCardPathOf, hasGreenCardDates, isFamilyBased, type GreenCardFields } from './greenCard';
 import { DEFAULT_USER_TIMEZONE, getTodayInTimezone } from './deadlines/timezones';
 import { auditAsOne, openAudit, type AuditFacts } from './deadlines/auditAnswer';
 import { daysBetweenOrNull } from '../time';
 import { PERMIT_RFE_FORMS, rfeEntriesOn } from './rfeForms';
-import { format, parseISO, addDays } from 'date-fns';
 import { isDerivative } from '../derivative';
 import { holdsPermNumber, holdsWageRequest } from '../dolCaseNumber';
 
@@ -186,31 +184,9 @@ function openPermitRfe(input: StatusCalculationInput): boolean {
   return PERMIT_RFE_FORMS.some((form) => hasActiveEntry(rfeEntriesOn(input.rfeEntries, form)));
 }
 
-/**
- * Get the last recruitment end date for quiet period calculation.
- * Delegates to canonical getLastRecruitmentDate which excludes the latest
- * additional method per 20 CFR 656.17(e)(1)(ii).
- */
-function getRecruitmentEndDate(input: StatusCalculationInput): string | null {
-  return getLastRecruitmentDate(
-    {
-      sundayAdFirstDate: input.sundayAdFirstDate || undefined,
-      sundayAdSecondDate: input.sundayAdSecondDate || undefined,
-      jobOrderEndDate: input.jobOrderEndDate || undefined,
-      noticeOfFilingEndDate: input.noticeOfFilingEndDate || undefined,
-      additionalRecruitmentEndDate: input.additionalRecruitmentEndDate || undefined,
-      additionalRecruitmentMethods: input.additionalRecruitmentMethods,
-    },
-    input.isProfessionalOccupation || false
-  ) || null;
-}
-
-/** The day the ETA 9089 may first be filed: 30 days after the last recruitment step, once recruitment is complete. */
+/** The day the ETA 9089 may first be filed, once recruitment has all its dates (getReadyToFileDate). */
 function filingOpensOn(input: StatusCalculationInput): string | null {
-  if (!isRecruitmentComplete(input)) return null;
-  const recruitmentEnd = getRecruitmentEndDate(input);
-  if (!recruitmentEnd) return null;
-  return format(addDays(parseISO(recruitmentEnd), FILING_WINDOW_WAIT_DAYS), 'yyyy-MM-dd');
+  return isRecruitmentComplete(input) ? (getReadyToFileDate(input) ?? null) : null;
 }
 
 /** The 30-day quiet period after recruitment: the day the ETA 9089 may first be filed, and the days left until then. */

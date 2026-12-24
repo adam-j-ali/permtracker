@@ -219,6 +219,8 @@ export {
   calculateRecruitmentExpiration,
   getFirstRecruitmentDate,
   getLastRecruitmentDate,
+  getRecruitmentOverDate,
+  getReadyToFileDate,
   calculateFilingWindowFromCase,
   getFilingWindowStatusFromCase,
   // When the PWD still limits a case (20 CFR 656.40(c), Karl Storz, BALCA 2011)
