@@ -161,11 +161,13 @@ export function CalculatorTour() {
           <details key={b.group} id={b.group.toLowerCase().replace(/[^a-z0-9]+/g, "-")} className="group/step border-b-2 border-border" open={b.group === OPEN_GROUP}>
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               <h3 className="min-w-0 font-heading text-xl font-bold leading-tight">{keepWhole(look.question)}</h3>{" "}
-              <span className="text-sm text-muted-foreground">{`${b.tools.length} ${b.tools.length === 1 ? "calculator" : "calculators"}`}</span>{" "}
+              <span className="ml-auto text-sm text-muted-foreground sm:ml-0">
+                {b.tools.length} <span className="sr-only sm:not-sr-only">{b.tools.length === 1 ? "calculator" : "calculators"}</span>
+              </span>{" "}
               <CaretDownIcon
                 weight="bold"
                 aria-hidden="true"
-                className="ml-auto size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open/step:rotate-180 motion-reduce:transition-none"
+                className="size-5 shrink-0 text-muted-foreground transition-transform sm:ml-auto duration-200 group-open/step:rotate-180 motion-reduce:transition-none"
               />
             </summary>{" "}
             <div className="grid grid-cols-1 gap-6 pb-6 lg:grid-cols-2 [&>*]:min-w-0">
@@ -173,7 +175,10 @@ export function CalculatorTour() {
                 <p className="text-base leading-relaxed text-muted-foreground">{keepWhole(look.lead)}</p>{" "}
                 <ToolLinks tools={b.tools} />
               </div>{" "}
-              <AppWindow url={look.url} shots={look.picture.shots} alt={look.picture.alt} caption={look.caption} />
+              {/* Beside the list where there's room; under it on a phone it only pushed the next question a screen down. */}
+              <div className="hidden lg:block">
+                <AppWindow url={look.url} shots={look.picture.shots} alt={look.picture.alt} caption={look.caption} />
+              </div>
             </div>
           </details>
         );

@@ -102,6 +102,13 @@ const CASE_TOOLS = CALCULATOR_PAGES.filter((p) => !EXPLORER_HREFS.has(p.href));
 /** The field's pages that aren't calculators: a calculator among the explorers is listed once, with its question above. */
 const FIELD_PAGES = EXPLORERS.filter((e) => !CALCULATOR_PAGES.some((c) => c.href === e.href));
 
+/** What a calculator can't answer, and the page that does. */
+const ELSEWHERE = [
+  { href: "/perm-case-status", words: "Your case's status" },
+  { href: "/pwd-cases", words: "Wage requests by employer" },
+  { href: "/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1", words: "The day to marry by on a K-1" },
+];
+
 export default function CalculatorsPage() {
   const itemList = {
     "@context": "https://schema.org",
@@ -126,8 +133,8 @@ export default function CalculatorsPage() {
           PERM, green card and visa calculators
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          {CALCULATOR_PAGES.length} free calculators: {CASE_TOOLS.length} about your case and{" "}
-          {CALCULATOR_PAGES.length - CASE_TOOLS.length} about your field, on the government&apos;s data.
+          Pick your question. Each of the {CALCULATOR_PAGES.length} free calculators works from the government&apos;s own
+          rules and figures.
         </p>
       </header>
     </div>{" "}
@@ -138,16 +145,16 @@ export default function CalculatorsPage() {
           <CalculatorTour />
         </div>{" "}
         {/* Three questions a calculator can't answer, each with the page that does. */}
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Looking for your case itself?{" "}
-          <Link href="/perm-case-status" className="link inline-flex min-h-11 items-center">Look up its status</Link>,{" "}
-          <Link href="/pwd-cases" className="link inline-flex min-h-11 items-center">search wage requests</Link>{" "}
-          or{" "}
-          <Link href="/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1" className="link inline-flex min-h-11 items-center">
-            <KeepWhole>{"find a K-1 marry-by date"}</KeepWhole>
-          </Link>
-          .
-        </p>
+        <p className="mt-6 text-base font-semibold">Looking for something else?</p>{" "}
+        <ul className="flex flex-wrap gap-x-6 text-base">
+          {ELSEWHERE.map((e) => (
+            <li key={e.href}>
+              <Link href={e.href} className="link inline-flex min-h-11 items-center">
+                <KeepWhole>{e.words}</KeepWhole>
+              </Link>{" "}
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* A different shape from the calculator list on purpose. These take no
