@@ -215,6 +215,14 @@ function makePolicy(db: DatabaseSync): void {
         '["Employment and Training Administration", "Labor Department"]', '["Wages"]', 0, '2027-02-09', NULL, '91 FR 81505', 'Final rule.', 'federal-register', 'published'),
       ('oflc-1', '2026-11-02', 'OFLC announcement', 'PERM processing update', NULL, 'u', '[]', '[]', 0, NULL, NULL, NULL, NULL, 'oflc', NULL);
 
+    CREATE TABLE supreme_court_cases (docket TEXT PRIMARY KEY, term INTEGER NOT NULL, name TEXT NOT NULL, question TEXT, question_url TEXT,
+      granted_on TEXT, argued_on TEXT, decided_on TEXT, result TEXT, outcome TEXT NOT NULL, summary TEXT, opinion_url TEXT, docket_url TEXT NOT NULL,
+      read_on TEXT NOT NULL);
+    INSERT INTO supreme_court_cases (docket, term, name, question, granted_on, argued_on, decided_on, outcome, summary, opinion_url, docket_url, read_on) VALUES
+      ('25-5', 2025, 'Mullin v. O.L.', 'Whether an alien stopped at the border has arrived.', '2025-11-17', '2026-03-24', '2026-06-25', 'Reversed',
+        'An alien arrives by crossing the border.', 'https://www.supremecourt.gov/opinions/25pdf/25-5_test.pdf', 'https://www.supremecourt.gov/d/25-5', '2026-12-24'),
+      ('08-681', 2008, 'N. v. Holder', NULL, '2008-11-25', '2009-01-21', '2009-04-22', 'Vacated', NULL, NULL, 'https://www.supremecourt.gov/d/08-681', '2026-12-24');
+
     CREATE TABLE rule_pipeline (rin TEXT PRIMARY KEY, agency TEXT, title TEXT, p_stage TEXT, p_received TEXT, p_completed TEXT, p_decision TEXT,
       f_stage TEXT, f_received TEXT, f_completed TEXT, f_decision TEXT, major TEXT, significant TEXT, pi_document TEXT, pi_type TEXT, pi_filed TEXT,
       pi_scheduled TEXT, pi_url TEXT, proposed_document TEXT, proposed_published TEXT, proposed_url TEXT, proposed_citation TEXT, comments_close TEXT,

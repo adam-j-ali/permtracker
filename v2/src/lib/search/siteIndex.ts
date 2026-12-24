@@ -68,6 +68,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/h-4-visa": "h-4 h4 h-4 ead h4 ead h-4 visa h4 work permit spouse dependent c26 (c)(26) i-539 i-765 processing time extension renewal status tracker",
   "/niw-processing-time": "niw eb-2 niw eb2 niw eb2niw national interest waiver i-140 i140 self petition how long processing time wait premium processing i-907 45 business days scops service center",
   "/o1-visa-processing-time": "o-1 o1 o-1a o-1b o-2 o1a o1b extraordinary ability visa petition i-129 how long processing time wait premium processing i-907 scops service center",
+  "/policy-changes": "policy changes news rule rules proposed rule final rule federal register executive order proclamation bill congress court case ruling lawsuit supreme court scotus docket oral argument granted decided opinion balca",
   "/tps": "tps temporary protected status countries country list designated designation end date ends terminated termination extended extension re-register re-registration window i-821 i821 el salvador sudan ukraine lebanon venezuela haiti honduras nepal nicaragua syria somalia ethiopia yemen burma myanmar south sudan afghanistan cameroon court order supreme court federal register",
   "/daca": "daca deferred action childhood arrivals dreamers renewal renew when to file 120 150 days expiration expires i-821d i821d how long processing time initial request fifth circuit court texas",
   "/tools/cspa-age-calculator": "cspa child status protection act age out aging out turning 21 dependent child",
