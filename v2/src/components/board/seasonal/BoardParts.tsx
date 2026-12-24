@@ -14,6 +14,7 @@ import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow
 import { Spark, SplitBar, type SplitPart } from "@/components/data/FigureVisual";
 import { formatInt } from "@/lib/format";
 import { seasonalReadingText, type SeasonalReading } from "@/lib/seasonalBoard";
+import { monthDay } from "@convex/lib/months";
 
 /**
  * The seasonal and CNMI work board's strip of figures (/seasonal-cases), for the program picked: where DOL is in the
@@ -38,11 +39,13 @@ export interface SeasonalNowStripProps {
   filed: { label: string; value: string; spark: readonly number[]; sparkTips: readonly string[]; trend?: FigureTrend; note: string } | null;
   /** DOL's published files: the decided applications they hold and the day they run through. */
   file: { rows: number; through: string | null } | null;
+  /** The working days up to the reading's, oldest first: the reading's figure drawn against them. */
+  run?: readonly { date: string; total: number }[];
 }
 
 const ICON = "text-primary-text";
 
-export function SeasonalNowStrip({ working, reading, waiting, decided, wait, filed, file }: SeasonalNowStripProps) {
+export function SeasonalNowStrip({ working, reading, waiting, decided, wait, filed, file, run = [] }: SeasonalNowStripProps) {
   const read = reading ? seasonalReadingText(reading) : null;
   return (
     <FigureRow id="now" className="scroll-mt-24">
@@ -64,6 +67,15 @@ export function SeasonalNowStrip({ working, reading, waiting, decided, wait, fil
           label={read.label}
           icon={<CheckCircleIcon weight="bold" className={ICON} />}
           value={read.value}
+          visual={
+            run.length > 1 ? (
+              <Spark
+                values={run.map((d) => d.total)}
+                label="Decided on each of the last working days"
+                tips={run.map((d) => `${monthDay(d.date) ?? d.date}\n${formatInt(d.total)} decided`)}
+              />
+            ) : undefined
+          }
           note={
             <>
               {read.note}
