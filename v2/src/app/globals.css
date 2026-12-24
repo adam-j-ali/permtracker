@@ -2854,6 +2854,9 @@ a:focus-visible .u-title,
   :has(> [data-page-picture]), :has(> [data-card-picture]) { display: flow-root; }
 }
 [data-page-picture] ~ :not(h1, p, span) { clear: right; }
+/* A title word too long to fit beside the picture moves under it, never breaks inside itself (the body's
+   break-word would split it first). */
+[data-page-picture] ~ h1 { overflow-wrap: normal; }
 /* A header that caps its own width makes room for the picture, so its lines stay as long as they were. */
 header.max-w-3xl:has(> [data-page-picture]) { max-width: 60rem; }
 /* In a card, the parts under its lines (a list, a bar, its buttons) start below the picture. */
