@@ -8,10 +8,16 @@
  */
 import { daysBetween, namedRfeForm, type RfeEntryForm } from "./perm";
 
-/** The steps an estimate dates, and the case fields that decide each one (the first set wins). */
+/**
+ * The steps whose shown estimate is scored, and the case fields that decide each one (the first set wins). A DACA,
+ * naturalization, O-1, OPT, K-1, I-751 or H-4 road's step is dated too but isn't scored: the Privacy Policy names what
+ * those cases' dates are used for, and scoring isn't among it. No step is dated past a consulate's interview, so a
+ * 221(g), which follows one, has no estimate to set apart.
+ */
 export const DECIDED_BY: Readonly<Record<string, readonly string[]>> = {
   pwd: ["pwdDeterminationDate"],
   perm: ["eta9089CertificationDate", "eta9089DenialDate"],
+  i130: ["i130ApprovalDate", "i130DenialDate"],
   i140: ["i140ApprovalDate", "i140DenialDate"],
   i485: ["i485ApprovalDate", "i485DenialDate"],
   tpsDecision: ["i821ApprovalDate", "i821DenialDate"],
@@ -50,10 +56,19 @@ function metAfter(entries: unknown, from: string, to: string): boolean {
 }
 
 /** The form each step's own requests for evidence are on. */
-const RFE_STEP_FORM: Readonly<Record<string, RfeEntryForm>> = { i140: "I-140", i485: "I-485", tpsWorkPermit: "I-765" };
+const RFE_STEP_FORM: Readonly<Record<string, RfeEntryForm>> = {
+  i130: "I-130",
+  i140: "I-140",
+  i485: "I-485",
+  tpsDecision: "I-821",
+  tpsWorkPermit: "I-765",
+};
+
+/** The steps a request naming no form can be on: entered before requests named one, it's the petition's or the I-485's. */
+const UNNAMED_ON: ReadonlySet<string> = new Set(["i130", "i140", "i485"]);
 
 /**
- * The RFEs a step can meet: one naming its form only on that form's step, one naming none on the I-140's or the
+ * The RFEs a step can meet: one naming its form only on that form's step, one naming none on a petition's or the
  * I-485's (rfeForms.ts).
  */
 function rfesFor(entries: unknown, step: string): unknown[] {
@@ -61,7 +76,7 @@ function rfesFor(entries: unknown, step: string): unknown[] {
   if (!form || !Array.isArray(entries)) return [];
   return entries.filter((e) => {
     const named = namedRfeForm(e as { form?: string | null });
-    return named === form || (named === null && (form === "I-140" || form === "I-485"));
+    return named === form || (named === null && UNNAMED_ON.has(step));
   });
 }
 

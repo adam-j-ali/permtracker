@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { scoreEstimate } from "../estimateScore";
+import { SCORED_STEPS, scoreEstimate } from "../estimateScore";
 
 const shown = { step: "i485", from: "2027-01-10", to: "2027-03-10", week: "2026-12-14" };
 
@@ -37,6 +37,26 @@ describe("scoreEstimate", () => {
     expect(scoreEstimate({ ...shown, step: "tpsWorkPermit" }, { eadApprovalDate: "2027-04-01", rfeEntries: onCard })).toMatchObject({ exception: true });
     expect(scoreEstimate({ ...shown, step: "tpsWorkPermit" }, { eadApprovalDate: "2027-04-01", rfeEntries: [{ receivedDate: "2027-01-05" }] })).toMatchObject({ exception: false });
     expect(scoreEstimate(shown, { i485ApprovalDate: "2027-04-01", rfeEntries: onCard })).toMatchObject({ exception: false });
+  });
+
+  it("scores a family case's I-130, with a request on it set apart and one on the I-485 left alone", () => {
+    const i130 = { ...shown, step: "i130" };
+    expect(scoreEstimate(i130, { i130ApprovalDate: "2027-02-01" })).toMatchObject({ outcome: "inside", exception: false });
+    expect(scoreEstimate(i130, { i130DenialDate: "2027-04-01", rfeEntries: [{ form: "I-130", receivedDate: "2027-01-05" }] })).toMatchObject({ outcome: "late", exception: true });
+    expect(scoreEstimate(i130, { i130ApprovalDate: "2027-04-01", rfeEntries: [{ receivedDate: "2027-01-05" }] })).toMatchObject({ exception: true });
+    expect(scoreEstimate(i130, { i130ApprovalDate: "2027-04-01", rfeEntries: [{ form: "I-485", receivedDate: "2027-01-05" }] })).toMatchObject({ exception: false });
+  });
+
+  it("sets apart a TPS decision that met a request on its I-821, never one on its work permit", () => {
+    const tps = { ...shown, step: "tpsDecision" };
+    const at = (entry: object) => scoreEstimate(tps, { i821ApprovalDate: "2027-04-01", rfeEntries: [{ receivedDate: "2027-01-05", ...entry }] });
+    expect(at({ form: "I-821" })).toMatchObject({ exception: true });
+    expect(at({ form: "I-765" })).toMatchObject({ exception: false });
+    expect(at({})).toMatchObject({ exception: false });
+  });
+
+  it("keeps nothing for the roads whose dates the Privacy Policy limits to other uses", () => {
+    for (const step of ["dacaDecision", "dacaWorkPermit", "n400Interview", "o1Decision", "optDecision", "k1Decision", "i751Interview", "h4Decision"]) expect(SCORED_STEPS).not.toContain(step);
   });
 
   it("treats an I-485 moved to another office after the estimate as an exception, never one moved before it", () => {
