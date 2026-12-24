@@ -6,7 +6,7 @@ import { BackToMine } from "@/components/layout/BackToMine";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { hasGreenCardDates } from "@convex/lib/perm/greenCard";
 import { useMemo, useState, useEffect } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CalendarCheckIcon, CalendarIcon as CalendarIcon, CalendarPlusIcon, CalendarSlashIcon, PlusIcon } from "@phosphor-icons/react";
@@ -26,7 +26,7 @@ import { MyCalendar } from "@/components/calendar/MyCalendar";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { readerToday } from "@/lib/readerToday";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
-import { handleOperationError } from "@/lib/errors";
+import { useSaveCalendarPreferences } from "@/hooks/useSaveCalendarPreferences";
 
 // The event pill and the react-big-calendar theming
 import "@/app/calendar.css";
@@ -203,9 +203,13 @@ function WaitingEveryDeadline() {
 function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCaseWords> }) {
   const router = useRouter();
 
-  // State for visibility toggles (control query params)
-  const [showCompleted, setShowCompleted] = useState(false);
-  const [showClosed, setShowClosed] = useState(false);
+  // What this person chose to see: hidden cases and date kinds, completed and closed cases. Kept in their account.
+  const preferences = useQuery(api.calendar.getCalendarPreferences);
+  const savePreferences = useSaveCalendarPreferences();
+  const showCompleted = preferences?.showCompleted ?? false;
+  const showClosed = preferences?.showClosed ?? false;
+  // A save that fails has already put the choice back and said so.
+  const choose = (args: Parameters<typeof savePreferences>[0]) => void savePreferences(args).catch(() => undefined);
 
   // Query calendar events (cases with deadline fields)
   // Ticking "show completed" or "show closed" asks again; the calendar keeps its events, dimmed, until the
@@ -216,10 +220,6 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
       showClosed,
     }),
   );
-
-  // Query user's calendar preferences (hidden cases/deadline types)
-  const preferences = useQuery(api.calendar.getCalendarPreferences);
-  const showEverything = useMutation(api.calendar.updateCalendarPreferences);
 
   // Query user profile to check Google Calendar connection status
   const userProfile = useQuery(api.users.currentUserProfile);
@@ -357,9 +357,9 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
           hiddenCases={preferences.hiddenCases}
           hiddenDeadlineTypes={preferences.hiddenDeadlineTypes as DeadlineType[]}
           showCompleted={showCompleted}
-          onShowCompletedChange={setShowCompleted}
+          onShowCompletedChange={(value) => choose({ showCompleted: value })}
           showClosed={showClosed}
-          onShowClosedChange={setShowClosed}
+          onShowClosedChange={(value) => choose({ showClosed: value })}
           hasWorkVisa={(calendarCases ?? []).some((c) => caseTypeOf(c) !== "green-card")}
           hasGreenCardStage={(calendarCases ?? []).some((c) => hasGreenCardDates(c))}
         />
@@ -380,10 +380,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
             line="No open case has a deadline to show. Closed and completed cases are left out until you ask for them."
           >
             <Button
-              onClick={() => {
-                setShowCompleted(true);
-                setShowClosed(true);
-              }}
+              onClick={() => choose({ showCompleted: true, showClosed: true })}
             >
               Show all cases
             </Button>{" "}
@@ -397,11 +394,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
         somethingHidden ? (
           <NothingToShow title="Everything is hidden" line="Every case or deadline type on this calendar is switched off in the filters above.">
             <Button
-              onClick={() => {
-                void showEverything({ hiddenCases: [], hiddenDeadlineTypes: [] }).catch((error: unknown) =>
-                  handleOperationError(error, { userMessage: "Couldn’t change the filters. Try again." }),
-                );
-              }}
+              onClick={() => choose({ hiddenCases: [], hiddenDeadlineTypes: [] })}
             >
               Show everything
             </Button>
