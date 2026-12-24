@@ -222,7 +222,9 @@ export default async function EstimateScorecardPage() {
       <header>
         <h1 className={PAGE_TITLE}>Estimate scorecard</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          How close our dates land, PERM decisions first, graded against what DOL and the State Department actually did.
+          {backtest && cur && cur.typicalMissDays !== null
+            ? `Tested on past PERM decisions, ${pct(cur.within7Share)} landed within a week of the date our method gave.`
+            : "How close our dates land, PERM decisions first, graded against what DOL and the State Department actually did."}
         </p>
       </header>
 
