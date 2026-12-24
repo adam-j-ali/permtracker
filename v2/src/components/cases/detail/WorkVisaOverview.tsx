@@ -11,14 +11,13 @@ import Link from "next/link";
 import { H1bWaitNote } from "./H1bWaitNote";
 import { FilingDeniedNote } from "./FilingDeniedNote";
 import { PremiumNote } from "./PremiumNote";
-import { ResponseEntryGrid } from "./ResponseEntryGrid";
+import { WorkVisaRfe } from "./WorkVisaRfe";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useEditJump } from "@/hooks/useEditJump";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
 import {
   CASE_TYPE_LABELS,
-  rfeEntriesOn,
   workVisaDeadlines,
   workVisaFieldLabel,
   type CaseType,
@@ -36,7 +35,6 @@ import { LATER_DECISION_LABELS, laterDecisionOffered, petitionRevokedOn, type La
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { PublicNumber } from "./PublicNumber";
 import { fmtISODate } from "./case-detail-utils";
-import { CardEditLink } from "./CardEditLink";
 import { FactEditor, useFactEditing } from "./Fact";
 import type { Id } from "@convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
@@ -207,7 +205,6 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
   const offered = (f: Field) =>
     f === "petitionRevokedDate" || f === "h2PetitionDenialDate" ? laterDecisionOffered(f, visaCase, "form") : f === "i907ReceiptNumber" ? !!caseData.i907ReceiptNumber || (stepDetailsOpen && !!caseData.premiumStartDate) : f === "premiumStartDate" ? premiumOpen || !!caseData.premiumStartDate : (WORK_VISA_DETAIL_FIELDS as readonly string[]).includes(f) ? detailsOpen || !!shown(caseData, f) : (H2_APPEAL_FIELDS as readonly string[]).includes(f) ? appealOpen || !!shown(caseData, f) : true;
   // What USCIS asked for on the petition (rfeForms.ts), once one is recorded; the case form's petition part adds them.
-  const requests = rfeEntriesOn(caseData.rfeEntries, "I-129");
 
   return (
     <div className="space-y-6">
@@ -258,11 +255,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
       </section>{" "}
       <FilingDeniedNote caseData={visaCase as Record<string, unknown>} />{" "}
       <PremiumNote caseData={visaCase as Record<string, unknown>} startOpen={premiumOpen} className="object p-4 sm:p-6" />{" "}
-      {requests.length > 0 ? (
-        <CardEditLink href={buildEditUrl(caseId, kind === "h1b" ? "h1bFilingDate" : "h2PetitionFilingDate")} label="Edit the I-129 requests for evidence">
-          <ResponseEntryGrid type="RFE" form="I-129" subtitle="USCIS" entries={[...requests]} emptyDescription="" />
-        </CardEditLink>
-      ) : null}{requests.length > 0 ? " " : null}
+      <WorkVisaRfe caseId={caseId} kind={kind} caseData={caseData} />{" "}
       {children}{children ? " " : null}
       <section aria-labelledby="work-visa-holds" className="object p-4 sm:p-6">
         <h2 id="work-visa-holds" ref={holds} tabIndex={-1} className="scroll-mt-4 font-heading text-xl font-bold">

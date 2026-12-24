@@ -107,7 +107,7 @@ HISTORY_DAYS = 2
 NIGHTLY = ("uscis_sample_blocks", "uscis_sample_months", "uscis_sample_block_mix", "uscis_sample_eb_split")
 HISTORY = ("uscis_sample_steps", "uscis_sample_next")
 # Where a reader sees each source's day or month, and the words it stands in there.
-BULLETIN_PAGES = (("/visa-bulletin", rf"newest bulletin is {MONTH}"), ("/visa-bulletin/family", rf"bulletins from [A-Z][a-z]+ \d{{4}} to {MONTH}"),
+BULLETIN_PAGES = (("/visa-bulletin", rf"{MONTH} visa bulletin"), ("/visa-bulletin/family", rf"bulletins from [A-Z][a-z]+ \d{{4}} to {MONTH}"),
                   ("/embed/visa-bulletin", rf"published between [A-Z][a-z]+ \d{{4}} and {MONTH}"), ("/today", rf"in the {MONTH} bulletin"))
 CONSULATE_PAGES = (("/consular-posts", rf"State.s update of {DAY}"), ("/consular-posts/mumbai", rf"State.s update of {DAY}"))
 ISSUED_PAGES = (("/visa-issuances", rf"immigrant visas in {MONTH}"),)
