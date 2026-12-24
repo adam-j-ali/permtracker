@@ -16,6 +16,7 @@
  * their case runs past it.
  */
 
+import { ChartTips } from "@/components/data/ChartTips";
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { BellIcon, CalendarDotIcon as CalendarClock, InfoIcon } from "@phosphor-icons/react";
@@ -778,10 +779,12 @@ export function PermTimelineEstimator({
 
           {progress ? (
             <div className="mt-6">
+              <ChartTips label="Months since filing, against the expected window">
               <div
                 className="relative h-4 w-full border-input bg-soft-wait border"
                 role="img"
                 aria-label={`${progress.elapsedMonths} of about ${progress.totalMonths} months elapsed since filing`}
+                data-tip={`${progress.elapsedMonths} of about ${progress.totalMonths} months\nSince filing`}
               >
                 {/* The window the headline prints. */}
                 <div
@@ -796,7 +799,8 @@ export function PermTimelineEstimator({
                   className="absolute inset-y-0 left-0 bg-primary"
                   style={{ width: `${progress.elapsedPct}%` }}
                 />
-              </div>{" "}
+              </div>
+              </ChartTips>{" "}
               <p className="mt-2 tabular-nums text-sm text-muted-foreground">
                 {progress.elapsedMonths} of about {progress.totalMonths} months
                 elapsed

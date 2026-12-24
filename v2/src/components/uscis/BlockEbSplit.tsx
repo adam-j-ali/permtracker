@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
@@ -56,13 +57,20 @@ export function BlockEbSplit({
       </h2>{" "}
       <div className="mt-4 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">
         <p className="font-heading text-3xl font-bold">{`${pct(split.approved.share)} approved`}</p>{" "}
-        <div className="mt-3 flex h-8 w-full border-2 border-foreground" role="img" aria-label={PARTS.map((p) => `${p.word} ${pct(split[p.key].share)}`).join(", ")}>
-          {PARTS.map((p) =>
-            split[p.key].share > 0 ? (
-              <span key={p.key} className={`h-full ${CASE_STATUS_FILL[p.tint]} border-r-2 border-foreground last:border-r-0`} style={{ width: `${split[p.key].share * 100}%` }} />
-            ) : null,
-          )}
-        </div>{" "}
+        <ChartTips label={`Employment-based I-485s in ${block}, by outcome`} className="mt-3">
+          <div className="flex h-8 w-full border-2 border-foreground" role="img" aria-label={PARTS.map((p) => `${p.word} ${pct(split[p.key].share)}`).join(", ")}>
+            {PARTS.map((p) =>
+              split[p.key].share > 0 ? (
+                <span
+                  key={p.key}
+                  data-tip={`${p.word}\n${pct(split[p.key].share)}\nLikely ${pct(split[p.key].low)} to ${pct(split[p.key].high)}`}
+                  className={`h-full ${CASE_STATUS_FILL[p.tint]} border-r-2 border-foreground last:border-r-0`}
+                  style={{ width: `${split[p.key].share * 100}%` }}
+                />
+              ) : null,
+            )}
+          </div>
+        </ChartTips>{" "}
         <ul className="mt-3 grid grid-cols-1 gap-1 text-sm sm:grid-cols-3 [&>*]:min-w-0">
           {PARTS.map((p) => (
             <li key={p.key} className="flex items-center gap-2">

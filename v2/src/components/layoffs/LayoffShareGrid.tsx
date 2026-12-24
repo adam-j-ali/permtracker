@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ChartTips } from "@/components/data/ChartTips";
 import { formatInt } from "@/lib/format";
 import { shareSquares } from "@/lib/layoffDisclosures";
 import { cn } from "@/lib/utils";
@@ -39,19 +40,22 @@ export function LayoffShareGrid({
   );
   return (
     <div className={cn("grid grid-cols-1 items-center gap-8 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] [&>*]:min-w-0", className)}>
-      <div
-        role="img"
-        aria-label={`${topName} filed ${top} of every 100 applications that reported a layoff in ${fyLabel}.`}
-        className="grid w-full max-w-[20rem] grid-cols-10 gap-[3px]"
-      >
-        {squares.map((isTop, i) => (
-          <span
-            key={i}
-            aria-hidden="true"
-            className={cn("aspect-square border", isTop ? "border-foreground/70 bg-primary" : "border-data-info-ink bg-chart-blue")}
-          />
-        ))}
-      </div>{" "}
+      <ChartTips label="Applications that reported a layoff, as 100 squares" className="w-full max-w-[20rem]">
+        <div
+          role="img"
+          aria-label={`${topName} filed ${top} of every 100 applications that reported a layoff in ${fyLabel}.`}
+          data-tip={`${topName}\n${top} of every 100\n${formatInt(topYes)} of ${formatInt(totalYes)} applications`}
+          className="grid w-full grid-cols-10 gap-[3px]"
+        >
+          {squares.map((isTop, i) => (
+            <span
+              key={i}
+              aria-hidden="true"
+              className={cn("aspect-square border", isTop ? "border-foreground/70 bg-primary" : "border-data-info-ink bg-chart-blue")}
+            />
+          ))}
+        </div>
+      </ChartTips>{" "}
       <div>
         <p className="font-heading text-5xl font-bold leading-none tabular-nums sm:text-6xl">
           {top} <span className="text-2xl font-bold sm:text-3xl">of every 100</span>

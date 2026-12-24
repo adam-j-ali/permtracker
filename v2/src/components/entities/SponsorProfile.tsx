@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { ChartTips } from "@/components/data/ChartTips";
 import { factSentence, partBasis, partRank, partValue, type SponsorFact, type SponsorPart } from "@/lib/sponsorProfile";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -31,6 +32,7 @@ export function SponsorProfile({
       </h3>{" "}
 
       {parts.length ? (
+        <ChartTips label="How it ranks on each part">
         <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 [&>*]:min-w-0">
           {parts.map((p) => {
             const at = Math.min(100, Math.max(0, p.pct * 100));
@@ -47,6 +49,7 @@ export function SponsorProfile({
                     className="relative mt-2 h-3 border-input bg-background border"
                     role="img"
                     aria-label={partRank(p)}
+                    data-tip={`${p.label}\n${partValue(p)}\n${partRank(p)}`}
                   >
                     <span className="absolute inset-y-0 left-0 bg-chart-green" style={{ width: `${at}%` }} aria-hidden="true" />
                     <span
@@ -61,6 +64,7 @@ export function SponsorProfile({
             );
           })}
         </ul>
+        </ChartTips>
       ) : null}{" "}
       {facts.length ? (
         <div className="mt-5 border-t-2 border-border pt-3">
