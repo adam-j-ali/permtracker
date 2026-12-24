@@ -51,7 +51,7 @@ import { getVisaHolds } from "@/lib/db/visaHolds";
 import { softFail } from "@/lib/softRead";
 import { queryStatic } from "@/lib/convexStatic";
 import { api } from "@convex/_generated/api";
-import { behindLabel, IV_CATEGORIES, IV_CATEGORY_LABEL, IV_TOOL_URL, monthsBehind, type IvCategory } from "@/lib/consular/scheduling";
+import { behindLabel, IV_CATEGORIES, IV_CATEGORY_LABEL, IV_TOOL_URL, monthsBehind, movedSinceUpdate, type IvCategory } from "@/lib/consular/scheduling";
 import { embassyVisasUrl, shortExcerpt } from "@/lib/consular/embassies";
 import { getConsularIndex, getEmbassyNotices, getPostDetail, getWorkPosts, type EmbassyNotices, type PostDetail } from "@/lib/db/consularPosts";
 import { EMPLOYMENT_CATEGORIES, monthName } from "@/lib/db/visaIssuances";
@@ -285,6 +285,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
                 icon={<Icon aria-hidden="true" weight="bold" className="size-4" />}
                 label={`${IV_CATEGORY_LABEL[c]} cases`}
                 value={now[c].printed || "Not shown"}
+                trend={movedSinceUpdate(post.history, c) ?? undefined}
                 note={`${behindLabel(now[c], asOf)}, State's update of ${longDate(asOf)}`}
               />
             );

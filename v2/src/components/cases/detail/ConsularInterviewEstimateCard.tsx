@@ -125,9 +125,9 @@ function NvcOwnAnswer({ own }: { own: NvcOwnDay }) {
   const Icon = own.reach.reached ? CalendarCheckIcon : HourglassMediumIcon;
   return (
     <>
-      <div className={cn("flex items-center gap-3 border-2 border-foreground p-4", own.reach.reached ? "bg-soft-good" : "bg-soft-warn")}>
-        <Icon weight="fill" aria-hidden="true" className="size-9 shrink-0" />{" "}
-        <p className="min-w-0 font-heading text-lg font-bold">{keepWhole(own.line)}</p>
+      <div className={cn("flex flex-wrap items-center gap-3 border-2 border-foreground p-3 sm:flex-nowrap sm:p-4", own.reach.reached ? "bg-soft-good" : "bg-soft-warn")}>
+        <Icon weight="fill" aria-hidden="true" className="size-8 shrink-0 sm:size-9" />{" "}
+        <p className="min-w-0 basis-full font-heading text-lg font-bold sm:basis-auto">{keepWhole(own.line)}</p>
       </div>{" "}
       <p className="text-base">{keepWhole(own.more)}</p>{" "}
       <NvcOwnMore own={own} />

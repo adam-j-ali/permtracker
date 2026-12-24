@@ -54,7 +54,9 @@ import { getDolPosition } from "@/lib/db/dolPosition";
 import { getNewestDays } from "@/lib/db/newestDays";
 import { getLiveCensus } from "@/lib/db/liveCensus";
 import { doc, getVisaBulletins } from "@/lib/db/publicData";
-import type { NvcReading } from "@/lib/nvcTimes";
+import { TrendChip } from "@/components/data/FigureRow";
+import { nvcDirection } from "@/lib/nvcDirection";
+import { NVC_STEPS, NVC_TIMES_PATH, nvcWeeks, type NvcReading } from "@/lib/nvcTimes";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { getUscisFormHistory, getUscisFormMedian } from "@/lib/db/uscisQuarterly";
@@ -141,6 +143,7 @@ export default async function TodayPage() {
     getNewestDays(),
   ]);
   const nvcNewest = nvcDoc?.readings?.[0] ?? null;
+  const nvcTrend = nvcDirection(nvcWeeks(NVC_STEPS.find((s) => s.key === "documents")!, nvcDoc?.readings ?? []));
 
   const views = decisionViews(
     series.find((s) => s.source === "dol-disclosure")?.days ?? [],
@@ -325,6 +328,14 @@ export default async function TodayPage() {
       howLongNote: nvcNewest
         ? `The documents the National Visa Center is reviewing, by the day they were sent, as of ${shortDate(nvcNewest.asOf)}`
         : "Shows after our next read of State's National Visa Center dates",
+      moving: nvcNewest ? (
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+          {nvcTrend ? <TrendChip trend={nvcTrend} /> : null}{" "}
+          <Link href={`${NVC_TIMES_PATH}#yours`} className="link inline-flex min-h-11 items-center text-sm font-semibold">
+            When NVC should reach yours
+          </Link>
+        </p>
+      ) : undefined,
       what: "The other way to the same green card: the case goes to the State Department and ends with an immigrant visa.",
       watch: pauseActive()
         ? `Immigrant visa interviews have been paused since ${CONSULAR_PAUSE.sinceLabel}.`

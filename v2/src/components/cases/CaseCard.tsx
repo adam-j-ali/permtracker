@@ -24,6 +24,8 @@ import { useCardMutations } from "./useCardMutations";
 import { CaseActions } from "./CaseActions";
 import { CaseBadges, CaseDates } from "./CaseCardParts";
 import { CaseMenu } from "./CaseMenu";
+import { VisaStatusChip } from "@/components/consular/VisaStatusParts";
+import { readerToday } from "@/lib/readerToday";
 import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
 import { DeadlineCountdown } from "./DeadlineCountdown";
 import { daysBetween, easternDay } from "@/lib/time";
@@ -171,6 +173,7 @@ export const CaseCard = memo(function CaseCard({
             <ProgressStatusBadge status={c.progressStatus} waitingDaysLeft={c.waitingDaysLeft} underAudit={c.underAudit} className="border-transparent" />
           )}
           {c.liveStatus && !flaggedLive ? <LiveStatusChip status={c.liveStatus} quiet /> : null}
+          {c.visa ? <VisaStatusChip {...c.visa} today={readerToday()} /> : null}
         </div>
       </div>
 

@@ -334,7 +334,7 @@ def read_current(db: Database, page_of: dict[str, str], today: dt.date) -> dict[
     day = today.isoformat()
     try:
         for slug, start in rows_of(db.execute(
-                "SELECT entity_slug, start_date FROM debarments WHERE end_date >= ?", [day])):
+                "SELECT entity_slug, start_date FROM debarments WHERE end_date >= ? AND off_list_since IS NULL", [day])):
             if slug and str(start or "") <= day:
                 out[page_of.get(str(slug), str(slug))]["debarred"] = 1
     except Exception as e:  # noqa: BLE001

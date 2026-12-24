@@ -45,6 +45,8 @@ import {
   type GreenCardPath,
 } from "@/lib/perm";
 import { DateInput } from "@/components/forms/DateInput";
+import { Input } from "@/components/ui/input";
+import { tidyNvcCaseNumber } from "@convex/lib/nvcNumber";
 import { SELECT_CLASS, caseFieldRenderers } from "./caseFieldRenderers";
 import { ConsularPostField } from "./ConsularPostField";
 import { CourtHearingsField } from "./CourtHearingsField";
@@ -324,6 +326,19 @@ export function GreenCardSection(props: GreenCardSectionProps) {
                 onChange={(post) => onChange("consularPost", post)}
               />
             ) : null}
+            <FormField label="NVC case number" name="nvcCaseNumber" error={errors?.nvcCaseNumber} hint="Three letters and ten digits, on NVC's welcome letter (optional)">
+              <Input
+                id="nvcCaseNumber"
+                name="nvcCaseNumber"
+                type="text"
+                value={values.nvcCaseNumber || ""}
+                onChange={(e) => onChange("nvcCaseNumber", tidyNvcCaseNumber(e.target.value) || undefined)}
+                maxLength={20}
+                aria-invalid={!!errors?.nvcCaseNumber}
+                data-private
+                placeholder="e.g., MBA2026123456"
+              />
+            </FormField>
             {dateField("nvcReceivedDate", "When NVC received the approved petition and made the case (optional)")}
             {dateField("nvcWelcomeLetterDate", "The date on NVC's welcome letter, with the case number (optional)")}
             {dateField("nvcFeesPaidDate", "When the last of NVC's fees was paid (optional)")}

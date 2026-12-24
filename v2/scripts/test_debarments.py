@@ -220,6 +220,50 @@ def main() -> int:
           len(again) == 1 and again[0]["end_date"] == "2029-12-31" and again[0]["first_seen_at"] == first["New Co"]
           and int(again[0]["fetched_at"]) > int(first["New Co"]), str(again))
 
+    # --- one DOL takes back comes off the site, stays in the table, and returns when a list carries it again ---
+    check("DOL's own typing slips still read as dates",
+          [deb.parse_long_date(x) for x in ("August 30. 2027", "September 28 2027", "July,10, 2030", "July 10 20300", "Permanent")]
+          == ["2027-08-30", "2027-09-28", "2030-07-10", None, None], "")
+    check("a permanent debarment, wherever DOL prints the word, never ends",
+          [deb.oflc_period(*x) for x in (("August 1, 2014", "Permanent"), ("", "Permanent"), ("Permanent", ""), ("Permanent", "May 1, 2027"), ("Sometime", "Permanent"))]
+          == [("2014-08-01", deb.PERMANENT), ("", deb.PERMANENT), ("", deb.PERMANENT), (None, "2027-05-01"), (None, None)], "")
+    check("a permanent one with no start day moves no page on its own",
+          deb.moved_entities({("h2b", "Ever Co", ""): {**{k: None for k in deb.SHOWN}, "entity_slug": "ever-co", "end_date": deb.PERMANENT}},
+                             [], deb.dt.date(2026, 12, 24)) == [], "")
+    day = deb.dt.date(2026, 12, 24)
+    key = ("PERM", "New Co", "2026-10-20")
+    off = lambda: {r["entity"]: r["off_list_since"] for r in query_dicts(db, "SELECT entity, off_list_since FROM debarments", [])}
+    gone = deb.gone_rows(deb.held_rows(db), [{"program": "PERM", "entity": "Old Co", "start_date": "2024-01-01"}], day)
+    check("the one missing from the lists is the one found", gone == [key], str(gone))
+    check("the first read that misses it changes nothing on the site",
+          deb.take_down(db, gone, set(), day)["waiting"] == [key] and off() == {"Old Co": None, "New Co": None}, str(off()))
+    check("a second run the same day still waits", deb.take_down(db, gone, set(), day)["waiting"] == [key] and off()["New Co"] is None, str(off()))
+    day = deb.dt.date(2026, 12, 25)
+    check("a list with a row we couldn't read takes nothing down",
+          deb.take_down(db, gone, {"PERM"}, day)["doubt"] == [key] and off()["New Co"] is None, str(off()))
+    check("the next day's read agrees: it's marked with that day and nothing is deleted",
+          deb.take_down(db, gone, set(), day)["down"] == [key] and off() == {"Old Co": None, "New Co": "2026-12-25"}, str(off()))
+    check("the next day doesn't count it again",
+          deb.gone_rows(deb.held_rows(db), [{"program": "PERM", "entity": "Old Co", "start_date": "2024-01-01"}], day) == [], "")
+    check("a page that printed it is rebuilt when it returns", "new-co" in deb.moved_entities(deb.held_rows(db), [dict(row, end_date="2029-12-31")], deb.dt.date(2027, 6, 1)), "")
+    deb.write(db, [dict(row, end_date="2029-12-31")])
+    check("back on a list, it's back on the site", off()["New Co"] is None, str(off()))
+    check("missed again later, it waits for two reads again",
+          deb.take_down(db, [key], set(), deb.dt.date(2027, 3, 1))["waiting"] == [key] and off()["New Co"] is None, str(off()))
+    many = [("PERM", "Old Co", "2024-01-01")] + [("PERM", f"Co {i}", "2025-01-01") for i in range(3)]
+    out = deb.take_down(db, [*many, ("h2a", "Other Co", "2025-01-01")], set(), day)
+    check("more than three of one program at once is a bad reading, and another program's own list still counts",
+          out["doubt"] == many and out["waiting"] == [("h2a", "Other Co", "2025-01-01")] and off()["Old Co"] is None, str(out))
+    unread: set = set()
+    deb.parse_oflc_pages([{"text": "Permanent Labor Certification Debarment List", "tables": [[
+        ["Permanent Labor Certification Debarment List", None, None, None, None, None, None],
+        ["Entity", "Entity Type", "Employer", "Start of Debarment", "End of Debarment", "Violation", "CFR Citation"],
+        ["Good Co", "Employer", "Reno, NV", "May 29, 2025", "May 29, 2028", "x", "y"]]]}], unread)
+    check("the title and the column names aren't rows we couldn't read", unread == set(), str(unread))
+    deb.parse_oflc_pages([{"text": "Permanent Labor Certification Debarment List", "tables": [[
+        ["Odd Co", "Employer", "Reno, NV", "May 29, 2025", "Indefinite", "x", "y"]]]}], unread)
+    check("a row whose dates we can't read names its program", unread == {"perm"}, str(unread))
+
     pages_that_print_a_debarment_are_found()
     print(f"\n{'ALL PASS' if not failures else f'{len(failures)} FAILED'}")
     return 1 if failures else 0

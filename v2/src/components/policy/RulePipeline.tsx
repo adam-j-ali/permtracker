@@ -28,9 +28,22 @@ import type { CommentCount } from "@/lib/db/policyComments";
 import { dayLabel } from "./format";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { SiteImage } from "@/components/ui/site-image";
 
 /** "RIN 1615-AD27", or both numbers of a rule two agencies issued together. */
 const rinWords = (rule: RuleRecord): string => `RIN ${[rule.rin, ...(rule.alsoRins ?? [])].join(" and ")}`;
+
+const DHS_SEAL = { src: "/agency/dhs-seal.png", alt: "Seal of the US Department of Homeland Security" };
+const SEALS: Record<string, { src: string; alt: string }> = {
+  DOL: { src: "/agency/dol-seal.png", alt: "Seal of the US Department of Labor" },
+  "the State Department": { src: "/agency/dos-seal.png", alt: "Seal of the US Department of State" },
+  USCIS: DHS_SEAL,
+  CBP: DHS_SEAL,
+  ICE: DHS_SEAL,
+};
+
+/** The seal of the department a rule's number belongs to; none for one we can't place (agendaOwner calls those DHS). */
+const sealFor = (rin: string) => SEALS[agendaOwner(rin)] ?? (rin.startsWith("1601") ? DHS_SEAL : null);
 
 /**
  * Rules on their way. A rule with something under way (at OIRA, on public
@@ -70,7 +83,7 @@ const LINK = "pol-link link";
 function Track({ rule, today }: { rule: RuleRecord; today: string }) {
   const steps = buildTrack(rule, today);
   return (
-    <ol className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-7 lg:gap-2 [&>*]:min-w-0" aria-label="Steps">
+    <ol className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-7 lg:gap-2 [&>*]:min-w-0" aria-label="Steps">
       {steps.map((s) => (
         <li key={s.key} className="rule-li">
           <span
@@ -120,8 +133,10 @@ export function RuleCard({
   if (rule.proposedUrl) links.push({ href: rule.proposedUrl, label: "The proposed rule" });
   if (rule.finalUrl) links.push({ href: rule.finalUrl, label: "The final rule" });
   if (posted && count?.docketUrl) links.push({ href: count.docketUrl, label: "The posted comments" });
+  const seal = sealFor(rule.rin);
   return (
     <Tag className="border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6">
+      {seal ? <SiteImage src={seal.src} alt={seal.alt} width={56} height={56} className="mb-3 size-14 object-contain" /> : null}{" "}
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="pol-meta">{rule.agency ?? "Agency not named"}</span>{" "}
         <span className="pol-meta">{rinWords(rule)}</span>{" "}
@@ -309,7 +324,7 @@ export function RulePipeline({
             />
           ))}
         </ol>{" "}
-        <ListPages listId="pipeline-list" total={ordered.length} perPage={Math.max(1, ordered.length)} phonePerPage={5} paramKey="rules" noun="rules" />
+        <ListPages listId="pipeline-list" total={ordered.length} perPage={Math.max(1, ordered.length)} phonePerPage={3} paramKey="rules" noun="rules" />
         </>
       )}{" "}
       {quiet.length > 0 ? (

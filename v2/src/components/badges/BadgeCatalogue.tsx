@@ -253,6 +253,102 @@ function MatrixGroup({
   );
 }
 
+/**
+ * A group of badges as its own picker: the badges themselves, two across on a phone, and under them what the picked one
+ * means with its one line to copy. Every badge's words are in the page (the panels not picked are hidden), so a search
+ * engine and the page's own text hold them all. As cards, each repeating a paragraph and a code box, a group ran screens
+ * of words past the pictures.
+ */
+function PickerGroup({
+  rows,
+  variantFor,
+  style,
+  format,
+  origin,
+  theme,
+}: {
+  rows: BadgeRow[];
+  variantFor: (row: BadgeRow) => BadgeVariant | null;
+  style: BadgeStyle;
+  format: SnippetFormat;
+  origin: string;
+  theme: BadgeTheme;
+}) {
+  // A figure with no renderable variant at all is not shown: half a row would be worse than none.
+  const shown = rows.filter((r) => variantFor(r));
+  const [picked, setPicked] = useState(shown[0]?.kind);
+  /** The picked badge's line can sit under a phone's screen: it's brought into view, and a screen that shows it stays put. */
+  const pick = (kind: string) => {
+    setPicked(kind);
+    requestAnimationFrame(() => document.getElementById(`badge-line-${kind}`)?.scrollIntoView({ block: "nearest" }));
+  };
+  const ground = theme === "dark" ? "bg-black" : "bg-white";
+  return (
+    <div className="mt-5">
+      <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 [&>*]:min-w-0">
+        {shown.map((row) => {
+          const v = variantFor(row)!;
+          const on = row.kind === picked;
+          return (
+            <Fragment key={row.kind}>
+              {" "}
+              <li>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => pick(row.kind)}
+                  className={`flex h-full min-h-11 w-full flex-col items-center justify-between gap-2 border-2 p-2 ${on ? "border-primary outline outline-2 outline-offset-2 outline-primary" : "border-border"} bg-card`}
+                >
+                  {/* Our own string from the renderer, which escapes its content; the badge's words stay out of the
+                      button's name, which is its label (WCAG 2.5.3). */}
+                  <span
+                    aria-hidden="true"
+                    className={`flex min-h-16 w-full flex-1 items-center justify-center p-2 [&_svg]:h-auto [&_svg]:max-w-full ${ground}`}
+                    dangerouslySetInnerHTML={{ __html: `${v.svg} ` }}
+                  />{" "}
+                  <span className="text-sm font-bold leading-snug">{keepWhole(row.label)}</span>
+                </button>{" "}
+              </li>
+            </Fragment>
+          );
+        })}
+      </ul>{" "}
+      {shown.map((row) => {
+        const v = variantFor(row)!;
+        const code = snippet(row, v, format, origin);
+        return (
+          <div key={row.kind} id={`badge-line-${row.kind}`} hidden={row.kind !== picked} className="mt-4 border-2 border-border bg-tint p-4">
+            <p className="font-heading text-lg font-bold">{keepWhole(row.label)}</p>{" "}
+            <p className="mt-1 max-w-2xl text-base leading-relaxed text-soft">{keepWhole(row.meaning)}</p>{" "}
+            {!row.styles.includes(style) ? (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Shown as {STYLE_LABELS[v.style].toLowerCase()}: {STYLE_LABELS[style].toLowerCase()} needs a figure this one
+                doesn&apos;t have.
+              </p>
+            ) : null}{" "}
+            {row.unavailable ? (
+              <p className="mt-2 text-sm font-bold text-muted-foreground">
+                Nothing was published for this one today, so the badge says so rather than showing an old number.
+              </p>
+            ) : null}{" "}
+            <div className="mt-3 flex items-stretch gap-2 [&>*]:min-w-0">
+              <pre
+                role="region"
+                aria-label={`${row.label} code`}
+                tabIndex={0}
+                className="flex-1 overflow-x-auto whitespace-nowrap border-2 border-border bg-card px-3 py-2.5 font-mono text-sm leading-relaxed"
+              >
+                <code>{code}</code>
+              </pre>{" "}
+              <CopyButton text={code} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: string }) {
   const [style, setStyle] = useState<BadgeStyle>("shield");
   const [theme, setTheme] = useState<BadgeTheme>("dark");
@@ -337,68 +433,14 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
               theme={theme}
             />
           ) : (
-          /* A GRID OF CARDS, the embed gallery's shape below. One badge per
-              full-width row ran the page past 13,000 px on a desktop for
-              thirty-five small pictures. Each card leads with the badge as it
-              will render, on the ground chosen above, then what the figure
-              means, then the one line to copy. */
-          <ul className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-            {rows.filter((r) => r.group === group).map((row) => {
-              const v = variantFor(row);
-              // A figure with no renderable variant at all is not shown. It
-              // cannot happen with the current registry - every def declares at
-              // least one style - and rendering half a row would be worse than
-              // rendering none.
-              if (!v) return null;
-              const code = snippet(row, v, format, origin);
-              const substituted = !row.styles.includes(style);
-              return (
-                <Fragment key={row.kind}>
-                  {" "}
-                  <li className="flex flex-col bg-tint">
-                    <div
-                      className={
-                        "flex min-h-[4.5rem] items-center justify-center border-b-2 border-border px-4 py-4 [&_svg]:h-auto [&_svg]:max-w-full " +
-                        (theme === "dark" ? "bg-black" : "bg-white")
-                      }
-                      /* Our own string from the renderer, which escapes its
-                         content; every value comes from a published table.
-                         The trailing space keeps this badge's last word off
-                         the label that follows in the page's text. */
-                      dangerouslySetInnerHTML={{ __html: `${v.svg} ` }}
-                    />{" "}
-                    <div className="flex flex-1 flex-col p-4">
-                      <p className="font-heading text-lg font-bold">{keepWhole(row.label)}</p>{" "}
-                      <p className="mt-1 text-sm leading-relaxed text-soft">{keepWhole(row.meaning)}</p>{" "}
-                      {substituted ? (
-                        <p className="mt-2 text-sm text-muted-foreground">
-                          Shown as {STYLE_LABELS[v.style].toLowerCase()}: {STYLE_LABELS[style].toLowerCase()} needs a
-                          figure this one doesn&apos;t have.
-                        </p>
-                      ) : null}{" "}
-                      {row.unavailable ? (
-                        <p className="mt-2 text-sm font-bold text-muted-foreground">
-                          Nothing was published for this one today, so the badge says so rather than showing an old
-                          number.
-                        </p>
-                      ) : null}{" "}
-                      <div className="mt-auto flex items-stretch gap-2 pt-4 [&>*]:min-w-0">
-                        <pre
-                          role="region"
-                          aria-label={`${row.label} code`}
-                          tabIndex={0}
-                          className="flex-1 overflow-x-auto whitespace-nowrap bg-tint px-3 py-2.5 font-mono text-sm leading-relaxed border-2 border-border"
-                        >
-                          <code>{code}</code>
-                        </pre>{" "}
-                        <CopyButton text={code} />
-                      </div>
-                    </div>
-                  </li>
-                </Fragment>
-              );
-            })}
-          </ul>
+          <PickerGroup
+              rows={rows.filter((r) => r.group === group)}
+              variantFor={variantFor}
+              style={style}
+              format={format}
+              origin={origin}
+              theme={theme}
+            />
           )}
           </PhoneFold>
         </section>

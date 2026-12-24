@@ -17,6 +17,7 @@ import { notFound } from "next/navigation";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { choiceVariants } from "@/components/ui/choice";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { ServerPager } from "@/components/ui/server-pager";
 import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
@@ -109,6 +110,34 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
   const groups = ask.group && !facets.groups.some((g) => g.grp === ask.group) ? [...facets.groups, { grp: ask.group, n: 0 }] : facets.groups;
   const forms = ask.form && !facets.forms.some((f) => f.form === ask.form) ? [...facets.forms, { form: ask.form, n: 0 }] : facets.forms;
 
+  const formChoices = (
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  <li>
+                    {" "}
+                    <Choice href={href({ form: null })} picked={!ask.form}>
+                      Every form
+                    </Choice>
+                  </li>
+                  {forms.map((f) => (
+                    <li key={f.form}>
+                      {" "}
+                      <Choice href={href({ form: f.form })} picked={ask.form === f.form}>
+                        <KeepWhole>{f.form}</KeepWhole> <span className="font-mono tabular-nums">{formatInt(f.n)}</span>
+                      </Choice>
+                    </li>
+                  ))}
+                </ul>
+  );
+
+  // What the list is, said under the total and the status choices: the page's answer starts on a phone's first screen.
+  const about = (
+    <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+      Each number our sample checked on USCIS&apos;s public Case Status page, with the last status we saw
+      {meta ? ` (the sample as of ${formatAsOf(meta.as_of)})` : ""}. USCIS may have moved a case since, and its own
+      page has today&apos;s status.
+    </p>
+  );
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -126,11 +155,6 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
         <h1 className={PAGE_TITLE}>
           {isOne ? "Receipt numbers checked in block" : "Receipt numbers checked that start"} <span className="font-mono">{block}</span>
         </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Each number our sample checked on USCIS&apos;s public Case Status page, with the last status we saw
-          {meta ? ` (the sample as of ${formatAsOf(meta.as_of)})` : ""}. USCIS may have moved a case since, and its own
-          page has today&apos;s status.
-        </p>
       </header>{" "}
       {facets.all === 0 ? (
         <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
@@ -142,22 +166,23 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
               {isOne ? "See block" : "See the receipts starting"} {block}
             </Link>
             .
-          </p>
+          </p>{" "}
+          {about}
         </div>
       ) : (
-        <section className="mt-8" aria-labelledby="numbers-title">
+        <section className="mt-4" aria-labelledby="numbers-title">
           <h2 id="numbers-title" className="font-heading text-2xl font-bold">
             {`${formatInt(facets.all)} numbers checked`}
           </h2>{" "}
           {wide ? (
-            <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
+            <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft" data-answer="">
               {cutShort
                 ? `In receipt order, the first ${formatInt(WIDE_PAGES * ask.per)}. To pick a status or a form, or to see the rest, open one of its blocks.`
                 : "In receipt order. To pick a status or a form, open one of its blocks."}
             </p>
           ) : (
           <div className="mt-4 space-y-4">
-            <nav aria-label="Status">
+            <nav aria-label="Status" data-answer="">
               <h3 className="text-base font-semibold">Last status we saw</h3>{" "}
               <ul className="mt-2 flex flex-wrap gap-2">
                 <li>
@@ -179,27 +204,22 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
             </nav>{" "}
             {forms.length > 1 || ask.form ? (
               <nav aria-label="Form">
-                <h3 className="text-base font-semibold">Form</h3>{" "}
-                <ul className="mt-2 flex flex-wrap gap-2">
-                  <li>
-                    {" "}
-                    <Choice href={href({ form: null })} picked={!ask.form}>
-                      Every form
-                    </Choice>
-                  </li>
-                  {forms.map((f) => (
-                    <li key={f.form}>
-                      {" "}
-                      <Choice href={href({ form: f.form })} picked={ask.form === f.form}>
-                        <KeepWhole>{f.form}</KeepWhole> <span className="font-mono tabular-nums">{formatInt(f.n)}</span>
-                      </Choice>
-                    </li>
-                  ))}
-                </ul>
+                {/* A block holds two dozen forms: a phone folds them, unless one is picked. */}
+                {ask.form ? (
+                  <>
+                    <h3 className="text-base font-semibold">Form</h3>{" "}
+                    {formChoices}
+                  </>
+                ) : (
+                  <PhoneFold title={<h3 className="text-base font-semibold">Form</h3>}>
+                    {formChoices}
+                  </PhoneFold>
+                )}
               </nav>
             ) : null}
           </div>
           )}{" "}
+          {about}{" "}
           {facets.total === 0 ? (
             <p className="mt-6 text-base">
               {`No number in this ${noun} matches these choices.`}{" "}

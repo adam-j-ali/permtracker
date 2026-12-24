@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CONSULAR_PAUSE, SEVENTY_FIVE, SEVENTY_FIVE_KEYS, pauseActive } from "../facts";
-import { behindLabel, monthsBehind, postName, postSlug } from "../scheduling";
+import { behindLabel, monthsBehind, movedSinceUpdate, postName, postSlug } from "../scheduling";
 
 describe("reading State's scheduling month", () => {
   it("counts whole months back from State's own update", () => {
@@ -21,6 +21,22 @@ describe("reading State's scheduling month", () => {
     expect(behindLabel({ printed: "Feb-2026", month: "2026-02" }, "2026-10-07")).toBe("8 months back");
     expect(behindLabel({ printed: "Mar-2023", month: "2023-03" }, "2026-10-07")).toBe("3.6 years back");
     expect(behindLabel({ printed: "Oct-2024", month: "2024-10" }, "2026-10-07")).toBe("2 years back");
+  });
+});
+
+describe("how far a post's month moved since State's last update", () => {
+  const cell = (month: string | null) => ({ printed: month ?? "N/A", month });
+  const at = (asOf: string, month: string | null) => ({ asOf, cells: { employment: cell(month), family: cell(null), immediate: cell(null) } });
+  const move = (before: string | null, now: string | null) => movedSinceUpdate([at("2026-10-07", "2020-01"), at("2026-11-06", before), at("2026-12-08", now)], "employment");
+  it("says forward, back or no movement, across a year's end, against the update before", () => {
+    expect(move("2023-12", "2024-02")).toEqual({ text: "Moved forward 2 months since Nov 6", dir: "up", tone: "good" });
+    expect(move("2024-04", "2024-01")).toEqual({ text: "Slipped back 3 months since Nov 6", dir: "down", tone: "bad" });
+    expect(move("2023-07", "2023-07")).toEqual({ text: "No movement since Nov 6", dir: "level", tone: "neutral" });
+  });
+  it("says nothing when either update shows no month, or there's one update", () => {
+    expect(move(null, "2024-01")).toBeNull();
+    expect(move("2024-01", null)).toBeNull();
+    expect(movedSinceUpdate([at("2026-12-08", "2024-01")], "employment")).toBeNull();
   });
 });
 

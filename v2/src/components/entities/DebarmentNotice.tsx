@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { PROGRAM_LABEL, isActive, phase, type Debarment } from "@/lib/db/debarments";
+import { debarredDays } from "@/lib/debarred";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@convex/lib/months";
 
@@ -61,7 +62,7 @@ export function DebarmentNotice({
           <li key={`${d.program}-${d.entity}-${d.startDate}`} className="py-2 text-sm">
             <span className="font-bold">{d.entity}</span>
             {d.location ? <span className="text-muted-foreground">, {d.location}</span> : null},{" "}
-            {PROGRAM_LABEL[d.program]}, {day(d.startDate)} to {day(d.endDate)}
+            {PROGRAM_LABEL[d.program]}, {debarredDays(d.startDate, d.endDate)}
             {phase(d, today) === "ended" ? " (ended)" : null}
             {phase(d, today) === "upcoming" ? (
               <span className="font-bold"> (not started)</span>

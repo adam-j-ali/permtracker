@@ -55,7 +55,7 @@ export const NULLABLE_FIELDS = new Set([
   'jobDescription', 'jobDescriptionPositionTitle',
   // A family case's I-130 and past the I-140 (convex/lib/perm/greenCard.ts). The basis is chosen once and never
   // cleared, so it isn't here.
-  ...GREEN_CARD_TEXT_FIELDS, 'greenCardPath', 'ebCategory', 'familyCategory',
+  ...GREEN_CARD_TEXT_FIELDS, 'greenCardPath', 'ebCategory', 'familyCategory', 'nvcCaseNumber',
   // The person's country of citizenship (convex/lib/citizenship.ts); a clear is taken while its switch is off.
   'citizenshipCountry',
   // The day premium processing started on an H-1B or H-2B petition (convex/lib/premiumForms.ts), the same way.

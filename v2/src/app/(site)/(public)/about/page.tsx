@@ -278,10 +278,10 @@ export default async function AboutPage() {
             <span>Live since {monthLabel(LIVE_SINCE)}</span>
           </p>{" "}
           {record.length ? (
-            <dl data-answer className="mt-12 grid grid-cols-1 gap-x-8 gap-y-5 border-t-2 border-foreground pt-6 @lg:grid-cols-3 [&>*]:min-w-0">
+            <dl data-answer className="mt-12 grid grid-cols-2 border-l-2 border-t-2 border-foreground @lg:grid-cols-3 [&>*]:min-w-0">
               {record.slice(0, 3).map((f) => (
-                <div key={`${f.href} ${f.label}`}>
-                  <dt className="font-heading text-4xl font-bold tabular-nums tracking-tight">{f.value.toLocaleString("en-US")}</dt>{" "}
+                <div key={`${f.href} ${f.label}`} className="border-b-2 border-r-2 border-foreground bg-card p-3 [&:last-child:nth-child(odd)]:col-span-2 @lg:[&:last-child:nth-child(odd)]:col-span-1">
+                  <dt className="font-heading text-2xl font-bold tabular-nums tracking-tight sm:text-3xl">{f.value.toLocaleString("en-US")}</dt>{" "}
                   <dd className="mt-1 text-base leading-snug">
                     <Link href={f.href} className="link inline-flex min-h-11 items-center sm:min-h-0">
                       {keepWhole(f.label)}
@@ -434,7 +434,7 @@ export default async function AboutPage() {
         {/* The record fills the column, as it does on the homepage; only the
             sentence under it keeps a reading width (owner, Oct 27 2026). */}
         <div className="mt-12">
-          <RecordStrip record={record} />{" "}
+          <RecordStrip record={record} tiles />{" "}
           <p className="mt-4 max-w-2xl text-base text-muted-foreground">
             Estimated dates are labelled as estimates and graded in public on the{" "}
             <Link href="/estimate-scorecard" className={LINK}>estimate scorecard</Link>.{" "}

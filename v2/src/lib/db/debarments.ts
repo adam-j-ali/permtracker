@@ -84,12 +84,12 @@ function toRow(r: DbRow): Debarment | null {
 }
 
 /**
- * Every row, newest start first. The table is a few hundred rows at most. A failed read throws: the debarments page
+ * Every row DOL's lists carry or that has ended, newest start first (one DOL took back is kept with the day, unshown). The table is a few hundred rows at most. A failed read throws: the debarments page
  * is this list, and must never print that nobody is debarred because the database didn't answer.
  */
 export const listDebarments = cache(async (): Promise<Debarment[]> => {
   const r = await rows<DbRow>(
-    `SELECT ${COLS} FROM debarments ORDER BY start_date DESC, entity`,
+    `SELECT ${COLS} FROM debarments WHERE off_list_since IS NULL ORDER BY start_date DESC, entity`,
   ).catch(beforeFirstLoad<DbRow[]>([]));
   return r.map(toRow).filter((x): x is Debarment => x !== null);
 });
@@ -162,7 +162,7 @@ export const debarmentsForSlug = cache(async (slug: string): Promise<Debarment[]
   if (!stem) return [];
   const r = await rows<DbRow>(
     `SELECT ${COLS} FROM debarments INDEXED BY debarments_slug ` +
-      `WHERE (entity_slug >= ? AND entity_slug < ?) OR entity_slug = ? ORDER BY start_date DESC`,
+      `WHERE ((entity_slug >= ? AND entity_slug < ?) OR entity_slug = ?) AND off_list_since IS NULL ORDER BY start_date DESC`,
     [stem, stem.slice(0, -1) + String.fromCharCode(stem.charCodeAt(stem.length - 1) + 1), slug],
   );
   return r.map(toRow).filter((x): x is Debarment => x !== null);

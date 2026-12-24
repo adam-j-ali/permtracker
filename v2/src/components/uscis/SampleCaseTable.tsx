@@ -1,4 +1,5 @@
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { ListedReceipt } from "@/components/uscis/YourReceipt";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ServerSortChoices, ServerSortHead } from "@/components/ui/server-sort-head";
@@ -7,6 +8,9 @@ import type { SampleCaseRow } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+
+/** The cards a phone shows before the fold. */
+const PHONE_FIRST = 6;
 
 // The row holding the reader's number, however it was marked, drawn in ink with its quiet lines in the paper colour.
 const OWN_ROW = "group/row has-[[data-yours]]:bg-foreground has-[[data-yours]]:text-background";
@@ -34,21 +38,12 @@ export function SampleCaseTable({
   /** The list's order now, and the address of the list in any column's order. */
   sort?: { by: string; desc: boolean; href: (key: string, desc: boolean) => string; label: string };
 }) {
-  return (
-    <>
-      {sort ? (
-        <ServerSortChoices
-          columns={BLOCK_NUMBER_COLUMNS}
-          sort={sort.by}
-          desc={sort.desc}
-          href={sort.href}
-          label={sort.label}
-          className="mt-4 sm:hidden"
-        />
-      ) : null}{" "}
-      {/* On a phone, a card a number: the table's five columns didn't fit and its status sat off screen (Nov 29 2026). */}
-      <ul className="mt-4 space-y-2 sm:hidden" aria-label={label}>
-        {(phoneRows ?? rows).map((r) => {
+  const cards = phoneRows ?? rows;
+  // Six cards, then the rest of the page folded; never folded over the reader's own number.
+  const cut = cards.slice(PHONE_FIRST).some((r) => r.receipt === mark) ? cards.length : PHONE_FIRST;
+  const first = cards.slice(0, cut);
+  const folded = cards.slice(cut);
+  const card = (r: SampleCaseRow) => {
           const tint = SAMPLE_GROUP_TINT[r.grp] ?? "flat";
           const own = r.receipt === mark;
           return (
@@ -67,8 +62,32 @@ export function SampleCaseTable({
               </p>{" "}
             </li>
           );
-        })}
-      </ul>{" "}
+  };
+  return (
+    <>
+      {sort ? (
+        <ServerSortChoices
+          columns={BLOCK_NUMBER_COLUMNS}
+          sort={sort.by}
+          desc={sort.desc}
+          href={sort.href}
+          label={sort.label}
+          className="mt-4 sm:hidden"
+        />
+      ) : null}{" "}
+      {/* On a phone, a card a number: the table's five columns didn't fit and its status sat off screen (Nov 29 2026). */}
+      <div className="mt-4 sm:hidden">
+        <ul className="space-y-2" aria-label={label}>
+          {first.map(card)}
+        </ul>
+        {folded.length > 0 ? (
+          <PhoneFold title={<span className="font-semibold">{`${folded.length} more on this page`}</span>} className="mt-2" phoneOnly>
+            <ul className="mt-2 space-y-2" aria-label={`${label}, continued`}>
+              {folded.map(card)}
+            </ul>
+          </PhoneFold>
+        ) : null}
+      </div>{" "}
     <ScrollBox className="mt-4 hidden sm:block" label={label}>
       <table className="w-full min-w-[640px] border-collapse text-left text-base">
         <caption className="sr-only">{label}</caption>

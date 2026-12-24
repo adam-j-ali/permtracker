@@ -1,4 +1,6 @@
-import { monthIndex } from "@convex/lib/months";
+import { monthDay, monthIndex } from "@convex/lib/months";
+
+import type { FigureTrend } from "@/components/data/FigureRow";
 
 /**
  * Reading State's IV Scheduling Status Tool (scripts/ingest_iv_scheduling.py). Each cell is the
@@ -39,6 +41,22 @@ export function behindLabel(cell: IvCell | null | undefined, asOf: string): stri
   if (n < 24) return `${n} month${n === 1 ? "" : "s"} back`;
   const years = n / 12;
   return `${Number.isInteger(years) ? years : years.toFixed(1)} years back`;
+}
+
+/**
+ * How far the month a post is scheduling moved between State's two newest updates (`history` oldest first): forward is
+ * good for a person waiting, and it does go back. Null until two updates in a row show a month.
+ */
+export function movedSinceUpdate(history: readonly { asOf: string; cells: Record<IvCategory, IvCell> }[], category: IvCategory): FigureTrend | null {
+  const now = history[history.length - 1];
+  const before = history[history.length - 2];
+  const [to, from] = [now?.cells[category]?.month, before?.cells[category]?.month];
+  if (!before || !to || !from) return null;
+  const n = monthIndex(to) - monthIndex(from);
+  const since = `since ${monthDay(before.asOf)}`;
+  if (n === 0) return { text: `No movement ${since}`, dir: "level", tone: "neutral" };
+  const months = `${Math.abs(n)} ${Math.abs(n) === 1 ? "month" : "months"}`;
+  return n > 0 ? { text: `Moved forward ${months} ${since}`, dir: "up", tone: "good" } : { text: `Slipped back ${months} ${since}`, dir: "down", tone: "bad" };
 }
 
 /** A post's page address and name: one rule, shared with Convex (convex/lib/consularReport.ts). */

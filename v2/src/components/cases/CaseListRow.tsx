@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { CaseBadges } from "./CaseCardParts";
+import { VisaStatusChip } from "@/components/consular/VisaStatusParts";
+import { readerToday } from "@/lib/readerToday";
 import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
 import { caseStageVisual } from "@/components/status/stage-visuals";
 import { formatClosureReasonLabel, formatDeadlineDate } from "./case-card.utils";
@@ -111,6 +113,7 @@ export const CaseListRow = memo(function CaseListRow({
               an audit or a denial from DOL. A case in its ordinary course carries none. */}
           <CaseBadges duplicateOf={c.duplicateOf} hasActiveRfi={c.hasActiveRfi} hasActiveRfe={c.hasActiveRfe} isSample={c.isSample} />
           {c.liveStatus && isFlaggedStatus(c.liveStatus) ? <LiveStatusChip status={c.liveStatus} quiet className="shrink-0" /> : null}
+          {c.visa ? <VisaStatusChip {...c.visa} today={readerToday()} className="shrink-0" /> : null}
         </p>{" "}
         <p className="truncate text-sm text-muted-foreground">
           {subtitle}

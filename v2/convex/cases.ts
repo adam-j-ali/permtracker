@@ -76,6 +76,8 @@ import { STEP_DETAIL_FIELDS, stepDetailsOf, stepDetailsOpen, stepDetailsProblems
 import { DOL_REVIEW_FIELDS, dolReviewFieldsOf, dolReviewProblems, dolReviewRefused, dolReviewStepsOpen } from "./lib/dolReviewSteps";
 import { LATER_DECISION_CHECKED_WITH, LATER_DECISION_FIELDS, LATER_DECISIONS_OPEN, laterDecisionProblems, laterDecisionsOf, laterDecisionsRefused, type LaterDecisionField, type LaterDecisionKind } from "./lib/laterDecisions";
 import { VISA_REFUSAL_FIELDS, visaRefusalOf, visaRefusalOpen, visaRefusalProblems, visaRefusalRefused } from "./lib/visaRefusal";
+import { visaStatusByCase, type ListedVisaStatus } from "./lib/visaLookRows";
+import { visaStatusKeyValidator } from "./lib/visaLooks";
 import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
 import { offeredWageOf, offeredWageOpen, offeredWageRefused } from "./lib/offeredWage";
 import { premiumFormsOpen, premiumStartOf, premiumStartRefused } from "./lib/premiumForms";
@@ -404,6 +406,7 @@ const caseCreateArgs = {
       "watchEnabled",
       "eta9089CertificationFrom",
       "dolCertificationDate",
+      "nvcDaysTold",
       "householdOf",
       "householdRole",
       "derivative",
@@ -3529,17 +3532,20 @@ const caseListFilterArgs = {
   duplicatesOnly: v.optional(v.boolean()),
   /** Waiting on the National Visa Center: a case not made yet, or documents not reviewed yet (src/lib/nvcOwnDay.ts). */
   atNvc: v.optional(v.boolean()),
+  /** The visa status State's page showed at the last look (convex/lib/visaStatus.ts). */
+  visaStatus: v.optional(visaStatusKeyValidator),
   activeOnly: v.optional(v.boolean()),
 };
 
 /**
  * The case list's filters other than search: stage, progress, favourites,
- * duplicates, and active-only (neither closed nor complete, the green card
- * received).
+ * duplicates, NVC, visa status, and active-only (neither closed nor complete,
+ * the green card received).
  */
 function applyCaseListFilters<T extends Doc<"cases">>(
   cases: T[],
   args: ObjectType<typeof caseListFilterArgs>,
+  visas: ReadonlyMap<Id<"cases">, ListedVisaStatus>,
 ): T[] {
   const today = easternDay();
   return cases.filter((c) => {
@@ -3550,6 +3556,7 @@ function applyCaseListFilters<T extends Doc<"cases">>(
     if (args.favoritesOnly === true && c.isFavorite !== true) return false;
     if (args.duplicatesOnly === true && c.duplicateOf === undefined) return false;
     if (args.atNvc === true && nvcWaitOf(c, today) === null) return false;
+    if (args.visaStatus !== undefined && visas.get(c._id)?.status !== args.visaStatus) return false;
     if (args.activeOnly === true && !isCaseOpen(c)) return false;
     return true;
   });
@@ -3609,7 +3616,8 @@ export const listFiltered = query({
     const totalUnfilteredCount = filteredCases.length;
 
     // 4-6. Stage, progress, favourites, duplicates and active-only
-    filteredCases = applyCaseListFilters(filteredCases, args);
+    const visas = await visaStatusByCase(ctx, userId);
+    filteredCases = applyCaseListFilters(filteredCases, args, visas);
 
     // 7. Project each case to CaseCardData using helper function
     const todayISO = easternDay();
@@ -3618,7 +3626,8 @@ export const listFiltered = query({
     const caseCardDataList = filteredCases.map((caseDoc) => {
       const card = projectCaseForCard(caseDoc, todayISO);
       const ownTitle = unnamedRowName(caseDoc, read.cases);
-      return ownTitle ? { ...card, ownTitle } : card;
+      const visa = visas.get(caseDoc._id);
+      return { ...card, ...(ownTitle ? { ownTitle } : {}), ...(visa ? { visa } : {}) };
     });
 
     // 8. Apply fuzzy search filter (on CaseCardData for relevance ranking)
@@ -3713,7 +3722,7 @@ export const listFilteredIds = query({
     let filteredCases = (await readUserCases(ctx, userId)).cases;
 
     // 4-7. Stage, progress, favourites, duplicates and active-only
-    filteredCases = applyCaseListFilters(filteredCases, args);
+    filteredCases = applyCaseListFilters(filteredCases, args, await visaStatusByCase(ctx, userId));
 
     // 8. The list's own search, so "select all" and "export what's shown" pick
     // exactly the cases the list shows, fuzzy matches included.

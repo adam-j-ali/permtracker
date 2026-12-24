@@ -231,7 +231,7 @@ const FIRST_SECTION: Record<CaseRoad, SectionName> = {
 const I130_FORM_FIELDS: ReadonlySet<string> = new Set([...I130_DATE_FIELDS, "i130InterviewDate", "i130ReceiptNumber", "familyCategory"]);
 
 /** The green card section's fields, so an error on one opens it. */
-const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_FIELDS, "greenCardPath", "citizenshipCountry", ...ASYLUM_COURT_FIELDS, ...CASE_OUTCOME_FIELDS, ...VISA_REFUSAL_FIELDS, "eadDenialDate", "apDenialDate"]);
+const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_FIELDS, "greenCardPath", "nvcCaseNumber", "citizenshipCountry", ...ASYLUM_COURT_FIELDS, ...CASE_OUTCOME_FIELDS, ...VISA_REFUSAL_FIELDS, "eadDenialDate", "apDenialDate"]);
 
 export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initialField, initialSection }: CaseFormProps) {
   const router = useRouter();

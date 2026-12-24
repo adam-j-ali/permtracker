@@ -42,6 +42,13 @@ afterEach(() => {
 });
 
 describe("GreenCardSection: the consular path, finished", () => {
+  it("takes the NVC case number as it's pasted and keeps it tidy", () => {
+    renderSection({ greenCardPath: "consular" });
+    fireEvent.change(screen.getByLabelText("NVC case number"), { target: { value: "mba 2026-123456" } });
+    expect(onChange).toHaveBeenCalledWith("nvcCaseNumber", "MBA2026123456");
+    fireEvent.change(screen.getByLabelText("NVC case number"), { target: { value: " " } });
+  });
+
   it("asks each of the National Visa Center's steps and the interview's, in State's order", () => {
     renderSection({ greenCardPath: "consular" });
     const labels = [

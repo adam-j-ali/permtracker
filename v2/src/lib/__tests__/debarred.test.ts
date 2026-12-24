@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { debarredAnswer, type DebarredLists } from "@/lib/debarred";
+import { debarredAnswer, debarredDays, type DebarredLists } from "@/lib/debarred";
 
 const lists: DebarredLists = {
   asOf: "2026-12-22",
@@ -28,6 +28,17 @@ describe("debarredAnswer", () => {
 
   it("says a bar that hasn't started is still to start", () => {
     expect(answer("Northwind Labor", "northwind-labor").lines[0]).toContain("barred starting Jan 10, 2027 to Jan 9, 2028");
+  });
+
+  it("says a permanent bar is permanent, never a day in the year 9999", () => {
+    const l: DebarredLists = { ...lists, rows: [
+      { program: "h2b", entity: "Everlast Labor", slug: "everlast-labor", from: "2014-08-01", to: "9999-12-31" },
+      { program: "h2b", entity: "Nostart Labor", slug: "nostart-labor", from: "", to: "9999-12-31" },
+    ] };
+    expect(answer("Everlast Labor", "everlast-labor", l).lines[0]).toContain("Everlast Labor, barred permanently, from Aug 1, 2014. Check");
+    expect(answer("Nostart Labor", "nostart-labor", l).lines[0]).toContain("Nostart Labor, barred permanently. Check");
+    expect(debarredDays("2014-08-01", "9999-12-31")).toBe("permanent, from Aug 1, 2014");
+    expect(debarredDays("", "9999-12-31")).toBe("permanent, no start day given");
   });
 
   it("doesn't call an ended bar a bar", () => {

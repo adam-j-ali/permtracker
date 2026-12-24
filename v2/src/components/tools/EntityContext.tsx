@@ -274,7 +274,10 @@ export function PeerList({
   hrefBase,
   unit,
   className,
+  self,
 }: {
+  /** The page's own subject: each row then draws its count as a bar, with this one's first and marked. */
+  self?: { label: string; total: number };
   heading: string;
   note: ReactNode;
   items: PeerEntity[];
@@ -284,6 +287,12 @@ export function PeerList({
   className?: string;
 }) {
   if (items.length === 0) return null;
+  const most = self ? Math.max(self.total, ...items.map((p) => p.total)) : 0;
+  const bar = (n: number, fill: string) => (
+    <span aria-hidden="true" className="col-start-2 col-end-[-1] block h-2 w-full bg-sage">
+      <span className={cn("block h-full min-w-[3px]", fill)} style={{ width: `${(n / most) * 100}%` }} />
+    </span>
+  );
   return (
     <section className={className}>
       <h3 className="font-heading text-lg font-bold">{heading}</h3>{" "}
@@ -296,6 +305,14 @@ export function PeerList({
       )}{" "}
       {/* One row per peer: its rank, its name, its count. A row, not a card, so six of them read as one ranked list. */}
       <ul className="mt-3 list-none divide-y divide-border/60 border-y-2 border-border p-0">
+        {self ? (
+          <li className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 bg-tint py-2 pr-2">
+            <span />{" "}
+            <span className="text-base font-bold">{self.label}</span>{" "}
+            <span className="whitespace-nowrap font-mono text-sm font-bold tabular-nums">{`${formatInt(self.total)} ${unit}`}</span>{" "}
+            {bar(self.total, "bg-foreground")}
+          </li>
+        ) : null}{" "}
         {items.map((p) => (
           // React renders array items with nothing between them, so the
           // separator has to be part of each iteration or every row's text
@@ -316,7 +333,8 @@ export function PeerList({
                 <span className="col-start-2 font-mono text-sm tabular-nums text-muted-foreground sm:col-start-3 sm:whitespace-nowrap sm:text-right">
                   <span className="whitespace-nowrap">{`${formatInt(p.total)} ${unit}`}</span>{" "}
                   <span className="whitespace-nowrap">{p.denied > 0 ? `, ${formatInt(p.denied)} denied` : ", none denied"}</span>
-                </span>
+                </span>{" "}
+                {self ? bar(p.total, "bg-data-info") : null}
               </IntentLink>
             </li>
           </Fragment>

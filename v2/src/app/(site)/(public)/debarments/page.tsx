@@ -19,6 +19,7 @@ import {
 } from "@/lib/db/debarments";
 import { withSocialCard } from "@/lib/socialCard";
 import { enforcementTotals } from "@/lib/enforcement/actions";
+import { debarredDays, isPermanent } from "@/lib/debarred";
 import { formatInt } from "@/lib/format";
 import { shortDate } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -69,15 +70,16 @@ export default async function DebarmentsPage() {
   const upcoming = all.filter((d) => phase(d, today) === "upcoming").length;
   const totals = enforcementTotals();
   // The bars in force on the line under the list, the soonest to end first. Names come from the same read as the list's.
+  const lasting = all.filter((d) => isPermanent(d.endDate)).length;
   const bars = all
-    .filter((d) => isActive(d, today))
+    .filter((d) => isActive(d, today) && !isPermanent(d.endDate))
     .sort((a, b) => a.endDate.localeCompare(b.endDate) || a.entity.localeCompare(b.entity))
     .map((d) => ({
       key: `${d.program}-${d.entity}-${d.startDate}`,
       label: d.entity,
       from: d.startDate,
       to: d.endDate,
-      text: `${PROGRAM_LABEL[d.program].split(" (")[0]}, ${day(d.startDate)} to ${day(d.endDate)}`,
+      text: `${PROGRAM_LABEL[d.program].split(" (")[0]}, ${debarredDays(d.startDate, d.endDate)}`,
     }));
 
   return (
@@ -87,7 +89,7 @@ export default async function DebarmentsPage() {
         Debarments: who DOL won&apos;t accept a filing from
       </h1>{" "}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">
-        Employers, attorneys and agents DOL has barred from a program for a set period, and whether each bar is in
+        Employers, attorneys and agents DOL has barred from a program, and whether each bar is in
         force today.
       </p>{" "}
 
@@ -161,7 +163,12 @@ export default async function DebarmentsPage() {
               </h2>{" "}
               <div className="mt-4">
                 <DateTimeline rows={bars} today={today} noun="bars" label="Bars in force, soonest to end first" />
-              </div>
+              </div>{" "}
+              {lasting > 0 ? (
+                <p className="mt-2 text-base text-soft">
+                  {`${formatInt(lasting)} more ${lasting === 1 ? "is" : "are"} permanent, with no last day to draw.`}
+                </p>
+              ) : null}
             </section>
           ) : null}
         </>

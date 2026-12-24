@@ -4,6 +4,7 @@
  */
 
 import { isCaseType } from "@convex/lib/perm/workVisa";
+import { visaStatus, type VisaStatusKey } from "@convex/lib/visaStatus";
 import { cleanListColumns, type ListColumn } from "@/components/cases/listColumns";
 import { DEFAULT_SORT } from "@/lib/cases/caseListAddress";
 import type { ViewMode } from "@/components/cases/ViewToggle";
@@ -164,6 +165,7 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
   // A kind from the address only when it's one the list knows (convex/lib/perm/workVisa.ts), or "work-visa".
   const kindParam = searchParams.get("kind");
   const kind = kindParam === "work-visa" || isCaseType(kindParam) ? kindParam : undefined;
+  const visa = visaStatus(searchParams.get("visa"));
 
   return {
     status: status || undefined,
@@ -172,6 +174,7 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
     favoritesOnly: favoritesOnly || undefined,
     duplicatesOnly: duplicatesOnly || undefined,
     ...(searchParams.get("nvc") === "true" ? { atNvc: true } : {}),
+    ...(visa ? { visaStatus: visa.key as VisaStatusKey } : {}),
     activeOnly,
     ...(kind ? { kind } : {}),
   };
@@ -208,6 +211,7 @@ export function caseListFilterArgs(filters: CaseListFilters) {
     favoritesOnly: filters.favoritesOnly,
     duplicatesOnly: filters.duplicatesOnly,
     ...(filters.atNvc ? { atNvc: true } : {}),
+    ...(filters.visaStatus ? { visaStatus: filters.visaStatus } : {}),
     activeOnly: filters.activeOnly,
     kind: filters.kind,
   };

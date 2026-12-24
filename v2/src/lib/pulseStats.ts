@@ -62,6 +62,15 @@ export function isDolWorkday(iso: string): boolean {
   return weekdayIndex(iso) < 5 && !isFederalHoliday(iso);
 }
 
+/** The same weekday in the `weeks` before `date`, oldest first, federal holidays left out. */
+export function sameWeekdaysBefore(days: readonly string[], date: string, weeks = 4): string[] {
+  const wd = weekdayIndex(date);
+  return days
+    .filter((d) => d < date && weekdayIndex(d) === wd && !isFederalHoliday(d))
+    .sort((a, b) => a.localeCompare(b))
+    .slice(-weeks);
+}
+
 /**
  * What this weekday usually brings: the mean of `key` over the same weekday in the `weeks` before `date`, federal
  * holidays left out (DOL is closed, and a zero would drag the mean). Null with no earlier day to compare with.
@@ -73,10 +82,8 @@ export function usualFor(
   key: "total" | "certified" | "denied" | "withdrawn",
   weeks = 4,
 ): { usual: number; compared: number } | null {
-  const wd = weekdayIndex(date);
-  const earlier = byDate(days)
-    .filter((d) => d.date < date && weekdayIndex(d.date) === wd && !isFederalHoliday(d.date))
-    .slice(-weeks);
+  const like = new Set(sameWeekdaysBefore(days.map((d) => d.date), date, weeks));
+  const earlier = byDate(days).filter((d) => like.has(d.date));
   if (earlier.length === 0) return null;
   return { usual: Math.round(earlier.reduce((a, d) => a + d[key], 0) / earlier.length), compared: earlier.length };
 }

@@ -163,7 +163,9 @@ export function initializeFormData(
     retainedPriorityDate: base.retainedPriorityDate,
     // Past the I-140: the choice, the category, the countries, the dates and receipts
     ...pickGreenCardFields(base),
-    // The person's country of citizenship (convex/lib/citizenship.ts), so a save never clears one it didn't show
+    // The National Visa Center's case number, so a save never clears one it didn't show
+    nvcCaseNumber: base.nvcCaseNumber,
+    // The person's country of citizenship (convex/lib/citizenship.ts), the same way
     citizenshipCountry: base.citizenshipCountry,
     // The day premium processing started on an H-1B or H-2B petition (convex/lib/premiumForms.ts), the same way
     premiumStartDate: base.premiumStartDate,

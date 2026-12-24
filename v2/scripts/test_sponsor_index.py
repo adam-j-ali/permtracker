@@ -39,7 +39,7 @@ def seed() -> SqliteTurso:
         "CREATE TABLE uscis_h1b_employers (fy INTEGER, employer_slug TEXT, new_appr INTEGER, new_den INTEGER, "
         "cont_appr INTEGER, cont_den INTEGER, same_appr INTEGER, same_den INTEGER, conc_appr INTEGER, conc_den INTEGER, "
         "chg_appr INTEGER, chg_den INTEGER, amend_appr INTEGER, amend_den INTEGER)",
-        "CREATE TABLE debarments (entity_slug TEXT, program TEXT, start_date TEXT, end_date TEXT)",
+        "CREATE TABLE debarments (entity_slug TEXT, program TEXT, start_date TEXT, end_date TEXT, off_list_since TEXT)",
         "CREATE TABLE perm_cases (case_number TEXT PRIMARY KEY, employer_slug TEXT, state TEXT, received_date TEXT, "
         "soc_code TEXT, status TEXT, wage INTEGER, days INTEGER, worksite_city TEXT)",
         "CREATE TABLE perm_entity_pending (kind TEXT, slug TEXT, pending INTEGER)",
@@ -111,8 +111,8 @@ def seed() -> SqliteTurso:
     db.execute("INSERT INTO perm_employer_years VALUES ('alpha',2025,10,1,1)")
     db.execute("INSERT INTO perm_employer_years VALUES ('alpha',2022,50,0,0)")
     db.execute("INSERT INTO perm_employer_years VALUES ('beta',2025,9,0,0)")
-    db.execute("INSERT INTO debarments VALUES ('gamma','H-2A','2026-01-01','2027-01-01')")
-    db.execute("INSERT INTO debarments VALUES ('beta','PERM','2020-01-01','2021-01-01')")
+    db.execute("INSERT INTO debarments VALUES ('gamma','H-2A','2026-01-01','2027-01-01',NULL)")
+    db.execute("INSERT INTO debarments VALUES ('beta','PERM','2020-01-01','2021-01-01',NULL)")
     db.execute("INSERT INTO warn_notices VALUES ('beta','2026-05-01',120)")
     db.execute("INSERT INTO warn_notices VALUES ('beta','2020-05-01',999)")
     db.execute("INSERT INTO cap_exempt_employers VALUES ('alpha','research',3,4)")

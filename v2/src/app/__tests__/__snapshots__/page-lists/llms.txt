@@ -256,6 +256,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [When is the last day USCIS has to act on my premium case?](https://permtracker.app/premium-processing#clock)
 - [How long does premium processing take for an I-140?](https://permtracker.app/uscis-processing-times/i-140#premium-sample)
 - [How much is premium processing, and which forms have it?](https://permtracker.app/premium-processing)
+- [Should I add premium to my I-140 if my I-485 is already pending?](https://permtracker.app/guides/i140-processing-times-and-premium#should-you-add-premium-if-your-i-485-is-already-pending)
 - [Can I add premium processing to an I-140 that's already filed?](https://permtracker.app/guides/i140-processing-times-and-premium#who-files-it-and-how)
 - [Did the I-140 processing time go up or down?](https://permtracker.app/uscis-processing-times/i-140#went-up-or-down)
 - [How long does an EB-1 I-140 take?](https://permtracker.app/eb-1-green-card)

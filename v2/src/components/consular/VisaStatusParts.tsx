@@ -23,6 +23,8 @@ import { VISA_TONE_GROUND, VISA_TONE_WORD } from "@/components/consular/visaStat
 import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
+import { formatInt } from "@convex/lib/format";
+import { daysBetween } from "@convex/lib/time";
 import { visaStatus, visaStatusesFor, visaStatusWords, type VisaKind, type VisaStatusKey } from "@convex/lib/visaStatus";
 
 /**
@@ -74,6 +76,24 @@ export function VisaStatusHeading({ status, className }: { status: VisaStatusKey
         <p className="text-base font-semibold">{VISA_TONE_WORD[s.tone]}</p>
       </div>
     </div>
+  );
+}
+
+/** A case's visa status in a list of cases: the page it's from, the status, and how long the last looks have shown it. */
+export function VisaStatusChip({ status, changedOn, today, className }: { status: VisaStatusKey; changedOn: string; today: string; className?: string }) {
+  const s = visaStatus(status);
+  if (!s) return null;
+  const days = Math.max(0, daysBetween(changedOn, today));
+  return (
+    <span className={cn("inline-flex max-w-full items-center gap-1.5 border border-border px-2 py-0.5 text-xs font-medium", VISA_TONE_GROUND[s.tone], className)}>
+      <VisaStatusIcon status={status} className="size-3.5 shrink-0" /> <span>CEAC:</span> <span className="min-w-0 font-semibold">{s.label}</span>
+      {days ? (
+        <>
+          {" "}
+          <span>{`${formatInt(days)} ${days === 1 ? "day" : "days"}`}</span>
+        </>
+      ) : null}
+    </span>
   );
 }
 

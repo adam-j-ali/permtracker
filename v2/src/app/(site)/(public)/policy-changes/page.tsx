@@ -160,6 +160,23 @@ export default async function PolicyChangesPage() {
         <>
           <RecordStrip record={record} label="Policies recorded" />{" "}
 
+          {/* The year drawn comes first: the picture before the lists. */}
+          <section className="mt-12">
+            <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">The last twelve months</h2>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+              The chart shows every rule, proposed rule, notice and presidential document on the day it was
+              published, with the agencies&apos; own announcements below. The bar under a proposed rule is the
+              time to comment on it, lime while it&apos;s open.
+            </p>{" "}
+            <PolicyStrip strip={strip} />{" "}
+            <StripLegend />{" "}
+            {earlier > 0 ? (
+              <p className="mt-3 tabular-nums text-sm text-muted-foreground">
+                {earlier} earlier {earlier === 1 ? "document is" : "documents are"} in the lists below.
+              </p>
+            ) : null}
+          </section>{" "}
+
           <PolicyFollowForm className="mt-8 max-w-3xl" />{" "}
 
           <RulePipeline rules={pipeline.rules} today={today} comments={comments} explainers={ruleExplainers()} />{" "}
@@ -185,22 +202,6 @@ export default async function PolicyChangesPage() {
             )}
           </section>{" "}
 
-          <section className="mt-12">
-            <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">The last twelve months</h2>{" "}
-            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-              The chart shows every rule, proposed rule, notice and presidential document on the day it was
-              published, with the agencies&apos; own announcements below. The bar under a proposed rule is the
-              time to comment on it, lime while it&apos;s open.
-            </p>{" "}
-            <PolicyStrip strip={strip} />{" "}
-            <StripLegend />{" "}
-            {earlier > 0 ? (
-              <p className="mt-3 tabular-nums text-sm text-muted-foreground">
-                {earlier} earlier {earlier === 1 ? "document is" : "documents are"} in the lists below.
-              </p>
-            ) : null}
-          </section>{" "}
-
           <PolicySearch facets={facets}>
           <section className="mt-12" id="register">
             <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">In the Federal Register</h2>{" "}
@@ -215,7 +216,7 @@ export default async function PolicyChangesPage() {
               ))}
             </div>{" "}
             {/* A phone pages it; a wide screen shows the lot, and every row stays in the HTML. */}
-            <ListPages listId="register-list" total={feed.register.length} perPage={Math.max(1, feed.register.length)} phonePerPage={8} paramKey="register" noun="documents" />
+            <ListPages listId="register-list" total={feed.register.length} perPage={Math.max(1, feed.register.length)} phonePerPage={6} paramKey="register" noun="documents" />
           </section>{" "}
 
           <section className="mt-12" id="agencies">
@@ -279,7 +280,7 @@ export default async function PolicyChangesPage() {
                 ))}
               </div>{" "}
               {/* A phone pages it; a wide screen shows the lot, and every row stays in the HTML. */}
-              <ListPages listId="bills-list" total={feed.bills.length} perPage={Math.max(1, feed.bills.length)} phonePerPage={8} paramKey="congress" noun="bills" />
+              <ListPages listId="bills-list" total={feed.bills.length} perPage={Math.max(1, feed.bills.length)} phonePerPage={6} paramKey="congress" noun="bills" />
               </PhoneFold>
             </section>
           ) : null}

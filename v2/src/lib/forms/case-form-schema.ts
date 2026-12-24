@@ -21,6 +21,7 @@ import {
   needsLaborCertification,
 } from '@convex/lib/perm/greenCard';
 import { POST_SLUG } from '@convex/lib/consularReport';
+import { NVC_NUMBER_ASK, isNvcCaseNumber } from '@convex/lib/nvcNumber';
 import { adjournmentCode } from '@convex/lib/asylumCourt';
 import { COURT_SLUG, HEARINGS_MAX, HEARING_KINDS } from '@convex/lib/courtHearings';
 import {
@@ -372,6 +373,7 @@ export const caseFormSchema = z
     visaIssuedDate: optionalIsoDateSchema,
     usEntryDate: optionalIsoDateSchema,
     consularPost: z.string().refine((p) => !p || POST_SLUG.test(p), 'Pick a consulate from the list').optional(),
+    nvcCaseNumber: z.string().refine((n) => !n || isNvcCaseNumber(n), NVC_NUMBER_ASK).optional(),
     // An immigration court case (HEARING_DATES_OPEN): the form shows them only while it's on.
     immigrationCourt: z.string().refine((c) => !c || COURT_SLUG.test(c), 'Pick the court from the list').optional(),
     // An asylum case's judge's decision and a remand (ASYLUM_COURT_CLOCK_OPEN, convex/lib/asylumCourt.ts).

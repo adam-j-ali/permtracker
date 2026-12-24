@@ -62,6 +62,9 @@ const OTHER_ROADS = [
   { form: "I-821D", id: "i821d-road", title: "The I-821D (DACA) usual road" },
 ] as const;
 
+/** The kind's colour as a bar: the full colour, so the drawing reads on paper and in the dark (the heading's band is a tint). */
+const BAR_FILL: Record<string, string> = { good: "bg-data-good", bad: "bg-data-bad", wait: "bg-data-warn", withdrawn: "bg-chart-purple" };
+
 /** A kind's heading band, by the status colour code; a kind with no colour of its own takes ink. */
 function headingBand(kind: string): string {
   const tint = SAMPLE_GROUP_TINT[kind] ?? "flat";
@@ -74,6 +77,7 @@ export default async function UscisCaseStatusesPage() {
     getSampleMonths().catch(softFail("uscis-case-statuses.getSampleMonths", null)),
   ]);
   const base = SITE_URL;
+  const mostWordings = Math.max(...USCIS_STATUS_GROUPS.map((g) => g.titles.length));
   const termSet = {
     "@context": "https://schema.org",
     "@type": "DefinedTermSet" as const,
@@ -124,11 +128,16 @@ export default async function UscisCaseStatusesPage() {
       </header>{" "}
       {/* The ten kinds every status comes down to: the page's answer, each a jump to its statuses. */}
       <nav aria-label="The ten kinds" className="mt-8" data-answer="">
-        <ul className="flex flex-wrap gap-2">
+        <ul className="grid grid-cols-2 gap-2 lg:grid-cols-5 [&>*]:min-w-0">
           {USCIS_STATUS_GROUPS.map((g) => (
             <li key={g.key}>
-              <a href={`#${g.key}`} className="inline-flex min-h-11 items-center hover:border-foreground hover:bg-tint border-2 border-border bg-card px-3 text-base font-bold">
-                {keepWhole(g.name)}
+              <a href={`#${g.key}`} className="flex h-full min-h-11 flex-col gap-1 border-2 border-border bg-card px-3 py-2 hover:border-foreground hover:bg-tint">
+                <span className="text-base font-bold leading-snug">{keepWhole(g.name)}</span>{" "}
+                <span className="text-sm text-soft">{`${g.titles.length} ${g.titles.length === 1 ? "wording" : "wordings"}`}</span>{" "}
+                {/* How many of USCIS's wordings fall in this kind, in the kind's own colour. */}
+                <span aria-hidden="true" className="mt-auto block h-2.5 w-full bg-sage">
+                  <span className={`block h-full ${BAR_FILL[SAMPLE_GROUP_TINT[g.key] ?? "flat"] ?? "bg-foreground"}`} style={{ width: `${(g.titles.length / mostWordings) * 100}%` }} />
+                </span>
               </a>{" "}
             </li>
           ))}
