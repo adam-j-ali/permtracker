@@ -61,17 +61,23 @@ export function DateTimeline({ rows, today, noun, label }: { rows: readonly Time
             </div>{" "}
             <div aria-hidden="true" className="relative h-6">
               <span className="absolute inset-x-0 top-1/2 border-t border-input" />
-              {todayLine}
               {r.from ? (
-                <span
-                  className="absolute top-1 h-4 border border-foreground bg-chart-red"
-                  style={{ left: x(r.from), width: `calc(${x(r.to)} - ${x(r.from)})` }}
-                />
+                <>
+                  {/* At least 6px wide: a bar of a few weeks on a scale of years would draw as nothing. */}
+                  <span
+                    className="absolute top-1 h-4 border border-foreground bg-chart-red"
+                    style={{ left: x(r.from), width: `max(6px, calc(${x(r.to)} - ${x(r.from)}))` }}
+                  />
+                  {todayLine}
+                </>
               ) : (
-                <span
-                  className={`absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 border-2 border-foreground ${r.to < today ? "bg-muted" : "bg-chart-orange"} ${r.court ? "outline outline-2 outline-offset-2 outline-foreground" : ""}`}
-                  style={{ left: x(r.to) }}
-                />
+                <>
+                  {todayLine}
+                  <span
+                    className={`absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 border-2 border-foreground ${r.to < today ? "bg-muted" : "bg-chart-orange"} ${r.court ? "outline outline-2 outline-offset-2 outline-foreground" : ""}`}
+                    style={{ left: x(r.to) }}
+                  />
+                </>
               )}
             </div>
           </li>
