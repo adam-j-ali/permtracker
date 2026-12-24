@@ -12,6 +12,18 @@ const DOC = JSON.stringify({
   },
 });
 
+// The stored test's marks as of Dec 2026: two years past the cutoff has no slow mark.
+const MARKED = parseBulletinCheck(
+  JSON.stringify({
+    byGap: {
+      "90": { readers: 1877, reached: 1747, typicalMissMonths: 2.1, withinQuarterShare: 0.598, ratioMarks: { fast: 0.65, typical: 1.45, slow: 3.16 } },
+      "180": { readers: 1877, reached: 1664, typicalMissMonths: 3.9, withinQuarterShare: 0.403, ratioMarks: { fast: 0.53, typical: 1.27, slow: 3.2 } },
+      "365": { readers: 1877, reached: 1558, typicalMissMonths: 7.7, withinQuarterShare: 0.23, ratioMarks: { fast: 0.49, typical: 1.17, slow: 2.96 } },
+      "730": { readers: 1877, reached: 1218, typicalMissMonths: 13.4, withinQuarterShare: 0.141, ratioMarks: { fast: 0.45, typical: 1.45, slow: null } },
+    },
+  }),
+)!;
+
 describe("bulletinCheck", () => {
   const check = parseBulletinCheck(DOC)!;
 
@@ -58,16 +70,7 @@ describe("bulletinCheck", () => {
 
   it("never tells a later priority date an earlier month, at any distance past the cutoff", () => {
     // Arrange: a line that moves about as fast as any measured has, 35 days a month, and the stored test's marks.
-    const marked = parseBulletinCheck(
-      JSON.stringify({
-        byGap: {
-          "90": { readers: 1877, reached: 1747, typicalMissMonths: 2.1, withinQuarterShare: 0.598, ratioMarks: { fast: 0.65, typical: 1.45, slow: 3.16 } },
-          "180": { readers: 1877, reached: 1664, typicalMissMonths: 3.9, withinQuarterShare: 0.403, ratioMarks: { fast: 0.53, typical: 1.27, slow: 3.2 } },
-          "365": { readers: 1877, reached: 1558, typicalMissMonths: 7.7, withinQuarterShare: 0.23, ratioMarks: { fast: 0.49, typical: 1.17, slow: 2.96 } },
-          "730": { readers: 1877, reached: 1218, typicalMissMonths: 13.4, withinQuarterShare: 0.141, ratioMarks: { fast: 0.45, typical: 1.45, slow: null } },
-        },
-      }),
-    )!;
+    const marked = MARKED;
     const miss = missFrom(marked)!;
     let last = { low: 0, high: 0, fast: 0, typical: 0 };
     for (let gap = 1; gap <= 1500; gap += 1) {
@@ -81,5 +84,31 @@ describe("bulletinCheck", () => {
       last = now;
     }
     expect([miss(90), miss(365), miss(5000)]).toEqual([2.1, 7.7, 13.4]);
+  });
+
+  /** Every distance of a record, for a line moving 35 days a month. */
+  const ordered = (record: ReturnType<typeof parseBulletinCheck>) => {
+    for (let gap = 1; gap <= 1500; gap += 1) {
+      const m = waitMarks(record, gap, gap / 35);
+      if (!m) continue;
+      const said = [m.fast, m.typical, m.slow].filter((x) => x !== null);
+      expect(said, `at ${gap} days`).toEqual([...said].sort((a, b) => a - b));
+    }
+  };
+
+  it("never prints the slow mark sooner than the typical one, where only one side has a slow mark", () => {
+    const row = (ratioMarks: object) => ({ readers: 900, reached: 700, typicalMissMonths: 5, withinQuarterShare: 0.2, ratioMarks });
+    const record = parseBulletinCheck(JSON.stringify({ byGap: { "365": row({ fast: 0.9, typical: 2.5, slow: null }), "730": row({ fast: 0.4, typical: 1.1, slow: 1.3 }) } }))!;
+    ordered(record);
+    // Nearer the two-year test: its slow mark is under the typical one here, so it isn't said until it can be.
+    expect(waitMarks(record, 540, 10)!.slow).toBeNull();
+    expect(waitMarks(record, 725, 10)!.slow).toBe(13);
+  });
+
+  it("keeps the three marks in order at every distance of the stored record", () => {
+    ordered(MARKED);
+    // A year past, the slow mark is there; past the middle it's gone, as two years have none.
+    expect(waitMarks(MARKED, 400, 10)!.slow).toBe(29.6);
+    expect(waitMarks(MARKED, 700, 10)!.slow).toBeNull();
   });
 });

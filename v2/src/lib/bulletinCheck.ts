@@ -140,6 +140,10 @@ export function bulletinCheckSentence(check: BulletinCheck | null, gapDays: numb
  * The reader's own wait, three ways, from how past readers this far behind fared: the pace's months times each
  * measured mark at that distance. Null without marks for the nearest one tested; `slow` null when too few came
  * current to say.
+ *
+ * A mark only one side of the reader's distance has comes from the nearest test while the others are drawn between the
+ * two, so it can land on the wrong side of the typical one: it's left out there. Taking all three from the nearest
+ * test instead would jump halfway between two distances, and tell a later priority date an earlier month.
  */
 export function waitMarks(check: BulletinCheck | null, gapDays: number, paceMonths: number): WaitMarks | null {
   if (!check || !(paceMonths > 0)) return null;
@@ -149,5 +153,13 @@ export function waitMarks(check: BulletinCheck | null, gapDays: number, paceMont
     const x = atGap(check, gapDays, (r) => r.marks?.[mark] ?? null);
     return x === null ? null : Math.round(paceMonths * x * 10) / 10;
   };
-  return { fast: times("fast"), typical: times("typical"), slow: times("slow") };
+  const typical = times("typical");
+  const fast = times("fast");
+  const slow = times("slow");
+  const middle = typical ?? fast;
+  return {
+    fast: fast !== null && typical !== null && fast > typical ? null : fast,
+    typical,
+    slow: slow !== null && middle !== null && slow < middle ? null : slow,
+  };
 }
