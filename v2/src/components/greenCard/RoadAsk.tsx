@@ -9,6 +9,7 @@ import { roadAskOf, type OwnRoadCandidate, type RoadAskAnswer } from "@convex/li
 import { greenCardKindName, nowStepLabel } from "@/lib/caseRoadView";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { useAskTurn } from "@/hooks/useAskTurn";
 import { handleOperationError } from "@/lib/errors";
 
 type AskCase = OwnRoadCandidate & Record<string, unknown> & { _id: string };
@@ -35,10 +36,12 @@ export function RoadAsk({ cases }: { cases: readonly AskCase[] }): ReactNode {
   // Read once per render from the reader's clock: the week after "Not now" is the only thing it decides.
   const [now] = useState(() => Date.now());
 
-  if (profile === undefined) return null;
   const asked = (profile?.roadAsk ?? undefined) as RoadAskAnswer | undefined;
   const ask = roadAskOf(cases, asked, now);
-  if (ask.kind === "none") return null;
+  const open = profile !== undefined && ask.kind !== "none";
+  // First in the page's line of questions: every number the person adds lands on the case picked here.
+  const { marker, mine } = useAskTurn(open, 0);
+  if (profile === undefined || ask.kind === "none") return null;
 
   const run = async (key: string, act: () => Promise<{ ok: boolean; message: string }>) => {
     if (saving) return;
@@ -58,47 +61,52 @@ export function RoadAsk({ cases }: { cases: readonly AskCase[] }): ReactNode {
   const one = ask.kind === "one";
 
   return (
-    <section aria-labelledby="road-ask-heading" className="border-2 border-foreground bg-card p-5 shadow-hard sm:p-6">
-      <h2 id="road-ask-heading" className="font-heading text-xl font-bold sm:text-2xl">
-        {one ? "Is this the case you're waiting on?" : "Which of these is the case you're waiting on?"}
-      </h2>{" "}
-      <p className="mt-1 max-w-2xl text-base text-muted-foreground">
-        Every number you add lands on the case you pick, and your weekly email follows it.
-      </p>{" "}
-      <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0">
-        {ask.cases.map((c) => (
-          <li key={c._id} className="flex flex-col gap-3 border-2 border-foreground bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
-            <CaseLine c={c} />{" "}
-            {one ? null : (
-              <Button variant="outline" className="min-h-11 shrink-0" disabled={saving !== null} aria-busy={saving === c._id} onClick={() => pick(c)}>
-                This one
+    <>
+      <span ref={marker} hidden />
+      {mine ? (
+        <section aria-labelledby="road-ask-heading" className="border-2 border-foreground bg-card p-5 shadow-hard sm:p-6">
+          <h2 id="road-ask-heading" className="font-heading text-xl font-bold sm:text-2xl">
+            {one ? "Is this the case you're waiting on?" : "Which of these is the case you're waiting on?"}
+          </h2>{" "}
+          <p className="mt-1 max-w-2xl text-base text-muted-foreground">
+            Every number you add lands on the case you pick, and your weekly email follows it.
+          </p>{" "}
+          <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0">
+            {ask.cases.map((c) => (
+              <li key={c._id} className="flex flex-col gap-3 border-2 border-foreground bg-background p-4 sm:flex-row sm:items-center sm:justify-between">
+                <CaseLine c={c} />{" "}
+                {one ? null : (
+                  <Button variant="outline" className="min-h-11 shrink-0" disabled={saving !== null} aria-busy={saving === c._id} onClick={() => pick(c)}>
+                    This one
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>{" "}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {one ? (
+              <Button className="min-h-11" disabled={saving !== null} aria-busy={saving === ask.cases[0]!._id} onClick={() => pick(ask.cases[0]!)}>
+                Yes, it&apos;s mine
               </Button>
-            )}
-          </li>
-        ))}
-      </ul>{" "}
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {one ? (
-          <Button className="min-h-11" disabled={saving !== null} aria-busy={saving === ask.cases[0]!._id} onClick={() => pick(ask.cases[0]!)}>
-            Yes, it&apos;s mine
-          </Button>
-        ) : null}{" "}
-        <Button variant="outline" className="min-h-11" disabled={saving !== null} aria-busy={saving === "later"} onClick={() => run("later", () => answer({ answer: "later" }))}>
-          Not now
-        </Button>{" "}
-        <button
-          type="button"
-          disabled={saving !== null}
-          onClick={() => run("none", () => answer({ answer: "none" }))}
-          className="inline-flex min-h-11 items-center text-base text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-60"
-        >
-          {one ? "It's someone else's" : "None of these"}
-        </button>
-      </div>{" "}
-      <p role="status" aria-live="polite" className="mt-2 min-h-5 text-sm">
-        {saving ? "Saving..." : refusal ? <span className="text-destructive-text">{refusal}</span> : null}
-      </p>
-    </section>
+            ) : null}{" "}
+            <Button variant="outline" className="min-h-11" disabled={saving !== null} aria-busy={saving === "later"} onClick={() => run("later", () => answer({ answer: "later" }))}>
+              Not now
+            </Button>{" "}
+            <button
+              type="button"
+              disabled={saving !== null}
+              onClick={() => run("none", () => answer({ answer: "none" }))}
+              className="inline-flex min-h-11 items-center text-base text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-60"
+            >
+              {one ? "It's someone else's" : "None of these"}
+            </button>
+          </div>{" "}
+          <p role="status" aria-live="polite" className="mt-2 min-h-5 text-sm">
+            {saving ? "Saving..." : refusal ? <span className="text-destructive-text">{refusal}</span> : null}
+          </p>
+        </section>
+      ) : null}
+    </>
   );
 }
 
