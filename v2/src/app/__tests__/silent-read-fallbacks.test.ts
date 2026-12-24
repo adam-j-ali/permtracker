@@ -27,6 +27,8 @@ const APP_ALLOWED: Record<string, number> = {
   "src/app/api/chat/execute-tool/route.ts": 1,
   // A request body that can't be read is answered as a bad request.
   "src/app/api/dol-recheck/route.ts": 1,
+  // The same: an unreadable body is refused as a bad request.
+  "src/app/api/extension/visa/route.ts": 1,
   // A request body that can't be read refreshes every sample page, as the route did before it took paths.
   "src/app/api/revalidate-uscis-sample/route.ts": 1,
 };
