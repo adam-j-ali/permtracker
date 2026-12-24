@@ -24,7 +24,8 @@
 import { useState, useEffect } from "react";
 import { handleOperationError } from "@/lib/errors";
 import { ArrowsClockwiseIcon as RefreshCw, CalendarIcon, CircleNotchIcon, ClockIcon, InfoIcon, WarningIcon as AlertTriangle, XIcon, type Icon as PhosphorIcon, CheckIcon, ArrowRightIcon } from "@phosphor-icons/react";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { api } from "@convex/_generated/api";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -305,9 +306,7 @@ export default function NotificationDropdown() {
   );
 
   // Mutations
-  const markAsRead = useMutation(api.notifications.markAsRead);
-  const markAllAsRead = useMutation(api.notifications.markAllAsRead);
-  const deleteNotification = useMutation(api.notifications.deleteNotification);
+  const { markAsRead, markAllAsRead, deleteNotification } = useNotificationActions();
 
   // Loading state
   const isLoading = notifications === undefined;

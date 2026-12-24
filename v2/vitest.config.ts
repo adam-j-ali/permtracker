@@ -49,6 +49,7 @@ const ISOLATED_UNIT_FILES = [
   // The assistant's follows, exports and invitations, Convex mocked; Google's sign-in window, Convex Auth mocked (Dec 23 2026).
   "src/lib/ai/__tests__/reachActions.test.ts",
   "src/hooks/__tests__/useCaseDeletedToast.test.tsx",
+  "src/hooks/__tests__/useNotificationActions.test.ts",
   "src/hooks/__tests__/useGoogleSignIn.test.tsx",
   // The assistant's newest actions, Convex and DOL's record mocked (Dec 23 2026).
   "src/lib/ai/__tests__/moreActions.test.ts",

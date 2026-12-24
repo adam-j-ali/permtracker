@@ -25,13 +25,14 @@
  */
 
 import { query, mutation, internalMutation, internalQuery } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified, getUserByEmail } from "./lib/auth";
 import { logDelete } from "./lib/audit";
 import { createLogger } from "./lib/logging";
 import { rateLimiter } from "./rateLimitConfig";
-import type { QueryCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { UNREAD_COUNT_CAP } from "./lib/notificationHelpers";
 import { givenNameOf } from "./lib/caseLabel";
 
@@ -364,40 +365,47 @@ export const markAsRead = mutation({
 });
 
 /**
+ * The most notifications one press marks or deletes in a single transaction. The rest of a longer list follows in the
+ * background, so "Mark all read" means all: it had stopped at the 100 oldest, leaving the newest unread.
+ */
+export const BULK_BATCH = 1_000;
+
+/** Marks one batch of what was unread when the person pressed, and queues the next one while any is left. */
+async function markReadBefore(ctx: MutationCtx, userId: Id<"users">, before: number): Promise<{ count: number; hasMore: boolean }> {
+  const unread = await ctx.db
+    .query("notifications")
+    .withIndex("by_user_and_unread", (q) => q.eq("userId", userId).eq("isRead", false).lt("_creationTime", before))
+    .take(BULK_BATCH);
+  const now = Date.now();
+  for (const notification of unread) {
+    await ctx.db.patch(notification._id, { isRead: true, readAt: now, updatedAt: now });
+  }
+  const hasMore = unread.length === BULK_BATCH;
+  if (hasMore) await ctx.scheduler.runAfter(0, internal.notifications.markRestRead, { userId, before });
+  return { count: unread.length, hasMore };
+}
+
+/**
  * Mark all notifications as read for the current user.
- * Uses batching to prevent timeouts with large notification counts.
  *
- * @returns Count of notifications marked as read and whether more remain
+ * @returns How many this call marked, and whether the rest is still being marked in the background
  */
 export const markAllAsRead = mutation({
   args: {},
   handler: async (ctx): Promise<{ count: number; hasMore: boolean }> => {
     const userId = await getCurrentUserId(ctx);
     await rateLimiter.limit(ctx, "notificationsMarkAllRead", { key: userId, throws: true });
-    const now = Date.now();
-    const BATCH_SIZE = 100;
+    return await markReadBefore(ctx, userId, Date.now() + 1);
+  },
+});
 
-    // Fetch limited batch of unread notifications
-    const unreadNotifications = await ctx.db
-      .query("notifications")
-      .withIndex("by_user_and_unread", (q) =>
-        q.eq("userId", userId).eq("isRead", false)
-      )
-      .take(BATCH_SIZE + 1); // Take one extra to check if there are more
-
-    const hasMore = unreadNotifications.length > BATCH_SIZE;
-    const toProcess = unreadNotifications.slice(0, BATCH_SIZE);
-
-    // Update batch
-    for (const notification of toProcess) {
-      await ctx.db.patch(notification._id, {
-        isRead: true,
-        readAt: now,
-        updatedAt: now,
-      });
-    }
-
-    return { count: toProcess.length, hasMore };
+/** The next batch of a "Mark all read". */
+export const markRestRead = internalMutation({
+  args: { userId: v.id("users"), before: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { userId, before }) => {
+    await markReadBefore(ctx, userId, before);
+    return null;
   },
 });
 
@@ -440,44 +448,48 @@ export const deleteNotification = mutation({
   },
 });
 
+/** Deletes one batch of what had been read when the person pressed, and queues the next one while any is left. */
+async function deleteReadBefore(ctx: MutationCtx, userId: Id<"users">, before: number): Promise<{ count: number; hasMore: boolean }> {
+  const read = await ctx.db
+    .query("notifications")
+    .withIndex("by_user_and_unread", (q) => q.eq("userId", userId).eq("isRead", true).lt("_creationTime", before))
+    .take(BULK_BATCH);
+  if (read.length > 0) {
+    // One audit entry per batch.
+    await logDelete(ctx, "notifications", read[0]!._id, {
+      batchDelete: true,
+      count: read.length,
+      notificationIds: read.map((n) => n._id.toString()),
+    });
+  }
+  for (const notification of read) {
+    await ctx.db.delete(notification._id);
+  }
+  const hasMore = read.length === BULK_BATCH;
+  if (hasMore) await ctx.scheduler.runAfter(0, internal.notifications.deleteRestRead, { userId, before });
+  return { count: read.length, hasMore };
+}
+
 /**
  * Delete all read notifications for the current user.
- * Uses batching to prevent timeouts with large notification counts.
  *
- * @returns Count of notifications deleted and whether more remain
+ * @returns How many this call deleted, and whether the rest is still being deleted in the background
  */
 export const deleteAllRead = mutation({
   args: {},
   handler: async (ctx): Promise<{ count: number; hasMore: boolean }> => {
     const userId = await getCurrentUserId(ctx);
-    const BATCH_SIZE = 100;
+    return await deleteReadBefore(ctx, userId, Date.now() + 1);
+  },
+});
 
-    // Fetch limited batch of read notifications
-    const readNotifications = await ctx.db
-      .query("notifications")
-      .withIndex("by_user_and_unread", (q) =>
-        q.eq("userId", userId).eq("isRead", true)
-      )
-      .take(BATCH_SIZE + 1); // Take one extra to check if there are more
-
-    const hasMore = readNotifications.length > BATCH_SIZE;
-    const toProcess = readNotifications.slice(0, BATCH_SIZE);
-
-    // Audit: batch deletion (single summarized entry)
-    if (toProcess.length > 0) {
-      await logDelete(ctx, "notifications", toProcess[0]!._id, {
-        batchDelete: true,
-        count: toProcess.length,
-        notificationIds: toProcess.map((n) => n._id.toString()),
-      });
-    }
-
-    // Delete batch
-    for (const notification of toProcess) {
-      await ctx.db.delete(notification._id);
-    }
-
-    return { count: toProcess.length, hasMore };
+/** The next batch of a "Delete all read". */
+export const deleteRestRead = internalMutation({
+  args: { userId: v.id("users"), before: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { userId, before }) => {
+    await deleteReadBefore(ctx, userId, before);
+    return null;
   },
 });
 

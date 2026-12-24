@@ -1,6 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { createTestContext, createAuthenticatedContext, setupSchedulerTests, finishScheduledFunctions } from "../test-utils/convex";
 import { api, internal } from "./_generated/api";
+import { BULK_BATCH } from "./notifications";
 import type { Id } from "./_generated/dataModel";
 import {
   generateNotificationTitle,
@@ -512,6 +513,34 @@ describe("Notifications", () => {
 
         const unreadCount = await user.query(api.notifications.getUnreadCount, {});
         expect(unreadCount).toBe(0);
+      });
+    });
+
+    describe("a press on a long list reaches the end of it", () => {
+      it("marks every unread one, the newest too, leaves one that arrives after, then deletes every read one", { timeout: 30_000 }, async () => {
+        const t = createTestContext();
+        const { ctx: user, userId } = await createAuthenticatedContext(t, "Long list");
+        const add = (count: number) =>
+          user.run(async (ctx) => {
+            const now = Date.now();
+            for (let i = 0; i < count; i++) {
+              await ctx.db.insert("notifications", {
+                userId, type: "system", title: `n${i}`, message: "m", priority: "normal", isRead: false,
+                emailSent: false, createdAt: now, updatedAt: now,
+              });
+            }
+          });
+        const long = BULK_BATCH + 5;
+        await add(long);
+        vi.advanceTimersByTime(1_000);
+        expect(await user.mutation(api.notifications.markAllAsRead, {})).toEqual({ count: BULK_BATCH, hasMore: true });
+        vi.advanceTimersByTime(50);
+        await add(1);
+        await finishScheduledFunctions(t);
+        expect(await user.query(api.notifications.getNotificationStats, {})).toMatchObject({ total: long + 1, unread: 1 });
+        expect(await user.mutation(api.notifications.deleteAllRead, {})).toEqual({ count: BULK_BATCH, hasMore: true });
+        await finishScheduledFunctions(t);
+        expect(await user.query(api.notifications.getNotificationStats, {})).toMatchObject({ total: 1, unread: 1 });
       });
     });
 

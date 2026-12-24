@@ -24,7 +24,8 @@
 
 import { useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { MS_PER_DAY } from "@/lib/time";
 import { api } from "@convex/_generated/api";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
@@ -373,8 +374,7 @@ export default function NotificationList({
   const loading = result === undefined;
 
   // Mutations
-  const markAsRead = useMutation(api.notifications.markAsRead);
-  const deleteNotification = useMutation(api.notifications.deleteNotification);
+  const { markAsRead, deleteNotification } = useNotificationActions();
 
   // Handlers
   const handleMarkRead = async (notificationId: Id<"notifications">) => {

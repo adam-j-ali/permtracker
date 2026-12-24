@@ -36,6 +36,12 @@ vi.mock("@/lib/toast", () => ({
 }));
 
 // Import the mocked modules
+// What a press shows before the server answers has its own test (src/hooks/__tests__/useNotificationActions.test.ts).
+vi.mock("@/hooks/useNotificationActions", async () => {
+  const { useMutation } = await import("convex/react");
+  return { useNotificationActions: () => ({ markAllAsRead: useMutation("markAllAsRead" as never) }) };
+});
+
 import { useQuery, useMutation } from "convex/react";
 import { toast } from "@/lib/toast";
 
