@@ -62,7 +62,7 @@ export const SelectInput = React.forwardRef<HTMLSelectElement, SelectInputProps>
           // The arrow. currentColor doesn't reach inside a background picture, so each theme's is in globals.css.
           "select-caret bg-[length:1.25rem] bg-[right_0.5rem_center] bg-no-repeat pr-10",
           // Dark mode: native <option> elements use system colors; color-scheme ensures they match
-          "dark:text-foreground dark:[color-scheme:dark] hover:shadow-hard motion-safe:hover:-translate-y-[1px] motion-safe:active:translate-y-0 active:shadow-hard-sm transition-[color,background-color,border-color,box-shadow,transform]",
+          "dark:text-foreground dark:[color-scheme:dark] hover:shadow-hard active:shadow-hard-sm transition-[color,background-color,border-color,box-shadow,transform]",
           // Focus state
           "focus:ring-2 focus:ring-ring focus-visible:border-ring focus:shadow-hard",
           // Disabled state

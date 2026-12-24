@@ -2402,14 +2402,13 @@ html.privacy-mask [data-private] ::placeholder {
 }
 @media (prefers-reduced-motion: reduce) {
   .rail-row { transition: none; }
-  .rail-row:hover { transform: none; }
 }
 
 /* A page in a group, not the one open: about 110 of these on every data page,
    so its look is one class here rather than a 190-character class string in
    each row, twice (Oct 28 2026; the same utilities, applied once). */
 .rail-leaf {
-  @apply pl-9 text-sm mr-[16px] text-foreground/75 font-semibold motion-safe:hover:translate-x-[3px] hover:bg-rail-hover hover:text-foreground hover:shadow-[inset_3px_0_0_var(--primary)];
+  @apply pl-9 text-sm mr-[16px] text-foreground/75 font-semibold hover:bg-rail-hover hover:text-foreground hover:shadow-[inset_3px_0_0_var(--primary)];
 }
 
 /* A section of the page above it (the PERM board's #today): one indent further in, lighter (DataRail.tsx). After
@@ -2555,8 +2554,7 @@ html.privacy-mask [data-private] ::placeholder {
   transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
 }
 .rail-tab:hover {
-  transform: translateX(3px);
-  /* Lifted to white with a lime edge (owner, Oct 15 2026: the darker sage
+  /* Turned white with a lime edge (owner, Oct 15 2026: the darker sage
      read as a smudge). */
   background-color: var(--rail-hover);
   box-shadow: inset 3px 0 0 var(--primary);
@@ -2682,25 +2680,15 @@ a:focus-visible .u-title,
 
 
 
-/* A card or tile that lifts one pixel toward the reader on hover and settles
-   on press (the original's .hover-lift, smaller). Paired with an ink edge and
-   a hard shadow that grows as it lifts. */
+/* A clickable card's answer to the pointer: its hard shadow grows, and it
+   settles flat on press. Cards and objects never move or scale. */
 .lift {
   transition:
-    transform 150ms ease-out,
     box-shadow 150ms ease-out,
     background-color 150ms ease-out;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .lift:hover {
-    transform: translate(-1px, -1px);
-    box-shadow: var(--shadow-hard);
-  }
-  .lift:active {
-    transform: translate(1px, 1px);
-    box-shadow: none;
-  }
-}
+.lift:hover { box-shadow: var(--shadow-hard); }
+.lift:active { box-shadow: none; }
 
 /* Toasts (round 2, Oct 15 2026): an ink frame with a hard shadow, and a thick
    left edge in the message's colour, as the chat's cards have. Sonner marks

@@ -42,7 +42,7 @@ export default function ShareButtons({ title, url }: ShareButtonsProps) {
   const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(fullUrl)}`;
 
   const buttonClass =
-    "flex size-11 items-center justify-center border-input bg-card transition-[color,background-color,border-color,box-shadow,transform] hover:bg-accent motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 border";
+    "flex size-11 items-center justify-center border-input bg-card transition-[color,background-color,border-color,box-shadow,transform] hover:bg-accent active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring border";
 
   return (
     <div className="flex flex-wrap items-center gap-3">

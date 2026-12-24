@@ -31,8 +31,9 @@ When this file and the code disagree, the code is right and this file is stale.
    things that are round by nature: dots, spinners, the switch.
 6. **Sentence case everywhere.** No `uppercase`, no wide letter spacing.
 7. **Mono only for case numbers, dates, the board and figures** in tables and ticks.
-8. **One moment of motion at most.** Hover changes a colour or an underline, and press
-   darkens a fill. Nothing lifts or scales.
+8. **One moment of motion at most.** Objects and cards never lift or scale. Buttons
+   keep `button.tsx`'s one-pixel lift behind `motion-safe`. Everything clickable that
+   isn't a button changes colour or edge on hover and has a visible keyboard focus.
 9. **The floor:** 16px body, 14px smallest text, 4.5:1 text contrast (3:1 large),
    3:1 for anything a reader must see to understand (control outlines, chart
    marks), 44px tap targets, full keyboard use, reduced motion honoured.
@@ -182,7 +183,7 @@ Nothing animates on load or on scroll. What moves, and why:
 
 | What | How | Why |
 |---|---|---|
-| Hover, press | colour or underline, 150ms | says the thing can be pressed |
+| Hover, press | colour, underline or edge, 150ms; a button also lifts 1px | says the thing can be pressed |
 | Menus, dialogs, popovers | fade, 120 to 150ms | shows where a new layer came from |
 | Folds | the browser's own `<details>` | shows what opened |
 | Loading skeleton | a faint band, 2.8s cycle, starting after 0.4s | a fast load never sweeps, and a slow one doesn't look frozen |
@@ -190,7 +191,7 @@ Nothing animates on load or on scroll. What moves, and why:
 
 `MotionConfig reducedMotion="user"` wraps the site (`shared-providers.tsx`). Under
 reduced motion the sweep stops and the skeleton keeps its still ground. The gate
-fails on `whileInView`, `whileHover`, `whileTap`, hover lifts, `transition-all`,
+fails on `whileInView`, `whileHover`, `whileTap`, a lift or press without `motion-safe`, `transition-all`,
 `animate-bounce/ping/pulse` and any looping animation but the sweep and the spinner.
 
 ## Words

@@ -106,7 +106,7 @@ export function ProfileHeader({
                     <li>
                       <a
                         href={t.href}
-                        className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-2 hover:underline border-2 shadow-hard-sm motion-safe:hover:-translate-y-0.5 px-3 bg-card border-border transition-[color,background-color,border-color,box-shadow,transform]"
+                        className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-2 hover:underline border-2 shadow-hard-sm hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring px-3 bg-card border-border transition-[color,background-color,border-color,box-shadow,transform]"
                       >
                         <span aria-hidden="true" className={cn("size-2.5 shrink-0", TONE[t.tone])} />
                         {keepWhole(t.text)}
