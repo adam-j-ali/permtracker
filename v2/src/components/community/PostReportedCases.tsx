@@ -16,7 +16,7 @@ const day = (iso: string | null) => shortDate(iso) ?? monthYear(iso) ?? "Not giv
 const COLUMNS: CaseColumn[] = [
   { key: "category", label: "Category", sort: "text", filter: "Category" },
   { key: "priority", label: "Priority date", sort: "date", descending: true, fold: true },
-  { key: "complete", label: "NVC accepted the documents", sort: "date", descending: true },
+  { key: "complete", label: "NVC accepted the documents", sort: "date", descending: true, fold: true },
   { key: "scheduled", label: "Interview scheduled", sort: "date", descending: true, fold: true },
   { key: "interview", label: "Interview", sort: "date", descending: true },
   { key: "visa", label: "Visa", sort: "date", descending: true, fold: true },

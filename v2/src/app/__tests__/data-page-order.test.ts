@@ -50,12 +50,12 @@ describe("/visa-bulletin", () => {
 });
 
 describe("the consulates page", () => {
-  it("puts the newest month's visas by consulate under its opening, above the picker", () => {
+  it("opens on the picker, then each consulate's newest month", () => {
     const src = read("src/app/(site)/(public)/consular-posts/page.tsx");
     const [head, block, picker] = ["</header>", "<NewestMonthByPost posts={posts} byMonth={issuedByMonth}", "<InterviewPostPicker"].map((s) => src.indexOf(s));
     expect(head).toBeGreaterThan(-1);
-    expect(block).toBeGreaterThan(head!);
-    expect(picker).toBeGreaterThan(block!);
+    expect(picker).toBeGreaterThan(head!);
+    expect(block).toBeGreaterThan(picker!);
   });
 });
 

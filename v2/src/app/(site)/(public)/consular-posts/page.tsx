@@ -160,19 +160,17 @@ export default async function ConsularPostsPage() {
         ) : null}
       </header>
 
-      <NewestMonthByPost posts={posts} byMonth={issuedByMonth} className="mt-6" />{" "}
-      {/* Then one's own consulate: the picker, the pause and the overview. */}
+      {/* One's own consulate first: the picker, the pause, then every consulate's newest month. */}
       <InterviewPostPicker className="mt-6 scroll-mt-24" posts={listed.map((p) => ({ slug: p.slug, name: p.name }))} />{" "}
       <SearchParamsBoundary>
         <ConsularVisaCount posts={posts} byMonth={issuedByMonth} className="mt-6" />
       </SearchParamsBoundary>{" "}
       <ConsularPauseNote variant="full" className="mt-8" />{" "}
-      <p className="mt-6 max-w-3xl text-base leading-relaxed text-muted-foreground">
+      <NewestMonthByPost posts={posts} byMonth={issuedByMonth} className="mt-10" />{" "}
+      <p className="mt-10 max-w-3xl text-base leading-relaxed text-muted-foreground">
         Here&apos;s where each consulate stands for employment, family preference and immediate relative cases, from
-        the State Department&apos;s own records.
-      </p>{" "}
-      <p className="mt-6 max-w-3xl text-base leading-relaxed text-muted-foreground">
-        In fiscal 2024, about one employment green card in three ended with an interview at a consulate abroad.
+        the State Department&apos;s own records. In fiscal 2024, about one employment green card in three ended with an
+        interview at a consulate abroad.
       </p>{" "}
       <InterviewsSincePause data={sincePause} posts={posts} className="mt-10" />
 
