@@ -138,7 +138,7 @@ export function FilingWindowIndicator({ window, label, className }: FilingWindow
         {label}:{" "}
         {status === "recruitment_incomplete"
           ? "Complete all recruitment activities to see filing window"
-          : "Complete prerequisites to see window"}
+          : "Fill in the earlier dates to see the window"}
       </p>
     );
   }

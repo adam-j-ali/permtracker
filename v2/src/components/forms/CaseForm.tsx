@@ -487,12 +487,12 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         setValue("progressStatusOverride", false, { shouldDirty: true });
         if (suggestedCaseStatus) setValue("caseStatus", suggestedCaseStatus, { shouldDirty: true });
         if (suggestedProgressStatus) setValue("progressStatus", suggestedProgressStatus, { shouldDirty: true });
-        toast.info("Auto-status enabled. Status will update based on form data.");
+        toast.info("The status now follows the dates you enter.");
       } else {
         markProgressStatusOverridden();
         markCaseStatusOverridden();
         setValue("progressStatusOverride", true, { shouldDirty: true });
-        toast.info("Auto-status disabled. You can now set status manually.");
+        toast.info("You set the status yourself now.");
       }
     },
     [clearProgressStatusOverride, clearCaseStatusOverride, markProgressStatusOverridden, markCaseStatusOverridden, suggestedCaseStatus, suggestedProgressStatus, setValue]

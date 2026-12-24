@@ -47,7 +47,7 @@ function ChecklistFrame({ done: stepsDone, total: steps, children }: { done: num
             Getting started
           </h2>{" "}
           <p className="text-sm text-muted-foreground">
-            Complete these steps to get the most out of PERM Tracker
+            A few steps to finish setting up your account
           </p>
         </div>
         <button

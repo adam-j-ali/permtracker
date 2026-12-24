@@ -365,18 +365,18 @@ export default function CalendarSyncSection({
     } else if (error) {
       // Map error codes to user-friendly messages
       const errorMessages: Record<string, string> = {
-        oauth_init_failed: "Failed to start Google sign-in. Please try again.",
+        oauth_init_failed: "Couldn’t start Google sign-in. Try again.",
         credentials_not_configured:
-          "Google Calendar isn’t configured. Please contact support to set up calendar integration.",
+          "Google Calendar isn’t set up on our side. Email support@permtracker.app.",
         missing_env_vars:
-          "Server configuration error. Google Calendar credentials are missing.",
-        no_code: "Authorization was cancelled. Please try again.",
+          "Google Calendar isn’t set up on our side. Email support@permtracker.app.",
+        no_code: "You cancelled the Google sign-in. Try again.",
         state_mismatch:
-          "Security validation failed. Please clear cookies and try again.",
+          "The sign-in check didn’t pass. Clear your cookies and try again.",
         token_exchange_failed:
-          "Failed to connect to Google. Please try again or check your Google account permissions.",
+          "Couldn’t reach Google. Try again, or check your Google account permissions.",
         store_tokens_failed:
-          "Failed to save connection. Please try again.",
+          "Couldn’t save the connection. Try again.",
         no_user: "Please sign in first to connect your calendar.",
       };
 

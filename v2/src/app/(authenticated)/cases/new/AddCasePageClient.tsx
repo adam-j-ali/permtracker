@@ -133,11 +133,11 @@ function ManagingAddCase() {
         captureError(error);
         const errorMessage = error instanceof Error ? error.message : "Unknown error";
         if (errorMessage.includes("network") || errorMessage.includes("Network")) {
-          toast.error("Network error. Please check your connection and try again.");
+          toast.error("Couldn’t reach us. Check your connection and try again.");
         } else if (errorMessage.includes("permission") || errorMessage.includes("Permission") || errorMessage.includes("unauthorized")) {
           toast.error("You don’t have permission to create cases.");
         } else if (errorMessage.includes("validation") || errorMessage.includes("Validation")) {
-          toast.error("Validation error. Please check your input and try again.");
+          toast.error("Something you typed couldn’t be saved. Check the form and try again.");
         } else {
           toast.error("Couldn’t create the case. Try again.");
         }
@@ -184,7 +184,7 @@ function ManagingAddCase() {
         console.error("Failed to check for duplicates:", error);
         captureError(error);
         // On error checking duplicates, warn user and ask for confirmation
-        toast.warning("Couldn’t verify if this case already exists");
+        toast.warning("Couldn’t check whether you already have this case");
         setPendingFormData(formData);
         setShowCheckFailedDialog(true);
       }
@@ -284,7 +284,7 @@ function ManagingAddCase() {
           </DialogHeader>
           <div className="py-4">
             <p className="text-sm text-muted-foreground">
-              Creating a duplicate case may cause confusion and data management issues.
+              Two copies of one case are easy to mix up.
               {duplicateCaseId && (
                 <>
                   {" "}
@@ -327,9 +327,9 @@ function ManagingAddCase() {
       <Dialog open={showCheckFailedDialog} onOpenChange={setShowCheckFailedDialog}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>
-            <DialogTitle>Unable to Check for Duplicates</DialogTitle>
+            <DialogTitle>Couldn’t check for duplicates</DialogTitle>
             <DialogDescription>
-              We couldn’t verify whether a case already exists for{" "}
+              We couldn’t check whether you already have a case for{" "}
               <strong data-private>{pendingFormData?.employerName}</strong> /{" "}
               <strong data-private>{shownWorker(pendingFormData?.beneficiaryIdentifier)}</strong>.
             </DialogDescription>

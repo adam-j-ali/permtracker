@@ -131,7 +131,7 @@ export default function TimeoutWarningModal({
             id="timeout-title"
             className="font-heading text-xl font-bold tracking-tight text-foreground text-center"
           >
-            Session timeout warning
+            You’re about to be signed out
           </h2>
         </div>
 
@@ -140,7 +140,7 @@ export default function TimeoutWarningModal({
           id="timeout-description"
           className="text-center text-muted-foreground mb-6"
         >
-          You&apos;ve been inactive for a while. Your session will end in:
+          You haven&apos;t used the page for a while. You&apos;ll be signed out in:
         </p>{" "}
 
         {/* Countdown */}
@@ -162,7 +162,7 @@ export default function TimeoutWarningModal({
 
         {/* Advice */}
         <p className="text-center text-sm text-muted-foreground mb-8 italic">
-          Click &quot;Stay Logged In&quot; to continue working, or you&apos;ll be logged out to protect your account.
+          Choose &quot;Stay signed in&quot; to keep working. We sign you out to protect your account.
         </p>{" "}
 
         {/* Actions */}
@@ -173,19 +173,19 @@ export default function TimeoutWarningModal({
             onClick={onLogout}
           >
             <SignOutIcon className="size-4" />
-            Log out now
+            Sign out now
           </Button>
           <Button
             className="flex-1"
             onClick={onExtend}
           >
-            Stay logged in
+            Stay signed in
           </Button>
         </div>
 
         {/* Keyboard hint */}
         <p className="mt-4 text-center text-sm text-muted-foreground">
-          Press <kbd className="mono border-2 border-border bg-muted px-1.5 py-0.5">Esc</kbd> to stay logged in
+          Press <kbd className="mono border-2 border-border bg-muted px-1.5 py-0.5">Esc</kbd> to stay signed in
         </p>
       </div>
     </div>

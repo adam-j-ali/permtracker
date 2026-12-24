@@ -228,7 +228,7 @@ export function ETA9089Tab({
           subtitle="DOL Audit"
           entries={rfiEntries}
           emptyIcon={<FileTextIcon className="h-8 w-8" />}
-          emptyDescription="Entries will appear here if DOL issues a request during audit."
+          emptyDescription="If DOL sends a request during an audit, add it and it shows here."
         />
       </CardEditLink>{" "}
 

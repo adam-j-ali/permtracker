@@ -192,7 +192,7 @@ describe("TimelinePage - Empty State", () => {
   it("renders empty state message when no cases", () => {
     renderWithProviders(<TimelinePage />);
 
-    expect(screen.getByText(/no cases to display/i)).toBeInTheDocument();
+    expect(screen.getByText(/no cases yet/i)).toBeInTheDocument();
   });
 
   it("shows helpful description in empty state", () => {

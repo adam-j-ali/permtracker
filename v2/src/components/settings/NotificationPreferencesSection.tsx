@@ -438,7 +438,7 @@ export default function NotificationPreferencesSection({
       } else {
         console.error("Failed to update push notifications:", error);
         captureError(error, { operation: "togglePushNotifications" });
-        const errorMessage = error instanceof Error ? error.message : "Failed to update push settings";
+        const errorMessage = error instanceof Error ? error.message : "Couldn’t change push notifications. Try again.";
         toast.error(errorMessage);
       }
     } finally {
@@ -478,7 +478,7 @@ export default function NotificationPreferencesSection({
     } catch (error) {
       console.error("Failed to send test push:", error);
       captureError(error, { operation: "sendTestPush" });
-      const errorMessage = error instanceof Error ? error.message : "Failed to send test notification";
+      const errorMessage = error instanceof Error ? error.message : "Couldn’t send the test notification. Try again.";
       toast.error(errorMessage);
     } finally {
       setIsSendingTestPush(false);

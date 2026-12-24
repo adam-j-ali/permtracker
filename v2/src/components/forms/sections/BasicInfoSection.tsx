@@ -356,7 +356,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
                     onAutoStatusToggle(checked);
                   }
                 }}
-                aria-label="Auto-detect status from form data"
+                aria-label="Set the status from the dates"
               />
               <Label
                 htmlFor="autoStatusToggle"
@@ -403,7 +403,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
                 {isCaseStatusAutoDetected && isAutoStatusEnabled && (
                   <div
                     className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-primary"
-                    title="Auto-detected from form data"
+                    title="Set from the dates"
                     aria-hidden="true"
                   />
                 )}
@@ -436,7 +436,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
                 {isProgressStatusAutoDetected && isAutoStatusEnabled && (
                   <div
                     className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-primary"
-                    title="Auto-detected from form data"
+                    title="Set from the dates"
                     aria-hidden="true"
                   />
                 )}
@@ -447,7 +447,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
           {/* Helper text */}
           {isAutoStatusEnabled && (
             <p className="mt-3 text-sm text-muted-foreground">
-              Status automatically updates based on form data. Toggle off to set manually.
+              The status follows the dates you enter. Switch this off to set it yourself.
             </p>
           )}
         </div>

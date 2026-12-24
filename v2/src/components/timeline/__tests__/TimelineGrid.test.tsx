@@ -59,7 +59,7 @@ describe("TimelineGrid - Empty State", () => {
 
     expect(screen.getByText(/no cases to display/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/select cases using the filter/i)
+      screen.getByText(/choose cases with the filter/i)
     ).toBeInTheDocument();
   });
 
