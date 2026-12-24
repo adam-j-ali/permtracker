@@ -325,6 +325,7 @@ export default async function NvcWaitingListPage() {
       <ToolPageFooter
         currentHref={PATH}
         reading={[
+          { href: "/nvc-processing-times", label: "NVC processing times", note: "the day the National Visa Center has reached, every week" },
           { href: "/tools/i485-queue-position#people-ahead", label: "Your place in the green card line", note: "everyone ahead of a priority date, adjusting and abroad" },
           { href: "/i140-awaiting-visa", label: "Approved I-140s waiting for a visa", note: "USCIS's count of the same wait, by petition" },
           { href: "/guides/eb3-other-workers", label: "EB-3 Other Workers", note: "the line that finishes mostly abroad" },

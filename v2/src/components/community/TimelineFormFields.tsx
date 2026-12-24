@@ -595,7 +595,7 @@ export function ConsulateSteps({ uid, form, set, route, basis }: { uid: string; 
   );
 }
 
-export const CONSULATE_HINT = "These days count only in the consulate figures. They're never on a public list.";
+export const CONSULATE_HINT = "These days count in the consulate figures. If your timeline is in the public lists, its row shows them too, and never the reason.";
 
 /** Why the consulate held the visa, asked beside the day of its 221(g). */
 export function HoldReasonPick({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {

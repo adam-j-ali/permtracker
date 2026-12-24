@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthsToReach, paceByLine, type BulletinMonth } from "@/lib/perm";
+import { monthsToReach, paceByLine, type BulletinMonth, type Cutoff } from "@/lib/perm";
 import {
   sameMonthMoves,
   summariseMoves,
@@ -8,6 +8,7 @@ import {
   gapLabel,
   cutoffFaqs,
   cutoffSentences,
+  moveSincePrior,
 } from "@/lib/bulletinNext";
 
 function month(bulletinMonth: string, fa: Record<string, Record<string, string>>): BulletinMonth {
@@ -176,5 +177,32 @@ describe("cutoffSentences: the newest bulletin in words", () => {
 
   it("says nothing when one of the six is missing", () => {
     expect(cutoffSentences({ lastMonth: "2027-01", finalAction: finalAction.slice(1) })).toBeNull();
+  });
+});
+
+describe("moveSincePrior", () => {
+  const date = (iso: string): Cutoff => ({ kind: "date", iso });
+  const line = (prior: Cutoff | null, now: Cutoff, latestMonth = "2027-01") => ({
+    latest: now,
+    latestMonth,
+    states: [{ month: "2026-11", cutoff: date("2010-01-01") }, ...(prior ? [{ month: "2026-12", cutoff: prior }] : []), { month: "2027-01", cutoff: now }],
+  });
+  const read = (prior: Cutoff | null, now: Cutoff, latestMonth?: string) => moveSincePrior(line(prior, now, latestMonth), "2027-01");
+
+  it("says how far a date moved, forward as good and back as bad", () => {
+    expect(read(date("2014-05-01"), date("2014-05-22"))).toEqual({ dir: "up", tone: "good", text: "+21 days" });
+    expect(read(date("2014-05-02"), date("2014-05-01"))).toEqual({ dir: "down", tone: "bad", text: "-1 day" });
+  });
+  it("reads a category that shut, reopened, or turned current", () => {
+    expect(read(date("2014-05-01"), { kind: "unavailable" })).toEqual({ dir: "down", tone: "bad", text: "became unavailable" });
+    expect(read({ kind: "unavailable" }, date("2014-05-01"))?.tone).toBe("good");
+    expect(read(date("2014-05-01"), { kind: "current" })?.text).toBe("became current");
+    expect(read({ kind: "current" }, date("2014-05-01"))?.tone).toBe("bad");
+  });
+  it("says nothing for a line that stayed put, whose bulletin before is missing, or that the newest bulletin leaves out", () => {
+    expect(read(date("2014-05-01"), date("2014-05-01"))).toBeNull();
+    expect(read({ kind: "current" }, { kind: "current" })).toBeNull();
+    expect(read(null, date("2014-05-01"))).toBeNull();
+    expect(read(date("2014-04-01"), date("2014-05-01"), "2026-12")).toBeNull();
   });
 });

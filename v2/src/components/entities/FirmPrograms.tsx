@@ -70,7 +70,7 @@ function Column({ label, noun, line }: { label: string; noun: string; line: Firm
           <p className="mt-4 text-sm font-bold">The employers it filed the most for</p>
           <BarRows className="mt-2" label={`${label}: the employers it filed the most for`} max={max} rows={rows.slice(0, FIRST)} />{" "}
           {rows.length > FIRST ? (
-            <ChapterFold summary={`${rows.length - FIRST} more employers`} className="mt-3">
+            <ChapterFold summary={`${rows.length - FIRST} more ${rows.length - FIRST === 1 ? "employer" : "employers"}`} className="mt-3">
               <BarRows label={`${label}: more employers`} max={max} rows={rows.slice(FIRST)} />
             </ChapterFold>
           ) : null}

@@ -381,6 +381,7 @@ export default async function VisaRefusalsPage() {
         reading={[
           { href: "/consular-posts", label: "Every consulate", note: "where each post stands, and the visas it issued" },
           { href: "/guides/immigrant-visa-interview-pause", label: "The interview pause, explained", note: "the public charge training behind it" },
+          { href: "/ceac-visa-status", label: "CEAC visa status", note: "why State's page says refused while a case is still open" },
           { href: "/visa-wait-times", label: "Visa interview waits", note: "the next appointment at each consulate" },
         ]}
       />
