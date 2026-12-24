@@ -155,7 +155,7 @@ export default async function PermWagesPage() {
 
       <IndexHeader
         title="PERM wages: what each job pays"
-        lede="What each employer committed to pay, on the federal filing itself."
+        lede="What employers offered to pay for each job, as written on their PERM filings."
         figures={[
           ...(ladder?.p50 != null
             ? [{ kind: "measured" as const, label: "The median certified offer", value: formatDollars(ladder.p50), note: `of ${formatInt(ladder.count)} cases` }]
@@ -196,7 +196,7 @@ export default async function PermWagesPage() {
           {ladder ? (
             <section id="ladder" className="dark @container mt-10 border-2 shadow-hard border-black bg-[#141414] text-foreground p-6 sm:p-8">
               <h2 className="font-heading text-2xl font-bold">
-                The whole wage ladder
+                How PERM pay spreads, low to high
               </h2>{" "}
               <dl className="mt-6 grid [&>*]:min-w-0 grid-cols-2 gap-4 @md:grid-cols-3 @2xl:grid-cols-5">
                 {[
