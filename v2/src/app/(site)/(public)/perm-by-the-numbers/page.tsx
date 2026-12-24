@@ -343,7 +343,6 @@ export default async function PermByTheNumbersPage() {
         {pulse ? (
           <Tile
             id="decided"
-            foldOnPhone={"Show that day's cases"}
             className="lg:col-span-5"
             figure={formatInt(pulse.day.total)}
             claim={`decided on ${weekdayOf(pulse.day.date)}, ${monthDay(pulse.day.date)}`}
@@ -366,7 +365,6 @@ export default async function PermByTheNumbersPage() {
         {waitTrend && waitNewest ? (
           <Tile
             id="wait"
-            foldOnPhone={"Show the wait month by month"}
             className="lg:col-span-12"
             figure={`${formatInt(waitNewest.p50)} days`}
             claim={`from filing to decision, for the cases DOL decided in ${monthYear(waitNewest.m)}`}
@@ -380,7 +378,7 @@ export default async function PermByTheNumbersPage() {
         {sizeWaits ? (
           <Tile
             id="by-size"
-            foldOnPhone={"Show the wait for each employer size"}
+            foldOnPhone="Show the wait for each employer size"
             className="lg:col-span-12"
             figure={`${formatInt(Math.min(...sizeWaits.bands.map((b) => b.p50)))} to ${formatInt(Math.max(...sizeWaits.bands.map((b) => b.p50)))} days`}
             claim={`by employer size, for the cases DOL decided in ${monthYear(sizeWaits.month)}`}
@@ -406,7 +404,7 @@ export default async function PermByTheNumbersPage() {
         {stages && held.length > 0 ? (
           <Tile
             id="holds"
-            foldOnPhone={"Show the employers with the most holds"}
+            foldOnPhone="Show the employers with the most holds"
             className="lg:col-span-5"
             figure={formatInt(onHold)}
             claim="cases DOL has put on hold"
@@ -423,7 +421,6 @@ export default async function PermByTheNumbersPage() {
 
         <Tile
           id="filed"
-          foldOnPhone={"Show the filings day by day"}
           className="lg:col-span-7"
           figure={formatInt(filings.cases30)}
           claim={`new PERM cases in ${RECENT_DAYS} days`}
@@ -443,7 +440,6 @@ export default async function PermByTheNumbersPage() {
 
         <Tile
           id="monthly"
-          foldOnPhone={"Show filed and decided by month"}
           className="md:col-span-2 lg:col-span-12"
           claim="Filed and decided, month by month"
           sub="Filed counts each case in the month it was filed. Decided counts each decision in the month DOL made it. Each month opens its filing month."
@@ -454,7 +450,7 @@ export default async function PermByTheNumbersPage() {
         {jobRows.length > 0 ? (
           <Tile
             id="jobs"
-            foldOnPhone={"Show the jobs filed most"}
+            foldOnPhone="Show the jobs filed most"
             className="lg:col-span-6"
             claim="The jobs filed most"
             sub={`In the last ${RECENT_DAYS} days, as DOL prints the job title.`}
@@ -466,7 +462,7 @@ export default async function PermByTheNumbersPage() {
         {employerRows.length > 0 ? (
           <Tile
             id="employers"
-            foldOnPhone={"Show the employers filing most"}
+            foldOnPhone="Show the employers filing most"
             className="lg:col-span-6"
             claim="The employers filing most"
             sub={`In the last ${RECENT_DAYS} days. Each name opens the employer's record.`}
@@ -478,7 +474,7 @@ export default async function PermByTheNumbersPage() {
         {newEmployers.employers > 0 ? (
           <Tile
             id="new-employers"
-            foldOnPhone={"Show the newest employers"}
+            foldOnPhone="Show the newest employers"
             className="lg:col-span-7"
             figure={formatInt(newEmployers.employers)}
             claim="employers new to PERM"
@@ -523,7 +519,6 @@ export default async function PermByTheNumbersPage() {
 
         <Tile
           id="rfi"
-          foldOnPhone={"Show the RFIs week by week"}
           className="lg:col-span-5"
           figure={formatInt(atRfi)}
           claim="cases at an RFI right now"
@@ -550,7 +545,7 @@ export default async function PermByTheNumbersPage() {
         {pwd ? (
           <Tile
             id="wage-requests"
-            foldOnPhone={"Show the requests by filing month"}
+            foldOnPhone="Show the requests by filing month"
             className="lg:col-span-4"
             figure={formatInt(pwd.pending)}
             claim="PERM wage requests waiting"
@@ -570,7 +565,7 @@ export default async function PermByTheNumbersPage() {
         {lastStep && steps.length >= 2 ? (
           <Tile
             id="dol-page"
-            foldOnPhone={"Show the months DOL's page reached"}
+            foldOnPhone="Show the months DOL's page reached"
             className="lg:col-span-4"
             figure={monthYear(lastStep.month)}
             claim={`the last month DOL's page showed, on ${longDate(lastStep.asOf)}`}
@@ -599,7 +594,7 @@ export default async function PermByTheNumbersPage() {
         {calendar.length > 0 ? (
           <Tile
             id="bulletins"
-            foldOnPhone={"Show which months are in the table"}
+            foldOnPhone="Show which months are in the table"
             className="md:col-span-2 lg:col-span-4"
             figure={formatInt(tally.held)}
             claim="visa bulletins in one table"
@@ -623,7 +618,7 @@ export default async function PermByTheNumbersPage() {
       <ProgramGlance groups={glance} />{" "}
 
       {sorter ? (
-        <section aria-labelledby="count-h" className="mt-16">
+        <section aria-labelledby="count-h" className="mt-16 max-sm:mt-0">
           <SectionFold headingId="count-h" title="How we count it" line="We ask DOL about every waiting case and add up its answers.">
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
             Our sweep asks DOL&rsquo;s case-status search about each case still waiting {caseChecksPerDay()}, 50 numbers
