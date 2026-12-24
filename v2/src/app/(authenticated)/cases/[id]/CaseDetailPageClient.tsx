@@ -502,6 +502,13 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
     [router, caseId],
   );
 
+  // How often Edit was pressed on the person's own case: here, or on a card or link that brought them (editOwnCaseHref).
+  const [editing, setEditing] = useState(searchParams.get("edit") === "1" ? 1 : 0);
+  const editOwn = () => {
+    if (activeTab !== "overview") setActiveTab("overview");
+    setEditing((n) => n + 1);
+  };
+
   const isClosed = caseData.caseStatus === "closed";
   // A person's own case may carry no employer or job title: its name falls back (convex/lib/caseLabel.ts).
   // Whether DOL still has the case (the wage request, recruitment or PERM under way, or a PERM denial under review).
@@ -598,8 +605,13 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               <ChartBarHorizontalIcon aria-hidden="true" />
               {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
             </Button>
-            {mine ? null : (
-              <Link href={editPath} className={buttonVariants({ className: "ml-1" })}>
+            {mine ? (
+              <Button className="max-sm:order-first sm:ml-1" onClick={editOwn}>
+                <PencilSimpleIcon aria-hidden="true" />
+                Edit case
+              </Button>
+            ) : (
+              <Link href={editPath} className={buttonVariants({ className: "max-sm:order-first sm:ml-1" })}>
                 <PencilSimpleIcon aria-hidden="true" />
                 Edit case
               </Link>
@@ -717,7 +729,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         <TabPanel id="overview" activeTab={activeTab}>
           {kind !== "green-card" ? (
             <div className="space-y-6">
-              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={stepDetailsOpen}>
+              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={stepDetailsOpen} editing={editing}>
                 {kind === "h1b" ? <Ac21Card caseId={caseId} today={readerToday()} h1b={caseData} /> : null}
               </WorkVisaOverview>{" "}
               {/* The petition's receipt, once it's saved: its status, its email alert and its block. */}
@@ -732,6 +744,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               <MyCaseDetails
                 caseId={caseId}
                 caseData={caseData as unknown as Record<string, unknown>}
+                editing={editing}
                 answer={road === "perm" && atDol ? <CaseEstimateSection caseData={caseData} /> : null}
                 after={
                   <>

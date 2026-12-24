@@ -64,6 +64,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
+import { useEditJump } from "@/hooks/useEditJump";
 import {
   ArrowRightIcon,
   BriefcaseIcon,
@@ -84,7 +85,7 @@ import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "@convex/lib/caseRece
 import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
 import { longDate, shortDate } from "@convex/lib/months";
 import { ProgressStrip } from "@/components/ui/progress-strip";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
@@ -511,9 +512,12 @@ export function MyCaseDetails({
   caseData,
   answer = null,
   after = null,
+  editing = 0,
 }: {
   caseId: Id<"cases">;
   caseData: Record<string, unknown>;
+  /** How often Edit was pressed (useEditJump): every step then shows its dates, ready to change. */
+  editing?: number;
   /** When the step the person is at is likely decided (the case page's estimate): after the one question, before the facts. */
   answer?: ReactNode;
   /** What the case page draws under the road: the estimate after DOL, the household. */
@@ -530,6 +534,7 @@ export function MyCaseDetails({
   // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
   // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
   const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen(), relative: useAsyleeRelativeOpen(), details: useStepDetailsOpen(), wage: useOfferedWageOpen() });
+  const roadHeading = useEditJump(editing);
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
@@ -594,13 +599,17 @@ export function MyCaseDetails({
         )}{" "}
         {answer}{" "}
         <div>
-          <h3 className="font-heading text-xl font-bold">Your road</h3>{" "}
+          <h3 ref={roadHeading} tabIndex={-1} className="scroll-mt-4 font-heading text-xl font-bold">
+            Your road
+          </h3>{" "}
+          {editing > 0 ? <p className="mt-1 text-base">Press any date or number to change it. One with a plus is still to add.</p> : null}{" "}
           <ol className="mt-4" aria-label="Your case, step by step">
             {road.steps.map((s, i) => (
               <RoadStep
                 key={s.key}
                 caseId={caseId}
                 caseData={roadData}
+                editing={editing}
                 // The line's card shows while the person waits on it, and once it's current until the next step starts.
                 lineCard={s.key === "line" && (s.state === "now" || (s.state === "done" && roadData.visaCurrent === true && road.steps[i + 1]?.state === "now"))}
                 step={s}
@@ -929,7 +938,7 @@ function GoalAsk({ caseId, onSkip }: { caseId: Id<"cases">; onSkip: () => void }
                   const r = await setGoal({ goal: choice.goal, caseId });
                   if (!r.ok) setNote(r.message);
                   // The person's H-1B is its own case, made when its first number is added on the home.
-                  else if (choice.goal === "h1b") pushWithProgress(router, "/dashboard#add-receipt");
+                  else if (choice.goal === "h1b") pushWithProgress(router, "/cases/new");
                 } catch (e) {
                   setNote(plainError(e, "That didn't save just now. Try again in a minute."));
                 } finally {
@@ -1090,7 +1099,10 @@ function RoadStep({
   doors = null,
   window = null,
   today,
+  editing = 0,
 }: {
+  /** How often Edit was pressed: each press opens the step's dates. */
+  editing?: number;
   /** The step's likely window while the person is at it, drawn against today (src/components/data/WindowBar.tsx). */
   window?: RoadWindow | null;
   today: string;
@@ -1120,7 +1132,12 @@ function RoadStep({
   asksInquiry?: boolean;
 }) {
   const chip = STATE_CHIP[step.state];
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(editing > 0);
+  const [pressed, setPressed] = useState(editing);
+  if (pressed !== editing) {
+    setPressed(editing);
+    setExpanded(true);
+  }
   const panelId = useId();
   // Fields folded under their own heading (road.ts `folds`): kept out of the step's main tiles.
   const folded = new Set((step.folds ?? []).flatMap((f) => f.fields));
@@ -1240,10 +1257,11 @@ function RoadStep({
               aria-expanded={expanded}
               aria-controls={panelId}
               onClick={() => setExpanded((x) => !x)}
-              className="ml-auto inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={buttonVariants({ variant: "outline", size: "sm", className: "ml-auto" })}
             >
-              <CaretDownIcon className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} weight="bold" aria-hidden="true" />{" "}
-              {step.state === "done" ? "Details" : "Already started? Add it"}
+              {step.state === "done" ? <PencilSimpleIcon weight="bold" aria-hidden="true" /> : <PlusIcon weight="bold" aria-hidden="true" />}
+              {step.state === "done" ? "See or change" : "Already started? Add it"}
+              <CaretDownIcon className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} weight="bold" aria-hidden="true" />
             </button>
           ) : null}
         </div>{" "}
@@ -1885,6 +1903,7 @@ export function Tile({ f, onOpen, mono = false, short = false, waiting = false }
         {value || waiting ? null : <PlusIcon className="size-3.5" weight="bold" aria-hidden="true" />}
         <span className="sr-only">{value ? "Change " : "Add "}</span>
         <KeepWhole>{f.label}</KeepWhole>
+        {value ? <PencilSimpleIcon className="ml-auto size-3.5 shrink-0" weight="bold" aria-hidden="true" /> : null}
       </span>{" "}
       {value ? (
         <span

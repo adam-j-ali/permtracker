@@ -77,7 +77,7 @@ export function CaseListEmptyState({
             {onAddByNumber ? (
               <>
                 <PlusIcon className="size-4" aria-hidden="true" />
-                Add case
+                Add a case
               </>
             ) : (
               "Add your first case"

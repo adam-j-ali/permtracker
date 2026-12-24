@@ -81,7 +81,8 @@ describe("the waiting side's calendar", () => {
     expect(items).toHaveLength(3);
     expect(within(items[1]!).getByText("Omar's card").closest("[data-private]")).not.toBeNull();
     expect(items[2]).toHaveTextContent("Your asylum case");
-    expect(within(items[2]!).queryByRole("link")).toBeNull();
+    // The way to the case, and nothing that hands the day to another calendar.
+    expect(within(items[2]!).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/cases/asylum"]);
   });
 
   it("shows the nearest three estimates, each naming its case, and folds the rest", () => {

@@ -194,8 +194,8 @@ export const WAITING_TOUR_PHASES: TourPhaseConfig[] = [
       },
       {
         element: "[data-tour='add-receipt']",
-        title: "Add a case number to your road",
-        description: "Type your PERM case, wage request or USCIS receipt number. We'll put it on the right step and fill in the dates DOL and USCIS show.",
+        title: "Add a case",
+        description: "Your PERM case, wage request or USCIS receipt number goes here. We'll put it on the right step and fill in the dates DOL and USCIS show.",
       },
       {
         element: "[data-tour='gc-alerts']",

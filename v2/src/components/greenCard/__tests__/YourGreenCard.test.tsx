@@ -230,11 +230,11 @@ describe("Your green card, for a new account holding only the sample case", () =
     expect(screen.getByText("Sample").className).not.toMatch(/\bbg-primary\b/);
   });
 
-  it("offers one way to make it theirs: a case number, any kind, in the box under the home", () => {
+  it("offers one way to make it theirs: a case number, any kind, on the page that adds a case", () => {
     render(<SampleOnly />);
     const numbers = screen.getByRole("region", { name: "Your numbers" });
     expect(within(numbers).queryAllByRole("listitem")).toHaveLength(0);
-    expect(within(numbers).getByRole("link", { name: "Add a case number" })).toHaveAttribute("href", "/dashboard#add-receipt");
+    expect(within(numbers).getByRole("link", { name: "Add a case number" })).toHaveAttribute("href", "/cases/new");
   });
 
   it("shows where alerts and people like them will be, and how to get there", () => {

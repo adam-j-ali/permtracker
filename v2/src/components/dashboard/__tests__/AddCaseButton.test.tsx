@@ -7,6 +7,6 @@ import AddCaseButton from "../AddCaseButton";
 describe("AddCaseButton", () => {
   it("is a link to a new case", () => {
     renderWithProviders(<AddCaseButton />);
-    expect(screen.getByRole("link", { name: "Add case" })).toHaveAttribute("href", "/cases/new");
+    expect(screen.getByRole("link", { name: "Add a case" })).toHaveAttribute("href", "/cases/new");
   });
 });

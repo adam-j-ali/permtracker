@@ -6,6 +6,7 @@ import { useQuery, useMutation, useConvex } from "convex/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState, useEffect, useTransition } from "react";
 import { MyCasesList, type MyCaseCard } from "@/components/cases/MyCasesList";
+import { ADD_CASE } from "@/components/dashboard/AddCaseButton";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { ArrowsDownUpIcon, BracketsCurlyIcon, CaretDownIcon, CheckSquareIcon, FileCsvIcon, IdentificationCardIcon, ListNumbersIcon, PlusIcon, UploadSimpleIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react";
 import {
@@ -1117,7 +1118,7 @@ function CaseManagerCases() {
             loadingText="Adding..."
           >
             <PlusIcon aria-hidden="true" />
-            Add case
+            {ADD_CASE}
           </Button>
         </div>
       </div>

@@ -17,6 +17,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { SectionName } from "@/hooks/useSectionState";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
+import { editOwnCaseHref } from "@/components/cases/CaseActions";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 
@@ -118,7 +119,7 @@ export function EditCasePageClient() {
   const onboardingSide = useOnboardingOptional()?.side ?? null;
   const ownEditor = onboardingSide === "waiting" && !!caseData && caseData.isSample !== true;
   useEffect(() => {
-    if (ownEditor) router.replace(`/cases/${caseId}`);
+    if (ownEditor) router.replace(editOwnCaseHref(caseId));
   }, [ownEditor, router, caseId]);
 
   // Loading state

@@ -14,6 +14,8 @@
 
 import { memo } from "react";
 import Link from "next/link";
+import { PencilSimpleIcon } from "@phosphor-icons/react/ssr";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
@@ -175,7 +177,15 @@ export const CaseListRow = memo(function CaseListRow({
         )}
       </div>
       {selectionMode ? null : (
-        <div className="relative z-10 -mr-2 shrink-0">
+        <div className="relative z-10 -mr-2 flex shrink-0 items-center gap-1">
+          <Link
+            href={`/cases/${c._id}/edit`}
+            aria-label={`Edit ${caseName}`}
+            className={buttonVariants({ variant: "outline", size: "sm", className: "max-lg:hidden" })}
+          >
+            <PencilSimpleIcon weight="bold" aria-hidden="true" />
+            Edit
+          </Link>
           <CaseMenu caseData={c} caseName={caseName} actions={actions} onDeleteRequest={onDeleteRequest} onArchiveRequest={onArchiveRequest} />
         </div>
       )}
