@@ -1,0 +1,13 @@
+[Unit]
+Description=Schedule for permtracker-uscis@supreme-court
+# The Supreme Court's immigration cases (build_supreme_court_cases.py --recent 3, Dec 24 2026). The Court takes and
+# decides cases on any week of its term, so its lists are read every Thursday at 5:20 AM Eastern, after the night
+# window. Its table's freshness limit is 45 days, so several missed weeks raise the alarm and one doesn't. Persistent:
+# a Thursday the server was down runs when it's back.
+[Timer]
+OnCalendar=Thu *-*-* 05:20:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@supreme-court.service
+
+[Install]
+WantedBy=timers.target
