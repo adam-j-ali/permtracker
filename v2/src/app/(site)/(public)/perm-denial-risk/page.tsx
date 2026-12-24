@@ -51,6 +51,8 @@ import { softFail } from "@/lib/softRead";
 import { getOutcomeDays } from "@/lib/db/outcomeDays";
 import { OutcomeDaysSection } from "@/components/data/OutcomeDaysSection";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PhoneFold } from "@/components/ui/phone-fold";
+import { longDate } from "@convex/lib/months";
 import { GuideNext } from "@/components/content/GuideNext";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
@@ -379,15 +381,23 @@ export default async function PermDenialRiskPage() {
         </h1>{" "}
         {/* The answer first: the sentence a search result or an AI answer quotes. */}
         {approval ? (
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-            {approval.files}
+          <p className="mt-4 text-lg leading-relaxed text-foreground">
+            {`DOL certified ${approval.rate} of the PERM cases it decided through ${longDate(approval.parts.to)}.`}
           </p>
         ) : null}{" "}
-        <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          {approval?.recent ? `${approval.recent} ` : ""}
-          Below, the rates DOL&apos;s own files record: by what the form asks, by job,
-          and by worksite.
-        </p>
+        {/* A phone keeps the fuller figures one tap away, so the finding's panel is on the first screen. */}
+        <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">The figures behind that</span>}>
+          {approval ? (
+            <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+              {approval.files}
+            </p>
+          ) : null}{" "}
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+            {approval?.recent ? `${approval.recent} ` : ""}
+            Below, the rates DOL&apos;s own files record: by what the form asks, by job,
+            and by worksite.
+          </p>
+        </PhoneFold>
       </header>
 
       {risk && baseline ? (
