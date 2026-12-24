@@ -5,12 +5,12 @@ import { CalendarCheckIcon, HourglassMediumIcon } from "@phosphor-icons/react";
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { InterviewEstimateAnswer } from "@/components/consular/InterviewEstimate";
-import { TrendChip } from "@/components/data/FigureRow";
+import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useConsularScheduling, type ReportedSpan } from "@/hooks/useConsularScheduling";
 import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { formatInt } from "@/lib/format";
-import { NVC_YOURS_HREF, type NvcOwnDay } from "@/lib/nvcOwnDay";
+import { type NvcOwnDay } from "@/lib/nvcOwnDay";
 import { cn } from "@/lib/utils";
 import { windowText } from "@/lib/reportedSummary";
 import { estimateScheduling, ivKindOf } from "@/lib/consular/interviewEstimate";
@@ -130,14 +130,7 @@ function NvcOwnAnswer({ own }: { own: NvcOwnDay }) {
         <p className="min-w-0 font-heading text-lg font-bold">{keepWhole(own.line)}</p>
       </div>{" "}
       <p className="text-base">{keepWhole(own.more)}</p>{" "}
-      {own.trend ? (
-        <p className="flex flex-wrap items-center gap-2 text-base">
-          <span>{own.key === "cases" ? "Opening new cases:" : "Reviewing documents:"}</span> <TrendChip trend={own.trend} />
-        </p>
-      ) : null}{" "}
-      <Link href={NVC_YOURS_HREF} className="link inline-flex min-h-11 items-center font-semibold">
-        Try another day, and see every week
-      </Link>
+      <NvcOwnMore own={own} />
     </>
   );
 }

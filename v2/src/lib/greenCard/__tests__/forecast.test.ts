@@ -194,7 +194,8 @@ describe("a window for the step the person is at and every step ahead", () => {
     const nvc = [{ asOf: "2026-12-07", createdThrough: "2026-12-01", reviewedThrough: "2026-09-24", creationLagDays: 6, reviewLagDays: 74 }];
     const h = home({ cases: [atNvc], plan: PLAN, nvc });
     expect(h.nowLine).toBe("NVC should reach documents sent November 1, 2026 about January 14, 2027.");
-    expect(h.nowWindow).toMatchObject({ started: "2026-11-01", likely: "2027-01-14" });
+    expect(h.nowWindow).toMatchObject({ started: "2026-11-01", startedAs: "Sent", likely: "2027-01-14" });
+    expect(h.nvc).toMatchObject({ key: "documents", line: h.nowLine });
   });
 
   it("gives the sample case no estimate: its dates aren't the person's", () => {

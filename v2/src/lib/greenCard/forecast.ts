@@ -12,7 +12,7 @@ import { linePath } from "@convex/lib/bulletinLineNames";
 import type { NvcReading } from "@/lib/nvcTimes";
 import { formatInt } from "@/lib/format";
 import { roundPeople } from "@/lib/greenCardLine";
-import { nvcOwnDay } from "@/lib/nvcOwnDay";
+import { nvcOwnDay, type NvcOwnDay } from "@/lib/nvcOwnDay";
 import { percentBehind } from "@/lib/queueAhead";
 import {
   buildPlan,
@@ -338,6 +338,8 @@ export interface Forecast {
   nowLine: string | null;
   /** The window `nowLine` says, as days for the bar against today (./window.ts); null when the line has no window. */
   nowWindow: StepWindow | null;
+  /** `nowLine` is the National Visa Center's: its answer, for whether it's getting faster and the link to its page. */
+  nvc: NvcOwnDay | null;
   next: HomeNextStep[];
   places: HomePlace[];
   /** The case is at the bulletin's step and its priority date is current in the newest bulletin. */
@@ -360,6 +362,7 @@ export function homeForecast(input: ForecastInput): Forecast {
   let nowLine: string | null = null;
   // The same window as days, for the bar under the line: read from the estimate the line reads, never a second one.
   let nowWindow: StepWindow | null = null;
+  let nvc: NvcOwnDay | null = null;
   const started = now?.started ?? null;
   let fromToday = false;
   if (nowId && caseLines[nowId]) {
@@ -374,9 +377,10 @@ export function homeForecast(input: ForecastInput): Forecast {
   }
   else if (nowId === "consular" && consulate && ask) nowLine = consulateLine(consulate, ask.month);
   else if (nowId === "consular" && input.nvc) {
-    const own = nvcOwnDay(main, input.nvc, today);
-    if (own) nowLine = own.line;
-    if (own && !own.reach.reached) nowWindow = { started: own.sent, from: own.reach.from, to: own.reach.to, likely: own.reach.on };
+    nvc = nvcOwnDay(main, input.nvc, today);
+    if (nvc) nowLine = nvc.line;
+    if (nvc && !nvc.reach.reached)
+      nowWindow = { started: nvc.sent, startedAs: nvc.key === "cases" ? "Received" : "Sent", from: nvc.reach.from, to: nvc.reach.to, likely: nvc.reach.on };
   }
   // A step the case page's estimate couldn't date (an RFI, an appeal) gets no window of the planner's either.
   let lineCurrent = false;
@@ -420,7 +424,7 @@ export function homeForecast(input: ForecastInput): Forecast {
       return { label: s.name, window: asWindow(d, today), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 
-  return { nowLine, nowWindow, next, places: placesFor(input, dol, run, nowId), lineCurrent };
+  return { nowLine, nowWindow, nvc, next, places: placesFor(input, dol, run, nowId), lineCurrent };
 }
 
 /** The person's place in DOL's line for the step they're at, and in the green card line once a priority date can be. */

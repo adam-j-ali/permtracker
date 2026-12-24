@@ -45,7 +45,7 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
           ) : null}
         </div>
         <div className="flex justify-between font-mono text-sm text-muted-foreground">
-          <span>{w.started && w.started === pic.first ? `Filed ${day(pic.first)}` : day(pic.first)}</span>{" "}
+          <span>{w.started && w.started === pic.first ? `${w.startedAs ?? "Filed"} ${day(pic.first)}` : day(pic.first)}</span>{" "}
           <span>{day(pic.last)}</span>
         </div>
       </div>
