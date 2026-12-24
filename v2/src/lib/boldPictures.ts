@@ -20,6 +20,7 @@ export const BOLD_PICTURES = {
   practice: { width: 276, height: 200, src: "/images/bold/practice.svg", ground: ["#FCEBCB", "#3A2E17"] },
   safe: { width: 276, height: 200, src: "/images/bold/safe.svg", ground: ["#D9E6FF", "#1A2744"] },
   folder: { width: 276, height: 200, src: "/images/bold/folder.svg", ground: ["#FCEBCB", "#3A2E17"] },
+  find: { width: 276, height: 200, src: "/images/bold/find.svg", ground: ["#DDEBFF", "#1B2A40"] },
   bell: { width: 276, height: 200, src: "/images/bold/bell.svg", ground: ["#FFF3CC", "#38321A"] },
   signpost: { width: 276, height: 200, src: "/images/bold/signpost.svg", ground: ["#DDF2E8", "#17322A"] },
   plug: { width: 276, height: 200, src: "/images/bold/plug.svg", ground: ["#D9E6FF", "#1A2744"] },

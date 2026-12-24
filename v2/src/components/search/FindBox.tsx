@@ -29,7 +29,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { BOX_BUTTON, BOX_FIELD, BOX_INPUT, BOX_ROW } from "@/components/search/boxStyle";
 import { RecentSearchesField, useRecentSearches } from "@/components/search/RecentSearches";
 import { useNameSuggestions } from "@/components/search/DidYouMean";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
@@ -47,16 +47,29 @@ import { idOf } from "@/lib/search/plan";
 import { FILINGS_FROM } from "@/lib/filingDay";
 import { readQuery } from "@/lib/universalQuery";
 import { easternDay } from "@convex/lib/time";
-import { longDate } from "@convex/lib/months";
+import { shortDate } from "@convex/lib/months";
 import { recordSearch } from "@/lib/search/recentSearches";
 import { KIND_NOUN } from "@/lib/search/suggestTypes";
+import { readTyped, type TypedKind } from "@/lib/search/typedKind";
 import { understand } from "@/lib/search/understand";
 import { looksLikeReceipt } from "@/lib/uscis/receipt";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
 /** The box's label, everywhere it's named. */
-export const FIND_LABEL = "Case number, receipt, employer, law firm, job or question";
+export const FIND_LABEL = "Case number, receipt, employer or question";
+
+/**
+ * The things most people type, named under the field. Pressing one says what that number looks like and where it's
+ * printed; typing lights the one it was read as. The first word stands alone where the box is narrow.
+ */
+const KINDS: readonly { key: TypedKind | "employer"; word: string; rest: string; example: string; where: string }[] = [
+  { key: "perm", word: "PERM", rest: " case", example: "G-100-26…", where: "It starts with G-100, on the ETA-9089 receipt." },
+  { key: "receipt", word: "USCIS", rest: " receipt", example: "IOE09…", where: "Three letters and ten digits, on every I-797 notice." },
+  { key: "wage", word: "Wage", rest: " request", example: "P-100-26…", where: "It starts with P-100, on Form ETA-9141." },
+  { key: "employer", word: "Employer", rest: "", example: "Microsoft", where: "Any part of the company's name works." },
+];
 /** What the browser says when Search is pressed with nothing typed. */
 const EMPTY_PRESS = "Type a case number, a receipt or a name first.";
 
@@ -94,7 +107,7 @@ function nameLike(text: string): boolean {
 }
 
 const PANEL =
-  "@container absolute inset-x-0 top-full z-50 mt-1 border-2 border-foreground bg-popover text-left text-base text-popover-foreground shadow-hard animate-in fade-in-0 duration-150 motion-reduce:animate-none";
+  "@container absolute -inset-x-0.5 top-full z-50 mt-1.5 border-2 border-foreground bg-popover text-left text-base text-popover-foreground shadow-hard animate-in fade-in-0 duration-150 motion-reduce:animate-none";
 const HEADING = "px-3 pb-1 pt-3 text-sm font-semibold text-muted-foreground";
 const ROW = "flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-foreground";
 /** The row the arrows are on: the box's own focus ring, drawn inside the row, on the hover grey. */
@@ -121,11 +134,14 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   const router = useRouter();
   const inputId = React.useId();
   const listId = React.useId();
+  const lineId = React.useId();
   const formRef = React.useRef<HTMLFormElement>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
   const [value, setValue] = React.useState("");
   const [focused, setFocused] = React.useState(false);
   const [dismissed, setDismissed] = React.useState(false);
   const [active, setActive] = React.useState(0);
+  const [picked, setPicked] = React.useState<(typeof KINDS)[number] | null>(null);
   // Held while the box is in use, so the example never changes under the reader's eyes.
   const example = useCyclingExample(examples ?? NO_EXAMPLES, focused || value !== "");
 
@@ -183,6 +199,11 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   // "Did you mean" only once the lookup has answered with no name at all.
   const guess = useNameSuggestions("all", words, kinds !== null && !allFailed && found === 0 && words.length >= 3);
 
+  // What the typed words are so far: said over the field, and lit under it.
+  const reading = listed || filedOn ? null : readTyped(typed);
+  const lit = reading ? reading.kind : typed ? (kinds?.some((k) => k.kind.kind === "employer" && k.rows.length > 0) ? "employer" : null) : (picked?.key ?? null);
+  const line = reading?.says ?? (typed ? null : (picked?.where ?? null));
+
   const recents = useRecentSearches("public");
   const shown = SHOWN[useIsMobile() ? "phone" : "wide"];
 
@@ -201,10 +222,10 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
       out.push({ id: "action", group: "", label: asked.says?.short ?? asked.question, note: "Answered here", href: asked.page, icon: QuestionIcon, action: true });
     } else if (filedOn) {
       // A day alone is a filing day, and two kinds of request are filed on one: the reader picks which.
-      const said = longDate(filedOn) ?? filedOn;
-      out.push({ id: "perm-day", group: "", label: `A PERM case filed ${said}`, note: "That day's cases and where they stand", href: dayHref!, icon: FileTextIcon });
+      const said = shortDate(filedOn) ?? filedOn;
+      out.push({ id: "perm-day", group: "", label: `A PERM case filed ${said}`, note: "That day's cases", href: dayHref!, icon: FileTextIcon });
       if (filedOn >= FILINGS_FROM) {
-        out.push({ id: "pwd-day", group: "", label: `A wage request filed ${said}`, note: "That day's requests and where they stand", href: `${dayHref}?kind=pwd`, icon: FileTextIcon });
+        out.push({ id: "pwd-day", group: "", label: `A wage request filed ${said}`, note: "That day's requests", href: `${dayHref}?kind=pwd`, icon: FileTextIcon });
       }
     } else {
       out.push({ id: "action", group: "", label: `Search for “${typed}”`, icon: MagnifyingGlassIcon, action: true });
@@ -328,20 +349,27 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
       action={FIND_PATH}
       role="search"
       aria-label={FIND_LABEL}
-      className={className}
+      className={cn("@container", className)}
       onSubmit={(e) => {
         const typedNow = new FormData(e.currentTarget).get("q");
         if (source) trackLookup(source, typeof typedNow === "string" ? typedNow : "");
         setDismissed(true);
       }}
     >
-      <label htmlFor={inputId} className="block text-balance text-sm font-semibold">
+      {/* One line over the field: the label, until there's something truer to say about what's typed or picked. */}
+      <label htmlFor={inputId} className={line ? "sr-only" : "block text-balance text-sm font-semibold"}>
         {FIND_LABEL}
       </label>{" "}
-      <div className="mt-2 flex flex-wrap items-stretch gap-3">
+      {line ? (
+        <p id={lineId} className="text-balance text-sm font-semibold">
+          {keepWhole(line)}
+        </p>
+      ) : null}{" "}
+      <div className={cn(BOX_ROW, "mt-2")}>
         {/* Empty, the box offers a signed-in person's own case numbers and receipts first, then recent searches. */}
-        <RecentSearchesField record="submit" own="all" value={value} className="min-w-0 flex-1 basis-56">
+        <RecentSearchesField record="submit" own="all" value={value} className={BOX_FIELD}>
           <input
+            ref={inputRef}
             id={inputId}
             name="q"
             type="text"
@@ -350,6 +378,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
             aria-expanded={open}
             aria-controls={open ? listId : undefined}
             aria-activedescendant={open ? optionId(active) : undefined}
+            aria-describedby={line ? lineId : undefined}
             value={value}
             required
             onInvalid={(e) => {
@@ -370,7 +399,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onKeyDown={onKeyDown}
-            placeholder={examples?.length ? example : placeholder}
+            placeholder={picked ? picked.example : examples?.length ? example : placeholder}
             autoComplete="off"
             autoCapitalize="none"
             autoCorrect="off"
@@ -378,7 +407,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
             enterKeyHint="search"
             translate="no"
             maxLength={NUMBERS_TEXT_MAX}
-            className="h-12 w-full min-w-0 border border-input bg-card px-4 text-base placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring"
+            className={BOX_INPUT}
           />{" "}
           {open ? (
             // A press on the list keeps focus in the box, so the list doesn't close before the press lands.
@@ -416,11 +445,35 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
         <button
           type="submit"
           data-ph-capture-attribute-cta="find-box"
-          className={cn(buttonVariants({ size: "lg" }), "h-12 w-full sm:w-auto")}
+          className={cn(BOX_BUTTON, "@max-md:w-14 @max-md:px-0")}
         >
-          Search
+          <MagnifyingGlassIcon aria-hidden="true" weight="bold" className="size-6 @md:hidden" />
+          <span className="@max-md:sr-only">Search</span>
         </button>
       </div>{" "}
+      <ul aria-label="What you can type" className="mt-3 flex flex-wrap gap-1.5 @md:gap-2">
+        {KINDS.map((k) => (
+          <React.Fragment key={k.key}>
+            <li>
+              <button
+                type="button"
+                aria-pressed={lit === k.key}
+                onClick={() => {
+                  setPicked(k);
+                  inputRef.current?.focus();
+                }}
+                className={cn(
+                  "min-h-11 border-2 px-2 text-sm font-semibold @md:px-3",
+                  lit === k.key ? "border-foreground bg-primary text-black" : "border-transparent bg-tint text-foreground hover:border-foreground dark:bg-muted",
+                )}
+              >
+                {k.word}
+                {k.rest ? <span className="@max-md:sr-only">{k.rest}</span> : null}
+              </button>
+            </li>{" "}
+          </React.Fragment>
+        ))}
+      </ul>{" "}
       {openingNow ? (
         <p aria-hidden="true" className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
           <CircleNotchIcon weight="bold" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />{" "}

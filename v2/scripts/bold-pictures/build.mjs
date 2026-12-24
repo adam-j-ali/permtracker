@@ -239,6 +239,25 @@ function folder() {
   return s + box(0, 16, 0, 74, 3, 31, AMBER) + faceY(19, 8, 32, 14, 23, WHITE, 1.3);
 }
 
+/** A drawer of case files; the file nearest the pointer is pulled up in lime, a map pin over it. */
+function find() {
+  let s = shadow(-6, -4, 84, 76) + box(-2, -2, 0, 74, 4, 20, BLUE) + box(-2, 2, 0, 4, 62, 20, BLUE);
+  s += poly([[2, 2, 8], [70, 2, 8], [70, 64, 8], [2, 64, 8]], mix(BLUE, INK, 0.55));
+  const colours = [YELLOW, mix(AMBER, WHITE, 0.12), YELLOW, mix(AMBER, WHITE, 0.12)];
+  const file = (i, colour, up) => {
+    const y = 8 + i * 14;
+    const x = 49 - i * 14;
+    return box(4, y, 8 + up, 64, 3, 33, colour) + box(x, y, 41 + up, 17, 3, 7, colour) + faceY(y + 3, x + 3, x + 14, 41 + up, 45.5 + up, WHITE, 1);
+  };
+  const pin = (i) => {
+    const [a, b] = at([57.5 - i * 14, 9.5 + i * 14, 62]);
+    return `<path d="M${num(a)} ${num(b)}c-15-16-12.5-30 0-30s15 14 0 30z" fill="${WHITE}" stroke="${INK}" stroke-width="1.9"/><circle cx="${num(a)}" cy="${num(b - 18.6)}" r="5" fill="${INK}"/>`;
+  };
+  reach([57.5, 9.5, 92]);
+  s += colours.map((c, i) => file(i, c, 0) + place(file(i, LIME, 13) + pin(i), i === 2)).join("");
+  return s + box(-2, 64, 0, 74, 4, 20, BLUE) + box(68, 2, 0, 4, 66, 20, BLUE) + faceY(68, 24, 46, 6, 14, WHITE, 1.4);
+}
+
 /** A reception bell; it leans toward the pointer. */
 function bell() {
   let s = shadow(-4, 0, 66, 60) + drum(28, 28, 0, 31, 6, mix(INK, WHITE, 0.18));
@@ -296,6 +315,7 @@ const PICTURES = [
   { name: "practice", act: "lift", body: practice, ground: AMBER_GROUND },
   { name: "safe", act: "aim", body: safe, ground: BLUE_GROUND },
   { name: "folder", act: "lift", body: folder, ground: AMBER_GROUND },
+  { name: "find", act: "show-near", body: find, ground: SKY_GROUND },
   { name: "bell", act: "follow", body: bell, ground: YELLOW_GROUND },
   { name: "signpost", act: "show-near", body: signpost, ground: GREEN_GROUND },
   { name: "plug", act: "slide", pivot: at([22, 59, 24]), body: plug, ground: BLUE_GROUND },

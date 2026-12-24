@@ -6,7 +6,7 @@ import { FIND_EXAMPLES } from "@/lib/search/findExamples";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { RecentSearchesField } from "@/components/search/RecentSearches";
-import { buttonVariants } from "@/components/ui/button";
+import { BOX_BUTTON, BOX_FIELD, BOX_INPUT, BOX_ROW } from "@/components/search/boxStyle";
 import { SEARCH_PATH, targetFor } from "@/lib/search/address";
 import { namesHref, namesIn, onPasteLines } from "@/lib/search/nameList";
 import { batchOf, NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
@@ -94,8 +94,7 @@ export function CaseSearchBox({
       <p id={`${id}-note`} className="mt-1 text-sm leading-relaxed text-soft">
         {keepWhole(note)}
       </p>{" "}
-      {/* On a phone the button sits under the box, so the box (and its example) has the whole width. */}
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+      <div className={cn(BOX_ROW, "mt-3")}>
         <RecentSearchesField
           record="submit"
           own="all"
@@ -105,7 +104,7 @@ export function CaseSearchBox({
             setText(q);
             onSearch(q);
           }}
-          className="min-w-0 flex-1"
+          className={BOX_FIELD}
         >
           <input
             id={id}
@@ -121,13 +120,13 @@ export function CaseSearchBox({
             enterKeyHint="search"
             aria-describedby={`${id}-note`}
             placeholder={example}
-            className="h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={BOX_INPUT}
           />
         </RecentSearchesField>{" "}
-        <button type="submit" className={cn(buttonVariants({ size: "lg" }), "w-full shrink-0 sm:w-auto")}>
-          <MagnifyingGlassIcon aria-hidden="true" className="size-5 group-data-[submitting]/form:hidden" weight="bold" />{" "}
-          <SubmitSpinner size={20} />{" "}
-          <span>Search</span>
+        <button type="submit" className={cn(BOX_BUTTON, "max-sm:w-14 max-sm:px-0")}>
+          <MagnifyingGlassIcon aria-hidden="true" className="size-6 group-data-[submitting]/form:hidden" weight="bold" />{" "}
+          <SubmitSpinner size={24} />{" "}
+          <span className="max-sm:sr-only">Search</span>
         </button>
       </div>
     </form>

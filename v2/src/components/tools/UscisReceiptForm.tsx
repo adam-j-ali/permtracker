@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { SubmitSpinner } from "@/components/ui/submit-spinner";
 
 import { A_NUMBER_MESSAGE, STATE_NUMBER_MESSAGE, readPartialReceipt, receiptProblemLine, receiptReadingLine, type PartialReceipt } from "@/lib/uscis/receipt";
-import { buttonVariants } from "@/components/ui/button";
+import { BOX_BUTTON, BOX_FIELD, BOX_INPUT, BOX_ROW } from "@/components/search/boxStyle";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { cn } from "@/lib/utils";
@@ -76,18 +76,18 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
     <form method="get" action="/uscis-case-status" className={cn("group/form", className)}>
       <label
         htmlFor={inputId}
-        className="block text-sm font-bold text-muted-foreground"
+        className="block text-base font-semibold"
       >
         Your USCIS receipt number
       </label>{" "}
-      <div className="mt-2 flex flex-wrap items-stretch gap-3">
+      <div className={cn(BOX_ROW, "mt-2")}>
         {/* Signed in, the box offers the receipts on the person's own saved cases; a tap looks one up. Receipts are
             never kept as recent searches, so it offers none of those. */}
         <RecentSearchesField
           recent={false}
           own="receipts"
           ownHref={(n) => `/uscis-case-status?receipt=${encodeURIComponent(n)}`}
-          className="min-w-0 flex-1 basis-72"
+          className={BOX_FIELD}
         >
           <input
             id={inputId}
@@ -106,12 +106,12 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
             maxLength={20}
             aria-invalid={malformed || undefined}
             aria-describedby={`${helpId} ${consentId}`}
-            className="min-h-[52px] w-full min-w-0 border-2 border-input bg-background px-4 py-3 font-mono text-lg tracking-tight placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            className={cn(BOX_INPUT, "font-mono tracking-tight")}
           />
         </RecentSearchesField>{" "}
         <button
           type="submit"
-          className={buttonVariants({ size: "lg", className: "h-auto min-h-[52px] gap-2" })}
+          className={BOX_BUTTON}
         >
           <SubmitSpinner />{" "}
           <span>Look it up</span>
