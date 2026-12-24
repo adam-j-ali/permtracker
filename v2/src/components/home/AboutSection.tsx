@@ -51,7 +51,7 @@ export function AboutSection({
           <ReviewsLine rating={rating} reviews={reviews} />
         </div>{" "}
         {/* Ten rows of counts: a phone folds them, and the fold's own title stands in for the ledger's band. */}
-        <PhonePart title="Data stored on PERM Tracker" className="mt-12">
+        <PhonePart title="Built on the government's own records" className="mt-12">
           <RecordStrip record={record} className="mt-0" foldedOnPhone />
         </PhonePart>{" "}
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">

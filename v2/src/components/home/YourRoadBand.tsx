@@ -13,23 +13,22 @@ import { FILM_WAITING } from "@/lib/constants/films";
 import { cn } from "@/lib/utils";
 
 const GIVES = [
-  { icon: PathIcon, text: "Your whole road, from the wage request to the card", tile: "bg-foreground text-background" },
-  { icon: CalendarCheckIcon, text: "When each next step is likely", tile: "bg-data-info text-white" },
   { icon: BellRingingIcon, text: "An email the day DOL or USCIS moves your case", tile: "bg-foreground text-background" },
+  { icon: CalendarCheckIcon, text: "When your next step is likely", tile: "bg-data-info text-white" },
+  { icon: PathIcon, text: "Every step, from the wage request to the card", tile: "bg-foreground text-background" },
   { icon: UsersThreeIcon, text: "Your spouse and children, each on their own road", tile: "bg-foreground text-background" },
 ] as const;
 
-/** What anyone waiting can do, account or not. */
+/** What anyone waiting can do without an account. */
 const WAITING_ITEMS: readonly string[] = [
-  "Look up any PERM, wage request, LCA, H-2A or H-2B number, pending ones included, and any USCIS receipt",
-  "See where DOL's queue stands and when yours could be decided",
-  "Free email alerts when your case or receipt moves, DOL reaches your month or the bulletin moves",
-  "Watch the USCIS cases filed beside yours move, and each consulate's wait",
-  "Read the green card timelines people share, step by step",
-  "A free account that follows your own green card, family-based and asylum cases included, with what moved since you last looked",
-  "Paste your USCIS account and its quiet updates are read for you too",
-  "Search every filing by employer, law firm, worksite state and occupation, and look up a job's SOC code",
-  "Processing times, wages, denial rates and the visa bulletin, from the government's own files",
+  "Look up any Labor Department case or USCIS receipt, pending ones included",
+  "See how many cases are ahead of yours and when you could hear",
+  "Get an email when your case moves, DOL reaches your month or the visa bulletin changes",
+  "See how the USCIS receipts next to yours are moving, and how long each consulate takes",
+  "Paste your USCIS account page and we'll explain its quiet updates",
+  "Read how long each step took people who shared their timelines",
+  "Search every filing by employer, law firm, state and job",
+  "Check processing times, wages, denial rates and the visa bulletin, from the government's own files",
 ];
 
 /**
@@ -43,9 +42,14 @@ export function YourRoadBand() {
       <div
         className={`mx-auto ${HOME_WIDTH} grid grid-cols-1 gap-x-12 gap-y-6 px-4 py-12 [&>*]:min-w-0 sm:px-8 sm:py-16 lg:grid-cols-[1fr_1.1fr] lg:[grid-template-areas:'head_picture'_'gives_picture'_'film_film']`}
       >
-        <h2 id="home-your-road-h" className="font-heading text-2xl font-bold sm:text-3xl lg:self-end lg:[grid-area:head]">
-          Track your whole green card
-        </h2>{" "}
+        <div className="lg:self-end lg:[grid-area:head]">
+          <h2 id="home-your-road-h" className="font-heading text-2xl font-bold sm:text-3xl">
+            Stop checking your case every day
+          </h2>{" "}
+          <p className="mt-2 max-w-xl text-base leading-relaxed text-soft">
+            Add it once to a free account. We watch DOL and USCIS for you, and your whole green card is in one place.
+          </p>
+        </div>{" "}
         <div className="lg:self-center lg:[grid-area:picture]">
           <GreenCardCollage />
           <p className="mt-3 text-sm text-soft">An example case. Yours shows your own steps and dates.</p>
@@ -82,9 +86,9 @@ export function YourRoadBand() {
         <div className="mt-6 border-t-2 border-border pt-8 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-10 lg:[grid-area:film] [&>*]:min-w-0">
           <ExplainerFilm film={FILM_WAITING} />{" "}
           <div className="mt-6 lg:mt-0">
-            <PhonePart title="No account? You can still do all of this">
-              <h3 className="mb-4 font-heading text-xl font-bold max-sm:hidden">No account? You can still do all of this</h3>{" "}
-              <DoesList items={WAITING_ITEMS} lede={ABOUT_TWO_HALVES.waiting} />
+            <PhonePart title="No account? You can still do all this">
+              <h3 className="mb-4 font-heading text-xl font-bold max-sm:hidden">No account? You can still do all this</h3>{" "}
+              <DoesList items={WAITING_ITEMS} lede={ABOUT_TWO_HALVES.waiting} foldLede />
             </PhonePart>
           </div>
         </div>

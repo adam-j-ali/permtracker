@@ -13,6 +13,9 @@ import { FIND_EXAMPLES } from "@/lib/search/findExamples";
 import { CasePromises } from "@/components/tools/CasePromises";
 import { HeroSteps } from "@/components/home/HeroSteps";
 import { HomeTasks } from "@/components/home/HomeTasks";
+import { SampleAnswer } from "@/components/home/SampleAnswer";
+import { BoldPicture } from "@/components/ui/bold-picture";
+import type { HomeSample } from "@/lib/homeSample";
 import { aboutMonths } from "@/lib/board";
 import type { CheckTimes } from "@/lib/checkTimes";
 import { formatMonth, formatMonthDay } from "@/lib/dolFormat";
@@ -78,6 +81,8 @@ export interface HeroSectionProps {
   months?: readonly HomeMonth[];
   /** Which way each figure moved; a missing one draws no chip. */
   trends?: HeroTrends;
+  /** What the box answers with, for a real filing month (lib/homeSample.ts); null says it in words instead. */
+  sample?: HomeSample | null;
   /** How often DOL approves PERM, in its plain, dated sentences (lib/approvalRate.ts); null draws none. */
   approval?: ApprovalRate | null;
 }
@@ -115,8 +120,8 @@ const waitValue = (days: number) => aboutMonths(days).replace(/^about /, "");
 
 export function heroFigures(board: HeroBoard | undefined, wait: HeroWait | null, trends: HeroTrends = {}): HeroFigure[] {
   const rows: HeroFigure[] = [];
-  if (wait && wait.days > 0) rows.push({ label: `Cases decided ${boardDay(wait.on)} waited`, value: waitValue(wait.days), trend: trends.wait });
-  if (board?.pending != null) rows.push({ label: "In the PERM backlog", value: formatInt(board.pending), trend: trends.pending });
+  if (wait && wait.days > 0) rows.push({ label: `People who heard ${boardDay(wait.on)} waited`, value: waitValue(wait.days), trend: trends.wait });
+  if (board?.pending != null) rows.push({ label: "PERM cases still waiting", value: formatInt(board.pending), trend: trends.pending });
   // Today's count so far, from the one reading every page prints, with the read's time and the last whole day under it.
   const reading = board?.today?.reading;
   if (reading?.today && board?.today) {
@@ -151,7 +156,7 @@ export function heroFigures(board: HeroBoard | undefined, wait: HeroWait | null,
   return rows;
 }
 
-export function HeroSection({ wait = null, board, months = [], trends = {}, approval = null }: HeroSectionProps) {
+export function HeroSection({ wait = null, board, months = [], trends = {}, approval = null, sample = null }: HeroSectionProps) {
   const figures = heroFigures(board, wait, trends);
   const front = board?.frontierMonth ? formatMonth(board.frontierMonth.slice(0, 7)) : null;
 
@@ -161,9 +166,9 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
           words sit in the dark scope; the box keeps the page's theme and stands out as the one bright thing. */}
       <section id="hero" className="hero-ground hero-ink">
         <div
-          className={`mx-auto ${HOME_WIDTH} grid grid-cols-1 gap-x-12 gap-y-6 px-4 pb-14 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(24rem,0.9fr)] lg:gap-y-10 lg:pb-20 lg:pt-14 lg:[grid-template-areas:'head_box'_'figs_figs'] [&>*]:min-w-0`}
+          className={`mx-auto ${HOME_WIDTH} grid grid-cols-1 gap-x-12 gap-y-6 px-4 pb-14 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(24rem,0.9fr)] lg:grid-rows-[auto_1fr] lg:gap-y-10 lg:pb-20 lg:pt-14 lg:[grid-template-areas:'head_box'_'figs_box'] [&>*]:min-w-0`}
         >
-          <div className="dark text-foreground lg:self-center lg:[grid-area:head]">
+          <div className="dark text-foreground lg:[grid-area:head]">
             {/* `isolate` makes the heading its own layer, so the month's lime (drawn by ::before at z-index -1) sits
                 behind every line's letters: drawn on the span itself, it covered the descenders of the line above
                 (the "g" of "deciding", Nov 2 2026). lib_covered_text.mjs checks every page for the same. */}
@@ -189,18 +194,26 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
                 <>The whole PERM process, tracked</>
               )}
             </h1>{" "}
-            <p className="mt-4 max-w-2xl text-base text-soft">
+            <p className="mt-4 max-w-xl text-balance text-lg leading-snug sm:text-xl">
+              See how many cases are ahead of yours and when you&apos;ll likely hear. We&apos;ll email you the day it moves.
+            </p>{" "}
+            <p className="mt-3 max-w-2xl text-sm text-soft">
               From the Department of Labor&apos;s own records{board?.checks ? <>, checked {checkedLabel(board.checks.newest)}</> : null}.
             </p>
           </div>{" "}
           {/* The data rail's "Check my case" lands here (/#wheres-my-case). */}
-          <div id="wheres-my-case" className="object scroll-mt-24 p-5 sm:p-6 lg:self-start lg:[grid-area:box]">
-            <h2 className="font-heading text-xl font-bold">Where&apos;s my case?</h2>{" "}
+          <div id="wheres-my-case" className="object scroll-mt-24 lg:self-start lg:[grid-area:box]">
+            {/* The question on the picture's own ground, so the box is found at a glance. */}
+            <div className="flex items-center justify-between gap-3 border-b-2 border-foreground bg-[#DDEBFF] pl-5 dark:bg-[#1B2A40] sm:pl-6">
+              <h2 className="py-4 font-heading text-[1.75rem] font-bold leading-none tracking-[-0.02em] sm:text-[2.125rem]">Where&apos;s my case?</h2>{" "}
+              <BoldPicture name="find" className="w-28 shrink-0 sm:w-36" />
+            </div>{" "}
+            <div className="p-5 sm:p-6">
             {/* The one box (U1, Dec 2026): a case number, a receipt, an employer, a law firm or a job, answered by /find.
-                The placeholder is kept short: the field is 212px wide at 320 (hero-placeholder.test.ts). */}
-            <FindBox className="mt-3" examples={FIND_EXAMPLES} source="home-hero" />{" "}
-            {/* What the number gets: the two reasons people come (owner, Oct 15). */}
-            <CasePromises compact pair anyNumber className="mt-4" />{" "}
+                The placeholder is kept short: the field is about 180px wide at 320 (hero-placeholder.test.ts). */}
+            <FindBox examples={FIND_EXAMPLES} source="home-hero" />{" "}
+            {/* What the number gets, on a real filing month; in words when the estimate can't be made. */}
+            {sample ? <SampleAnswer sample={sample} waiting={board?.pending ?? null} /> : <CasePromises compact pair anyNumber className="mt-4" />}{" "}
             <NoNumber
               searchHref="#your-filing-month"
               searchLabel="Pick your filing month"
@@ -209,9 +222,10 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
               boxed
               flatFinder={false}
             />
+            </div>
           </div>{" "}
           {figures.length ? (
-            <dl className="dark grid grid-cols-2 gap-x-6 gap-y-5 text-foreground lg:grid-cols-4 lg:gap-x-8 lg:[grid-area:figs] [&>*]:min-w-0">
+            <dl className="dark grid grid-cols-2 gap-x-6 gap-y-5 text-foreground lg:gap-x-8 lg:gap-y-7 lg:self-end lg:[grid-area:figs] [&>*]:min-w-0">
               {figures.map((f) => (
                 <Fragment key={f.label}>
                   {" "}

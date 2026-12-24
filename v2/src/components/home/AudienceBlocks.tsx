@@ -14,7 +14,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * The professionals' band. The homepage is the front door of the person waiting on a case, so the other side gets one
  * band, its own H2 and one link; the deadline app's pages are on /for-attorneys.
  *
- * The H2 keeps its own weight beside the waiting side's ("Track your whole green card"): answer engines aggregate a
+ * The H2 keeps its own weight beside the waiting side's ("Stop checking your case every day"): answer engines aggregate a
  * page's H2s into "what this product is", so neither side reads as the whole of it.
  * Film first, the list folded, every word in the HTML; `about-surfaces.test.ts` holds the shared description here.
  *
@@ -47,7 +47,7 @@ export function AudienceBlocks() {
           <h2 id="who-it-is-for-heading" className="mt-4 font-heading text-2xl font-bold sm:text-3xl">
             {keepWhole("For attorneys, paralegals and HR teams")}
           </h2>{" "}
-          <p className="mt-2 max-w-2xl text-base text-soft">The same federal record, free.</p>{" "}
+          <p className="mt-2 max-w-2xl text-base text-soft">Put in a case&apos;s dates once and every PERM deadline is worked out, with a reminder before each. It&apos;s free.</p>{" "}
           {/* The page's one lime action is the case box above; this is the next door, so it's an outline button. */}
           <Link href="/for-attorneys" className={buttonVariants({ variant: "outline", size: "lg", className: "mt-5" })}>
             How the software works

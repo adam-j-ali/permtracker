@@ -7,7 +7,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * HTML for search and for answer engines, shut until asked.
  */
 /** The list itself: what the site does, a line each, and the sentence that sums it up. */
-export function DoesList({ items, lede }: { items: readonly string[]; lede: string }) {
+export function DoesList({ items, lede, foldLede = false }: { items: readonly string[]; lede: string; /** The summing sentence behind its own fold, where the list already says enough. */ foldLede?: boolean }) {
   return (
     <>
       <ul className="flex flex-col gap-2.5">
@@ -18,7 +18,17 @@ export function DoesList({ items, lede }: { items: readonly string[]; lede: stri
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-base leading-relaxed text-soft">{keepWhole(lede)}</p>
+      {foldLede ? (
+        <details className="group mt-4 border-y-2 border-border">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+            Everything, in full{" "}
+            <CaretDownIcon className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          </summary>{" "}
+          <p className="pb-4 text-base leading-relaxed text-soft">{keepWhole(lede)}</p>
+        </details>
+      ) : (
+        <p className="mt-4 text-base leading-relaxed text-soft">{keepWhole(lede)}</p>
+      )}
     </>
   );
 }

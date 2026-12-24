@@ -94,9 +94,9 @@ export async function EverythingBand() {
     <section aria-labelledby="home-everything-h" className="border-b-3 border-border">
       <div className={`mx-auto ${HOME_WIDTH} px-4 py-12 sm:px-8 sm:py-16`}>
         <h2 id="home-everything-h" className="font-heading text-2xl font-bold sm:text-3xl">
-          Where are you on the road?
+          Where are you on the green card road?
         </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base text-soft">Each step in order, with its newest figure. Tap yours for the rest.</p>{" "}
+        <p className="mt-2 max-w-2xl text-base text-soft">What&apos;s happening at each step right now. Tap yours.</p>{" "}
         <RoadBoard cards={cards} className="mt-6" />{" "}
         <p className="mt-6 max-w-3xl text-base leading-relaxed">
           Off the main road:{" "}
