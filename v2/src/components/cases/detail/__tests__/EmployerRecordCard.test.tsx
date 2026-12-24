@@ -37,7 +37,7 @@ describe("the employer's record on an H-1B or H-2 case", () => {
     const card = await screen.findByRole("region", { name: "The employer in DOL's files" });
     expect(String(fetch.mock.calls[0]![0])).toBe("/api/case-employer?case=c1");
     // 460 + 5 + 12 = 477 LCAs; 0.989 to one place is 98.9%.
-    expect(card).toHaveTextContent("477 H-1B LCAs from FY2020 to FY2026, 98.9% of those DOL decided certified.");
+    expect(card).toHaveTextContent("477 H-1B LCAs (FY2020 to FY2026), 98.9% of those DOL decided certified.");
     const rows = within(card).getAllByRole("row").map((r) => r.textContent?.trim());
     expect(rows).toEqual(["Fiscal year Certified Denied Withdrawn", "FY2026 10 0 0", "FY2025 1,100 1 2"]);
     expect(within(card).getByRole("link", { name: "ACME ROBOTICS INC on PERM Tracker" })).toHaveAttribute("href", "/perm-employers/acme-robotics");
@@ -47,7 +47,7 @@ describe("the employer's record on an H-1B or H-2 case", () => {
     vi.stubGlobal("fetch", answer({ ok: true, employer: { ...LCA, lca: { ...LCA.lca, certifiedShare: null } } }));
     render(<EmployerRecordCard caseId="c1" kind="h1b" />);
     expect(await screen.findByRole("region", { name: "The employer in DOL's files" })).toHaveTextContent(
-      "477 H-1B LCAs from FY2020 to FY2026.",
+      "477 H-1B LCAs (FY2020 to FY2026).",
     );
   });
 

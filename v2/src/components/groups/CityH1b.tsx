@@ -4,6 +4,7 @@ import Link from "next/link";
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { LcaCity } from "@/lib/db/lcaCities";
 import { entityHref } from "@/lib/entityPayload";
+import { fySpan } from "@/lib/permEras";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -15,7 +16,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 export function CityH1b({ city, className = "mt-10" }: { city: LcaCity | null; className?: string }) {
   if (!city) return null;
-  const span = city.fyFrom && city.fyTo ? `FY${city.fyFrom} to FY${city.fyTo}` : null;
+  const span = city.fyFrom && city.fyTo ? fySpan(city.fyFrom, city.fyTo) : null;
   return (
     <section className={`${className}`} aria-labelledby="city-h1b">
       <h2 id="city-h1b" className="font-heading text-xl font-bold">
