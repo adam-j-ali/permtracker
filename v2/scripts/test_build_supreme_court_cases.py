@@ -55,6 +55,31 @@ check("the bracket's number isn't part of the name", b.name_case("18-588", ORDER
       b.name_case("18-588", ORDERED[1]["caption"], 2020)[0])
 check("an old case with no ruling isn't called undecided", b.outcome_of(None, None, application=False, past=True) == "No ruling listed")
 
+NOTED = """QUESTION PRESENTED:
+Whether a conviction bars a noncitizen from applying for relief from removal.
+PRESS RELEASE OF MARCH 16, 2020
+IN KEEPING WITH PUBLIC HEALTH PRECAUTIONS
+"""
+check("the Court's notes after a question aren't part of it",
+      b.parse_question(NOTED) == "Whether a conviction bars a noncitizen from applying for relief from removal.", b.parse_question(NOTED))
+TWO = b.parse_list("""
+22-23 )1    CFX    SAMPLETON V. GARLAND
+22-331)2    CFX    GARLAND V. EXAMPLEZ-ZYWICK
+                   Courts: 1USCA-4; 2USCA-9             Granted: 1/13/23
+                   Argument Date: 4/17/23               Decided: 6/22/23
+""", 22)
+check("two courts under a bracket stay out of the name", TWO[1]["caption"] == "GARLAND V. EXAMPLEZ-ZYWICK" and TWO[0]["granted_on"] == "2023-01-13", TWO)
+
+STORY = """QUESTION PRESENTED:
+1. The Clause was adopted long ago, and an order was issued under it. The question presented is whether the order
+complies with 8 U.S.C. 1401(a).
+"""
+check("a numbered story isn't the question", b.parse_question(STORY) == "The question presented is whether the order complies with 8 U.S.C. 1401(a).",
+      b.parse_question(STORY))
+ruled = b.name_case("26A560", "MULLIN V. FRIENDS OF THE RUIDOSA CHURCH", 2026)[1]
+check("an organization's words aren't blanked out of its summary", b.safe_text("The Government is entitled to a stay of the injunction.", ruled, 900)
+      == "The Government is entitled to a stay of the injunction.", b.safe_text("The Government is entitled to a stay of the injunction.", ruled, 900))
+
 name, cap, held = b.name_case("10-1543", rows[1]["caption"], 2012)
 check("the official is printed without the title, the person by initials", (name, held) == ("Holder v. S.", None), (name, held))
 check("a state is printed", b.name_case("11-182", "ARIZONA V. UNITED STATES", 2012)[0] == "Arizona v. United States")
@@ -85,7 +110,7 @@ check("a short name in capitals isn't an acronym", b.safe_text("WHETHER ZZYZK MA
 together = b.heard_together(rows)
 check("cases bracketed together share their people", together["10-1542"] == together["10-1543"] == {"10-1542", "10-1543"}
       and together.get("10-6549", {"10-6549"}) == {"10-6549"}, together)
-others = b.people_of(["HOLDER, ATT\u2019Y GEN. V. EXAMPLEZ"], 2012)
+others = b.people_of([{"docket": "30-9", "caption": "HOLDER, ATT\u2019Y GEN. V. EXAMPLEZ"}], 2012)
 cap.people += others
 check("a person from the case heard beside it is initials too", "Examplez" not in (b.safe_text("Whether Examplez is removable.", cap, 900) or "Examplez")
       and b.safe_text("Whether Examplez is removable.", cap, 900) is not None, b.safe_text("Whether Examplez is removable.", cap, 900))
