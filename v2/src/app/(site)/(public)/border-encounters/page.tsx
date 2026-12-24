@@ -147,7 +147,7 @@ export default async function BorderEncountersPage() {
           icon={<CalendarBlankIcon weight="bold" />}
           value={formatInt(last.total)}
           note={`in ${monthName(last.month)}`}
-          visual={trail.length > 1 ? <Sparkline points={trail.map((m) => m.total)} label="Encounters each month" tips={trail.map((m) => `${monthYear(m.month) ?? m.month}\n${formatInt(m.total)} encounters`)} tone="neutral" className="mt-2 h-10" /> : undefined}
+          visual={trail.length > 1 ? <Sparkline points={trail.map((m) => m.total)} label="Encounters each month" tips={trail.map((m) => `${monthYear(m.month) ?? m.month}\n${formatInt(m.total)} encounters`)} tone="neutral" surface="ink" className="mt-2 h-10" /> : undefined}
           trend={
             change !== null && before
               ? {

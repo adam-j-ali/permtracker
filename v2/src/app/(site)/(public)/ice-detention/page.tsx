@@ -152,7 +152,7 @@ export default async function IceDetentionPage() {
           icon={<UsersThreeIcon weight="bold" />}
           value={formatInt(last.adp)}
           note={`in ${monthName(last.month)}`}
-          visual={trail.length > 1 ? <Sparkline points={trail.map((m) => m.adp)} label="People held each month" tips={trail.map((m) => `${monthYear(m.month) ?? m.month}\n${formatInt(m.adp)} held on an average day`)} tone="neutral" className="mt-2 h-10" /> : undefined}
+          visual={trail.length > 1 ? <Sparkline points={trail.map((m) => m.adp)} label="People held each month" tips={trail.map((m) => `${monthYear(m.month) ?? m.month}\n${formatInt(m.adp)} held on an average day`)} tone="neutral" surface="ink" className="mt-2 h-10" /> : undefined}
           trend={
             change !== null && before
               ? {

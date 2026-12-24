@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { Spark, SplitBar, type SplitPart } from "@/components/data/FigureVisual";
 import { lastFigure } from "@/components/board/perm/BoardParts";
+import { sparkInk } from "@/lib/figureTrend";
 import { formatInt } from "@/lib/format";
 import { pwdTodayText, type PwdDayTally, type PwdTodaySoFar } from "@/lib/pwdToday";
 import { dayName } from "@/lib/todaySoFar";
@@ -92,7 +93,7 @@ export function PwdNowStrip({ working, reading, now, waiting, wait, file, weekBe
           label={last.label}
           icon={<CalendarCheckIcon weight="bold" className={ICON} />}
           value={last.value}
-          visual={recent && recent.length > 1 ? <Spark values={recent.map((d) => d.n)} label="Decided each working day" tips={recent.map((d) => `${monthDay(d.date)}\n${formatInt(d.n)} decided`)} /> : undefined}
+          visual={recent && recent.length > 1 ? <Spark values={recent.map((d) => d.n)} label="Decided each working day" tips={recent.map((d) => `${monthDay(d.date)}\n${formatInt(d.n)} decided`)} className={sparkInk(last.trend?.tone)} /> : undefined}
           trend={last.trend}
           note={last.note}
         />
