@@ -9,6 +9,7 @@
 
 import { LATER_DECISION_FIELDS } from "@convex/lib/laterDecisions";
 import { GREEN_CARD_DATE_FIELDS, GREEN_CARD_TEXT_FIELDS, PERSONAL_ONLY_DATE_FIELDS, PERSONAL_ONLY_FIELDS } from "@convex/lib/perm/greenCard";
+import { NVC_NUMBER_ASK, isNvcCaseNumber, tidyNvcCaseNumber } from "@convex/lib/nvcNumber";
 import { WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS } from "@convex/lib/perm/workVisa";
 
 /** A header reduced to letters and digits, so "PWD filed", "pwd_filed" and "PWD Filed:" read the same. */
@@ -81,9 +82,35 @@ const ALIASES: Record<string, readonly string[]> = {
   ebCategory: ["ebcategory"],
   // The I-130 and every date, receipt number and country past the I-140, by their own names
   ...Object.fromEntries(GREEN_CARD_TEXT_FIELDS.map((f) => [f, [] as readonly string[]])),
+  // The steps past the I-140, in the words a firm's own sheet uses for them
+  i130FilingDate: ["i130filed"],
+  i130ApprovalDate: ["i130approved", "i130approval"],
+  i485FilingDate: ["i485filed", "adjustmentfiled", "aosfiled"],
+  i485ApprovalDate: ["i485approved", "i485approval"],
+  i485BiometricsDate: ["i485biometrics"],
+  i485InterviewDate: ["i485interview"],
+  eadFilingDate: ["eadfiled", "i765filed"],
+  eadReceiptNumber: ["i765receiptnumber"],
+  eadApprovalDate: ["eadapproved", "i765approved"],
+  eadExpirationDate: ["eadexpires", "eadexpiration", "workpermitexpires"],
+  apFilingDate: ["apfiled", "advanceparolefiled", "i131filed"],
+  apReceiptNumber: ["i131receiptnumber"],
+  apApprovalDate: ["apapproved", "advanceparoleapproved", "i131approved"],
+  countryOfBirth: ["birthcountry"],
+  nvcReceivedDate: ["nvcreceived", "nvccasecreated", "nationalvisacentercasecreated"],
+  nvcWelcomeLetterDate: ["nvcwelcomeletter", "welcomeletter"],
+  nvcFeesPaidDate: ["nvcfeespaid", "nvcfees"],
+  ds260SubmittedDate: ["ds260submitted", "ds260filed", "ds260"],
+  nvcDocumentarilyCompleteDate: ["documentarilycomplete", "documentarilycompletedate", "documentarilyqualified", "documentarilycompletedq", "dq", "dqdate"],
+  consularInterviewLetterDate: ["interviewletter", "consularinterviewletter"],
+  consularInterviewDate: ["consularinterview", "visainterview", "visainterviewdate"],
+  consularAdminProcessingDate: ["221g", "221gdate", "administrativeprocessing", "221gadministrativeprocessingbegan"],
+  visaIssuedDate: ["visaissued"],
+  usEntryDate: ["usentry", "enteredtheus"],
   // Every detail of another kind of case, by the name this app's own CSV gives it
   ...Object.fromEntries(PERSONAL_ONLY_FIELDS.filter((f) => f !== "offeredWageAmount").map((f) => [f, [] as readonly string[]])),
   ...Object.fromEntries(LATER_DECISION_FIELDS.map((f) => [f, [] as readonly string[]])),
+  nvcCaseNumber: ["consularcasenumber", "nvcnumber", "statecasenumber", "doscasenumber", "statedepartmentcasenumber", "ivcasenumber", "ceaccasenumber"],
   // A naturalization case's days, receipt and rule, in the words a person's own sheet uses for them
   n400FilingDate: ["n400filed", "n400filedon", "citizenshipfiled", "citizenshipapplicationfiled", "naturalizationfiled"],
   n400ReceiptNumber: ["n400receipt", "citizenshipreceiptnumber", "naturalizationreceiptnumber"],
@@ -297,6 +324,10 @@ export function csvToCases(text: string): CsvCases {
         const b = csvBoolean(cell);
         if (b === undefined) rowNotes.push({ column, message: `"${cell}" isn't yes or no, so ${column} was left empty` });
         else c[field] = b;
+      } else if (field === "nvcCaseNumber") {
+        const n = tidyNvcCaseNumber(cell);
+        if (isNvcCaseNumber(n)) c[field] = n;
+        else rowNotes.push({ column, message: `${column} was left empty. ${NVC_NUMBER_ASK}` });
       } else if (field === "notes") {
         c.notes = [{ id: `imported-note-${sheetRow}`, content: cell, createdAt: Date.now(), status: "pending" }];
       } else {

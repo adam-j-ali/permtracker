@@ -104,7 +104,8 @@ import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_P
 import { cn } from "@/lib/utils";
 import { MY_CASE_CHOICES, choiceLabel } from "@/lib/myCase/choices";
 import { postNameFromSlug, useConsularPosts } from "@/lib/consular/useConsularPosts";
-import { greenCardPathOf, isNvcCaseNumber } from "@convex/lib/perm/greenCard";
+import { NVC_NUMBER_ASK, isNvcCaseNumber, tidyNvcCaseNumber } from "@convex/lib/nvcNumber";
+import { greenCardPathOf } from "@convex/lib/perm/greenCard";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { WindowBar } from "@/components/data/WindowBar";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
@@ -152,8 +153,8 @@ export function cleanValue(f: Pick<MyCaseField, "field" | "kind">, raw: string):
   const typed = raw.trim();
   if (!typed) return { ok: false, message: "Type a value first." };
   if (f.field === "nvcCaseNumber") {
-    const tight = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    return isNvcCaseNumber(tight) ? { ok: true, value: tight } : { ok: false, message: "An NVC case number is three letters and ten digits, like MBA2026123456." };
+    const tight = tidyNvcCaseNumber(typed);
+    return isNvcCaseNumber(tight) ? { ok: true, value: tight } : { ok: false, message: NVC_NUMBER_ASK };
   }
   if (f.kind === "text") return typed.length <= 200 ? { ok: true, value: typed } : { ok: false, message: "That's longer than 200 characters." };
   // A count of days: a whole number no OPT exceeds (150 in all with a STEM extension, 8 CFR 214.2(f)(10)(ii)(E)).

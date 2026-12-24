@@ -182,6 +182,23 @@ describe("looksLikeCsv", () => {
   });
 });
 
+describe("the steps past the I-140, in a firm's own words", () => {
+  it("reads the consular number and days, tidies the number, and leaves out one that isn't one", () => {
+    const { cases, notes } = csvToCases(
+      [
+        "Employer,Consular case number,NVC received,DS-260 filed,DQ,Visa interview,I-485 filed,EAD expires",
+        "Acme,mba 2026-123456,3/5/2026,4/1/2026,2026-05-02,,,",
+        "Birch,IOE12,,,,,7/1/2026,7/1/2028",
+      ].join("\n"),
+    );
+    expect(cases).toEqual([
+      { employerName: "Acme", nvcCaseNumber: "MBA2026123456", nvcReceivedDate: "2026-03-05", ds260SubmittedDate: "2026-04-01", nvcDocumentarilyCompleteDate: "2026-05-02" },
+      { employerName: "Birch", i485FilingDate: "2026-07-01", eadExpirationDate: "2028-07-01" },
+    ]);
+    expect(notes).toEqual([{ row: 1, column: "Consular case number", employerName: "Birch", message: "Consular case number was left empty. An NVC case number is three letters and ten digits, like MBA2026123456." }]);
+  });
+});
+
 describe("the downloadable template", () => {
   it("imports with every column matched and its example row read", () => {
     // Arrange: the file /templates/perm-case-import-template.csv serves.

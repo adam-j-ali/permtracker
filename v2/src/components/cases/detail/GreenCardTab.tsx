@@ -170,13 +170,22 @@ const SHORT_LABELS: Partial<Record<GreenCardDateField, string>> & Record<"i130In
   apApprovalDate: "Travel document approved",
 };
 
-function Cells({ rows, caseData, office }: { rows: readonly Row[]; caseData: CaseDetailData; office?: string | null }) {
+/** `nvcNumber` on the consulate's steps alone: the National Visa Center's case number, or null while the case has none. */
+function Cells({ rows, caseData, office, nvcNumber }: { rows: readonly Row[]; caseData: CaseDetailData; office?: string | null; nvcNumber?: string | null }) {
   return (
     <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
       {office ? (
         <div className="field-cell">
           <div className="fc-label">Field office</div>
           <div className="fc-val">{office}</div>
+        </div>
+      ) : null}
+      {nvcNumber !== undefined ? (
+        <div className="field-cell">
+          <div className="fc-label">NVC case number</div>
+          <div className={`fc-val mono ${nvcNumber ? "" : "dim"}`} data-private>
+            {nvcNumber ?? "Not added"}
+          </div>
         </div>
       ) : null}
       {rows.map((row) => {
@@ -441,7 +450,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
           {path === "consular" ? (
             <>
               <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>Consular processing</div>
-              <Cells rows={consularRows(caseData)} caseData={caseData} />
+              <Cells rows={consularRows(caseData)} caseData={caseData} nvcNumber={caseData.nvcCaseNumber ?? null} />
             </>
           ) : null}
           {path ? (
