@@ -217,6 +217,23 @@ export interface CaseData {
   i129f_rfe_due_date?: string | null;
   i129f_rfe_submitted_date?: string | null;
 
+  // The person's own filings': the N-400's, the I-751's, the I-821's, the I-821D's and the I-730's
+  n400_rfe_received_date?: string | null;
+  n400_rfe_due_date?: string | null;
+  n400_rfe_submitted_date?: string | null;
+  i751_rfe_received_date?: string | null;
+  i751_rfe_due_date?: string | null;
+  i751_rfe_submitted_date?: string | null;
+  i821_rfe_received_date?: string | null;
+  i821_rfe_due_date?: string | null;
+  i821_rfe_submitted_date?: string | null;
+  i821d_rfe_received_date?: string | null;
+  i821d_rfe_due_date?: string | null;
+  i821d_rfe_submitted_date?: string | null;
+  i730_rfe_received_date?: string | null;
+  i730_rfe_due_date?: string | null;
+  i730_rfe_submitted_date?: string | null;
+
   // The basis and a family case's I-130 (greenCard.ts); optional so older builders keep compiling. A case with no
   // basis is employment-based.
   case_basis?: CaseBasis | null;
@@ -261,6 +278,7 @@ export interface CaseData {
   i140_receipt_date?: string | null;
   i140_denial_date?: string | null;
   i589_filing_date?: string | null;
+  i730_filing_date?: string | null;
   asylum_interview_date?: string | null;
   asylum_decision_date?: string | null;
   // The days the person's own passport, I-94 and visa stamp end: real days (V-DT-01), never a decision, so one may be ahead

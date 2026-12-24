@@ -258,6 +258,8 @@ export interface CopyInput {
   deadlineType: string;
   /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts). */
   requestForm?: string;
+  /** The case's kind is the person's own business (perm/greenCard.ts PERSONAL_ONLY_BASES). */
+  personalKind?: boolean;
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
   journalAd?: boolean;
   deadlineDate: string;
@@ -300,6 +302,8 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
     if (isOptDeadlineType(r.deadlineType)) continue;
     // And an H-1B or H-2 case's days worked out from a personal-only fact (workVisaDetails.ts).
     if (isWorkVisaDetailDeadline(r.deadlineType)) continue;
+    // And a request for evidence on such a case: its form ("I-821D RFE") names the kind.
+    if (r.personalKind && r.deadlineType === "rfe_due") continue;
     if (!emailsDeadlineReminder(r.deadlineType, r.userPrefs)) continue;
     const items = out.get(r.caseId) ?? [];
     items.push({

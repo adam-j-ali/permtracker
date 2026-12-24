@@ -174,7 +174,8 @@ export function casePremium(c: CasePremiumFacts, today: string | null): CasePrem
   if (!decided && spec.settled.some((f) => !!held[f])) return null;
   const requests =
     kind === 'o1'
-      ? [{ asked: c.o1RfeIssuedDate, answered: c.o1RfeResponseDate }]
+      ? // Two days of the case's own, kept from before a request on it held its due date, beside its entries.
+        [{ asked: c.o1RfeIssuedDate, answered: c.o1RfeResponseDate }, ...premiumRequestsOn(rfeEntriesOn(c.rfeEntries, 'I-129'))]
       : premiumRequestsOn(rfeEntriesOn(c.rfeEntries, kind === 'opt' ? 'I-765' : 'I-129'));
   const clock = premiumClock(premiumEvents(start.on, requests, decided), premiumBusinessDays(spec.form), today);
   return { kind, form: spec.form, from: clock.restarts > 0 ? 'answer' : start.from, clock };

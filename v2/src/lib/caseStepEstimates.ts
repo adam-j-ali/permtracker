@@ -620,6 +620,11 @@ const RFE_STEP_FORM: Partial<Record<EstimateStep, RfeEntryForm>> = {
   opt: "I-765",
   h4: "I-765",
   k1: "I-129F",
+  o1: "I-129",
+  n400: "N-400",
+  i751: "I-751",
+  i821: "I-821",
+  i821d: "I-821D",
 };
 
 /**
@@ -653,7 +658,8 @@ export function bestWindow(
   // and so does an OPT work permit with premium processing.
   const premium = step === "opt" ? premiumOn("opt", c, today) : null;
   if (premium) return premiumWindow(premium);
-  const rfeForm = step === "i140" && i140PremiumCounts(c) ? undefined : RFE_STEP_FORM[step];
+  // An O-1's petition keeps its own rule for a request (o1Window): premium's new period, else dated by the posted time.
+  const rfeForm = step === "o1" || (step === "i140" && i140PremiumCounts(c)) ? undefined : RFE_STEP_FORM[step];
   const rfe = rfeForm ? rfeSince(c, rfeForm, filed, today) : null;
   if (rfe) return rfe.answered && (step === "i140" || step === "i485") ? rfeWindow(step === "i140" ? figures.rfeDecision : figures.i485RfeDecision, rfe.answered) : null;
   if (step === "i140") return i140Window(figures, c, filed, today);
@@ -790,6 +796,8 @@ function o1Window(figures: StepFiguresPayload, c: EstimateCaseDates, filed: stri
   const asked = day(c.o1RfeIssuedDate);
   const answered = day(c.o1RfeResponseDate);
   if (asked && asked >= filed && !(answered && answered >= asked)) return null;
+  const request = rfeSince(c, "I-129", filed, today);
+  if (request && !request.answered) return null;
   if (c.o1Premium === "yes") {
     const premium = premiumOn("o1", c, today);
     return premium ? premiumWindow(premium) : null;

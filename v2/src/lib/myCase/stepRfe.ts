@@ -1,11 +1,13 @@
 /**
- * A request for evidence on the person's own petition (I-140 or I-130), I-485, work permit (I-765) or travel document (I-131), as their road
- * records it: one entry in the case's rfeEntries that names the form (convex/lib/perm/rfeForms.ts), saved through the case's own update, so the status, the road, the
+ * A request for evidence on the person's own petition (I-140 or I-130), I-485, work permit (I-765), travel document
+ * (I-131) or other filing (an N-400, an I-751, a TPS I-821, a DACA I-821D, an O-1's I-129, a K-1's I-129F, an asylee's
+ * I-730), as their road records it: one entry in the case's rfeEntries that names the form (convex/lib/perm/rfeForms.ts), saved through the case's own update, so the status, the road, the
  * home's "To do now", the calendar and the estimates all read it. The due day is the one printed on the notice, typed
  * by the person and never worked out. Every other entry on the case is kept exactly as it was.
  */
 import { newEntryId } from "@convex/lib/ids";
 import { longDate } from "@convex/lib/months";
+import { RFE_FILED_FIELD } from "@convex/lib/perm/validators/rfe";
 import { RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormFiledOn, rfeFormOf, validateRFE, type RfeEntryForm } from "@/lib/perm";
 
 /** An RFE entry as the case stores it and its update takes it. */
@@ -54,10 +56,10 @@ export function storedRfeEntries(entries: unknown): StoredRfeEntry[] {
 }
 
 /**
- * The forms whose requests the road's steps record. An H-1B's or H-2's I-129 is entered in the case form, beside its
- * petition; an I-129F's is on a K-1 case's own step. An entry that names no form is the I-140's (rfeFormOf), so the petition's step reads and edits it too.
+ * The forms whose requests the road's steps record. The I-129's here is the person's own O-1's: an H-1B's or H-2's is
+ * entered in the case form, beside its petition. An I-129F's is on a K-1 case's own step. An entry that names no form is the I-140's (rfeFormOf), so the petition's step reads and edits it too.
  */
-export type StepRfeForm = Exclude<RfeEntryForm, "I-129">;
+export type StepRfeForm = RfeEntryForm;
 
 /** The fields that say each form is filed and not decided yet: a request can be added only then. */
 const STANDING: Record<StepRfeForm, { filed: readonly string[]; decided: readonly string[] }> = {
@@ -71,7 +73,33 @@ const STANDING: Record<StepRfeForm, { filed: readonly string[]; decided: readonl
     decided: ["eadApprovalDate", "eadReceivedDate", "optApprovalDate", "optDenialDate", "optCardReceivedDate", "h4ApprovalDate", "h4DenialDate", "h4CardReceivedDate", "h4CardEndDate"],
   },
   "I-131": { filed: ["apFilingDate", "apReceiptNumber"], decided: ["apApprovalDate", "apReceivedDate"] },
+  // What can't come without an approval says it was decided, as the road's own rule has it (caseRoadView.ts).
+  "I-129": { filed: ["o1FilingDate", "o1ReceiptNumber"], decided: ["o1ApprovalDate", "o1DenialDate", "o1VisaIssuedDate", "o1ValidUntilDate"] },
+  "N-400": { filed: ["n400FilingDate", "n400ReceiptNumber"], decided: ["n400ApprovalDate", "n400DenialDate", "n400OathDate"] },
+  "I-751": { filed: ["i751FilingDate", "i751ReceiptNumber"], decided: ["i751ApprovalDate", "i751DenialDate"] },
+  "I-821": { filed: ["i821FilingDate", "i821ReceiptNumber"], decided: ["i821ApprovalDate", "i821DenialDate"] },
+  "I-821D": { filed: ["i821dFilingDate", "i821dReceiptNumber"], decided: ["i821dApprovalDate", "i821dDenialDate"] },
+  "I-730": { filed: ["i730FilingDate", "i730ReceiptNumber"], decided: ["i730ApprovalDate", "i730DenialDate"] },
 };
+
+/** The steps between a filing and its decision, on a road that has some: the request is offered at the one it's at. */
+const WAITING_STEPS: readonly { form: StepRfeForm; steps: readonly string[] }[] = [
+  { form: "N-400", steps: ["n400Biometrics", "n400Interview", "n400Decision"] },
+  { form: "I-751", steps: ["i751Biometrics", "i751Interview", "i751Decision"] },
+  { form: "I-821", steps: ["tpsBiometrics", "tpsDecision"] },
+  { form: "I-821D", steps: ["dacaBiometrics", "dacaDecision"] },
+];
+
+/**
+ * Where a request on the person's own filing sits: the first of its waiting steps the road is at, else its decision, so
+ * it's on the open step while they wait and in one place always. Null for a step that isn't it.
+ */
+export function waitingStepRfe(step: string, steps: readonly { key: string; state: string }[]): StepRfeForm | null {
+  const own = WAITING_STEPS.find((w) => w.steps.includes(step));
+  if (!own) return null;
+  const at = steps.find((s) => s.state === "now" && own.steps.includes(s.key))?.key ?? own.steps[own.steps.length - 1];
+  return at === step ? own.form : null;
+}
 
 /** Whether the form is with USCIS: filed, and not decided. */
 export function stepRfePending(form: StepRfeForm, c: Record<string, unknown>): boolean {
@@ -93,6 +121,12 @@ const FILING_WORDS: Record<StepRfeForm, string> = {
   "I-485": "I-485",
   "I-765": "work permit application (I-765)",
   "I-131": "travel document application (I-131)",
+  "I-129": "I-129 petition",
+  "N-400": "N-400",
+  "I-751": "I-751",
+  "I-821": "I-821",
+  "I-821D": "I-821D",
+  "I-730": "I-730",
 };
 
 /** The form's newest request, the one the road shows and edits; null when there's none. */
@@ -125,11 +159,8 @@ export function stepRfeProblems(form: StepRfeForm, draft: StepRfeDraft, filedOn:
   }
   const result = validateRFE({
     form,
-    i140_filing_date: form === "I-140" ? filedOn : null,
-    i485_filing_date: form === "I-485" ? filedOn : null,
-    i765_filing_date: form === "I-765" ? filedOn : null,
-    i131_filing_date: form === "I-131" ? filedOn : null,
-    i130_filing_date: form === "I-130" ? filedOn : null,
+    i140_filing_date: null,
+    [RFE_FILED_FIELD[form]]: filedOn,
     rfe_received_date: draft.receivedDate || null,
     rfe_due_date: draft.responseDueDate || null,
     rfe_submitted_date: draft.responseSubmittedDate,

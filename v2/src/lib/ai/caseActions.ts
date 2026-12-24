@@ -32,6 +32,8 @@ import {
   ASSISTANT_GREEN_CARD_TEXT_FIELDS,
   isEbCategory,
   isGreenCardPath,
+  caseBasisOf,
+  PERSONAL_ONLY_BASES,
 } from '@convex/lib/perm/greenCard';
 import { countryName } from '@/lib/countries';
 import { format, parseISO } from 'date-fns';
@@ -39,7 +41,7 @@ import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { calculateRFIDueDate, RFI_DUE_DAYS, firstStageOf, petitionFormOf } from '@/lib/perm';
-import { rfeEntriesOn, rfeFormsFor, rfeFormWords, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
+import { GREEN_CARD_RFE_FORMS, rfeEntriesOn, rfeFormsFor, rfeFormWords, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
 import { isValidISODate } from '@convex/lib/dateValidation';
 import { captureError } from '@/lib/sentry';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
@@ -542,7 +544,8 @@ export function buildCaseUpdate(
     const list = (current.rfeEntries ?? []).map((e) => ({ ...e }));
     // Each request belongs to its form: one naming none is the I-140's (convex/lib/perm/rfeForms.ts).
     // A green card case's forms, or an H-1B's or H-2's petition: a request on any other form isn't this case's.
-    const own = rfeFormsFor(current);
+    // On a case whose kind is the person's own business, the green card's forms alone, so no answer names its filing.
+    const own = PERSONAL_ONLY_BASES.has(caseBasisOf(current)) ? GREEN_CARD_RFE_FORMS : rfeFormsFor(current);
     const petition = petitionFormOf(current);
     if (params.rfeForm && !own.includes(params.rfeForm)) {
       return ask(`This case can't have an RFE on the ${rfeFormWords(params.rfeForm, petition)}. It can have one on ${own.map((f) => `the ${rfeFormWords(f, petition)}`).join(' or ')}.`);
