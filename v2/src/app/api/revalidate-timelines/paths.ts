@@ -35,10 +35,12 @@ export const LIST_PAGES: readonly string[] = [
  * without this they kept a day-old render, an article's own window.
  */
 export const ARTICLE_PAGES: readonly string[] = [
+  "/blog/what-is-perm-labor-certification",
   "/guides/ead-and-advance-parole-timelines",
   "/guides/i485-interview-to-green-card",
   "/guides/i485-timeline-each-step",
   "/guides/i485-transferred-to-field-office",
+  "/guides/ultimate-perm-guide-2026",
   "/guides/waiting-on-your-green-card",
 ];
 

@@ -82,7 +82,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
  */
 
 // The searched phrase first (Search Console, Nov 2026: "green card timeline", "perm timeline tracker").
-const TITLE = "PERM Timeline Tracker: Cases People Reported";
+const TITLE = "PERM and Green Card Timeline Tracker";
 // The places in kinds, not one by one: the full list (REPORTED_PLACES, said in the questions below) passed the 155
 // characters a search result shows once Discord's servers joined it (Dec 14 2026).
 const DESCRIPTION =
