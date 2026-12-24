@@ -47,17 +47,17 @@ import {
 } from './actionBase';
 import type { ExportCasesInput, FollowCaseInput, FollowReceiptInput, InviteInput, RemoveReminderRecipientInput } from './tools';
 
-const say = (message: string, more: Record<string, unknown> = {}): Answer => ({ kind: 'answer', response: { changed: false, message, ...more } });
+export const say = (message: string, more: Record<string, unknown> = {}): Answer => ({ kind: 'answer', response: { changed: false, message, ...more } });
 
 /** The case a change is about, or the answer when there isn't one to change. */
-async function theCase(caseId: string, token: string): Promise<CaseDoc | Answer> {
+export async function theCase(caseId: string, token: string): Promise<CaseDoc | Answer> {
   if (!CONVEX_ID.test(caseId)) return badId('case');
   const c = await readCaseOrUnreadable(caseId, token);
   if (c === UNREADABLE) return unreadable();
   return c ?? notFound();
 }
 
-const isAnswer = (x: object): x is Answer => 'kind' in x && x.kind === 'answer';
+export const isAnswer = (x: object): x is Answer => 'kind' in x && x.kind === 'answer';
 
 // =============================================================================
 // A case at DOL
@@ -315,7 +315,7 @@ const NOT_FROM_CHAT = {
 } as const;
 
 /** Whether the chat may write to someone else yet (convex/lib/chatInvites.ts). */
-async function invitesOpen(token: string): Promise<boolean> {
+export async function invitesOpen(token: string): Promise<boolean> {
   return await fetchQuery(api.chatConfirmations.invitesOpen, {}, { token });
 }
 
@@ -389,7 +389,7 @@ export async function prepareInviteClient(params: InviteInput, token: string, sa
  * Ask a page's own function to write to someone. A refusal it throws is passed up as it is; a call that failed any other
  * way may have sent the email, so nobody is told that nothing happened.
  */
-async function send<T>(call: () => Promise<T>): Promise<T | ActionOutcome> {
+export async function send<T>(call: () => Promise<T>): Promise<T | ActionOutcome> {
   try {
     return await call();
   } catch (error) {

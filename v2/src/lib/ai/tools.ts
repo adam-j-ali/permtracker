@@ -496,6 +496,22 @@ export type InviteInput = z.infer<typeof InviteInputSchema>;
 export const RemoveReminderRecipientInputSchema = z.object({ caseId: z.string() });
 export type RemoveReminderRecipientInput = z.infer<typeof RemoveReminderRecipientInputSchema>;
 
+export const RestoreCaseInputSchema = z.object({
+  name: z.string().max(100).optional().describe('Words from its employer, job or worker, as the person said them'),
+  deletedId: z.string().optional().describe('Only one an earlier answer of this tool gave'),
+});
+export type RestoreCaseInput = z.infer<typeof RestoreCaseInputSchema>;
+
+export const SetBulletinAlertInputSchema = z.object({ caseId: z.string(), on: z.boolean() });
+export type SetBulletinAlertInput = z.infer<typeof SetBulletinAlertInputSchema>;
+
+export const ChangeClientLinkInputSchema = z.object({
+  caseId: z.string(),
+  change: z.enum(['end', 'resend']).describe('end stops sharing or withdraws the invitation; resend emails it once more'),
+  email: z.string().max(254).optional().describe('Only an address the person typed in this chat'),
+});
+export type ChangeClientLinkInput = z.infer<typeof ChangeClientLinkInputSchema>;
+
 /**
  * Schema for getSettings tool input
  */
@@ -1340,7 +1356,7 @@ export const reopenCaseTool = tool({
  * DESTRUCTIVE - always requires confirmation.
  */
 export const deleteCaseTool = tool({
-  description: `Delete a PERM case. The chat can't bring it back: the owner can restore it from Settings (Support, Recently deleted) for 30 days, and its uploaded documents and recruitment log are erased at once and never come back.
+  description: `Delete a PERM case. It can be restored for 30 days (restoreCase, or Settings, Support, Recently deleted), but its uploaded documents and recruitment log are erased at once and never come back.
 
 ## WHEN TO USE:
 - User explicitly asks to delete the case, not close it

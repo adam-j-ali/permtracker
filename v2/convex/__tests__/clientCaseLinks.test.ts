@@ -277,6 +277,9 @@ describe("inviting a client to see a case", () => {
     expect(await other.query(api.clientCaseLinks.forCase, { caseId })).toEqual([]);
     const [row] = await links(t);
     await expect(other.mutation(api.clientCaseLinks.end, { linkId: row!._id })).rejects.toThrow();
+    const before = sent.length;
+    expect(await other.action(api.clientCaseLinks.resend, { linkId: row!._id })).toEqual({ ok: false, message: "That invitation isn't waiting anymore." });
+    expect(sent).toHaveLength(before);
     expect(await links(t)).toHaveLength(1);
   });
 

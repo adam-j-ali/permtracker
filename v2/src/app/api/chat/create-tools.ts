@@ -44,6 +44,9 @@ import {
   ExportCasesInputSchema,
   InviteInputSchema,
   RemoveReminderRecipientInputSchema,
+  RestoreCaseInputSchema,
+  SetBulletinAlertInputSchema,
+  ChangeClientLinkInputSchema,
   GetSettingsInputSchema,
   BulkUpdateStatusInputSchema,
   BulkArchiveCasesInputSchema,
@@ -367,6 +370,12 @@ const REMOVE_REMINDER_RECIPIENT_DESCRIPTION = `Take the second person off one ca
 
 const INVITE_CLIENT_DESCRIPTION = `Invite a client, or on the person's own case someone they choose, to read one case in their own account. It emails them, so the address must be one the person typed in this chat.`;
 
+const RESTORE_CASE_DESCRIPTION = `Bring back a case deleted in the last 30 days: undo a delete, or restore one they name. With neither a name nor an id it lists them.`;
+
+const SET_BULLETIN_ALERT_DESCRIPTION = `Turn one case's visa bulletin alert on or off: an email to the person's own address when that case's line moves in a new bulletin.`;
+
+const CHANGE_CLIENT_LINK_DESCRIPTION = `On a case the person shared: stop sharing it, withdraw an invitation, or send a waiting invitation again.`;
+
 const UPDATE_SETTINGS_DESCRIPTION = `Update user settings and preferences.
 Use for: changing notification settings, calendar settings, UI preferences.
 Parameters: settings object with fields to change.`;
@@ -382,7 +391,7 @@ Pass caseIds (for "the selected cases", selectedCaseIds from getPageContext). al
 const BULK_ARCHIVE_CASES_DESCRIPTION = `Close (archive) several cases at once. Always shows a card. Nothing is deleted; each can be reopened.
 Pass caseIds (for "the selected cases", selectedCaseIds from getPageContext). all: true only when the person means every case.`;
 
-const BULK_DELETE_CASES_DESCRIPTION = `Delete several cases for good. Can't be undone; always shows a card. Only when the person explicitly asks to delete; otherwise close them (bulkArchiveCases).
+const BULK_DELETE_CASES_DESCRIPTION = `Delete several cases. Each can be restored for 30 days (restoreCase), without its documents and recruitment log; always shows a card. Only when the person explicitly asks to delete; otherwise close them (bulkArchiveCases).
 Pass caseIds (for "the selected cases", selectedCaseIds from getPageContext). all: true only when the person means every case.`;
 
 const BULK_CALENDAR_SYNC_DESCRIPTION = `Turn Google Calendar sync on or off for several cases. Always shows a card.
@@ -1021,6 +1030,9 @@ AUTONOMOUS: No confirmation needed.`,
     addReminderRecipient: actionTool('addReminderRecipient', ADD_REMINDER_RECIPIENT_DESCRIPTION, InviteInputSchema),
     removeReminderRecipient: actionTool('removeReminderRecipient', REMOVE_REMINDER_RECIPIENT_DESCRIPTION, RemoveReminderRecipientInputSchema),
     inviteClient: actionTool('inviteClient', INVITE_CLIENT_DESCRIPTION, InviteInputSchema),
+    restoreCase: actionTool('restoreCase', RESTORE_CASE_DESCRIPTION, RestoreCaseInputSchema),
+    setBulletinAlert: actionTool('setBulletinAlert', SET_BULLETIN_ALERT_DESCRIPTION, SetBulletinAlertInputSchema),
+    changeClientLink: actionTool('changeClientLink', CHANGE_CLIENT_LINK_DESCRIPTION, ChangeClientLinkInputSchema),
 
     // =========================================================================
     // CALENDAR, NOTIFICATIONS, SETTINGS
