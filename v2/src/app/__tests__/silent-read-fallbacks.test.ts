@@ -27,6 +27,8 @@ const APP_ALLOWED: Record<string, number> = {
   "src/app/api/chat/execute-tool/route.ts": 1,
   // A request body that can't be read refreshes every sample page, as the route did before it took paths.
   "src/app/api/revalidate-uscis-sample/route.ts": 1,
+  // A request body that can't be read names no case, and is refused as one that isn't a case number.
+  "src/app/api/dol-recheck/route.ts": 1,
 };
 
 /** Under src/components, the one deliberate kind: an error screen's own report, which must never throw a second error. */
