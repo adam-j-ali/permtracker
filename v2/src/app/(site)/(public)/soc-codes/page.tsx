@@ -121,7 +121,7 @@ export default async function SocCodesPage() {
               </Link>
             </Fragment>
           ))}
-          . The code is the one most filings for that title carry in DOL&apos;s files{codes ? `, ${spanText(codes.spans)}` : ""}.
+          . The code is the one most filings for that title carry in DOL&apos;s files{codes ? ` ${spanText(codes.spans)}` : ""}.
         </p>
       ) : null}{" "}
       {top.length ? (
