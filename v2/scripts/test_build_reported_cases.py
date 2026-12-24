@@ -224,8 +224,15 @@ def main() -> int:
                             "nvcCompleteMonth": "2026-03", "scheduledOn": "2026-05-02", "interviewOn": "2026-06-10",
                             "outcome": "passport-returned", "resolvedOn": "2026-06-20"})
     check(cr["post"] == "mumbai" and cr["category"] == "EB-3" and cr["nvc_complete"] == "2026-03"
-          and cr["consular_outcome"] == "issued" and cr["visa_issued"] == "2026-06-20" and cr["checked"] is False,
-          "a consulate report: posted at once, so unchecked, and a returned passport is an issued visa")
+          and cr["consular_outcome"] == "issued" and cr["passport_returned"] == "2026-06-20" and cr["visa_issued"] is None
+          and cr["checked"] is False,
+          "a consulate report: posted at once, so unchecked; a returned passport is an issued visa whose own day wasn't given")
+    took = lambda **r: rs.after_appointment({"interview": "2026-06-10", **r})  # noqa: E731
+    check(took(outcome="passport-returned", resolved="2026-06-20") is None and took(outcome="passport-returned", approved="2026-06-11", resolved="2026-06-20") == 1
+          and took(outcome="issued", resolved="2026-06-18") == 8 and took(outcome="221g", approved="2026-06-11") == "waiting"
+          and took(outcome="refused", resolved="2026-06-18") is None, "a passport's return never times the visa")
+    issued = b.consular_record({"id": "c4", "updatedAt": 1, "post": "mumbai", "outcome": "issued", "resolvedOn": "2026-06-18"})
+    check(issued["visa_issued"] == "2026-06-18" and issued["passport_returned"] is None, "a visa's own day stays the visa's")
     check(b.consular_record({"id": "c2", "updatedAt": 1, "post": "mumbai", "outcome": "221g"})["consular_outcome"] == "221g"
           and b.consular_record({"id": "c3", "updatedAt": 1, "post": "mumbai", "outcome": "rescheduled"})["consular_outcome"] == "pending",
           "a 221(g) stays one; a rescheduled interview is still pending")

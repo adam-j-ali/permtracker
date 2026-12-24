@@ -59,6 +59,9 @@ _ON = r"(?:\s*(?:date|on))?"
 _FILED = r"(?:\s*(?:was|were|got))?\s*(?:filed|filing|applied|application|submitted|receipt|rd)"
 _APPROVED = r"(?:\s*(?:was|got|is))?\s*approv\w*"
 _IN_HAND = r"(?:\s*(?:was|got))?\s*(?:received|delivered|arrived)"
+_221G = r"221\s*\(?g\b\)?"
+_PAPERS = r"(?:(?:requested|additional|missing)\s*)?(?:documents?|docs?|papers?|paperwork)"
+_SENT = r"(?:sent|submitted|uploaded|emailed|mailed|dropped\s*off)"
 # A student's work permits: OPT, and the STEM OPT extension that follows it, each never the other's.
 _OPT = r"(?:(?:post|pre)[- ]?completion\s*|initial\s*)?opt(?:\s*(?:ead|i-?765))?"
 _STEM = r"stem\s*(?:opt)?(?:\s*(?:extension|ext|ead|i-?765))*"
@@ -117,6 +120,19 @@ LABELS = (
     # The National Visa Center and the consulate: the case opened (its welcome letter or number), documentarily
     # qualified ("DQ"), the interview at the consulate, and the visa issued. Before the I-485's interview labels, so an
     # embassy interview is never the I-485's.
+    # After it: a 221(g) hold, the documents it asked for sent, the passport back, the entry (AFTER_INTERVIEW). Papers
+    # "submitted" with neither the 221(g) nor the consulate named are the NVC's, and a 221(g) that ended is no hold's day.
+    ("event_221g_over", _221G + r"\s*(?:was\s+|got\s+|is\s+)?(?:clear|end|resolv|remov|lift|approv|updat|refus)\w*" + _ON),
+    ("consular_documents_sent", _221G + r"\s*(?:" + _PAPERS + r"\s*)?(?:was\s+|were\s+)?" + _SENT + _ON
+                                + r"|" + _PAPERS + r"\s*(?:was\s+|were\s+)?" + _SENT
+                                + r"\s*(?:to|at)\s*(?:the\s*)?(?:embassy|consulate)" + _ON),
+    ("consular_admin_processing", _221G + r"(?:\s*(?:slip|letter|notice|hold))?(?:\s*(?:issued|received|given))?" + _ON),
+    ("passport_returned", r"passports?\s*(?:was\s+|were\s+|is\s+)?(?:back|returned|received|delivered|collected|picked\s*up)"
+                          r"(?:\s*with\s*(?:the\s*)?visas?)?" + _ON
+                          + r"|(?:received|got|collected|picked\s*up)\s*(?:my\s+|our\s+|the\s+)?passports?"
+                            r"(?:\s*back)?(?:\s*with\s*(?:the\s*)?visas?)?" + _ON),
+    ("us_entry", r"(?:entered|landed\s*in|arrived\s*in|entry\s*(?:to|into))\s*(?:the\s*)?(?:usa?|u\.s\.a?|united\s*states)" + _ON
+                 + r"|(?:poe|port\s*of\s*entry)" + _ON),
     ("nvc_case", r"nvc\s*(?:case\s*(?:created|opened|number(?:\s*received)?)|welcome\s*(?:letter|email)|received|receipt)"
                  r"(?:\s*(?:date|on))?|welcome\s*(?:letter|email)(?:\s*(?:received|date|on))?"),
     ("nvc_complete", r"(?:dq(?:'?d)?|documentarily\s*(?:qualified|complete)|nvc\s*(?:dq|complete|completed))"
@@ -142,8 +158,6 @@ LABELS = (
               r"|(?:bg|background|name)\s*checks?(?:\s*(?:updates?|updated|done|completed|cleared|initiated|pending))?"
               r"|silent\s*updates?|soft\s*(?:lob|updates?)|(?:case|status)\s*(?:was\s+|has\s+been\s+)?updated"
               r"|fta\s*-?\s*[01]s?|h0\d\ds?"
-              # A consulate's 221(g) hold has no field: its day is never another step's.
-              r"|221\s*\(?g\)?(?:\s*(?:issued|received|given|slip))?"
               # Any other day of a student's work permit: its start, its end, its receipt or its card (which one
               # "OPT received" means can't be told), its refusal.
               r"|(?:stem\s*)?opt(?:\s*ead)?\s*(?:received|start\w*|end\w*|expir\w*|valid\w*|den\w+|card\s*(?:produced|mailed|printed))"),
@@ -341,7 +355,10 @@ IN_ORDER = (("pwd_filed", "pwd_issued"), ("pwd_issued", "perm_filed"), ("perm_fi
             ("h1b_filed", "h1b_rfe_issued"), ("h1b_rfe_issued", "h1b_rfe_answered"), ("h1b_rfe_answered", "h1b_decided"),
             ("h1b_filed", "h1b_decided"), ("i130_receipt", "i130_decided"), ("i130_decided", "nvc_case"),
             ("nvc_case", "nvc_complete"), ("i130_decided", "nvc_complete"), ("nvc_complete", "consular_interview"),
-            ("consular_interview", "visa_issued"))
+            ("consular_interview", "visa_issued"), ("consular_interview", "consular_admin_processing"),
+            ("consular_admin_processing", "consular_documents_sent"), ("consular_admin_processing", "visa_issued"),
+            ("consular_documents_sent", "visa_issued"), ("visa_issued", "passport_returned"),
+            ("visa_issued", "us_entry"), ("passport_returned", "us_entry"))
 
 
 def _month(word: str) -> int:
@@ -476,7 +493,7 @@ def _targets(label: str, kind: str) -> list[tuple[str, str | None, str | None]]:
         return [("ead", None, None), ("ap", None, None)]
     if label in ("ead765", "ap131"):
         return [("ead" if label == "ead765" else "ap", None, None)]
-    if label == "event":
+    if label in ("event", "event_221g_over"):
         return []
     return [(label, None, None)]
 
@@ -766,15 +783,42 @@ DATE_KEYS = ("pwd_filed", "pwd_issued", "perm_filed", "perm_audit", "perm_decide
              "h1b_filed", "h1b_rfe_issued", "h1b_rfe_answered", "h1b_decided", "i130_receipt", "i130_decided",
              "nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued",
              # Since Dec 22 2026: DOL's request for information, and the papers beside a case.
-             "perm_rfi", "perm_rfi_answered", *PAPER_STEPS)
+             "perm_rfi", "perm_rfi_answered", *PAPER_STEPS,
+             # Since Dec 24 2026: what follows the consulate's interview (AFTER_INTERVIEW).
+             "consular_admin_processing", "consular_documents_sent", "passport_returned", "us_entry")
 CONSULAR_STEPS = ("nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued")
+# What follows a consulate's interview, read since Dec 24 2026, each day as the post states it.
+AFTER_INTERVIEW = ("consular_admin_processing", "consular_documents_sent", "passport_returned", "us_entry")
+# Whether they're kept. The Privacy Policy promises that posts from a group about 221(g) holds are published only as
+# counts of five or more, and the merge lists a post's days one case at a time. So this goes on only once the reader
+# hands that group's records over with `shows` false (lib_reported_cases), which counts them and never lists them.
+AFTER_INTERVIEW_OPEN = False
+# The words of an immigrant case abroad, and of a visa stamped for work, study or a visit, whose 221(g), passport and
+# entry read the same and are no green card case's.
+IMMIGRANT_ROAD = re.compile(r"\b(?:nvc|dq(?:'?d)?|ds-?260|immigrant\s*visa|consular\s*processing|(?:ir|cr)-?[1-7]|i-?130)\b", re.I)
+STAMPING = re.compile(r"\b(?:stamping|drop\s*box|ds-?160|non-?\s*immigrant|h-?1b?|h-?4|l-?[12][ab]?|f-?1|j-?1|o-?1|b-?[12]|tn)\b", re.I)
+
+
+def _after_interview(out: dict, text: str) -> dict:
+    """The reading without a step after the interview that isn't a green card case's, or can't be told: every one
+    unless the post is an immigrant case's; a passport back or an entry with no visa day, since a consulate hands a
+    passport back with a 221(g) too and an earlier visit is an entry."""
+    keep = AFTER_INTERVIEW_OPEN and IMMIGRANT_ROAD.search(text) and not STAMPING.search(text) and not any(f in out for f in ADJUSTMENT_ONLY)
+    drop = set() if keep else set(AFTER_INTERVIEW)
+    if "visa_issued" not in out:
+        drop |= {"passport_returned", "us_entry"}
+    if "consular_admin_processing" not in out:
+        drop.add("consular_documents_sent")
+    return {k: v for k, v in out.items() if k not in drop}
+
+
 # The steps read since Dec 14 2026: they never vote on whether a post is written date first.
 NEW_STEP_FIELDS = frozenset({"i130_receipt", "i130_decided", "h1b_filed", "h1b_decided", "h1b_rfe_issued",
-                             "h1b_rfe_answered", *CONSULAR_STEPS, *PAPER_STEPS})
+                             "h1b_rfe_answered", *CONSULAR_STEPS, *AFTER_INTERVIEW, *PAPER_STEPS})
 NO_VOTE = NEW_STEP_FIELDS | {"perm_rfi", "perm_rfi_answered"}
-# Steps read since Dec 22 2026: a day of one that can't be right drops that step alone, never the rest of the post, which
+# Steps read since Dec 22 2026 (and AFTER_INTERVIEW, since Dec 24): a day of one that can't be right drops that step alone, never the rest of the post, which
 # was read without it before.
-SPARE_STEPS = (*PAPER_STEPS, "perm_rfi", "perm_rfi_answered")
+SPARE_STEPS = (*PAPER_STEPS, *AFTER_INTERVIEW, "perm_rfi", "perm_rfi_answered")
 
 
 def _without_bad_spares(out: dict) -> dict:
@@ -1032,6 +1076,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
             if decision_field and not put(decision_field, decision):
                 return None
 
+    out = _after_interview(out, t)
     # The day an interview was scheduled is the interview only while it's still ahead of the post.
     notice = out.pop("interview_notice", None)
     if notice and "interview" not in out and len(notice) == 10 and dt.date.fromisoformat(notice) > posted:
@@ -1044,7 +1089,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
                 (_earlier(notice, out["i485_decided"]) if "i485_decided" in out else True):
             out["interview_scheduled"], at["interview_scheduled"] = notice, at["interview_notice"]
     # An interview beside the NVC or a visa, with no I-485 step, is the consulate's ("DQ ..., Interview ..., Visa issued").
-    abroad = any(f in out for f in CONSULAR_STEPS) and not any(f in out for f in ADJUSTMENT_ONLY)
+    abroad = any(f in out for f in (*CONSULAR_STEPS, "consular_admin_processing")) and not any(f in out for f in ADJUSTMENT_ONLY)
     if abroad and "interview_scheduled" in out:
         out.setdefault("consular_scheduled", out.pop("interview_scheduled"))
         at.setdefault("consular_scheduled", at.pop("interview_scheduled", 0))

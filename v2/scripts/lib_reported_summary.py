@@ -489,7 +489,7 @@ def most_at(cases: list[dict], step: dict, today: dt.date, window: int | None) -
 
 def stage(c: dict) -> str:
     """The furthest step a case reports (the board's waitingStage, with the consulate's own stage)."""
-    if c.get("visa_issued") or c.get("card") or (c.get("i485_decided") and c.get("i485_decision") in (None, "approved")):
+    if c.get("visa_issued") or c.get("passport_returned") or c.get("us_entry") or c.get("card") or (c.get("i485_decided") and c.get("i485_decision") in (None, "approved")):
         return "done"
     if c.get("nvc_case") or c.get("nvc_complete") or c.get("consular_scheduled") or c.get("consular_interview") or c.get("consular_admin_processing") or c.get("post"):
         return "consular"
@@ -968,7 +968,14 @@ def after_appointment(r: dict) -> int | str | None:
     if not _appeared(r):
         return None
     outcome = r.get("outcome")
-    end = r.get("resolved") if outcome == "221g" else (r.get("approved") or r.get("resolved")) if outcome in APPROVED_OUTCOMES else None
+    # A passport's return comes days after the visa it carries, so with no approval day it times neither.
+    end = r.get("approved") or r.get("resolved")
+    if outcome == "221g":
+        end = r.get("resolved")
+    elif outcome == "passport-returned":
+        end = r.get("approved")
+    elif outcome not in APPROVED_OUTCOMES:
+        end = None
     if end:
         a, b = _day(r["interview"]), _day(end)
         return (b - a).days if a and b and b >= a else None

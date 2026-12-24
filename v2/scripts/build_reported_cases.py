@@ -373,13 +373,16 @@ def consular_record(row: dict) -> dict:
     """A consulate report shared on this site as a merge record. Reports post at once and are moderated after, so
     they aren't counted as checked."""
     outcome = CONSULAR_OUTCOME.get(row.get("outcome") or "")
+    # The form's one day beside the outcome: the visa issued, or, for "Passport back with the visa", the passport back.
+    back = row.get("outcome") == "passport-returned"
     return {
         "source": "consular-report", "key": str(row["id"]), "checked": False, "shows": True,
         "as_of": _et_day(row.get("updatedAt")),
         "post": row.get("post"), "category": CONSULAR_LINES.get(row.get("line") or ""),
         "nvc_complete": row.get("nvcCompleteMonth"), "consular_scheduled": row.get("scheduledOn"),
         "consular_interview": row.get("interviewOn"), "consular_outcome": outcome,
-        "visa_issued": row.get("resolvedOn") if outcome == "issued" else None,
+        "visa_issued": row.get("resolvedOn") if outcome == "issued" and not back else None,
+        "passport_returned": row.get("resolvedOn") if back else None,
     }
 
 
