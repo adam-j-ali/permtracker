@@ -32,9 +32,11 @@ const sentenceStart = (words: string) => words.charAt(0).toUpperCase() + words.s
  * The whole road to a green card, live, for the guide that walks it: one strip where each step is
  * as wide as it takes today, then each step's length, government fee and live page. The lengths
  * are the planner's own (`getPlanReading`); the fees are USCIS's fee schedule for one person filing
- * inside the US with a work permit and a travel document, the planner's default.
+ * inside the US with a work permit and a travel document, the planner's default. `part="perm"` draws the
+ * PERM alone, from the wage request to the I-140's decision, for the guide about it.
  */
-export async function JourneyNow() {
+export async function JourneyNow({ part = "road" }: { part?: "road" | "perm" }) {
+  const permOnly = part === "perm";
   const reading = await getPlanReading().catch((err: unknown) => {
     // The guide still reads without the figures; each step then says it wasn't read.
     console.error("[journeyNow] plan figures unreadable", err);
@@ -42,7 +44,7 @@ export async function JourneyNow() {
   });
   const spans = reading?.figures.spans;
   const fees = calculateGreenCardFees({ petitioner: "regular", adults: 1, workPermits: 1, travelDocuments: 1 });
-  const steps = journeySteps(
+  const road = journeySteps(
     {
       pwd: spans?.pwd?.mid ?? null,
       recruitment: spans?.recruitment?.mid ?? null,
@@ -52,9 +54,11 @@ export async function JourneyNow() {
     },
     fees,
   );
+  // The PERM guide stops where the green card's own waits begin.
+  const steps = permOnly ? road.slice(0, road.findIndex((s) => s.key === "visa")) : road;
   const measured = steps.reduce((sum, s) => sum + (s.days ?? 0), 0);
   const unread = steps.filter((s) => s.days === null && s.key !== "visa").length;
-  const room = 100 - VISA_SHARE - unread * UNREAD_SHARE;
+  const room = 100 - (permOnly ? 0 : VISA_SHARE) - unread * UNREAD_SHARE;
   const widthOf = (s: JourneyStep) =>
     s.key === "visa" ? VISA_SHARE : s.days === null || measured === 0 ? UNREAD_SHARE : (s.days / measured) * room;
 
@@ -75,14 +79,16 @@ export async function JourneyNow() {
       <div className="mt-3 text-base">
         {measured > 0 ? (
           <>
-            <b className="font-heading text-lg font-bold">{sentenceStart(aboutMonths(measured))}</b> of steps at today&apos;s
-            pace, plus your wait in the visa bulletin.
+            <b className="font-heading text-lg font-bold">{sentenceStart(aboutMonths(measured))}</b>{" "}
+            {keepWhole(permOnly
+              ? "from the wage request to an approved I-140 at today's pace."
+              : "of steps at today's pace, plus your wait in the visa bulletin.")}
           </>
         ) : (
           <>The steps&apos; lengths couldn&apos;t be read today. Each step&apos;s own page carries its figure.</>
         )}
       </div>{" "}
-      <ConsularPauseNote className="mt-5" />{" "}
+      {permOnly ? null : <ConsularPauseNote className="mt-5" />}{" "}
       {/* A list by role, not <ol>: an article's unlayered list padding reaches inside not-prose. */}
       <div role="list" className="mt-5 divide-y-2 divide-border border-y-2 border-border">
         {steps.map((s, i) => (
@@ -113,12 +119,14 @@ export async function JourneyNow() {
           </Fragment>
         ))}
       </div>{" "}
-      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <span className="text-base font-semibold">Government fees for one person, the whole way</span>{" "}
-        <span className="font-mono text-2xl font-bold tabular-nums">{money(fees.total)}</span>
-      </div>{" "}
+      {permOnly ? null : (
+        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <span className="text-base font-semibold">Government fees for one person, the whole way</span>{" "}
+          <span className="font-mono text-2xl font-bold tabular-nums">{money(fees.total)}</span>
+        </div>
+      )}{" "}
       <figcaption className="mt-3 text-sm leading-relaxed text-soft">
-        {`Lengths come from DOL's and USCIS's own records, read ${longDate(easternDay()) ?? "today"}. Fees come from USCIS's fee schedule, edition ${FEE_SCHEDULE.edition}, for one adult filing inside the US with a work permit and a travel document, sponsored by an employer of 26 or more. The PERM's own costs, its attorney and ads included, are the employer's by law (20 CFR 656.12(b)). `}
+        {`Lengths come from DOL's and USCIS's own records, read ${longDate(easternDay()) ?? "today"}. ${permOnly ? `The I-140's fee is from USCIS's fee schedule, edition ${FEE_SCHEDULE.edition}, for an employer of 26 or more.` : `Fees come from USCIS's fee schedule, edition ${FEE_SCHEDULE.edition}, for one adult filing inside the US with a work permit and a travel document, sponsored by an employer of 26 or more.`} The PERM's own costs, its attorney and ads included, are the employer's by law (20 CFR 656.12(b)). `}
         <Link href="/tools/green-card-timeline" className="link">
           Date every step for your own case
         </Link>

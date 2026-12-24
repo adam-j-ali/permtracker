@@ -7,7 +7,7 @@ import { easternDay } from "@convex/lib/time";
 
 /**
  * An article whose title names a year is one of two kinds. One about a single period (a quarter's DOL file, a month's
- * layoff notices) keeps its year for good. An evergreen one ("The ultimate PERM guide for 2026") is refreshed for the
+ * layoff notices) keeps its year for good. An evergreen one ("The PERM guide for 2026") is refreshed for the
  * new year by January 15: its figures read again and its title moved on, the address kept (Batch 10's "2026 titles
  * planned for January"). This test fails from January 15 of the next year on any evergreen title still naming the
  * past year, and fails any new dated title that isn't sorted into one kind or the other.

@@ -117,7 +117,7 @@ export default async function GreenCardTimelinePage() {
           { href: "/today", label: "Where every step stands today", note: "the live figures the plan is built on" },
           { href: "/tools/i485-queue-position", label: "Your place in the green card line", note: "how many people and I-485s stand ahead of your date in your category and country" },
           { href: "/tools/uscis-case-inquiry", label: "Your USCIS case on its own calendar", note: "when cases like yours were decided, and the day you can ask" },
-          { href: "/guides/ultimate-perm-guide-2026", label: "The full PERM guide", note: "the steps in detail, and the rules behind the ones you control" },
+          { href: "/guides/ultimate-perm-guide-2026", label: "The PERM guide", note: "the steps in detail, and the rules behind the ones you control" },
         ]}
       />
     </div>
