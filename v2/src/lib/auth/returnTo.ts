@@ -49,7 +49,9 @@ export function safeReturnPath(raw: string | null | undefined): string | null {
   // An encoded line break (%0d%0a) decodes to a header split in any code that decodes the path again.
   if (/%0[0-9a-f]|%7f/i.test(raw)) return null;
   const section = isSection(url.hash) ? url.hash : "";
-  return `${path}${url.search}${section}`;
+  const back = `${path}${url.search}${section}`;
+  // Read once more as a browser will: "/.//host" loses its dot above and comes out as "//host", another site's address.
+  return path.startsWith("//") || new URL(back, BASE).origin !== BASE ? null : back;
 }
 
 /** The return address in a sign-in page's own address, with the section the browser carried over. */
