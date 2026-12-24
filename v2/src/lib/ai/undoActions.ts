@@ -1,10 +1,11 @@
 /**
  * The assistant's changes that take something back or change what was started on a case's own page: a deleted case
- * brought back, a case's visa bulletin alert turned on or off, and a client's link ended or its invitation sent again.
+ * brought back, a case's visa bulletin alert turned on or off, a client's link ended or its invitation sent again, and
+ * a spouse's or child's case linked to the main applicant's or unlinked.
  * Prepared and run the way caseActions.ts says.
  *
  * Whose case, alert or link it is gets decided by the page's own functions (caseRestore.restoreDeleted,
- * caseBulletinAlert.set, clientCaseLinks.end and resend), which refuse another account's. What the model reads back
+ * caseBulletinAlert.set, clientCaseLinks.end and resend, households.link and unlink), which refuse another account's. What the model reads back
  * never holds the account's own address, a client's address the person didn't type here, or a case's bulletin line.
  */
 
@@ -18,7 +19,7 @@ import { easternDay } from '@convex/lib/time';
 import { longDate } from '@convex/lib/months';
 import { badId, caseLabel, CONVEX_ID, notFound, outcome, type ActionOutcome, type Args, type Prepared } from './actionBase';
 import { invitesOpen, isAnswer, say, send, theCase, typedAddresses } from './reachActions';
-import type { ChangeClientLinkInput, RestoreCaseInput, SetBulletinAlertInput } from './tools';
+import type { ChangeClientLinkInput, LinkFamilyCaseInput, RestoreCaseInput, SetBulletinAlertInput } from './tools';
 
 // =============================================================================
 // A deleted case
@@ -115,6 +116,67 @@ export async function runSetBulletinAlert(args: Args, token: string): Promise<Ac
   if (r.state === 'pending') return outcome(true, "Almost there: the alert starts once you press the link in the confirmation email sent to your account's own address.", extra);
   // The page's own refusal, unless it names the address.
   return outcome(false, r.message.includes('@') ? "The alert didn't turn on. Its switch is on the case's Green card tab." : r.message, extra);
+}
+
+// =============================================================================
+// A family's cases, linked
+// =============================================================================
+
+export async function prepareLinkFamilyCase(params: LinkFamilyCaseInput, token: string): Promise<Prepared> {
+  if (!CONVEX_ID.test(params.caseId) || (params.mainCaseId !== undefined && !CONVEX_ID.test(params.mainCaseId))) return badId('case');
+  const caseId = params.caseId as Id<'cases'>;
+  const view = await fetchQuery(api.households.forCase, { caseId: (params.mainCaseId as Id<'cases'> | undefined) ?? caseId }, { token });
+  if (!view) return notFound();
+
+  if (params.mainCaseId === undefined) {
+    const linked = view.members.find((m) => m.caseId === caseId);
+    if (!linked) return say("That case isn't linked to a main applicant's case, so there's nothing to unlink. Each linked case is unlinked on its own.");
+    return {
+      kind: 'plan',
+      toolName: 'linkFamilyCase',
+      args: { caseId },
+      description: `Unlink ${linked.name} from ${view.main.name}`,
+      changes: ['The two cases stop showing together. Nothing saved in either one changes.', 'To undo it, link them again.'],
+      caseId,
+    };
+  }
+
+  if (!params.role) return say("Ask whether it's the spouse's case or a child's, then ask for the link again.", { needsInfo: true });
+  if (!view.isMain) return say(`That case is itself linked to ${view.main.name}. Link the new one to ${view.main.name} instead.`);
+  const other = view.candidates.find((c) => c.caseId === caseId);
+  if (!other) {
+    return say(
+      view.members.some((m) => m.caseId === caseId)
+        ? 'Those two cases are linked already.'
+        : "That case can't be linked to this one from here. The main applicant's case page lists the ones that can be.",
+    );
+  }
+  const main = await theCase(params.mainCaseId, token);
+  if (isAnswer(main)) return main;
+  // A K-1 brings children on a K-2 (8 CFR 214.2(k)(3)), never a spouse.
+  if (main.caseBasis === 'k1' && params.role === 'spouse') return say("A K-1 case can have only a child's case linked to it.");
+  return {
+    kind: 'plan',
+    toolName: 'linkFamilyCase',
+    args: { caseId, mainCaseId: params.mainCaseId, role: params.role },
+    description: `Link ${other.name} to ${view.main.name} as the ${params.role}'s case`,
+    changes: ['The two cases show together on both pages. Each keeps its own dates, receipts and alerts.', 'To undo it, ask me to unlink it.'],
+    caseId,
+  };
+}
+
+export async function runLinkFamilyCase(args: Args, token: string): Promise<ActionOutcome> {
+  const caseId = args.caseId as Id<'cases'>;
+  if (args.mainCaseId === undefined) {
+    await fetchMutation(api.households.unlink, { caseId }, { token });
+    return outcome(true, 'Unlinked. The case stands on its own again.', { caseId, action: 'family_case_unlinked' });
+  }
+  const r = await fetchMutation(
+    api.households.link,
+    { caseId, mainCaseId: args.mainCaseId as Id<'cases'>, role: args.role === 'spouse' ? 'spouse' : 'child' },
+    { token },
+  );
+  return r.ok ? outcome(true, 'Linked. The two cases show together now.', { caseId, action: 'family_case_linked' }) : outcome(false, r.message, { caseId });
 }
 
 // =============================================================================

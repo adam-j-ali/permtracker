@@ -47,6 +47,7 @@ import {
   RestoreCaseInputSchema,
   SetBulletinAlertInputSchema,
   ChangeClientLinkInputSchema,
+  LinkFamilyCaseInputSchema,
   GetSettingsInputSchema,
   BulkUpdateStatusInputSchema,
   BulkArchiveCasesInputSchema,
@@ -373,6 +374,8 @@ const INVITE_CLIENT_DESCRIPTION = `Invite a client, or on the person's own case 
 const RESTORE_CASE_DESCRIPTION = `Bring back a case deleted in the last 30 days: undo a delete, or restore one they name. With neither a name nor an id it lists them.`;
 
 const SET_BULLETIN_ALERT_DESCRIPTION = `Turn one case's visa bulletin alert on or off: an email to the person's own address when that case's line moves in a new bulletin.`;
+
+const LINK_FAMILY_CASE_DESCRIPTION = `Link a spouse's or child's case the person keeps to the main applicant's case so they show together, or unlink it.`;
 
 const CHANGE_CLIENT_LINK_DESCRIPTION = `On a case the person shared: stop sharing it, withdraw an invitation, or send a waiting invitation again.`;
 
@@ -1032,6 +1035,7 @@ AUTONOMOUS: No confirmation needed.`,
     inviteClient: actionTool('inviteClient', INVITE_CLIENT_DESCRIPTION, InviteInputSchema),
     restoreCase: actionTool('restoreCase', RESTORE_CASE_DESCRIPTION, RestoreCaseInputSchema),
     setBulletinAlert: actionTool('setBulletinAlert', SET_BULLETIN_ALERT_DESCRIPTION, SetBulletinAlertInputSchema),
+    linkFamilyCase: actionTool('linkFamilyCase', LINK_FAMILY_CASE_DESCRIPTION, LinkFamilyCaseInputSchema),
     changeClientLink: actionTool('changeClientLink', CHANGE_CLIENT_LINK_DESCRIPTION, ChangeClientLinkInputSchema),
 
     // =========================================================================

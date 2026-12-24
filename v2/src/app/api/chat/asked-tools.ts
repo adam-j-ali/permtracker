@@ -30,6 +30,7 @@ const ASKS: readonly (readonly [words: RegExp, tools: readonly string[]])[] = [
   [/\b(remind\w*|paralegal|recipients?|second person|copy|cc)\b|@/i, ["addReminderRecipient", "removeReminderRecipient"]],
   [/\b(invit\w*|shar(?:e|es|ed|ing)|clients?|attorney|lawyer)\b|@/i, ["inviteClient", "changeClientLink"]],
   [/\b(undo\w*|restor\w*|undelet\w*|deleted|bring (?:it|them|that|this|back)|get (?:it|them|that|this) back|by mistake)\b/i, ["restoreCase"]],
+  [/\b(link\w*|unlink\w*|household|spouse\w*|wife\w*|husband\w*|child\w*|kids?|son|daughter)\b/i, ["linkFamilyCase"]],
   [/\b(bulletin|priority date|alerts?|e?mail me|let me know|tell me when)\b/i, ["setBulletinAlert"]],
 ];
 

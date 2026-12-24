@@ -505,6 +505,13 @@ export type RestoreCaseInput = z.infer<typeof RestoreCaseInputSchema>;
 export const SetBulletinAlertInputSchema = z.object({ caseId: z.string(), on: z.boolean() });
 export type SetBulletinAlertInput = z.infer<typeof SetBulletinAlertInputSchema>;
 
+export const LinkFamilyCaseInputSchema = z.object({
+  caseId: z.string().describe("The spouse's or child's case"),
+  mainCaseId: z.string().optional().describe("The main applicant's case to link it to; leave out to unlink"),
+  role: z.enum(['spouse', 'child']).optional().describe('Whose case it is, as the person said; needed to link'),
+});
+export type LinkFamilyCaseInput = z.infer<typeof LinkFamilyCaseInputSchema>;
+
 export const ChangeClientLinkInputSchema = z.object({
   caseId: z.string(),
   change: z.enum(['end', 'resend']).describe('end stops sharing or withdraws the invitation; resend emails it once more'),

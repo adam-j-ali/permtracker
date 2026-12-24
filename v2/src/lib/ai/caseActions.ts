@@ -47,9 +47,11 @@ import { isValidISODate } from '@convex/lib/dateValidation';
 import { captureError } from '@/lib/sentry';
 import {
   prepareChangeClientLink,
+  prepareLinkFamilyCase,
   prepareRestoreCase,
   prepareSetBulletinAlert,
   runChangeClientLink,
+  runLinkFamilyCase,
   runRestoreCase,
   runSetBulletinAlert,
 } from './undoActions';
@@ -125,6 +127,7 @@ import type {
   RestoreCaseInput,
   SetBulletinAlertInput,
   ChangeClientLinkInput,
+  LinkFamilyCaseInput,
 } from './tools';
 
 export { caseLabel, type Prepared } from './actionBase';
@@ -1511,6 +1514,7 @@ export const ACTION_TOOLS = [
   'inviteClient',
   'restoreCase',
   'setBulletinAlert',
+  'linkFamilyCase',
   'changeClientLink',
   'bulkUpdateStatus',
   'bulkArchiveCases',
@@ -1587,6 +1591,8 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
       return prepareRestoreCase(params as RestoreCaseInput, token);
     case 'setBulletinAlert':
       return prepareSetBulletinAlert(params as SetBulletinAlertInput, token);
+    case 'linkFamilyCase':
+      return prepareLinkFamilyCase(params as LinkFamilyCaseInput, token);
     case 'changeClientLink':
       return prepareChangeClientLink(params as ChangeClientLinkInput, token, said);
     case 'bulkUpdateStatus':
@@ -1816,6 +1822,8 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
       return runRestoreCase(args, token);
     case 'setBulletinAlert':
       return runSetBulletinAlert(args, token);
+    case 'linkFamilyCase':
+      return runLinkFamilyCase(args, token);
     case 'changeClientLink':
       return runChangeClientLink(args, token);
     case 'updateSettings': {

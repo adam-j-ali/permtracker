@@ -30,6 +30,7 @@ const LINK = 'm177zsgc2hqkypgjp070hhnh458g4dyc';
 const EMAIL = 'sam@example.com';
 const OWN = 'owner@example.com';
 
+const MAIN = 'k577zsgc2hqkypgjp070hhnh458g4dmm';
 const caseDoc = { _id: ID, employerName: 'Acme Corp', positionTitle: 'Engineer', caseStatus: 'i140', progressStatus: 'working', updatedAt: 1000 };
 const deleted = (auditLogId: string, employerName: string) => ({
   auditLogId,
@@ -44,6 +45,9 @@ const deleted = (auditLogId: string, employerName: string) => ({
 const link = (extra: Record<string, unknown> = {}) => ({ linkId: LINK, status: 'invited', email: EMAIL, canResend: true, ...extra });
 const alert = (state: string) => ({ line: { category: 'EB2', country: 'india' }, state });
 
+const row = (caseId: string, named: string, role: 'spouse' | 'child' | null) => ({ caseId, name: named, role, receipts: [{ form: 'I-485', receipt: 'IOE0000000011' }] });
+const family = (extra: Record<string, unknown> = {}) => ({ isMain: true, main: row(MAIN, 'Acme Corp', null), members: [], candidates: [{ caseId: ID, name: 'Robin' }], ...extra });
+
 function server(over: [unknown, unknown][] = []) {
   const answers: [unknown, unknown][] = [
     ...over,
@@ -52,6 +56,7 @@ function server(over: [unknown, unknown][] = []) {
     [api.caseRestore.listRecentlyDeleted, { cases: [deleted(LOG, 'Acme Corp'), deleted(LOG2, 'Beta LLC')], more: false }],
     [api.caseBulletinAlert.get, alert('off')],
     [api.clientCaseLinks.forCase, [link()]],
+    [api.households.forCase, family()],
   ];
   fetchQuery.mockImplementation(async (fn: unknown) => {
     const hit = answers.find(([ref]) => name(ref) === name(fn));
@@ -67,12 +72,13 @@ beforeEach(() => {
 });
 
 type Tools = Record<string, { execute: (p: unknown, o: unknown) => Promise<Record<string, unknown>> }>;
-const tools = (mode: 'confirm' | 'auto') => createTools('t', null, undefined, mode, undefined, 'managing', 'undo the delete, bulletin alert, share') as unknown as Tools;
+const tools = (mode: 'confirm' | 'auto') => createTools('t', null, undefined, mode, undefined, 'managing', 'undo the delete, bulletin alert, share, link my spouse') as unknown as Tools;
 
 describe('nothing changes before the yes', () => {
   it.each([
     ['restoreCase', { name: 'acme' }],
     ['setBulletinAlert', { caseId: ID, on: true }],
+    ['linkFamilyCase', { caseId: ID, mainCaseId: MAIN, role: 'spouse' }],
     ['changeClientLink', { caseId: ID, change: 'end' }],
     ['changeClientLink', { caseId: ID, change: 'resend' }],
   ])('%s records its card and nothing else', async (tool, params) => {
@@ -149,6 +155,50 @@ describe('setBulletinAlert', () => {
     expect(await runAction('setBulletinAlert', { caseId: ID, on: true }, 't')).toMatchObject({ ok: false, summary: 'Too many confirmation emails today.' });
     fetchMutation.mockRejectedValue(new ConvexError("That case wasn't found."));
     await expect(runAction('setBulletinAlert', { caseId: ID, on: true }, 't')).rejects.toThrow(/wasn't found/);
+  });
+});
+
+describe('linkFamilyCase', () => {
+  const ask = (params: Record<string, unknown>) => prepareAction('linkFamilyCase', { caseId: ID, ...params }, 't');
+
+  it('links a case with the page’s own function, and never shows the model a receipt', async () => {
+    const plan = await ask({ mainCaseId: MAIN, role: 'spouse' });
+    expect(plan).toMatchObject({ kind: 'plan', args: { caseId: ID, mainCaseId: MAIN, role: 'spouse' }, description: "Link Robin to Acme Corp as the spouse's case" });
+    expect(JSON.stringify(plan)).not.toContain('IOE');
+    fetchMutation.mockResolvedValue({ ok: true });
+    expect((await runAction('linkFamilyCase', { caseId: ID, mainCaseId: MAIN, role: 'spouse' }, 't')).ok).toBe(true);
+    expect(ran()).toEqual([['households:link', { caseId: ID, mainCaseId: MAIN, role: 'spouse' }]]);
+  });
+
+  it('takes a linked case out, and nothing when it isn’t linked', async () => {
+    expect((await ask({})).kind).toBe('answer');
+    server([[api.households.forCase, family({ isMain: false, members: [row(ID, 'Robin', 'child')], candidates: [] })]]);
+    expect(await ask({})).toMatchObject({ kind: 'plan', args: { caseId: ID }, description: 'Unlink Robin from Acme Corp' });
+    fetchMutation.mockResolvedValue(null);
+    await runAction('linkFamilyCase', { caseId: ID }, 't');
+    expect(ran()).toEqual([['households:unlink', { caseId: ID }]]);
+  });
+
+  it('makes no card for a case that isn’t yours or can’t be linked', async () => {
+    server([[api.households.forCase, null]]);
+    expect((await ask({ mainCaseId: MAIN, role: 'child' })).kind).toBe('answer');
+    expect((await ask({})).kind).toBe('answer');
+    server([[api.households.forCase, family({ candidates: [] })]]);
+    expect((await ask({ mainCaseId: MAIN, role: 'child' })).kind).toBe('answer');
+    server();
+    expect((await ask({ mainCaseId: MAIN })).kind).toBe('answer');
+    expect((await ask({ mainCaseId: 'nope', role: 'child' })).kind).toBe('answer');
+  });
+
+  it('never links a spouse to a K-1, whose visa covers only children', async () => {
+    server([[api.cases.get, { ...caseDoc, _id: MAIN, caseBasis: 'k1' }]]);
+    expect((await ask({ mainCaseId: MAIN, role: 'spouse' })).kind).toBe('answer');
+    expect((await ask({ mainCaseId: MAIN, role: 'child' })).kind).toBe('plan');
+  });
+
+  it('passes the page’s refusal on, and another account’s too', async () => {
+    fetchMutation.mockResolvedValue({ ok: false, message: 'Both cases have to be yours.' });
+    expect(await runAction('linkFamilyCase', { caseId: ID, mainCaseId: MAIN, role: 'child' }, 't')).toMatchObject({ ok: false, summary: 'Both cases have to be yours.' });
   });
 });
 

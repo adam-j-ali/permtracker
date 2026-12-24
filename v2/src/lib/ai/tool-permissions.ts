@@ -97,6 +97,7 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   followCase: 'confirm', // Emails to the account's own address
   followReceipt: 'confirm', // The same
   setBulletinAlert: 'confirm', // The same
+  linkFamilyCase: 'confirm', // Unlinking undoes it
   restoreCase: 'confirm', // Deleting it again undoes it
   exportCases: 'confirm', // A link to the person's own file
 
