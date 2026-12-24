@@ -23,6 +23,8 @@
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 
+const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
 const WIDTH = 390;
 const HEIGHT = 844;
 /** Pages that are writing, not answers: an article's answer is its text. */
@@ -77,7 +79,8 @@ async function main() {
     console.error("usage: node scripts/audit_first_screen.mjs <base url> [paths...]");
     return 2;
   }
-  const browser = await chromium.launch();
+  // The Mac's own Chrome here, as the other page checks start it; Playwright's own Chromium on a runner.
+  const browser = await chromium.launch(process.platform === "darwin" ? { executablePath: CHROME, headless: true } : {});
   let late = 0;
   try {
     const ctx = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
