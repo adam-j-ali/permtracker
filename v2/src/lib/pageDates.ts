@@ -114,8 +114,8 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   // Nov 3 2026: the consulate pages are new. Nov 5 2026: each gained the work visas it issued and every nonimmigrant class.
   "/consular-posts/[post]": "2026-11-05",
   // Dec 22 2026: a page for each tracker compared is new.
-  "/compare/[tracker]": "2026-12-22",
-  "/compare/uscis-apps": "2026-12-22",
+  "/compare/[tracker]": "2026-12-24",
+  "/compare/uscis-apps": "2026-12-24",
   "/uscis-receipt-blocks/[block]": "2026-11-25",
   "/uscis-receipt-blocks/[block]/numbers": "2026-11-26",
   "/visa-bulletin/categories/[line]": "2026-10-16",

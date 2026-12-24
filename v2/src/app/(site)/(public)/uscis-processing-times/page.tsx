@@ -314,7 +314,7 @@ export default async function UscisProcessingTimesPage() {
     return row?.pending != null ? { text: row.pending.toLocaleString("en-US"), says: "waiting" } : null;
   };
 
-  // On a phone every group of forms is folded, so the main forms of a work green card show their wait above the folds.
+  // On a phone every group of forms is folded, so six forms people look up most often show their wait above the folds.
   const leadForms = ["I-140", "I-485", "I-765", "I-131", "I-130", "N-400"].flatMap((form) => {
     const page = FORM_PAGES.find((f) => f.form === form);
     const figure = page ? figureOf(page) : null;
