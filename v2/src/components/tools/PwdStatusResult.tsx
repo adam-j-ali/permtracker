@@ -2,6 +2,7 @@ import { LinePicture } from "@/components/tools/LinePicture";
 import { dolStatusSpec } from "@/lib/shareSpecs";
 import Link from "next/link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
+import { DecidedPath, decidedSpan } from "@/components/tools/DecidedPath";
 import { PwdLikelySection } from "@/components/tools/PwdLikelySection";
 import { AddToMyCases } from "@/components/tools/AddToMyCases";
 import { LookupQuestion } from "@/components/tools/LookupQuestion";
@@ -404,6 +405,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   // DOL's day dates the status its file records, never one the request moved to since.
   const ownDay = detail?.determinedOn ?? disclosed?.decisionDate;
   const statusRow = { ...row, decidedOn: ownDay && sameDecision(row.status, disclosed?.status ?? "DETERMINATION ISSUED") ? ownDay : null };
+  const span = row.isFinal ? decidedSpan(filedDay, statusRow.decidedOn, seen?.day) : null;
   const held = statusDates(statusRow);
   const shared = held.since
     ? { day: held.since, when: `since ${formatDay(held.since)}${held.sinceOrEarlier ? " or earlier" : ""}` }
@@ -420,7 +422,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             Wage request <span translate="no">{row.caseNumber}</span>
           </>
         }
-        source={statusSourceLine(statusRow, formatDay)}
+        source={span && !span.own ? undefined : statusSourceLine(statusRow, formatDay)}
+        picture={span ? <DecidedPath span={span} status={row.status} /> : undefined}
+        pictureFirst
         actions={
           pending ? (
             <AnswerNext
@@ -455,13 +459,13 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         <b className="font-semibold" translate="no">
           {prettyStatus(row.status)}
         </b>
-        .{filed ? ` It was filed ${filed}.` : ""} {statusSummary}
+        .{filed && !span ? ` It was filed ${filed}.` : ""} {statusSummary}
         {pending && !notPerm && line
           ? ` By our daily check of DOL's case status, DOL is deciding requests filed ${longDate(line.day)}.`
           : pending && !notPerm && oews
             ? ` DOL is working requests received in ${formatMonth(oews)} where the wage comes from the OEWS survey.`
             : ""}{" "}
-        {undated ? <SeenDecision status={row.status} seen={seen} filedOn={filedDay} /> : null}
+        {undated ? <SeenDecision status={row.status} seen={seen} filedOn={filedDay} drawn={span !== null} /> : null}
       </AnswerPanel>{" "}
       {!notPerm ? (
         <AddToMyCases

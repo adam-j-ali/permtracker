@@ -1,3 +1,4 @@
+import { DecidedPath, decidedSpan } from "@/components/tools/DecidedPath";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { dolShareWhen, dolStatusSpec } from "@/lib/shareSpecs";
@@ -311,12 +312,15 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
   // DOL's day dates the status its file records, never one the case moved to since.
   const dated = { ...row, decidedOn: sameDecision(row.status, disclosed?.status) ? disclosed?.decisionDate : null };
   const share = dolShareWhen(dated, dated.decidedOn);
+  const span = row.isFinal ? decidedSpan(row.filingDate, dated.decidedOn, seen?.day) : null;
   return (
     <div>
       <AnswerPanel
         {...(row.isFinal ? statusVerdict(row.status) : { verdict: "Waiting" })}
         label={label(row.caseNumber)}
-        source={statusSourceLine(dated, formatDay)}
+        source={span && !span.own ? undefined : statusSourceLine(dated, formatDay)}
+        picture={span ? <DecidedPath span={span} status={row.status} /> : undefined}
+        pictureFirst
         actions={
           // An LCA is usually decided within seven business days, so the alert
           // is offered only while it's pending: on a certified one it would be
@@ -332,8 +336,8 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
         <b className="font-semibold" translate="no">
           {prettyStatus(row.status)}
         </b>
-        .{filed ? ` It was filed ${filed}.` : ""} {statusMeaning(row.status)}{" "}
-        {undated ? <SeenDecision status={row.status} seen={seen} filedOn={row.filingDate} /> : null}
+        .{filed && !span ? ` It was filed ${filed}.` : ""} {statusMeaning(row.status)}{" "}
+        {undated ? <SeenDecision status={row.status} seen={seen} filedOn={row.filingDate} drawn={span !== null} /> : null}
       </AnswerPanel>
 
       {row.isFinal ? <AfterLca caseNumber={row.caseNumber} status={row.status} begins={detail?.begins ?? null} /> : null}{" "}

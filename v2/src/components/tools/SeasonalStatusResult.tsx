@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/constants/site";
+import { DecidedPath, decidedSpan } from "@/components/tools/DecidedPath";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { dolShareWhen, dolStatusSpec } from "@/lib/shareSpecs";
@@ -442,6 +443,9 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   // DOL's day dates the status its file records, never one the application moved to since.
   const dated = { ...row, decidedOn: sameDecision(row.status, record?.status) ? record?.decisionDate : null };
   const share = dolShareWhen(dated, fileDecided ? record?.decisionDate : dated.decidedOn);
+  const span = done ? decidedSpan(filedDay, fileDecided ? record?.decisionDate : dated.decidedOn, seen?.day) : null;
+  // Decided in DOL's file only: the bar ends on the file's word, the live one still says it's in process.
+  const endWord = fileDecided && record ? publishedStatusLabel(record.status) : null;
   return (
     <div>
       <AnswerPanel
@@ -455,7 +459,9 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
             {form} <span translate="no">{row.caseNumber}</span>
           </>
         }
-        source={statusSourceLine(dated, formatDay)}
+        source={span && !span.own ? undefined : statusSourceLine(dated, formatDay)}
+        picture={span ? <DecidedPath span={span} status={endWord ?? row.status} word={endWord ?? undefined} /> : undefined}
+        pictureFirst
         actions={
           done ? undefined : (
             <div className="mt-6 border-t border-foreground/10 pt-6">
@@ -468,7 +474,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         <b className="font-semibold" translate="no">
           {prettyStatus(row.status)}
         </b>
-        .{filed ? ` It was filed ${filed}.` : ""}{" "}
+        .{filed && !span ? ` It was filed ${filed}.` : ""}{" "}
         {fileDecided && record ? (
           <>
             DOL&apos;s published file records the decision:{" "}
@@ -479,7 +485,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         ) : (
           <>
             {entry?.summary ?? null}{" "}
-            {undated ? <SeenDecision status={row.status} seen={seen} filedOn={filedDay} daily={false} /> : null}
+            {undated ? <SeenDecision status={row.status} seen={seen} filedOn={filedDay} daily={false} drawn={span !== null} /> : null}
           </>
         )}
       </AnswerPanel>

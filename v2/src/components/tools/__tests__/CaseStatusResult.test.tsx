@@ -648,8 +648,9 @@ describe("CaseStatusResult, decided case", () => {
     );
     const answer = container.querySelector("section")!.textContent ?? "";
 
-    // Seen moving from analyst review: decided on or just before that day, never "the day we looked".
-    expect(answer).toMatch(/DOL decided it on or just before November 6, 2026, when our daily check saw it move from Analyst Review, 280 days after filing\./);
+    // Seen moving from analyst review: the bar ends "by" that day, and the sentence says it's then or just before.
+    expect(answer).toMatch(/Filed Jan 30, 2026 Certified, by Nov 6, 2026 .*280 days/);
+    expect(answer).toMatch(/Our daily check saw it move from Analyst Review that day, so DOL decided it then or just before\./);
     expect(answer).toMatch(/DOL prints its own decision date in its next quarterly file\./);
     expect(answer).not.toMatch(/filed before this one/);
     expect(answer).not.toMatch(/oldest month still open/);
@@ -773,7 +774,7 @@ describe("CaseStatusResult, decided case", () => {
     renderDecided(null);
     // Scoped to the Filed row. The "Status read" row keeps its age on
     // purpose: it is provenance, and it stays true for a decided case.
-    const filed = screen.getByText("Filed").nextElementSibling;
+    const filed = screen.getAllByText("Filed").at(-1)!.nextElementSibling;
     expect(filed).toHaveTextContent("January 11, 2024");
     expect(filed).not.toHaveTextContent(/days ago/);
     expect(screen.getByText("Checked against DOL").nextElementSibling).toHaveTextContent(

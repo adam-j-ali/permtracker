@@ -19,7 +19,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 type Direction = "good" | "warn" | "bad" | "withdrawn" | "flat";
 
 /** Each direction's fill; black words read on all three colours in both themes. */
-const DIRECTION_FILL: Record<Direction, string> = {
+export const DIRECTION_FILL: Record<Direction, string> = {
   good: "bg-data-good text-black",
   warn: "bg-data-warn text-black",
   bad: "bg-data-bad text-black",
@@ -69,6 +69,7 @@ export function AnswerPanel({
   children,
   source,
   picture,
+  pictureFirst = false,
   actions,
   actionsFirst = false,
   className,
@@ -81,6 +82,8 @@ export function AnswerPanel({
   source?: ReactNode;
   /** A picture of the answer, under the claim (the queue with the case on it). */
   picture?: ReactNode;
+  /** Put the picture above the claim: a finished case's bar says its days, so the sentences under it can be short. */
+  pictureFirst?: boolean;
   /** What to do next, under the claim and above the source line. */
   actions?: ReactNode;
   /**
@@ -101,9 +104,10 @@ export function AnswerPanel({
         </div>
       ) : null}
       <div className="p-5 sm:p-8">
+        {picture && pictureFirst ? <div className="mb-6">{picture}</div> : null}{" "}
         <p className="max-w-3xl text-lg leading-relaxed text-foreground sm:text-xl">{children}</p>{" "}
         {actionsFirst ? (actions ?? null) : null}{" "}
-        {picture ? <div className="mt-6">{picture}</div> : null}{" "}
+        {picture && !pictureFirst ? <div className="mt-6">{picture}</div> : null}{" "}
         {actionsFirst ? null : (actions ?? null)}{" "}
         {source ? <p className="mt-5 text-sm text-muted-foreground">{source}</p> : null}
       </div>

@@ -1,3 +1,4 @@
+import { DecidedPath, decidedSpan } from "@/components/tools/DecidedPath";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { dolStatusSpec } from "@/lib/shareSpecs";
 import Link from "next/link";
@@ -631,12 +632,15 @@ function Answer({
       />
     ) : null;
 
+  const span = isFinal && status ? decidedSpan(filingDate, decided?.decisionDate, seenFinal?.day) : null;
   const sourceBits = [
     // A decided case: DOL's own day is in the sentence above, or the day our check first saw it stands here.
     isFinal && decided?.decisionDate
       ? null
       : seenFinal
-        ? `Our check first saw this status on ${formatAsOf(seenFinal.day)}`
+        ? span
+          ? null
+          : `Our check first saw this status on ${formatAsOf(seenFinal.day)}`
         : check
           ? `DOL showed this status on ${formatAsOf(check.date)}`
           : null,
@@ -649,7 +653,8 @@ function Answer({
       direction={direction}
       label={<span translate="no">{caseNumber}</span>}
       source={sourceBits.length > 0 ? sourceBits.join(", ") : undefined}
-      picture={tape}
+      picture={span && status ? <DecidedPath span={span} status={span.own ? (decided?.status ?? status) : status} /> : tape}
+      pictureFirst={span !== null}
       // A pending case's date and its email box come before the picture of the line: the email is what a
       // returning visitor can act on, and under the picture it was a screen down on a phone.
       actionsFirst={!isFinal}
@@ -699,13 +704,13 @@ function Answer({
       ) : (
         <>This case is in DOL&apos;s records.</>
       )}{" "}
-      {filingDate ? (
+      {filingDate && !span ? (
         <>
           It was filed {formatAsOf(filingDate)}
           {elapsed !== null && !isFinal ? <>, {daysAgo(elapsed)}</> : null}.
         </>
       ) : null}{" "}
-      {isFinal && decided?.decisionDate ? (
+      {isFinal && decided?.decisionDate && span ? null : isFinal && decided?.decisionDate ? (
         <>
           DOL decided it {formatAsOf(decided.decisionDate)}
           {decided.days !== null ? <>, {formatInt(decided.days)} days after filing</> : null}.
@@ -714,7 +719,7 @@ function Answer({
         // DECIDED IN DOL'S LIVE RECORD, NOT YET IN ITS QUARTERLY FILE. The file is where DOL's own decision date
         // comes from, and it runs up to three months behind. Until Nov 11 2026 a case in this gap fell through to
         // the sentence below and was told how many cases were "filed before this one" in a queue it had left.
-        <SeenDecision status={status ?? ""} seen={seenFinal} filedOn={filingDate} />
+        <SeenDecision status={status ?? ""} seen={seenFinal} filedOn={filingDate} drawn={span !== null} />
       ) : wall && !wall.isPastFront ? (
         <>
           {/* Our own daily check leads, the month every other page names; DOL's table, which can sit weeks old, stands
