@@ -19,7 +19,7 @@
 
 import { shownWorker } from "@convex/lib/caseLabel";
 import { useState, useCallback } from "react";
-import { CaretDownIcon, CaretUpIcon, CheckIcon, CircleNotchIcon, InfoIcon, PencilIcon, UploadIcon, UserMinusIcon as UserX, WarningIcon as AlertTriangle, WarningCircleIcon as AlertCircle, XIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, CaretUpIcon, CheckIcon, CircleNotchIcon, InfoIcon, PencilIcon, UserMinusIcon as UserX, WarningIcon as AlertTriangle, WarningCircleIcon as AlertCircle, XIcon } from "@phosphor-icons/react/ssr";
 import {
   Dialog,
   DialogContent,
@@ -33,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IMPORT_DATE_LABELS, parseCaseImportFile, type ImportResult as ParseResult, BENEFICIARY_PLACEHOLDER } from "@/lib/import";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { cn } from "@/lib/utils";
 import { formatDeadlineDate } from "@/components/cases/case-card.utils";
 import { CaseStageBadge } from "@/components/status/case-stage-badge";
@@ -492,7 +493,7 @@ export function ImportModal({
                   </div>
                 ) : (
                   <>
-                    <UploadIcon className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <BoldPicture name="folder" framed eager className="mx-auto mb-4 w-32" />
                     <p className="text-lg font-medium mb-2">Drag & drop a JSON or CSV file here</p>{" "}
                     <p className="text-sm text-muted-foreground">or click to browse</p>{" "}
                     <p className="text-sm text-muted-foreground mt-2">A spreadsheet works too: save it as CSV from Excel, Google Sheets or Numbers.</p>

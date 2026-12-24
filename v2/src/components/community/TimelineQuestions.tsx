@@ -2,19 +2,11 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
-  AirplaneTiltIcon,
-  BriefcaseIcon,
-  ChatsCircleIcon,
-  FileMagnifyingGlassIcon,
-  FileTextIcon,
-  HouseLineIcon,
-  ListBulletsIcon,
-  UsersIcon,
-  UsersThreeIcon,
 } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
-import { ChoiceCard, type ChoiceIcon } from "@/components/onboarding/QuestionParts";
+import type { BoldPictureName } from "@/lib/boldPictures";
+import { ChoiceCard } from "@/components/onboarding/QuestionParts";
 import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button } from "@/components/ui/button";
 import { choiceVariants } from "@/components/ui/choice";
@@ -127,25 +119,25 @@ interface Item {
 }
 
 /** The extras, offered on one screen. `employment`: a family case has no H-4 papers to report. */
-const EXTRAS: readonly { key: string; label: string; icon: ChoiceIcon; fields: readonly Field[]; employment?: true }[] = [
+const EXTRAS: readonly { key: string; label: string; picture: BoldPictureName; fields: readonly Field[]; employment?: true }[] = [
   {
     key: "rfe",
     label: "A request for evidence (RFE)",
-    icon: FileMagnifyingGlassIcon,
+    picture: "email",
     fields: ["rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome", "moreRfes"],
   },
-  { key: "updates", label: "Updates in your USCIS account", icon: ListBulletsIcon, fields: ["accountEvents"] },
-  { key: "contacts", label: "Something you did to move the case", icon: ChatsCircleIcon, fields: ["contacts"] },
-  { key: "h4", label: "A spouse's H-4 papers", icon: UsersIcon, fields: [...H4_DATES.map((f) => f.id), "h4EadRoute"], employment: true },
+  { key: "updates", label: "Updates in your USCIS account", picture: "find", fields: ["accountEvents"] },
+  { key: "contacts", label: "Something you did to move the case", picture: "bell", fields: ["contacts"] },
+  { key: "h4", label: "A spouse's H-4 papers", picture: "family", fields: [...H4_DATES.map((f) => f.id), "h4EadRoute"], employment: true },
   // Asked once the Privacy Policy names them.
-  ...(PAPERS_OPEN ? [{ key: "papers", label: "OPT, an I-539 or other papers", icon: FileTextIcon, fields: ["papers" as const] }] : []),
+  ...(PAPERS_OPEN ? [{ key: "papers", label: "OPT, an I-539 or other papers", picture: "cap" as const, fields: ["papers" as const] }] : []),
 ];
 
-const BASES: readonly { id: Basis; label: string; note: string; icon: ChoiceIcon }[] = [
-  { id: "employment", label: "A job", note: "EB-1, EB-2, EB-3 or a national interest waiver", icon: BriefcaseIcon },
-  { id: "family", label: "Family", note: "A spouse, parent, child, brother or sister", icon: UsersThreeIcon },
+const BASES: readonly { id: Basis; label: string; note: string; picture: BoldPictureName }[] = [
+  { id: "employment", label: "A job", note: "EB-1, EB-2, EB-3 or a national interest waiver", picture: "employer" },
+  { id: "family", label: "Family", note: "A spouse, parent, child, brother or sister", picture: "family" },
 ];
-const ROUTE_ICON: Record<string, ChoiceIcon> = { adjustment: HouseLineIcon, consular: AirplaneTiltIcon };
+const ROUTE_PICTURE: Record<string, BoldPictureName> = { adjustment: "card", consular: "globe" };
 /** Under each of an NIW or EB-1 timeline's three details: what the Privacy Policy promises about them. */
 const DETAIL_HELP = "Optional. It's shown only in totals, never with your dates.";
 const APPROVAL_WORDS = ["filing day", "approval day"] as const;
@@ -476,7 +468,7 @@ export function TimelineQuestions({
   const choices = (
     key: string,
     question: string,
-    options: readonly { id: string; label: string; note?: string; icon?: ChoiceIcon }[],
+    options: readonly { id: string; label: string; note?: string; picture?: BoldPictureName }[],
     value: string | null | undefined,
     onPick: (id: string) => void,
     skip: ReactNode,
@@ -490,7 +482,7 @@ export function TimelineQuestions({
       {help ? <p className={helpCls}>{help}</p> : null}{" "}
       <div className={cn(small ? "mt-2" : "mt-5", "grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0")}>
         {options.map((o) => (
-          <ChoiceCard key={o.id} icon={o.icon} label={o.label} note={o.note} on={value === o.id} onPick={() => onPick(o.id)} />
+          <ChoiceCard key={o.id} picture={o.picture} label={o.label} note={o.note} on={value === o.id} onPick={() => onPick(o.id)} />
         ))}
       </div>{" "}
       {skip ? <div className="mt-3 flex flex-wrap gap-2">{skip}</div> : null}
@@ -629,7 +621,7 @@ export function TimelineQuestions({
         return choices(
           "route",
           `After the ${family ? "I-130" : "I-140"}, where does the case go?`,
-          ROUTES.map((r) => ({ ...r, icon: ROUTE_ICON[r.id] })),
+          ROUTES.map((r) => ({ ...r, picture: ROUTE_PICTURE[r.id] })),
           route,
           (v) => {
             pickRoute(form, set, v);
@@ -818,7 +810,7 @@ export function TimelineQuestions({
                 <ChoiceCard
                   key={x.key}
                   toggle
-                  icon={x.icon}
+                  picture={x.picture}
                   label={x.label}
                   on={extras[x.key] ?? x.fields.some((f) => has(form, f))}
                   onPick={() => toggleExtra(x)}
