@@ -2088,6 +2088,9 @@ html.privacy-mask [data-private] ::placeholder {
   .dol-rows > tr > td:nth-child(2) { @apply whitespace-nowrap; }
   .dol-rows > tr > td:nth-child(n + 3) { @apply hidden sm:table-cell; }
   .dol-rows > tr > td:last-child { @apply pr-0 text-sm; }
+  /* Class lists a heavy page prints hundreds of times, named once (/perm-queue and /seasonal-cases, 1.5 MB budget).
+     In this layer so any utility a caller adds still wins, as tailwind-merge had it. */
+  .choice { @apply inline-flex min-h-11 items-center justify-center gap-1.5 border-2 px-4 text-sm transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed; }
   .blk-id-lg { @apply font-mono text-lg font-bold; }
   .blk-n { @apply font-mono text-sm tabular-nums text-muted-foreground; }
   .blk-meta { @apply text-sm text-muted-foreground; }
