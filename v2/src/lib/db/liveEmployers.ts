@@ -55,7 +55,7 @@ import "server-only";
 import type { LiveEmployerHit } from "@/lib/entityPayload";
 import { slugify } from "@/lib/entitySlug";
 
-import { one, rows } from "./client";
+import { rows } from "./client";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 export type { LiveEmployerHit };
@@ -275,32 +275,26 @@ export async function liveEmployerRecord(
   // start 404ing valid pages.
   if (!slug || slug.length > 80) return null;
 
-  const summary = await one<{
-    cases: number;
-    pending: number;
+  // One read of the employer's cases, by stage: the totals are its sums, so the same rows aren't opened twice.
+  const stageRows = await rows<{
+    status: string | null;
+    is_final: number;
+    n: number;
     first_filing: string | null;
     last_filing: string | null;
   }>(
-    `SELECT count(*) AS cases,
-            SUM(CASE WHEN is_final = 0 THEN 1 ELSE 0 END) AS pending,
-            MIN(filing_date) AS first_filing,
-            MAX(filing_date) AS last_filing
-       FROM perm_live_recent WHERE employer_slug = ?`,
+    `SELECT status, is_final, count(*) AS n, MIN(filing_date) AS first_filing, MAX(filing_date) AS last_filing
+       FROM perm_live_recent
+      WHERE employer_slug = ? GROUP BY status, is_final ORDER BY n DESC`,
     [slug],
   );
-  // An aggregate over no rows still returns ONE row, with count 0. Testing
-  // for `summary` alone would hand every junk slug a page.
-  const cases = Number(summary?.cases ?? 0);
+  const sum = (of: typeof stageRows) => of.reduce((n, r) => n + (Number(r.n) || 0), 0);
+  const cases = sum(stageRows);
+  // No case under this slug: a junk address gets no page.
   if (cases <= 0) return null;
-
-  const [stageRows, names] = await Promise.all([
-    rows<{ status: string | null; is_final: number; n: number }>(
-      `SELECT status, is_final, count(*) AS n FROM perm_live_recent
-        WHERE employer_slug = ? GROUP BY status, is_final ORDER BY n DESC`,
-      [slug],
-    ),
-    modalNames([slug]),
-  ]);
+  const names = await modalNames([slug]);
+  const firsts = stageRows.flatMap((r) => (r.first_filing ? [r.first_filing] : [])).sort();
+  const lasts = stageRows.flatMap((r) => (r.last_filing ? [r.last_filing] : [])).sort();
 
   const spellings = names.get(slug) ?? [];
   const name = spellings[0];
@@ -311,15 +305,13 @@ export async function liveEmployerRecord(
     name,
     otherNames: spellings.slice(1),
     cases,
-    pending: Number(summary?.pending ?? 0),
-    firstFiling: summary?.first_filing ?? null,
-    lastFiling: summary?.last_filing ?? null,
-    stages: stageRows
-      .filter((r): r is { status: string; is_final: number; n: number } => Boolean(r.status))
-      .map((r) => ({
-        status: r.status.trim().toUpperCase().replace(/\s+/g, " "),
-        isFinal: Number(r.is_final) === 1,
-        n: Number(r.n) || 0,
-      })),
+    pending: sum(stageRows.filter((r) => Number(r.is_final) === 0)),
+    firstFiling: firsts[0] ?? null,
+    lastFiling: lasts.at(-1) ?? null,
+    stages: stageRows.flatMap((r) =>
+      r.status
+        ? [{ status: r.status.trim().toUpperCase().replace(/\s+/g, " "), isFinal: Number(r.is_final) === 1, n: Number(r.n) || 0 }]
+        : [],
+    ),
   };
 }
