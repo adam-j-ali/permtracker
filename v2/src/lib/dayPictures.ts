@@ -63,7 +63,34 @@ export function stepPicture(step: { key: string; name: string }): BoldPictureNam
   return said === "date" ? "folder" : said;
 }
 
+/** The picture for a notice: what came for a request or a reminder's day, else what its words are about. */
+export function noticePicture(n: { type: string; title: string; message: string; deadlineType?: string }): BoldPictureName {
+  if (n.type === "rfe_alert" || n.type === "rfi_alert") return "email";
+  const said = dayPicture(n.type === "deadline_reminder" ? `${n.deadlineType ?? ""} ${n.title}` : `${n.title}: ${n.message}`);
+  if (/\bdeleted\b/i.test(n.title)) return "crate";
+  if (/^(?:case progress|stage) updated/i.test(n.title)) return "signpost";
+  return said === "date" && n.type !== "deadline_reminder" ? "folder" : said;
+}
+
 /** The picture for a case or receipt number, by the form it's on. */
 export function formPicture(form: string): BoldPictureName {
   return FORM_FACES[form]?.picture ?? (/^PERM$/.test(form) ? "employer" : /wage|PWD|LCA/i.test(form) ? "coins" : /H-2|CW-1/.test(form) ? "practice" : "folder");
 }
+
+/** What each kind of email alert is about, the same picture its tile wears on /perm-case-alerts. */
+const ALERTS: Readonly<Record<string, BoldPictureName>> = {
+  case: "folder",
+  uscis: "card",
+  block: "queue",
+  month: "month",
+  queue: "month",
+  posted: "wait",
+  policy: "books",
+  bulletin: "date",
+  employer: "employer",
+  newsletter: "news",
+  news: "bell",
+  digest: "email",
+};
+
+export const alertPicture = (kind: string): BoldPictureName => ALERTS[kind] ?? "bell";

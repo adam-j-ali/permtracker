@@ -199,7 +199,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
 
   return (
     <div className="space-y-8">
-      <SettingsCard title="Help and support" description="Get help, report issues, or suggest new features">
+      <SettingsCard title="Help and support" picture="email" description="Get help, report issues, or suggest new features">
         <ul className="border-y border-border">
           <li>
             <a href={`mailto:${SUPPORT_EMAIL}`} target="_blank" rel="noopener noreferrer" className={helpRow}>
@@ -242,7 +242,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
       </SettingsCard>
 
       <SettingsCard
-        title="Your data"
+        title="Your data" picture="folder"
         description="Download all your account data as a JSON file, including your profile, cases, conversations, notifications, and audit logs."
       >
         <Button

@@ -20,7 +20,7 @@ export default function PrivacyMaskToggle() {
   const side = useOnboardingOptional()?.side ?? null;
 
   return (
-    <SettingsCard title="Screen sharing">
+    <SettingsCard title="Screen sharing" picture="shield">
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1">
           <Label htmlFor="privacy-mask-toggle" className="text-sm font-medium text-foreground">

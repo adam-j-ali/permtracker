@@ -37,8 +37,8 @@ import { BoldPicture } from "@/components/ui/bold-picture";
 import { handleOperationError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { safeFormatDistanceToNow } from "@/lib/utils/date";
-import { ArrowsClockwiseIcon as RefreshCw, CalendarIcon, CheckIcon, CircleNotchIcon, ClockIcon, InfoIcon, TrashIcon as Trash2, WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
-import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { CheckIcon, CircleNotchIcon, TrashIcon as Trash2 } from "@phosphor-icons/react/ssr";
+import { noticePicture } from "@/lib/dayPictures";
 import type { Id } from "@convex/_generated/dataModel";
 import type { NotificationTabType } from "./NotificationTabs";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -91,22 +91,12 @@ interface NotificationListProps {
   className?: string;
 }
 
-// Icon mapping for notification types
-const NOTIFICATION_ICONS: Record<NotificationType, PhosphorIcon> = {
-  deadline_reminder: CalendarIcon,
-  status_change: RefreshCw,
-  rfe_alert: AlertTriangle,
-  rfi_alert: AlertTriangle,
-  auto_closure: ClockIcon,
-  system: InfoIcon,
-};
-
-// How loud each priority's icon is: the two that need action get a colour.
-const PRIORITY_INK: Record<NotificationPriority, string> = {
-  urgent: "text-destructive",
-  high: "text-data-warn-ink",
-  normal: "text-muted-foreground",
-  low: "text-muted-foreground",
+// How loud each priority's picture is: the two that need action get a coloured edge.
+const PRIORITY_EDGE: Record<NotificationPriority, string> = {
+  urgent: "border-destructive",
+  high: "border-data-warn",
+  normal: "",
+  low: "",
 };
 
 // Date grouping helper
@@ -177,7 +167,6 @@ function NotificationListItem({
   onDelete: (id: Id<"notifications">) => void;
   onNavigate: (caseId?: Id<"cases">) => void;
 }) {
-  const IconComponent = NOTIFICATION_ICONS[notification.type];
   // A case its owner named goes by that name (convex/lib/caseLabel.ts), a firm's by its employer.
   const caseLine = notification.caseInfo?.roadName
     ? caseOneLine(notification.caseInfo)
@@ -204,10 +193,7 @@ function NotificationListItem({
     <li className="group relative flex items-start gap-3 border-b border-border py-3 pl-4 pr-1 hover:bg-accent has-[:focus-visible]:bg-accent">
       {/* An unread notice carries the lime down its edge, as a case row carries its stage. */}
       {!notification.isRead ? <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-primary" /> : null}
-      <IconComponent
-        className={cn("mt-0.5 size-5 shrink-0", PRIORITY_INK[notification.priority])}
-        aria-hidden="true"
-      />
+      <BoldPicture name={noticePicture(notification)} framed className={cn("w-14 shrink-0 p-1 sm:w-16", PRIORITY_EDGE[notification.priority])} />{" "}
 
       <div className="min-w-0 flex-1 space-y-1">
         <button
@@ -272,7 +258,7 @@ function NotificationListSkeleton() {
       <div className="border-t-2 border-[var(--object-border)]">
         {[...Array(3)].map((_, i) => (
           <div key={i} className="flex items-start gap-3 border-b border-border px-4 py-3 last:border-b-0">
-            <Skeleton className="size-5 shrink-0" />
+            <Skeleton className="h-11 w-14 shrink-0 sm:w-16" />
             <div className="flex-1 space-y-2">
               <Skeleton variant="line" className="h-5 w-3/4" />
               <Skeleton variant="line" className="h-4 w-full" />

@@ -74,6 +74,7 @@ export function ExtensionConnectClient() {
       <div className="mx-auto max-w-2xl">
         <PageHeading
           title="Connect the Chrome extension"
+          picture="plug"
           lede="The PERM Tracker extension in this browser is asking to sign in to your account."
         />{" "}
         <section aria-labelledby="ext-can" className="mt-6 border-2 border-border bg-card p-5 sm:p-6">
@@ -115,6 +116,7 @@ export function ExtensionConnectClient() {
     <div className="mx-auto max-w-2xl">
       <PageHeading
         title="Chrome extension"
+        picture="plug"
         meta={mine === undefined ? "Checking…" : browsers === 1 ? "Signed in on 1 browser" : `Signed in on ${browsers} browsers`}
         lede="Look up a case, a receipt, an employer or the visa bulletin from your toolbar, and see your saved cases there once you sign in."
       />{" "}

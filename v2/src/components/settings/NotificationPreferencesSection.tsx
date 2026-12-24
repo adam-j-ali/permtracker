@@ -548,7 +548,7 @@ export default function NotificationPreferencesSection({
   return (
     <div className="space-y-8">
       {/* Email Notifications Section */}
-      <SettingsCard title="Email notifications" description="Control which email notifications you receive">
+      <SettingsCard title="Email notifications" picture="email" description="Control which email notifications you receive">
         <div className="space-y-5">
           <ToggleRow
             id="email-notifications-enabled"
@@ -709,13 +709,13 @@ export default function NotificationPreferencesSection({
 
       {/* The app on this device: the browser's own install prompt or its steps (the /app page's box). On an
           iPhone it comes before push, which iOS delivers only to a site on the home screen. */}
-      <SettingsCard title="On your home screen" description="Add PERM Tracker to this device, so it opens like an app">
+      <SettingsCard title="On your home screen" picture="crate" description="Add PERM Tracker to this device, so it opens like an app">
         <InstallPanel where="settings" />
       </SettingsCard>
 
       {/* Push Notifications Section */}
       <SettingsCard
-        title="Push notifications"
+        title="Push notifications" picture="bell"
         description="Receive notifications directly in your browser"
         headerRight={<PushStatusBadge status={pushStatus} enabled={pushEnabled} />}
       >
@@ -781,7 +781,7 @@ export default function NotificationPreferencesSection({
       </SettingsCard>
 
       {/* Reminder Settings Section */}
-      <SettingsCard title="Reminder settings" description="Configure when you receive deadline reminders">
+      <SettingsCard title="Reminder settings" picture="wait" description="Configure when you receive deadline reminders">
         <div className="space-y-4">
           <div>
             <Label className="text-sm font-medium text-foreground">Remind me before deadlines</Label>

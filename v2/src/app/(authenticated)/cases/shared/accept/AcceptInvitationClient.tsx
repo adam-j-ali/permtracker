@@ -65,7 +65,7 @@ export function AcceptInvitationSkeleton() {
 function Notice({ title, children, href, label }: { title: string; children: ReactNode; href: string; label: string }) {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeading title={title} />{" "}
+      <PageHeading title={title} picture="folder" />{" "}
       <p className="text-base">{children}</p>{" "}
       <Link href={href} className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
         {label}
@@ -187,7 +187,7 @@ export function AcceptInvitationClient() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeading title="A case shared with you" />{" "}
+      <PageHeading title="A case shared with you" picture="folder" />{" "}
       <p className="text-base [overflow-wrap:anywhere]">{keepWhole(`${Who} invited you to see this case in your PERM Tracker account:`)}</p>{" "}
       <p className="font-heading text-2xl font-bold [overflow-wrap:anywhere]">{keepWhole(invitation.caseLine)}</p>{" "}
       <ul className="list-disc space-y-2 pl-5 text-base">

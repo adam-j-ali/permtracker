@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { alertPicture } from "@/lib/dayPictures";
 import { toast } from "@/lib/toast";
 import {
   EMAIL_PREFERENCES_PATH,
@@ -49,7 +51,7 @@ export function MailSubscriptionsCard({ email }: { email: string }) {
 
   return (
     <SettingsCard
-      title="Alerts and digests"
+      title="Alerts and digests" picture="news"
       description={
         <>
           Set up from the site&apos;s pages and sent to <span data-private>{email}</span>.
@@ -70,7 +72,8 @@ export function MailSubscriptionsCard({ email }: { email: string }) {
             const key = `${row.kind}:${row.id ?? ""}`;
             return (
               <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
+                <BoldPicture name={alertPicture(row.kind)} framed className="w-12 shrink-0 p-0.5 sm:w-14" />{" "}
+                <div className="min-w-0 flex-1 basis-0">
                   <p className="text-sm font-semibold">{MAIL_KINDS[row.kind].one}</p>{" "}
                   <p
                     className={`text-sm text-muted-foreground ${row.isCaseNumber ? "font-mono" : ""}`}

@@ -72,7 +72,7 @@ export default function AnalyticsToggle() {
   }
 
   return (
-    <SettingsCard title="Usage analytics">
+    <SettingsCard title="Usage analytics" picture="bars">
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1">
           <Label htmlFor="analytics-toggle" className="text-sm font-medium text-foreground">

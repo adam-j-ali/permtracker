@@ -75,7 +75,7 @@ export default function DeadlineEnforcementToggle() {
 
   return (
     <SettingsCard
-      title="Deadline enforcement"
+      title="Deadline enforcement" picture="folder"
       description="Close cases on their own when a deadline that ends them has passed."
     >
       <div className="flex items-center justify-between gap-4">

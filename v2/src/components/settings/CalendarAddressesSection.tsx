@@ -62,7 +62,7 @@ export function CalendarAddressesSection() {
 
   return (
     <SettingsCard
-      title="Calendar addresses"
+      title="Calendar addresses" picture="month"
       description="A private address a calendar app subscribes to once, so a case's deadlines and appointments stay current in Apple Calendar, Outlook or Google Calendar."
     >
       <p className="text-sm text-muted-foreground">

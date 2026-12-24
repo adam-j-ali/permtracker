@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dayPicture } from "../dayPictures";
+import { dayPicture, formPicture, noticePicture, stepPicture } from "../dayPictures";
 import { DEADLINE_TYPE_LABELS } from "../calendar/types";
 
 describe("the picture a dated line wears", () => {
@@ -30,5 +30,28 @@ describe("the picture a dated line wears", () => {
     const plain = Object.values(DEADLINE_TYPE_LABELS).filter((label) => dayPicture(label) === "date");
     // A date the person named themselves keeps the plain one.
     expect(plain).toEqual([DEADLINE_TYPE_LABELS.ownDate]);
+  });
+});
+
+describe("a notice's picture", () => {
+  const of = (type: string, title: string, message = "", deadlineType?: string) => noticePicture({ type, title, message, deadlineType });
+  it("shows what came, a reminder's own day, or what happened to the case", () => {
+    expect(of("rfe_alert", "New request for evidence")).toBe("email");
+    expect(of("deadline_reminder", "Wage determination expires in 7 days")).toBe("coins");
+    expect(of("status_change", "Stage updated", "Your case moved from PERM to I-140.")).toBe("signpost");
+    expect(of("system", "Case deleted", "The case was deleted.")).toBe("crate");
+    expect(of("system", "Case updated", "Your changes to your case were saved.")).toBe("folder");
+  });
+});
+
+describe("a step's picture", () => {
+  it("is the step's own, never a bare calendar page", () => {
+    expect(stepPicture({ key: "i485", name: "I-485" })).toBe("card");
+    expect(stepPicture({ key: "k1Wedding", name: "Wedding" })).toBe("rings");
+    expect(stepPicture({ key: "tpsFiled", name: "I-821" })).toBe("shield");
+    expect(stepPicture({ key: "unknown", name: "Something new" })).toBe("folder");
+    expect(formPicture("I-130")).toBe("family");
+    expect(formPicture("PERM")).toBe("employer");
+    expect(formPicture("USCIS")).toBe("folder");
   });
 });

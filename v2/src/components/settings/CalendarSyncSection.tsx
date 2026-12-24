@@ -642,7 +642,7 @@ export default function CalendarSyncSection({
 
   return (
     <SettingsCard
-      title="Google Calendar sync"
+      title="Google Calendar sync" picture="date"
       description="Automatically sync case deadlines to your Google Calendar"
       headerRight={<ConnectionStatusBadge connected={isConnected} />}
     >
