@@ -1,4 +1,5 @@
 import type { BoldPictureName } from "./boldPictures";
+import { FORM_FACES } from "./uscisFormFaces";
 
 /**
  * The picture a dated line wears, read from the words the page prints for it: the one list for the calendar, the
@@ -32,4 +33,37 @@ const RULES: readonly [RegExp, BoldPictureName][] = [
 /** The picture for a day said in these words; the calendar page of a date when no kind fits. */
 export function dayPicture(words: string): BoldPictureName {
   return RULES.find(([rule]) => rule.test(words))?.[1] ?? "date";
+}
+
+/** A road's steps that a form or a word alone names, by the step's id (convex/lib/road). */
+const STEPS: Readonly<Record<string, BoldPictureName>> = {
+  pwd: "coins",
+  recruitment: "news",
+  perm: "employer",
+  i140: "employer",
+  visa: "month",
+  i485: "card",
+  k1GreenCard: "card",
+  k1Visa: "interview",
+  consular: "globe",
+  dacaRenewal: "shield",
+  tpsReregistration: "shield",
+  optJob: "belongings",
+  o1Period: "passport",
+  lca: "coins",
+  petition: "employer",
+  status: "passport",
+};
+
+/** The picture for a step on a person's road: the step's own, else what its name says it is. */
+export function stepPicture(step: { key: string; name: string }): BoldPictureName {
+  const named = STEPS[step.key];
+  if (named) return named;
+  const said = dayPicture(step.name);
+  return said === "date" ? "folder" : said;
+}
+
+/** The picture for a case or receipt number, by the form it's on. */
+export function formPicture(form: string): BoldPictureName {
+  return FORM_FACES[form]?.picture ?? (/^PERM$/.test(form) ? "employer" : /wage|PWD|LCA/i.test(form) ? "coins" : /H-2|CW-1/.test(form) ? "practice" : "folder");
 }

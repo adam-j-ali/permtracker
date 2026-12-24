@@ -66,14 +66,16 @@ describe("Your green card", () => {
     expect(screen.queryByRole("region", { name: "People like you" })).not.toBeInTheDocument();
   });
 
-  it("offers each waiting USCIS receipt's silent updates from the person's own account, and no DOL case or decided receipt", () => {
-    render(<YourGreenCard data={I485_FIELD_OFFICE} />);
+  it("offers the silent updates of the receipts still waiting: on the one receipt, or once for several", () => {
     const decided = ["approved", "denied", "withdrawn", "closed", "revoked", "rejected"];
-    const receipts = I485_FIELD_OFFICE.numbers.filter((n) => n.kind === "receipt" && !decided.includes(n.grp ?? "")).length;
-    const links = screen.getAllByRole("link", { name: "Read its silent updates from your USCIS account" });
-    expect(receipts).toBeGreaterThan(0);
-    expect(links).toHaveLength(receipts);
-    for (const l of links) expect(l).toHaveAttribute("href", "/uscis-account-reader");
+    const one = I485_FIELD_OFFICE.numbers.find((n) => n.kind === "receipt" && !decided.includes(n.grp ?? ""))!;
+    const { rerender } = render(<YourGreenCard data={{ ...I485_FIELD_OFFICE, numbers: [one, { ...one, key: "second" }] }} />);
+    expect(screen.getByRole("link", { name: "Read their silent updates from your USCIS account" })).toHaveAttribute("href", "/uscis-account-reader");
+    expect(screen.queryByRole("link", { name: /Read its silent updates/ })).not.toBeInTheDocument();
+    rerender(<YourGreenCard data={{ ...I485_FIELD_OFFICE, numbers: [one] }} />);
+    expect(screen.getByRole("link", { name: "Read its silent updates from your USCIS account" })).toHaveAttribute("href", "/uscis-account-reader");
+    rerender(<YourGreenCard data={{ ...I485_FIELD_OFFICE, numbers: [{ ...one, grp: "approved" }] }} />);
+    expect(screen.queryByRole("link", { name: /silent updates/ })).not.toBeInTheDocument();
   });
 
   it("marks the person's own side of the people-like-you bar, and a decided case on the decided side", () => {

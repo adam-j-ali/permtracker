@@ -74,7 +74,7 @@ function OpenCase({ id, about }: { id: string; about: string }) {
 function DatedCard({ words, className, estimate = false, children }: { words: string; className?: string; estimate?: boolean; children: ReactNode }) {
   return (
     <li className={cn("flex", className ?? "border-2 border-border bg-card")} {...(estimate ? { "data-likely-window": true } : {})}>
-      <BoldPicture name={dayPicture(words)} className="flex w-24 shrink-0 items-center border-r-2 border-border p-2 max-[359px]:w-16 sm:w-32 sm:p-3" />{" "}
+      <BoldPicture name={dayPicture(words)} className="flex w-24 shrink-0 items-center border-r-2 border-border p-2 max-[359px]:w-16 max-[359px]:p-1 sm:w-32 sm:p-3" />{" "}
       <div className="min-w-0 flex-1 p-4 sm:p-5">{children}</div>
     </li>
   );

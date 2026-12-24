@@ -57,7 +57,9 @@ import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
 import { AlertList, alertsLine } from "@/components/greenCard/YourAlerts";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
+import { formPicture, stepPicture } from "@/lib/dayPictures";
 import { forCase, onCase, type CaseName } from "@/lib/myCase/whose";
+import { CardPicture } from "@/components/ui/page-picture";
 
 /**
  * "Your case": the home for a person waiting on their own case. One answer first, in a card of its own: which
@@ -110,6 +112,9 @@ export function YourGreenCard({
   // A finished road asks for nothing: no number to add, no alert to start.
   const finished = data.road.length > 0 && data.road.every((s) => s.state === "done");
   const showNumbers = data.numbers.length > 0 || !finished;
+  // What holds for every number is said once for the list, never on each of them.
+  const allFollowed = data.numbers.length > 1 && data.numbers.every((n) => n.alert === "on");
+  const undecided = data.numbers.filter(isUndecided).length;
   const showAlerts = data.alerts.length > 0 || !finished;
   // Under the journey map, which says the road is done, a finished road with nothing of its own to show adds nothing.
   const rest = showNumbers || showAlerts || !!data.doNow || !!data.peers || !!data.employer || data.next.length > 0 || places.length > 0;
@@ -165,7 +170,7 @@ export function YourGreenCard({
             Your place in line
           </Sub>{" "}
           <ForCase whose={data.whose} />{" "}
-          <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 [&>*]:min-w-0">
+          <div className={cn("mt-5 grid grid-cols-1 gap-5 [&>*]:min-w-0", places.length > 1 && "md:grid-cols-2")}>
             {places.map((p) => (
               <PlaceCard key={p.key} p={p} headingAs={Inner} said={data.nowLine ?? null} aheadShown={p.key === "perm" || p.key === "pwd"} />
             ))}
@@ -180,10 +185,15 @@ export function YourGreenCard({
             <Sub id="your-numbers" className="font-heading text-2xl font-bold">
               Your numbers
             </Sub>{" "}
+            {allFollowed ? (
+              <p className="mt-2 flex items-center gap-2 text-base text-muted-foreground">
+                <BellIcon aria-hidden="true" weight="fill" className="size-4 shrink-0 text-primary-text" /> You get an email when any of them changes.
+              </p>
+            ) : null}{" "}
             {data.numbers.length > 0 ? (
-              <ul className="mt-5 space-y-4">
+              <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 [&>*]:min-w-0 [&>li:only-child]:col-span-full">
                 {data.numbers.map((n) => (
-                  <NumberTile key={n.key} n={n} steps={steps} roadHeading={Inner} />
+                  <NumberTile key={n.key} n={n} steps={steps} roadHeading={Inner} followSaid={allFollowed} readerSaid={undecided > 1} />
                 ))}
               </ul>
             ) : (
@@ -197,6 +207,13 @@ export function YourGreenCard({
                 </KeepWhole>
               </p>
             )}{" "}
+            {undecided > 1 ? (
+              <p className="mt-3">
+                <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-base font-semibold">
+                  Read their silent updates from your USCIS account
+                </Link>
+              </p>
+            ) : null}{" "}
             {data.numbers.some((n) => n.kind !== "case") ? <ReceiptCadenceLine className="mt-3 text-base leading-relaxed" /> : null}{" "}
             <p className="mt-4">
               <Link href="/cases/new" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
@@ -334,6 +351,7 @@ export function Hero({
       className="object object-mine @container p-5 sm:p-7"
       {...(withRoad ? { "data-answer": "", ...(mapAbove ? {} : { "data-tour": "gc-road" }) } : {})}
     >
+      {nowStep ? <CardPicture name={stepPicture({ key: nowStep.id, name: nowStep.name })} /> : null}{" "}
       {/* The step, its estimate and the figures beside it are one case's: said first when the account holds more. */}
       <ForCase whose={data.whose} className="mt-0 mb-2" />{" "}
       {at >= 0 && !mapAbove ? (
@@ -560,13 +578,33 @@ function StepPanel({ step, word, window, inquiries }: { step: RoadViewStep; word
   );
 }
 
-/** One number as a tile: its form and number, its status and since when, the line that places it, the rest folded. */
-function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimesDoc | null; roadHeading: "h3" | "h4" }) {
+/** A receipt USCIS hasn't decided: silent updates come before a decision, and a decided one has none left to read. */
+function isUndecided(n: HomeNumber): boolean {
+  return n.kind === "receipt" && !["approved", "denied", "withdrawn", "closed", "revoked", "rejected"].includes(n.grp ?? "");
+}
+
+/** One number as a tile: its form's picture, its form and number, its status and since when, the line that places it, the rest folded. */
+function NumberTile({
+  n,
+  steps,
+  roadHeading,
+  followSaid,
+  readerSaid,
+}: {
+  n: HomeNumber;
+  steps: StepTimesDoc | null;
+  roadHeading: "h3" | "h4";
+  /** The list already says every number is followed. */
+  followSaid: boolean;
+  /** The list already offers the silent updates. */
+  readerSaid: boolean;
+}) {
   const since = n.since ? formatAsOf(n.since) ?? n.since : null;
   const visits = n.road?.visits ?? [];
   const approved = n.block?.mix.groups.find((g) => g.key === "approved")?.n ?? 0;
   return (
-    <li className="bg-tint p-5">
+    <li className="bg-tint p-4 sm:p-5">
+      <CardPicture name={formPicture(n.form)} className="w-16 sm:ml-4 sm:w-20" />{" "}
       <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="border-2 border-foreground bg-card px-2 py-0.5 font-mono text-sm font-bold">
           <KeepWhole>{n.form}</KeepWhole>
@@ -620,16 +658,17 @@ function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimes
           </Fold>
         ) : null}
       </div>{" "}
-      {/* Silent updates come before a decision; a decided receipt has none left to read. */}
-      {n.kind === "receipt" && !["approved", "denied", "withdrawn", "closed", "revoked", "rejected"].includes(n.grp ?? "") ? (
+      {isUndecided(n) && !readerSaid ? (
         <Link href="/uscis-account-reader" className="link inline-flex min-h-11 items-center text-sm font-semibold">
           Read its silent updates from your USCIS account
         </Link>
       ) : null}{" "}
-      <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-        <BellIcon aria-hidden="true" weight={n.alert === "on" ? "fill" : "regular"} className={cn("size-4 shrink-0", n.alert === "on" && "text-primary-text")} />{" "}
-        {n.alert === "on" ? "You get an email when it changes." : n.alert === "pending" ? "Confirm the email we sent to start its alerts." : "No alert on it yet."}
-      </p>
+      {followSaid ? null : (
+        <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+          <BellIcon aria-hidden="true" weight={n.alert === "on" ? "fill" : "regular"} className={cn("size-4 shrink-0", n.alert === "on" && "text-primary-text")} />{" "}
+          {n.alert === "on" ? "You get an email when it changes." : n.alert === "pending" ? "Confirm the email we sent to start its alerts." : "No alert on it yet."}
+        </p>
+      )}
     </li>
   );
 }

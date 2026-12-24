@@ -2846,7 +2846,9 @@ a:focus-visible .u-title,
 
 /* A page's picture (components/ui/page-picture.tsx) floats at the top right of its opening. Its box holds it, and
    anything after the title and its lines starts below it. */
-:has(> [data-page-picture]) { display: flow-root; }
+:has(> [data-page-picture]), :has(> [data-card-picture]) { display: flow-root; }
 [data-page-picture] ~ :not(h1, p, span) { clear: right; }
 /* A header that caps its own width makes room for the picture, so its lines stay as long as they were. */
 header.max-w-3xl:has(> [data-page-picture]) { max-width: 60rem; }
+/* In a card, the parts under its lines (a list, a bar, its buttons) start below the picture. */
+[data-card-picture] ~ :is(dl, ol, ul, div) { clear: right; }

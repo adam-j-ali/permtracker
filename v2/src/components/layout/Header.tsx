@@ -268,7 +268,8 @@ export default function Header(): React.ReactElement {
             aria-controls="app-mobile-menu"
           >
             {isMobileMenuOpen ? <XIcon className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
-            Menu
+            {/* The narrowest phones have room for the lines alone. */}
+            <span className="max-[359px]:sr-only">Menu</span>
           </button>
         </nav>
       </div>
