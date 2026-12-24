@@ -1,5 +1,5 @@
 import { monthLabel } from "./newsletterCompose";
-import { followKind } from "./followKinds";
+import { namedFollow } from "./followKinds";
 import { checkedLabel } from "./time";
 import { DAILY_MOVES } from "./blockUpdate";
 import { formMonthWords } from "./monthAlerts";
@@ -358,15 +358,7 @@ export function subscriptionRows(state: SubscriptionState): {
         kind: "employer" as const,
         id: a.id,
         detail:
-          followKind(a.slug ?? "") === "firm"
-            ? `${a.employerName}, a law firm: DOL's quarterly results`
-            : followKind(a.slug ?? "") === "h1b"
-              ? `${a.employerName}, new H-1B filings`
-            : followKind(a.slug ?? "") === "court"
-              ? `${a.employerName}, its cases waiting and median wait`
-            : a.scope === "each"
-              ? `${a.employerName}, every case`
-              : `${a.employerName}, group moves`,
+          namedFollow(a.slug ?? "", a.employerName) ?? `${a.employerName}, ${a.scope === "each" ? "every case" : "group moves"}`,
       })),
   ];
   const digests: SubscriptionRow[] = [];

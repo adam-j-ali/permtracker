@@ -16,6 +16,14 @@ export const followKind = (key: string): FollowKind =>
 /** The slug of the page a follow is about, whichever its kind. */
 export const followedSlug = (key: string): string => firmOfFollow(key) ?? h1bOfFollow(key) ?? courtOfFollow(key) ?? key;
 
+/** A follow of a firm, an employer's H-1B filings or a court as every list of follows names it, or null for a PERM follow. */
+export function namedFollow(key: string, name: string): string | null {
+  const kind = followKind(key);
+  if (kind === "firm") return `${name}, a law firm: DOL's quarterly results`;
+  if (kind === "h1b") return `${name}, new H-1B filings`;
+  return kind === "court" ? `${name}, its cases waiting and median wait` : null;
+}
+
 export function promiseOf(kind: FollowKind, scope: FollowScope): string {
   return kind === "firm" ? FIRM_FOLLOW_PROMISE : kind === "h1b" ? H1B_FOLLOW_PROMISE : kind === "court" ? COURT_FOLLOW_PROMISE : followPromise(scope);
 }

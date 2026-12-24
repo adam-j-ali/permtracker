@@ -6,6 +6,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { api } from "../_generated/api";
+import { h1bFollowKey } from "../lib/h1bFollow";
+import { subscriptionRows } from "../lib/mailKinds";
 import { createTestContext } from "../../test-utils/convex";
 
 async function account(verified: boolean) {
@@ -75,5 +77,21 @@ describe("the account's own alert settings", () => {
     const after = await t.run(async (ctx) => ({ mine: await ctx.db.get(ids.mine), theirs: await ctx.db.get(ids.theirs) }));
     expect(after.mine?.unsubscribedAt).toBeDefined();
     expect(after.theirs?.unsubscribedAt).toBeUndefined();
+  });
+
+  it("list a follow of an employer's H-1B filings under its own name, and stop it alone", async () => {
+    const { t, as } = await account(true);
+    const follow = (slug: string) => ({ email: "owner@example.com", slug, employerName: "Acme Robotics Inc", createdAt: 1, confirmedAt: 1 });
+    const { h1b, perm } = await t.run(async (ctx) => ({
+      h1b: await ctx.db.insert("employerAlerts", follow(h1bFollowKey("acme-robotics-inc"))),
+      perm: await ctx.db.insert("employerAlerts", follow("acme-robotics-inc")),
+    }));
+    const listed = async () => subscriptionRows((await as.query(api.emailPrefs.mine, {}))!).alerts.map((r) => r.detail);
+    expect((await listed()).sort()).toEqual(["Acme Robotics Inc, group moves", "Acme Robotics Inc, new H-1B filings"]);
+    await as.mutation(api.emailPrefs.turnOffMine, { kind: "employer", id: h1b });
+    expect(await listed()).toEqual(["Acme Robotics Inc, group moves"]);
+    const after = await t.run(async (ctx) => ({ h1b: await ctx.db.get(h1b), perm: await ctx.db.get(perm) }));
+    expect(after.h1b?.unsubscribedAt).toBeDefined();
+    expect(after.perm?.unsubscribedAt).toBeUndefined();
   });
 });

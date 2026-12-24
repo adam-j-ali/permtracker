@@ -9,6 +9,7 @@ import { daysBetween, estimatePwdDay, i140PremiumCounts } from "@convex/lib/perm
 import { FILING_CHART, type AlertChart } from "@convex/lib/bulletinChartWords";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
 import { DAILY_MOVES } from "@convex/lib/blockUpdate";
+import { namedFollow } from "@convex/lib/followKinds";
 import { formMonthWords } from "@convex/lib/monthAlerts";
 import { longDate, monthYear } from "@convex/lib/months";
 import type { CountryKey } from "@/lib/perm";
@@ -518,7 +519,7 @@ export interface HomeFollowState {
   uscisAlerts: readonly { receipt: string; confirmed: boolean; active: boolean }[];
   queueAlerts: readonly { filingMonth: string; confirmed: boolean; active: boolean }[];
   bulletinAlerts: readonly { category: string; country: string; chart?: AlertChart; confirmed: boolean; active: boolean }[];
-  employerAlerts: readonly { employerName: string; confirmed: boolean; active: boolean }[];
+  employerAlerts: readonly { slug?: string; employerName: string; confirmed: boolean; active: boolean }[];
   blockAlerts: readonly { block: string; confirmed: boolean; active: boolean }[];
   monthAlerts?: readonly { form: string; month: string; confirmed: boolean; active: boolean }[];
   postedAlerts?: readonly { what: string; confirmed: boolean; active: boolean }[];
@@ -551,7 +552,7 @@ export function homeAlertsFrom(state: HomeFollowState | null | undefined): HomeA
           a.confirmed,
         ),
       ),
-    ...state.employerAlerts.filter((a) => a.active).map((a) => one(a.employerName, a.confirmed)),
+    ...state.employerAlerts.filter((a) => a.active).map((a) => one(namedFollow(a.slug ?? "", a.employerName) ?? a.employerName, a.confirmed)),
     ...state.blockAlerts.filter((a) => a.active).map((a) => one(a.block === DAILY_MOVES ? "Receipt blocks that moved, daily" : `Receipt block ${a.block}`, a.confirmed)),
     ...(state.monthAlerts ?? []).filter((a) => a.active).map((a) => one(formMonthWords(a.form, a.month), a.confirmed)),
     ...(state.postedAlerts ?? []).filter((a) => a.active).map((a) => one(`USCIS's posted time for ${a.what}`, a.confirmed)),

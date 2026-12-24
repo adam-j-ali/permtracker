@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { petitionPostedKey, petitionPostedRow } from "@/lib/caseInquiry";
 
+import { h1bFollowKey } from "@convex/lib/h1bFollow";
+
 import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeReceiptInput } from "../build";
 import type { ReceiptFigures } from "@/lib/myReceipts";
 import { stepAt } from "@/lib/caseRoadView";
@@ -361,7 +363,7 @@ describe("the account's alerts, as the home lists them", () => {
       uscisAlerts: [{ receipt: I140, confirmed: false, active: true }],
       queueAlerts: [{ filingMonth: "2026-04", queue: "analyst", confirmed: true, active: true }],
       bulletinAlerts: [{ category: "EB2", country: "india", confirmed: true, active: true }],
-      employerAlerts: [{ employerName: "Example Co", confirmed: true, active: true }],
+      employerAlerts: [{ slug: "example-co", employerName: "Example Co", confirmed: true, active: true }, { slug: h1bFollowKey("example-co"), employerName: "Example Co", confirmed: true, active: true }],
       blockAlerts: [{ block: "IOE09", confirmed: true, active: true }, { block: "DAILY", confirmed: true, active: true }],
       monthAlerts: [{ form: "I-765", month: "2026-10", confirmed: true, active: true }, { form: "I-765", month: "2026-01", confirmed: true, active: false }],
       postedAlerts: [{ what: "the N-400", confirmed: true, active: true }],
@@ -374,6 +376,7 @@ describe("the account's alerts, as the home lists them", () => {
       "DOL's line for cases filed in April 2026",
       "Visa bulletin, EB-2 for India",
       "Example Co",
+      "Example Co, new H-1B filings",
       "Receipt block IOE09",
       "Receipt blocks that moved, daily",
       "I-765s filed online in October 2026",
