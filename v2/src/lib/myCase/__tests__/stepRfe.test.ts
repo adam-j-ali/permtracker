@@ -7,10 +7,14 @@ import { describe, expect, it } from "vitest";
 import {
   removingStepRfe,
   savingStepRfe,
+  stepRfeDoubt,
   stepRfeFiledOn,
+  stepRfeLatest,
   stepRfeOf,
+  stepRfeOffered,
   stepRfePending,
   stepRfeProblems,
+  stepSentChoices,
   type StepRfeDraft,
 } from "../stepRfe";
 
@@ -114,5 +118,65 @@ describe("a request on the work permit or the travel document", () => {
     expect(stepRfePending("I-765", { optFilingDate: "2026-01-10" })).toBe(true);
     expect(stepRfePending("I-765", { optFilingDate: "2026-01-10", optDenialDate: "2026-05-01" })).toBe(false);
     expect(stepRfePending("I-131", { apFilingDate: "2026-01-10", apReceivedDate: "2026-05-01" })).toBe(false);
+  });
+});
+
+describe("a request on an H-1B's or H-2's own petition", () => {
+  const H1B = { caseType: "h1b", h1bFilingDate: "2026-08-03" };
+
+  it("is offered on those cases alone, while an O-1's I-129 stays off", () => {
+    expect(stepRfeOffered("I-129", H1B)).toBe(true);
+    expect(stepRfeOffered("I-129", { caseType: "cw1" })).toBe(true);
+    expect(stepRfeOffered("I-129", { caseBasis: "o1" })).toBe(false);
+    expect(stepRfeOffered("I-129")).toBe(false);
+  });
+
+  it("waits on the case's own petition days, never another kind's", () => {
+    expect(stepRfePending("I-129", H1B)).toBe(true);
+    expect(stepRfePending("I-129", { caseType: "h1b", o1FilingDate: "2026-08-03" })).toBe(false);
+    expect(stepRfePending("I-129", { ...H1B, h1bApprovalDate: "2026-10-01" })).toBe(false);
+    expect(stepRfePending("I-129", { ...H1B, h1bDenialDate: "2026-10-01" })).toBe(false);
+    expect(stepRfePending("I-129", { caseType: "h2b", h2ReceiptNumber: "IOE0000000012" })).toBe(true);
+    expect(stepRfePending("I-129", { caseType: "h2b", h2PetitionFilingDate: "2026-08-03", h2PetitionApprovalDate: "2026-10-01" })).toBe(false);
+  });
+
+  it("waits on an extension filed after the approval, since it's a new I-129", () => {
+    const approved = { ...H1B, h1bApprovalDate: "2026-10-01" };
+    expect(stepRfePending("I-129", { ...approved, h1bExtensionFilingDate: "2029-05-01" })).toBe(true);
+    expect(stepRfePending("I-129", { ...approved, h1bExtensionFilingDate: "2026-09-01" })).toBe(false);
+  });
+
+  it("offers another once the last one is answered, and none while one is open", () => {
+    const one = savingStepRfe([], "I-129", null, draft, { newId: "r1", now: 5 });
+    expect(stepSentChoices("I-129", { ...H1B, rfeEntries: one })).toEqual([]);
+    expect(stepSentChoices("I-129", { ...H1B, rfeEntries: [{ ...one[0], responseSubmittedDate: "2026-10-01" }] })).toEqual(["rfe"]);
+  });
+
+  it("judges the day it came against that petition's filing", () => {
+    expect(stepRfeProblems("I-129", { ...draft, receivedDate: "2026-08-03" }, stepRfeFiledOn("I-129", H1B), TODAY).map((p) => p.message)).toEqual([
+      "Your I-129 petition was filed on August 3, 2026. A request for evidence comes after that day, so check the date on the notice.",
+    ]);
+  });
+});
+
+describe("the latest day an answer can be due", () => {
+  // September 1, 2026 plus 84 days and 3 for mail is Friday, November 27; from September 2 it's Saturday the 28th, so Monday the 30th.
+  it("is twelve weeks and three days for mail, moved off a weekend", () => {
+    expect(stepRfeLatest({ receivedDate: "2026-09-01" })).toBe("2026-11-27");
+    expect(stepRfeLatest({ receivedDate: "2026-09-02" })).toBe("2026-11-30");
+    expect(stepRfeLatest({ receivedDate: "" })).toBeNull();
+  });
+
+  it("is thirty days on a notice of intent to deny, and has no limit on one to revoke", () => {
+    // September 1 plus 33 is Sunday, October 4, so Monday the 5th.
+    expect(stepRfeLatest({ receivedDate: "2026-09-01" }, "deny")).toBe("2026-10-05");
+    expect(stepRfeLatest({ receivedDate: "2026-09-01" }, "revoke")).toBeNull();
+  });
+
+  it("questions a later day and says nothing on the last one", () => {
+    expect(stepRfeDoubt({ ...draft, responseDueDate: "2026-11-27" })).toBeNull();
+    expect(stepRfeDoubt({ ...draft, responseDueDate: "2026-11-28" })).toBe(
+      "USCIS can't give longer than November 27, 2026 on a notice dated September 1, 2026. Check both days on the notice, then save again if they're right.",
+    );
   });
 });

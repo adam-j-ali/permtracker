@@ -20,6 +20,7 @@ import { isEmailBlocked } from "./lib/emailBlocklist";
 import { extractUserIdFromAction } from "./lib/auth";
 import { recordError } from "./lib/errorRecording";
 import { sendsRealMail } from "./lib/realMail";
+import { withoutEmails } from "./lib/redactEmails";
 
 // Resend rate limit: 2 req/s free, 10 req/s paid. Stay safe at 2/s.
 const RATE_LIMIT_DELAY_MS = 600;
@@ -369,7 +370,7 @@ export const syncContacts = internalAction({
         if (!res.ok) {
           const text = await res.text().catch(() => "");
           console.warn(
-            `[MarketingEmail] ${label} failed for ${email}: ${res.status} ${text.slice(0, 200)}`,
+            `[MarketingEmail] ${label} failed: ${res.status} ${withoutEmails(text).slice(0, 200)}`,
           );
           failed++;
           return false;
@@ -377,8 +378,8 @@ export const syncContacts = internalAction({
         return true;
       } catch (error) {
         console.warn(
-          `[MarketingEmail] ${label} threw for ${email}:`,
-          error instanceof Error ? error.message : String(error),
+          `[MarketingEmail] ${label} threw:`,
+          withoutEmails(error instanceof Error ? error.message : String(error)),
         );
         failed++;
         return false;

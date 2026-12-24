@@ -1103,9 +1103,7 @@ export const sendConfirmation = internalAction({
         asOf = observedLabel(current?.fetched_at);
       } catch (error) {
         lookupFailed = true;
-        log.error("mirror unreadable during confirmation", {
-          caseNumber: args.caseNumber,
-        });
+        log.error("mirror unreadable during confirmation");
         await recordError(ctx, "action", "caseAlerts.sendConfirmation.mirror", error);
       }
 
@@ -1220,7 +1218,6 @@ export const sendConfirmation = internalAction({
       // check is the only thing between a failed send and a silent one.
       if (result.error) {
         log.error("confirmation send failed", {
-          caseNumber: args.caseNumber,
           error: result.error.message,
         });
         await recordError(
@@ -2119,7 +2116,7 @@ export const sweepCaseChanges = internalAction({
         );
         if (!context) {
           log.error("case vanished from the mirror mid-sweep", {
-            caseNumber: sub.caseNumber,
+            resourceId: sub._id,
           });
           continue;
         }
@@ -2163,7 +2160,7 @@ export const sweepCaseChanges = internalAction({
         const decidedOn = certified
           ? await dayRecordMoved(sub.caseNumber, status).catch((error: unknown) => {
               // The block still goes, with the rule and no computed day.
-              log.error("decision day unreadable", { caseNumber: sub.caseNumber, error });
+              log.error("decision day unreadable", { resourceId: sub._id, error });
               return null;
             })
           : null;
@@ -2349,7 +2346,7 @@ export const sweepCaseChanges = internalAction({
           // A QUEUED alert is stamped below: the outbox owns its retries.
           failed += 1;
           log.error("alert send failed", {
-            caseNumber: sub.caseNumber,
+            resourceId: sub._id,
             error: result.error,
           });
           await recordError(
@@ -2375,13 +2372,13 @@ export const sweepCaseChanges = internalAction({
       } catch (error) {
         // One bad case must not stop the sweep for everyone behind it.
         failed += 1;
-        log.error("alert send threw", { caseNumber: sub.caseNumber, error });
+        log.error("alert send threw", { resourceId: sub._id, error });
         await recordError(ctx, "action", "caseAlerts.sweepCaseChanges", error);
       } finally {
         // recordAlert cleared the claim on a delivery; a send that didn't go frees it.
         if (!delivered) {
           await ctx.runMutation(internal.caseAlerts.releaseAlertSend, { id: sub._id }).catch((e: unknown) => {
-            log.error("releasing a send claim failed; it expires on its own", { caseNumber: sub.caseNumber, error: e });
+            log.error("releasing a send claim failed; it expires on its own", { resourceId: sub._id, error: e });
           });
         }
       }

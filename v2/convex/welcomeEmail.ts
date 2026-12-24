@@ -44,12 +44,12 @@ async function renderAndSend(
   });
 
   if (error) {
-    log.error(`Failed to send ${label}`, { error: error.message, email: to });
+    log.error(`Failed to send ${label}`, { error: error.message });
     await recordError(ctx, "action", `welcomeEmail.${label}`, new Error(error.message), { extra: `to: ${to}` });
     throw new Error(`${label} failed: ${error.message}`);
   }
 
-  log.info(`${label} sent`, { email: to });
+  log.info(`${label} sent`);
 }
 
 /**

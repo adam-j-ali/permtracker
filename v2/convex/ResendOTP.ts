@@ -5,6 +5,7 @@ import { isEmailBlocked } from "./lib/emailBlocklist";
 import { chargeAuthMail, recordAuthSend, type ChargeCtx } from "./lib/authMailGate";
 import { recordError } from "./lib/errorRecording";
 import { AUTH_CODE_MAX_AGE_S } from "./lib/authCodeTtl";
+import { withoutEmails } from "./lib/redactEmails";
 
 // At runtime @convex-dev/auth passes the Convex action ctx as a 2nd arg to the
 // email provider's sendVerificationRequest (see node_modules/@convex-dev/auth/
@@ -33,7 +34,7 @@ export const ResendOTP = Email({
     // Silently skip (silent-by-design) so the auth flow completes for recipients
     // we intentionally never email.
     if (isEmailBlocked(email)) {
-      console.warn(`[ResendOTP] Skipping: blocklisted recipient ${email}`);
+      console.warn(`[ResendOTP] Skipping: blocklisted recipient`);
       return;
     }
 
@@ -67,7 +68,7 @@ export const ResendOTP = Email({
       // UI shows a real error instead of silently advancing. ConvexError's
       // message survives Convex's plain-Error redaction, so the client sees a
       // meaningful message rather than an opaque "Server Error".
-      console.error(`[ResendOTP] Failed to send verification email to ${email}:`, error.message);
+      console.error(`[ResendOTP] Failed to send verification email:`, withoutEmails(error.message));
       if (ctx) await recordError(ctx, "action", "ResendOTP.send", error);
       throw new ConvexError(
         "We couldn't send your verification code right now. Please try again in a moment.",

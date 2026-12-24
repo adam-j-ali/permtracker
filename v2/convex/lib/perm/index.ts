@@ -364,6 +364,7 @@ export {
   K1_MARRIAGE_DAYS,
   type K1MarriageResult,
   // A USCIS request for evidence or notice of intent to deny: the day the answer must arrive
+  latestResponseDay,
   rfeResponseDeadline,
   RFE_MAX_RESPONSE_DAYS,
   NOID_MAX_RESPONSE_DAYS,

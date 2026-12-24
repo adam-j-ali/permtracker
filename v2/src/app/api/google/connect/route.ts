@@ -60,7 +60,8 @@ export async function GET(request: NextRequest) {
 
     // Generate authorization URL
     const authUrl = getAuthUrl(client, state);
-    console.log("[Google OAuth] Redirecting to:", authUrl);
+    // Never the address itself: its state names the account.
+    console.log("[Google OAuth] Redirecting to Google");
 
     // Create response with redirect to Google
     const response = NextResponse.redirect(authUrl);

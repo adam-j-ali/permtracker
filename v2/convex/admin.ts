@@ -78,7 +78,7 @@ export const copyUserData = internalMutation({
       );
     }
 
-    log.info(`Copying data from ${sourceUser.email} to ${targetUser.email}`);
+    log.info("Copying data between two accounts", { from: sourceUser._id, to: targetUser._id });
 
     // Build case ID mapping: oldId -> newId
     const caseIdMap = new Map<Id<"cases">, Id<"cases">>();
@@ -434,7 +434,7 @@ export const createTestUserInternal = internalMutation({
       { fullName: args.name, termsAcceptedAt: Date.now(), termsVersion: "2025-01-01", accountMadeAt: (await ctx.db.get(userId))?._creationTime }
     ));
 
-    log.info(`Created test user: ${args.email} with ID: ${userId}`);
+    log.info("Created test user", { userId });
 
     return {
       success: true,
@@ -468,7 +468,7 @@ export const createTestUserAndCopyData = internalAction({
     log.info("=".repeat(50));
 
     // Step 1: Create the test user
-    log.info(`\n1. Creating test user: ${args.testEmail}`);
+    log.info("1. Creating the test user");
     try {
       await ctx.runMutation(internal.admin.createTestUserInternal, {
         email: args.testEmail,
@@ -488,14 +488,13 @@ export const createTestUserAndCopyData = internalAction({
     }
 
     // Step 2: Copy all data from source user to test user
-    log.info(`\n2. Copying data from ${args.sourceUserEmail} to ${args.testEmail}`);
+    log.info("2. Copying the source account's data");
     const copyResult = await ctx.runMutation(internal.admin.copyUserData, {
       sourceUserEmail: args.sourceUserEmail,
       targetUserEmail: args.testEmail,
     }) as { copiedCases: number; copiedConversations: number; copiedNotifications: number };
 
     log.info("Test account created successfully", {
-      email: args.testEmail,
       copiedCases: copyResult.copiedCases,
       copiedConversations: copyResult.copiedConversations,
       copiedNotifications: copyResult.copiedNotifications,
@@ -734,7 +733,7 @@ export const deleteUserAdmin = mutation({
       userId: args.userId,
     });
 
-    console.info(`[admin] deleteUserAdmin: scheduled full deletion for ${user.email}`);
+    console.info(`[admin] deleteUserAdmin: scheduled full deletion for ${args.userId}`);
 
     return { success: true, message: `User ${user.email} permanently deleted` };
   },
@@ -847,7 +846,7 @@ export const sendAdminEmail = action({
     const { error } = result;
 
     if (error) {
-      log.error("sendAdminEmail failed", { error: error.message, toEmail: args.toEmail });
+      log.error("sendAdminEmail failed", { error: error.message });
       await recordError(ctx, "action", "admin.sendAdminEmail", new Error(error.message), { extra: `to: ${args.toEmail}` });
       throw new Error(`Email failed: ${error.message}`);
     }
@@ -855,7 +854,7 @@ export const sendAdminEmail = action({
     // `queued`: the day's count was full or Resend couldn't take it yet, so it waits in the retry queue and the
     // admin screen mustn't say it was sent. `success` stays for callers that read only that.
     const queued = "queued" in result && result.queued === true;
-    log.info(queued ? "Admin email queued for retry" : "Admin email sent", { toEmail: args.toEmail, subject: args.subject });
+    log.info(queued ? "Admin email queued for retry" : "Admin email sent");
     return { success: true, queued };
   },
 });

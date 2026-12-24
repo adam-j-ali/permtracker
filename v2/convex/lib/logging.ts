@@ -18,6 +18,9 @@
  * ```
  */
 
+import { redactNumbers } from '../../src/lib/analyticsRedact';
+import { withoutEmails } from './redactEmails';
+
 // ============================================================================
 // TYPES
 // ============================================================================
@@ -115,8 +118,11 @@ function redactSensitive(context: LogContext): Record<string, unknown> {
   return redacted;
 }
 
+const withoutNames = (line: string) => redactNumbers(withoutEmails(line));
+
 /**
- * Format log output with consistent structure.
+ * Format log output with consistent structure. No line names a person or a case, whatever its text came from (an error
+ * from the mail provider repeats the address): each email address, case number and receipt number is blanked.
  */
 function formatLog(
   level: LogLevel,
@@ -130,10 +136,10 @@ function formatLog(
 
   if (context && Object.keys(context).length > 0) {
     const redactedContext = redactSensitive(context);
-    return `${timestamp} ${levelUpper} ${prefix} ${message} ${JSON.stringify(redactedContext)}`;
+    return withoutNames(`${timestamp} ${levelUpper} ${prefix} ${message} ${JSON.stringify(redactedContext)}`);
   }
 
-  return `${timestamp} ${levelUpper} ${prefix} ${message}`;
+  return withoutNames(`${timestamp} ${levelUpper} ${prefix} ${message}`);
 }
 
 /**

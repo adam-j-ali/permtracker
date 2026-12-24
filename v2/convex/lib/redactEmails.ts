@@ -46,6 +46,17 @@ function addressSpans(text: string): Array<[number, number]> {
   return spans;
 }
 
+/** `text` with every address blanked, for a log line, which can't wait on the hash a label takes. */
+export function withoutEmails(text: string): string {
+  let out = "";
+  let from = 0;
+  for (const [start, end] of addressSpans(text)) {
+    out += `${text.slice(from, start)}[address]`;
+    from = end;
+  }
+  return out + text.slice(from);
+}
+
 /** The label an address is replaced by. */
 export async function emailLabel(address: string): Promise<string> {
   const bytes = new Uint8Array(

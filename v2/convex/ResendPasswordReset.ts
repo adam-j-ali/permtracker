@@ -6,6 +6,7 @@ import { chargeAuthMail, recordAuthSend, type ChargeCtx } from "./lib/authMailGa
 import { noteResetOutcome } from "./lib/authOutcomes";
 import { recordError } from "./lib/errorRecording";
 import { AUTH_CODE_MAX_AGE_S } from "./lib/authCodeTtl";
+import { withoutEmails } from "./lib/redactEmails";
 
 // See ResendOTP.ts: @convex-dev/auth passes the Convex action ctx as a 2nd arg
 // at runtime under its own @ts-expect-error (the @auth/core EmailConfig type
@@ -29,7 +30,7 @@ export const ResendPasswordReset = Email({
   ) {
     // Blocklist guard — silent-by-design, same as ResendOTP.
     if (isEmailBlocked(email)) {
-      console.warn(`[ResendPasswordReset] Skipping: blocklisted recipient ${email}`);
+      console.warn(`[ResendPasswordReset] Skipping: blocklisted recipient`);
       return;
     }
 
@@ -59,7 +60,7 @@ export const ResendPasswordReset = Email({
       // Same rationale as ResendOTP: record to the error pipeline AND throw a
       // ConvexError so the reset UI surfaces a real failure instead of silently
       // advancing to the code-entry form for a code that never sent.
-      console.error(`[ResendPasswordReset] Failed to send reset email to ${email}:`, error.message);
+      console.error(`[ResendPasswordReset] Failed to send reset email:`, withoutEmails(error.message));
       if (ctx) await recordError(ctx, "action", "ResendPasswordReset.send", error);
       throw new ConvexError(
         "We couldn't send your password reset code right now. Please try again in a moment.",
