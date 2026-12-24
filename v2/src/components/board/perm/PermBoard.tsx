@@ -40,7 +40,7 @@ import { backlogTrend } from "@/lib/homeTrends";
 import { getAlphabet } from "@/lib/db/alphabet";
 import { MoreText } from "@/components/data/MoreText";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { formatInt, formatShareOf } from "@/lib/format";
+import { formatInt, formatShareOf, formatWholeShare } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
 import { EbSplit } from "@/components/queue/EbSplit";
 import { getEbSplit } from "@/lib/db/ebSplit";
@@ -646,7 +646,7 @@ export async function PermBoard({
                 <p>
                   The oldest filing month that isn&rsquo;t substantially decided is{" "}
                   <b className="font-bold">{formatMonth(front.month)}</b>, which is{" "}
-                  {front.decidedPct !== null ? `${front.decidedPct.toFixed(0)}% decided ` : ""}
+                  {front.decidedPct !== null ? `${formatWholeShare(front.decidedPct / 100)} decided ` : ""}
                   and still holds {formatInt(front.pendingHere)} undecided cases.{" "}
                   {newest ? (
                     <>

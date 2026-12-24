@@ -96,6 +96,8 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   labelDocument: 'confirm', // A label; the file isn't touched
   followCase: 'confirm', // Emails to the account's own address
   followReceipt: 'confirm', // The same
+  setBulletinAlert: 'confirm', // The same
+  restoreCase: 'confirm', // Deleting it again undoes it
   exportCases: 'confirm', // A link to the person's own file
 
   // Calendar tools (reversible)
@@ -125,6 +127,7 @@ export const TOOL_PERMISSIONS: Partial<Record<ChatToolName, PermissionLevel>> = 
   addReminderRecipient: 'destructive',
   removeReminderRecipient: 'destructive',
   inviteClient: 'destructive',
+  changeClientLink: 'destructive',
 
   // Permanent deletion
   deleteCase: 'destructive',

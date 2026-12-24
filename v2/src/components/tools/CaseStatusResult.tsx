@@ -91,7 +91,7 @@ import type { CaseWageContext, CohortDuration } from "@/lib/db/caseContext";
 import type { CohortMonth } from "@/lib/liveQueue";
 import { cn } from "@/lib/utils";
 import { DOL_CASE_STATUS_URL } from "@/components/queue/SourceNote";
-import { formatApprovalRate, formatInt } from "@/lib/format";
+import { formatApprovalRate, formatInt, formatShareOf } from "@/lib/format";
 import { SeenDecision } from "./SeenDecision";
 import { entityHref } from "@/lib/entityPayload";
 import { CURRENT_FIRST_FY } from "@/lib/permEras";
@@ -964,7 +964,7 @@ function Position({
           <b className="font-bold text-foreground">
             {formatInt(cohort.decided)} of them have been decided
           </b>{" "}
-          so far, which is {cohort.decidedPct.toFixed(1)}% of the month.
+          so far, which is {formatShareOf(cohort.decided, cohort.total)} of the month.
           {maturity === "untouched" ? (
             <>
               {" "}

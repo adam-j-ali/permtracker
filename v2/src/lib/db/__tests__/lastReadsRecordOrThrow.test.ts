@@ -48,6 +48,14 @@ const recorded = () =>
     .map((c: unknown[]) => /^\[soft-read\] (\S+) failed/.exec(String(c[0]))?.[1])
     .filter((label): label is string => Boolean(label));
 
+describe("a case's first sighting", () => {
+  it("is the day it was in Washington, not the next one in UTC", async () => {
+    // 9:30 PM Eastern on November 20 is already the 21st in UTC.
+    rows.mockResolvedValueOnce([{ case_number: "G-1", seen: Date.UTC(2026, 10, 21, 2, 30) }]);
+    expect((await firstSeenDecided("perm", ["G-1"])).get("G-1")).toBe("2026-11-20");
+  });
+});
+
 describe("reads whose failure is a failure", () => {
   it("the H-1B rankings' summary throws on a failed read, and is null before its first build", async () => {
     one.mockRejectedValueOnce(LOCKED());

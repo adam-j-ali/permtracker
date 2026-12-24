@@ -33,6 +33,7 @@ import { socGroup, socGroupClause } from "@/lib/socCode";
 import { programOf } from "@/lib/flagCaseNumber";
 import { isSeasonalWageRequest } from "@/lib/wageRequestRanges";
 import { boundEnd, boundStart, fiscalYearSpan } from "@convex/lib/months";
+import { easternDay } from "@convex/lib/time";
 import { LIKE_ESCAPE, likeContains } from "./like";
 import { softFail } from "@/lib/softRead";
 import { CURRENT_FIRST_FY } from "@/lib/permEras";
@@ -1554,7 +1555,7 @@ export async function firstSeenDecided(
   for (const r of found) {
     const ms = Number(r.seen);
     if (!Number.isFinite(ms) || ms <= 0) continue;
-    out.set(String(r.case_number), new Date(ms).toISOString().slice(0, 10));
+    out.set(String(r.case_number), easternDay(ms));
   }
   return out;
 }

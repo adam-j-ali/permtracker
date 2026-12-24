@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 vi.mock("convex/react", () => ({ useQuery: () => undefined, useMutation: () => vi.fn() }));
 
 import { likelyLabel, windowPicture, windowWords } from "@/lib/greenCard/window";
-import { DateLead } from "../CaseEstimateSection";
+import { CaseEstimateSection, DateLead } from "../CaseEstimateSection";
 
 const said = (today: string) =>
   render(<DateLead date="2026-05-01" earliest="2026-04-01" latest="2026-06-15" caption="where recent decisions landed" today={today} />).container.textContent!.replace(/\s+/g, " ").trim();
@@ -15,6 +15,14 @@ it("the DOL card's lead never names a day behind the reader as one ahead", () =>
   expect(said("2026-04-10")).toBe("Around May 1, 2026 By Jun 15, 2026 where recent decisions landed");
   expect(said("2026-05-20")).toBe("Any day now By Jun 15, 2026 where recent decisions landed");
   expect(said("2026-06-16")).toBe("Was likely by Jun 15, 2026 That day has passed.");
+});
+
+it("says the estimate couldn't be loaded, only for a case waiting on DOL", () => {
+  const text = (fields: object) =>
+    render(<CaseEstimateSection caseData={{ _id: "c1" as never, ...fields }} />).container.textContent!;
+  expect(text({ eta9089FilingDate: "2026-01-15" })).toContain("The estimate couldn’t be loaded just now. Reload the page to try again.");
+  expect(text({ eta9089FilingDate: "2026-01-15", eta9089CertificationDate: "2026-09-01" })).not.toContain("couldn’t be loaded");
+  expect(text({})).toBe("");
 });
 
 it("the bar against today says a passed likeliest day in the past", () => {

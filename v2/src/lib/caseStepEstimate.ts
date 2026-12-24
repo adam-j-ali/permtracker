@@ -147,6 +147,21 @@ function decodeDay(num: string | null | undefined): string | null {
 }
 
 /**
+ * Whether a case has something filed with DOL and undecided, from its own fields alone: when the figures behind the
+ * estimate couldn't be read, the case page says so for these cases and stays quiet for the rest.
+ */
+export function waitsOnDol(input: CaseStepInput): boolean {
+  if (input.caseStatus === "closed" || input.pastDol) return false;
+  const watched = input.caseNumber?.trim() || null;
+  const program = watched ? programOf(watched) : null;
+  if (input.eta9089FilingDate?.trim() || eta9089Filed(input) || program === "perm") {
+    if (input.eta9089CertificationDate || input.eta9089DenialDate) return false;
+    return !(program === "perm" && (input.liveStatusIsFinal === true || isFinalDolStatus(input.liveStatus ?? "")));
+  }
+  return !input.pwdDeterminationDate && !!(input.pwdFilingDate?.trim() || input.pwdCaseNumber?.trim() || program === "pwd");
+}
+
+/**
  * The decision estimate for the step a saved case is waiting on. See the module
  * doc for the dispatch rules.
  */

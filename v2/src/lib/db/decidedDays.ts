@@ -21,6 +21,7 @@ import {
   type CoverageWindows,
   type DecidedNarrow,
 } from "@/lib/dateCoverage";
+import { easternDay } from "@convex/lib/time";
 import { tableColumns } from "./tableColumns";
 import { HISTORY_DECIDED_LAST } from "./caseSearchReads";
 import { beforeFirstLoad } from "./firstLoad";
@@ -383,8 +384,8 @@ export async function getCoverageWindows(): Promise<CoverageWindows> {
     observed:
       oLo !== null && oHi !== null
         ? {
-            from: new Date(oLo).toISOString().slice(0, 10),
-            to: new Date(oHi).toISOString().slice(0, 10),
+            from: easternDay(oLo),
+            to: easternDay(oHi),
           }
         : null,
   };

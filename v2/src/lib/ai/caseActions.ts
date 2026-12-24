@@ -45,6 +45,14 @@ import { GREEN_CARD_RFE_FORMS, rfeEntriesOn, rfeFormsFor, rfeFormWords, type Rfe
 import { LATER_DECISION_DAYS_CLOSED, LATER_DECISION_FIELDS, LATER_DECISION_LABELS, LATER_DECISIONS_OPEN, laterDecisionsRefused, type LaterDecisionKind } from '@convex/lib/laterDecisions';
 import { isValidISODate } from '@convex/lib/dateValidation';
 import { captureError } from '@/lib/sentry';
+import {
+  prepareChangeClientLink,
+  prepareRestoreCase,
+  prepareSetBulletinAlert,
+  runChangeClientLink,
+  runRestoreCase,
+  runSetBulletinAlert,
+} from './undoActions';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
 import { DATE_RANGE_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
 import { formatCaseStatus, formatProgressStatus } from '@convex/lib/notificationHelpers';
@@ -114,6 +122,9 @@ import type {
   FollowReceiptInput,
   InviteInput,
   RemoveReminderRecipientInput,
+  RestoreCaseInput,
+  SetBulletinAlertInput,
+  ChangeClientLinkInput,
 } from './tools';
 
 export { caseLabel, type Prepared } from './actionBase';
@@ -1498,6 +1509,9 @@ export const ACTION_TOOLS = [
   'addReminderRecipient',
   'removeReminderRecipient',
   'inviteClient',
+  'restoreCase',
+  'setBulletinAlert',
+  'changeClientLink',
   'bulkUpdateStatus',
   'bulkArchiveCases',
   'bulkDeleteCases',
@@ -1569,6 +1583,12 @@ export async function prepareAction(toolName: ActionTool, params: unknown, token
       return prepareRemoveReminderRecipient(params as RemoveReminderRecipientInput, token);
     case 'inviteClient':
       return prepareInviteClient(params as InviteInput, token, said);
+    case 'restoreCase':
+      return prepareRestoreCase(params as RestoreCaseInput, token);
+    case 'setBulletinAlert':
+      return prepareSetBulletinAlert(params as SetBulletinAlertInput, token);
+    case 'changeClientLink':
+      return prepareChangeClientLink(params as ChangeClientLinkInput, token, said);
     case 'bulkUpdateStatus':
       return prepareBulkStatus(params as BulkUpdateStatusInput, token);
     case 'bulkArchiveCases':
@@ -1792,6 +1812,12 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
       return runRemoveReminderRecipient(args, token);
     case 'inviteClient':
       return runInviteClient(args, token);
+    case 'restoreCase':
+      return runRestoreCase(args, token);
+    case 'setBulletinAlert':
+      return runSetBulletinAlert(args, token);
+    case 'changeClientLink':
+      return runChangeClientLink(args, token);
     case 'updateSettings': {
       await fetchMutation(api.users.updateUserProfile, args as Parameters<typeof fetchMutation<typeof api.users.updateUserProfile>>[1], { token });
       const profile = (await fetchQuery(api.users.currentUserProfile, {}, { token }).catch(orNull('currentUserProfile'))) as Args | null;

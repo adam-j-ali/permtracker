@@ -62,15 +62,18 @@ const NAMED = /\b(?:Adam|Sabrina)\b/;
 /** "Name, Nov 1 2026: “...": anyone's words, with the day they said them. */
 const QUOTED_PERSON = /\b[A-Z][a-z]+,\s+[A-Z][a-z]{2}\s+\d{1,2}\s+20\d\d:\s*["“]/;
 
+/** A comment line with the next one read on, so a quote whose date wraps is seen whole. */
+const wrapped = (line: string, next = "") => `${line.trimEnd()} ${next.replace(/^\s*(?:\*(?!\/)|\/\/|#)?\s*/, "")}`;
+
 describe("comments state the rule", () => {
   const found: string[] = [];
   for (const folder of FOLDERS) {
     for (const path of files(folder)) {
       const lines = commentLines(readFileSync(join(ROOT, path), "utf8"));
-      for (const { n, line } of lines) {
+      for (const [i, { n, line }] of lines.entries()) {
         if (NAMED.test(line) && !NAME_ALLOWED.has(path)) found.push(`${path}:${n} names a person`);
         if (QUOTED_PERSON.test(line) && !NAME_ALLOWED.has(path)) found.push(`${path}:${n} quotes a person`);
-        if (QUOTED_CHAT.test(line) && !NAME_ALLOWED.has(path)) found.push(`${path}:${n} quotes a chat`);
+        if ((QUOTED_CHAT.test(line) || QUOTED_CHAT.test(wrapped(line, lines[i + 1]?.line))) && !NAME_ALLOWED.has(path)) found.push(`${path}:${n} quotes a chat`);
       }
     }
   }
@@ -87,6 +90,7 @@ describe("comments state the rule", () => {
     ]) {
       expect(QUOTED_CHAT.test(bad), bad).toBe(true);
     }
+    expect(QUOTED_CHAT.test(wrapped(" * on the day it falls due (owner, Oct 27 and Oct 28", ' * 2026: "it maps out the full process")'))).toBe(true);
     expect(NAMED.test(" * Adam asked for one blended number")).toBe(true);
     expect(NAMED.test("  // Each step's state (Sabrina, Oct 27 2026: the backlog marks).")).toBe(true);
     expect(QUOTED_PERSON.test('    // For the worker (Merin, Nov 1 2026: "to frame previous employment')).toBe(true);

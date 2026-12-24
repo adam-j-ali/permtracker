@@ -45,7 +45,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { daysBetween, easternDay } from "@/lib/time";
 import { useCaseCorpus } from "@/components/app/CaseCorpusProvider";
-import { caseStepEstimate, caseStepInputOf } from "@/lib/caseStepEstimate";
+import { caseStepEstimate, caseStepInputOf, waitsOnDol } from "@/lib/caseStepEstimate";
 import { holidayLine, type CaseEstimate } from "@/lib/caseEstimate";
 import { CaseNumberSuggestion } from "./CaseNumberSuggestion";
 import { QueueBar } from "./QueueBar";
@@ -322,8 +322,12 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
   // With no DOL number, offer to find it from the employer + filing date.
   const suggest = !watched ? suggestionParams(caseData) : null;
 
+  // The figures behind the estimate couldn't be read: say so where an estimate would stand, so it never reads as none
+  // being possible for this case.
+  const unread = corpus === null && waitsOnDol(caseStepInputOf(caseData, null, today));
+
   // Nothing to watch, estimate, or suggest: render nothing.
-  if (!watched && result.step === null && !suggest) return null;
+  if (!watched && result.step === null && !suggest && !unread) return null;
 
   const est = result.step === "perm" ? result.perm.estimate : null;
   const pwd = result.step === "pwd" ? result.pwd : null;
@@ -341,7 +345,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
 
   // No number to watch and nothing to estimate: the card holds only the suggestion of DOL's record, so it's drawn only
   // when there is one. It stood as a heading over nothing whenever the search found no match.
-  if (!watched && !est && !pwd && suggest) {
+  if (!watched && !est && !pwd && !unread && suggest) {
     return (
       <CaseNumberSuggestion
         caseId={caseData._id}
@@ -403,6 +407,10 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
             jobTitle={suggest.jobTitle}
           />
         </div>
+      ) : null}
+
+      {unread ? (
+        <p className="px-5 py-4 text-base">The estimate couldn&rsquo;t be loaded just now. Reload the page to try again.</p>
       ) : null}
 
       {est && est.kind === "date" && result.step === "perm" ? (

@@ -61,6 +61,9 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   addReminderRecipient: EnvelopeSimpleIcon,
   removeReminderRecipient: UserMinusIcon,
   inviteClient: UserPlusIcon,
+  restoreCase: RotateCcw,
+  setBulletinAlert: BellIcon,
+  changeClientLink: UserMinusIcon,
 
   // Other action tools
   syncCalendar: CalendarIcon,
@@ -127,6 +130,9 @@ export const TOOL_COLORS: Record<string, string> = {
   addReminderRecipient: 'text-primary ',
   removeReminderRecipient: 'text-primary ',
   inviteClient: 'text-primary ',
+  restoreCase: 'text-primary ',
+  setBulletinAlert: 'text-primary ',
+  changeClientLink: 'text-primary ',
 
   // Other action tools
   syncCalendar: 'text-primary ',
@@ -209,6 +215,9 @@ export const TOOL_DISPLAY_NAMES: Record<string, string> = {
   addReminderRecipient: 'Add to reminders',
   removeReminderRecipient: 'Remove from reminders',
   inviteClient: 'Invite to a case',
+  restoreCase: 'Restore a case',
+  setBulletinAlert: 'Visa bulletin alert',
+  changeClientLink: 'Change who sees a case',
 
   // Other action tools
   syncCalendar: 'Sync calendar',
@@ -291,6 +300,9 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   addReminderRecipient: 'Sending the invitation...',
   removeReminderRecipient: 'Removing them...',
   inviteClient: 'Sending the invitation...',
+  restoreCase: 'Bringing it back...',
+  setBulletinAlert: 'Changing the alert...',
+  changeClientLink: 'Changing who sees it...',
 
   // Other action tools
   syncCalendar: 'Syncing calendar...',

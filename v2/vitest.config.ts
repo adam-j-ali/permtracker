@@ -52,6 +52,8 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/ai/__tests__/ownRequests.test.ts",
   // The assistant's follows, exports and invitations, Convex mocked; Google's sign-in window, Convex Auth mocked (Dec 23 2026).
   "src/lib/ai/__tests__/reachActions.test.ts",
+  // The assistant restoring a case, its bulletin alert and a client's link, Convex mocked (Dec 24 2026).
+  "src/lib/ai/__tests__/undoActions.test.ts",
   "src/hooks/__tests__/useCaseDeletedToast.test.tsx",
   "src/hooks/__tests__/useNotificationActions.test.ts",
   // The sign-in library as patched, Convex mocked under it (Dec 24 2026).
