@@ -36,7 +36,7 @@ type State =
   | { kind: "refused"; message: string };
 
 const INPUT =
-  "h-12 w-full min-w-0 border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+  "h-12 w-full min-w-0 border-2 border-foreground bg-card px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 export function UscisWatchForm({
   receipt,
