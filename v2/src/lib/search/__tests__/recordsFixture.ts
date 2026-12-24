@@ -338,10 +338,11 @@ function makeCompliance(db: DatabaseSync): void {
 
     CREATE TABLE debarments (program TEXT NOT NULL, entity TEXT NOT NULL, entity_slug TEXT NOT NULL, entity_type TEXT,
       location TEXT, start_date TEXT NOT NULL, end_date TEXT NOT NULL, violation TEXT, citation TEXT, source_url TEXT NOT NULL,
-      fetched_at INTEGER NOT NULL, first_seen_at INTEGER, PRIMARY KEY (program, entity, start_date));
+      fetched_at INTEGER NOT NULL, first_seen_at INTEGER, off_list_since TEXT, PRIMARY KEY (program, entity, start_date));
     INSERT INTO debarments VALUES
-      ('h2a', 'Field Crew LLC', 'field-crew-llc', 'Labor Contractor', 'Carlisle, Arkansas', '2026-10-22', '2029-10-21', 'WHD Debarment', NULL, 'u', 0, 0),
-      ('perm', 'Zenith Health', 'zenith-health', 'Employer', 'Boston, Massachusetts', '2024-01-01', '2026-12-31', 'ETA Debarment', '20 CFR 656.31', 'u', 0, 0);
+      ('h2a', 'Field Crew LLC', 'field-crew-llc', 'Labor Contractor', 'Carlisle, Arkansas', '2026-10-22', '2029-10-21', 'WHD Debarment', NULL, 'u', 0, 0, NULL),
+      ('h2a', 'Taken Back LLC', 'taken-back-llc', 'Employer', 'Reno, Nevada', '2026-01-01', '2028-01-01', 'WHD Debarment', NULL, 'u', 0, 0, '2026-12-20'),
+      ('perm', 'Zenith Health', 'zenith-health', 'Employer', 'Boston, Massachusetts', '2024-01-01', '2026-12-31', 'ETA Debarment', '20 CFR 656.31', 'u', 0, 0, NULL);
 
     CREATE TABLE whd_cases (case_id TEXT PRIMARY KEY, trade_name TEXT, legal_name TEXT, city TEXT, state TEXT, zip TEXT, naics TEXT,
       naics_title TEXT, findings_start TEXT, findings_end TEXT, violations INTEGER, back_wages REAL, workers_owed INTEGER, penalties REAL,

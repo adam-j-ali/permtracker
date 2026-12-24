@@ -102,14 +102,30 @@ def fetch(url: str, retries: int = 4) -> bytes:
 # ---------------------------------------------------------------------------
 
 def parse_long_date(text: str) -> str | None:
-    """'May 29, 2025' -> '2025-05-29'; anything else -> None."""
-    m = re.match(r"^\s*([A-Za-z]+)\.?\s+(\d{1,2}),\s*(\d{4})\s*$", text or "")
+    """'May 29, 2025' -> '2025-05-29'; anything else -> None. DOL types these by hand, so its stray commas and full
+    stops read as the spaces they stand for ('August 30. 2027', 'September 28 2027', 'July,10, 2030')."""
+    m = re.match(r"^\s*([A-Za-z]+)[.,\s]+(\d{1,2})[.,\s]+(\d{4})\s*$", text or "")
     if not m:
         return None
     mon = MONTHS.get(m.group(1).lower())
     if not mon:
         return None
     return f"{m.group(3)}-{mon:02d}-{int(m.group(2)):02d}"
+
+
+# What a debarment DOL marks "Permanent" ends on: no day ever reaches it. The site shows the word (src/lib/debarred.ts).
+PERMANENT = "9999-12-31"
+
+
+def oflc_period(start: str, end: str) -> tuple[str | None, str | None]:
+    """A row's first and last day from its two date cells. DOL prints "Permanent" in the end column, or in the start
+    column with nothing after it: such a bar ends on PERMANENT, and starts on '' when the list gives no start day."""
+    words = [start.strip().lower(), end.strip().lower()]
+    if words[1] == "permanent" and (not words[0] or parse_long_date(start)):
+        return parse_long_date(start) or "", PERMANENT
+    if words == ["permanent", ""]:
+        return "", PERMANENT
+    return parse_long_date(start), parse_long_date(end)
 
 
 def parse_short_date(text: str) -> str | None:
@@ -136,8 +152,8 @@ def clean(cell) -> str:
     return re.sub(r"\s+", " ", (cell or "")).strip()
 
 
-def parse_oflc_pages(pages: list[dict]) -> list[dict]:
-    """Fold the PDF's pages into rows.
+def parse_oflc_pages(pages: list[dict], unread: set[str] | None = None) -> list[dict]:
+    """Fold the PDF's pages into rows. A program with a row we couldn't read joins `unread`.
 
     `pages` is a list of {"text": str, "tables": [[[cell, ...], ...], ...]},
     which is exactly what pdfplumber yields per page and what the test hands
@@ -177,9 +193,14 @@ def parse_oflc_pages(pages: list[dict]) -> list[dict]:
                 cells = [clean(c) for c in row]
                 if len(cells) < 5:
                     continue
-                start = parse_long_date(cells[3])
-                end = parse_long_date(cells[4])
-                if not start or not end or not cells[0]:
+                start, end = oflc_period(cells[3], cells[4])
+                if start is None or not end or not cells[0]:
+                    # The list's title and its column names aren't rows; anything else is one DOL printed that we
+                    # couldn't read.
+                    if cells[0] and "debarment list" not in cells[0].lower() and "debarment" not in cells[3].lower():
+                        log(f"::warning::OFLC {prog}: a row skipped, its dates would not parse: {cells[3][:40]!r} to {cells[4][:40]!r}")
+                        if unread is not None:
+                            unread.add(prog)
                     continue
                 out.append({
                     "program": prog,
@@ -212,8 +233,8 @@ def read_pdf(data: bytes) -> tuple[list[dict], str | None]:
 # WHD H-1B page: one HTML table
 # ---------------------------------------------------------------------------
 
-def parse_whd_html(page: str) -> tuple[list[dict], str | None]:
-    """Rows from the H-1B debarment table and the page's own effective date."""
+def parse_whd_html(page: str, unread: set[str] | None = None) -> tuple[list[dict], str | None]:
+    """Rows from the H-1B debarment table and the page's own effective date. "h1b" joins `unread` when a row was skipped."""
     text = html.unescape(page)
     eff = re.search(r"effective as of\s+([A-Za-z]+ \d{1,2}, \d{4})", text, re.I)
     effective = parse_long_date(eff.group(1)) if eff else None
@@ -247,6 +268,8 @@ def parse_whd_html(page: str) -> tuple[list[dict], str | None]:
             "source_url": WHD_URL,
         })
     if dropped:
+        if unread is not None:
+            unread.add("h1b")
         log(f"::warning::WHD: {len(dropped)} row(s) skipped, period would not parse")
         for d in dropped[:10]:
             log(f"    dropped: {d}")
@@ -283,10 +306,13 @@ def ensure_first_seen(db: Database) -> None:
     if "first_seen_at" not in cols:
         db.execute("ALTER TABLE debarments ADD COLUMN first_seen_at INTEGER")
         db.execute("UPDATE debarments SET first_seen_at = 0 WHERE first_seen_at IS NULL")
-    # The first day DOL's lists no longer carried a debarment still in force; NULL while they do. The site shows no
-    # row that has one (src/lib/db/debarments.ts).
+    # The day a debarment still in force came off the site because DOL's lists had stopped carrying it (take_down);
+    # NULL otherwise. No page and no search shows a row that has one (src/lib/db/debarments.ts, recordSets.ts).
     if "off_list_since" not in cols:
         db.execute("ALTER TABLE debarments ADD COLUMN off_list_since TEXT")
+    # The first day a read of DOL's lists missed it; NULL once a list carries it again.
+    if "missed_on" not in cols:
+        db.execute("ALTER TABLE debarments ADD COLUMN missed_on TEXT")
 
 
 def write(db: Database, rows: list[dict]) -> int:
@@ -304,7 +330,7 @@ def write(db: Database, rows: list[dict]) -> int:
             "ON CONFLICT (program, entity, start_date) DO UPDATE SET entity_slug = excluded.entity_slug, "
             "entity_type = excluded.entity_type, location = excluded.location, end_date = excluded.end_date, "
             "violation = excluded.violation, citation = excluded.citation, source_url = excluded.source_url, "
-            "fetched_at = excluded.fetched_at, off_list_since = NULL",
+            "fetched_at = excluded.fetched_at, off_list_since = NULL, missed_on = NULL",
             [r["program"], r["entity"], slugify(r["entity"]), r["entity_type"], r["location"],
              r["start_date"], r["end_date"], r["violation"], r["citation"], r["source_url"], now, now])
         n += 1
@@ -354,7 +380,7 @@ def moved_entities(held: dict[tuple[str, str, str], dict], rows: list[dict], tod
     def turned(day: str | None, after: int = 0) -> bool:
         try:
             d = dt.date.fromisoformat(str(day)) + dt.timedelta(days=after)
-        except ValueError:
+        except (ValueError, OverflowError):  # no start day given, or a permanent one, which never ends
             return False
         return since < d <= today
 
@@ -375,20 +401,33 @@ def gone_rows(held: dict[tuple[str, str, str], dict], rows: list[dict], today: d
                   if k not in now and not r.get("off_list_since") and str(r.get("end_date") or "") >= today.isoformat())
 
 
-# The most debarments DOL takes back between two reads. More than this gone at once is a reading that lost part of a
-# list, so nothing is taken down and a person looks.
+# The most debarments of one program DOL takes back between two reads. More than this gone at once is a reading that
+# lost part of a list, so nothing is taken down and a person looks.
 MOST_LIFTED = 3
 
 
-def take_down(db: Database, gone: list[tuple[str, str, str]], today: dt.date) -> bool:
-    """Marks the debarments DOL no longer lists, so no page names someone DOL doesn't. The row stays, and comes back
-    by itself the day a list carries it again (write). False when too many are gone to believe."""
-    if len(gone) > MOST_LIFTED:
-        return False
-    for key in gone:
-        db.execute("UPDATE debarments SET off_list_since = ? WHERE program = ? AND entity = ? AND start_date = ? "
-                   "AND off_list_since IS NULL", [today.isoformat(), *key])
-    return True
+def take_down(db: Database, gone: list[tuple[str, str, str]], unread: set[str],
+              today: dt.date) -> dict[str, list[tuple[str, str, str]]]:
+    """Takes the debarments DOL no longer lists off the site once reads on two different days agree, so no page names
+    someone DOL doesn't. The row stays, and comes back by itself the day a list carries it again (write). A program
+    whose list had a row we couldn't read (`unread`), or that lost more than MOST_LIFTED at once, is in doubt: nothing
+    of it is touched. The keys come back as "down", "waiting" (the first read that missed them) and "doubt"."""
+    out: dict[str, list[tuple[str, str, str]]] = {"down": [], "waiting": [], "doubt": []}
+    where = "WHERE program = ? AND entity = ? AND start_date = ?"
+    for program in sorted({k[0] for k in gone}):
+        keys = [k for k in gone if k[0] == program]
+        if program in unread or len(keys) > MOST_LIFTED:
+            out["doubt"] += keys
+            continue
+        for key in keys:
+            missed = db.scalar(f"SELECT missed_on FROM debarments {where}", list(key))
+            if missed and str(missed) < today.isoformat():
+                db.execute(f"UPDATE debarments SET off_list_since = ? {where}", [today.isoformat(), *key])
+                out["down"].append(key)
+            else:
+                db.execute(f"UPDATE debarments SET missed_on = COALESCE(missed_on, ?) {where}", [today.isoformat(), *key])
+                out["waiting"].append(key)
+    return out
 
 
 def shows(page_slug: str, entity_slug: str) -> bool:
@@ -433,7 +472,8 @@ def main() -> int:
     t0 = time.time()
     pdf_bytes = open(args.pdf, "rb").read() if args.pdf else fetch(OFLC_URL)
     pages, pdf_date = read_pdf(pdf_bytes)
-    oflc = parse_oflc_pages(pages)
+    unread: set[str] = set()
+    oflc = parse_oflc_pages(pages, unread)
     log(f"OFLC PDF: {len(pages)} pages, {len(oflc)} rows "
         f"({', '.join(f'{p}={sum(1 for r in oflc if r['program'] == p)}' for p in ('perm', 'h2a', 'h2b'))}), "
         f"modified {pdf_date}")
@@ -441,7 +481,7 @@ def main() -> int:
         raise SystemExit(f"FATAL: {len(oflc)} OFLC rows; the layout has changed or the fetch was refused")
 
     whd_page = open(args.html, encoding="utf-8").read() if args.html else fetch(WHD_URL).decode("utf-8", "replace")
-    whd, effective = parse_whd_html(whd_page)
+    whd, effective = parse_whd_html(whd_page, unread)
     log(f"WHD H-1B page: {len(whd)} rows, effective {effective}")
     if len(whd) < 1:
         raise SystemExit("FATAL: 0 H-1B rows; the table layout has changed or the fetch was refused")
@@ -461,13 +501,12 @@ def main() -> int:
     gone = gone_rows(held, rows, today)
     for program, _, start in gone:
         log(f"a {program} debarment from {start} hasn't ended and is no longer on DOL's list")
-    down = take_down(db, gone, today)
+    lifted = take_down(db, gone, unread, today)
     after = int(db.scalar("SELECT COUNT(*) FROM debarments") or 0)
     as_of = today.isoformat()
     # The employer and law firm pages that print a debarment that's new, changed, or started or ended this week.
     moved = moved_entities(held, rows, today)
-    if down:
-        moved = sorted({*moved, *(str(held[k]["entity_slug"]) for k in gone)})
+    moved = sorted({*moved, *(str(held[k]["entity_slug"]) for k in lifted["down"])})
     employers, attorneys = debarment_pages(db, moved)
     refreshed = dol.refresh_pages(employers, "debarments", attorneys=attorneys)
     doc = {"asOf": as_of, "pdfDate": pdf_date, "h1bEffective": effective,
@@ -483,11 +522,15 @@ def main() -> int:
                     max_age_days=10)
     note = (f"{len(oflc)} OFLC + {len(whd)} H-1B rows; table {before} -> {after}; {len(moved)} moved or turned "
             f"({len(employers)} employer, {len(attorneys)} attorney pages); {refreshed}; {time.time() - t0:.0f}s")
-    if gone:
-        note = (f"{len(gone)} in force here and no longer on DOL's list "
-                + ("taken off the site" if down else "at once: read the lists, the parser may have lost a part") + f"; {note}")
-    # Stored but not shown, or shown and no longer on the list, is a run someone hears about: partial, with the reason.
-    record_run(db, SCRIPT, status="partial" if (gone and not down) or dol.refresh_refused(refreshed) else "ok", rows_written=n, note=note)
+    for kind, says in (("waiting", "missing from DOL's list today, off the site if the next day's read agrees"),
+                       ("down", "no longer on DOL's list, taken off the site"),
+                       ("doubt", "in force here and not read from DOL's list: open the lists, the parser may have lost a part")):
+        if lifted[kind]:
+            note = f"{len(lifted[kind])} {says}; {note}"
+    if unread:
+        note = f"a row we couldn't read on the {', '.join(sorted(unread))} list, so it isn't on the site: see the log; {note}"
+    # Printed and not read, stored and not shown, or in doubt, is a run someone hears about: partial, with the reason.
+    record_run(db, SCRIPT, status="partial" if unread or lifted["doubt"] or dol.refresh_refused(refreshed) else "ok", rows_written=n, note=note)
     log(f"wrote {n} rows; table {before} -> {after}; freshness {as_of}; {refreshed}")
     return 0
 

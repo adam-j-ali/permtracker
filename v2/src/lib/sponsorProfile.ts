@@ -7,6 +7,8 @@
  */
 
 import { formatApprovalRate, formatInt, formatShare } from "@/lib/format";
+import { isPermanent } from "@/lib/debarred";
+import { longDate } from "@convex/lib/months";
 import { MIN_DECIDED_FOR_RATE } from "@/lib/entityPayload";
 
 /**
@@ -106,7 +108,9 @@ export function partRank(p: SponsorPart): string {
 export function factSentence(f: SponsorFact): string {
   switch (f.id) {
     case "debarred":
-      return `DOL has debarred it from ${f.program || "its"} filings until ${f.until}.`;
+      return isPermanent(f.until)
+        ? `DOL has permanently debarred it from ${f.program || "its"} filings.`
+        : `DOL has debarred it from ${f.program || "its"} filings until ${longDate(f.until) ?? f.until}.`;
     case "warn":
       return `${int(f.notices)} WARN layoff ${f.notices === 1 ? "notice" : "notices"} since ${monthYear(f.since)}, covering ${int(f.workers)} workers.`;
     case "dependent":

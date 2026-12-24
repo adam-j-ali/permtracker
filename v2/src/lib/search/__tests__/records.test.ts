@@ -592,6 +592,13 @@ describe("State's consular figures", () => {
 });
 
 describe("employer compliance records", () => {
+  it("leaves out a debarment DOL took off its list, from the rows, the count and a search for its name", async () => {
+    const all = await page(ask("debarments"));
+    expect(all.total?.n).toBe(2);
+    expect(JSON.stringify(all.rows)).not.toContain("Taken Back");
+    expect((await page(ask("debarments", { filters: { entity: ["taken back"] } }))).total?.n).toBe(0);
+  });
+
   const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
 
   it("finds each list by an employer page, a word or a yes and no, and names the willful list from the map's pages", async () => {

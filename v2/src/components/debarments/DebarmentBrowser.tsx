@@ -7,6 +7,7 @@ import type { Debarment, DebarmentPhase, DebarmentProgram } from "@/lib/db/debar
 import { DidYouMean } from "@/components/search/DidYouMean";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { formatInt } from "@/lib/format";
+import { debarredDays, isPermanent } from "@/lib/debarred";
 import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 import { readTableView, tableViewPatch, type TableAddressShape, type TableView } from "@/lib/lists/tableAddress";
 import { shortDate } from "@convex/lib/months";
@@ -125,7 +126,7 @@ function Row({ d, off = false, phoneOff }: { d: DebarmentView; off?: boolean; /*
         {d.location ? <span className="text-sm text-muted-foreground">{d.entityType ? ", " : null}{d.location}</span> : null}
       </div>{" "}
       <div className="font-mono text-sm tabular-nums">
-        {day(d.startDate)} to {day(d.endDate)}
+        {debarredDays(d.startDate, d.endDate)}
         {d.phase === "ended" ? " (ended)" : null}
         {/* The start date is already the first half of this cell, so the
             label says the STATE rather than repeating it. */}
@@ -142,9 +143,15 @@ function Row({ d, off = false, phoneOff }: { d: DebarmentView; off?: boolean; /*
 /** A list this long gets its shape drawn above it: how many of the listed bars end in each year. */
 const DRAWN_FROM = 6;
 
+/** The bars with no last day, after every year (a letter sorts after a digit). */
+const PERMANENT_ROW = "Permanent";
+
 function EndYears({ list, label }: { list: DebarmentView[]; label: string }) {
   const counts = new Map<string, number>();
-  for (const d of list) counts.set(d.endDate.slice(0, 4), (counts.get(d.endDate.slice(0, 4)) ?? 0) + 1);
+  for (const d of list) {
+    const year = isPermanent(d.endDate) ? PERMANENT_ROW : d.endDate.slice(0, 4);
+    counts.set(year, (counts.get(year) ?? 0) + 1);
+  }
   if (list.length < DRAWN_FROM || counts.size < 2) return null;
   return (
     <div className="mt-3 max-w-xl">

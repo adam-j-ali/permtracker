@@ -5,6 +5,18 @@
  */
 import { shortDate } from "@convex/lib/months";
 
+/** The last day of a debarment DOL marks "Permanent" (scripts/ingest_debarments.py PERMANENT): never printed as a day. */
+const PERMANENT = "9999-12-31";
+export const isPermanent = (end: string): boolean => end === PERMANENT;
+
+const said = (iso: string) => shortDate(iso) ?? iso;
+
+/** A debarment's days in words. A permanent one says so, with its start day when DOL gives one. */
+export function debarredDays(from: string, to: string): string {
+  if (isPermanent(to)) return from ? `permanent, from ${said(from)}` : "permanent, no start day given";
+  return `${said(from)} to ${said(to)}`;
+}
+
 export type DebarredProgram = "perm" | "h1b" | "h2a" | "h2b";
 const PROGRAM_SHORT: Record<DebarredProgram, string> = { perm: "PERM", h1b: "H-1B", h2a: "H-2A", h2b: "H-2B" };
 
@@ -56,7 +68,11 @@ export function debarredAnswer(picked: { slug: string; name: string }, lists: De
   const lines = PROGRAM_ORDER.flatMap((program) => {
     const bars = found.filter((r) => r.program === program);
     if (!bars.length) return [];
-    const each = bars.map((r) => `${r.entity}, barred ${r.from > today ? "starting " : ""}${day(r.from)} to ${day(r.to)}`);
+    const each = bars.map((r) =>
+      isPermanent(r.to)
+        ? `${r.entity}, barred permanently${r.from ? `, from ${day(r.from)}` : ""}`
+        : `${r.entity}, barred ${r.from > today ? "starting " : ""}${debarredDays(r.from, r.to)}`,
+    );
     return [`${PROGRAM_SHORT[program]}: DOL's debarment list names ${each.join("; and ")}. Check that it's the same company.`];
   });
   const quiet = PROGRAM_ORDER.filter((program) => !found.some((r) => r.program === program)).map((program) => PROGRAM_SHORT[program]);

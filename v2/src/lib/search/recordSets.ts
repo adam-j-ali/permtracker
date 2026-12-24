@@ -1685,6 +1685,8 @@ const DEBARMENTS: RecordSet = {
   shelf: COMPLIANCE,
   family: "employer",
   table: "debarments",
+  // One DOL took off its list (scripts/ingest_debarments.py take_down) is in no search, count or group.
+  base: "off_list_since IS NULL",
   fields: [
     { key: "entity", label: "Debarred", kind: "text", sql: "entity", words: true, group: true },
     { key: "program", label: "Program", kind: "choice", sql: "program", choices: { perm: "PERM", h1b: "H-1B", h2a: "H-2A", h2b: "H-2B" } },
@@ -1697,8 +1699,15 @@ const DEBARMENTS: RecordSet = {
       pattern: /^[A-Za-z][A-Za-z ]{0,39}$/,
     },
     { key: "location", label: "Location", kind: "text", sql: "location", group: true },
-    { key: "start_date", label: "Debarred from", kind: "date", sql: "start_date" },
-    { key: "end_date", label: "Debarred through", kind: "date", sql: "end_date" },
+    { key: "start_date", label: "Debarred from", kind: "date", sql: "NULLIF(start_date, '')" },
+    { key: "end_date", label: "Debarred through", kind: "date", sql: "NULLIF(end_date, '9999-12-31')" },
+    {
+      key: "term",
+      label: "How long",
+      kind: "choice",
+      sql: "CASE end_date WHEN '9999-12-31' THEN 'permanent' ELSE 'dated' END",
+      choices: { dated: "Until a day", permanent: "Permanent" },
+    },
     { key: "violation", label: "Violation", kind: "text", sql: "violation", group: true },
     { key: "citation", label: "Citation", kind: "text", sql: "citation" },
     employerPage("entity_slug = ?"),
@@ -1707,7 +1716,7 @@ const DEBARMENTS: RecordSet = {
   link: { kind: "employer", slug: "entity_slug", mapped: true },
   tie: ["program", "entity", "start_date"],
   sort: { key: "start_date", dir: "desc" },
-  lead: ["program", "start_date", "end_date"],
+  lead: ["program", "start_date", "end_date", "term"],
   source:
     "From DOL's program debarment list: each employer, agent or labor contractor DOL barred from a visa program, the program, and the days the debarment runs. A debarment ends on its last day; one still running bars new filings in that program.",
 };
