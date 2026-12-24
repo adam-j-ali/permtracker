@@ -255,7 +255,7 @@ export default async function EstimateScorecardPage() {
       ) : null}
 
       {backtest && cur && cur.typicalMissDays !== null ? (
-        <section aria-labelledby="backtest-h" className="mt-8 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
+        <section aria-labelledby="backtest-h" className="mt-8 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
           <h2 id="backtest-h" className="text-base font-bold text-muted-foreground">
             Typical miss on real decisions
           </h2>{" "}
@@ -267,7 +267,7 @@ export default async function EstimateScorecardPage() {
             each dated from the queue as it stood on the first of those days, at DOL&apos;s measured pace. This scores
             decided cases only. The daily sample below also counts the ones still waiting past their date.
           </p>{" "}
-          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+          <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
             <Figure kind="measured"
               label="Within a week"
               icon={<CalendarCheckIcon weight="bold" className="text-primary-text" />}
@@ -318,7 +318,7 @@ export default async function EstimateScorecardPage() {
                 "wage-request ones nightly, the bulletin and H-2A, H-2B and CW-1 ones weekly."}
             </KeepWhole>
           </p>{" "}
-          <EstimateChecksList rows={everyCheck} className="mt-4" />{" "}
+          <EstimateChecksList rows={everyCheck} className="mt-4" foldBasis />{" "}
           <p data-embed-hide className="mt-4 max-w-3xl text-base leading-relaxed">
             What these checks mean for one case:{" "}
             <Link href="/guides/how-accurate-are-perm-estimates" className="link font-bold">

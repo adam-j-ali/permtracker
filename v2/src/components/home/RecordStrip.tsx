@@ -39,6 +39,7 @@ export function RecordStrip({
   className = "mt-10",
   label = "Built on the government's own records",
   foldedOnPhone = false,
+  tiles = false,
 }: {
   record: RecordFigure[];
   className?: string;
@@ -46,6 +47,8 @@ export function RecordStrip({
   label?: string;
   /** Inside a phone's fold, whose title already names it: the band shows from a tablet up. */
   foldedOnPhone?: boolean;
+  /** Each count as its own tile, two across on a phone, for a page where the counts are the picture. */
+  tiles?: boolean;
 }) {
   if (record.length === 0) return null;
   return (
@@ -64,13 +67,17 @@ export function RecordStrip({
         <DatabaseIcon aria-hidden="true" weight="bold" className="size-5 text-[#2ECC40]" />
         {keepWhole(label)}
       </p>{" "}
-      <dl className="px-5">
+      <dl className={tiles ? "grid grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0" : "px-5"}>
         {record.map((f) => (
           <div
             // Several figures may point at one section (the policy page sends
             // three at #register), so the key is the pair, not the route alone.
             key={`${f.href} ${f.label}`}
-            className="grid grid-cols-[minmax(6.5rem,auto)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-0.5 border-b-2 border-border py-3 last:border-b-0 sm:grid-cols-[8rem_minmax(0,1fr)_auto]"
+            className={
+              tiles
+                ? "flex flex-col gap-1 border-b-2 border-r-2 border-border p-3 [&:last-child:nth-child(odd)]:col-span-2 lg:[&:last-child:nth-child(odd)]:col-span-1"
+                : "grid grid-cols-[minmax(6.5rem,auto)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-0.5 border-b-2 border-border py-3 last:border-b-0 sm:grid-cols-[8rem_minmax(0,1fr)_auto]"
+            }
           >
             <dt className="font-heading text-xl font-bold tabular-nums tracking-tight sm:text-2xl">
               {f.value.toLocaleString("en-US")}
@@ -86,7 +93,7 @@ export function RecordStrip({
                 </>
               ) : null}
             </dd>{" "}
-            <dd className="col-start-2 font-mono text-sm text-muted-foreground sm:col-start-auto sm:whitespace-nowrap sm:text-right">
+            <dd className={cn("font-mono text-sm text-muted-foreground", tiles ? "mt-auto" : "col-start-2 sm:col-start-auto sm:whitespace-nowrap sm:text-right")}>
               {asOfLine(f)}
             </dd>
           </div>

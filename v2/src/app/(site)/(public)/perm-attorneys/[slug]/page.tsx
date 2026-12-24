@@ -671,6 +671,7 @@ export default async function AttorneyPage({
             )
           }
           items={peers}
+          self={{ label: "This firm", total: row.total }}
           hrefBase={BASE}
           unit="cases"
           className="mt-12"
@@ -703,7 +704,7 @@ export default async function AttorneyPage({
         </Chapter>
       )}
 
-      <Chapter id="notes" title="Notes on these numbers">
+      <Chapter id="notes" title="Notes on these numbers" foldOnPhone>
         {neutral ? null : (
           <NameSpellings
             variants={variants}
