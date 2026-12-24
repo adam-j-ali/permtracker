@@ -18,7 +18,11 @@ import {
   I140_CENTERS,
   APPLICANTS,
   CONTACT_KINDS,
+  DENIED_DATES_OPEN,
   DETAIL_DATES,
+  figureDates,
+  figureDatesFor,
+  I130_INTERVIEW_OPEN,
   H4_DATES,
   H4_EAD_ROUTES,
   I485_CENTERS,
@@ -543,6 +547,31 @@ export function DetailDate({ uid, id, form, set }: { uid: string; id: (typeof DE
   );
 }
 
+/** The days that count only in the figures (FIGURE_DATES) this road asks for; nothing while their switches are off. */
+export const figureDatesOn = (route: string, basis: "employment" | "family") => figureDatesFor(route, basis, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN));
+
+/** Their boxes, with what happens to them said under the first. */
+export function FigureDates({ uid, form, set, route, basis, kind }: { uid: string; form: TimelineInput; set: Set; route: string; basis: "employment" | "family"; kind?: "denial" | "interview" }) {
+  const asked = figureDatesOn(route, basis).filter((f) => kind === undefined || f.kind === kind);
+  if (asked.length === 0) return null;
+  const denial = asked.some((f) => f.kind === "denial");
+  return (
+    <>
+      {asked.map((f) => (
+        <Fragment key={f.id}>
+          <div>
+            <Label htmlFor={`${uid}-${f.id}`}>{keepWhole(f.label)}</Label>
+            <DateInput id={`${uid}-${f.id}`} value={form[f.id] ?? ""} onChange={(e) => set(f.id, e.target.value || null)} aria-describedby={`${uid}-figure-dates-hint`} className="mt-1.5" />
+          </div>{" "}
+        </Fragment>
+      ))}
+      <p id={`${uid}-figure-dates-hint`} className="text-sm text-muted-foreground sm:col-span-2">
+        {denial ? "A denial counts only in the figures. A timeline with one is never on a public list." : "This day counts only in the figures. It's never on a public list."}
+      </p>
+    </>
+  );
+}
+
 /** How biometrics went: waived or reused ones have no appointment, so their day is cleared. */
 function pickBiometrics(form: TimelineInput, set: Set, v: string): void {
   set("biometrics", v || null);
@@ -842,6 +871,7 @@ export function pickRoute(form: TimelineInput, set: Set, v: string): void {
   set("route", v);
   if (v === "consular" && form.biometrics) set("biometrics", null);
   if (NVC_TIMELINE_OPEN && v !== "consular") for (const f of NVC_DATES) if (form[f.id]) set(f.id, null);
+  if (v === "consular" && form.i485DeniedOn) set("i485DeniedOn", null);
 }
 
 export function TimelineFormFields({
@@ -924,7 +954,8 @@ export function TimelineFormFields({
         <Dates uid={uid} ids={nvc ? first.filter((id) => !ABROAD_LAST.includes(id)) : first} form={form} set={set} />{" "}
         {nvc ? <NvcDates uid={uid} form={form} set={set} /> : null}{" "}
         {nvc ? <Dates uid={uid} ids={first.filter((id) => ABROAD_LAST.includes(id))} form={form} set={set} /> : null}{" "}
-        <Details uid={uid} form={form} set={set} route={route} />
+        <Details uid={uid} form={form} set={set} route={route} />{" "}
+        {permRoad ? <FigureDates uid={uid} form={form} set={set} route={route} basis={basis} /> : null}
       </fieldset>{" "}
       {permRoad ? null : (
       <details className="group/more border-2 border-border p-2">
@@ -936,6 +967,7 @@ export function TimelineFormFields({
         <div className={`mt-3 ${gridCls}`}>
           {family ? null : i140Center}{" "}
           <Dates uid={uid} ids={rest} form={form} set={set} />{" "}
+          <FigureDates uid={uid} form={form} set={set} route={route} basis={basis} />{" "}
           {family ? null : <Premium uid={uid} form={form} set={set} />}{" "}
           {family || !onCaseNumber ? null : (
           <div className="sm:col-span-2">

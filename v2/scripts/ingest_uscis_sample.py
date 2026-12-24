@@ -1595,6 +1595,31 @@ def run_guarded(db, stmts, started: float, per_request: int = 500, budget_s: flo
         time.sleep(HISTORY_PAUSE_S if pause_s is None else pause_s)
 
 
+PETITION_ROWS = "petitions"
+
+
+def load_petition_days(folder: str) -> int:
+    """Each block's I-140 decisions by day from the last loaded history file, written by hand once: the nightly history
+    load writes them from then on, and it reads a file only when it's a new one."""
+    from lib_db import Database
+    from lib_petition_days import PetitionDays
+
+    path = kept_copy(folder, "sample-history.csv")
+    if not path:
+        print("no loaded sample-history.csv to read")
+        return 1
+    newest, filed = "", PetitionDays()
+    for row in filed.watch(row for _, row in iter_history(path)):
+        newest = max(newest, row[6])
+    blocks = filed.figures()
+    if not blocks:
+        print("no block has enough I-140s; nothing written", file=sys.stderr)
+        return 1
+    write_block_rows(Database(), newest, {PETITION_ROWS: blocks})
+    print(f"{newest}: {len(blocks):,} blocks' I-140 decisions by day")
+    return 0
+
+
 def dry_run_history(folder: str) -> int:
     """What comes next after each status and how often USCIS meets the premium clock, worked out from the folder's
     sample-history.csv (or the last loaded copy) and printed as counts per form; nothing is written."""
@@ -1632,13 +1657,15 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     'uscis_sample_steps', what usually comes next after each status (scripts/lib_next_statuses.py) into
     'uscis_sample_next', how often USCIS meets the premium clock (scripts/lib_premium_clock.py) into
     'uscis_sample_premium', and the share of open cases that showed a request for evidence (scripts/lib_rfe_share.py)
-    into 'uscis_sample_rfe', all from the same read of the file. The whole file is checked
+    into 'uscis_sample_rfe', and each block's I-140 decisions by day (scripts/lib_petition_days.py) into its own row
+    (kind 'petitions'), all from the same read of the file. The whole file is checked
     first; a file under 95% of the last load's rows, or figures holding a receipt number, are refused. No file yet (none
     arrives before its export is built) is nothing to do, and neither is the file the last whole load already loaded
     (compared byte for byte with its copy, before any read of the rows). `budget_s` (the command's --budget-min) stops
     the writes cleanly within the caller's own limit; HISTORY_BUDGET_S otherwise."""
     from lib_db import Database, read_doc, record_run, write_doc
     import lib_next_statuses
+    import lib_petition_days
     import lib_premium_clock
     import lib_rfe_share
     import lib_step_times
@@ -1667,9 +1694,9 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             except ValueError:
                 saved = None
         # A saved file from before one of these was counted is read again rather than taken without it.
-        if saved and saved.get("signature") == signature and all(k in saved for k in ("next", "premium", "rfe")):
+        if saved and saved.get("signature") == signature and all(k in saved for k in ("next", "premium", "rfe", "petitions")):
             figs, nxt, count, as_of = saved["figs"], saved["next"], int(saved["count"]), str(saved["as_of"])
-            premium, rfe = saved["premium"], saved["rfe"]
+            premium, rfe, petitions = saved["premium"], saved["rfe"], saved["petitions"]
         else:
             seen = {"count": 0, "as_of": ""}
 
@@ -1683,12 +1710,14 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             nexts = lib_next_statuses.NextStatuses()
             clocks = lib_premium_clock.PremiumClocks(HISTORY_FROM)
             rfes = lib_rfe_share.RfeShares()
-            histories = clocks.watch(nexts.watch(lib_step_times.history_from_rows(rfes.watch(counted()))))
+            filed = lib_petition_days.PetitionDays()
+            histories = clocks.watch(nexts.watch(lib_step_times.history_from_rows(rfes.watch(filed.watch(counted())))))
             figs = lib_step_times.step_figures(histories, as_of=lambda: seen["as_of"], since=HISTORY_FROM)
             count, as_of = seen["count"], seen["as_of"]
             nxt = nexts.figures(as_of)
             premium = clocks.figures(as_of)
             rfe = rfes.figures(as_of)
+            petitions = filed.figures()
             saved = None
         last = read_doc(db, "uscis_sample_history_load")
         if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
@@ -1701,11 +1730,13 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             raise SampleError("the premium clocks hold a receipt number")
         if ANY_RECEIPT.search(json.dumps(rfe)):
             raise SampleError("the request shares hold a receipt number")
+        if ANY_RECEIPT.search(json.dumps(petitions)):
+            raise SampleError("the petitions' days hold a receipt number")
         if saved is None:
             os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
             with open(figures_path + ".tmp", "w") as f:
                 json.dump({"signature": signature, "count": count, "as_of": as_of, "figs": figs, "next": nxt,
-                           "premium": premium, "rfe": rfe}, f)
+                           "premium": premium, "rfe": rfe, "petitions": petitions}, f)
             os.replace(figures_path + ".tmp", figures_path)
     except SampleError as exc:
         record_run(db, f"{SCRIPT}:history", status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
@@ -1736,6 +1767,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     write_doc(db, "uscis_sample_next", nxt)
     write_doc(db, "uscis_sample_premium", premium)
     write_doc(db, "uscis_sample_rfe", rfe)
+    write_block_rows(db, as_of, {PETITION_ROWS: petitions})
     if stopped:
         done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
                 f"deleted")
@@ -1810,6 +1842,8 @@ def main() -> int:
                    help="stop the writes cleanly after this many minutes from the start (the caller's limit, less a margin)")
     h.add_argument("--dry-run", action="store_true",
                    help="count what comes next after each status, per form, from the file; write nothing")
+    d = sub.add_parser("petition-days", help="each block's I-140 decisions by day, from the last loaded history file")
+    d.add_argument("folder")
     r = sub.add_parser("redate", help="date the decisions since a day by USCIS's own notices (the column, its index, the days)")
     r.add_argument("folder", help="the sample's folder (its loaded copy of sample-history.csv is read)")
     r.add_argument("--since", required=True, help="the first sighting day to re-date, YYYY-MM-DD")
@@ -1833,6 +1867,8 @@ def main() -> int:
         return load_typed(args.folder)
     if args.cmd == "blocks":
         return load_blocks(args.folder, args.after_load)
+    if args.cmd == "petition-days":
+        return load_petition_days(args.folder)
     if args.cmd == "history" and args.dry_run:
         return dry_run_history(args.folder)
     if args.cmd == "history":

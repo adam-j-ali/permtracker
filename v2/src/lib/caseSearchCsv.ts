@@ -1,3 +1,4 @@
+import { i140LastDay } from "@/lib/i140LastDay";
 import { seasonalForm } from "@/lib/seasonalForms";
 import { looksYearly } from "@/lib/wageFormat";
 import type { UnifiedCase } from "@/lib/db/unifiedSearch";
@@ -53,6 +54,8 @@ export const CSV_COLUMNS: readonly { key: string; label: string; get: (r: Unifie
   // DOL decided it by this day, on it or before: our daily check's first sight of a decision no file dates yet. A
   // column of its own, at the end, so "decided" stays DOL's own day.
   { key: "seen_decided", label: "decision_first_seen", get: (r) => (r.decidedOn ? null : r.seenDecidedOn) },
+  // From DOL's own decision day alone, never the day our check first saw it.
+  { key: "i140_file_by", label: "i140_file_by", get: (r) => (r.program === "perm" ? i140LastDay(r.status, r.decidedOn) : null) },
 ];
 
 export function csvCell(v: unknown): string {

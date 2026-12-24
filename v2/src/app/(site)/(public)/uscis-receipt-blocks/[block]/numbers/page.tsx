@@ -230,6 +230,9 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
                   .
                 </p>
               )}{" "}
+              <p className="mt-4 max-w-2xl text-base leading-relaxed">
+                Each day below is when our sample saw that status, never the day the case was filed.
+              </p>{" "}
               <SampleCaseTable
                 rows={rows}
                 label={`Receipt numbers checked ${where}, page ${page}`}
