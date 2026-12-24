@@ -4,12 +4,14 @@ import {
   BIOMETRICS_OUTCOME_OPEN,
   CONTACT_KINDS,
   DETAIL_DATES,
+  INTERVIEW_FOR_OPEN,
   INTERVIEW_OUTCOMES,
   MAX_CONTACTS,
   METRIC_MIN_N,
   TIMELINE_TEXT_FIELDS,
   biometricsShare,
   contactOutcomes,
+  familyInterviewShare,
   interviewShare,
   timelineTextFields,
   toBoardRow,
@@ -90,6 +92,28 @@ describe("how biometrics went", () => {
   it("is counted apart, never as a wait", () => {
     const rows = [rec({ ...base, biometrics: "reused" }), rec({ ...base, biometrics: "waived" }), rec({ ...base, biometricsOn: "2026-02-10" }), rec(base), rec({ biometrics: "reused", hiddenAt: 1 })];
     expect(biometricsShare(rows)).toEqual({ answered: 3, reused: 1, waived: 1 });
+  });
+});
+
+describe("who the interview was for", () => {
+  const save = (over: Record<string, unknown>, open = true) => validateTimeline({ ...base, ...over }, TODAY, true, true, true, true, true, open);
+
+  it("is refused by every save and left out of the fields read while its switch is off", () => {
+    expect(INTERVIEW_FOR_OPEN).toBe(false);
+    expect(save({ interview: "held", interviewFor: "family" }, false)).toMatchObject({ ok: false, code: "interview-for-held" });
+    expect(timelineTextFields(true, true, true, false)).not.toContain("interviewFor");
+    expect(timelineTextFields(true, true, true, true)).toContain("interviewFor");
+  });
+
+  it("belongs to an interview that was held, and leaves its day alone", () => {
+    expect(save({ interview: "held", interviewOn: "2026-06-01", interviewFor: "family" })).toMatchObject({ ok: true, value: { interviewOn: "2026-06-01", interviewFor: "family" } });
+    for (const interview of ["waived", undefined]) expect(save({ interview, interviewFor: "family" })).toMatchObject({ ok: false, code: "interview-for-waived" });
+  });
+
+  it("is counted only over the interviews that say", () => {
+    const held = { ...base, interview: "held" as const };
+    const rows = [rec({ ...held, interviewFor: "family" }), rec({ ...held, interviewFor: "own" }), rec(held), rec({ ...held, interviewFor: "family", hiddenAt: 1 })];
+    expect(familyInterviewShare(rows)).toEqual({ answered: 2, family: 1 });
   });
 });
 

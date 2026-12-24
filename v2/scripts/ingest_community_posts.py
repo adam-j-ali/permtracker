@@ -139,6 +139,8 @@ def _record(chat: str, row: dict, posted: dt.date, spec: dict, fields: dict, sou
             rec["family_line"] = line
     if unclear:
         rec["basis"] = "unclear"
+    if rc.STEP_NOTES_OPEN:
+        rec.update(post_dates.step_notes(row.get("text") or ""))
     rc.check_record(rec)
     return rec
 

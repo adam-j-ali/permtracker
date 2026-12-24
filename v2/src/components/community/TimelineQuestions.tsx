@@ -32,6 +32,8 @@ import {
   INTERVIEW_OUTCOMES,
   NVC_DATES,
   BIOMETRICS_OUTCOME_OPEN,
+  INTERVIEW_FOR,
+  INTERVIEW_FOR_OPEN,
   PAPERS_OPEN,
   PAPER_KINDS,
   BIOMETRICS_OUTCOMES,
@@ -71,6 +73,8 @@ import {
   pickRoute,
   selectCls,
   type Set,
+  InterviewForPick,
+  pickInterview,
 } from "./TimelineFormFields";
 
 /**
@@ -220,11 +224,11 @@ function planFor(form: TimelineInput, c: Context): Item[] {
           abroad
             ? {
                 key: "interview",
-                fields: ["interview", "interviewOn", "greenCardOn"],
+                fields: ["interview", "interviewFor", "interviewOn", "greenCardOn"],
                 pair: { filing: "interviewOn", decision: "greenCardOn", words: ["interview day", "visa day"] },
                 after,
               }
-            : { key: "interview", fields: ["interview", "interviewOn"], after },
+            : { key: "interview", fields: ["interview", "interviewFor", "interviewOn"], after },
         );
         break;
       // Asked on their pair's screen.
@@ -716,7 +720,7 @@ export function TimelineQuestions({
           INTERVIEW_OUTCOMES,
           form.interview,
           (v) => {
-            set("interview", v);
+            pickInterview(form, set, v);
             if (said.interviewOn) setSaid({ ...said, interviewOn: undefined });
             if (v === "held") focusSoon(`${uid}-interviewOn`);
             else if (showVisa) focusSoon(`${uid}-${visa}`);
@@ -743,7 +747,8 @@ export function TimelineQuestions({
                   setOrderNote(null);
                 }}
                 className="mt-1.5 max-w-xs"
-              />
+              />{" "}
+              <InterviewForPick uid={uid} form={form} set={set} className="mt-4" />
             </div>
           ) : null;
         if (!visa) {
@@ -921,6 +926,7 @@ export function TimelineQuestions({
       case "interview":
         return [
           ...row("The interview", label(INTERVIEW_OUTCOMES, form.interview)),
+          ...row("Who the interview was for", INTERVIEW_FOR_OPEN ? label(INTERVIEW_FOR, form.interviewFor) : null),
           ...day("interviewOn"),
           ...(i.pair ? day("greenCardOn", "Visa issued") : []),
         ];

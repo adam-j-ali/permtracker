@@ -550,6 +550,19 @@ def main() -> int:
     check(r == {"i485_receipt": "2026-02-03", "ead": "2026-04-30"}, f"a paper's day that can't be right costs that paper alone: {r}")
     check(read("My OPT filed 04/10/2026, OPT approved 02/03/2026", "mixed", oct20) is None, "nor an approval before its filing")
 
+    # Biometrics and interviews that weren't the usual appointment are said, never a day (the merge's STEP_NOTES).
+    for line, said in (("Biometrics reused from my earlier case", {"biometrics_how": "reused"}),
+                       ("06/30 USCIS waived my biometrics", {"biometrics_how": "waived"}),
+                       ("Biometrics waived (given for a pending EB-2 I-485)", {"biometrics_how": "waived"}),
+                       ("I-485 filed 02/03/2026, interview waived, card in hand", {"interview_how": "waived"}),
+                       ("07/14 family interview at the Tampa office", {"interview_how": "family"}),
+                       ("We were interviewed together on 07/14", {"interview_how": "family"}),
+                       ("Hoping my interview gets waived", {}), ("Biometrics was not waived", {}),
+                       ("Is the interview waived for EB-2?", {}), ("My friend's interview was waived", {}),
+                       ("Biometrics done 03/02, interview 07/14", {}),
+                       ("Interview waived.\nThen a family interview on 07/14", {})):
+        check(pd.step_notes(line) == said, f"{line!r} read as {pd.step_notes(line)}")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 

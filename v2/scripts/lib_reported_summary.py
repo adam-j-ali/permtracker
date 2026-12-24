@@ -346,6 +346,9 @@ def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
         if step.get("i539") and c.get("i539_kind") != step["i539"]:
             continue
         a, b = step["from"], step["to"]
+        # Reused or waived biometrics are no appointment: a day another source typed for them is not a wait.
+        if b == "biometrics" and c.get("biometrics_how"):
+            continue
         (start, rough_start), (end, rough_end) = _when(c.get(a)), _when(c.get(b))
         if not start or not end or not (c.get(APPROVAL[b]) == "denied" if step.get("denied") else _approved(c, b)):
             continue

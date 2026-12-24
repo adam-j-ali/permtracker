@@ -22,6 +22,8 @@ import {
   H4_DATES,
   H4_EAD_ROUTES,
   I485_CENTERS,
+  INTERVIEW_FOR,
+  INTERVIEW_FOR_OPEN,
   INTERVIEW_OUTCOMES,
   MAX_CONTACTS,
   MAX_MORE_RFES,
@@ -547,6 +549,28 @@ function pickBiometrics(form: TimelineInput, set: Set, v: string): void {
   if ((v === "waived" || v === "reused") && form.biometricsOn) set("biometricsOn", null);
 }
 
+/** Whether the interview was held: any other answer has nobody it was for, so that answer is cleared. */
+export function pickInterview(form: TimelineInput, set: Set, v: string | null): void {
+  set("interview", v || null);
+  if (v !== "held" && form.interviewFor) set("interviewFor", null);
+}
+
+/** Who a held interview was for: one person, or a whole family at one appointment. */
+export function InterviewForPick({ uid, form, set, className }: { uid: string; form: TimelineInput; set: Set; className?: string }) {
+  if (!INTERVIEW_FOR_OPEN || form.interview !== "held") return null;
+  return (
+    <Pick
+      id={`${uid}-interviewFor`}
+      label="Who the interview was for"
+      value={form.interviewFor ?? ""}
+      empty="Not sure"
+      options={INTERVIEW_FOR}
+      onChange={(v) => set("interviewFor", v || null)}
+      className={className}
+    />
+  );
+}
+
 export function BiometricsPick({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
   return (
     <Pick
@@ -571,8 +595,9 @@ function Details({ uid, form, set, route }: { uid: string; form: TimelineInput; 
         value={form.interview ?? ""}
         empty="Not yet, or not sure"
         options={INTERVIEW_OUTCOMES}
-        onChange={(v) => set("interview", v || null)}
+        onChange={(v) => pickInterview(form, set, v)}
       />{" "}
+      <InterviewForPick uid={uid} form={form} set={set} />{" "}
       {route === "adjustment" ? <DetailDate uid={uid} id="officeMovedOn" form={form} set={set} /> : null}{" "}
       {route === "adjustment" ? <DetailDate uid={uid} id="cardArrivedOn" form={form} set={set} /> : null}
     </>

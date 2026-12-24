@@ -440,6 +440,17 @@ export function BiometricsLine({ r }: { r: { answered: number; reused: number; w
   );
 }
 
+/** Of the held interviews that say who they were for, how many saw a whole family at once, once METRIC_MIN_N say. */
+export function FamilyInterviewLine({ r }: { r: { answered: number; family: number } | undefined }) {
+  if (!r || r.answered < METRIC_MIN_N) return null;
+  const n = (x: number) => x.toLocaleString("en-US");
+  return (
+    <p className="mt-3 max-w-3xl text-base leading-relaxed">
+      {`Of the ${n(r.answered)} interviews whose timelines say who they were for, ${n(r.family)} saw a whole family at one appointment.`}
+    </p>
+  );
+}
+
 /** Of the green cards that say how the interview went, how many came without one, once METRIC_MIN_N say. */
 export function InterviewLine({ r }: { r: { answered: number; waived: number } | null }) {
   if (!r || r.answered < METRIC_MIN_N) return null;
