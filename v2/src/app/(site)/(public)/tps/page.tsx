@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { ArrowRightIcon, ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 
+import { DateTimeline, type TimelineDates } from "@/components/data/DateTimeline";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
@@ -132,6 +133,21 @@ export default async function TpsPage() {
   const newestOrder = orders[0];
   const eadTimes = times ? now.filter((r) => times.ead[r.d.country]).map((r) => `${monthsPhrase(times.ead[r.d.country]!.min)} for ${r.d.name}`) : [];
 
+  // The line under the list: each country whose record holds an end day, soonest first. A designation that continues
+  // until DHS announces more has none, so it's named beside the line instead of drawn.
+  const dated: TimelineDates[] = [...now, ...ended]
+    .filter((r) => r.until)
+    .sort((a, b) => a.until!.localeCompare(b.until!) || a.d.name.localeCompare(b.d.name))
+    .map((r) => ({
+      key: r.d.country,
+      label: r.d.name,
+      to: r.until!,
+      text: r.state === "ended" ? `Ended ${day(r.until!)}` : r.state === "ending" ? `Ends ${day(r.until!)}` : `Designated through ${day(r.until!)}`,
+      court: (r.d.courts?.length ?? 0) > 0,
+      ...(newer.has(r.d.country) ? { note: "A newer notice is out, and its dates aren't here yet." } : {}),
+    }));
+  const undated = [...now, ...ended].filter((r) => !r.until).map((r) => r.d.name);
+
   const faqs = [
     {
       q: "What is Temporary Protected Status?",
@@ -236,6 +252,17 @@ export default async function TpsPage() {
       </section>{" "}
       {/* The countries with TPS now first: theirs are the notices still to come. */}
       {followOpen ? <TpsFollowForm countries={[...now, ...ended].map((r) => ({ value: r.d.country, label: r.d.name }))} className="mt-10 max-w-4xl" /> : null}{" "}
+      {dated.length > 0 ? (
+        <section id="timeline" className="mt-12 max-w-4xl scroll-mt-24" aria-labelledby="timeline-title">
+          <h2 id="timeline-title" className="font-heading text-2xl font-bold">
+            <KeepWhole>When each TPS ends</KeepWhole>
+          </h2>{" "}
+          <div className="mt-4">
+            <DateTimeline rows={dated} today={today} noun="countries" label="Countries by the day TPS ends" />
+          </div>{" "}
+          {undated.length > 0 ? <p className="mt-2 text-base text-soft">{`No end day, so not drawn: ${listed(undated)}.`}</p> : null}
+        </section>
+      ) : null}{" "}
       <section id="ended" className="mt-12 scroll-mt-24" aria-labelledby="ended-title">
         <h2 id="ended-title" className="font-heading text-2xl font-bold">
           Countries whose TPS ended
