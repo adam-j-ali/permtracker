@@ -5,6 +5,7 @@ import * as React from "react";
 import { FormField } from "@/components/forms/FormField";
 import { GREEN_CARD_FIELD_LABELS } from "@/lib/perm";
 import { useConsularPosts } from "@/lib/consular/useConsularPosts";
+import { postNameFromSlug } from "@convex/lib/consularReport";
 import { cn } from "@/lib/utils";
 
 import { SELECT_CLASS } from "./caseFieldRenderers";
@@ -43,7 +44,7 @@ export function ConsularPostField({
         aria-busy={posts === null && !failed}
       >
         <option value="">Not set</option>
-        {kept ? <option value={kept}>{kept}</option> : null}
+        {kept ? <option value={kept}>{postNameFromSlug(kept)}</option> : null}
         {(posts ?? []).map((p) => (
           <option key={p.slug} value={p.slug}>
             {p.name}
