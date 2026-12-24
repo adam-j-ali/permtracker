@@ -223,6 +223,14 @@ export const GLOSSARY: GlossaryTerm[] = [
     see: [{ label: "Every status, explained", href: "/perm-case-statuses" }],
   },
   {
+    term: "In absentia order",
+    slug: "in-absentia-order",
+    definition:
+      "A removal order an immigration judge enters when the person doesn't come to their hearing. The government has to show by clear evidence that the person can be removed, and that written notice of the hearing, and of what missing it does, went to them or their lawyer.",
+    cite: { label: "8 CFR 1003.26", href: "https://www.ecfr.gov/current/title-8/chapter-V/subchapter-A/part-1003/subpart-C/section-1003.26" },
+    see: [{ label: "Immigration court figures", href: "/immigration-courts" }],
+  },
+  {
     term: "USCIS account codes",
     slug: "uscis-account-codes",
     aka: ["FTA0", "FTA1", "IAF", "FJ", "H008"],
