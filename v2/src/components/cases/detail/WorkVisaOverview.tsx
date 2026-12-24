@@ -9,6 +9,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { H1bWaitNote } from "./H1bWaitNote";
+import { FilingDeniedNote } from "./FilingDeniedNote";
 import { PremiumNote } from "./PremiumNote";
 import { ResponseEntryGrid } from "./ResponseEntryGrid";
 
@@ -247,6 +248,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
           </ol>
         )}
       </section>{" "}
+      <FilingDeniedNote caseData={visaCase as Record<string, unknown>} />{" "}
       <PremiumNote caseData={visaCase as Record<string, unknown>} startOpen={premiumOpen} className="object p-4 sm:p-6" />{" "}
       {requests.length > 0 ? (
         <CardEditLink href={buildEditUrl(caseId, kind === "h1b" ? "h1bFilingDate" : "h2PetitionFilingDate")} label="Edit the I-129 requests for evidence">
