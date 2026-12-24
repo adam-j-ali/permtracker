@@ -139,7 +139,7 @@ describe("with the switch on", () => {
     );
   });
 
-  it("the export carries a shown consular timeline's documentarily complete day, and no other step", async () => {
+  it("the export carries a shown consular timeline's case, DS-260 and documentarily complete days, and no other step", async () => {
     flag.open = true;
     const t = createTestContext();
     await t.mutation(internal.communityTimelines.save, consular(0, STEPS));
@@ -147,8 +147,8 @@ describe("with the switch on", () => {
       for (const r of await ctx.db.query("communityTimelines").take(10)) await ctx.db.patch(r._id, { status: "approved" });
     });
     const [row] = await t.query(internal.communityTimelines.exportForMerge, {});
-    expect(nvcKeysOf(row)).toEqual(["nvcDocumentarilyCompleteOn"]);
-    expect(row).toMatchObject({ route: "consular", nvcDocumentarilyCompleteOn: "2025-04-15" });
+    expect(nvcKeysOf(row).sort()).toEqual(["ds260SubmittedOn", "nvcDocumentarilyCompleteOn", "nvcReceivedOn"]);
+    expect(row).toMatchObject({ route: "consular", nvcReceivedOn: "2025-02-01", ds260SubmittedOn: "2025-03-01", nvcDocumentarilyCompleteOn: "2025-04-15" });
   });
 });
 

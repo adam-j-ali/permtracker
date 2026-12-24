@@ -232,8 +232,10 @@ def timeline_record(row: dict) -> dict:
         "i485_decided": None if consular else approved,
         "i485_decision": "approved" if approved and not consular else None,
         "card": row.get("cardArrivedOn"),
-        # The day the National Visa Center found the case documentarily complete: Convex's export sends it only once
-        # the Privacy Policy names it (convex/lib/communityTimeline.ts NVC_TIMELINE_OPEN), and only abroad.
+        # The days the National Visa Center created the case (or sent its welcome letter), the DS-260 went in and the
+        # case was documentarily complete: Convex's export sends them only once the Privacy Policy names them (convex/lib/communityTimeline.ts NVC_TIMELINE_OPEN), and only abroad.
+        "nvc_case": row.get("nvcReceivedOn") if consular else None,
+        "ds260_submitted": row.get("ds260SubmittedOn") if consular else None,
         "nvc_complete": row.get("nvcDocumentarilyCompleteOn") if consular else None,
         "consular_interview": row.get("interviewOn") if consular else None,
         "visa_issued": approved if consular else None,

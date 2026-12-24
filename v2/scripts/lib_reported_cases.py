@@ -56,7 +56,7 @@ DATE_FIELDS = (
     # The day USCIS scheduled the interview or sent its notice (kept since Dec 22 2026), then the interview itself.
     "interview_scheduled", "interview", "i485_decided", "card",
     # Or the consular path.
-    "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued",
+    "ds260_submitted", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued",
     # A spouse's H-4 papers while the case runs: the extension (I-539) and the work permit, each filed and approved.
     "h4_filed", "h4_approved", "h4_ead_filed", "h4_ead_approved",
     # Other papers beside the case (PAPER_DATES).
