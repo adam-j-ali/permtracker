@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
  * the list has one, the day filed, and DOL's status as a tinted chip.
  *
  * From 640px every row shares one set of column widths, so the dates and the
- * chips line up down the list; on a phone a row is two lines, the case number
- * and its day, then the job and its status. Each case number links to its own
+ * chips line up down the list; on a phone a row is the case number and its
+ * day, then the job across the row, then its status. Each case number links to its own
  * live status, and shows a spinner beside it while that page loads: it asks
  * DOL live for a case it doesn't hold, about 3.5 seconds of a press that
  * otherwise looked ignored. A list rather than a <table>: the phone layout
@@ -66,7 +66,7 @@ export function FilingRows({
                   cols,
                 )}
               >
-                {/* A phone gets two lines: the case number and its day, then the job and its status.
+                {/* A phone gets three lines: the case number and its day, the job across the whole row, then its status.
                     From 640px the order is the columns': case, job, wage, day, status. */}
                 <IntentLink
                   href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`}
@@ -78,10 +78,9 @@ export function FilingRows({
                 <span className="order-2 whitespace-nowrap text-right text-sm tabular-nums text-muted-foreground sm:order-4 sm:text-left">
                   {shortDate(r.date) ?? ""}
                 </span>{" "}
-                {/* On a phone the wage comes first and never shortens; the job gives way (it had hidden the wage
-                    behind its ellipsis). On the narrowest phones the wage wraps to two lines rather than run under
-                    the status. */}
-                <span className="order-3 flex min-w-0 items-baseline gap-x-2 sm:order-2 sm:block">
+                {/* On a phone the wage comes first, on its own line, and the job has the row's width under it: beside a
+                    long wage and status it was squeezed to a few letters a line. */}
+                <span className="order-3 col-span-2 flex min-w-0 flex-col items-start sm:order-2 sm:col-span-1 sm:block">
                   {withWage && r.wage ? (
                     <span className="max-w-full shrink-0 font-mono text-sm font-bold text-foreground sm:hidden">{r.wage}</span>
                   ) : null}{" "}
@@ -97,14 +96,14 @@ export function FilingRows({
                 {r.status ? (
                   <span
                     className={cn(
-                      "order-4 justify-self-end whitespace-nowrap px-2 py-0.5 text-sm font-semibold sm:order-5",
+                      "order-4 col-span-2 justify-self-end whitespace-nowrap px-2 py-0.5 text-sm font-semibold sm:order-5 sm:col-span-1",
                       CASE_STATUS_FILL[tint],
                     )}
                   >
                     {prettyStatus(r.status)}
                   </span>
                 ) : (
-                  <span className="order-4 sm:order-5" />
+                  <span className="order-4 hidden sm:order-5 sm:block" />
                 )}
               </li>
             </Fragment>
