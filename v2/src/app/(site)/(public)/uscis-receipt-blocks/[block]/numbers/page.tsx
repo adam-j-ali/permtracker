@@ -17,6 +17,7 @@ import { notFound } from "next/navigation";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { choiceVariants } from "@/components/ui/choice";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { ServerPager } from "@/components/ui/server-pager";
 import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
@@ -109,6 +110,25 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
   const groups = ask.group && !facets.groups.some((g) => g.grp === ask.group) ? [...facets.groups, { grp: ask.group, n: 0 }] : facets.groups;
   const forms = ask.form && !facets.forms.some((f) => f.form === ask.form) ? [...facets.forms, { form: ask.form, n: 0 }] : facets.forms;
 
+  const formChoices = (
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  <li>
+                    {" "}
+                    <Choice href={href({ form: null })} picked={!ask.form}>
+                      Every form
+                    </Choice>
+                  </li>
+                  {forms.map((f) => (
+                    <li key={f.form}>
+                      {" "}
+                      <Choice href={href({ form: f.form })} picked={ask.form === f.form}>
+                        <KeepWhole>{f.form}</KeepWhole> <span className="font-mono tabular-nums">{formatInt(f.n)}</span>
+                      </Choice>
+                    </li>
+                  ))}
+                </ul>
+  );
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -179,23 +199,17 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
             </nav>{" "}
             {forms.length > 1 || ask.form ? (
               <nav aria-label="Form">
-                <h3 className="text-base font-semibold">Form</h3>{" "}
-                <ul className="mt-2 flex flex-wrap gap-2">
-                  <li>
-                    {" "}
-                    <Choice href={href({ form: null })} picked={!ask.form}>
-                      Every form
-                    </Choice>
-                  </li>
-                  {forms.map((f) => (
-                    <li key={f.form}>
-                      {" "}
-                      <Choice href={href({ form: f.form })} picked={ask.form === f.form}>
-                        <KeepWhole>{f.form}</KeepWhole> <span className="font-mono tabular-nums">{formatInt(f.n)}</span>
-                      </Choice>
-                    </li>
-                  ))}
-                </ul>
+                {/* A block holds two dozen forms: a phone folds them, unless one is picked. */}
+                {ask.form ? (
+                  <>
+                    <h3 className="text-base font-semibold">Form</h3>{" "}
+                    {formChoices}
+                  </>
+                ) : (
+                  <PhoneFold title={<h3 className="text-base font-semibold">Form</h3>}>
+                    {formChoices}
+                  </PhoneFold>
+                )}
               </nav>
             ) : null}
           </div>
