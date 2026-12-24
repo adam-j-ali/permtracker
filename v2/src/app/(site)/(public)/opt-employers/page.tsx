@@ -22,6 +22,7 @@ import { longDate } from "@convex/lib/months";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { GuideNext } from "@/components/content/GuideNext";
+import { formatWholeShare } from "@convex/lib/format";
 
 /**
  * ICE's yearly top-200 lists of employers of F-1 students on OPT, STEM OPT
@@ -71,11 +72,11 @@ function leaderShare(list: SevpList) {
 function LeaderBar({ list }: { list: SevpList }) {
   const s = leaderShare(list);
   if (s.all === 0) return null;
-  const pct = Math.round(s.share * 100);
+  const pct = formatWholeShare(s.share);
   return (
     <figure className="m-0 bg-sage p-5 border-2 shadow-hard border-border">
       <figcaption className="font-heading text-lg font-bold leading-snug">
-        The {LEADERS} busiest hold {pct}% of the {list.year} list
+        The {LEADERS} busiest hold {pct} of the {list.year} list
       </figcaption>{" "}
       <span className="sr-only">{`The ${LEADERS} busiest employers: ${formatInt(s.lead)}. The other ${list.rows.length - LEADERS}: ${formatInt(s.rest)}.`}</span>
       <div aria-hidden="true" className="mt-4 flex h-6 border-input border">

@@ -13,6 +13,7 @@ import { SEASONAL_FORMS } from "@/lib/seasonalForms";
 import { SEASONAL_STATUSES } from "@/lib/statusDictionary";
 import { prettyStatus } from "@/lib/statusTone";
 import { longDate } from "@convex/lib/months";
+import { formatWholeShare } from "@convex/lib/format";
 
 /** DOL's status words as the glossary prints them ("Notice of deficiency issued"). */
 const STAGE_LABEL: ReadonlyMap<string, string> = new Map(SEASONAL_STATUSES.map((s) => [s.status, s.label]));
@@ -84,7 +85,7 @@ export function SeasonalFormsSection({ forms, total, since, decided, perVisa, pu
                     <div
                       className="mt-3 h-2 w-full bg-background"
                       aria-hidden="true"
-                      data-tip={`${p}- ${f.label}\n${share}% of the ${formatInt(total)} filings held\n${formatInt(n)} filings, ${formatInt(pending)} still waiting`}
+                      data-tip={`${p}- ${f.label}\n${formatWholeShare(total > 0 ? n / total : 0)} of the ${formatInt(total)} filings held\n${formatInt(n)} filings, ${formatInt(pending)} still waiting`}
                     >
                       <div className="h-2 bg-primary" style={{ width: `${share}%` }} />
                     </div>{" "}
@@ -140,7 +141,7 @@ export function SeasonalFormsSection({ forms, total, since, decided, perVisa, pu
                 return (
                   <li key={v.visa} className="bg-sage p-4 border-2 border-border">
                     <p className="font-heading text-lg font-bold">{keepWhole(v.visa)}</p>{" "}
-                    <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{pct(v.certified, v.total)}%</p>{" "}
+                    <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{formatWholeShare(v.total > 0 ? v.certified / v.total : 0)}</p>{" "}
                     <p className="text-sm text-muted-foreground">certified, of {formatInt(v.total)} decided</p>{" "}
                     {/* Drawn to measure: each segment is that outcome's share of the visa's decisions. */}
                     <div className="mt-3 flex h-3 w-full overflow-hidden border border-input" aria-hidden="true">
@@ -150,7 +151,7 @@ export function SeasonalFormsSection({ forms, total, since, decided, perVisa, pu
                             key={part.key}
                             className={part.cls}
                             style={{ width: `${(part.n / v.total) * 100}%` }}
-                            data-tip={`${v.visa}: ${formatInt(part.n)} ${part.word}\n${pct(part.n, v.total)}% of ${formatInt(v.total)} decided`}
+                            data-tip={`${v.visa}: ${formatInt(part.n)} ${part.word}\n${formatWholeShare(v.total > 0 ? part.n / v.total : 0)} of ${formatInt(v.total)} decided`}
                           />
                         ) : null,
                       )}

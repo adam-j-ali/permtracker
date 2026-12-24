@@ -6,6 +6,7 @@ import type { LotteryYear } from "@/lib/db/h1bLotteryFoia";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { formatWholeShare } from "@convex/lib/format";
 
 /**
  * How one employer fared in the H-1B lottery, FY2021 to FY2024: registrations
@@ -31,17 +32,17 @@ export function H1bLotteryHistory({ years, className }: { years: LotteryYear[] |
       <ChartTips label="Lottery registrations by year" className="mt-5">
       <ul className="space-y-3" aria-label="Lottery registrations by year">
         {[...years].reverse().map((y) => {
-          const share = y.registrations > 0 ? Math.round((y.selected / y.registrations) * 100) : 0;
+          const share = formatWholeShare(y.registrations > 0 ? y.selected / y.registrations : 0);
           return (
             <Fragment key={y.fy}>
               {" "}
               <li
-                data-tip={`FY${y.fy}\n${formatInt(y.selected)} selected (${share}%)\n${formatInt(y.registrations - y.selected)} not selected\n${formatInt(y.registrations)} registrations\n${formatInt(y.petitioned)} petitions filed, ${formatInt(y.approved)} approved, ${formatInt(y.denied)} denied`}
+                data-tip={`FY${y.fy}\n${formatInt(y.selected)} selected (${share})\n${formatInt(y.registrations - y.selected)} not selected\n${formatInt(y.registrations)} registrations\n${formatInt(y.petitioned)} petitions filed, ${formatInt(y.approved)} approved, ${formatInt(y.denied)} denied`}
               >
                 <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <span className="font-mono text-sm font-bold">FY{y.fy}</span>{" "}
                   <span className="text-sm tabular-nums text-soft">
-                    {formatInt(y.selected)} of {formatInt(y.registrations)} selected ({share}%), {formatInt(y.petitioned)} petitions filed,{" "}
+                    {formatInt(y.selected)} of {formatInt(y.registrations)} selected ({share}), {formatInt(y.petitioned)} petitions filed,{" "}
                     {formatInt(y.approved)} approved, {formatInt(y.denied)} denied
                   </span>
                 </span>{" "}
