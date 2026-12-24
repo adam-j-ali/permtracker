@@ -56,8 +56,6 @@ EVERY_DAYS = 7
 #: pages, about what a week of BUDGET covers, so each page on the list is inspected about once a week.
 WINDOW_DAYS = 28
 TOP_PAGES = 5600
-#: The sitemap's list of every page that isn't one employer's, firm's or occupation's (src/app/sitemaps).
-PAGES_SITEMAP = ORIGIN + "/sitemaps/pages.xml"
 #: A family with more pages than this (every occupation code, every judge) goes after the rest and is never asked for.
 BIG_FAMILY = 500
 #: A page is worth asking for when it changed after a crawl at least this old: Google reads a busy page by itself sooner.
@@ -85,7 +83,7 @@ def family(url: str) -> str:
 def sitemap_list(fetch=None) -> dict[str, str]:
     """The sitemap's own pages and the day each last changed, the big families last; {} (said aloud) when it can't be read."""
     def read() -> str:
-        req = urllib.request.Request(PAGES_SITEMAP, headers={"User-Agent": "permtracker-monitor"})
+        req = urllib.request.Request(lib_gsc.PAGES_SITEMAP, headers={"User-Agent": "permtracker-monitor"})
         with urllib.request.urlopen(req, timeout=60) as r:
             return r.read().decode("utf-8")
     try:

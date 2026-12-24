@@ -24,6 +24,9 @@ ExecStart=-/usr/bin/python3 scripts/ga4_pull.py
 # Then which of our pages Google has indexed, up to 1,900 a day (gsc_inspect.py, perm_docs['gsc_index']). That run stops
 # itself after its RUN_MINUTES (100), so this limit sits above both runs together.
 ExecStart=/usr/bin/python3 scripts/gsc_inspect.py
+# Last, hand Google back whichever of our two sitemaps it hasn't read in four days (perm_docs['gsc_feeds'], which the
+# morning report judges). It left the page list unread for seven weeks once.
+ExecStart=/usr/bin/python3 scripts/gsc_sitemap.py --keep-read
 TimeoutStartSec=150min
 Nice=10
 CPUWeight=25

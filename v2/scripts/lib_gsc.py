@@ -24,6 +24,8 @@ SITE_API = "https://www.googleapis.com/webmasters/v3/sites/" + urllib.parse.quot
 API = SITE_API + "/searchAnalytics/query"
 #: The sitemap index robots.txt names (src/app/robots.ts). A domain property takes a sitemap by its full address.
 SITEMAP_INDEX = ORIGIN + "/sitemap.xml"
+#: The index's list of every page that isn't one employer's, firm's or occupation's: every form, office, month and guide.
+PAGES_SITEMAP = ORIGIN + "/sitemaps/pages.xml"
 KEY_PATHS = ("/etc/permtracker/gsc-service-account.json", os.path.expanduser("~/.config/permtracker/gsc-service-account.json"))
 #: The API's largest page of rows. It gives at most 50,000 rows a day per search type, the busiest by clicks first
 #: (developers.google.com/webmaster-tools/v1/how-tos/all-your-data, read Dec 21 2026), so two pages hold any one day.
@@ -127,6 +129,15 @@ def submit_sitemap(token: str, feed: str = SITEMAP_INDEX) -> None:
     req = urllib.request.Request(sitemap_api(feed), method="PUT", headers={"Authorization": "Bearer " + token})
     with urllib.request.urlopen(req, timeout=60) as r:
         r.read()
+
+
+def index_children(token: str, index: str = SITEMAP_INDEX) -> list[dict]:
+    """What Search Console holds for each list the sitemap index names (sitemaps.list with sitemapIndex): the same fields
+    as sitemap_status, one per list."""
+    req = urllib.request.Request(SITE_API + "/sitemaps?" + urllib.parse.urlencode({"sitemapIndex": index}),
+                                 headers={"Authorization": "Bearer " + token})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read()).get("sitemap") or []
 
 
 def sitemap_status(token: str, feed: str = SITEMAP_INDEX) -> dict:

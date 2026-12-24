@@ -1,4 +1,5 @@
 import {
+  childDates,
   childNames,
   indexXml,
   pagesEntries,
@@ -17,15 +18,10 @@ import {
 export const revalidate = 3600;
 
 export async function GET() {
-  // The freshest date any child carries, so the index does not claim a
-  // change the children do not have.
+  // Each child's own day, or none: one day on every child says nothing about which changed (childDates).
   const [names, pages] = await Promise.all([childNames(), pagesEntries()]);
-  const lastmod = pages.reduce(
-    (acc, e) => (e.lastModified > acc ? e.lastModified : acc),
-    pages[0]?.lastModified ?? new Date().toISOString().slice(0, 10),
-  );
 
-  return new Response(indexXml(names, lastmod), {
+  return new Response(indexXml(names, await childDates(pages)), {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
       // Cloudflare already serves application/xml compressed, so no .gz here:

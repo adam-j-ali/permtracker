@@ -102,8 +102,17 @@ def ga_section_reads_the_day() -> None:
     finally:
         dm.guarded = real
     names = [k for k, _ in keys]
-    check(("ga", dm.ga_section) in keys and names.index("ga") == names.index("gscindex") + 1,
-          "ga: the report carries the section, after Google's index", str(names))
+    check(("ga", dm.ga_section) in keys and names.index("ga") == names.index("gscfeeds") + 1,
+          "ga: the report carries the section, after Google's index and sitemaps", str(names))
+    now = 1_798_160_000_000
+    held = lambda **page: {"checkedAt": now - 3_600_000, "lists": 116, "stale": [], "feeds": [  # noqa: E731
+        {"url": "https://permtracker.app/sitemaps/pages.xml", "readDaysAgo": 1, "addresses": 7604, "handedBack": False, **page}]}
+    ok, late, never = (dm.gsc_feeds_verdict(held(**p), now) for p in ({}, {"readDaysAgo": 51}, {"readDaysAgo": None}))
+    check(ok["status"] == "ok" and "7,604" in ok["summary"], "sitemaps: a list read yesterday is ok", str(ok))
+    check(late["status"] == "warn" and "/sitemaps/pages.xml" in late["summary"] and never["status"] == "warn",
+          "sitemaps: a list unread for weeks, or never read, warns", str(late))
+    check(dm.gsc_feeds_verdict(None, now)["status"] == "warn" and dm.gsc_feeds_verdict({**held(), "checkedAt": 0}, now)["status"] == "warn",
+          "sitemaps: no check, or an old one, warns")
 
 
 def page_checks_never_read_a_missing_check_as_a_pass() -> None:

@@ -2761,6 +2761,41 @@ def gsc_index_section(now_ms: int) -> dict:
     return gsc_index_verdict(read_doc(Database(), "gsc_index"), now_ms)
 
 
+#: Google was handed the list again at KEEP_DAYS (scripts/gsc_sitemap.py); unread this long after that, something is wrong.
+SITEMAP_UNREAD_DAYS = 10
+
+
+def gsc_feeds_verdict(doc: dict | None, now_ms: int) -> dict:
+    """Judge perm_docs['gsc_feeds'] (scripts/gsc_sitemap.py --keep-read): Google reads each of our sitemaps by itself or
+    after being handed it again. One still unread SITEMAP_UNREAD_DAYS on means new pages aren't being found."""
+    key, title = "gscfeeds", "Google's reading of our sitemaps"
+    if not doc:
+        return section(key, title, "warn", "The sitemap check hasn't run yet (permtracker-gsc.service).")
+    age = now_ms - int(doc.get("checkedAt") or 0)
+    if age > 4 * 24 * HOUR_MS:
+        return section(key, title, "warn", f"The sitemap check last ran {age // HOUR_MS} hours ago: "
+                       "journalctl -u permtracker-gsc on the server.")
+    feeds = doc.get("feeds") or []
+    name = lambda url: (url or "").removeprefix("https://permtracker.app")  # noqa: E731
+    ago = lambda n: "never" if n is None else "today" if n == 0 else f"{n} day{'s' if n != 1 else ''} ago"  # noqa: E731
+    late = [f for f in feeds if f.get("readDaysAgo") is None or f["readDaysAgo"] >= SITEMAP_UNREAD_DAYS]
+    lines = [f"{name(f['url'])}: read {ago(f.get('readDaysAgo'))}, {f.get('addresses', 0):,} addresses"
+             + (", handed to Google again last night" if f.get("handedBack") else "") for f in feeds]
+    stale = doc.get("stale") or []
+    if stale:
+        lines.append(f"Not read lately: {len(stale)} of the index's {doc.get('lists', 0)} lists, the longest "
+                     f"{name(stale[0]['url'])} ({ago(stale[0].get('readDaysAgo'))})")
+    summary = (f"Google hasn't read {' or '.join(name(f['url']) for f in late)} for {SITEMAP_UNREAD_DAYS} days or more, "
+               "though it was handed over again: check its status in Search Console, Sitemaps." if late else lines[0] if lines else "")
+    return section(key, title, "warn" if late or not feeds else "ok", summary, lines)
+
+
+def gsc_feeds_section(now_ms: int) -> dict:
+    from lib_db import Database, read_doc  # noqa: PLC0415 - only needed here
+
+    return gsc_feeds_verdict(read_doc(Database(), "gsc_feeds"), now_ms)
+
+
 # The GA4 pull runs each morning; a doc this old means it stopped. Traffic itself never warns here: the PostHog
 # section above judges a strange day.
 GA4_STALE_MS = 2 * 24 * HOUR_MS
@@ -2945,6 +2980,7 @@ def build(now: dt.datetime) -> dict:
         guarded("siteaudit", "Site audit (every page, weekly)", site_audit_section, now_ms),
         guarded("gsc", "Google Search (Search Console, weekly)", gsc_section, now_ms),
         guarded("gscindex", "Google's index (URL Inspection)", gsc_index_section, now_ms),
+        guarded("gscfeeds", "Google's reading of our sitemaps", gsc_feeds_section, now_ms),
         guarded("ga", "Google Analytics (GA4)", ga_section, now_ms),
         guarded("data", "The data", data_section, now_ms),
         guarded("traffic", "Traffic", traffic_section),

@@ -232,6 +232,7 @@ import {
   childNames,
   entityEntries,
   groupEntries,
+  childDates,
   indexXml,
   liveEmployerEntries,
   pagesEntries,
@@ -1000,11 +1001,28 @@ describe("sitemap index and chunking", () => {
 
   it("emits a sitemapindex, not a urlset", async () => {
     vi.mocked(countEntityRanks).mockResolvedValue(100);
-    const xml = indexXml(await childNames(), "2026-08-20");
+    const xml = indexXml(await childNames(), { pages: "2026-08-20" });
     expect(xml).toContain("<sitemapindex");
     expect(xml).not.toContain("<urlset");
     // Children must be absolute URLs, and at or below the index's directory.
     expect(xml).toContain("https://permtracker.app/sitemaps/pages.xml");
+  });
+
+  it("gives each child its own day, and none where the day isn't known", async () => {
+    // One shared day on every child said nothing about which had changed.
+    const xml = indexXml(["pages", "groups", "employer-3", "other-employer-1"], { pages: "2026-12-24", groups: "2026-10-02", employer: "" });
+    expect(xml).toContain("/sitemaps/pages.xml</loc><lastmod>2026-12-24</lastmod>");
+    expect(xml).toContain("/sitemaps/groups.xml</loc><lastmod>2026-10-02</lastmod>");
+    expect(xml).toContain("/sitemaps/employer-3.xml</loc></sitemap>");
+    expect(xml).toContain("/sitemaps/other-employer-1.xml</loc></sitemap>");
+  });
+
+  it("dates the page list by its newest page", async () => {
+    const entry = (lastModified: string) => ({ url: "https://permtracker.app/x", lastModified });
+    const dates = await childDates([entry("2026-11-02"), entry("2026-12-24"), entry("2026-01-05")]);
+    expect(dates.pages).toBe("2026-12-24");
+    expect(dates).not.toHaveProperty("employer");
+    expect(await childDates([])).not.toHaveProperty("pages");
   });
 
   it("escapes XML in a slug rather than emitting broken markup", () => {

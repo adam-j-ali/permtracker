@@ -3,6 +3,7 @@ what the command prints, and that it fails when Search Console doesn't show the 
 from __future__ import annotations
 
 import contextlib
+import datetime as dt
 import io
 import json
 import os
@@ -104,9 +105,36 @@ def command() -> None:
     check(off_site, "refuses a sitemap off the site")
 
 
+def nightly() -> None:
+    """Hand back only what Google hasn't read lately, once per KEEP_DAYS, and name the index's lists it left alone."""
+    day = lambda n: dt.datetime.fromtimestamp(NOW - n * 86400 - 60, dt.timezone.utc).isoformat().replace("+00:00", "Z")  # noqa: E731
+
+    def held(pages: dict | None, index: dict, lists: list[dict]) -> tuple[dict, list]:
+        given: list = []
+
+        def read(tok: str, feed: str) -> dict:
+            if feed == lib_gsc.PAGES_SITEMAP and pages is None:
+                raise urllib.error.HTTPError(feed, 404, "Not Found", {}, io.BytesIO(b"{}"))
+            return pages if feed == lib_gsc.PAGES_SITEMAP else index
+        return g.keep_read("tok", lambda tok, feed: given.append(feed), read, lambda tok: lists, NOW), given
+
+    fresh = {"lastDownloaded": day(1), "lastSubmitted": day(40), "contents": [{"submitted": "7604"}]}
+    old = {"lastDownloaded": day(51), "lastSubmitted": day(51)}
+    doc, given = held(old, fresh, [])
+    check(given == [lib_gsc.PAGES_SITEMAP] and doc["feeds"][0]["handedBack"] and not doc["feeds"][1]["handedBack"],
+          f"hands back the list unread for 51 days and leaves the one read yesterday: {given}")
+    doc, given = held({**old, "lastSubmitted": day(1)}, fresh, [])
+    check(given == [] and doc["feeds"][0]["readDaysAgo"] == 51, "never twice inside KEEP_DAYS, however long it's unread")
+    doc, given = held(None, fresh, [])
+    check(given == [lib_gsc.PAGES_SITEMAP], "a sitemap Search Console was never given is handed over")
+    doc, _ = held(fresh, fresh, [{"path": "a", "lastDownloaded": day(3)}, {"path": "b", "lastDownloaded": day(60)}, {"path": "c"}])
+    check([s["url"] for s in doc["stale"]] == ["c", "b"] and doc["lists"] == 3, f"names the lists it left alone, never read first: {doc['stale']}")
+
+
 def main() -> int:
     requests()
     command()
+    nightly()
     print(f"{len(FAILS)} failed")
     return 1 if FAILS else 0
 

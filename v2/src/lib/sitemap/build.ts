@@ -819,15 +819,36 @@ export function urlsetXml(entries: Entry[]): string {
   );
 }
 
-export function indexXml(names: string[], lastmod: string): string {
+/**
+ * The day each child last changed, for the children whose day is known without reading their rows: the page list's
+ * newest page, and the families dated by the corpus or their template. An employer chunk's day would be the newest of
+ * 5,000 rows, so it carries none: `lastmod` is optional, and one shared day on all 116 lists told Google nothing about
+ * which had changed (it left pages.xml unread from Nov 3 to Dec 24 2026 while it read the employer lists weekly).
+ */
+export async function childDates(pages: readonly Entry[]): Promise<Record<string, string>> {
+  const corpus = await corpusAsOf();
+  const newest = pages.reduce<string | null>((day, e) => (day === null || e.lastModified > day ? e.lastModified : day), null);
+  return {
+    ...(newest ? { pages: newest } : {}),
+    groups: pageDate(`${GROUP_PATH.city}/[slug]`, { corpus }),
+    attorney: pageDate(`${ENTITY_BASE.attorney}/[slug]`, { corpus }),
+    occupation: pageDate(`${ENTITY_BASE.occupation}/[slug]`, { corpus }),
+  };
+}
+
+export function indexXml(names: string[], dates: Readonly<Record<string, string>>): string {
   const base = baseUrl();
+  const dated = (name: string) => {
+    const day = dates[name.replace(/-\d+$/, "")];
+    return day ? `<lastmod>${day}</lastmod>` : "";
+  };
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     names
       .map(
         (n) =>
-          `<sitemap><loc>${esc(`${base}/sitemaps/${n}.xml`)}</loc><lastmod>${lastmod}</lastmod></sitemap>`,
+          `<sitemap><loc>${esc(`${base}/sitemaps/${n}.xml`)}</loc>${dated(n)}</sitemap>`,
       )
       .join("\n") +
     "\n</sitemapindex>\n"
