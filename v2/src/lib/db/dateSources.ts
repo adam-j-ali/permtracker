@@ -91,7 +91,7 @@ async function reportedDay(): Promise<string | null> {
 }
 
 export const getDateSources = cache(async (): Promise<DateSources> => {
-  const [dol, sweep, corpus, bulletin, consular, refusals, uscisSample, reported] = await Promise.all([
+  const [dol, sweep, corpus, bulletin, consular, refusals, uscisSample, reported, wageCases] = await Promise.all([
     safely("dol", dolAsOf),
     safely("sweep", async () => (await getSweepCoverage())?.finishedOn ?? null),
     safely("corpus", async () => (await getFreshness())["perm-cases"]?.asOf ?? null),
@@ -100,6 +100,7 @@ export const getDateSources = cache(async (): Promise<DateSources> => {
     safely("refusals", refusalsDay),
     safely("uscisSample", uscisSampleDay),
     safely("reported", reportedDay),
+    safely("wageCases", async () => (await getFreshness())["whd-cases"]?.asOf ?? null),
   ]);
-  return { dol, sweep, corpus, bulletin, consular, refusals, uscisSample, reported, posts: postsDay() };
+  return { dol, sweep, corpus, bulletin, consular, refusals, uscisSample, reported, wageCases, posts: postsDay() };
 });

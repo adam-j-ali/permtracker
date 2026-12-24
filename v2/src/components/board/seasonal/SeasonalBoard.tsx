@@ -1,3 +1,4 @@
+import { TypedCaseAlert } from "@/components/tools/TypedCaseAlert";
 import { PhonePart } from "@/components/ui/phone-part";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { ReactNode } from "react";
@@ -446,11 +447,14 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
         shortNote={v.shortNote}
         program={v.program}
       />{" "}
+      <section id={`email-me-${v.program}`} className="mt-8 scroll-mt-24 border-2 border-border bg-card p-5">
+        <TypedCaseAlert title="Email me when my filing is decided" example="H-400-26270-111111" source="seasonal-cases" className="max-w-2xl" />
+      </section>{" "}
       <SectionNext
         label="Next steps for a filing"
         steps={[
           { href: "/perm-case-status", label: "Look up a filing by its number" },
-          { href: "/perm-case-alerts", label: "Email me the day my filing is decided" },
+          { href: `#email-me-${v.program}`, label: "Email me when my filing is decided" },
           { href: "#wait", label: "When mine will likely be decided" },
         ]}
       />{" "}
