@@ -22,13 +22,19 @@ describe("the job and wage level questions on a person's own case", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("asks the three, and each can be skipped", () => {
+  it("asks one at a time, the next once the one before is saved or skipped", () => {
     const onSkip = vi.fn();
-    show({}, [], onSkip);
+    const skips = () => screen.queryAllByRole("button", { name: /^Skip/ }).map((b) => b.getAttribute("aria-label"));
+    const first = show({}, [], onSkip);
+    expect(skips()).toEqual(["Skip: Your job"]);
     fireEvent.click(screen.getByRole("button", { name: "Skip: Your job" }));
     expect(onSkip).toHaveBeenCalledWith("jobLevel:socCode");
-    expect(screen.getByRole("button", { name: "Skip: The state you work in" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Skip: Wage level on the wage determination" })).toBeInTheDocument();
+    first.unmount();
+    const second = show({}, ["jobLevel:socCode"]);
+    expect(skips()).toEqual(["Skip: The state you work in"]);
+    second.unmount();
+    show({ socCode: "15-1252", jobOrderState: "TX" });
+    expect(skips()).toEqual(["Skip: Wage level on the wage determination"]);
   });
 
   it("asks a skipped one no more, and keeps it in a shut fold", () => {
@@ -38,11 +44,13 @@ describe("the job and wage level questions on a person's own case", () => {
   });
 
   it("saves a choice to the case's own field, and words that aren't a code save nothing", async () => {
-    show({});
-    fireEvent.change(screen.getByLabelText("The state you work in"), { target: { value: "TX" } });
+    const state = show({}, ["jobLevel:socCode"]);
+    fireEvent.change(screen.getAllByLabelText("The state you work in")[0]!, { target: { value: "TX" } });
     fireEvent.click(screen.getByRole("button", { name: "Save: The state you work in" }));
     await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, jobOrderState: "TX" }));
     calls.update.mockClear();
+    state.unmount();
+    show({});
     fireEvent.change(screen.getByLabelText("Your job"), { target: { value: "software" } });
     fireEvent.click(screen.getByRole("button", { name: "Save: Your job" }));
     expect(calls.update).not.toHaveBeenCalled();

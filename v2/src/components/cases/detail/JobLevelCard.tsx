@@ -29,7 +29,7 @@ const text = (v: unknown) => (typeof v === "string" ? v : "");
 /**
  * Three optional questions on a person's own PERM case (the job, the state they work in, the level on the wage
  * determination), and what they buy: DOL's four wage levels for that job there, and the level the job will likely get.
- * Each has a Skip. A skipped one isn't asked again, and stays reachable in a fold that starts shut. The fields are the
+ * They're asked one at a time, each with a Skip. A skipped one isn't asked again, and stays reachable in a fold that starts shut. The fields are the
  * case's own (socCode, jobOrderState, pwdWageLevel).
  */
 export function JobLevelCard({
@@ -57,7 +57,8 @@ export function JobLevelCard({
   };
   const labels: Record<Field, string> = { socCode: "Your job", jobOrderState: "The state you work in", pwdWageLevel: "Wage level on the wage determination" };
   const fields = Object.keys(labels) as Field[];
-  const asked = fields.filter((f) => !answered[f] && !skip.has(skipKey(f)));
+  // One at a time: the next question comes once this one is saved or skipped.
+  const next = fields.find((f) => !answered[f] && !skip.has(skipKey(f)));
   const skipped = fields.filter((f) => !answered[f] && skip.has(skipKey(f)));
   const ask = (field: Field, onSkipped?: () => void) => (
     <Question
@@ -75,10 +76,10 @@ export function JobLevelCard({
   return (
     <section aria-labelledby="job-level-title" className="object p-4 sm:p-6">
       <h3 id="job-level-title" className="font-heading text-xl font-bold">
-        Your job and wage level
+        What DOL says your job should pay
       </h3>{" "}
       <p className="mt-1 text-base">
-        <KeepWhole>{"All optional. They show DOL's wage levels for your job where you work."}</KeepWhole>
+        <KeepWhole>{soc && state ? "DOL's four wage levels for your job, where you work." : "Add your job and the state you work in, and this shows DOL's four wage levels for it."}</KeepWhole>
       </p>{" "}
       {fields
         .filter((f) => answered[f])
@@ -96,7 +97,7 @@ export function JobLevelCard({
             </div>
           ),
         )}{" "}
-      {asked.map((f) => ask(f, () => onSkip(skipKey(f))))}{" "}
+      {next && changing === null ? ask(next, () => onSkip(skipKey(next))) : null}{" "}
       {skipped.length > 0 ? (
         <details className="mt-3">
           <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base font-bold">Add what you skipped</summary>{" "}
