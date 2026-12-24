@@ -116,7 +116,7 @@ export const TOUR_PHASES: TourPhaseConfig[] = [
         element: "[data-tour='cases-list']",
         title: "Your case list",
         description:
-          "Every PERM case in one place. Sort by deadline, filter by stage, search by name, and click any case to see full details and edit dates.",
+          "Every case in one place. Sort by deadline, filter by stage, search by name, and click any case to see full details and edit dates.",
       },
     ],
   },
