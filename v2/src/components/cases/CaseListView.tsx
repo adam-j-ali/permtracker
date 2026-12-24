@@ -247,7 +247,7 @@ export function CaseListView({
 
       {cases.length === 0 && (
         <div className="py-12 text-center text-muted-foreground">
-          No cases to display
+          No cases here
         </div>
       )}
     </div>

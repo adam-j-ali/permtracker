@@ -63,6 +63,7 @@ import { getPostedHistory, getPostedPair, getPostedReadings, getUscisPosted } fr
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { getEb5Receipts, getHumanitarianPetitions, getSijTiming, getWaiverApplications } from "@/lib/db/uscisFigures";
 import { Eb5Figures } from "@/components/uscis/Eb5Figures";
+import { Eb5Investment } from "@/components/uscis/Eb5Investment";
 import { WaiverFigures } from "@/components/uscis/WaiverFigures";
 import { PetitionsByYear, SijWaits } from "@/components/uscis/HumanitarianFigures";
 import { decisionTrend, deniedShare, everyMonth, leadLine, recentMonths } from "@/lib/uscisMonthly";
@@ -132,6 +133,7 @@ import { postedMoves } from "@/lib/postedMoves";
 import { monthRowId } from "@/lib/uscisMonthShare";
 import { monthRowLine, SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
+import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { api } from "@convex/_generated/api";
 import { followableMonths, isMonthForm } from "@convex/lib/monthAlerts";
@@ -1048,6 +1050,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <div id="your-receipt" className="scroll-mt-24 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
             <UscisReceiptForm compact />
           </div>{" "}
+          {/* A form with no posted time and no filing month to follow still has its receipt to watch. */}
+          {categories.length === 0 && followMonths.length === 0 ? (
+            <div id="receipt-alert" className="mt-5 max-w-3xl scroll-mt-24 border-2 border-border bg-card p-5">
+              <UscisWatchForm source="uscis-form-page" />
+            </div>
+          ) : null}{" "}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
             Your receipt read on USCIS&apos;s own Case Status page.{" "}
             <Link href="/uscis-decisions" className="link">
@@ -1573,6 +1581,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       <PetitionsByYear family="sij" data={sijFigures} />{" "}
       <SijWaits timing={sijTiming} />{" "}
       {waiverForm ? <WaiverFigures form={waiverForm} data={waivers} /> : null}{" "}
+      {eb5Form ? <Eb5Investment /> : null}{" "}
       {eb5Form ? <Eb5Figures form={eb5Form} data={eb5} /> : null}{" "}
       {i130Moved ? <I130Moved move={i130Moved} /> : null}{" "}
       {asylumOffices ? <AsylumOffices {...asylumOffices} /> : null}{" "}

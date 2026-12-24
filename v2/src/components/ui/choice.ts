@@ -14,7 +14,8 @@ export const choiceVariants = cva(
   {
     variants: {
       on: {
-        true: "border-foreground bg-primary text-primary-foreground shadow-hard-sm",
+        // A pick that can't be pressed again (a list mid-load) keeps its ink on the lime: the muted grey vanished on it.
+        true: "border-foreground bg-primary text-primary-foreground shadow-hard-sm disabled:text-primary-foreground",
         false: "border-foreground bg-card text-foreground hover:bg-accent",
       },
     },

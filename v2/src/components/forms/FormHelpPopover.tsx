@@ -76,11 +76,11 @@ export function FormHelpPanel() {
           <section>
             <SectionHeading>How this form works</SectionHeading>
             <p className="text-muted-foreground">
-              This form tracks dates through the four stages of the PERM labor certification process. Fill in dates as you get them, you don&rsquo;t need to complete everything at once.
+              This form tracks dates through the four stages of the PERM labor certification process. Fill in dates as you get them and leave the rest for later.
             </p>
             <ul className="mt-2 space-y-1 text-muted-foreground list-disc pl-4">
               <li>Each section opens once you enter the dates it depends on</li>{" "}
-              <li>Some dates auto-calculate (marked with an &ldquo;auto&rdquo; badge)</li>{" "}
+              <li>Some dates fill themselves in (marked with an &ldquo;auto&rdquo; badge)</li>{" "}
               <li>Save anytime and come back later</li>{" "}
               <li>A green checkmark appears when a section is complete</li>
             </ul>
@@ -95,7 +95,7 @@ export function FormHelpPanel() {
             <FieldList items={[
               { field: "Filing date", desc: "When you submitted the PWD request to DOL" },
               { field: "Determination date", desc: "When DOL issued the determination. Entering this opens the Recruitment section." },
-              { field: "Expiration date", desc: "Auto-calculated: determination + 1 year. All recruitment must complete before this date." },
+              { field: "Expiration date", desc: "Fills itself in from the determination date: 90 days later, or the next June 30. Recruitment has to begin, or the application be filed, by this date." },
               { field: "Wage Amount & Level", desc: "The prevailing wage amount and level (I-IV) from the determination" },
             ]} />
             <Example>Enter the determination date first. It fills in the expiration and opens Recruitment.</Example>
@@ -109,9 +109,9 @@ export function FormHelpPanel() {
             </p>{" "}
             <h5 className="font-bold text-sm mt-3 mb-1">Basic requirements</h5>
             <FieldList items={[
-              { field: "Job order", desc: "Start date triggers auto-calculated end (30 calendar days inclusive per 20 CFR § 656.17(e)(1)(i)(A))" },
+              { field: "Job order", desc: "Enter the start date and the end fills in: the 30th day, counting the start date (20 CFR § 656.17(e)(1)(i)(A))" },
               { field: "Sunday ads", desc: "Two newspaper ads on different Sundays, at least 7 days apart. A professional occupation that needs experience and an advanced degree may use one professional journal ad in place of one of them, when a journal would normally advertise such a job" },
-              { field: "Notice of Filing", desc: "Start date triggers auto-calculated end (10 business days, skipping federal holidays)" },
+              { field: "Notice of Filing", desc: "Enter the start date and the end fills in: 10 business days, skipping federal holidays" },
             ]} />
             <h5 className="font-bold text-sm mt-3 mb-1">Professional occupations</h5>{" "}
             <p className="text-muted-foreground">
@@ -124,7 +124,7 @@ export function FormHelpPanel() {
           <section>
             <SectionHeading>3. ETA 9089 (PERM Application)</SectionHeading>
             <p className="text-muted-foreground mb-2">
-              The PERM application itself. This section opens when all recruitment is complete AND the 30-day quiet period has passed.
+              The PERM application itself. This section opens once recruitment is complete and the 30-day wait after it is over.
             </p>
             <FieldList items={[
               { field: "Filing date", desc: "When the ETA 9089 was filed with DOL" },
@@ -134,7 +134,7 @@ export function FormHelpPanel() {
             ]} />
             <h5 className="font-bold text-sm mt-3 mb-1">RFI (Request for Information)</h5>{" "}
             <p className="text-muted-foreground">
-              If DOL requests additional info, enter the received date and the due date fills in as 30 days later. If DOL&apos;s letter prints another day, type that one. Missing an RFI deadline means case denial.
+              If DOL requests additional info, enter the received date and the due date fills in as 30 days later. If DOL&apos;s letter prints another day, type that one. DOL denies a case that misses it.
             </p>
           </section>
 
@@ -162,24 +162,24 @@ export function FormHelpPanel() {
               <li><strong className="text-foreground">Red asterisks (*)</strong>: Required fields. Must be filled before saving.</li>{" "}
               <li><strong className="text-data-warn-ink">Orange warnings</strong>: Advisory. They flag potential issues but don&rsquo;t prevent saving.</li>{" "}
               <li><strong className="text-foreground">Date constraints</strong>: The date picker greys out invalid dates (e.g., can&rsquo;t set certification before filing).</li>{" "}
-              <li><strong className="text-foreground">Auto-status</strong>: Stage and progress auto-update based on your dates. Toggle off in Basic Info to set manually.</li>
+              <li><strong className="text-foreground">Auto-status</strong>: The stage and progress follow your dates. Switch it off in Basic Info to set them yourself.</li>
             </ul>
           </section>
 
-          {/* Auto-Calculated Fields */}
+          {/* Dates that fill themselves in */}
           <section>
-            <SectionHeading>Auto-Calculated Fields</SectionHeading>
+            <SectionHeading>Dates that fill themselves in</SectionHeading>
             <p className="text-muted-foreground mb-2">
-              Fields with an &ldquo;auto&rdquo; badge calculate automatically when you enter their trigger date:
+              A field with an &ldquo;auto&rdquo; badge fills in when you enter the date it counts from:
             </p>
             <ul className="space-y-1 text-muted-foreground list-disc pl-4">
               <li><strong className="text-foreground">PWD expiration</strong>: determined Apr 2 to Jun 30, 90 days later. Otherwise, the next June 30 (20 CFR 656.40(c))</li>{" "}
-              <li><strong className="text-foreground">Job order end</strong>: Start date + 30 calendar days</li>{" "}
+              <li><strong className="text-foreground">Job order end</strong>: the 30th day, counting the start date</li>{" "}
               <li><strong className="text-foreground">NOF end</strong>: Start date + 10 business days (skips weekends & federal holidays)</li>{" "}
               <li><strong className="text-foreground">ETA 9089 expiration</strong>: Certification date + 179 days (the date DOL prints)</li>{" "}
               <li><strong className="text-foreground">RFI due date</strong>: Received date + 30 days, until you type the day printed on DOL&apos;s letter</li>
             </ul>
-            <Example>Auto-calculated fields update instantly. You can manually override them if the auto value isn&rsquo;t right for your case.</Example>
+            <Example>Type over any of these dates if yours is different.</Example>
           </section>
 
           {/* Tips */}
@@ -187,10 +187,10 @@ export function FormHelpPanel() {
             <SectionHeading>Tips</SectionHeading>
             <ul className="space-y-1.5 text-muted-foreground list-disc pl-4">
               <li>Enter the PWD determination date first, because everything else depends on it</li>{" "}
-              <li>The 30-day quiet period between recruitment and ETA 9089 filing is calculated automatically</li>{" "}
+              <li>We count the 30-day wait between recruitment and filing the ETA 9089 for you</li>{" "}
               <li>Filing window = 180 days from first recruitment activity. Recruitment has to begin before the PWD expires. Once it has, the expiry no longer limits the filing</li>{" "}
               <li>Use the progress bar at the top to see how far along the case is</li>{" "}
-              <li>Click any section header to open/close it, even if prerequisites aren&rsquo;t met</li>
+              <li>Click any section&rsquo;s heading to open or close it, even before its earlier dates are in</li>
             </ul>
           </section>
 
@@ -200,7 +200,7 @@ export function FormHelpPanel() {
             <ul className="space-y-1 text-muted-foreground list-disc pl-4">
               <li><strong className="text-foreground">20 CFR § 656.17(e)(1)(i)(A)</strong>: Job order: 30 calendar days minimum</li>{" "}
               <li><strong className="text-foreground">20 CFR § 656.10(d)</strong>: Notice of filing: 10 business days</li>{" "}
-              <li><strong className="text-foreground">20 CFR § 656.17(e)</strong>: 30-day quiet period, 180-day filing window</li>{" "}
+              <li><strong className="text-foreground">20 CFR § 656.17(e)</strong>: the 30-day wait and the 180-day filing window</li>{" "}
               <li><strong className="text-foreground">20 CFR § 656.40</strong>: PWD validity: 90 days, or the next June 30, depending on the determination date. Recruitment has to begin inside it</li>
             </ul>
           </section>

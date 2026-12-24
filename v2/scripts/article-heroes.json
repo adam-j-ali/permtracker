@@ -966,6 +966,18 @@
     "source": "https://www.govinfo.gov/content/pkg/CFR-2025-title20-vol3/pdf/CFR-2025-title20-vol3-sec656-17.pdf",
     "alt": "20 CFR 656.17(e), the required pre-filing recruitment and its 30 and 180 days"
   },
+  "guides/i140-approved-what-next": {
+    "photo": {
+      "file": "i140-approved-what-next.png",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Drawing: PERM Tracker",
+    "source": "https://permtracker.app/tools/green-card-timeline",
+    "alt": "Three drawings in a row joined by arrows: a stamp on an approved form, a flag marking a place on a line, and a green card on a stand"
+  },
   "guides/i140-revoked-before-after-180-days": {
     "photo": {
       "file": "i140-revoked-before-after-180-days.jpg",

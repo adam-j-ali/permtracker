@@ -293,7 +293,7 @@ describe("ImportModal", () => {
       await user.upload(input, file);
 
       await waitFor(() => {
-        expect(screen.getByText(/legacy.*format/i)).toBeInTheDocument();
+        expect(screen.getByText(/in an older format/i)).toBeInTheDocument();
       });
     });
   });

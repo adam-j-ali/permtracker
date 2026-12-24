@@ -37,13 +37,13 @@ export function UscisStatusIntro({ live }: { live: boolean }) {
       {live ? (
         <>
           <KeepWhole>
-            {"The number at the top of an I-797 notice. See which office issued it, what the digits mean, and"}
+            {"Type the receipt number from an I-797 notice to see which office issued it, what the digits mean, and"}
           </KeepWhole>{" "}
           the case&apos;s current status from USCIS.
         </>
       ) : (
         <KeepWhole>
-          {"The number at the top of your I-797 notice. See the last status our daily sample saw for it and the cases around it, with an email when it changes."}
+          {"Type the receipt number from your I-797 notice to see its last status in our daily sample and how the cases around it are moving. We'll email you when it changes."}
         </KeepWhole>
       )}
     </p>

@@ -438,7 +438,7 @@ export default function NotificationPreferencesSection({
       } else {
         console.error("Failed to update push notifications:", error);
         captureError(error, { operation: "togglePushNotifications" });
-        const errorMessage = error instanceof Error ? error.message : "Failed to update push settings";
+        const errorMessage = error instanceof Error ? error.message : "Couldn’t change push notifications. Try again.";
         toast.error(errorMessage);
       }
     } finally {
@@ -478,7 +478,7 @@ export default function NotificationPreferencesSection({
     } catch (error) {
       console.error("Failed to send test push:", error);
       captureError(error, { operation: "sendTestPush" });
-      const errorMessage = error instanceof Error ? error.message : "Failed to send test notification";
+      const errorMessage = error instanceof Error ? error.message : "Couldn’t send the test notification. Try again.";
       toast.error(errorMessage);
     } finally {
       setIsSendingTestPush(false);
@@ -492,7 +492,7 @@ export default function NotificationPreferencesSection({
       newDays = [...reminderDays, day].sort((a, b) => a - b);
     } else {
       if (reminderDays.length === 1) {
-        toast.error("At least one reminder day is required");
+        toast.error("Keep at least one reminder day");
         return;
       }
       newDays = reminderDays.filter(d => d !== day);
@@ -520,12 +520,12 @@ export default function NotificationPreferencesSection({
     setIsUpdatingUrgentDays(true);
     try {
       await updateProfile({ urgentDeadlineDays: value });
-      toast.success("Urgent threshold updated");
+      toast.success("Saved. That’s when a deadline shows as urgent.");
     } catch (error) {
       setUrgentDays(previousValue);
       console.error("Failed to update urgent threshold:", error);
       captureError(error, { operation: "updateUrgentThreshold" });
-      toast.error("Couldn’t save the urgent threshold. Try again.");
+      toast.error("Couldn’t save when a deadline shows as urgent. Try again.");
     } finally {
       setIsUpdatingUrgentDays(false);
     }
@@ -803,10 +803,10 @@ export default function NotificationPreferencesSection({
 
           <div className="border-t border-border pt-4">
             <Label htmlFor="urgent-deadline-days" className="text-sm font-medium text-foreground">
-              Urgent deadline threshold
+              When a deadline is urgent
             </Label>
             <p className="text-sm text-muted-foreground mt-0.5 mb-3">
-              Mark deadlines as urgent when within this many days
+              Mark a deadline urgent when it’s this many days away or fewer
             </p>
             <div className="flex items-center gap-2">
               <Button

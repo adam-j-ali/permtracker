@@ -185,7 +185,7 @@ describe("InactivityTimeoutProvider", () => {
       await waitFor(() => expect(window.location.href).toBe("/login?next=%2Fcases%2Fabc123%3Ftab%3Ddates%23notes"));
     });
 
-    it("calls signOut when Log Out Now is clicked", async () => {
+    it("calls signOut when Sign out now is clicked", async () => {
       mockIsWarningVisible = true;
       renderWithTheme(
         <InactivityTimeoutProvider>
@@ -193,8 +193,8 @@ describe("InactivityTimeoutProvider", () => {
         </InactivityTimeoutProvider>
       );
 
-      // Click Log Out Now
-      const logoutButton = screen.getByRole("button", { name: /log out now/i });
+      // Click Sign out now
+      const logoutButton = screen.getByRole("button", { name: /sign out now/i });
       await act(async () => {
         fireEvent.click(logoutButton);
       });
@@ -217,8 +217,8 @@ describe("InactivityTimeoutProvider", () => {
         </InactivityTimeoutProvider>
       );
 
-      // Click Log Out Now
-      const logoutButton = screen.getByRole("button", { name: /log out now/i });
+      // Click Sign out now
+      const logoutButton = screen.getByRole("button", { name: /sign out now/i });
       await act(async () => {
         fireEvent.click(logoutButton);
       });
@@ -247,7 +247,7 @@ describe("InactivityTimeoutProvider", () => {
           </InactivityTimeoutProvider>
         );
         await act(async () => {
-          fireEvent.click(screen.getByRole("button", { name: /log out now/i }));
+          fireEvent.click(screen.getByRole("button", { name: /sign out now/i }));
         });
         await waitFor(() => expect(window.location.href).toBe("/login"));
         expect(mockCaptureError.mock.calls.length > 0, error.message).toBe(reported);
@@ -278,7 +278,7 @@ describe("InactivityTimeoutProvider", () => {
   // --------------------------------------------------------------------------
 
   describe("Extend session", () => {
-    it("calls extendSession when Stay Logged In is clicked", async () => {
+    it("calls extendSession when Stay signed in is clicked", async () => {
       mockIsWarningVisible = true;
       renderWithTheme(
         <InactivityTimeoutProvider>
@@ -286,7 +286,7 @@ describe("InactivityTimeoutProvider", () => {
         </InactivityTimeoutProvider>
       );
 
-      const stayButton = screen.getByRole("button", { name: /stay logged in/i });
+      const stayButton = screen.getByRole("button", { name: /stay signed in/i });
       fireEvent.click(stayButton);
 
       expect(mockExtendSession).toHaveBeenCalledTimes(1);

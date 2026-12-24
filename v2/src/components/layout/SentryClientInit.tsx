@@ -5,7 +5,7 @@ import { isStaleDeploymentError } from "@/components/error/auth-error";
 import { sentryEventFramelessStackOverflowOnChromeIos, sentryEventFromInjectedPageScript } from "@/lib/exceptionNoise";
 import { SENTRY_DATA_COLLECTION } from "@/lib/sentryDataCollection";
 import { CLIENT_IGNORE_ERRORS } from "@/lib/sentryIgnore";
-import { redactBrowserEvent, scrubLog, scrubShareKeys, scrubShareKeysOnSend } from "@/lib/sentryRedact";
+import { redactBrowserEvent, scrubLog, scrubPrivate, scrubPrivateOnSend } from "@/lib/sentryRedact";
 
 let sentryInitialized = false;
 
@@ -75,10 +75,10 @@ export function SentryClientInit() {
           // No email address goes to Sentry, from the user or from any message (src/lib/sentryRedact.ts).
           return redactBrowserEvent(event);
         },
-        // A span, should one ever be sent from here, carries no share key either. Streamed, the format this takes.
+        // A span, should one ever be sent from here, carries none of that either. Streamed, the format this takes.
         traceLifecycle: "stream",
-        beforeSendSpan: (span) => scrubShareKeys(span),
-        // A console warning carries no email address and no share key.
+        beforeSendSpan: (span) => scrubPrivate(span),
+        // A console warning carries no email address, number or share key.
         beforeSendLog: (log) => scrubLog(log),
         // NO SESSION REPLAY, here or in PostHog: the Privacy Policy says it's
         // off (session-replay-off.test.ts). Sentry stays for the explicit
@@ -88,8 +88,8 @@ export function SentryClientInit() {
           Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
         ],
       });
-      // Every envelope is scrubbed of share keys again as it goes (src/lib/sentryRedact.ts).
-      scrubShareKeysOnSend(Sentry.getClient());
+      // Every envelope is scrubbed again as it goes (src/lib/sentryRedact.ts).
+      scrubPrivateOnSend(Sentry.getClient());
     };
 
     if ("requestIdleCallback" in window) {

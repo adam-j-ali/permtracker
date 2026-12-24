@@ -350,7 +350,7 @@ describe("sitemap.ts", () => {
     vi.mocked(getAllPosts).mockReturnValue([mkPost("a", "blog", "2026-01-01")]);
     // A day after every code date, so only the data can produce it.
     const day = "2099-01-02";
-    vi.mocked(getDateSources).mockResolvedValue({ uscisSample: day, consular: day, refusals: day });
+    vi.mocked(getDateSources).mockResolvedValue({ uscisSample: day, consular: day, refusals: day, wageCases: day });
     try {
       const entries = await sitemap();
       const byUrl = new Map(entries.map((e) => [e.url, e.lastModified]));
@@ -360,6 +360,7 @@ describe("sitemap.ts", () => {
         "/consular-posts",
         "/consular-posts/manila",
         "/visa-refusals",
+        "/wage-violations",
       ]) {
         expect(byUrl.get(`https://permtracker.app${path}`), path).toBe(day);
       }

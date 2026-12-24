@@ -24,19 +24,20 @@
   --anatomy-dot: #3a3a3e;
   --anatomy-weight: 0.6px;
 }
+/* Dark faces and lines sit well clear of the page's own near-black, or a drawing sinks into it. */
 .dark .iso {
-  --anatomy-face: #1b1b1b;
-  --anatomy-top: #1c1c1c;
-  --anatomy-shade-0: #0f0f0f;
-  --anatomy-shade-1: #121212;
-  --anatomy-shade-2: #151515;
-  --anatomy-shade-3: #181818;
-  --anatomy-lit-top: #262626;
-  --anatomy-lit-shade: #1d1d1d;
+  --anatomy-face: #2e2e2e;
+  --anatomy-top: #333333;
+  --anatomy-shade-0: #1b1b1b;
+  --anatomy-shade-1: #212121;
+  --anatomy-shade-2: #272727;
+  --anatomy-shade-3: #2c2c2c;
+  --anatomy-lit-top: #404040;
+  --anatomy-lit-shade: #343434;
   --anatomy-hi: #d4d4d4;
-  --anatomy-mid: #6a6a6a;
-  --anatomy-lo: #3e3e3e;
-  --anatomy-faint: #2a2a2a;
+  --anatomy-mid: #a3a3a3;
+  --anatomy-lo: #737373;
+  --anatomy-faint: #4a4a4a;
   --anatomy-lit: #ffffff;
   --anatomy-halo: #050505;
   --anatomy-halo-opacity: 0.9;

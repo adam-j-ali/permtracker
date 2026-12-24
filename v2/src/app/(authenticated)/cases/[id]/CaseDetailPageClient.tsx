@@ -256,7 +256,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const handleSaveRecruitmentText = useCallback(async (text: string | null) => {
     try {
       await updateMutation({ id: caseId, recruitmentSummaryCustom: text });
-      toast.success(text ? "Recruitment summary saved" : "Reverted to auto-generated text");
+      toast.success(text ? "Recruitment summary saved" : "Back to the automatic text");
     } catch (error) {
       handleOperationError(error, { userMessage: "Couldn’t save the recruitment summary. Try again." });
     }

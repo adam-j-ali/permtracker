@@ -17,6 +17,18 @@ export interface ChapterItem {
   label: string;
 }
 
+/**
+ * Where a part starts on screen. Nothing inside a closed fold is laid out, and the browser puts it at the top of the
+ * window, so a folded part read as passed on every page that folds one: the outermost closed fold stands for it.
+ */
+function topOf(part: HTMLElement): number {
+  let shown = part;
+  for (let f = part.closest("details"); f; f = f.parentElement?.closest("details") ?? null) {
+    if (!f.open && f !== part) shown = f;
+  }
+  return shown.getBoundingClientRect().top;
+}
+
 export function ChapterNav({ items, className }: { items: ChapterItem[]; className?: string }) {
   const [active, setActive] = useState<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
@@ -63,14 +75,14 @@ export function ChapterNav({ items, className }: { items: ChapterItem[]; classNa
       const line = window.innerHeight * 0.3;
       let current: string | null = null;
       for (const s of sections) {
-        if (s.getBoundingClientRect().top <= line) current = s.id;
+        if (topOf(s) <= line) current = s.id;
       }
       // At the foot of the page a short last part may never reach the line: once the page can't scroll further,
       // the last part whose top is on screen is the one being read.
       const doc = document.documentElement;
       if (window.innerHeight + window.scrollY >= doc.scrollHeight - 2) {
         for (const s of sections) {
-          if (s.getBoundingClientRect().top < window.innerHeight) current = s.id;
+          if (topOf(s) < window.innerHeight) current = s.id;
         }
       }
       setActive(current);

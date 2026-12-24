@@ -637,7 +637,7 @@ describe("NotificationPreferencesSection", () => {
         <NotificationPreferencesSection profile={defaultProfile} userEmail={TEST_EMAIL} />
       );
 
-      expect(screen.getByText("Urgent deadline threshold")).toBeInTheDocument();
+      expect(screen.getByText("When a deadline is urgent")).toBeInTheDocument();
       const input = screen.getByRole("spinbutton");
       expect(input).toHaveValue(7);
     });

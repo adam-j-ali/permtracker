@@ -67,7 +67,7 @@ export function summarizeToolResult(tool: string, result?: string): string {
       }
 
       case 'searchKnowledge': {
-        const sourceCount = parsed.sources?.length ?? 0;
+        const sourceCount = (parsed.sources?.length ?? 0) + (parsed.guides?.length ?? 0);
         if (sourceCount === 0) return 'No matches found';
         return `${sourceCount} source${sourceCount !== 1 ? 's' : ''} found`;
       }

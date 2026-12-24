@@ -8,6 +8,8 @@
  * Expired with the index by /api/revalidate-consular.
  */
 
+import { PhoneFold } from "@/components/ui/phone-fold";
+import { SectionFold } from "@/components/ui/section-fold";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { consulateKey, followableConsulateMonths } from "@convex/lib/monthAlerts";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
@@ -396,10 +398,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       ) : null}
 
       {classCounts.length ? (
-        <section className="mt-12" aria-labelledby="by-class-h">
-          <h2 id="by-class-h" className="scroll-mt-24 font-heading text-2xl font-bold">
-            Immigrant visas by class
-          </h2>{" "}
+        <section className="mt-12 max-sm:mt-0" aria-labelledby="by-class-h">
+          <SectionFold headingId="by-class-h" title="Immigrant visas by class" line="Which visa classes were issued here, month by month.">
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
             <KeepWhole>{"State's visa class codes, each with the category State files it in. A K-1 isn't an immigrant visa, so it isn't here."}</KeepWhole>
           </p>{" "}
@@ -411,10 +411,11 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
               noun="Visa class"
             />
           </SearchParamsBoundary>
+          </SectionFold>
         </section>
       ) : null}
 
-      <WorkVisasAtPost postKey={post.key} name={post.name} className="mt-12" />
+      <WorkVisasAtPost postKey={post.key} name={post.name} className="mt-12" foldOnPhone />
 
       <FinePrint summary="How to read State's scheduling month" className="mt-8">
         <p className="max-w-3xl text-base leading-relaxed">
@@ -555,7 +556,12 @@ function EmbassyNoticeList({ data }: { data: EmbassyNotices }) {
         <MegaphoneSimpleIcon aria-hidden="true" weight="bold" className="size-6 shrink-0" /> From the {embassy.name}
       </h2>{" "}
       {notices.length ? (
-        <>
+        <PhoneFold
+          phoneOnly
+          anchored
+          className="mt-2"
+          title={<span className="py-1 text-base font-semibold underline underline-offset-4">{`Show the notices, newest ${longDate(notices[0]!.day) ?? notices[0]!.day}`}</span>}
+        >
           <p className="mt-2 text-base text-muted-foreground">
             Its own notices on consular operations and immigrant visas, newest first, as the embassy posted them.
           </p>{" "}
@@ -570,7 +576,7 @@ function EmbassyNoticeList({ data }: { data: EmbassyNotices }) {
               </li>
             ))}
           </ol>
-        </>
+        </PhoneFold>
       ) : (
         <EmptyState title="Its notices will list here" heading="h3" icon={<MegaphoneSimpleIcon weight="bold" />} className="mt-4">
           The embassy hasn&apos;t posted a notice on consular operations or immigrant visas in the last year that this site

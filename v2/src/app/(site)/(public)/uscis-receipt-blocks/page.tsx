@@ -29,6 +29,7 @@ import { TimerIcon } from "@phosphor-icons/react/ssr";
 
 import { ReceiptMonths } from "@/components/board/uscis/ReceiptMonths";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { SectionFold } from "@/components/ui/section-fold";
 import { FinePrint } from "@/components/data/FinePrint";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { StepPage } from "@/components/board/step/StepPage";
@@ -332,10 +333,17 @@ export default async function UscisReceiptBlocksPage() {
         // The chapter bar's "Pick a period" and the old #receipt-months both land here.
         <div id="pick" className="scroll-mt-24">
           {loaded && packed.length && monthsDoc ? (
-            <section id="receipt-months" className="mt-12 scroll-mt-24" aria-labelledby="months-title">
-              <h2 id="months-title" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
-                Every receipt month
-              </h2>{" "}
+            <section id="receipt-months" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="months-title">
+              <SectionFold
+                headingId="months-title"
+                headingClass="sm:text-4xl"
+                title="Every receipt month"
+                line={
+                  i485Reached
+                    ? `Each form by the month received. I-485: half decided through ${monthYear(i485Reached.reached.month)}.`
+                    : "Each form by the month USCIS received it."
+                }
+              >
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
                 {keepWhole(
                   `Every online case of a form by the month USCIS received it, each at its newest status on ${formatAsOf(monthsDoc.as_of)}. Set each month or quarter against the one before or a year earlier, and open one to its receipt blocks.`,
@@ -353,6 +361,7 @@ export default async function UscisReceiptBlocksPage() {
                   )}
                 </p>
               </FinePrint>
+              </SectionFold>
             </section>
           ) : null}
         </div>
@@ -361,10 +370,8 @@ export default async function UscisReceiptBlocksPage() {
         loaded && meta ? (
           <>
             {moved && movesDoc ? (
-              <section id="moved-day" className="mt-12 scroll-mt-24" aria-labelledby="moved-title">
-                <h2 id="moved-title" className="font-heading text-2xl font-bold">
-                  What moved on {movedOn}
-                </h2>{" "}
+              <section id="moved-day" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="moved-title">
+                <SectionFold headingId="moved-title" title={`What moved on ${movedOn}`} line={`${formatInt(movesDoc.total)} cases changed status, block by block.`}>
                 <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
                   {`The sample saw ${formatInt(movesDoc.total)} cases change status that day, in ${formatInt(moved.rows.length + movesDoc.more)} blocks. ${
                     movedAt ? `Counted ${checkedLabel(movedAt)}, once the day was whole. ` : ""
@@ -397,14 +404,17 @@ export default async function UscisReceiptBlocksPage() {
                     <BlockFollowForm daily source="blocks-moved" />
                   </div>
                 </div>
+                </SectionFold>
               </section>
             ) : null}
 
             {waits.length && monthsDoc ? (
-              <section id="how-long" className="mt-12 scroll-mt-24" aria-labelledby="wait-title">
-                <h2 id="wait-title" className="font-heading text-2xl font-bold">
-                  How long half a month&apos;s cases take
-                </h2>{" "}
+              <section id="how-long" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="wait-title">
+                <SectionFold
+                  headingId="wait-title"
+                  title={"How long half a month\u2019s cases take"}
+                  line={`${waits[0]!.v.name}: half decided within ${monthWaitText(waits[0]!.wait)}. Open it for every form.`}
+                >
                 <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
                   {keepWhole(
                     `Each card is a form's newest receipt month that USCIS has decided at least half of, and how long ago its cases were filed. The figures are as of ${formatAsOf(monthsDoc.as_of)}.`,
@@ -443,14 +453,13 @@ export default async function UscisReceiptBlocksPage() {
                     )}
                   </p>
                 </FinePrint>
+                </SectionFold>
               </section>
             ) : null}
 
             {counted.length ? (
-              <section id="whole-blocks" className="mt-12 scroll-mt-24" aria-labelledby="whole-title">
-                <h2 id="whole-title" className="font-heading text-2xl font-bold">
-                  Blocks with every number checked
-                </h2>{" "}
+              <section id="whole-blocks" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="whole-title">
+                <SectionFold headingId="whole-title" title="Blocks with every number checked" line={`${formatInt(counted.length)} ${counted.length === 1 ? "block" : "blocks"}, each counted exactly.`}>
                 <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
                   Each of these blocks had all 100,000 receipt numbers checked, one at a time, so its figures count every
                   case in it. Open one for its full card.
@@ -460,6 +469,7 @@ export default async function UscisReceiptBlocksPage() {
                   rows={counted.map(({ block, mix }): WholeBlockRow => [block, mix.total, mixCounts(mix)])}
                 />{" "}
                 <ListPages listId="whole-blocks-list" total={counted.length} perPage={24} phonePerPage={10} paramKey="whole" noun="blocks" />
+                </SectionFold>
               </section>
             ) : null}
 
@@ -482,10 +492,8 @@ export default async function UscisReceiptBlocksPage() {
               </FigurePlate>
             </section>
 
-            <section id="every-block" className="mt-12 scroll-mt-24" aria-labelledby="all-title">
-              <h2 id="all-title" className="font-heading text-2xl font-bold">
-                Every block with cases
-              </h2>{" "}
+            <section id="every-block" className="mt-12 scroll-mt-24 max-sm:mt-6" aria-labelledby="all-title">
+              <SectionFold headingId="all-title" title="Every block with cases" line={`${formatInt(held.length)} online blocks, each with its own page.`}>
               <BlockLinkList
                 id="blocks"
                 rows={held.map(({ block, forms: f }): BlockLinkRow => {
@@ -495,13 +503,12 @@ export default async function UscisReceiptBlocksPage() {
                 })}
               />{" "}
               <ListPages listId="blocks" total={held.length} perPage={60} phonePerPage={25} noun="blocks" />
+              </SectionFold>
             </section>
 
             {paperBlocks.length ? (
-              <section className="mt-12" aria-labelledby="paper-title">
-                <h2 id="paper-title" className="font-heading text-2xl font-bold">
-                  Paper filings&apos; blocks
-                </h2>{" "}
+              <section className="mt-12 max-sm:mt-0" aria-labelledby="paper-title">
+                <SectionFold headingId="paper-title" title={"Paper filings\u2019 blocks"} line={`${formatInt(paperBlocks.length)} blocks of mailed filings.`}>
                 <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
                   A paper receipt&apos;s block is 10,000 numbers from one service center&apos;s count for a fiscal year.
                   Each shows the cases we&apos;ve checked in it so far.
@@ -512,6 +519,7 @@ export default async function UscisReceiptBlocksPage() {
                   rows={paperBlocks.map(({ block, total, office }): BlockLinkRow => [block, `${office}, ${formatInt(total)} cases checked`])}
                 />{" "}
                 <ListPages listId="paper-blocks" total={paperBlocks.length} perPage={60} phonePerPage={25} paramKey="paper" noun="blocks" />
+                </SectionFold>
               </section>
             ) : null}
           </>

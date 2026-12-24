@@ -323,6 +323,7 @@ export default async function I485ByFieldOfficePage() {
               </div>
             </PhonePart>
           ) : null}
+          <PhonePart title="Charts: the busiest offices and the service centers" row>
           <section id="busiest" className="mt-12 scroll-mt-24">
             <FigurePlate
               title="Employment-based I-485 pending"
@@ -417,14 +418,14 @@ export default async function I485ByFieldOfficePage() {
               </FigurePlate>
             </section>
           ) : null}
-
+          </PhonePart>
         </>
       )}
 
 
 
-      <StepBothSources here="/i485-by-field-office" groups={["i485"]} />{" "}
-      <PhonePart title="FAQs" className="max-sm:mt-3">
+      <StepBothSources here="/i485-by-field-office" groups={["i485"]} foldOnPhone />{" "}
+      <PhonePart title="FAQs" row>
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
           <section className="mt-12">
             <h2 className="font-heading text-2xl font-bold">FAQs</h2>

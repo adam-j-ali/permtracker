@@ -236,7 +236,7 @@ describe("the person's place in line", () => {
   });
 
   it("places a filed PERM's priority date in the green card line: the people ahead and when the bulletin should reach it", () => {
-    const line = { peopleAhead: { low: 41000, mid: 48000, high: 58000 }, perYear: 2800, fy: 2024 };
+    const line = { peopleAhead: { low: 41211, mid: 48000, high: 57893 }, perYear: 2800, fy: 2024 };
     const h = home({ plan: PLAN, line });
     const place = h.places!.find((p) => p.key === "line")!;
     expect(place.title).toBe("The green card line, EB-2 India");

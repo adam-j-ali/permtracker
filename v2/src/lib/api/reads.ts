@@ -25,6 +25,7 @@ import { entityPending } from "@/lib/db/entityDetail";
 import { searchByName } from "@/lib/db/entities";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getPermLine } from "@/lib/db/permLine";
+import { getObservedDays } from "@/lib/db/pulse";
 import { findFront } from "@/lib/liveQueue";
 
 import { certifiedShare } from "./share";
@@ -286,14 +287,18 @@ const SEASONAL_APPLICATIONS = [
   { code: "C-500", program: "CW-1", order: "DOL prints no filing month for these." },
 ] as const;
 
+/** Two working weeks: enough for yesterday, the last working day and the same weekday before it. */
+const DECISION_DAYS_SENT = 14;
+
 export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> {
   // A backlog that can't be read is sent as null, never as an empty list that reads as "nothing pending".
   // The month by our own check is sent as null when it can't be read, never as DOL's last printed month.
-  const [pt, backlog, line, seasonalWaiting] = await Promise.all([
+  const [pt, backlog, line, seasonalWaiting, days] = await Promise.all([
     getProcessingTimes(),
     getLiveBacklog().catch(softFail("api/reads.readQueue.getLiveBacklog", null)),
     getPermLine().catch(softFail("api/reads.readQueue.getPermLine", null)),
     getSeasonalWaiting().catch(softFail("api/reads.readQueue.getSeasonalWaiting", null)),
+    getObservedDays(DECISION_DAYS_SENT).catch(softFail("api/reads.readQueue.getObservedDays", null)),
   ]);
   if (!pt) return { ok: false, status: 503, code: "unavailable", message: "DOL's processing times aren't loaded right now. Try again later." };
   return {
@@ -306,6 +311,10 @@ export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> 
         decidingNow: line ? { month: line.month, asOf: line.asOf, source: "PERM Tracker's daily check of DOL's case status" } : null,
         // The oldest filing month DOL hasn't substantially decided (lib/liveQueue.ts, `findFront`).
         oldestOpenMonth: backlog ? (findFront(backlog)?.month ?? null) : null,
+        // The whole queue in one number: a reader handed only the months adds them up, and an assistant adds them up wrong.
+        pending: backlog ? backlog.reduce((n, m) => n + m.pending, 0) : null,
+        // Each day's decisions, newest first. DOL prints no daily count: these are the changes our own checks saw.
+        decidedByDay: days ? [...days].reverse() : null,
         queues: pt.permQueues.map((q) => ({ queue: q.queue, workingOnMonth: q.priorityDate, asPrinted: q.raw })),
         averageDays: pt.permAverageDays.map((a) => ({
           determination: a.determination,
@@ -319,6 +328,7 @@ export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> 
         asOf: pt.pwdAsOf,
         queues: pt.pwdQueues,
         permRequestsPending: pt.pwdPermBacklog,
+        permRequestsPendingTotal: pt.pwdPermBacklog ? pt.pwdPermBacklog.reduce((n, m) => n + m.remainingRequests, 0) : null,
       },
       pendingPermByFilingMonth: backlog
         ? backlog.map((m) => ({

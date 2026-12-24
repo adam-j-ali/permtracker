@@ -28,6 +28,7 @@ import { inquiryHref } from "@/lib/inquiryHref";
 import type { MyReceiptsPayload } from "@/lib/myReceipts";
 import { casePriorityDate, estimatePriorityDate, type ChartKind } from "@/lib/perm";
 import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
+import { rangeText } from "@/lib/greenCardLine";
 import { softFail } from "@/lib/softRead";
 import { SITE_URL } from "@/lib/constants/site";
 import { stepFiguresQuery } from "@/lib/stepFiguresRequest";
@@ -159,9 +160,10 @@ export function withWhatDecides(words: ReturnType<typeof homeWords>, c: HomeCase
 /**
  * The case's priority date against the newest bulletin's two charts, in words: what "is my priority date current?" and
  * "who's ahead of me?" are answered from. Null when the case holds no priority date or waits for none; without a category or a country of
- * birth, or a bulletin that could be read, it says which is missing instead of a verdict.
+ * birth, or a bulletin that could be read, it says which is missing instead of a verdict. `people` is the count ahead, when
+ * the line's model has one.
  */
-export function priorityDateWords(c: HomeCaseInput, reading: LineReading | null, today: string): Record<string, unknown> | null {
+export function priorityDateWords(c: HomeCaseInput, reading: LineReading | null, today: string, people: PlanAnswer["line"] = null): Record<string, unknown> | null {
   const f = c as unknown as Parameters<typeof bulletinLineOf>[0] & Parameters<typeof casePriorityDate>[0];
   const own = casePriorityDate(f);
   if (!own || immediateRelative(c)) return null;
@@ -191,7 +193,7 @@ export function priorityDateWords(c: HomeCaseInput, reading: LineReading | null,
     whatItMeans:
       bulletinSentence({ path: path ?? undefined, i485Filed: i485Filed(c as never), month, current }) ??
       i485FilingSentence({ bulletins, charts, category: line.category, country: line.country, priorityDate: own.date, today }),
-    ...(current.finalAction ? {} : { whoIsAhead: `Everyone in ${name} whose priority date is earlier than ${yours}, those after the cutoff included.` }),
+    ...(current.finalAction ? {} : { whoIsAhead: `Everyone in ${name} whose priority date is earlier than ${yours}, those after the cutoff included.${people ? ` That's ${rangeText(people.peopleAhead.low, people.peopleAhead.high)} people, families counted, worked out from what USCIS and the State Department publish.` : ""}` }),
   };
 }
 
@@ -268,7 +270,7 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
     today,
   });
   if (!home || home.road.length === 0) return { page: PAGE, note: "Nothing saved draws a road yet. Link the home page, where a case or receipt number can be added." };
-  const priority = main ? priorityDateWords(main, visa, today) : null;
+  const priority = main ? priorityDateWords(main, visa, today, lineAhead?.line ?? null) : null;
   return {
     source: "Their home page on PERM Tracker",
     asOf: today,

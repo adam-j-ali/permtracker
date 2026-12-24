@@ -37,6 +37,7 @@ const plain = (s: string) =>
 export function findPlace(raw: string, posts: readonly Post[], form: string | null): FoundPlace {
   const typed = raw.slice(0, 80).trim();
   const consular = /\b(consulate|embassy)\b/i.test(typed);
+  const uscis = /\b(uscis|field office|service center|asylum office)\b/i.test(typed);
   const words = plain(typed.replace(/\b(the|us|u\.s\.|uscis|consulate|embassy|general|field office|office|in|at)\b/gi, " "));
   if (!words) return null;
   const code = officeCode(officeKey(typed.toUpperCase()));
@@ -48,7 +49,7 @@ export function findPlace(raw: string, posts: readonly Post[], form: string | nu
           const whole = USCIS_OFFICES.filter((o) => plain(officePlace(o)) === words || plain(o.name) === words);
           return whole.length ? whole : USCIS_OFFICES.filter((o) => ` ${plain(officePlace(o))} `.includes(` ${words} `));
         })();
-  const at = form && !consular ? [] : posts.filter((p) => plain(p.name) === words || p.slug === words.replaceAll(" ", "-"));
+  const at = (form || uscis) && !consular ? [] : posts.filter((p) => plain(p.name) === words || p.slug === words.replaceAll(" ", "-"));
   const found = [...offices.map((office) => ({ office })), ...at.map((post) => ({ post }))];
   if (found.length === 1) return found[0]!;
   if (found.length === 0) return null;

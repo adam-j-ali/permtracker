@@ -184,11 +184,11 @@ export function SelectionBar({
                   variant="outline"
                   size="sm"
                   onClick={() => onBulkCalendarSync?.(false)}
-                  aria-label="Unsync from Calendar"
+                  aria-label="Stop syncing to calendar"
                   disabled={isLoading}
                 >
                   <CalendarSlashIcon className="size-4 mr-1.5" />
-                  Unsync
+                  Stop syncing
                 </Button>
               </>
             )}
@@ -314,12 +314,12 @@ export function SelectionBar({
                   variant="outline"
                   size="sm"
                   onClick={() => onBulkCalendarSync?.(false)}
-                  aria-label="Unsync from Calendar"
+                  aria-label="Stop syncing to calendar"
                   className="flex-1"
                   disabled={isLoading}
                 >
                   <CalendarSlashIcon className="size-4 mr-1.5" />
-                  Unsync
+                  Stop syncing
                 </Button>
               </>
             )}

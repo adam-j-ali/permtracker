@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 /**
  * One tile of a board: its claim as the heading (the figure first), then its
@@ -24,6 +25,7 @@ export function Tile({
   object = false,
   level = 2,
   className,
+  foldOnPhone,
 }: {
   id: string;
   /** What the tile is about, named above its figure, where a board holds many subjects ("I-140", "Asylum"). */
@@ -40,8 +42,16 @@ export function Tile({
   /** The heading's level: a tile inside a section with its own heading sits a level under it. */
   level?: 2 | 3 | 4;
   className?: string;
+  /** On a phone the picture and its note sit behind this line, which says what they show. */
+  foldOnPhone?: string;
 }) {
   const Heading = level === 4 ? "h4" : level === 3 ? "h3" : "h2";
+  const picture = (
+    <>
+      {children ? <div className="mt-5 flex flex-1 flex-col">{children}</div> : null}{" "}
+      {foot ? <div className="mt-4 text-sm leading-relaxed text-muted-foreground">{foot}</div> : null}
+    </>
+  );
   return (
     <section
       aria-labelledby={`${id}-h`}
@@ -59,8 +69,19 @@ export function Tile({
         <span className={cn("block font-bold", figure !== undefined ? "mt-2 text-xl" : "text-2xl")}>{claim}</span>
       </Heading>{" "}
       {sub ? <p className="mt-2 text-base text-soft">{sub}</p> : null}{" "}
-      {children ? <div className="mt-5 flex flex-1 flex-col">{children}</div> : null}{" "}
-      {foot ? <div className="mt-4 text-sm leading-relaxed text-muted-foreground">{foot}</div> : null}{" "}
+      {foldOnPhone ? (
+        <PhoneFold
+          phoneOnly
+          anchored
+          plain
+          className="mt-3 sm:flex sm:flex-1 sm:flex-col sm:[&::details-content]:flex sm:[&::details-content]:flex-1 sm:[&::details-content]:flex-col"
+          title={<span className="py-1 text-base font-semibold underline underline-offset-4">{foldOnPhone}</span>}
+        >
+          {picture}
+        </PhoneFold>
+      ) : (
+        picture
+      )}{" "}
       {more ? (
         <p className="mt-4">
           <Link href={more.href} className="link inline-flex min-h-[44px] items-center text-base font-semibold">

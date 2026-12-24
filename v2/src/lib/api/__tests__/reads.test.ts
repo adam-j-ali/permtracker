@@ -23,6 +23,7 @@ vi.mock("@/lib/db/caseLookup", () => ({ lookupCase: (...a: unknown[]) => lookupC
 vi.mock("@/lib/db/client", () => ({ one: vi.fn() }));
 vi.mock("@/lib/db/processingTimes", () => ({ getProcessingTimes: vi.fn() }));
 vi.mock("@/lib/db/permLine", () => ({ getPermLine: vi.fn() }));
+vi.mock("@/lib/db/pulse", () => ({ getObservedDays: vi.fn() }));
 const pwdLookup = vi.fn();
 const pwdDisclosed = vi.fn();
 vi.mock("@/lib/db/pwdCases", () => ({ pwd: { lookup: (...a: unknown[]) => pwdLookup(...a), lookupDisclosed: (...a: unknown[]) => pwdDisclosed(...a) } }));
@@ -64,6 +65,7 @@ vi.mock("@/lib/db/seasonalBoard", () => ({ getSeasonalWaiting: () => waiting() }
 import { getLiveBacklog } from "@/lib/db/publicData";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getPermLine } from "@/lib/db/permLine";
+import { getObservedDays } from "@/lib/db/pulse";
 import { findCases, readCase, readEntity, readEstimate, readQueue, searchEntities } from "../reads";
 
 const adobe = {
@@ -339,6 +341,7 @@ describe("readEstimate", () => {
 describe("readQueue", () => {
   beforeEach(() => {
     vi.mocked(getPermLine).mockReset().mockResolvedValue(null);
+    vi.mocked(getObservedDays).mockReset().mockResolvedValue([]);
   });
   const pt = { permAsOf: "2026-11-01", permQueues: [], permAverageDays: [], pwdAsOf: "2026-11-01", pwdQueues: [], pwdPermBacklog: null };
   const pending = (out: Awaited<ReturnType<typeof readQueue>>) => (out.ok ? (out.data.perm as Record<string, unknown> | undefined) : undefined);
@@ -369,6 +372,8 @@ describe("readQueue", () => {
       source: "PERM Tracker's daily check of DOL's case status",
     });
     expect(pending(out)?.oldestOpenMonth).toBe("2026-01");
+    // The whole queue, added up here so no reader has to.
+    expect(pending(out)?.pending).toBe(11_300);
   });
 
   it("sends null for the month when our check can't be read, and keeps the rest", async () => {
@@ -379,7 +384,18 @@ describe("readQueue", () => {
     expect(out.ok).toBe(true);
     expect(pending(out)?.decidingNow).toBeNull();
     expect(pending(out)?.oldestOpenMonth).toBeNull();
+    expect(pending(out)?.pending).toBeNull();
     expect(pending(out)?.asOf).toBe("2026-11-01");
+  });
+
+  it("sends each day's decisions newest first, and null when they can't be read", async () => {
+    vi.mocked(getProcessingTimes).mockResolvedValue(pt as never);
+    vi.mocked(getLiveBacklog).mockResolvedValue([] as never);
+    const day = (date: string, total: number) => ({ date, total, certified: total, denied: 0, withdrawn: 0 });
+    vi.mocked(getObservedDays).mockResolvedValueOnce([day("2026-12-21", 700), day("2026-12-22", 640)]);
+    expect((pending(await readQueue())?.decidedByDay as { date: string }[]).map((d) => d.date)).toEqual(["2026-12-22", "2026-12-21"]);
+    vi.mocked(getObservedDays).mockRejectedValueOnce(new Error("fetch failed"));
+    expect(pending(await readQueue())?.decidedByDay).toBeNull();
   });
 
   it("lists the pending months when it can", async () => {

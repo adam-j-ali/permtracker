@@ -60,6 +60,7 @@ describe("the place a person names", () => {
     expect(findPlace("the US consulate in Mumbai", POSTS, null)).toMatchObject({ post: { slug: "mumbai" } });
     expect(findPlace("San Jose", POSTS, null)).toHaveProperty("choices");
     expect(findPlace("San Jose", POSTS, "I-485")).toHaveProperty("office");
+    expect(findPlace("the San Jose field office", POSTS, null)).toHaveProperty("office");
     expect(findPlace("Atlantis", POSTS, null)).toBeNull();
     expect(findPlace("the office", POSTS, null)).toBeNull();
   });

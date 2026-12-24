@@ -6,11 +6,11 @@
  *
  * Only these fields, each capped, and the path without its query string, so a
  * case number or a token in an address never reaches the log. A shared
- * recruitment record's key (/share/recruitment/<key>) is blanked wherever it
+ * recruitment record's key (/share/recruitment/<key>), or a case or receipt number, is blanked wherever it
  * appears, in the path, the message or the stack: the error screen there is the
  * root one, and the Privacy Policy keeps only a one-way hash of the key.
  */
-import { redactShareKey } from "@/lib/analyticsRedact";
+import { redactNumbers } from "@/lib/analyticsRedact";
 
 export const OUTCOMES = ["shown", "reload", "redirect-login", "reload-stale"] as const;
 
@@ -51,10 +51,10 @@ export function parseClientError(body: unknown): ClientErrorReport | null {
     boundary,
     outcome,
     name: cut(b.name, 60) ?? "Error",
-    message: redactShareKey(cut(b.message, 300) ?? ""),
+    message: redactNumbers(cut(b.message, 300) ?? ""),
     digest: cut(b.digest, 40),
-    path: redactShareKey(path.split(/[?#]/)[0] ?? path),
-    stack: typeof b.stack === "string" ? redactShareKey(b.stack.slice(0, 1500)) : null,
+    path: redactNumbers(path.split(/[?#]/)[0] ?? path),
+    stack: typeof b.stack === "string" ? redactNumbers(b.stack.slice(0, 1500)) : null,
   };
 }
 

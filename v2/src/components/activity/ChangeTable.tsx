@@ -102,7 +102,7 @@ export function ChangeTable({
               </td>
               <td className="px-3 py-3 font-bold">
                 {c.employerName && c.employerSlug ? (
-                  <IntentLink href={entityHref("employer", c.employerSlug)} className="link">
+                  <IntentLink href={entityHref("employer", c.employerSlug)} className="link -my-3 inline-flex min-h-11 items-center">
                     {c.employerName}
                   </IntentLink>
                 ) : (

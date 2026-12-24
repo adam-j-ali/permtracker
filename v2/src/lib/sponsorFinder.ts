@@ -240,6 +240,11 @@ export function finderWhere(f: FinderFilters, soc: string): { where: string; arg
 }
 
 const FROM = "FROM sponsor_jobs j JOIN sponsor_index s ON s.slug = j.slug";
+/**
+ * For every job in every state the job table holds every sponsor, so a count starts from the ones with recent filings
+ * (their index) instead: CROSS JOIN keeps SQLite to the order written.
+ */
+const FROM_RECENT = "FROM sponsor_index s CROSS JOIN sponsor_jobs j ON j.slug = s.slug";
 const COLUMNS =
   "s.slug, s.name, s.state AS home_state, s.sector_label, s.cap_exempt, s.debarred, s.live_only, s.perm_recent, " +
   "s.pending_now, s.latest_filed, s.lca_24m, s.transfer_share, j.state, j.filed, j.certified, j.denied, " +
@@ -251,7 +256,7 @@ export function finderSql(
 ): { count: string; page: string; args: (string | number)[]; pageArgs: (string | number)[] } {
   const { where, args } = finderWhere(f, soc);
   return {
-    count: `SELECT COUNT(*) AS n ${FROM} WHERE ${where}`,
+    count: `SELECT COUNT(*) AS n ${soc === ANY && !f.state ? FROM_RECENT : FROM} WHERE ${where}`,
     page: `SELECT ${COLUMNS} ${FROM} WHERE ${where} ORDER BY ${SORTS[f.sort].order}, ${namelessTie("s")} LIMIT ? OFFSET ?`,
     args,
     pageArgs: [...args, pageSize(f), (f.page - 1) * pageSize(f)],

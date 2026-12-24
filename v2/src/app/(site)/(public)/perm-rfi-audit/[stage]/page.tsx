@@ -243,8 +243,10 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
     </>
   ) : (
     <>
+      {summary.median !== null
+        ? `The typical PERM case we can date at ${stageInSentence(status)} has waited ${formatInt(summary.median)} days so far. `
+        : ""}
       {formatInt(cases)} PERM {cases === 1 ? "case is" : "cases are"} at {stageInSentence(status)} today.
-      {summary.median !== null ? ` The typical one we can date has waited ${formatInt(summary.median)} days so far.` : ""}
       {exits.length > 0 ? ` ${formatInt(exits.length)} left this step since August 30.` : ""}
       {stay ? ` ${stayShare(stay)} leave within ${formatDays(stay.p50)} of arriving.` : ""}
     </>

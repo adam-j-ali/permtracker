@@ -97,7 +97,7 @@ export function TimelineLegend({ className = "", sticky = false, stages = PERM_S
         </div>
         <div className="flex items-center gap-2 min-h-[36px]">
           <GroupSwatch />
-          <span className="text-sm font-semibold text-foreground whitespace-nowrap">Dates close together</span>
+          <span className="min-w-0 text-sm font-semibold leading-tight text-foreground sm:whitespace-nowrap">Dates close together</span>
         </div>
       </div>
     </div>
