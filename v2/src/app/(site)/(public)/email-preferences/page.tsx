@@ -37,6 +37,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -109,11 +110,11 @@ function KindTile({ id }: { id: MailKindId }) {
   );
 }
 
-function KindGroup({ title, ids }: { title: string; ids: readonly MailKindId[] }) {
+function KindGroup({ title, ids, listId }: { title: string; ids: readonly MailKindId[]; listId: string }) {
   return (
     <>
       <h3 className="mt-10 font-heading text-xl font-bold">{title}</h3>{" "}
-      <ul className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+      <ul id={listId} className="mt-4 grid scroll-mt-24 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
         {ids.map((id) => (
           /* Keyed Fragment with a real space: mapped siblings otherwise read
              as one glued run to anything that extracts the text. */
@@ -122,7 +123,9 @@ function KindGroup({ title, ids }: { title: string; ids: readonly MailKindId[] }
             <KindTile id={id} />
           </Fragment>
         ))}
-      </ul>
+      </ul>{" "}
+      {/* A phone takes the kinds four at a time; every one stays in the page. */}
+      <ListPages listId={listId} total={ids.length} perPage={ids.length} phonePerPage={4} paramKey={listId} noun="kinds" />
     </>
   );
 }
@@ -175,8 +178,8 @@ export default function EmailPreferencesPage() {
         <h2 id="kinds-heading" className="font-heading text-2xl font-bold sm:text-3xl">
           What you can get
         </h2>{" "}
-        <KindGroup title="No account needed" ids={LISTED_KINDS} />{" "}
-        <KindGroup title="With an account" ids={ACCOUNT_KINDS} />
+        <KindGroup title="No account needed" ids={LISTED_KINDS} listId="alerts" />{" "}
+        <KindGroup title="With an account" ids={ACCOUNT_KINDS} listId="account" />
         <p className="mt-6 text-base text-soft">
           Signed in? Everything sent to your address, alerts included, is in{" "}
           <Link
