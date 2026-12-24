@@ -3,7 +3,7 @@ import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult, isISODateString } from '../types';
 import { getTodayISO, error, warning, inWords } from '../utils/validation';
 import { RFE_WARNING_DAYS } from '../constants';
-import { NOID_MAX_RESPONSE_DAYS, RFE_MAX_RESPONSE_DAYS, rfeResponseDeadline } from '../calculators/rfeDeadline';
+import { latestResponseDay, NOID_MAX_RESPONSE_DAYS } from '../calculators/rfeDeadline';
 import type { PetitionForm } from '../greenCard';
 import { REQUEST_NOTICE_NAMES, RFE_FIELD_PREFIX, requestNoticeOf, rfeFormOf, type RequestNotice, type RfeEntryForm } from '../rfeForms';
 
@@ -115,9 +115,9 @@ export function validateRFE(input: RFEValidationInput): ValidationResult {
   }
 
   // V-RFE-06: Later than the longest time USCIS may give, so a mistyped day never hides the real one
-  if (isISODateString(rfe_received_date) && rfe_due_date && notice !== 'revoke') {
-    const latest = rfeResponseDeadline({ noticeDate: rfe_received_date, responseDays: notice === 'deny' ? NOID_MAX_RESPONSE_DAYS : RFE_MAX_RESPONSE_DAYS, mailed: true }).due;
-    if (rfe_due_date > latest) {
+  if (isISODateString(rfe_received_date) && rfe_due_date) {
+    const latest = latestResponseDay(rfe_received_date, notice);
+    if (latest && rfe_due_date > latest) {
       warnings.push(warning(
         'V-RFE-06',
         field('rfe_due_date'),

@@ -9,8 +9,9 @@ import { newEntryId } from "@convex/lib/ids";
 import { LATER_DECISIONS_OPEN, petitionRevokedOn } from "@convex/lib/laterDecisions";
 import { longDate } from "@convex/lib/months";
 import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
+import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { RFE_FILED_FIELD } from "@convex/lib/perm/validators/rfe";
-import { requestNoticeOf, REVOCABLE_FORMS, RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormFiledOn, rfeFormOf, validateRFE, type RequestNotice, type RfeEntryForm } from "@/lib/perm";
+import { caseTypeOf, isISODateString, latestResponseDay, requestNoticeOf, REVOCABLE_FORMS, RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormFiledOn, rfeFormOf, validateRFE, type RequestNotice, type RfeEntryForm } from "@/lib/perm";
 
 /** An RFE entry as the case stores it and its update takes it. */
 export interface StoredRfeEntry {
@@ -61,8 +62,8 @@ export function storedRfeEntries(entries: unknown): StoredRfeEntry[] {
 }
 
 /**
- * The forms whose requests the road's steps record. The I-129's here is the person's own O-1's: an H-1B's or H-2's is
- * entered in the case form, beside its petition. An I-129F's is on a K-1 case's own step. An entry that names no form is the I-140's (rfeFormOf), so the petition's step reads and edits it too.
+ * The forms whose requests the road's steps record. The I-129's is an O-1's on a green card
+ * road, and the petition's own on an H-1B or H-2 case (WORK_VISA_STANDING). An I-129F's is on a K-1 case's own step. An entry that names no form is the I-140's (rfeFormOf), so the petition's step reads and edits it too.
  */
 export type StepRfeForm = RfeEntryForm;
 
@@ -87,12 +88,27 @@ const STANDING: Record<StepRfeForm, { filed: readonly string[]; decided: readonl
   "I-730": { filed: ["i730FilingDate", "i730ReceiptNumber"], decided: ["i730ApprovalDate", "i730DenialDate"] },
 };
 
+/**
+ * The same on an H-1B or H-2 case, whose I-129 is under its own fields. An extension is a new I-129 on the same case with
+ * no decision day of its own, so one filed after the approval can bring a request too.
+ */
+const WORK_VISA_STANDING = {
+  h1b: { filed: ["h1bFilingDate", "h1bReceiptNumber"], decided: ["h1bApprovalDate", "h1bDenialDate"] },
+  h2: { filed: ["h2PetitionFilingDate", "h2ReceiptNumber"], decided: ["h2PetitionApprovalDate", "h2PetitionDenialDate"] },
+} as const;
+
+/** The kind of an H-1B or H-2 case whose petition the form is, or null for a green card case or any other form. */
+function petitionKind(form: StepRfeForm, c: Record<string, unknown>): keyof typeof WORK_VISA_STANDING | null {
+  const type = caseTypeOf(c as Parameters<typeof caseTypeOf>[0]);
+  return form !== "I-129" || type === "green-card" ? null : type === "h1b" ? "h1b" : "h2";
+}
+
 /** The forms a step offers only while a request on a filing of the person's own can be kept (convex/lib/ownFilingRfe.ts). */
 const OWN_FILING_FORMS: ReadonlySet<StepRfeForm> = new Set(["I-129", "N-400", "I-751", "I-821", "I-821D", "I-730"]);
 
-/** Whether the road shows and takes a request on this form. */
-export function stepRfeOffered(form: StepRfeForm): boolean {
-  return OWN_FILING_RFE_OPEN || !OWN_FILING_FORMS.has(form);
+/** Whether the case shows and takes a request on this form: an H-1B's or H-2's petition always could hold one. */
+export function stepRfeOffered(form: StepRfeForm, c: Record<string, unknown> = {}): boolean {
+  return OWN_FILING_RFE_OPEN || !OWN_FILING_FORMS.has(form) || petitionKind(form, c) !== null;
 }
 
 /** The steps between a filing and its decision, on a road that has some: the request is offered at the one it's at. */
@@ -116,7 +132,9 @@ export function waitingStepRfe(step: string, steps: readonly { key: string; stat
 
 /** Whether the form is with USCIS: filed, and not decided. */
 export function stepRfePending(form: StepRfeForm, c: Record<string, unknown>): boolean {
-  const { filed, decided } = STANDING[form];
+  const kind = petitionKind(form, c);
+  const { filed, decided }: { filed: readonly string[]; decided: readonly string[] } = kind ? WORK_VISA_STANDING[kind] : STANDING[form];
+  if (kind === "h1b" && typeof c.h1bExtensionFilingDate === "string" && typeof c.h1bApprovalDate === "string" && c.h1bExtensionFilingDate > c.h1bApprovalDate && !h1bDeniedOn(c)) return true;
   return filed.some((f) => !!c[f]) && !decided.some((f) => !!c[f]);
 }
 
@@ -139,7 +157,8 @@ export function stepSentChoices(form: StepRfeForm, c: Record<string, unknown>): 
   const open = rfeEntriesOn(storedRfeEntries(c.rfeEntries), form).some((e) => !e.responseSubmittedDate);
   if (open) return [];
   if (stepRfePending(form, c)) return LATER_DECISIONS_OPEN ? ["rfe", "deny"] : ["rfe"];
-  const approved = APPROVED[form];
+  const kind = petitionKind(form, c);
+  const approved = kind ? { on: WORK_VISA_STANDING[kind].decided[0], ended: WORK_VISA_STANDING[kind].decided[1] } : APPROVED[form];
   return LATER_DECISIONS_OPEN && approved && REVOCABLE_FORMS.includes(form) && c[approved.on] && !c[approved.ended] && !petitionRevokedOn(c) ? ["revoke"] : [];
 }
 
@@ -213,6 +232,21 @@ export function stepRfeProblems(form: StepRfeForm, draft: StepRfeDraft, filedOn:
     if (ruleId === "V-RFE-03") out.push({ question: "responseSubmittedDate", message: `The day you answered can't be before the day the ${came} came.` });
   }
   return out.sort((a, b) => STEP_RFE_QUESTIONS.indexOf(a.question) - STEP_RFE_QUESTIONS.indexOf(b.question));
+}
+
+/**
+ * What to look at again before a due day is saved, or null: one later than USCIS can give (V-RFE-06). A doubt and never
+ * a refusal, since the day printed on the notice is the one USCIS holds the answer to.
+ */
+export function stepRfeDoubt(draft: StepRfeDraft, sent: StepSent = "rfe"): string | null {
+  const latest = stepRfeLatest(draft, sent);
+  if (!latest || !draft.responseDueDate || draft.responseDueDate <= latest) return null;
+  return `USCIS can't give longer than ${longDate(latest)} on a notice dated ${longDate(draft.receivedDate)}. Check both days on the notice, then save again if they're right.`;
+}
+
+/** The latest day USCIS can give for an answer to what came on the draft's day, by the shared calculator; null without a day. */
+export function stepRfeLatest(draft: Pick<StepRfeDraft, "receivedDate">, sent: StepSent = "rfe"): string | null {
+  return isISODateString(draft.receivedDate) ? latestResponseDay(draft.receivedDate, sent === "rfe" ? null : sent) : null;
 }
 
 /**

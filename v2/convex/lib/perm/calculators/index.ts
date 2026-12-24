@@ -332,6 +332,7 @@ export { i751FilingWindow, i751WindowDays, I751_FILING_WINDOW_DAYS, type I751Win
 export { greenCardRenewalWindow, GREEN_CARD_RENEWAL_MONTHS, type GreenCardRenewalResult } from './greenCardRenewal';
 export { k1MarriageDeadline, K1_MARRIAGE_DAYS, type K1MarriageResult } from './k1Marriage';
 export {
+  latestResponseDay,
   rfeResponseDeadline,
   RFE_MAX_RESPONSE_DAYS,
   NOID_MAX_RESPONSE_DAYS,
