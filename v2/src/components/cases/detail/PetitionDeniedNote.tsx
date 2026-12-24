@@ -44,7 +44,7 @@ export function PetitionDeniedNote({ caseData, className }: { caseData: Record<s
       title: "Or ask USCIS to look again",
       body: <KeepWhole>{`This is a motion to reopen, with new facts, or to reconsider, when the decision got the law or policy wrong. It goes on Form I-290B${over ? ". USCIS can still take a late motion to reopen when the delay was reasonable and beyond the petitioner's control" : ", by the same day"}.`}</KeepWhole>,
     },
-    { title: "Who files it", body: <KeepWhole>{`Only ${who}, or their attorney. The person it was filed for can't, unless they filed it themself.`}</KeepWhole> },
+    { title: "Who files it", body: <KeepWhole>{`Only ${who}, or their attorney. The person it was filed for can't${form === "I-130" ? "" : ", unless they filed it themself"}.`}</KeepWhole> },
     {
       title: "File again",
       body: (
