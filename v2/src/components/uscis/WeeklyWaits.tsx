@@ -6,13 +6,16 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { Figure, FigureRow, TrendChip, type FigureTrend } from "@/components/data/FigureRow";
 import { SeriesLines } from "@/components/data/SeriesLines";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { NewTabLink } from "@/components/ui/new-tab-link";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatInt } from "@/lib/format";
 import {
   inMonths,
+  marginWords,
   movedWords,
   newestWithheld,
+  premiumSplit,
   quarterSentence,
   soonSentence,
   waitAmount,
@@ -25,6 +28,7 @@ import {
   type WaitWeek,
 } from "@/lib/weeklyWaits";
 import { addDaysToISO } from "@convex/lib/dateValidation";
+import { upperFirst } from "@convex/lib/format";
 import { longDate, monthDay } from "@convex/lib/months";
 
 export const WEEKLY_WAITS_ID = "approval-waits";
@@ -59,6 +63,8 @@ export function WeeklyWaits({ waits: w, heading: H = "h2" }: { waits: WaitsShown
   const unit = inMonths(w) ? (["month", "months"] as const) : (["day", "days"] as const);
   const withheld = week === newest ? newestWithheld(w) : null;
   const quarter = quarterSentence(w);
+  const split = premiumSplit(w.form);
+  const note = (x: WaitWeek) => `${upperFirst(marginWords(w, x))}, from ${formatInt(x[1])} approvals`;
 
   return (
     <div className="max-w-3xl">
@@ -83,20 +89,29 @@ export function WeeklyWaits({ waits: w, heading: H = "h2" }: { waits: WaitsShown
           </p>
         ) : null}{" "}
         {soon ? <p className="mt-2 text-base leading-relaxed">{soon}</p> : null}{" "}
+        {split && quarter ? (
+          <p className="mt-2 text-base leading-relaxed">
+            <KeepWhole>{`${quarter} ${split.said}`}</KeepWhole>{" "}
+            <NewTabLink href={split.url} inline>
+              {split.link}
+            </NewTabLink>{" "}
+            <KeepWhole>{split.then}</KeepWhole>
+          </p>
+        ) : null}{" "}
         {withheld ? (
           <p className="mt-2 text-base leading-relaxed">
             <KeepWhole>{withheld}</KeepWhole>
           </p>
         ) : null}{" "}
         <FigureRow className="mt-4">
-          <Figure kind="measured" label={`Week of ${monthDay(week[0])}`} value={waitFigure(w, week[2])} note={`${formatInt(week[1])} approvals`} />{" "}
-          {before ? <Figure kind="measured" label={`Week of ${monthDay(before[0])}`} value={waitFigure(w, before[2])} note={`${formatInt(before[1])} approvals`} /> : null}{" "}
+          <Figure kind="measured" label={`Week of ${monthDay(week[0])}`} value={waitFigure(w, week[2])} note={note(week)} />{" "}
+          {before ? <Figure kind="measured" label={`Week of ${monthDay(before[0])}`} value={waitFigure(w, before[2])} note={note(before)} /> : null}{" "}
           {yearBefore ? (
             <Figure
               kind="measured"
               label={`Week of ${longDate(yearBefore[0])}`}
               value={waitFigure(w, yearBefore[2])}
-              note={`${formatInt(yearBefore[1])} approvals`}
+              note={note(yearBefore)}
             />
           ) : null}
         </FigureRow>
@@ -127,8 +142,8 @@ export function WeeklyWaits({ waits: w, heading: H = "h2" }: { waits: WaitsShown
           <KeepWhole>
             {`These are the ${w.form}s in our own sample of USCIS's Case Status page, by the approval day on USCIS's notice. Few approved cases still show the day USCIS received them, so most take it from the receipt numbers around them, which can be off by ${w.dated_within === 1 ? "a day or two" : `about ${w.dated_within} days`}.`}
           </KeepWhole>{" "}
-          {`We call it a change only when the two weeks' 95% ranges don't meet and the gap is wider than those days can be off. For the week shown that range is ${waitWords(w, week[3])} to ${waitWords(w, week[4])}. A week with fewer than ${formatInt(w.minWeek)} approvals isn't listed.`}
-          {quarter ? ` ${quarter}` : ""}
+          {`"Give or take" is the wider side of the median's 95% range, or how far those days can be off when that's more. When one side is at least twice the other, we print the range. For the week shown the range is ${waitWords(w, week[3])} to ${waitWords(w, week[4])}. We call it a change only when the two weeks' ranges, as printed, don't meet. A week with fewer than ${formatInt(w.minWeek)} approvals isn't listed.`}
+          {quarter && !split ? ` ${quarter}` : ""}
         </p>
       </FinePrint>
     </div>

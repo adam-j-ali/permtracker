@@ -43,7 +43,7 @@ describe("what the bot says USCIS is approving", () => {
 
   it("says how long the newest week's approvals had waited, for the current month alone", async () => {
     const waits: WeeklyWaitsDoc = { as_of: "2026-12-21", min_week: 100, soon_days: 21, forms: { "I-485": { from: "2026-12-07", newest: "2026-12-14", dated_within: 1, quarters: [], weeks: [["2026-12-07", 200, 230, 220, 240, 0], ["2026-12-14", 200, 210, 200, 220, 0]] } } };
-    const said = "I-485s approved in the week of December 14, 2026 had waited a median of 210 days since USCIS received them. The week before, it was 230 days.";
+    const said = "I-485s approved in the week of December 14, 2026 had waited a median of 210 days, give or take 10, since USCIS received them. The week before, it was 230 days, give or take 10.";
     expect((await answer("I-485", { waits })).lines).toContain(said);
     expect((await answer("I-485 October", { waits })).lines).not.toContain(said);
   });

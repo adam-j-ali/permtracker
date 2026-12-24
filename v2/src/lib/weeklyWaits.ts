@@ -7,6 +7,8 @@ import { formatInt, formatShare } from "@convex/lib/format";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { longDate } from "@convex/lib/months";
 
+import { I140_PREMIUM_SPLIT, I140_SPLIT_READ_ON } from "@/lib/processing-times/i140PremiumSplit";
+
 /** [the week's Monday, approvals, median days, the 95% range's low and high days, share approved within soon_days] */
 export type WaitWeek = [string, number, number, number, number, number];
 
@@ -61,6 +63,27 @@ export function waitFigure(w: Pick<FormWaits, "dated_within">, days: number): st
   return `${inMonths(w) ? n : formatInt(n)} ${unit}${n === 1 ? "" : "s"}`;
 }
 
+/**
+ * The interval printed beside a week's median, in days: its 95% range, each side at least as wide as the received days
+ * can be off. An even one takes its wider side both ways; a lopsided one (a side twice the other) keeps its two ends,
+ * because "94 days, give or take 88" would allow 6 days when the range starts at 84.
+ */
+export function waitInterval(w: Pick<FormWaits, "dated_within">, [, , mid, low, high]: WaitWeek): { low: number; high: number; even: boolean } {
+  const down = Math.max(mid - low, w.dated_within);
+  const up = Math.max(high - mid, w.dated_within);
+  const side = Math.max(down, up);
+  return side >= 2 * Math.min(down, up) ? { low: mid - down, high: mid + up, even: false } : { low: mid - side, high: mid + side, even: true };
+}
+
+/** "give or take 5", or "in a range of 84 to 182" */
+export function marginWords(w: Pick<FormWaits, "dated_within">, week: WaitWeek): string {
+  const { low, high, even } = waitInterval(w, week);
+  return even ? `give or take ${waitAmount(w, high - week[2])}` : `in a range of ${waitAmount(w, low)} to ${waitAmount(w, high)}`;
+}
+
+/** "46 days, give or take 5" */
+export const waitWithMargin = (w: Pick<FormWaits, "dated_within">, week: WaitWeek): string => `${waitWords(w, week[2])}, ${marginWords(w, week)}`;
+
 const weekAt = (w: FormWaits, monday: string): WaitWeek | null => w.weeks.find((x) => x[0] === monday) ?? null;
 
 export interface WeekWait {
@@ -76,13 +99,13 @@ export function weekWait(w: FormWaits, monday: string | null): WeekWait {
 }
 
 /**
- * Which way the median moved between two weeks. It has moved only when the two ranges don't meet and the difference is
- * more than the two weeks' received days can be off together, so a week's own mix of cases never reads as a change.
+ * Which way the median moved between two weeks. It has moved only when the two intervals we print don't meet, so the
+ * words never call a change what the figures beside them allow to be none.
  */
 export function waitMoved(w: Pick<FormWaits, "dated_within">, now: WaitWeek, then: WaitWeek): "longer" | "shorter" | "same" {
-  if (Math.abs(now[2] - then[2]) <= 2 * w.dated_within) return "same";
-  if (now[3] > then[4]) return "longer";
-  return now[4] < then[3] ? "shorter" : "same";
+  const [a, b] = [waitInterval(w, now), waitInterval(w, then)];
+  if (a.low > b.high) return "longer";
+  return a.high < b.low ? "shorter" : "same";
 }
 
 export function movedWords(w: Pick<FormWaits, "dated_within">, now: WaitWeek, then: WaitWeek, than: string): string {
@@ -92,14 +115,14 @@ export function movedWords(w: Pick<FormWaits, "dated_within">, now: WaitWeek, th
 
 export const weekOf = (monday: string) => `the week of ${longDate(monday) ?? monday}`;
 
-/** "I-140s approved in the week of December 14, 2026 had waited a median of 46 days since USCIS received them." */
+/** "I-140s approved in the week of December 14, 2026 had waited a median of 46 days, give or take 5, since USCIS received them." */
 export function waitSentence(w: WaitsShown, week: WaitWeek): string {
-  return `${w.form}s approved in ${weekOf(week[0])} had waited a median of ${waitWords(w, week[2])} since USCIS received them.`;
+  return `${w.form}s approved in ${weekOf(week[0])} had waited a median of ${waitWithMargin(w, week)}, since USCIS received them.`;
 }
 
 /** The week before, in one sentence, or null when it had too few. */
 export function weekBeforeSentence(w: WaitsShown, got: WeekWait): string | null {
-  return got.before ? `The week before, it was ${waitWords(w, got.before[2])}.` : null;
+  return got.before ? `The week before, it was ${waitWithMargin(w, got.before)}.` : null;
 }
 
 /** How many came fast: for the forms premium processing covers, the median sits between two groups. */
@@ -112,6 +135,21 @@ export function newestWithheld(w: WaitsShown): string | null {
   return w.weeks.at(-1)![0] < w.newest
     ? `We counted fewer than ${formatInt(w.minWeek)} ${w.form} approvals in ${weekOf(w.newest)}, too few for a median.`
     : null;
+}
+
+/**
+ * USCIS's own split of the I-140 median by premium processing, for the page that shows ours beside USCIS's: `said` goes
+ * before the link to its page and `then` after it.
+ */
+export function premiumSplit(form: string): { said: string; link: string; url: string; then: string } | null {
+  if (form !== "I-140") return null;
+  const { fiscalYear, premiumMonths, otherMonths, url } = I140_PREMIUM_SPLIT;
+  return {
+    said: "USCIS's quarterly file doesn't mention premium processing. The agency's",
+    link: "yearly page",
+    url,
+    then: `lists the two apart: for fiscal year ${fiscalYear}, a median of ${premiumMonths} month for "Premium filed" and ${otherMonths} months for "non Premium filed" (read ${longDate(I140_SPLIT_READ_ON)}). Our median counts both together.`,
+  };
 }
 
 /** Our median for USCIS's newest quarter beside its own, for the same form. */

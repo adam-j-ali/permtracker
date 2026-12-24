@@ -615,7 +615,7 @@ PRECOMPUTED_DOCS = {
 
 # Docs a load writes for the first time after the release that added them. Until then a missing one is a warning that
 # names it, never a failure; once stored, it's held to its age like the rest.
-FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros"})
+FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros", "uscis_weekly_waits"})
 
 # A doc under this many bytes carries nothing ("{}", "null", a bare stamp).
 MIN_DOC_BYTES = 100
@@ -692,6 +692,27 @@ def check_precomputed_docs(db) -> int:
         print("  A doc missing or stale means its page is running the query the "
               "doc exists to replace. Rebuild it before the next deploy.")
     return bad
+
+
+# How long the morning report names a form that left the weekly waits.
+WAITS_DROPPED_DAYS = 7
+
+
+def check_weekly_waits(db, today: datetime.date | None = None) -> int:
+    """Warn when a form's weekly approval waits left the site: its newest quarter no longer agrees with USCIS's own
+    figures, or too few of its weeks have enough approvals. A warning only, for a week."""
+    from lib_db import read_doc
+
+    try:
+        doc = read_doc(db, "uscis_weekly_waits") or {}
+    except Exception as e:  # noqa: BLE001 - a probe failing is itself a finding
+        return unreadable("weekly waits", e)
+    today = today or today_et()
+    for form, (day, why) in sorted((doc.get("dropped") or {}).items()):
+        if (today - datetime.date.fromisoformat(day)).days <= WAITS_DROPPED_DAYS:
+            print(f"::warning::how long each week's {form} approvals had waited left the site on {day}: {why}")
+    print(f"weekly waits: {', '.join(doc.get('forms') or {}) or 'no form'} shown")
+    return 0
 
 
 # Both explorers' precomputed selections (build_wage_views.py). They change
@@ -1562,6 +1583,20 @@ def hand_read_verdict(as_of: datetime.date, today: datetime.date) -> str:
     return "ok"
 
 
+def check_i140_split(today: datetime.date | None = None, path: pathlib.Path | None = None) -> int:
+    """USCIS's yearly I-140 medians, premium and not, read by hand the same way: a warning only, once past the window."""
+    path = path or pathlib.Path(__file__).resolve().parent.parent / "src" / "lib" / "processing-times" / "i140PremiumSplit.ts"
+    m = re.search(r'I140_SPLIT_READ_ON\s*=\s*"(\d{4}-\d{2}-\d{2})"', path.read_text(encoding="utf8")) if path.is_file() else None
+    if not m:
+        print("::warning::USCIS's premium and non-premium I-140 medians have no readable date in i140PremiumSplit.ts")
+        return 0
+    age = ((today or today_et()) - datetime.date.fromisoformat(m.group(1))).days
+    if age > HAND_READ_WARN_DAYS:
+        print(f"::warning::USCIS's premium and non-premium I-140 medians were read {age} days ago; read the two I-140 rows "
+              "at https://egov.uscis.gov/processing-times/historic-pt in a browser and update i140PremiumSplit.ts")
+    return 0
+
+
 def check_hand_read_figures(today: datetime.date | None = None) -> int:
     src = (pathlib.Path(__file__).resolve().parent.parent
            / "src" / "lib" / "processing-times" / "i140ProcessingTimes.ts")
@@ -1769,10 +1804,12 @@ def main() -> int:
     demand_bad = check_lookup_demand(db)
     coverage_bad = check_coverage_stated(db)
     docs_bad = check_precomputed_docs(db)
+    check_weekly_waits(db)            # a warning only; see its docstring
     views_bad = check_wage_views(db)
     lca_numbers_bad = check_lca_numbers(db)
     lca_years_bad = check_lca_years(db)
     handread_bad = check_hand_read_figures()
+    check_i140_split()                # a warning only; see its docstring
     check_typed_perm_quarters(db)     # a warning only; see its docstring
 
     print()

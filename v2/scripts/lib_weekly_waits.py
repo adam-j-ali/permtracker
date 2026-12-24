@@ -10,7 +10,8 @@ A form is shown only where USCIS's published quarters bear the sample out (`pass
 quarters we hold SHARE of the approvals it published, and either nearly all of them (WHOLE) or a median beside its own
 (NEAR_MONTHS or NEAR_SHARE). Its weeks start at the earliest quarter that passes without a break. Blocks partly read are
 weighted by the numbers issued over the numbers checked in the same million; a form whose median moves by more than
-WEIGHT_MOVES with the weights isn't shown. Counts only: no receipt number is kept.
+WEIGHT_MOVES with the weights isn't shown, nor one with fewer than MIN_WEEKS weeks. Counts only: no receipt number is
+kept.
 """
 from __future__ import annotations
 
@@ -34,6 +35,7 @@ NEAR_MONTHS = 0.3
 NEAR_SHARE = 0.05
 WEIGHT_MOVES = 0.05
 MIN_WEEK = 100
+MIN_WEEKS = 8  # fewer weeks than this is no line to read
 SOON_DAYS = 21  # about the 15 business days of the shorter premium clock
 SETTLE_DAYS = 3
 MONTH_DAYS = 365.25 / 12
@@ -122,6 +124,17 @@ def official_quarters(rows: Iterable) -> dict[str, dict[tuple[int, int], tuple[i
     return dict(out)
 
 
+def with_dropped(doc: dict, last: dict | None) -> dict:
+    """`doc` with `dropped`, {form: [the day it went out, why]}: a form the last document showed and this one doesn't,
+    carried until it's shown again (check_ingest_health.py warns about a new one)."""
+    last = last or {}
+    dropped = {f: got for f, got in (last.get("dropped") or {}).items() if f not in doc["forms"]}
+    for form in last.get("forms") or {}:
+        if form not in doc["forms"]:
+            dropped[form] = [doc["as_of"], doc["withheld"].get(form, "USCIS's quarters no longer list it")]
+    return {**doc, "dropped": dropped}
+
+
 class WeeklyWaits:
     def __init__(self) -> None:
         self._since = _day(SINCE)
@@ -176,7 +189,9 @@ class WeeklyWaits:
         return out
 
     def figures(self, as_of: str, official: dict, checked: dict[str, int]) -> dict:
-        """The doc the pages read ('uscis_weekly_waits'); "forms" is empty when nothing passes, and `withheld` says why."""
+        """The doc the pages read ('uscis_weekly_waits'); "forms" is empty when nothing passes, and `withheld` says why. A read with no approval in it says so in `reason`."""
+        if not self._approved:
+            return {"as_of": as_of, "forms": {}, "reason": "the history held no approvals"}
         spans, by_million = self._spans(), weights(checked)
         names = array("d", [0.0]) * len(self._ranges)
         for name, at in self._ranges.items():
@@ -233,8 +248,8 @@ class WeeklyWaits:
             mid, low, high = median_range(pairs)
             soon = sum(w for wait, w in pairs if wait <= SOON_DAYS) / sum(w for _, w in pairs)
             rows.append([dt.date.fromordinal(monday).isoformat(), len(pairs), mid, low, high, round(soon, 3)])
-        if not rows:
-            return "no week has enough approvals"
+        if len(rows) < MIN_WEEKS:
+            return f"only {len(rows)} weeks have {MIN_WEEK} approvals"
         total, seen, dated = sum(widths.values()), 0, 0
         for width, n in sorted(widths.items()):
             seen += n

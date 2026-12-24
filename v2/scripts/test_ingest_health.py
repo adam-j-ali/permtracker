@@ -24,7 +24,9 @@ surviving Python could have written.
 """
 from __future__ import annotations
 
+import contextlib
 import datetime
+import io
 import json
 import pathlib
 import re
@@ -103,6 +105,14 @@ class FakeDocsDB:
         return {"response": {"result": {"rows": out}}}
 
 
+def waits_said(dropped, today) -> str:
+    db = FakeDocsDB([], {"forms": {"I-140": {}}, "dropped": dropped})
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = health.check_weekly_waits(db, today)
+    return f"{code} {buf.getvalue()}"
+
+
 def docs(rows, pointer=None) -> int:
     return health.check_precomputed_docs(FakeDocsDB(rows, pointer))
 
@@ -146,6 +156,10 @@ def main() -> int:
         aged = [(k, int(NOW - (budget + 2) * 86_400_000) if k == key else int(NOW - H),
                  20_000) for k in health.PRECOMPUTED_DOCS]
         check(f"{key} stale past its own {budget}d budget fails", docs(aged) == 1)
+    left = {"I-360": ["2027-02-01", "3 of the newest 4"]}
+    check("a form that left the weekly waits is a warning that names it and why",
+          "0 ::warning::" in (got := waits_said(left, datetime.date(2027, 2, 3))) and "I-360" in got and "3 of the newest 4" in got)
+    check("and is no longer named after a week", "::warning::" not in waits_said(left, datetime.date(2027, 2, 20)))
     check("an unreadable perm_docs fails",
           health.check_precomputed_docs(
               type("Boom", (), {"execute": lambda *a, **k: (_ for _ in ()).throw(

@@ -1628,14 +1628,22 @@ def weekly_waits(db, folder: str, waits, as_of: str) -> dict:
 
 
 def write_weekly_waits(db, doc: dict) -> str:
-    """Store the weekly waits, or keep the last good document when no form passed (check_ingest_health.py ages it).
-    Returns the run's words."""
-    from lib_db import write_doc
+    """Store the weekly waits, or keep the last good document when something couldn't be read (check_ingest_health.py
+    ages it). Every form in or out is printed with why. Returns the run's words."""
+    from lib_db import read_doc, write_doc
+    from lib_weekly_waits import with_dropped
 
-    if not doc["forms"]:
-        return f"weekly waits kept as they were: {doc.get('reason') or 'no form matched the quarters USCIS published'}"
+    if doc.get("reason"):
+        return f"weekly waits kept as they were: {doc['reason']}"
+    last = read_doc(db, WAITS_KEY)
+    doc = with_dropped(doc, last)
+    for form, f in doc["forms"].items():
+        print(f"weekly waits in: {form}, {len(f['weeks'])} weeks from {f['from']}")
+    for form, why in doc["withheld"].items():
+        print(f"weekly waits out: {form}, {why}")
     write_doc(db, WAITS_KEY, doc)
-    return f"weekly waits of {', '.join(doc['forms'])}"
+    gone = [f for f in (last or {}).get("forms") or {} if f not in doc["forms"]]
+    return f"weekly waits of {', '.join(doc['forms']) or 'no form'}" + (f", {', '.join(gone)} dropped out" if gone else "")
 
 
 def load_weekly_waits(folder: str, dry_run: bool = False) -> int:

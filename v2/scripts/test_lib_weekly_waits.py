@@ -37,7 +37,7 @@ check(official_quarters([("I-485", 2026, 1, 10, 5.0), ("I-485", 2026, 1, 20, 9.0
       == {"I-485": {(2026, 1): (30, None)}, "I-140": {(2026, 1): (7, 4.9)}}, "a form in two lines adds its approvals and has no median")
 
 # The whole read.
-m.MIN_WEEK = 3
+m.MIN_WEEK, m.MIN_WEEKS = 3, 4
 APPROVED, WAIT = "approved", "waiting"
 serial = 0
 
@@ -73,7 +73,22 @@ official = {"I-140": {(2026, q): (3, 4.0) for q in (1, 2, 3, 4)}}
 doc = read(cases, official)
 form = doc["forms"]["I-140"]
 check([w[:3] for w in form["weeks"]] == [[d.isoformat(), 3, 61] for d in mondays], f"each week's count and median: {form['weeks']}")
-check(not m.WeeklyWaits().figures("2026-12-24", official, {})["forms"], "nothing read, nothing shown")
+check("reason" in m.WeeklyWaits().figures("2026-12-24", official, {}), "nothing read: a reason, so the last document stays")
+m.MIN_WEEKS = 5
+check("only 4 weeks" in read(cases, official)["withheld"]["I-140"], "too few weeks: withheld, with why")
+m.MIN_WEEKS = 4
+
+# A quarter that fails ends the run: the weeks start after it, however good the quarters before it were.
+older = [approved(d + dt.timedelta(days=i), 60) for d in (dt.date(2025, 5, 5), dt.date(2025, 8, 4)) for i in range(3)]
+broken = {"I-140": {**official["I-140"], (2025, 4): (300, 4.0), (2025, 3): (3, 4.0)}}
+check(read(cases + older, broken)["forms"]["I-140"]["weeks"][0][0] == mondays[0].isoformat(), "no week before the last quarter that failed")
+
+# A form that leaves.
+now = {"as_of": "2027-02-01", "forms": {"I-140": {}}, "withheld": {"I-360": "3 of 4"}}
+left = m.with_dropped(now, {"forms": {"I-140": {}, "I-360": {}}})
+check(left["dropped"] == {"I-360": ["2027-02-01", "3 of 4"]}, f"a form that left is named with its day and why: {left['dropped']}")
+check(m.with_dropped({**now, "as_of": "2027-02-02"}, left)["dropped"] == left["dropped"], "it keeps the day it left")
+check(m.with_dropped({**now, "forms": {"I-140": {}, "I-360": {}}}, left)["dropped"] == {}, "and is forgotten once it's back")
 
 fresh = [approved(dt.date(2026, 12, 14) + dt.timedelta(days=i), 30) for i in range(3)]
 check(read(cases + fresh, official)["forms"]["I-140"]["weeks"][-1][0] == "2026-12-14", "a week three days past is listed")
@@ -104,5 +119,22 @@ check(read(mixed, official, whole | {"IOE09210": 100_000})["forms"] != {}, "bloc
 check(read(mixed, official, checked)["forms"] == {}, "a median the weights move from 10 to 300 days: withheld")
 
 check(not any(p in json.dumps(read(cases, official)) for p in ("IOE", "EAC")), "no receipt number is kept")
+
+# What the load stores: a form that left is in the run's words, and a read that failed changes nothing.
+import ingest_uscis_sample  # noqa: E402
+import lib_db  # noqa: E402
+
+held = {"forms": {"I-140": {}, "I-360": {}}}
+stored = []
+real = lib_db.read_doc, lib_db.write_doc
+lib_db.read_doc, lib_db.write_doc = lambda db, key: held, lambda db, key, doc: stored.append(doc)
+week = {"weeks": [1], "from": "2024-07-01"}
+words = ingest_uscis_sample.write_weekly_waits(None, {**now, "forms": {"I-140": week}})
+check("I-360 dropped out" in words and list(stored[0]["dropped"]) == ["I-360"], f"the run's note names the form that left: {words}")
+words = ingest_uscis_sample.write_weekly_waits(None, {**now, "forms": {}, "withheld": {"I-140": "0 of 4", "I-360": "3 of 4"}})
+check(len(stored) == 2 and stored[1]["forms"] == {}, "every form failing the rule takes them all down")
+words = ingest_uscis_sample.write_weekly_waits(None, {"as_of": "2027-02-01", "forms": {}, "reason": "the counts couldn't be read"})
+check(len(stored) == 2 and "kept as they were" in words, "a read that failed keeps the last document")
+lib_db.read_doc, lib_db.write_doc = real
 
 raise SystemExit(1 if fails else 0)
