@@ -25,6 +25,8 @@ describe("the place-in-line page's old addresses", () => {
   it.each([
     ["/tools/priority-date-calculator", "/tools/i485-queue-position#bulletin"],
     ["/tools/green-card-line", "/tools/i485-queue-position#people-ahead"],
+    ["/priority-date-calculator", "/tools/i485-queue-position#bulletin"],
+    ["/green-card-line", "/tools/i485-queue-position#people-ahead"],
   ])("%s answers a permanent redirect to %s", async (from, to) => {
     // Arrange
     const rules = await redirects();

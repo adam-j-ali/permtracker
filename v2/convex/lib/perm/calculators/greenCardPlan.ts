@@ -413,7 +413,10 @@ function paceMonths(cell: PaceBasis, pd: string, missAt: PlanFigures['missMonths
   const r = monthsToReach(cell, pd);
   if (!r) return null;
   const miss = r.months > 0 ? (missAt?.(r.gapDays) ?? 0) : 0;
-  return { months: orderedSpan({ low: r.months - miss, mid: r.months, high: r.months + miss }), gapDays: r.gapDays };
+  // Each end rounds once, from the exact wait: off the wait already rounded, a date a day later could start earlier.
+  const exact = (r.gapDays * r.basis.spanMonths) / r.basis.movedDays;
+  const tenth = (n: number) => Math.round(n * 10) / 10;
+  return { months: orderedSpan({ low: tenth(exact - miss), mid: r.months, high: tenth(exact + miss) }), gapDays: r.gapDays };
 }
 
 /** The days `m` months after `from`, the first day of the bulletin the cutoff's pace ends at. */

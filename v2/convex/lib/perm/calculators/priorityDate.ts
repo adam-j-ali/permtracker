@@ -229,11 +229,16 @@ export interface PaceBasis {
   retrogressions: readonly string[];
 }
 
+/** The longest wait a pace is read as a month: a hundred years. */
+const LONGEST_REACH_MONTHS = 1200;
+
 /**
  * Months until a cutoff moving at the measured pace reaches `priorityDate`.
  * Withheld (null) when the category is current or shut, or when it did not
  * advance over the window: a pace of zero is not a wait of infinity, it is a
- * queue that is not moving, and the page says that in words instead.
+ * queue that is not moving, and the page says that in words instead. The same
+ * past a hundred years (LONGEST_REACH_MONTHS): a cutoff that crept a day or two
+ * over the window gives a month in the year 9965, which dates nothing.
  */
 export function monthsToReach(
   cell: PaceBasis,
@@ -244,6 +249,7 @@ export function monthsToReach(
   const gapDays = daysBetween(cell.latest.iso, priorityDate);
   const perMonth = cell.movedDays / cell.spanMonths;
   const months = gapDays <= 0 ? 0 : Math.round((gapDays / perMonth) * 10) / 10;
+  if (months > LONGEST_REACH_MONTHS) return null;
   return { months, gapDays: Math.max(gapDays, 0), basis: { movedDays: cell.movedDays, spanMonths: cell.spanMonths, retrogressions: cell.retrogressions.length } };
 }
 
@@ -257,7 +263,7 @@ export type WhenCurrent =
  * The bulletin month a priority date should come current in, at the line's past pace (`monthsToReach`): the newest
  * bulletin's month plus those months, rounded up, and never sooner than the next bulletin, since a date is current
  * only when it is EARLIER than the cutoff. "now" when the chart is current or the date is already earlier than the
- * cutoff; "shut" when the chart shows no numbers this month; "stalled" when the cutoff didn't move over the window, so
+ * cutoff; "shut" when the chart shows no numbers this month; "stalled" when the cutoff didn't move enough over the window, so
  * no pace exists to give a month (a page says that in words). One chart at a time: the dates for filing chart says
  * when an I-485 can be filed (in the months USCIS accepts that chart), the final action chart when it can be approved.
  */

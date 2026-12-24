@@ -82,7 +82,7 @@ export function FamilyDateCheck({
       : ahead?.kind === "shut"
         ? "We can't estimate when the cutoff reaches your date while the line is closed."
         : ahead?.kind === "stalled"
-          ? "We can't estimate when the cutoff reaches your date, because this line hasn't moved forward overall since October 2014."
+          ? "We can't estimate when the cutoff reaches your date, because this line hasn't moved forward enough since October 2014."
           : "We don't have an estimate of when the cutoff reaches your date right now.";
   const cards = [
     { key: "approval", ask: "Can the green card be approved?", chart: `Final action dates, ${month}`, answer: approval, after: null as string | null },

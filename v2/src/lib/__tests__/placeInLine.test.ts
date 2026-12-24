@@ -202,6 +202,8 @@ describe("reachOf", () => {
     expect(reachOf(moving, "2024-01-01", "2026-11", null)).toEqual({ kind: "now" });
     expect(reachOf({ ...moving, latest: { kind: "unavailable" } }, "2024-01-01", "2026-11", null)).toEqual({ kind: "shut" });
     expect(reachOf({ ...moving, movedDays: 0 }, "2026-01-01", "2026-11", null)).toEqual({ kind: "stalled" });
+    // A day of movement over years would put it in the year 9965.
+    expect(reachOf({ ...moving, movedDays: 1, spanMonths: 58 }, "2030-01-01", "2026-11", null)).toEqual({ kind: "stalled" });
     expect(reachOf(null, "2026-01-01", "2026-11", null)).toBeNull();
   });
 

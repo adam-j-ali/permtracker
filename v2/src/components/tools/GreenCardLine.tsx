@@ -235,10 +235,11 @@ export function GreenCardLine({
           <p className="text-base text-soft">{result.reason}</p>
         </div>
       ) : result.kind === "current" ? (
-        <div className="bg-sage p-6 sm:p-8">
+        // "current" here means nobody waits ahead of the date. In a month the chart prints U, no date is current.
+        <div className={cn("p-6 sm:p-8", result.cutoff.kind === "unavailable" ? "bg-soft-bad" : "bg-sage")}>
           <p className={EYEBROW_CLASS}>{lineLabel}</p>{" "}
           <p className="mt-2 font-heading text-3xl font-bold leading-tight sm:text-4xl">
-            Your priority date is current
+            {result.cutoff.kind === "unavailable" ? "No visa numbers in this line this month" : "Your priority date is current"}
           </p>{" "}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
             {result.cutoff.kind === "current"
@@ -277,7 +278,7 @@ interface WhenBoth {
 function whenText(w: WhenCurrent): string {
   if (w.kind === "now") return "Now";
   if (w.kind === "shut") return "No numbers this month";
-  if (w.kind === "stalled") return "Not moving";
+  if (w.kind === "stalled") return "Barely moving";
   return `About ${formatMonth(w.month) ?? w.month}`;
 }
 

@@ -400,6 +400,9 @@ const nextConfig: NextConfig = {
       // (category, country, pd) carries over, so a shared link opens on the same line and date.
       { source: "/tools/priority-date-calculator", destination: "/tools/i485-queue-position#bulletin", permanent: true },
       { source: "/tools/green-card-line", destination: "/tools/i485-queue-position#people-ahead", permanent: true },
+      // The same two names without /tools, as people type them.
+      { source: "/priority-date-calculator", destination: "/tools/i485-queue-position#bulletin", permanent: true },
+      { source: "/green-card-line", destination: "/tools/i485-queue-position#people-ahead", permanent: true },
       // Changing jobs (Dec 23 2026): the retention calculator answered the same question as the job change check, so
       // it's that page's second part.
       { source: "/tools/priority-date-retention", destination: "/tools/job-change-check#exact-days", permanent: true },
