@@ -222,8 +222,7 @@ export default function H1bLotteryOddsPage() {
         <h1 className={PAGE_TITLE}><KeepWhole>{"H-1B lottery odds, year by year"}</KeepWhole></h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {"How many H-1B cap registrations USCIS received and selected each year, and how the odds change now " +
-              "that the draw is weighted by wage."}
+            {"Your odds by year: how many H-1B registrations USCIS got and picked, and how wage now weighs the draw."}
           </KeepWhole>
         </p>
       </header>
@@ -312,7 +311,7 @@ export default function H1bLotteryOddsPage() {
 
       <section className="mt-12" aria-labelledby="table">
         <h2 id="table" className="font-heading text-2xl font-bold">
-          USCIS&apos;s table
+          USCIS&apos;s counts, year by year
         </h2>{" "}
         <ScrollBox cue label="USCIS's lottery figures, by fiscal year" className="mt-4 border-t-2 border-[var(--object-border)]">
           <table className="w-full min-w-[720px] text-left text-base">
