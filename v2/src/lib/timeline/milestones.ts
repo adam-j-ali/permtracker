@@ -10,7 +10,7 @@
 import { addDays, parseISO } from "date-fns";
 import { format } from "date-fns";
 import { eta9089Filed, filingNumbersOf, i140Filed } from "@convex/lib/perm/filed";
-import { petitionFormOf } from "@convex/lib/perm/greenCard";
+import { caseBasisOf, petitionFormOf } from "@convex/lib/perm/greenCard";
 import { daysBetween } from "@convex/lib/time";
 import {
   MILESTONE_CONFIG,
@@ -31,6 +31,7 @@ import {
   isDeadlineActive,
   needsLaborCertification,
   namedRfeForm,
+  requestNoun,
   rfeFormOf,
   type CaseDataForDeadlines,
   secondAdInJournal,
@@ -118,6 +119,7 @@ export function extractMilestones(caseData: CaseWithDates): Milestone[] {
 
     // Only include if date exists and is a non-empty string
     if (typeof dateValue === "string" && dateValue) {
+      const stage = config.field === "petitionRevokedDate" && caseBasisOf(caseData) === "family" ? "i130" : config.stage;
       milestones.push({
         field: config.field,
         label:
@@ -128,8 +130,8 @@ export function extractMilestones(caseData: CaseWithDates): Milestone[] {
               ? config.label.replace("I-140", petitionFormOf(caseData))
               : config.label,
         date: dateValue,
-        stage: config.stage,
-        color: STAGE_COLORS[config.stage],
+        stage,
+        color: STAGE_COLORS[stage],
         isCalculated: false,
       });
     }
@@ -483,7 +485,7 @@ export function extractRfeDeadlines(entries: RfeEntry[], petitionForm = "I-140")
     const number = onForm.length > 1 ? ` #${onForm.indexOf(entry) + 1}` : "";
     milestones.push({
       field: `rfeDeadline_${entry.id}`,
-      label: named ? (entry.title ? `${entry.title} (${named} RFE)` : `${named} RFE due${number}`) : entry.title || `RFE due${number}`,
+      label: entry.title ? (named ? `${entry.title} (${requestNoun(entry.notice, named)})` : entry.title) : `${requestNoun(entry.notice, named)} due${number}`,
       date: entry.responseDueDate,
       stage: "rfe",
       color: STAGE_COLORS.rfe,

@@ -34,8 +34,9 @@ import {
 import { workVisaDatesOf } from '@convex/lib/perm/utils/fieldMapper';
 import { premiumCheckOf } from '@convex/lib/perm/calculators/casePremium';
 import { PREMIUM_START_LABELS } from '@convex/lib/premiumForms';
+import { LATER_DECISION_LABELS } from '@convex/lib/laterDecisions';
 import { STEP_DETAIL_LABELS } from '@convex/lib/stepDetails';
-import { namedRfeForm, RFE_ENTRY_FORMS, RFE_FIELD_PREFIX, rfeFormOf, rfeValidatorDates } from '@convex/lib/perm/rfeForms';
+import { namedRfeForm, REQUEST_NOTICES, requestNoun, RFE_ENTRY_FORMS, RFE_FIELD_PREFIX, rfeFormOf, rfeValidatorDates } from '@convex/lib/perm/rfeForms';
 import {
   validateCase,
   validateProfessionalMethods,
@@ -186,6 +187,8 @@ const rfeEntrySchema = z.object({
   createdAt: z.number(),
   // The form the request is on (rfeForms.ts); an entry naming none, as the I-140 section adds, is the I-140's
   form: z.enum(RFE_ENTRY_FORMS).optional(),
+  // A notice of intent to deny or revoke instead of a request (convex/lib/laterDecisions.ts)
+  notice: z.enum(REQUEST_NOTICES).optional(),
 });
 
 /**
@@ -378,6 +381,12 @@ export const caseFormSchema = z
     asylumOfficeOutcome: z.string().optional(),
     noticeToAppearDate: optionalIsoDateSchema,
     judgeOutcome: z.string().optional(),
+    // What was decided later (convex/lib/laterDecisions.ts); the save judges each day.
+    petitionRevokedDate: optionalIsoDateSchema,
+    eadDenialDate: optionalIsoDateSchema,
+    apDenialDate: optionalIsoDateSchema,
+    eta9089BalcaDecisionDate: optionalIsoDateSchema,
+    h2PetitionDenialDate: optionalIsoDateSchema,
     // A visa refused at the consulate (VISA_REFUSAL_OPEN, convex/lib/visaRefusal.ts); the save holds the ground to its list.
     visaRefusalDate: optionalIsoDateSchema,
     visaRefusalGround: z.string().optional(),
@@ -788,6 +797,7 @@ export const FIELD_LABELS: Record<string, string> = {
 
   // An H-1B or H-2 case
   ...WORK_VISA_FIELD_LABELS,
+  ...LATER_DECISION_LABELS,
   premiumStartDate: PREMIUM_START_LABELS["I-129"],
   ...STEP_DETAIL_LABELS,
 };
@@ -799,7 +809,7 @@ export const FIELD_LABELS: Record<string, string> = {
  */
 export function getFieldLabel(
   fieldPath: string,
-  data?: { rfeEntries?: ReadonlyArray<{ form?: string | null }> | null },
+  data?: { rfeEntries?: ReadonlyArray<{ form?: string | null; notice?: string | null }> | null },
 ): string {
   // Direct match
   if (FIELD_LABELS[fieldPath]) return FIELD_LABELS[fieldPath];
@@ -852,8 +862,7 @@ export function getFieldLabel(
       responseSubmittedDate: 'Submitted Date',
     };
     const entry = data?.rfeEntries?.[Number(rfeMatch[1])];
-    const named = namedRfeForm(entry);
-    return `${named ? `${named} ` : ''}RFE ${subfieldLabels[rfeMatch[2]!] ?? rfeMatch[2]}`;
+    return `${requestNoun(entry?.notice, namedRfeForm(entry))} ${subfieldLabels[rfeMatch[2]!] ?? rfeMatch[2]}`;
   }
 
   // Fallback: convert camelCase to Title Case

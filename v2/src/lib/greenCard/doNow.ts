@@ -8,7 +8,7 @@
  * directly.
  */
 import { i539AnswerDue } from "@convex/lib/i539";
-import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, greenCardPathOf, RFE_FORM_WORDS, rfeFormOf } from "@convex/lib/perm";
+import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, greenCardPathOf, REQUEST_NOTICE_NAMES, requestNoticeOf, RFE_FORM_WORDS, rfeFormOf } from "@convex/lib/perm";
 import { i140Filed, i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { auditAsOne, openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { longDate } from "@convex/lib/months";
@@ -23,7 +23,7 @@ export interface DoNow {
 
 // An RFE names its form (rfeForms.ts): the line names the I-485, the work permit or the travel document for one on it;
 // the petition's stays plain, its form being the I-140, an I-360 or an I-526 (petitionFormOf).
-type Entry = { form?: string | null; responseDueDate?: string | null; responseSubmittedDate?: string | null };
+type Entry = { form?: string | null; notice?: string | null; responseDueDate?: string | null; responseSubmittedDate?: string | null };
 
 /** The parts of the person's own case the action reads. */
 export interface DoNowCase extends Omit<FiledInput, "caseBasis"> {
@@ -77,7 +77,9 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
   open(auditAsOne(c as Parameters<typeof auditAsOne>[0]).rfiEntries as readonly Entry[] | undefined, () => "Answer DOL's request for information");
   open(c.rfeEntries, (e) => {
     const form = rfeFormOf(e);
-    return form === "I-140" ? "Answer USCIS's request for evidence" : `Answer USCIS's request for evidence on your ${RFE_FORM_WORDS[form]}`;
+    const notice = requestNoticeOf(e);
+    const sent = notice ? REQUEST_NOTICE_NAMES[notice] : "request for evidence";
+    return form === "I-140" ? `Answer USCIS's ${sent}` : `Answer USCIS's ${sent} on your ${RFE_FORM_WORDS[form]}`;
   });
   // The person's own I-539 keeps its request apart from the case's (convex/lib/i539.ts).
   const i539Due = iso(i539AnswerDue(c));

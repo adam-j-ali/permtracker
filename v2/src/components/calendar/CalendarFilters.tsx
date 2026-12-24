@@ -27,6 +27,7 @@ import * as React from "react";
 import { CaretDownIcon, CaretUpIcon, FunnelIcon as Filter, FunnelSimpleIcon } from "@phosphor-icons/react/ssr";
 
 import type { Id } from "@convex/_generated/dataModel";
+import { LATER_DECISION_LABELS, LATER_DECISIONS_OPEN, type LaterDecisionField } from "@convex/lib/laterDecisions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -40,6 +41,7 @@ import { TimelineLegendCompact } from "@/components/timeline";
 import {
   CALENDAR_STAGE_COLORS,
   GREEN_CARD_STAGE_NAME,
+  LATER_DECISION_EVENTS,
   STAGE_COLORS,
   WORK_VISA_STAGE_NAME,
   type DeadlineType,
@@ -76,6 +78,10 @@ export interface CalendarFiltersProps {
 // ============================================================================
 // Constants
 // ============================================================================
+
+/** A later decision's filter, by the name the case page gives that day; none until its switch is on. */
+const laterFilter = (...fields: LaterDecisionField[]) =>
+  LATER_DECISIONS_OPEN ? fields.map((f) => ({ value: LATER_DECISION_EVENTS[f], label: LATER_DECISION_LABELS[f] })) : [];
 
 /**
  * Deadline types grouped by PERM stage for organized display
@@ -128,6 +134,7 @@ const DEADLINE_TYPE_GROUPS: {
       { value: "auditAnswerDue", label: "Audit answer due" },
       { value: "denialReviewDue", label: "Denial review due" },
       { value: "balcaRequestDue", label: "BALCA request due" },
+      ...laterFilter("eta9089BalcaDecisionDate"),
       { value: "supervisedAdDue", label: "Supervised recruitment draft ad due" },
       { value: "supervisedReportDue", label: "Supervised recruitment report due" },
     ],
@@ -140,6 +147,7 @@ const DEADLINE_TYPE_GROUPS: {
       { value: "i140Filed", label: "Petition filed" },
       { value: "premiumActionDue", label: "USCIS premium day" },
       { value: "i140Approved", label: "Petition approved" },
+      ...laterFilter("petitionRevokedDate"),
     ],
   },
   {
@@ -160,6 +168,7 @@ const DEADLINE_TYPE_GROUPS: {
       { value: "apBiometrics", label: "Travel document biometrics" },
       { value: "i485Interview", label: "I-485 interview" },
       { value: "consularInterview", label: "Consular interview" },
+      ...laterFilter("eadDenialDate", "apDenialDate"),
       { value: "ownDate", label: "Other cases' filings and appointments" },
       // A pending I-485's work permit and travel document, each named as the central list names it
       ...RENEWAL_DEADLINE_TYPES.map((t) => ({ value: CENTRAL_TO_CALENDAR[t].type, label: RENEWAL_DEADLINE_LABELS[t] })),
@@ -179,7 +188,10 @@ const DEADLINE_TYPE_GROUPS: {
   {
     stage: WORK_VISA_STAGE_NAME,
     color: CALENDAR_STAGE_COLORS.workVisa,
-    types: WORK_VISA_DEADLINE_TYPES.map((t) => ({ value: CENTRAL_TO_CALENDAR[t].type, label: WORK_VISA_DEADLINE_LABELS[t] })),
+    types: [
+      ...WORK_VISA_DEADLINE_TYPES.map((t) => ({ value: CENTRAL_TO_CALENDAR[t].type, label: WORK_VISA_DEADLINE_LABELS[t] })),
+      ...laterFilter("h2PetitionDenialDate"),
+    ],
   },
 ];
 

@@ -10,7 +10,7 @@ import { SITE_URL } from "./links";
 import { TEXT_LEGAL_LINE } from "./textFooter";
 import { A_PERM_CASE, safeCaseLine, sentenceStart, SOMEONE } from "./reminderRecipients";
 import { MS_PER_DAY } from "./time";
-import { namedRfeForm, type RfeEntryForm } from "./perm/rfeForms";
+import { namedRfeForm, requestNoticeOf, type RequestNotice, type RfeEntryForm } from "./perm/rfeForms";
 import { hasNoGreenCard, isAsylum, isCaseBasis, isFamilyBased, PERSONAL_ONLY_BASES, withoutPersonalOnlyDetails, type GreenCardFields } from "./perm/greenCard";
 
 /**
@@ -288,6 +288,11 @@ export const CLIENT_CASE_FIELDS = [
   "eta9089ReconsiderationDate",
   "eta9089ReconsiderationDeniedDate",
   "eta9089BalcaRequestDate",
+  // Four of the days decided later (lib/laterDecisions.ts): never on a case whose kind is the person's own (clientCaseView).
+  "eta9089BalcaDecisionDate",
+  "petitionRevokedDate",
+  "eadDenialDate",
+  "apDenialDate",
   "eta9089ExpirationDate",
   "eta9089CaseNumber",
   "i140FilingDate",
@@ -356,6 +361,8 @@ export interface ClientRequestEntry {
   responseSubmittedDate?: string;
   createdAt: number;
   form?: RfeEntryForm;
+  /** A notice of intent to deny or revoke instead of a request (perm/rfeForms.ts). */
+  notice?: RequestNotice;
 }
 
 /** A recruitment step's dates, as the client reads them: never the firm's description of it. */
@@ -377,6 +384,7 @@ export type ClientCaseView = Partial<Pick<Doc<"cases">, ClientCaseField>> &
 function requestEntries(entries: Doc<"cases">["rfiEntries"] | Doc<"cases">["rfeEntries"]): ClientRequestEntry[] {
   return (entries ?? []).map((e) => {
     const form = namedRfeForm(e as { form?: string });
+    const notice = requestNoticeOf(e as { notice?: string });
     return {
       id: e.id,
       receivedDate: e.receivedDate,
@@ -384,6 +392,7 @@ function requestEntries(entries: Doc<"cases">["rfiEntries"] | Doc<"cases">["rfeE
       ...(e.responseSubmittedDate !== undefined ? { responseSubmittedDate: e.responseSubmittedDate } : {}),
       createdAt: e.createdAt,
       ...(form ? { form } : {}),
+      ...(notice ? { notice } : {}),
     };
   });
 }
@@ -460,6 +469,7 @@ const EMPLOYMENT_DATES = [
   "eta9089ReconsiderationDate",
   "eta9089ReconsiderationDeniedDate",
   "eta9089BalcaRequestDate",
+  "eta9089BalcaDecisionDate",
   "eta9089ExpirationDate",
   "i140FilingDate",
   "i140ReceiptDate",
@@ -548,6 +558,8 @@ export const SHARED_VIEW_PARTS: readonly SharedViewPart[] = [
       "eta9089ReconsiderationDate",
       "eta9089ReconsiderationDeniedDate",
       "eta9089BalcaRequestDate",
+      "eta9089BalcaDecisionDate",
+      "petitionRevokedDate",
       "eta9089ExpirationDate",
       "i140FilingDate",
       "i140ReceiptDate",
@@ -568,9 +580,11 @@ export const SHARED_VIEW_PARTS: readonly SharedViewPart[] = [
       "i485DenialDate",
       "eadFilingDate",
       "eadApprovalDate",
+      "eadDenialDate",
       "eadExpirationDate",
       "apFilingDate",
       "apApprovalDate",
+      "apDenialDate",
       "apExpirationDate",
       "nvcReceivedDate",
       "nvcWelcomeLetterDate",

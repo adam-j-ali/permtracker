@@ -16,7 +16,7 @@ import { addDays, format, parseISO } from "date-fns";
 
 import { MONTH_NAMES } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
-import { casePremium, i140PremiumClock, i140PremiumCounts, petitionFormOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
+import { casePremium, i140PremiumClock, i140PremiumCounts, petitionFormOf, requestNoticeOf, rfeFormOf, type CasePremium, type PremiumCountedFrom, type RfeEntryForm } from "@convex/lib/perm";
 import { i485PostedKey, i485PostedRow, petitionPostedKey, petitionPostedRow, postedAtOffice, type I485PostedRow } from "@/lib/caseInquiry";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatWholeShare } from "@/lib/format";
@@ -215,6 +215,8 @@ export interface EstimateCaseDates {
   i485DenialDate?: string | null;
   eadFilingDate?: string | null;
   eadApprovalDate?: string | null;
+  eadDenialDate?: string | null;
+  apDenialDate?: string | null;
   apFilingDate?: string | null;
   apApprovalDate?: string | null;
   cardProducedDate?: string | null;
@@ -248,7 +250,7 @@ export interface EstimateCaseDates {
    * Requests for evidence (the case's rfeEntries): one received after a step's filing switches its estimate. An entry
    * names its form; one that names none was entered in the I-140's tab and is the I-140's.
    */
-  rfeEntries?: readonly { form?: string | null; receivedDate?: string | null; responseSubmittedDate?: string | null }[] | null;
+  rfeEntries?: readonly { form?: string | null; notice?: string | null; receivedDate?: string | null; responseSubmittedDate?: string | null }[] | null;
   // A TPS road's I-821 and its country (convex/lib/tps.ts); its work permit uses the ead fields above.
   i821FilingDate?: string | null;
   i821ApprovalDate?: string | null;
@@ -447,10 +449,10 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
 function caseClock(step: EstimateStep, c: EstimateCaseDates) {
   // A TPS road's steps count from their own filing; nobody's reports date them.
   if (step === "i821") return { filed: day(c.i821FilingDate), reportedFrom: null, decided: Boolean(c.i821ApprovalDate || c.i821DenialDate) };
-  if (step === "tpsEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate) };
+  if (step === "tpsEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate || c.eadDenialDate) };
   // So do a DACA road's.
   if (step === "i821d") return { filed: day(c.i821dFilingDate), reportedFrom: null, decided: Boolean(c.i821dApprovalDate || c.i821dDenialDate) };
-  if (step === "dacaEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate) };
+  if (step === "dacaEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate || c.eadDenialDate) };
   // And a naturalization road's N-400: the oath can't come without its approval.
   if (step === "n400") return { filed: day(c.n400FilingDate), reportedFrom: null, decided: Boolean(c.n400ApprovalDate || c.n400DenialDate || c.n400OathDate) };
   // And an O-1 road's I-129: the period on the approval notice, or a stamped visa, can't come without its approval.
@@ -491,8 +493,8 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
     return { filed: i485Filed, reportedFrom: i485Filed, decided };
   }
   // The travel document counts from its own filing; people report it from the I-485's, as they do the work permit.
-  if (step === "ap") return { filed: day(c.apFilingDate), reportedFrom: i485Filed, decided: Boolean(c.apApprovalDate) };
-  return { filed: day(c.eadFilingDate), reportedFrom: i485Filed, decided: Boolean(c.eadApprovalDate) };
+  if (step === "ap") return { filed: day(c.apFilingDate), reportedFrom: i485Filed, decided: Boolean(c.apApprovalDate || c.apDenialDate) };
+  return { filed: day(c.eadFilingDate), reportedFrom: i485Filed, decided: Boolean(c.eadApprovalDate || c.eadDenialDate) };
 }
 
 const UNAVAILABLE = (kind: SourceKind, what: string): StepEstimate => ({
@@ -661,7 +663,8 @@ export function bestWindow(
   // An O-1's petition keeps its own rule for a request (o1Window): premium's new period, else dated by the posted time.
   const rfeForm = step === "o1" || (step === "i140" && i140PremiumCounts(c)) ? undefined : RFE_STEP_FORM[step];
   const rfe = rfeForm ? rfeSince(c, rfeForm, filed, today) : null;
-  if (rfe) return rfe.answered && (step === "i140" || step === "i485") ? rfeWindow(step === "i140" ? figures.rfeDecision : figures.i485RfeDecision, rfe.answered) : null;
+  // The people counted answered a request for evidence, so an answered notice of intent to deny isn't dated by them.
+  if (rfe) return rfe.answered && !rfe.notice && (step === "i140" || step === "i485") ? rfeWindow(step === "i140" ? figures.rfeDecision : figures.i485RfeDecision, rfe.answered) : null;
   if (step === "i140") return i140Window(figures, c, filed, today);
   if (step === "o1") return o1Window(figures, c, filed, today);
   const office = step === "i485" ? figures.office ?? null : null;
@@ -714,7 +717,7 @@ function blendSpan(narrow: ReportedStep | null | undefined, wide: ReportedStep |
 }
 
 /** The step's form's newest request for evidence received on or after the filing: its answer's day, if answered. */
-function rfeSince(c: EstimateCaseDates, form: RfeEntryForm, filed: string, today: string): { answered: string | null } | null {
+function rfeSince(c: EstimateCaseDates, form: RfeEntryForm, filed: string, today: string): { answered: string | null; notice: boolean } | null {
   const after = (c.rfeEntries ?? []).filter((e) => {
     if (rfeFormOf(e) !== form) return false;
     const got = day(e?.receivedDate);
@@ -722,7 +725,7 @@ function rfeSince(c: EstimateCaseDates, form: RfeEntryForm, filed: string, today
   });
   if (after.length === 0) return null;
   const newest = after.reduce((a, b) => ((day(b.receivedDate) ?? "") > (day(a.receivedDate) ?? "") ? b : a));
-  return { answered: day(newest.responseSubmittedDate) };
+  return { answered: day(newest.responseSubmittedDate), notice: requestNoticeOf(newest) !== null };
 }
 
 /** Days from an answer to approval, from the people whose same form met a request for evidence (8 or more). */

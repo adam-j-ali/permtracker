@@ -18,7 +18,7 @@ import { calendarDay, extensionFilingOpens, gracePeriodEnd, h1bPetitionFilingOpe
 import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
 import type { PremiumForm } from "../calculators/premiumClock";
 import { cw1ApplicationOpens, cw1GraceEnd, h2aApplicationDue, h2aJobOrderWindow, h2bApplicationWindow, h2DeficiencyResponseDue, h2AppealDue, h2ThreeYearEnd } from "../calculators/h2";
-import { rfeEntriesOn, WORK_VISA_RFE_FORMS, type RfeEntryForm } from "../rfeForms";
+import { requestDueLabel, requestNoticeOf, rfeEntriesOn, WORK_VISA_RFE_FORMS, type RequestNotice, type RfeEntryForm } from "../rfeForms";
 import { caseTypeOf, h1bDeniedOn, type CaseType, type WorkVisaTextField } from "../workVisa";
 
 export const WORK_VISA_DEADLINE_TYPES = [
@@ -91,6 +91,8 @@ export interface WorkVisaDeadline {
   /** A request for evidence's own entry, and the form it's on. */
   entryId?: string;
   requestForm?: RfeEntryForm;
+  /** It's a notice of intent to deny or revoke instead. */
+  requestNotice?: RequestNotice;
   /** The form USCIS's premium day is on. */
   premiumForm?: PremiumForm;
 }
@@ -99,6 +101,7 @@ export interface WorkVisaDeadline {
 interface HeldRequest {
   id?: string;
   form?: string | null;
+  notice?: string | null;
   receivedDate?: string;
   responseDueDate?: string;
   responseSubmittedDate?: string;
@@ -239,7 +242,8 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
       const open = rfeEntriesOn(c.rfeEntries, form).find((e) => e.receivedDate && !e.responseSubmittedDate);
       const due = held(open?.responseDueDate, "responseDueDate");
       if (open && due && !denied) {
-        out.push({ type: "rfe_due", label: `${kind === "cw1" ? "I-129CW" : form} RFE response due`, date: due, daysUntil: daysBetween(today, due), ...(open.id ? { entryId: open.id } : {}), requestForm: form });
+        const notice = requestNoticeOf(open);
+        out.push({ type: "rfe_due", label: requestDueLabel(notice, kind === "cw1" ? "I-129CW" : form), ...(notice ? { requestNotice: notice } : {}), date: due, daysUntil: daysBetween(today, due), ...(open.id ? { entryId: open.id } : {}), requestForm: form });
       }
     }
   }

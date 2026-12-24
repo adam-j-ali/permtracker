@@ -78,6 +78,7 @@ import {
   FindSocCodeInputSchema,
   UscisFiguresInputSchema,
   H1bSixYearLimitInputSchema,
+  RecruitmentDatesInputSchema,
   ReceiptSampleInputSchema,
   ConsulatesInputSchema,
   ImmigrationCourtsInputSchema,
@@ -130,7 +131,7 @@ import { toolsAskedFor } from './asked-tools';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { withoutCourtDetails } from '@convex/lib/courtHearings';
 import { withoutPersonalOnlyDetails } from '@convex/lib/perm/greenCard';
-import { annotateCaseQuery, rateLimitedToolResult, webSearchUnavailableResult } from '@/lib/ai/limits';
+import { annotateCaseQuery, annotateRequestSearch, rateLimitedToolResult, webSearchUnavailableResult } from '@/lib/ai/limits';
 import {
   buildConfirmationResponse,
   buildToolError,
@@ -140,6 +141,8 @@ import {
 import { requiresConfirmation } from '@/lib/ai/tool-permissions';
 import { guideSections } from '@/lib/ai/guideSections';
 import { withDaysSaid } from '@/lib/ai/namedDays';
+import { checkRecruitment } from '@/lib/ai/recruitmentCheck';
+import { easternDay } from '@/lib/time';
 import { hashAction, prepareAction, runAction, type ActionTool, type Prepared } from '@/lib/ai/caseActions';
 
 // =============================================================================
@@ -288,6 +291,7 @@ export async function publicRecord(read: () => Promise<ReadResult<unknown>>): Pr
 const QUERY_CASES_DESCRIPTION = `Query the user's PERM cases with flexible filters and field projection.
 Use for: listing/counting cases, finding by employer/beneficiary/status, deadline inquiries, RFI/RFE tracking, professional occupation cases.
 Parameters: caseStatus, progressStatus, hasRfi/hasRfe, hasOverdueDeadline, deadlineWithinDays, searchText, isProfessionalOccupation, countOnly, limit, sortBy.
+Every case carries its deadlines, soonest first, with the days left; sortBy "deadline" puts the most urgent case first.
 Every case carries updatedAt (when it last changed): for "which case changed most recently?" use sortBy "updated" with limit 1.`;
 
 const SEARCH_KNOWLEDGE_DESCRIPTION = `How a step, form or rule works: PERM's regulations, and PERM Tracker's own guides for every step after it.
@@ -297,6 +301,10 @@ Parameter: query (the question). The result's guides carry the rule with its exc
 const SEARCH_WEB_DESCRIPTION = `Search the web for current PERM information, processing times, news, and updates.
 Use for: current processing times, recent DOL/USCIS announcements, trends not in knowledge base.
 Parameter: query (search query, include "PERM" for relevance).`;
+
+const CHECK_RECRUITMENT_DATES_DESCRIPTION = `Check PERM recruitment dates before anyone relies on them: each date's weekday and federal holiday, every rule they break, the last day to start each step, and the first and last day to file the ETA 9089.
+Use for: "does March 14 work as a Sunday ad", "when can we file if the last ad ran May 3", "how late can the job order start". Never work out a weekday or count the days yourself. Changes nothing.
+Parameters: the dates they gave (ask for the year if it isn't clear), and caseId when it's about a saved case.`;
 
 const NAVIGATE_DESCRIPTION = `Navigate to a specific page in the PERM Tracker application.
 Use for: going to dashboard, cases list, calendar, settings, or creating a new case.
@@ -554,7 +562,7 @@ export function createTools(
           chatDebug(`[Chat API] queryCases result (${duration}ms):`, truncateForLog(result));
           // A list that stopped at its cap says so ("showing 100 of 340").
           // Applied after the cache, so a cached result carries it too.
-          return annotateCaseQuery(result);
+          return annotateRequestSearch(annotateCaseQuery(result), params.hasRfe);
         } catch (error) {
           console.error(`[Chat API] queryCases error:`, error instanceof Error ? error.message : String(error));
           captureError(error);
@@ -832,6 +840,26 @@ AUTONOMOUS: No confirmation needed.`,
       inputSchema: H1bSixYearLimitInputSchema,
       execute: async ({ start, daysOutside, permFiled }: { start: string; daysOutside?: number; permFiled?: string }) =>
         publicRecord(() => readH1bLimit({ start, daysOutside, permFiled })),
+    },
+
+    checkRecruitmentDates: {
+      description: CHECK_RECRUITMENT_DATES_DESCRIPTION,
+      inputSchema: RecruitmentDatesInputSchema,
+      execute: async ({ caseId, ...dates }: z.infer<typeof RecruitmentDatesInputSchema>): Promise<Record<string, unknown>> => {
+        let saved: Record<string, unknown> | null = null;
+        if (caseId) {
+          const idError = validateConvexId(caseId, 'case ID');
+          if (idError) return idError;
+          try {
+            saved = await fetchQuery(api.cases.get, { id: caseId as Id<'cases'> }, { token });
+          } catch (error) {
+            captureError(error);
+          }
+          // Checked without the case, an answer would leave out the dates it has to fit.
+          if (!saved) return { error: "That case couldn't be read, so its dates weren't checked.", suggestion: 'Say so, and offer to check the dates on their own.' };
+        }
+        return checkRecruitment(dates, saved, easternDay());
+      },
     },
 
     receiptSample: {

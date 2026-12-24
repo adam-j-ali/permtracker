@@ -525,6 +525,77 @@ describe("queryCases", () => {
       expect(getCases(result)[0]!.employerName).toBe("Deadline Soon");
     });
 
+    it("hands over what's due and when, soonest first, and an overdue case leads the list", async () => {
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      const rfi = (due: string) => [{ id: "r1", receivedDate: "2025-05-20", responseDueDate: due, createdAt: 0 }];
+      await asUser.run(async (ctx) => {
+        for (const c of [
+          createCaseData({ employerName: "No Deadlines" }),
+          createCaseData({ employerName: "Answer Soon", caseStatus: "eta9089", rfiEntries: rfi("2025-06-16"), pwdExpirationDate: "2025-12-31" }),
+          createCaseData({ employerName: "Answer Late", caseStatus: "eta9089", rfiEntries: rfi("2025-06-09") }),
+        ]) await ctx.db.insert("cases", { ...c, userId: asUser.userId });
+      });
+      // Asked for one field, the deadlines still come: the field asked for is rarely the one that's due.
+      const urgent = getCases(await asUser.query(api.chatCaseData.queryCases, { sortBy: "deadline", fields: ["employerName"] }));
+      expect(urgent.map((c) => c.employerName)).toEqual(["Answer Late", "Answer Soon", "No Deadlines"]);
+      expect(urgent[0]!.deadlines).toEqual([{ what: "RFI response due", date: "2025-06-09", weekday: "Monday", daysLeft: -2 }]);
+      expect(urgent[2]!.deadlines).toEqual([]);
+      // This week's list names this week's day alone.
+      const week = getCases(await asUser.query(api.chatCaseData.queryCases, { deadlineWithinDays: 7 }));
+      expect(week.map((c) => c.deadlines)).toEqual([[{ what: "RFI response due", date: "2025-06-16", weekday: "Monday", daysLeft: 5 }]]);
+    });
+
+    it("drops the wage determination's expiry from the deadlines once recruitment began inside it", async () => {
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      const pwd = { ...createCaseData({ caseStatus: "recruitment", pwdExpirationDate: "2025-06-30" }), pwdDeterminationDate: "2025-04-01", userId: asUser.userId };
+      await asUser.run(async (ctx) => {
+        await ctx.db.insert("cases", { ...pwd, employerName: "Not Begun" });
+        await ctx.db.insert("cases", { ...pwd, employerName: "Begun", jobOrderStartDate: "2025-06-02" });
+      });
+      const rows = getCases(await asUser.query(api.chatCaseData.queryCases, {}));
+      const due = (name: string) => (rows.find((c) => c.employerName === name)!.deadlines as { what: string }[]).map((d) => d.what);
+      expect(due("Not Begun")).toContain("PWD expiration");
+      expect(due("Begun")).not.toContain("PWD expiration");
+    });
+
+    it("never counts an H-1B case as one waiting on a prevailing wage, and hands over its own dates", async () => {
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      await asUser.run(async (ctx) => {
+        await ctx.db.insert("cases", { ...createCaseData({ employerName: "Waiting On A Wage" }), userId: asUser.userId });
+        await ctx.db.insert("cases", { ...createCaseData({ employerName: "Visa Holder" }), caseType: "h1b", h1bApprovalDate: "2022-09-01", h1bStartDate: "2022-10-01", h1bEndDate: "2025-09-30", userId: asUser.userId });
+      });
+      for (const args of [{ caseStatus: "pwd" }, { progressStatus: "working" }] as const) {
+        expect(getCases(await asUser.query(api.chatCaseData.queryCases, args)).map((c) => c.employerName)).toEqual(["Waiting On A Wage"]);
+      }
+      const [visa] = getCases(await asUser.query(api.chatCaseData.queryCases, { caseType: "h1b" }));
+      expect(visa).toMatchObject({ employerName: "Visa Holder", caseType: "h1b" });
+      expect(visa).not.toHaveProperty("caseStatus");
+      expect((visa!.deadlines as { what: string }[]).map((d) => d.what)).toContain("H-1B stay ends");
+    });
+
+    it("a case of the person's own kind never has its kind named by a deadline", async () => {
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      await asUser.run(async (ctx) => {
+        await ctx.db.insert("cases", {
+          ...createCaseData(),
+          caseBasis: "tps",
+          rfeEntries: [
+            { id: "a", form: "I-765", receivedDate: "2025-05-20", responseDueDate: "2025-06-16", createdAt: 0 },
+            { id: "b", form: "I-821", receivedDate: "2025-05-20", responseDueDate: "2025-06-17", createdAt: 0 },
+          ],
+          passportExpirationDate: "2025-06-18",
+          userId: asUser.userId,
+        });
+      });
+      const [row] = getCases(await asUser.query(api.chatCaseData.queryCases, {}));
+      expect((row!.deadlines as { what: string }[]).map((d) => d.what)).toEqual(["RFE response due"]);
+      expect(JSON.stringify(row)).not.toMatch(/tps|I-765|I-821|assport|2025-06-1[78]/);
+    });
+
     it("filters by searchText (across employer, position, beneficiary, notes)", async () => {
       const t = createTestContext();
       const asUser = await createAuthenticatedContext(t, "Test User");

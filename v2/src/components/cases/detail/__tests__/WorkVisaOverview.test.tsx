@@ -70,3 +70,13 @@ describe("the case page's tabs", () => {
     expect(tabsHiddenFor("perm", "green-card")).toBeUndefined();
   });
 });
+
+it("says what can follow a denied H-2 petition and a revoked H-1B approval", () => {
+  const { unmount } = render(<WorkVisaOverview caseId="c1" kind="h2b" today="2026-12-24" caseData={{ h2PetitionFilingDate: "2026-07-01", h2PetitionDenialDate: "2026-12-01" }} />);
+  expect(screen.getByText("Petition denied by USCIS")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "What can come after a denied I-129" })).toBeInTheDocument();
+  unmount();
+  render(<WorkVisaOverview caseId="c1" kind="h1b" today="2026-12-24" caseData={{ h1bApprovalDate: "2026-06-01", petitionRevokedDate: "2026-12-01" }} />);
+  expect(screen.getByText("Approval revoked")).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "What can come after a revoked I-129" })).toBeInTheDocument();
+});

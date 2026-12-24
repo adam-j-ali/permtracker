@@ -14,7 +14,7 @@ import type { Id } from "../_generated/dataModel";
 import type { CaseDataForDeadlines } from "./perm/deadlines/types";
 import type { FilingNumbers } from "./perm/filed";
 import type { CaseBasis, EbCategory } from "./perm/greenCard";
-import type { RfeEntryForm } from "./perm/rfeForms";
+import type { RequestNotice, RfeEntryForm } from "./perm/rfeForms";
 import type { CourtHearing } from "./courtHearings";
 import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
 import { WORK_VISA_DEADLINE_LABELS, WORK_VISA_DEADLINE_TYPES, type WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
@@ -436,6 +436,9 @@ export interface CalendarEventInput {
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts), which names its event */
   journalAd?: boolean;
 
+  /** What's to answer is a notice of intent to deny or revoke (perm/rfeForms.ts), which names its event */
+  requestNotice?: RequestNotice;
+
   /** The petition's own form when it isn't the I-140 (petitionFormOf), which names its events */
   petitionForm?: string;
 }
@@ -497,6 +500,8 @@ export interface CalendarRfeEntry {
   responseSubmittedDate?: string;
   /** The form it's on (perm/rfeForms.ts); none is the I-140's. */
   form?: RfeEntryForm;
+  /** A notice of intent to deny or revoke instead of a request. */
+  notice?: RequestNotice;
 }
 
 /**

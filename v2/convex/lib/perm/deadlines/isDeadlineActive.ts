@@ -447,7 +447,7 @@ function checkDenialStepActive(
   // DOL's record can show the denial kept on reconsideration before the case holds its notice's day: nothing to count from.
   if (step === activeAt && (activeAt === "request-review" || caseData.eta9089ReconsiderationDeniedDate)) return { isActive: true };
   if (step === "certified") return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_CERTIFIED };
-  if (step === "at-balca" || step === "over") {
+  if (step === "at-balca" || step === "balca-decided" || step === "over") {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.BALCA_REQUESTED };
   }
   if (activeAt === "request-balca") {

@@ -16,6 +16,7 @@
  */
 "use node";
 
+import { REQUEST_NOTICES } from "./lib/perm/rfeForms";
 import { action, internalAction } from "./_generated/server";
 import { openIdentity } from "./lib/accountLock";
 import { v, ConvexError } from "convex/values";
@@ -288,6 +289,7 @@ export const createCalendarEvent = internalAction({
       internalCaseNumber: v.optional(v.string()),
       entryId: v.optional(v.string()),
       journalAd: v.optional(v.boolean()),
+      requestNotice: v.optional(v.union(...REQUEST_NOTICES.map((n) => v.literal(n)))),
       petitionForm: v.optional(v.string()),
     }),
   },
@@ -334,6 +336,7 @@ export const createCalendarEvent = internalAction({
         internalCaseNumber: event.internalCaseNumber,
         entryId: event.entryId,
         journalAd: event.journalAd,
+        requestNotice: event.requestNotice,
         petitionForm: event.petitionForm,
       };
       const formattedEvent = formatCalendarEvent(eventInput);
@@ -873,6 +876,7 @@ export const syncCaseCalendarEvents = internalAction({
               internalCaseNumber: event.internalCaseNumber,
               entryId: event.entryId,
               journalAd: event.journalAd,
+              requestNotice: event.requestNotice,
               petitionForm: event.petitionForm,
             } satisfies WholeCalendarEventInput,
           }

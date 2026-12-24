@@ -31,6 +31,8 @@ export interface DenialReviewInput {
   eta9089ReconsiderationDeniedDate?: string | null;
   /** When the employer asked BALCA to review the denial. */
   eta9089BalcaRequestDate?: string | null;
+  /** The date on BALCA's decision (../../laterDecisions.ts). */
+  eta9089BalcaDecisionDate?: string | null;
 }
 
 /**
@@ -39,17 +41,23 @@ export interface DenialReviewInput {
  * - "reconsidering": reconsideration asked, the Certifying Officer hasn't answered
  * - "request-balca": reconsideration upheld the denial; BALCA, by notice + 30
  * - "at-balca": BALCA review asked
+ * - "balca-decided": BALCA decided and the case holds no certification: it kept the denial, told DOL to certify, or sent
+ *   the case to a hearing (20 CFR 656.27(c)), and the day alone doesn't say which
  */
-export type DenialReviewStep = 'request-review' | 'reconsidering' | 'request-balca' | 'at-balca';
+export type DenialReviewStep = 'request-review' | 'reconsidering' | 'request-balca' | 'at-balca' | 'balca-decided';
 
 /** The denied case's step, or null when the ETA 9089 isn't denied (or was certified). */
 export function denialReviewStep(input: DenialReviewInput): DenialReviewStep | null {
   if (!input.eta9089DenialDate || input.eta9089CertificationDate) return null;
-  if (input.eta9089BalcaRequestDate) return 'at-balca';
+  if (input.eta9089BalcaRequestDate) return input.eta9089BalcaDecisionDate ? 'balca-decided' : 'at-balca';
   if (input.eta9089ReconsiderationDeniedDate) return 'request-balca';
   if (input.eta9089ReconsiderationDate) return 'reconsidering';
   return 'request-review';
 }
+
+/** What a case at "balca-decided" is asked for: the day alone doesn't say what the Board ordered. */
+export const BALCA_DECIDED =
+  "BALCA has decided. If DOL certified the case after it, add the certification date. If BALCA kept the denial, that was the last step at DOL";
 
 /**
  * Where DOL's own live record puts a denied case, by its status word: an appeal it lists, its notice keeping the denial
@@ -57,7 +65,7 @@ export function denialReviewStep(input: DenialReviewInput): DenialReviewStep | n
  * box's own, so only a PERM number in that box counts (dolCaseNumber.ts certifiedByDol). It carries no day: a deadline
  * can end on it and is never counted from it.
  */
-export type DolReviewStanding = Exclude<DenialReviewStep, 'request-review'> | 'over' | 'certified';
+export type DolReviewStanding = Exclude<DenialReviewStep, 'request-review' | 'balca-decided'> | 'over' | 'certified';
 
 export interface DolReviewInput {
   caseNumber?: string | null;
@@ -84,7 +92,7 @@ export function dolReviewOf(c: DenialReviewInput & DolReviewInput): { dolReview?
   return dolReview ? { dolReview } : {};
 }
 
-const ALONG = ['request-review', 'reconsidering', 'request-balca', 'at-balca', 'over', 'certified'] as const;
+const ALONG = ['request-review', 'reconsidering', 'request-balca', 'at-balca', 'balca-decided', 'over', 'certified'] as const;
 
 /**
  * Where the denial stands now: the case's own dates or DOL's record, whichever is further along, since either can trail

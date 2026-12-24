@@ -61,8 +61,8 @@ export const RECEIPT_DECIDED_FIELDS: Record<CaseReceiptField, { approved?: strin
   i140ReceiptNumber: { approved: "i140ApprovalDate", denied: "i140DenialDate" },
   i485ReceiptNumber: { approved: "i485ApprovalDate", denied: "i485DenialDate" },
   i485jReceiptNumber: {},
-  eadReceiptNumber: { approved: "eadApprovalDate" },
-  apReceiptNumber: { approved: "apApprovalDate" },
+  eadReceiptNumber: { approved: "eadApprovalDate", denied: "eadDenialDate" },
+  apReceiptNumber: { approved: "apApprovalDate", denied: "apDenialDate" },
   i821ReceiptNumber: { approved: "i821ApprovalDate", denied: "i821DenialDate" },
   i821dReceiptNumber: { approved: "i821dApprovalDate", denied: "i821dDenialDate" },
   n400ReceiptNumber: { approved: "n400ApprovalDate", denied: "n400DenialDate" },
@@ -73,7 +73,7 @@ export const RECEIPT_DECIDED_FIELDS: Record<CaseReceiptField, { approved?: strin
   i730ReceiptNumber: { approved: "i730ApprovalDate", denied: "i730DenialDate" },
   i539ReceiptNumber: { approved: "i539ApprovalDate", denied: "i539DenialDate" },
   h1bReceiptNumber: { approved: "h1bApprovalDate", denied: "h1bDenialDate" },
-  h2ReceiptNumber: { approved: "h2PetitionApprovalDate" },
+  h2ReceiptNumber: { approved: "h2PetitionApprovalDate", denied: "h2PetitionDenialDate" },
   k1ReceiptNumber: { approved: "k1ApprovalDate", denied: "k1DenialDate" },
 };
 

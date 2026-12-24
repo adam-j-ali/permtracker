@@ -7,9 +7,10 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { courtHearingValidator } from "./courtHearings";
 import { CASE_BASES, EB_CATEGORIES, FAMILY_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES } from "./perm/greenCard";
-import { RFE_ENTRY_FORMS } from "./perm/rfeForms";
+import { REQUEST_NOTICES, RFE_ENTRY_FORMS } from "./perm/rfeForms";
 import { CASE_STATUSES, PROGRESS_STATUSES } from "./perm/statusTypes";
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS } from "./perm/workVisa";
+import { LATER_DECISION_FIELDS, type LaterDecisionField } from "./laterDecisions";
 
 // Reusable literal-union validators built from the single-source status arrays
 // in `lib/perm/statusTypes.ts`, so schema + app code never drift. `caseStatus`
@@ -28,6 +29,11 @@ const caseTypeValidator = v.union(...CASE_TYPES.map((s) => v.literal(s)));
 /** The H-1B and H-2 fields (lib/perm/workVisa.ts), each an optional ISO date or case number. */
 const workVisaTextFields = Object.fromEntries(WORK_VISA_TEXT_FIELDS.map((f) => [f, v.optional(v.string())])) as Record<
   (typeof WORK_VISA_TEXT_FIELDS)[number],
+  ReturnType<typeof v.optional<ReturnType<typeof v.string>>>
+>;
+/** What USCIS or DOL's appeals board decided later (lib/laterDecisions.ts). Kept only while LATER_DECISIONS_OPEN is on. */
+const laterDecisionFields = Object.fromEntries(LATER_DECISION_FIELDS.map((f) => [f, v.optional(v.string())])) as Record<
+  LaterDecisionField,
   ReturnType<typeof v.optional<ReturnType<typeof v.string>>>
 >;
 const caseBasisValidator = v.union(...CASE_BASES.map((s) => v.literal(s)));
@@ -205,6 +211,8 @@ export const casesTable = defineTable({
       responseSubmittedDate: v.optional(v.string()),
       createdAt: v.number(),
       form: v.optional(rfeFormValidator),
+      // A notice of intent to deny or revoke instead of a request (lib/laterDecisions.ts, rfeForms.ts).
+      notice: v.optional(v.union(...REQUEST_NOTICES.map((n) => v.literal(n)))),
     })
   )),
 
@@ -340,6 +348,7 @@ export const casesTable = defineTable({
   /** The travel document's own biometrics appointment and the day it came: the person's own page alone. */
   apBiometricsDate: v.optional(v.string()),
   apReceivedDate: v.optional(v.string()),
+  ...laterDecisionFields,
   // Consular processing, in State's order: the National Visa Center's case, welcome letter and fees, the DS-260,
   // documentarily complete (DQ), the interview letter and the interview, any 221(g) administrative processing after it
   // (convex/lib/perm/greenCard.ts). The person types each one.

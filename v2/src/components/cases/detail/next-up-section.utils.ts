@@ -5,6 +5,7 @@
  * extracted for better maintainability and testing.
  */
 
+import { BALCA_DECIDED } from "@convex/lib/perm/calculators/denialReview";
 import { auditAsOne, openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { createElement, type ReactNode } from "react";
 import { BriefcaseIcon, CertificateIcon as Award, CheckCircleIcon as CheckCircle2, ClockIcon, FileArrowUpIcon as FileCheck, FileTextIcon, GraduationCapIcon, HourglassIcon as HourglassIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
@@ -18,6 +19,9 @@ import {
   isFamilyBased,
   needsLaborCertification,
   namedRfeForm,
+  requestDueLabel,
+  requestNoticeOf,
+  type RequestNotice,
   type RfeEntryForm,
   type CaseStatus,
   type GreenCardFields,
@@ -106,6 +110,7 @@ export interface NextUpCaseData extends GreenCardFields {
     createdAt?: number;
     // The I-140's or the I-485's (convex/lib/perm/rfeForms.ts); none is the I-140's
     form?: RfeEntryForm;
+    notice?: RequestNotice;
   }> | null;
   // Professional occupation
   isProfessionalOccupation?: boolean;
@@ -121,9 +126,9 @@ export type NextActionName =
   | "File I-130" | "Wait for I-130 decision"
   | "Choose the green card path" | "File I-485" | "Wait for I-485 decision" | "Plan the next step"
   | "Pay the NVC fees" | "Submit DS-260" | "Wait for documentarily complete" | "Wait for the interview" | "Pay the immigrant fee and enter the US" | "Wait for the card"
-  | "Case complete" | "Respond to RFI" | "Respond to RFE"
+  | "Case complete" | "Respond to RFI" | "Respond to RFE" | "Answer USCIS's notice"
   | "Answer the audit" | "Respond to denial" | "Wait for reconsideration" | "Request BALCA review"
-  | "Wait for BALCA decision"
+  | "Wait for BALCA decision" | "Add what BALCA decided"
   | "Add the determination date" | "Add the certification date" | "Add the denial date"
   | "Add the date on DOL's notice";
 
@@ -490,8 +495,8 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   if (activeRfe) {
     const daysUntil = calculateDaysUntil(activeRfe.responseDueDate);
     return {
-      action: "Respond to RFE",
-      description: `${namedRfeForm(activeRfe) ? `${namedRfeForm(activeRfe)} ` : ""}RFE response due ${formatDaysText(daysUntil)}`,
+      action: requestNoticeOf(activeRfe) ? "Answer USCIS's notice" : "Respond to RFE",
+      description: `${requestDueLabel(activeRfe.notice, namedRfeForm(activeRfe))} ${formatDaysText(daysUntil)}`,
       icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
       urgency: getUrgencyLevel(daysUntil),
     };
@@ -505,11 +510,12 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   if (denied) {
     const daysUntil = calculateDaysUntil(denied.due);
     const over = calculateDaysUntil(denied.dueIfMailed) < 0;
+    const what = denied.revoked ? "approval was revoked" : "was denied";
     return {
       action: "Plan the next step",
       description: over
-        ? `The ${denied.form} was denied, and the time to appeal or file a motion has passed. Ask an immigration attorney about a new petition.`
-        : `The ${denied.form} was denied. USCIS has to receive an appeal or a motion by ${longDate(denied.due)}${denied.dueIfMailed === denied.due ? "" : `, or ${longDate(denied.dueIfMailed)} if it mailed the decision`}.`,
+        ? `The ${denied.form} ${what}, and the time to appeal${denied.revoked ? "" : " or file a motion"} has passed. Ask an immigration attorney about a new petition.`
+        : `The ${denied.form} ${what}. USCIS has to receive an appeal${denied.revoked ? "" : " or a motion"} by ${longDate(denied.due)}${denied.dueIfMailed === denied.due ? "" : `, or ${longDate(denied.dueIfMailed)} if it mailed the decision`}.`,
       icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
       urgency: over ? "normal" : getUrgencyLevel(daysUntil),
     };
@@ -605,6 +611,8 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
           icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
           urgency: "normal",
         };
+      case "balca-decided":
+        return addTheDay("Add what BALCA decided", BALCA_DECIDED);
       case "over":
         return {
           action: "Plan the next step",
@@ -667,7 +675,7 @@ export function nextUpSection(action: NextActionName, caseData: NextUpCaseData):
   if (action === "Respond to RFI") return "eta9089";
   if (action === "Choose the green card path") return "greenCard";
   if (action === "Plan the next step") return deniedPetition(caseData) ? petition : caseData.i485DenialDate ? "greenCard" : "eta9089";
-  if (action === "Respond to RFE") {
+  if (action === "Respond to RFE" || action === "Answer USCIS's notice") {
     const entry = findActiveEntry(caseData.rfeEntries);
     const form = entry ? namedRfeForm(entry) : null;
     return !form ? petition : form === "I-130" || form === "I-129F" ? "i130" : form === "I-140" ? "i140" : "greenCard";

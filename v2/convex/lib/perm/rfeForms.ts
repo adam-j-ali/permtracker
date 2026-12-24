@@ -1,4 +1,5 @@
 import { OWN_FILING_RFE_OPEN } from "../ownFilingRfe";
+import { isCaseBasis, PERSONAL_ONLY_BASES } from "./greenCard";
 
 /**
  * The form a request for evidence (a case's rfeEntries) is on: the I-140 petition, the I-485, or one of the two
@@ -58,8 +59,11 @@ export function rfeFormsFor(c: { caseType?: string | null; caseBasis?: string | 
  * Whether a request is on the filing a case of the person's own is about: the Privacy Policy keeps it for them alone, so
  * it goes to no second person, connected calendar or assistant. One on the work permit's or the green card's form of
  * such a case isn't. A K-1's was kept before that paragraph, and is read as it was until the paragraph is live.
+ *
+ * A notice of intent to deny or revoke on such a case is theirs alone whatever form it's on (../laterDecisions.ts).
  */
 export function isOwnFilingRequest(basis: unknown, entry: Named): boolean {
+  if (requestNoticeOf(entry) && isCaseBasis(basis) && PERSONAL_ONLY_BASES.has(basis)) return true;
   if (typeof basis !== "string" || (basis === "k1" && !OWN_FILING_RFE_OPEN)) return false;
   return OWN_FILING_RFE_FORM[basis] === rfeFormOf(entry);
 }
@@ -96,7 +100,40 @@ export function rfeFormWords(form: RfeEntryForm, petitionForm: string): string {
   return form === "I-140" ? petitionForm : RFE_FORM_WORDS[form];
 }
 
-type Named = { form?: string | null } | null | undefined;
+type Named = { form?: string | null; notice?: string | null } | null | undefined;
+
+/**
+ * What USCIS sent when it wasn't a request for evidence: a notice that it means to deny the filing, or to revoke a
+ * petition it approved (../laterDecisions.ts). Each is kept as one of the case's rfeEntries, since it has the same three
+ * days: when it came, the due date printed on it, and when it was answered. An entry naming none is a request.
+ */
+export const REQUEST_NOTICES = ["deny", "revoke"] as const;
+export type RequestNotice = (typeof REQUEST_NOTICES)[number];
+
+export function requestNoticeOf(entry: Named): RequestNotice | null {
+  return (REQUEST_NOTICES as readonly string[]).includes(entry?.notice ?? "") ? (entry!.notice as RequestNotice) : null;
+}
+
+/** The forms USCIS revokes an approval of: a petition (8 CFR 205.2, 214.2(h)(11), 214.2(o)(8)). */
+export const REVOCABLE_FORMS: readonly RfeEntryForm[] = ["I-140", "I-130", "I-129"];
+
+/** A notice's name in a sentence. */
+export const REQUEST_NOTICE_NAMES: Record<RequestNotice, string> = {
+  deny: "notice of intent to deny",
+  revoke: "notice of intent to revoke",
+};
+
+/** What a request is called before "response due", "received" or "answered": "I-485 RFE", "I-140 intent to deny". */
+export function requestNoun(notice: string | null | undefined, form?: string | null): string {
+  const kind = requestNoticeOf({ notice });
+  const noun = kind ? `intent to ${kind}` : "RFE";
+  return form ? `${form} ${noun}` : noun.charAt(0).toUpperCase() + noun.slice(1);
+}
+
+/** Its deadline's name, as every list, email and calendar shows it. */
+export function requestDueLabel(notice: string | null | undefined, form?: string | null): string {
+  return `${requestNoun(notice, form)} response due`;
+}
 
 /** The form an entry names, or null when it names none (an entry kept from before entries named one). */
 export function namedRfeForm(entry: Named): RfeEntryForm | null {
@@ -179,24 +216,32 @@ export const RFE_FIELD_PREFIX: Record<RfeEntryForm, "" | "i485_" | "i765_" | "i1
 /** One request per form as the validators read it: every form's three dates under its own prefix. */
 export type RfeValidatorDates = {
   [K in `${(typeof RFE_FIELD_PREFIX)[RfeEntryForm]}rfe_${"received" | "due" | "submitted"}_date`]: string | null;
-};
+} & RfeNotices;
+
+/** The forms whose request is a notice of intent, for the longest time it may give; absent when none is. */
+export interface RfeNotices {
+  rfe_notices?: Partial<Record<RfeEntryForm, RequestNotice>>;
+}
 
 /**
  * One request per form as the validators read it, so one form's request is never judged as another's. `pick` chooses
  * the request out of a form's own entries: the case form judges the one still open, the server the open one or else the
  * last (each in its own mapper). What both of them send the validators.
  */
-export function rfeValidatorDates<T extends { form?: string | null; receivedDate?: string; responseDueDate?: string; responseSubmittedDate?: string }>(
+export function rfeValidatorDates<T extends { form?: string | null; notice?: string | null; receivedDate?: string; responseDueDate?: string; responseSubmittedDate?: string }>(
   entries: readonly T[] | null | undefined,
   pick: (own: T[]) => T | null | undefined,
 ): RfeValidatorDates {
   const out: Record<string, string | null> = {};
+  const notices: Partial<Record<RfeEntryForm, RequestNotice>> = {};
   for (const form of RFE_ENTRY_FORMS) {
     const one = pick(rfeEntriesOn(entries, form));
     const prefix = RFE_FIELD_PREFIX[form];
     out[`${prefix}rfe_received_date`] = one?.receivedDate || null;
     out[`${prefix}rfe_due_date`] = one?.responseDueDate || null;
     out[`${prefix}rfe_submitted_date`] = one?.responseSubmittedDate || null;
+    const notice = requestNoticeOf(one);
+    if (notice) notices[form] = notice;
   }
-  return out as RfeValidatorDates;
+  return { ...out, ...(Object.keys(notices).length > 0 ? { rfe_notices: notices } : {}) } as RfeValidatorDates;
 }

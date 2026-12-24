@@ -18,6 +18,7 @@ export const CHAT_TOOL_NAMES = [
   "findSocCode",
   "uscisFigures",
   "h1bSixYearLimit",
+  "checkRecruitmentDates",
   "receiptSample",
   "uscisStepTimes",
   "uscisProcessingTimes",

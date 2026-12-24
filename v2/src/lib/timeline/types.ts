@@ -7,6 +7,7 @@
 
 import type { Id } from "@convex/_generated/dataModel";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
+import { LATER_DECISION_LABELS, type LaterDecisionFacts } from "@convex/lib/laterDecisions";
 import type { CaseBasis, EbCategory } from "@convex/lib/perm/greenCard";
 
 // Re-export shared types for convenience
@@ -165,6 +166,7 @@ export const MILESTONE_CONFIG: readonly MilestoneConfig[] = [
   { field: "eta9089ReconsiderationDate", label: "Reconsideration requested", stage: "eta9089" },
   { field: "eta9089ReconsiderationDeniedDate", label: "Reconsideration denied", stage: "eta9089" },
   { field: "eta9089BalcaRequestDate", label: "BALCA review requested", stage: "eta9089" },
+  { field: "eta9089BalcaDecisionDate", label: LATER_DECISION_LABELS.eta9089BalcaDecisionDate, stage: "eta9089" },
 
   // A family case's petition, the I-130
   { field: "i130FilingDate", label: "I-130 filed", stage: "i130" },
@@ -178,6 +180,8 @@ export const MILESTONE_CONFIG: readonly MilestoneConfig[] = [
   { field: "i140ReceiptDate", label: "I-140 receipt", stage: "i140" },
   { field: "i140ApprovalDate", label: "I-140 approved", stage: "i140" },
   { field: "i140DenialDate", label: "I-140 denied", stage: "i140" },
+  // The petition's approval taken back: an I-130's on a family case (extractMilestones)
+  { field: "petitionRevokedDate", label: LATER_DECISION_LABELS.petitionRevokedDate, stage: "i140" },
 
   // Past the I-140: adjustment of status (the I-485, the work permit, the travel document)
   { field: "i485FilingDate", label: "I-485 filed", stage: "i485" },
@@ -189,10 +193,12 @@ export const MILESTONE_CONFIG: readonly MilestoneConfig[] = [
   { field: "eadFilingDate", label: "Work permit filed", stage: "i485" },
   { field: "eadBiometricsDate", label: "Work permit fingerprints", stage: "i485" },
   { field: "eadApprovalDate", label: "Work permit approved", stage: "i485" },
+  { field: "eadDenialDate", label: LATER_DECISION_LABELS.eadDenialDate, stage: "i485" },
   { field: "eadReceivedDate", label: "Work permit card received", stage: "i485" },
   { field: "apFilingDate", label: "Travel document filed", stage: "i485" },
   { field: "apBiometricsDate", label: "Travel document fingerprints", stage: "i485" },
   { field: "apApprovalDate", label: "Travel document approved", stage: "i485" },
+  { field: "apDenialDate", label: LATER_DECISION_LABELS.apDenialDate, stage: "i485" },
   { field: "apReceivedDate", label: "Travel document received", stage: "i485" },
 
   // Or a visa at a consulate
@@ -223,7 +229,7 @@ export const MILESTONE_CONFIG: readonly MilestoneConfig[] = [
  * Subset of case data required for timeline milestone extraction.
  * Uses camelCase field names matching Convex schema.
  */
-export interface CaseWithDates {
+export interface CaseWithDates extends LaterDecisionFacts {
   /**
    * Employment or family, and the preference category (convex/lib/perm/greenCard.ts): a case whose category needs no
    * labor certification shows none of the PERM dates it may have kept (extractMilestones).

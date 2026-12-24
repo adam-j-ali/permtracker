@@ -70,6 +70,24 @@ describe("getPageContext", () => {
   });
 });
 
+describe("checkRecruitmentDates", () => {
+  const check = (input: object) =>
+    (createTools("token", null, undefined, "confirm", undefined, undefined, "does this Sunday ad date work").checkRecruitmentDates as unknown as { execute: Exec }).execute(input, {}) as Promise<Record<string, unknown>>;
+
+  it("never answers for a saved case it couldn't read", async () => {
+    fetchQuery.mockRejectedValue(new Error("fetch failed"));
+    const out = await check({ caseId: CASE_ID, sundayAdSecondDate: "2027-03-14" });
+    expect(out.error).toMatch(/couldn't be read/);
+    expect(out.dates).toBeUndefined();
+  });
+
+  it("changes nothing, and comes only when a date like that is asked about", async () => {
+    expect((await check({ sundayAdFirstDate: "2027-03-14" })).problems).toEqual([]);
+    expect(fetchQuery).not.toHaveBeenCalled();
+    expect(createTools("token", null, undefined, "confirm", undefined, undefined, "thank you").checkRecruitmentDates).toBeUndefined();
+  });
+});
+
 describe("myRoad", () => {
   it("is given to the waiting side alone: someone managing cases has no home of their own to read", () => {
     expect(createTools("token", null, undefined, "confirm", undefined, "waiting").myRoad).toBeDefined();

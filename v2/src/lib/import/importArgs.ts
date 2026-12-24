@@ -10,6 +10,7 @@
 
 import type { FunctionArgs } from "convex/server";
 import type { api } from "@convex/_generated/api";
+import { LATER_DECISION_FIELDS } from "@convex/lib/laterDecisions";
 import { PERSONAL_ONLY_FIELDS } from "@convex/lib/perm/greenCard";
 import { pickWorkVisaFields, type WorkVisaSent } from "@convex/lib/perm/workVisa";
 
@@ -17,10 +18,10 @@ export type ImportCaseArgs = FunctionArgs<typeof api.cases.importCases>["cases"]
 
 type Field<K extends keyof ImportCaseArgs> = ImportCaseArgs[K];
 
-/** A case of another kind's own details, as the export writes them: every one is text (offeredWageAmount is named below). */
+/** A case of another kind's own details, and what was decided later on any, as the export writes them: every one is text (offeredWageAmount is named below). */
 function pickPersonalFields(c: Record<string, unknown>): Partial<ImportCaseArgs> {
   return Object.fromEntries(
-    PERSONAL_ONLY_FIELDS.flatMap((f) => {
+    [...PERSONAL_ONLY_FIELDS, ...LATER_DECISION_FIELDS].flatMap((f) => {
       const value = c[f];
       return f !== "offeredWageAmount" && (typeof value === "string" || typeof value === "number") && value !== "" ? [[f, String(value)]] : [];
     }),

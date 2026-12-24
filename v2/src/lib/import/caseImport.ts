@@ -21,11 +21,12 @@ import { WORK_VISA_FIELD_LABELS } from "@convex/lib/perm/workVisa";
 import { shownWorker, WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { i140Filed, type FiledInput } from "@convex/lib/perm/filed";
+import { LATER_DECISION_FIELDS, LATER_DECISION_LABELS } from "@convex/lib/laterDecisions";
 import { I140_CATEGORIES, isCaseBasis, isFamilyCategory, isGreenCardPath, N400_TEXT_FIELDS, NATURALIZATION_PATHS, PERSONAL_ONLY_DATE_FIELDS } from "@convex/lib/perm/greenCard";
 import { CASE_TYPE_LABELS, isCaseType, WORK_VISA_DATE_FIELDS } from "@convex/lib/perm/workVisa";
 import { officeCodeFor } from "@/lib/uscisOffices";
 import { CASE_STATUSES, GREEN_CARD_DATE_FIELDS, PROGRESS_STATUSES, isEbCategory } from "@/lib/perm";
-import { calculateI140FilingDeadline, namedRfeForm } from "@/lib/perm";
+import { calculateI140FilingDeadline, namedRfeForm, requestNoticeOf } from "@/lib/perm";
 import { captureError } from "@/lib/sentry";
 import { csvDate, csvToCases, looksLikeCsv } from "./csvImport";
 import { localDay, readerToday } from "@/lib/readerToday";
@@ -383,7 +384,7 @@ const PERM_LABELS: Record<string, string> = {
 };
 
 /** Each importable date as a person reads it. */
-export const IMPORT_DATE_LABELS: Record<string, string> = { ...GREEN_CARD_FIELD_LABELS, ...WORK_VISA_FIELD_LABELS, ...PERM_LABELS };
+export const IMPORT_DATE_LABELS: Record<string, string> = { ...LATER_DECISION_LABELS, ...GREEN_CARD_FIELD_LABELS, ...WORK_VISA_FIELD_LABELS, ...PERM_LABELS };
 
 /**
  * Normalize a date value to YYYY-MM-DD format
@@ -529,6 +530,8 @@ const V2_DATE_FIELDS = [
   ...GREEN_CARD_DATE_FIELDS,
   // A TPS, DACA, asylum, citizenship or other kind of case's own days
   ...PERSONAL_ONLY_DATE_FIELDS,
+  // What was decided later: a revoked approval, a denied permit, BALCA's decision
+  ...LATER_DECISION_FIELDS,
   // An H-1B, H-2 or CW-1 case's
   ...WORK_VISA_DATE_FIELDS,
   "closedAt",
@@ -1271,8 +1274,13 @@ function normalizeAndValidateCase(
   // so the entry is the I-140's and the server takes the file.
   if (Array.isArray(normalized.rfeEntries)) {
     let dropped = 0;
-    normalized.rfeEntries = (normalized.rfeEntries as unknown[]).map((entry) => {
-      if (!entry || typeof entry !== "object" || !("form" in entry)) return entry;
+    normalized.rfeEntries = (normalized.rfeEntries as unknown[]).map((read) => {
+      if (!read || typeof read !== "object") return read;
+      // And a notice of intent only by a name the case knows.
+      const { notice, ...entry } = read as { notice?: unknown } & Record<string, unknown>;
+      const kept = typeof notice === "string" ? requestNoticeOf({ notice }) : null;
+      if (kept) entry.notice = kept;
+      if (!("form" in entry)) return entry;
       const { form, ...rest } = entry as { form?: unknown } & Record<string, unknown>;
       const known = typeof form === "string" ? namedRfeForm({ form }) : null;
       if (known) return { ...rest, form: known };

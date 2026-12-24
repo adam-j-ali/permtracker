@@ -30,6 +30,14 @@ export function caseTypeOf(c: { caseType?: CaseType | null }): CaseType {
   return c.caseType ?? "green-card";
 }
 
+/**
+ * Whether a case is at a stage: a green card case by its stage; an H-1B or H-2 case only when the stage is "closed",
+ * since it has no PERM stage of its own (its row keeps the first one, which would read as waiting on a wage).
+ */
+export function matchesStage(c: { caseStatus: string; caseType?: CaseType | null }, status: string): boolean {
+  return c.caseStatus === status && (status === "closed" || caseTypeOf(c) === "green-card");
+}
+
 /** Whether a case may keep the H-1B and H-2 fields and kinds: on since Dec 9 2026, with the Privacy Policy's line. */
 export const WORK_VISA_CASES_OPEN = true;
 

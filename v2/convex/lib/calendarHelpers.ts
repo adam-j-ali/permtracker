@@ -17,6 +17,7 @@ import type {
 } from "./calendarTypes";
 import { CALENDAR_EVENT_LABELS } from "./calendarTypes";
 import { JOURNAL_AD_DEADLINE_LABEL } from "./perm/deadlines/types";
+import { requestDueLabel, requestNoun } from "./perm/rfeForms";
 import { WORK_VISA_DEADLINE_TYPES } from "./perm/deadlines/workVisaDeadlines";
 import { RENEWAL_DEADLINE_NOTES, RENEWAL_DEADLINE_TYPES, isRenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
 import { DOL_REVIEW_DEADLINE_TYPES } from "./perm/deadlines/dolReviewDeadlines";
@@ -105,6 +106,7 @@ export function toGoogleCalendarDate(dateStr: string): GoogleCalendarDate {
  */
 function eventLabel(input: CalendarEventInput): string {
   if (input.journalAd) return JOURNAL_AD_DEADLINE_LABEL;
+  if (input.requestNotice) return requestDueLabel(input.requestNotice);
   const label = CALENDAR_EVENT_LABELS[input.eventType];
   // An EB-4's petition is the I-360 and an EB-5's the I-526.
   return input.petitionForm ? label.replace("I-140", input.petitionForm) : label;
@@ -203,7 +205,7 @@ export function formatEventDescription(input: CalendarEventInput): string {
 
   // For RFI/RFE, include entry ID for reference
   if (input.entryId && (input.eventType === "rfi_due" || input.eventType === "rfe_due")) {
-    const typeLabel = input.eventType === "rfi_due" ? "RFI" : "RFE";
+    const typeLabel = input.eventType === "rfi_due" ? "RFI" : requestNoun(input.requestNotice);
     lines.push(`${typeLabel} entry ID: ${input.entryId}`);
   }
 

@@ -8,6 +8,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { RequestEntry, requestCopy } from "./RequestEntry";
 import { useRequestEntryArray, type RequestKind, type RequestListEntry } from "@/components/forms/CaseFormContext";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
+import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
 import { rfeFormOf, type ISODateString, type RfeEntryForm } from "@/lib/perm";
 
 /** The most entries of one kind a case holds; the add button says so when it stops. */
@@ -194,7 +195,7 @@ export function RequestEntryList({
           className="gap-1.5"
         >
           <PlusIcon className="h-4 w-4" />
-          <KeepWhole>{`Add ${label}`}</KeepWhole>
+          <KeepWhole>{`Add ${label}${kind === "rfe" && LATER_DECISIONS_OPEN ? " or notice" : ""}`}</KeepWhole>
         </Button>
 
         {hasActiveEntry && (

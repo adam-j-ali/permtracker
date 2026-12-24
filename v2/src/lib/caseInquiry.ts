@@ -262,8 +262,8 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
   }
   // The work permit and travel document filed with an I-485: the (c)(9) work permit and advance parole.
   // One filed on a pending I-589 is another category, whose posted time isn't this one, so it isn't asked.
-  if (!workPermitOnAsylum(c)) add("ead", "I-765", "147-C9", null, [RECEIPT_DATE_FIELDS.eadReceiptNumber.filed], ["eadApprovalDate"]);
-  add("ap", "I-131", "141B-OTH", null, [RECEIPT_DATE_FIELDS.apReceiptNumber.filed], ["apApprovalDate"]);
+  if (!workPermitOnAsylum(c)) add("ead", "I-765", "147-C9", null, [RECEIPT_DATE_FIELDS.eadReceiptNumber.filed], ["eadApprovalDate", "eadDenialDate"]);
+  add("ap", "I-131", "141B-OTH", null, [RECEIPT_DATE_FIELDS.apReceiptNumber.filed], ["apApprovalDate", "apDenialDate"]);
   return asks;
 }
 
