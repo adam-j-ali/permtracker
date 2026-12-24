@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PathIcon } from "@phosphor-icons/react/ssr";
 
+import { OwnCaseSwap } from "@/components/tools/OwnCaseSwap";
 import { SaveToRoadLinks } from "@/components/tools/SaveToRoadLinks";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { CarriedNumber } from "@/lib/carriedCase";
@@ -53,6 +54,8 @@ const ROAD: Record<LookupKind, { title: string; lead: string; alert: string | nu
  * the dashboard, where the number waits beside "Add to my road" (CarriedNumberCard). A number the road can't hold
  * (an LCA, an H-2 case, a wage request for a job that isn't a PERM job) gets no road half.
  *
+ * A NUMBER ALREADY ON THE SIGNED-IN READER'S CASE gets neither half: the box says so and opens the case (OwnCaseSwap).
+ *
  * Colour by meaning: lime is the one primary action, the email form's button when there is one, else the road's.
  */
 export function LookupFollowBox({
@@ -61,6 +64,8 @@ export function LookupFollowBox({
   emailTitle,
   carried = null,
   road = true,
+  number = carried?.number ?? null,
+  ownExtras = null,
   id,
   className,
 }: {
@@ -73,6 +78,10 @@ export function LookupFollowBox({
   carried?: CarriedNumber | null;
   /** False where the road can't hold this number. */
   road?: boolean;
+  /** The number looked up, when `carried` doesn't hold it: on the reader's own case, the box opens that case. */
+  number?: string | null;
+  /** What stays in the box for a number already on the reader's case (its browser and Telegram choices). */
+  ownExtras?: ReactNode;
   /** The box's anchor, where a page already links to its email alert by one. */
   id?: string;
   className?: string;
@@ -81,13 +90,8 @@ export function LookupFollowBox({
   // An I-130's next number is the person's own to add: nothing here matches one case to another.
   const next = carried?.form === "I-130" ? "When your own I-485 receipt or NVC case number comes, add it there and it goes on the same road." : null;
   const words = ROAD[kind];
-  return (
-    <section
-      id={id}
-      aria-labelledby="lookup-follow-heading"
-      data-lookup-follow={kind}
-      className={cn("object mt-12 scroll-mt-28 p-5 sm:mt-16 sm:p-6 print:hidden", className)}
-    >
+  const offer = (
+    <>
       <h2 id="lookup-follow-heading" className="font-heading text-2xl font-bold leading-tight">
         Keep up with this {NOUN[kind]}
       </h2>{" "}
@@ -120,6 +124,22 @@ export function LookupFollowBox({
           </div>
         ) : null}
       </div>
+    </>
+  );
+  return (
+    <section
+      id={id}
+      aria-labelledby="lookup-follow-heading"
+      data-lookup-follow={kind}
+      className={cn("object mt-12 scroll-mt-28 p-5 sm:mt-16 sm:p-6 print:hidden", className)}
+    >
+      {number ? (
+        <OwnCaseSwap number={number} noun={NOUN[kind]} headingId="lookup-follow-heading" extras={ownExtras}>
+          {offer}
+        </OwnCaseSwap>
+      ) : (
+        offer
+      )}
     </section>
   );
 }

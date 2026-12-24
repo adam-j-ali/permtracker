@@ -102,7 +102,7 @@ def check_filing_date_matches_code(rows, today: datetime.date) -> tuple[bool, st
     for table, prefixes in (("perm_case_status", ("G-100-", "G-200-")),
                             ("pwd_case_status", ("P-100-",)),
                             ("lca_case_status", ("I-200-",)),
-                            ("seasonal_case_status", ("H-300-", "H-400-"))):
+                            ("seasonal_case_status", ("H-400-",))):  # an H-2A application takes its job order's number
         for cn, fd, _s, _t in _newest_sample(rows, table, prefixes, today):
             d = code_to_date(code_of(cn) or "")
             if not d or not fd:

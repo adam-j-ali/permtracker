@@ -320,9 +320,8 @@ export default async function UscisProcessingTimesPage() {
           USCIS processing times, the median, by form
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          How many months USCIS took to decide the typical case of every form
-          {quarter ? ` in ${quarterLabel(quarter.fy, quarter.quarter)}` : " last quarter"}, from its own quarterly
-          workbook.
+          How long USCIS took to decide a typical case of each form
+          {quarter ? ` in ${quarterLabel(quarter.fy, quarter.quarter)}` : " last quarter"}, from its own figures.
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Beside each form is the different figure on USCIS&apos;s processing-times page.
@@ -553,7 +552,7 @@ export default async function UscisProcessingTimesPage() {
 
           {owed && owed.total !== null ? (
             <section id="backlog" className="mt-12 scroll-mt-24">
-              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold">USCIS&apos;s net backlog</h2>}>
+              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold">How big is USCIS&apos;s backlog?</h2>}>
                 <p className="mt-2 max-w-3xl text-lg leading-relaxed">
                   {`USCIS's net backlog was ${formatInt(owed.total)} cases on ${longDate(owed.end)}, every form together.`}
                 </p>{" "}

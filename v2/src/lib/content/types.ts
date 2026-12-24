@@ -85,7 +85,7 @@ export const CONTENT_TYPE_CONFIG: Record<
     plural: "Guides",
     byline: "PERM Tracker data desk",
     description:
-      "Plain-English guides to a PERM case, from the case number to the green card, grouped by different stages.",
+      "Plain-English guides for each step, from your case number to your green card.",
     icon: "BookOpen",
   },
   changelog: {

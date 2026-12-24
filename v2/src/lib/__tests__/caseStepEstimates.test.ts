@@ -286,9 +286,9 @@ describe("bestWindow: a request for evidence switches the step to the people who
   });
 
   it("starts a premium I-140's whole period again from the answer (8 CFR 106.4(f)(3))", () => {
-    // Answer sent Mon Dec 14 2026; Christmas and New Year's Day skipped, day 15 is Wed Jan 6 2027, counted by hand.
+    // Answer sent Mon Dec 14 2026; Dec 24 (closed by Executive Order 14444), Christmas and New Year's Day skipped, day 15 is Thu Jan 7 2027, counted by hand.
     const premium = { i140FilingDate: "2026-11-20", i140PremiumProcessing: true, rfeEntries: [{ receivedDate: "2026-11-25", responseSubmittedDate: "2026-12-14" }] };
-    expect(bestWindow("i140", figures, premium, "2026-12-15")).toMatchObject({ basis: "premium", from: "2026-12-14", to: "2027-01-06" });
+    expect(bestWindow("i140", figures, premium, "2026-12-15")).toMatchObject({ basis: "premium", from: "2026-12-14", to: "2027-01-07" });
   });
 
   it("holds each RFE to its own form: the I-140's (entered in its tab, naming no form) never moves the I-485", () => {

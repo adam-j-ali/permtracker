@@ -751,7 +751,8 @@ def health_lines(out: str) -> list[str]:
         elif s.startswith("::error::"):
             keep.append(s[len("::error::"):])
         elif s.startswith(("FAIL", "OUR INGEST HAS STOPPED", "THE SOURCE HAS BEEN SILENT",
-                           "RUNS BROKEN")) or " BROKEN" in s[:40]:
+                           "RUNS BROKEN", "A REBUILD HAS STOPPED", "THE CASE INDEX", "COVERAGE:",
+                           "UNREADABLE")) or " BROKEN" in s[:40]:
             keep.append(s)
         # The run that broke, by name and with its own note: "RUNS BROKEN: 1" alone says nothing to act on.
         elif ": last run finished '" in s:
@@ -759,9 +760,13 @@ def health_lines(out: str) -> list[str]:
         # The verdicts the other checks print: a stalled frontier, a missing,
         # empty or stale doc, a dry walk, a sweep that probed nothing. Without
         # them the email said only "the health check failed".
-        elif any(w in s for w in (" STALLED", " MISSING", " EMPTY", " STALE", " DRY", " ZERO")) \
+        elif any(w in s for w in (" STALLED", " MISSING", " EMPTY", " STALE", " DRY", " ZERO", " BEHIND",
+                                    " DIFFERENT")) \
                 or s.startswith(("STALLED", "STALE", "Discovery has not")):
             keep.append(s)
+    # Twelve lines at most, and a wait or a watch never pushes a failure out of them.
+    if len(keep) > 12:
+        keep.sort(key=lambda line: line.startswith((WAITING, WATCHING)))
     return keep[:12]
 
 
@@ -974,6 +979,32 @@ def tps_notice_lines(notices: list | None, held: set[str]) -> list[str]:
     return [f"The Federal Register printed \"{title}\" on {published} and convex/lib/tpsDesignations.ts doesn't have it: "
             f"read federalregister.gov/d/{number} and that country's USCIS page, then enter its days"
             for published, number, title in notices or [] if number not in held]
+
+
+CLOSINGS_URL = ("https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=%22closing+of+executive+departments%22"
+                "&conditions%5Bpresidential_document_type%5D%5B%5D=executive_order&order=newest&per_page=20"
+                "&fields%5B%5D=title&fields%5B%5D=executive_order_number&fields%5B%5D=signing_date&fields%5B%5D=html_url")
+
+
+def closing_order_lines(docs: list[dict], held: dict) -> list[str]:
+    """Executive orders closing the whole government that scripts/data/federal_closings.json doesn't have. The premium
+    processing clock skips those days, so a missing one ends a period, and says a fee is owed back, a day early. A
+    half-day closing still counts as a business day, so it's no line."""
+    known = {c["order"] for c in held["closings"]}
+    return [f"Executive Order {d.get('executive_order_number')} ({d.get('title')}) isn't in scripts/data/federal_closings.json: "
+            f"read {d.get('html_url')}, enter its whole days, then deploy Convex and the site"
+            for d in docs
+            if (d.get("signing_date") or "") >= held["from"] and str(d.get("executive_order_number")) not in known
+            and "closing of executive departments" in (d.get("title") or "").lower() and "half-day" not in (d.get("title") or "").lower()]
+
+
+def closing_orders() -> list[str]:
+    """closing_order_lines of the Federal Register's own list, or that it couldn't be read."""
+    held = json.loads((HERE / "data" / "federal_closings.json").read_text())
+    docs = http_json(CLOSINGS_URL).get("results") or []
+    if not docs:
+        raise ValueError("the Register's list came back empty")
+    return closing_order_lines(docs, held)
 
 
 # How near the whole a coverage figure's months together come to read as nearly all, and how many of its newest
@@ -1209,6 +1240,14 @@ def data_section(now_ms: int) -> dict:
             status = "warn"
     except Exception as e:  # noqa: BLE001 - an unread line is said, never a crash of the section
         lines.append(f"The TPS notices couldn't be read ({type(e).__name__})")
+    # A day the government is closed by order moves every premium processing deadline across it.
+    try:
+        missing = closing_orders()
+        if missing:
+            lines.extend(missing)
+            status = "warn"
+    except Exception as e:  # noqa: BLE001 - an unread line is said, never a crash of the section
+        lines.append(f"The Federal Register's closing orders couldn't be read ({type(e).__name__})")
     if not moved or int(moved[0]) == 0:
         status = "warn"
         lines.append("No PERM status change recorded in 24 h: the sweep may not have written")

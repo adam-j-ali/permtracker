@@ -468,6 +468,13 @@ def main() -> int:
                               "  month_detail           2.1d ago  ok\n")
     check(len(stalled) == 2 and "STALLED" in stalled[0] and "MISSING" in stalled[1],
           f"a stalled frontier and a missing doc are kept, an ok row is not: {stalled}")
+    stopped = dm.health_lines("A REBUILD HAS STOPPED for: build_groups.py (120.0d ago, budget 100d). The pages\n"
+                              "THE CASE INDEX ISN'T CATCHING UP: it holds cases but no clean catch-up ran\n"
+                              "  1,200 published, 1,100 listed  DIFFERENT\n"
+                              "newest decision 2026-12-01 (FY2027), year chart through FY2026  BEHIND\n")
+    check(len(stopped) == 4, f"a stopped rebuild, a stopped index and two tables out of step are named: {stopped}")
+    crowded = dm.health_lines("".join(f"::warning::thing {i} is late\n" for i in range(15)) + "RUNS BROKEN: 1\n")
+    check(len(crowded) == 12 and crowded[0] == "RUNS BROKEN: 1", f"warnings never push a failure out: {crowded}")
 
     # stdout: one status word per section, nothing numeric.
     fake = {"day": "2026-09-28", "generatedAt": 1, "sections": [
@@ -1171,6 +1178,16 @@ def data_section_reads_the_scorecard_alarms() -> None:
     unread = dm.tps_notice_lines(printed, dm.tps_record_numbers())
     check(len(unread) == 1 and "Ukraine" in unread[0] and "2027-00012" in unread[0], "a TPS notice the record hasn't read is a line, one it has isn't")
     check(dm.tps_notice_lines(None, set()) == [], "no TPS notice read says nothing")
+    orders = json.loads((pathlib.Path(dm.__file__).parent / "data" / "federal_closings.json").read_text())
+    eo = lambda n, signed, title: {"executive_order_number": n, "signing_date": signed, "title": title, "html_url": "https://x"}  # noqa: E731
+    closing = "Providing for the Closing of Executive Departments and Agencies of the Federal Government on "
+    said = dm.closing_order_lines([eo("14501", "2027-12-10", closing + "December 24, 2027"),
+                                   eo("14444", "2026-12-11", closing + "December 24, 2026"),
+                                   eo("14502", "2027-12-11", "Half-Day Closing of Executive Departments on December 31, 2027"),
+                                   eo("13682", "2014-12-05", closing + "December 26, 2014"),
+                                   eo("14503", "2027-12-12", "An order on something else that cites a closing")], orders)
+    check(len(said) == 1 and "14501" in said[0], "a closing order the list lacks is a line; one it has, a half day and an old one aren't", str(said))
+    check("closing_orders" in dm.data_section.__code__.co_names, "the data section asks for closing orders")
     check("uscis-monthly-report-2026-10" in dm.blog_slugs(), "the blog's own posts are read from the repository")
     check(dm.bulletin_wait_line(None, read_at, now_ms) is None, "no bulletin waiting says nothing")
     check("never checked" in (dm.bulletin_wait_line(("bulletin:2026-12", "2026-11-13"), None, now_ms) or ""),

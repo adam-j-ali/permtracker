@@ -11,6 +11,7 @@
  * Unknown slugs 404 from `generateMetadata`, before anything streams.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { FamilyDateCheck } from "@/components/bulletin/FamilyDateCheck";
 import { UscisChartNote } from "@/components/bulletin/UscisChartNote";
@@ -313,132 +314,144 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         </section>
       )}
 
-      <section className="mt-12" aria-labelledby="by-year">
-        <h2 id="by-year" className="font-heading text-2xl font-bold">
-          A fiscal year at a time
-        </h2>{" "}
-        <p className="mt-2 max-w-3xl text-base text-muted-foreground">
-          The final action cutoff in each year&apos;s first bulletin (October) against its last (September), the year the
-          State Department plans visa numbers for. Newest first.
-        </p>{" "}
-        {/* A phone's "More" button sits at the box's top, so the table starts under it and no heading is covered. */}
-        <ScrollBox cue label="Cutoffs a fiscal year at a time" className="mt-4 max-sm:pt-14">
-          <table className="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-base">
-            <thead className="border-b-2 border-border bg-sage">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-bold">Fiscal year{" "}</th>
-                <th scope="col" className="px-4 py-3 font-bold">Moved{" "}</th>
-                <th scope="col" className="px-4 py-3 font-bold">First bulletin{" "}</th>
-                <th scope="col" className="px-4 py-3 font-bold">Last bulletin{" "}</th>
-                <th scope="col" className="px-4 py-3 font-bold">Steps back{" "}</th>
-              </tr>
-            </thead>
-            <tbody translate="no">
-              {years.map((y) => (
-                <tr key={y.fy} className="border-b border-border last:border-b-0">
-                  <th scope="row" className="px-4 py-3 font-bold tabular-nums">
-                    FY{y.fy}
-                    {y.partial ? <span className="font-normal text-muted-foreground"> (part)</span> : null}{" "}
-                  </th>
-                  <td className="px-4 py-3 tabular-nums">
-                    {/* The year's move, drawn from an ink centre line: forward
-                        to the right in green, backwards to the left in red. */}
-                    <span className="flex items-center gap-3">
-                      <span aria-hidden="true" className="relative hidden h-3 w-40 shrink-0 bg-sage sm:block">
-                        <span className="absolute inset-y-[-3px] left-1/2 w-0.5 -translate-x-1/2 bg-foreground" />
-                        {y.movedDays ? (
-                          <span
-                            className={`absolute inset-y-0 ${y.movedDays > 0 ? "left-1/2 bg-chart-green" : "right-1/2 bg-chart-red"}`}
-                            style={{ width: `${Math.max(2, (Math.abs(y.movedDays) / maxMove) * 50)}%` }}
-                          />
-                        ) : null}
-                      </span>{" "}
-                      <span>{movedLabel(y.movedDays)}</span>
-                    </span>{" "}
-                  </td>
-                  <td className="px-4 py-3 tabular-nums">{cutoffLabel(y.start.cutoff)}{" "}</td>
-                  <td className="px-4 py-3 tabular-nums">{cutoffLabel(y.end.cutoff)}{" "}</td>
-                  <td className="px-4 py-3 tabular-nums">{y.backwards}{" "}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollBox>
-      </section>
+      <PhonePart title="A fiscal year at a time" className="max-sm:mt-3">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section className="mt-12" aria-labelledby="by-year">
+            <h2 id="by-year" className="font-heading text-2xl font-bold">
+              A fiscal year at a time
+            </h2>{" "}
+            <p className="mt-2 max-w-3xl text-base text-muted-foreground">
+              The final action cutoff in each year&apos;s first bulletin (October) against its last (September), the year the
+              State Department plans visa numbers for. Newest first.
+            </p>{" "}
+            {/* A phone's "More" button sits at the box's top, so the table starts under it and no heading is covered. */}
+            <ScrollBox cue label="Cutoffs a fiscal year at a time" className="mt-4 max-sm:pt-14">
+              <table className="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-base">
+                <thead className="border-b-2 border-border bg-sage">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-bold">Fiscal year{" "}</th>
+                    <th scope="col" className="px-4 py-3 font-bold">Moved{" "}</th>
+                    <th scope="col" className="px-4 py-3 font-bold">First bulletin{" "}</th>
+                    <th scope="col" className="px-4 py-3 font-bold">Last bulletin{" "}</th>
+                    <th scope="col" className="px-4 py-3 font-bold">Steps back{" "}</th>
+                  </tr>
+                </thead>
+                <tbody translate="no">
+                  {years.map((y) => (
+                    <tr key={y.fy} className="border-b border-border last:border-b-0">
+                      <th scope="row" className="px-4 py-3 font-bold tabular-nums">
+                        FY{y.fy}
+                        {y.partial ? <span className="font-normal text-muted-foreground"> (part)</span> : null}{" "}
+                      </th>
+                      <td className="px-4 py-3 tabular-nums">
+                        {/* The year's move, drawn from an ink centre line: forward
+                            to the right in green, backwards to the left in red. */}
+                        <span className="flex items-center gap-3">
+                          <span aria-hidden="true" className="relative hidden h-3 w-40 shrink-0 bg-sage sm:block">
+                            <span className="absolute inset-y-[-3px] left-1/2 w-0.5 -translate-x-1/2 bg-foreground" />
+                            {y.movedDays ? (
+                              <span
+                                className={`absolute inset-y-0 ${y.movedDays > 0 ? "left-1/2 bg-chart-green" : "right-1/2 bg-chart-red"}`}
+                                style={{ width: `${Math.max(2, (Math.abs(y.movedDays) / maxMove) * 50)}%` }}
+                              />
+                            ) : null}
+                          </span>{" "}
+                          <span>{movedLabel(y.movedDays)}</span>
+                        </span>{" "}
+                      </td>
+                      <td className="px-4 py-3 tabular-nums">{cutoffLabel(y.start.cutoff)}{" "}</td>
+                      <td className="px-4 py-3 tabular-nums">{cutoffLabel(y.end.cutoff)}{" "}</td>
+                      <td className="px-4 py-3 tabular-nums">{y.backwards}{" "}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollBox>
+          </section>
+        </div>
+      </PhonePart>
 
       {counts.awaiting || counts.inventory ? (
-        <section className="mt-12" aria-labelledby="counts">
-          <h2 id="counts" className="font-heading text-2xl font-bold">
-            What USCIS counts in this line
-          </h2>{" "}
-          <dl className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-3">
-            {counts.awaiting ? (
-              <div className="bg-sage p-4 border-2 shadow-hard border-border">
-                <dt className="text-base text-soft">Approved petitions waiting for a visa number</dt>{" "}
-                <dd className="mt-1 font-heading text-3xl font-bold tabular-nums">
-                  {counts.awaiting.count.toLocaleString("en-US")}
-                </dd>{" "}
-                <dd className="tabular-nums text-sm text-muted-foreground">as of {bulletinMonthLabel(counts.awaiting.asOf)}, primary applicants</dd>
-              </div>
-            ) : null}
-            {counts.inventory ? (
-              <Fragment>
-                {" "}
-                <div className="bg-sage p-4 border-2 shadow-hard border-border">
-                  <dt className="text-base text-soft"><KeepWhole>{"I-485s pending, visa number available"}</KeepWhole></dt>{" "}
-                  <dd className="mt-1 font-heading text-3xl font-bold tabular-nums">
-                    {rangeLabel(counts.inventory.available)}
-                  </dd>{" "}
-                  <dd className="text-sm text-muted-foreground">inventory of {longDate(counts.inventory.asOf) ?? counts.inventory.asOf}</dd>
-                </div>{" "}
-                <div className="bg-sage p-4 border-2 shadow-hard border-border">
-                  <dt className="text-base text-soft"><KeepWhole>{"I-485s pending, waiting for a visa number"}</KeepWhole></dt>{" "}
-                  <dd className="mt-1 font-heading text-3xl font-bold tabular-nums">
-                    {rangeLabel(counts.inventory.awaiting)}
-                  </dd>{" "}
-                  <dd className="text-sm text-muted-foreground">inventory of {longDate(counts.inventory.asOf) ?? counts.inventory.asOf}</dd>
-                </div>
-              </Fragment>
-            ) : null}
-          </dl>{" "}
-          <p className="mt-4 max-w-3xl text-base text-muted-foreground">
-            <KeepWhole>
-              {family
-                ? "It counts approved I-130s. Each one can bring a husband or wife and children, so more people are waiting than this. USCIS publishes no count by priority date for family lines."
-                : "Approved counts count petitions. They don't count people. I-485 counts are ranges (USCIS " +
-                  "withholds cells of 1 to 10) and leave out people getting their visa abroad."}
-            </KeepWhole>
-          </p>{" "}
-          {GREEN_CARD_LINE.has(category) ? (
-            <Link
-              href={placeInLineHref({ category, country })}
-              // Wraps on a phone: on one line it ran 85px past a 320px screen (the phone sweep, Nov 29 2026).
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }), BUTTON_WRAPS, "mt-4")}
-            >
-              Count everyone ahead of your date in this line
-              <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          ) : null}
-        </section>
+        <PhonePart title="What USCIS counts in this line" className="max-sm:mt-3">
+          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <section className="mt-12" aria-labelledby="counts">
+              <h2 id="counts" className="font-heading text-2xl font-bold">
+                What USCIS counts in this line
+              </h2>{" "}
+              <dl className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-3">
+                {counts.awaiting ? (
+                  <div className="bg-sage p-4 border-2 shadow-hard border-border">
+                    <dt className="text-base text-soft">Approved petitions waiting for a visa number</dt>{" "}
+                    <dd className="mt-1 font-heading text-3xl font-bold tabular-nums">
+                      {counts.awaiting.count.toLocaleString("en-US")}
+                    </dd>{" "}
+                    <dd className="tabular-nums text-sm text-muted-foreground">as of {bulletinMonthLabel(counts.awaiting.asOf)}, primary applicants</dd>
+                  </div>
+                ) : null}
+                {counts.inventory ? (
+                  <Fragment>
+                    {" "}
+                    <div className="bg-sage p-4 border-2 shadow-hard border-border">
+                      <dt className="text-base text-soft"><KeepWhole>{"I-485s pending, visa number available"}</KeepWhole></dt>{" "}
+                      <dd className="mt-1 font-heading text-3xl font-bold tabular-nums">
+                        {rangeLabel(counts.inventory.available)}
+                      </dd>{" "}
+                      <dd className="text-sm text-muted-foreground">inventory of {longDate(counts.inventory.asOf) ?? counts.inventory.asOf}</dd>
+                    </div>{" "}
+                    <div className="bg-sage p-4 border-2 shadow-hard border-border">
+                      <dt className="text-base text-soft"><KeepWhole>{"I-485s pending, waiting for a visa number"}</KeepWhole></dt>{" "}
+                      <dd className="mt-1 font-heading text-3xl font-bold tabular-nums">
+                        {rangeLabel(counts.inventory.awaiting)}
+                      </dd>{" "}
+                      <dd className="text-sm text-muted-foreground">inventory of {longDate(counts.inventory.asOf) ?? counts.inventory.asOf}</dd>
+                    </div>
+                  </Fragment>
+                ) : null}
+              </dl>{" "}
+              <p className="mt-4 max-w-3xl text-base text-muted-foreground">
+                <KeepWhole>
+                  {family
+                    ? "It counts approved I-130s. Each one can bring a husband or wife and children, so more people are waiting than this. USCIS publishes no count by priority date for family lines."
+                    : "Approved counts count petitions. They don't count people. I-485 counts are ranges (USCIS " +
+                      "withholds cells of 1 to 10) and leave out people getting their visa abroad."}
+                </KeepWhole>
+              </p>{" "}
+              {GREEN_CARD_LINE.has(category) ? (
+                <Link
+                  href={placeInLineHref({ category, country })}
+                  // Wraps on a phone: on one line it ran 85px past a 320px screen (the phone sweep, Nov 29 2026).
+                  className={cn(buttonVariants({ variant: "outline", size: "lg" }), BUTTON_WRAPS, "mt-4")}
+                >
+                  Count everyone ahead of your date in this line
+                  <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              ) : null}
+            </section>
+          </div>
+        </PhonePart>
       ) : null}
 
       {issued ? (
-        <section className="mt-12 border-2 shadow-hard p-6 sm:p-8 bg-card border-border" aria-labelledby="issued">
-          <h2 id="issued" className="font-heading text-xl font-bold">
-            What State issued abroad in this line
-          </h2>{" "}
-          <p className="mt-2 max-w-3xl text-base leading-relaxed">
-            <span className="font-heading text-3xl font-bold tabular-nums">{issued.total.toLocaleString("en-US")}</span>{" "}
-            {keepWhole(issued.wholeCategory ? "EB-5 visas (all EB-5, which State doesn't split by set-aside)" : `${cat} visas`)}{" "}
-            {country === "worldwide" ? "to people outside the four countries listed apart" : `to people chargeable ${where}`}{" "}
-            from {monthName(issued.from)} to {monthName(issued.to)}, {issued.newest.toLocaleString("en-US")} of them in{" "}
-            {monthName(issued.to)}. Consulates only: a green card granted inside the US isn&apos;t in this count.{" "}
-            <Link href="/visa-issuances" className="link">
-              Every month and category
-            </Link>
-            .
-          </p>
-        </section>
+        <PhonePart title="What State issued abroad in this line" className="max-sm:mt-3">
+          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <section className="mt-12 border-2 shadow-hard p-6 sm:p-8 bg-card border-border" aria-labelledby="issued">
+              <h2 id="issued" className="font-heading text-xl font-bold">
+                What State issued abroad in this line
+              </h2>{" "}
+              <p className="mt-2 max-w-3xl text-base leading-relaxed">
+                <span className="font-heading text-3xl font-bold tabular-nums">{issued.total.toLocaleString("en-US")}</span>{" "}
+                {keepWhole(issued.wholeCategory ? "EB-5 visas (all EB-5, which State doesn't split by set-aside)" : `${cat} visas`)}{" "}
+                {country === "worldwide" ? "to people outside the four countries listed apart" : `to people chargeable ${where}`}{" "}
+                from {monthName(issued.from)} to {monthName(issued.to)}, {issued.newest.toLocaleString("en-US")} of them in{" "}
+                {monthName(issued.to)}. Consulates only: a green card granted inside the US isn&apos;t in this count.{" "}
+                <Link href="/visa-issuances" className="link">
+                  Every month and category
+                </Link>
+                .
+              </p>
+            </section>
+          </div>
+        </PhonePart>
       ) : null}
 
       <nav className="mt-12" aria-labelledby="other-lines">

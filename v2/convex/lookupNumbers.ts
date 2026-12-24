@@ -14,7 +14,7 @@ import { query } from "./_generated/server";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { OWN_CASES_READ, ownNumbersOf } from "./lib/ownNumbers";
 
-const numberValidator = v.object({ number: v.string(), label: v.string() });
+const numberValidator = v.object({ number: v.string(), label: v.string(), caseId: v.id("cases") });
 
 const lineValidator = v.object({
   category: v.union(...(["EB1", "EB2", "EB3", "EW3", "EB4", "EB5"] as const).map((c) => v.literal(c))),

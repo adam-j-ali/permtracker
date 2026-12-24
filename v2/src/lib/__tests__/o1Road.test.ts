@@ -128,9 +128,9 @@ describe("the I-129's estimate", () => {
     expect(bestWindow("o1", figures, { o1FilingDate: "2026-12-01", o1Premium: "yes" }, "2026-12-14")).toMatchObject({ from: "2026-12-01", to: "2026-12-22", basis: "premium" });
     // A request with no answer stops the clock: nothing dates it.
     expect(bestWindow("o1", figures, { o1FilingDate: "2026-11-02", o1Premium: "yes", o1RfeIssuedDate: "2026-11-20" }, "2026-12-14")).toBeNull();
-    // Christmas and New Year's Day aren't business days.
+    // Dec 24 2026 (closed by Executive Order 14444), Christmas and New Year's Day aren't business days.
     expect(bestWindow("o1", figures, { o1FilingDate: "2026-11-02", o1Premium: "yes", o1RfeIssuedDate: "2026-11-20", o1RfeResponseDate: "2026-12-10" }, "2026-12-14"))
-      .toMatchObject({ from: "2026-12-10", to: "2027-01-04", basis: "premium" });
+      .toMatchObject({ from: "2026-12-10", to: "2027-01-05", basis: "premium" });
     // A premium day already past says nothing.
     expect(bestWindow("o1", figures, { o1FilingDate: "2026-11-02", o1Premium: "yes" }, "2026-12-14")).toBeNull();
   });

@@ -14,6 +14,7 @@ import {
 } from "@/lib/siteMap";
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { searchRows } from "@/lib/search/rowsHref";
+import { SEARCHED_AS } from "@/lib/search/searchedAs";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { offersPremium } from "@/lib/uscisPremium";
 import { POSTED_PLACES, USCIS_OFFICES, isCenter } from "@/lib/uscisOffices";
@@ -203,13 +204,13 @@ const FEATURES: readonly { href: string; name: string; keywords: string }[] = [
 export function staticIndex(): SiteIndexEntry[] {
   const out: SiteIndexEntry[] = [];
   const add = (p: SitePage, group: string, base = "") => {
-    const aliases = QUESTIONS.get(p.href);
+    const aliases = [...(QUESTIONS.get(p.href) ?? []), ...(SEARCHED_AS[p.href] ?? [])];
     out.push({
       label: PAGE_NAMES.get(p.href) ?? p.name,
       href: p.href,
       group,
       keywords: `${base} ${PAGE_KEYWORDS[p.href] ?? ""}`.trim(),
-      ...(aliases ? { aliases } : {}),
+      ...(aliases.length ? { aliases } : {}),
       ...(MAIN_JOBS.includes(p.href) ? { main: true } : {}),
     });
   };

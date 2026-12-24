@@ -31,6 +31,7 @@ import { Link, Section, Text } from "react-email";
 import { EmailButton, EmailLayout, EmailLinkList, QueueStamp } from "./components";
 import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
 import { SITE_URL } from "../../convex/lib/links";
+import { TermNotes } from "./components/TermNotes";
 
 /** DOL's own processing-times page. The figure in the stamp comes from here. */
 export const DOL_PROCESSING_TIMES_URL = "https://flag.dol.gov/processingtimes";
@@ -139,6 +140,8 @@ export function QueueReached({
           </Link>
         </Text>
       </QueueStamp>
+
+      <TermNotes texts={[queueName]} />
 
       {hasMovedPast ? (
         <Section className="em-card" style={styles.yours}>

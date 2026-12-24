@@ -1106,7 +1106,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </FigureRow>{" "}
           {trend?.before && trend.share !== null ? (
             <p className="mt-3 text-base leading-relaxed">
-              {`That's ${formatShare(trend.share)} of the ${formatInt(trend.before.average)} a month it decided on average from ${monthWords(trend.before.from)} to ${monthWords(trend.before.to)}${trend.before.counted < 12 ? `, over the ${trend.before.counted} months it reported` : ""}.`}
+              {`Its ${formatInt(monthNow.approved + monthNow.denied)} decisions were ${formatShare(trend.share)} of the ${formatInt(trend.before.average)} a month it decided on average from ${monthWords(trend.before.from)} to ${monthWords(trend.before.to)}${trend.before.counted < 12 ? `, over the ${trend.before.counted} months it reported` : ""}.`}
             </p>
           ) : null}{" "}
           <p className="mt-2 text-sm text-soft">

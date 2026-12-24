@@ -14,7 +14,7 @@ import {
 
 import { NotFoundSuggestions } from "@/components/search/NotFoundSuggestions";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
-import { SpotPicture } from "@/components/ui/spot-picture";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 const DOORS = [
@@ -57,7 +57,7 @@ export function NotFoundBody({
       <div className="mt-12 flex items-end justify-between gap-4">
         <h2 className="font-heading text-xl font-bold">Or go to</h2>{" "}
         {/* A signpost, decorative beside the heading and the list of places. */}
-        <SpotPicture name="not-found" alt="" className="w-24 shrink-0 sm:w-32" />
+        <BoldPicture name="signpost" framed className="w-28 shrink-0 sm:w-36" />
       </div>{" "}
       <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
         {DOORS.map((d) => (

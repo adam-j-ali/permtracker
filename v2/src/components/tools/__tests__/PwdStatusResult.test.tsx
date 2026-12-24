@@ -74,6 +74,15 @@ function theBox(container: HTMLElement): HTMLElement {
   return boxes[0]!;
 }
 
+describe("the day a wage request was filed", () => {
+  it("prints the Eastern day of an evening filing, whatever day the stored row holds", async () => {
+    reads.row = row({ caseNumber: "P-100-26125-868956", filingDate: "2026-05-05", submittedDate: "2026-05-05T01:10:00.5Z" });
+    const { container } = await renderLookup();
+    expect(container.textContent).toContain("It was filed May 4, 2026.");
+    expect(container.textContent).not.toContain("May 5, 2026");
+  });
+});
+
 describe("the box a wage request result ends with", () => {
   it("offers a pending request's email alert beside Save it to my road, at the end of the result", async () => {
     reads.row = row();

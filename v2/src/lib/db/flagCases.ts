@@ -5,6 +5,7 @@ import { exec, one, rows, rowsPaged } from "./client";
 import { mergeDisclosureSummaries } from "@/lib/disclosureSummary";
 import { slugify } from "@/lib/entitySlug";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
+import { flagFilingDay } from "@convex/lib/filingDay";
 import { LIVE_SEARCH_MAX, narrowingClauses } from "./cases";
 import { askDol, logBudgetRefusal, underDailyBudget, type DiscoveryMiss } from "./caseDiscovery";
 import { withFirmPages } from "./entityLinks";
@@ -327,7 +328,7 @@ export const FLAG_COLS =
 
 export const toFlagRow = (r: FlagDbRow): FlagCaseRow => ({
   caseNumber: r.case_number,
-  filingDate: r.filing_date,
+  filingDate: flagFilingDay(r.case_number, r.submitted_date, r.filing_date),
   status: r.current_status,
   // libSQL may hand an integer back as a string; Boolean("0") is true.
   isFinal: Number(r.is_final) === 1,
@@ -593,8 +594,8 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
     const rec = answer.rec;
     const status = rec.caseStatus.trim();
     const isFinal = config.finalStatuses.has(status.toUpperCase());
-    const filingDate =
-      parseCaseNumber(caseNumber)?.filingDate ?? rec.submittedDate?.slice(0, 10) ?? null;
+    // The ingest's own rule (queue_date in scripts/lib_flag_serials.py).
+    const filingDate = flagFilingDay(caseNumber, rec.submittedDate, parseCaseNumber(caseNumber)?.filingDate);
     const nowIso = now.toISOString();
     const name = rec.employerName?.trim() || null;
     // A withheld employer (src/lib/privacy/withheld.ts) gets no link and no

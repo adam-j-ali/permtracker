@@ -38,6 +38,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
 import { softFail } from "@/lib/softRead";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { GuideNext } from "@/components/content/GuideNext";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities", "perm-case-status"] as const;
@@ -298,7 +299,7 @@ export default async function PermEmployersPage() {
 
       <section className="mt-12 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="bg-tint p-6 border-2 shadow-hard-sm border-border">
-          <h2 className="font-heading text-lg font-bold">Your employer is on the list?</h2>{" "}
+          <h2 className="font-heading text-lg font-bold">Is your employer on the list?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             Their volume doesn’t change your place in line. The{" "}
             <Link href="/tools/perm-timeline-calculator" className="link">
@@ -308,7 +309,7 @@ export default async function PermEmployersPage() {
           </p>
         </div>
         <div >
-          <h2 className="font-heading text-lg font-bold">Managing a docket?</h2>{" "}
+          <h2 className="font-heading text-lg font-bold">Running your firm&apos;s cases?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             <Link href="/perm-wages" className="link">
               Wages by occupation
@@ -326,6 +327,7 @@ export default async function PermEmployersPage() {
         </div>
       </section>
       <PageBasics page="perm-employers" />{" "}
+      <GuideNext slug="look-up-a-sponsor">{"How to look up an employer before you take the job"}</GuideNext>{" "}
       <DataProvenance datasets={DATASETS} />
     </div>
   );

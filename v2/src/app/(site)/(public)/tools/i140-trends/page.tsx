@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PhonePart } from "@/components/ui/phone-part";
 import { I140Trends } from "@/components/tools/I140Trends";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
@@ -123,10 +124,14 @@ export default async function I140TrendsPage() {
       </section>
 
       <StepBothSources here="/tools/i140-trends" groups={["i140"]} />{" "}
-      <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
-        <FaqList items={FAQS} />
-      </section>
+      <PhonePart title="FAQs" className="max-sm:mt-3">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section className="mt-12">
+            <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+            <FaqList items={FAQS} />
+          </section>
+        </div>
+      </PhonePart>
 
       <DataProvenance datasets={["i140-trends"]} />
 

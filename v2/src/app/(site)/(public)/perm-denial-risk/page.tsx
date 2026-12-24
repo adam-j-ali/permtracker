@@ -51,6 +51,7 @@ import { softFail } from "@/lib/softRead";
 import { getOutcomeDays } from "@/lib/db/outcomeDays";
 import { OutcomeDaysSection } from "@/components/data/OutcomeDaysSection";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { GuideNext } from "@/components/content/GuideNext";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -752,6 +753,7 @@ export default async function PermDenialRiskPage() {
           </p>
         </div>
       </section>
+      <GuideNext slug="read-the-denial-and-audit-rates">{"How to read the denial and audit rates"}</GuideNext>{" "}
       <DataProvenance datasets={DATASETS} />
     </div>
   );

@@ -42,7 +42,7 @@ describe("premiumReminderFor", () => {
 
 /**
  * The other forms, by the same rule: 15 business days for a petition's I-129, 30 for an OPT work permit's I-765 (8 CFR
- * 106.4(e)(2), (3), (6), (21)). From Mon Nov 23 2026: Tue Dec 15 2026, and Thu Jan 7 2027 past both holidays
+ * 106.4(e)(2), (3), (6), (21)). From Mon Nov 23 2026: Tue Dec 15 2026, and Fri Jan 8 2027 past both holidays and Dec 24
  * (calculators/casePremium.test.ts counts both by hand).
  */
 describe("premiumReminderFor on a form other than the I-140", () => {
@@ -51,7 +51,7 @@ describe("premiumReminderFor on a form other than the I-140", () => {
     ["h1b", { caseType: "h1b", ...START }, "2026-12-15", "2026-12-16", "i907"],
     ["h2b", { caseType: "h2b", ...START }, "2026-12-15", "2026-12-16", "i907"],
     ["o1", { caseBasis: "o1", o1Premium: "yes", o1FilingDate: "2026-11-23" }, "2026-12-15", "2026-12-16", "filing"],
-    ["opt", { caseBasis: "opt", ...START }, "2027-01-07", "2027-01-08", "clock"],
+    ["opt", { caseBasis: "opt", ...START }, "2027-01-08", "2027-01-09", "clock"],
   ] as const)("%s: due on its own last day, owed the day after, nothing the day before", (on, c, last, after, from) => {
     const days = on === "opt" ? 30 : 15;
     expect(premiumReminderFor(c, last)).toEqual({ kind: "due", on, deadline: last, days, from });

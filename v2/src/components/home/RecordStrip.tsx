@@ -37,7 +37,7 @@ function asOfLine(f: RecordFigure): string {
 export function RecordStrip({
   record,
   className = "mt-10",
-  label = "Data stored on PERM Tracker",
+  label = "Built on the government's own records",
   foldedOnPhone = false,
 }: {
   record: RecordFigure[];

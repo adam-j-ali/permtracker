@@ -51,6 +51,13 @@ export function git(args) {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 }
 
+/** The files on disk, as inputsOf reads them. A commit's own files are the other tree (lib_page_days.mjs). */
+export const DISK = {
+  has: (p) => existsSync(p) && statSync(p).isFile(),
+  filesIn: (dir) => readdirSync(dir).map((n) => path.join(dir, n)).filter((p) => statSync(p).isFile()),
+  importsOf: (p) => importsIn(readFileSync(p, "utf8")),
+};
+
 export function pageFiles(dir = APP) {
   const out = [];
   for (const name of readdirSync(dir)) {
@@ -68,19 +75,24 @@ export function routeOf(file) {
   return "/" + kept.join("/");
 }
 
-function resolve(spec, from) {
+function resolve(spec, from, tree) {
   let base;
   if (spec.startsWith("@/")) base = path.join("src", spec.slice(2));
   else if (spec.startsWith(".")) base = path.join(path.dirname(from), spec);
   else return null;
   for (const ext of RESOLVE) {
     const p = base + ext;
-    if (existsSync(p) && statSync(p).isFile()) return path.normalize(p);
+    if (tree.has(p)) return path.normalize(p);
   }
   return null;
 }
 
 const IMPORT = /(?:import|export)\s[^'";]*?from\s*["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']\s*\)|import\s+["']([^"']+)["']/g;
+
+/** Every address a source file imports. */
+export function importsIn(source) {
+  return [...source.matchAll(IMPORT)].map((m) => m[1] || m[2] || m[3]);
+}
 
 function counts(file, pageDir) {
   if (SKIP_FILE.test(file)) return false;
@@ -89,19 +101,17 @@ function counts(file, pageDir) {
   return file.startsWith("src/components/") || file.startsWith("src/lib/constants/") || file.startsWith(APP + "/");
 }
 
-export function inputsOf(pageFile) {
+export function inputsOf(pageFile, tree = DISK) {
   const pageDir = path.dirname(pageFile);
   const seen = new Set();
-  let frontier = readdirSync(pageDir)
-    .map((n) => path.join(pageDir, n))
-    .filter((p) => statSync(p).isFile() && SOURCE.test(p) && !SKIP_FILE.test(p));
+  let frontier = tree.filesIn(pageDir).filter((p) => SOURCE.test(p) && !SKIP_FILE.test(p));
   frontier.forEach((f) => seen.add(f));
   for (let depth = 0; depth < DEPTH; depth++) {
     const next = [];
     for (let i = 0; i < frontier.length; i++) {
       const f = frontier[i];
-      for (const m of readFileSync(f, "utf8").matchAll(IMPORT)) {
-        const dep = resolve(m[1] || m[2] || m[3], f);
+      for (const spec of tree.importsOf(f)) {
+        const dep = resolve(spec, f, tree);
         if (dep && !seen.has(dep) && counts(dep, pageDir)) {
           seen.add(dep);
           // An index file only passes its folder's parts along, so it costs no level: what it re-exports is

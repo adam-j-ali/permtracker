@@ -54,8 +54,8 @@ describe("/premium", () => {
   it("counts business days from the day given, leaving out holidays", () => {
     // Dec 1 2026 plus 15 business days: Dec 22, before Christmas.
     expect(premiumAnswer("H-1B 2026-12-01", null).lines[0]).toContain("begun December 1, 2026 ends December 22, 2026");
-    // Dec 15 plus 15: Christmas and New Year's Day don't count.
-    expect(premiumAnswer("H-1B 2026-12-15", null).lines[0]).toContain("ends January 7, 2027");
+    // Dec 15 plus 15: Dec 24 (closed by Executive Order 14444), Christmas and New Year's Day don't count.
+    expect(premiumAnswer("H-1B 2026-12-15", null).lines[0]).toContain("ends January 8, 2027");
   });
   it("refuses a day that isn't one", () => {
     expect(premiumAnswer("I-140 2026-02-30", null).lines.join(" ")).toContain("isn't a day on the calendar");

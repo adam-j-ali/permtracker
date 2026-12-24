@@ -7,9 +7,10 @@
  * Search Console takes about 11 indexing requests a day, so the queue spends
  * them where a stale copy costs most: a page that is new, then a page whose
  * own words changed, then one or two of the busiest pages of a changed family
- * (Google reaches the rest of a family through the sitemap, whose lastmod
- * moves on the same rule: scripts/lib_page_inputs.mjs decides for both what
- * a page renders from).
+ * (Google reaches the rest of a family through the sitemap). What a page
+ * renders from is scripts/lib_page_inputs.mjs's to say, for this and for the
+ * sitemap's lastmod; that date then moves only when the page's words, links or
+ * structured data did (scripts/page_dates.mjs), where this lists every change.
  *
  * The range starts, by default, at the last commit that touched the queue,
  * and ends at the working tree, so a run before or after the deploy's commit

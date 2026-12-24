@@ -174,7 +174,7 @@ export default async function BulletinCategoriesPage() {
       ) : null}
 
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">Each line&apos;s page</h2>{" "}
+        <h2 className="font-heading text-2xl font-bold">One category&apos;s history</h2>{" "}
         {/* A category's block names it the way people search it ("eb3 visa bulletin" names no country: Search
             Console, Nov 30 2026), with an anchor and each country's final action date in words beside its link. */}
         <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -214,7 +214,7 @@ export default async function BulletinCategoriesPage() {
 
       {family ? (
         <section id="family" className="mt-12 scroll-mt-28">
-          <h2 className="font-heading text-2xl font-bold">Family lines</h2>{" "}
+          <h2 className="font-heading text-2xl font-bold">Family cutoffs</h2>{" "}
           <p className="mt-2 text-base text-muted-foreground">
             {`Final action dates in the ${bulletinMonthLabel(family.lastMonth)} bulletin. `}
             <Link href="/visa-bulletin/family" className="link">

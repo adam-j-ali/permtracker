@@ -7,7 +7,7 @@
  * Only the caller's own cases are read (convex/lookupNumbers.ts), and the sample case every new account starts with is
  * never one of them: its numbers are made up. A number held by two cases is listed once, under the newest case.
  */
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { normaliseRecordCaseNumber, type FlagProgram } from "../../src/lib/flagCaseNumber";
 import { caseTitle, whoseCaseTitle } from "./caseLabel";
 import { receiptsOfCase } from "./caseReceipts";
@@ -25,6 +25,8 @@ export interface OwnNumber {
   number: string;
   /** "PERM, Acme Robotics", "I-485, Acme Robotics". */
   label: string;
+  /** The case it's on, so a lookup of the same number can open it. */
+  caseId: Id<"cases">;
 }
 
 export interface OwnLine {
@@ -77,13 +79,13 @@ export function ownNumbersOf(cases: readonly Doc<"cases">[]): OwnNumbers {
       const ref = typeof raw === "string" ? normaliseRecordCaseNumber(raw) : null;
       if (!ref || seen.has(ref.caseNumber) || out.cases.length >= OWN_NUMBERS_MAX) continue;
       seen.add(ref.caseNumber);
-      out.cases.push({ number: ref.caseNumber, label: labelOf(STEP_OF_PROGRAM[ref.program], name) });
+      out.cases.push({ number: ref.caseNumber, label: labelOf(STEP_OF_PROGRAM[ref.program], name), caseId: c._id });
     }
 
     for (const r of receiptsOfCase(c)) {
       if (seen.has(r.receipt) || out.receipts.length >= OWN_NUMBERS_MAX) continue;
       seen.add(r.receipt);
-      out.receipts.push({ number: r.receipt, label: labelOf(r.form, name) });
+      out.receipts.push({ number: r.receipt, label: labelOf(r.form, name), caseId: c._id });
     }
 
     const category = bulletinCategoryOf(c);

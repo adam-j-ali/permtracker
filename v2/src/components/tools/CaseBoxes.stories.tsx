@@ -45,7 +45,7 @@ export const UnderADock: Story = {
   render: () => (
     <FinderDock>
       <div className="max-w-sm">
-        <CaseLookupForm source="storybook" stack />
+        <CaseLookupForm source="storybook" />
       </div>{" "}
       <FinderDockPanel className="mt-6" />
     </FinderDock>

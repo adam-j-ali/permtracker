@@ -29,7 +29,7 @@ import { api } from "@convex/_generated/api";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SpotPicture } from "@/components/ui/spot-picture";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { cn } from "@/lib/utils";
 import { safeFormatDistanceToNow } from "@/lib/utils/date";
 import Link from "next/link";
@@ -273,7 +273,7 @@ export function EmptyState() {
   return (
     <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
       {/* The quiet desk bell, the notifications page's own picture: the heading below says it all. */}
-      <SpotPicture name="empty-notifications" alt="" className="mx-auto mb-3 w-24" />
+      <BoldPicture name="bell" framed className="mx-auto mb-3 w-28" />
       <p className="text-sm font-heading font-bold text-foreground">
         No notifications
       </p>{" "}

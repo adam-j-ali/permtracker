@@ -6,7 +6,7 @@ import { FILM_ATTORNEYS } from "@/lib/constants/films";
 import { ExplainerFilm } from "./ExplainerFilm";
 import { WhatItDoes } from "./WhatItDoes";
 import { buttonVariants } from "@/components/ui/button";
-import { SpotPicture } from "@/components/ui/spot-picture";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { HOME_WIDTH } from "./homeWidth";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -14,7 +14,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * The professionals' band. The homepage is the front door of the person waiting on a case, so the other side gets one
  * band, its own H2 and one link; the deadline app's pages are on /for-attorneys.
  *
- * The H2 keeps its own weight beside the waiting side's ("Track your whole green card"): answer engines aggregate a
+ * The H2 keeps its own weight beside the waiting side's ("Stop checking your case every day"): answer engines aggregate a
  * page's H2s into "what this product is", so neither side reads as the whole of it.
  * Film first, the list folded, every word in the HTML; `about-surfaces.test.ts` holds the shared description here.
  *
@@ -43,11 +43,11 @@ export function AudienceBlocks() {
     >
       <div className={`mx-auto grid ${HOME_WIDTH} grid-cols-1 items-center gap-8 px-4 sm:px-8 lg:grid-cols-2 lg:gap-10 [&>*]:min-w-0`}>
         <div>
-          <SpotPicture name="home-practice" alt="" className="w-24 sm:w-28" />{" "}
+          <BoldPicture name="practice" framed className="w-32 sm:w-40" />{" "}
           <h2 id="who-it-is-for-heading" className="mt-4 font-heading text-2xl font-bold sm:text-3xl">
             {keepWhole("For attorneys, paralegals and HR teams")}
           </h2>{" "}
-          <p className="mt-2 max-w-2xl text-base text-soft">The same federal record, free.</p>{" "}
+          <p className="mt-2 max-w-2xl text-base text-soft">Put in a case&apos;s dates once and every PERM deadline is worked out, with a reminder before each. It&apos;s free.</p>{" "}
           {/* The page's one lime action is the case box above; this is the next door, so it's an outline button. */}
           <Link href="/for-attorneys" className={buttonVariants({ variant: "outline", size: "lg", className: "mt-5" })}>
             How the software works

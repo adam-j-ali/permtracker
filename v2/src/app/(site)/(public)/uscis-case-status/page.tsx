@@ -30,6 +30,8 @@ import { receiptRoad } from "@/lib/uscisSteps";
 import { QUEUED_READ_MINUTES, RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { TypedReceiptBeacon } from "@/components/uscis/TypedReceiptBeacon";
 import { UscisStatusResult } from "@/components/tools/UscisStatusResult";
+import { ReceiptTelegramAlert } from "@/components/tools/TelegramAlert";
+import { ReceiptPushAlert } from "@/components/tools/UscisPushAlerts";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
 import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
 import { LookupQuestion } from "@/components/tools/LookupQuestion";
@@ -344,6 +346,12 @@ export default async function UscisCaseStatusPage({
           email={<UscisWatchForm receipt={watchable} source="uscis-case-status" />}
           carried={roadReceipt}
           road={roadReceipt !== null}
+          number={watchable}
+          ownExtras={
+            <>
+              <ReceiptPushAlert receipt={watchable} /> <ReceiptTelegramAlert receipt={watchable} />
+            </>
+          }
         />
       ) : null}
 

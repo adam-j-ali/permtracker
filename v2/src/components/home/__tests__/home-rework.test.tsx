@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { homeSample, likelySpan } from "@/lib/homeSample";
+
 import { webpSize } from "../../../../test-utils/image-size";
 
 vi.mock("next/image", () => ({
@@ -47,14 +49,14 @@ describe("the answer and the figures at the top of the homepage", () => {
   it("drops a figure whose value is missing, and never invents one", () => {
     expect(heroFigures(undefined, null)).toEqual([]);
     const rows = heroFigures({ frontierMonth: null, lastDay: null, pending: 91933, checkedAt: null, pwdPending: null }, null);
-    expect(rows).toEqual([{ label: "In the PERM backlog", value: "91,933" }]);
+    expect(rows).toEqual([{ label: "PERM cases still waiting", value: "91,933" }]);
   });
 
   it("the wait is the live reading, dated, never the quarterly file's month (Oct 28 2026)", () => {
     // The hero said "A PERM case takes 13 months" from DOL's June file while DOL was deciding January's
     // cases in October (about 9 months). The figure is /today's: what DOL's last working day's cases waited.
     const html = renderToStaticMarkup(<HeroSection board={board} months={months} wait={{ days: 289, on: "2026-10-27" }} />);
-    expect(textOf(html)).toContain("Cases decided Oct 27 waited");
+    expect(textOf(html)).toContain("People who heard Oct 27 waited");
     expect(textOf(html)).toContain("9½ months");
     expect(textOf(html)).not.toContain("13 months");
     expect(heroFigures(board, { days: 0, on: "2026-10-27" }).some((r) => r.label.endsWith("waited"))).toBe(false);
@@ -66,8 +68,8 @@ describe("the answer and the figures at the top of the homepage", () => {
       { days: 289, on: "2026-09-30" },
     );
     expect(rows.map((r) => `${r.label}=${r.value}`)).toEqual([
-      "Cases decided Sep 30 waited=9½ months",
-      "In the PERM backlog=91,933",
+      "People who heard Sep 30 waited=9½ months",
+      "PERM cases still waiting=91,933",
       "Decided on Sep 30=901",
       "Wage requests waiting=47,941",
     ]);
@@ -89,13 +91,13 @@ describe("the answer and the figures at the top of the homepage", () => {
   });
 
   it("puts the case box right after the answer, then the figures, the pictures, the steps after PERM and the months", () => {
-    const order = ["</h1>", "Where&#x27;s my case?", "In the PERM backlog", "How long it takes", "Past PERM already?", "When did you file?", "Still waiting"].map((needle) =>
+    const order = ["</h1>", "Where&#x27;s my case?", "PERM cases still waiting", "How long it takes", "Past PERM already?", "When did you file?", "Still waiting"].map((needle) =>
       html.indexOf(needle),
     );
     expect(order.every((at) => at > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     // One copy of each part: a second, hidden copy reaches a search engine as repeated or glued words.
-    for (const once of ["Where&#x27;s my case?", "Past PERM already?", "In the PERM backlog", "When did you file?"]) expect(html.split(once)).toHaveLength(2);
+    for (const once of ["Where&#x27;s my case?", "Past PERM already?", "PERM cases still waiting", "When did you file?"]) expect(html.split(once)).toHaveLength(2);
   });
 
   it("offers the three steps after PERM as links, each name written once", () => {
@@ -114,9 +116,23 @@ describe("the answer and the figures at the top of the homepage", () => {
     expect(linked[0]!.href).toBe(`/perm-updates/${board.lastDay!.date}`);
   });
 
+  it("draws the box's answer from a real filing month, and says it in words when the estimate can't be made", () => {
+    const sample = { filed: "2026-03-15", casesAhead: 27106, likely: likelySpan("2027-02-02", "2027-02-16") };
+    const drawn = textOf(renderToStaticMarkup(<HeroSection board={board} months={months} sample={sample} />));
+    expect(drawn).toContain("If you filed in mid-March 2026, you'd see");
+    expect(drawn).toContain("27,106");
+    expect(drawn).toContain("Feb 2 to 16, 2027");
+    expect(textOf(html)).toContain("When it'll likely be decided");
+    expect(likelySpan("2026-12-20", "2027-01-08")).toBe("Dec 20, 2026 to Jan 8, 2027");
+    expect(likelySpan("2027-01-20", "2027-03-08")).toBe("Jan 20 to Mar 8, 2027");
+    // No estimate, no line to stand in, or a filing day still ahead: nothing is made up.
+    expect(homeSample({ backlog: null } as never, null, "2026-12-24")).toBeNull();
+    expect(homeSample({ backlog: null } as never, "2026-11", "2026-12-24")).toBeNull();
+  });
+
   it("draws no chart without months, and keeps the case box", () => {
     const bare = renderToStaticMarkup(<HeroSection board={board} />);
-    expect(bare).not.toContain("still waiting");
+    expect(bare).not.toContain("When did you file?");
     expect(bare).toContain("Where&#x27;s my case?");
   });
 });

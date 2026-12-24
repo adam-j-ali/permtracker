@@ -1,12 +1,11 @@
 import { CaretRightIcon, CheckCircleIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 
-import { AccountOffer, SIGNUP_EMAIL_KEY } from "@/components/alerts/AccountOffer";
+import { AccountOffer } from "@/components/alerts/AccountOffer";
 import type { CarriedNumber } from "@/lib/carriedCase";
 import { MAIL_KINDS } from "@/lib/mailKinds";
 import { cn } from "@/lib/utils";
 
-export { SIGNUP_EMAIL_KEY };
 
 /**
  * The parts every alert form shares (case, queue month, bulletin, employer):

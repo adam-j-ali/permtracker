@@ -21,6 +21,8 @@ import { ctaSectionStyle } from "./components/emailStyles";
 import { SITE_URL } from "../../convex/lib/links";
 import { caseInSentence } from "../../convex/lib/caseLabel";
 import type { NextSteps } from "../../convex/lib/alertNextSteps";
+import { TermNotes } from "./components/TermNotes";
+import { stepTexts } from "../lib/emailTerms";
 
 export interface StatusChangeProps {
   /** Beneficiary name ("" when the case names none) */
@@ -93,6 +95,7 @@ export function StatusChange({
         <EmailButton href={caseUrl}>View case</EmailButton>
       </Section>
 
+      <TermNotes texts={[previousStatus, newStatus, ...stepTexts(next)]} />
       {next ? <NextStepsBlock next={next} /> : null}
     </EmailLayout>
   );

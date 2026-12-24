@@ -19,6 +19,7 @@ seen from noon on (the 5-minute check of watched cases) was decided that day.
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from typing import Callable
 
 from lib_db import ET
 
@@ -109,30 +110,30 @@ def dol_day_starts(d: date) -> datetime:
     return datetime(d.year, d.month, d.day, hour, tzinfo=ET)
 
 
-def next_workday(d: date) -> date:
-    """The first DOL working day on or after d."""
-    while not is_dol_workday(d):
+def next_workday(d: date, works: Callable[[date], bool] = is_dol_workday) -> date:
+    """The first DOL working day on or after d. `works` is another count's own rule for a day (the premium clock's)."""
+    while not works(d):
         d += timedelta(days=1)
     return d
 
 
-def add_workdays(d: date, n: int) -> date:
+def add_workdays(d: date, n: int, works: Callable[[date], bool] = is_dol_workday) -> date:
     """n working days after d (n >= 1), counting the first working day after d as 1."""
     while n > 0:
         d += timedelta(days=1)
-        if is_dol_workday(d):
+        if works(d):
             n -= 1
     return d
 
 
-def workdays_between(a: date, b: date) -> int:
+def workdays_between(a: date, b: date, works: Callable[[date], bool] = is_dol_workday) -> int:
     """Signed working days from a to b. A day DOL doesn't work counts as the
     working day after it, so Saturday to the next Tuesday is 2 and Friday to
     Monday is 1."""
-    a2, b2 = next_workday(a), next_workday(b)
+    a2, b2 = next_workday(a, works), next_workday(b, works)
     lo, hi, sign = (a2, b2, 1) if b2 >= a2 else (b2, a2, -1)
     n, d = 0, lo
     while d < hi:
         d += timedelta(days=1)
-        n += is_dol_workday(d)
+        n += works(d)
     return sign * n

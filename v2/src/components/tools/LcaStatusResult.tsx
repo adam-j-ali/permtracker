@@ -235,7 +235,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
       found={await getFilingsNearLca({
         employerSlug: employer.slug,
         jobTitle,
-        filed: row?.submittedDate ?? row?.filingDate ?? disclosed?.receivedDate ?? null,
+        filed: row?.filingDate ?? disclosed?.receivedDate ?? null,
       }).catch(softFail("LcaStatusResult.getFilingsNearLca", null))}
       employerName={employer.name}
       jobTitle={jobTitle}
@@ -305,7 +305,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
   }
 
   const u = row.status.toUpperCase();
-  const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
+  const filed = formatDay(row.filingDate);
   // Decided in DOL's live record, its own decision day not out yet.
   const undated = row.isFinal && !disclosed?.decisionDate;
   const share = dolShareWhen(row, disclosed?.decisionDate);
@@ -333,7 +333,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
           {prettyStatus(row.status)}
         </b>
         .{filed ? ` It was filed ${filed}.` : ""} {statusMeaning(row.status)}{" "}
-        {undated ? <SeenDecision status={row.status} seen={seen} filedOn={row.submittedDate ?? row.filingDate} /> : null}
+        {undated ? <SeenDecision status={row.status} seen={seen} filedOn={row.filingDate} /> : null}
       </AnswerPanel>
 
       {row.isFinal ? <AfterLca caseNumber={row.caseNumber} status={row.status} begins={detail?.begins ?? null} /> : null}{" "}

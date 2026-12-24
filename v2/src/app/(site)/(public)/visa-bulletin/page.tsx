@@ -74,7 +74,7 @@ import { SkipTheWait } from "@/components/tools/SkipTheWait";
 
 const TITLE = "The Next Visa Bulletin, From Every Past One";
 const DESCRIPTION =
-  "What every earlier bulletin for this month did, per category and country, beside the I-485 inventory ahead of each cutoff. Measured, not predicted.";
+  "What every earlier bulletin for this month did, per category and country, beside the I-485 inventory ahead of each cutoff.";
 
 export const metadata: Metadata = withSocialCard(
   {

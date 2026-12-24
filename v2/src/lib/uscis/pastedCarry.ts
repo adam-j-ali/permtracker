@@ -12,7 +12,7 @@ export const PASTED_KEY = "pt.pastedReads";
  * dashboard and the cases page both ask to save what this tab holds.
  */
 export const PASTED_SAVE_PATH = "/signup?side=waiting";
-export const PASTED_SIGN_IN_PATH = "/login";
+export const PASTED_SIGN_IN_PATH = "/login?next=%2Fdashboard";
 
 /** Long enough to sign up and find an emailed code. */
 export const CARRY_FOR_MS = 2 * 60 * 60_000;

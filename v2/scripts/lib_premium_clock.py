@@ -8,8 +8,9 @@ the I-765 ((e)). It begins when USCIS receives the I-907 and its fee, or for the
 when it has every prerequisite (biometrics among them) ((f)(2)). A request for evidence stops it, and a new whole
 period begins the day USCIS receives the answer ((f)(3)). The site's one rule is premiumClock in
 convex/lib/perm/calculators/premiumClock.ts; this is its Python half (PREMIUM_BUSINESS_DAYS, deadline), held to the same
-answers by scripts/fixtures/premium_clock.json. Business days are lib_holidays' (the TypeScript's isBusinessDay); a day
-offices close for weather can't be known in advance and isn't counted.
+answers by scripts/fixtures/premium_clock.json. Business days are lib_holidays' (the TypeScript's isBusinessDay) without
+the whole days an executive order closed the government (scripts/data/federal_closings.json, is_business_day); a day
+offices close for weather can't be known in advance, so it's counted as open.
 
 ## A clock in the sample
 
@@ -56,11 +57,13 @@ Nothing here carries a receipt number.
 from __future__ import annotations
 
 import datetime as dt
+import json
+import pathlib
 import re
 from collections import Counter
 from typing import Callable, Iterable, Iterator
 
-from lib_holidays import add_workdays, workdays_between
+from lib_holidays import add_workdays, is_dol_workday, workdays_between
 from lib_step_times import MIN_ELIGIBLE, Visit, curve, dated, percentile
 from lib_wilson import wilson_interval
 
@@ -89,10 +92,24 @@ def norm(status: str | None) -> str:
     return " ".join((status or "").split()).lower()
 
 
+CLOSINGS = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "federal_closings.json").read_text())
+_CLOSED = frozenset(dt.date.fromisoformat(c["day"]) for c in CLOSINGS["closings"])
+
+
+def is_business_day(day: dt.date) -> bool:
+    """A day the premium clock counts (isPremiumBusinessDay)."""
+    return is_dol_workday(day) and day not in _CLOSED
+
+
+def business_days(start: str, end: str) -> int:
+    """Premium business days from `start` to `end`."""
+    return workdays_between(dt.date.fromisoformat(start), dt.date.fromisoformat(end), is_business_day)
+
+
 def deadline(start: str, days: int) -> str:
     """The period's last day: `days` business days after `start`, the first business day after it counting as 1
     (premiumActionDeadline)."""
-    return add_workdays(dt.date.fromisoformat(start), days).isoformat()
+    return add_workdays(dt.date.fromisoformat(start), days, is_business_day).isoformat()
 
 
 CLOSED_GROUPS = frozenset({"withdrawn", "closed", "rejected", "revoked"})
@@ -195,13 +212,13 @@ def clocks(history: dict) -> Iterator[dict]:
             continue
         after, after_on = _next_move(form, ds, end_at) if end == "refund" and end_at is not None else (None, None)
         decided_on = _decided_on(form, ds, i)
-        since = workdays_between(dt.date.fromisoformat(start), dt.date.fromisoformat(d.visit.first_seen))
-        observed = workdays_between(dt.date.fromisoformat(start), dt.date.fromisoformat(last_look))
+        since = business_days(start, d.visit.first_seen)
+        observed = business_days(start, last_look)
         lasted = None
         if end in ("stop", "acted") and end_on:
-            lasted = workdays_between(dt.date.fromisoformat(start), dt.date.fromisoformat(end_on))
+            lasted = business_days(start, end_on)
         def from_start(day: str | None) -> int | None:
-            return None if not day else workdays_between(dt.date.fromisoformat(start), dt.date.fromisoformat(day))
+            return None if not day else business_days(start, day)
 
         yield {"form": form, "restart": k == "restart", "start": start, "since": since, "observed": observed,
                "end": end, "lasted": lasted, "outcome": kind, "after": after, "after_lasted": from_start(after_on),
