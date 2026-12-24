@@ -20,7 +20,7 @@ const { POST } = await import("../route");
 const { FIXED_PAGES, LIST_PAGES, TIMELINE_PAGES, MAX_OFFICES } = await import("../paths");
 
 /** The merged list of reported cases and its summary (lib/db/communityReports, lib/db/reportedSummary). */
-const READS_LIST = source(/\bgetReported\w+|\bgetOfficeReportedCases\b/);
+const READS_LIST = source(/\bgetReported\w+|\bget(?:Office|Post)ReportedCases\b/);
 /** The shared timelines' board, read from Convex. */
 const READS_BOARD = source(/api\.communityTimelines\.board\b/);
 

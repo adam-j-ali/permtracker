@@ -57,6 +57,14 @@ describe("a consulate's page", () => {
     expect(src).toMatch(/<FigureRow className="mt-8">\s*\{IV_CATEGORIES\.map/);
   });
 
+  it("lists the cases people reported there after the step figures, and says when they can't be read", () => {
+    const steps = src.indexOf('id="reported-steps-h"');
+    const list = src.indexOf("<PostReportedCases cases={reportedCases}");
+    expect(steps).toBeGreaterThan(-1);
+    expect(list).toBeGreaterThan(steps);
+    expect(src).toMatch(/reportedCases === null \? \(\s*<NoteBanner/);
+  });
+
   it("says what will show where State or the embassy has nothing, never a bare grey line", () => {
     expect(src).toMatch(/\) : \(\s*<EmptyState\s+title="Its scheduling months will show here"/);
     expect(src).toMatch(/\) : \(\s*<EmptyState title="Its notices will list here" heading="h3"/);

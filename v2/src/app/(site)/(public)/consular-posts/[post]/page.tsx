@@ -24,6 +24,8 @@ import { ConsularReports } from "@/components/consular/ConsularReports";
 import { k1AtConsulate, K1ReportedWaitsView } from "@/components/consular/K1ReportedWaits";
 import { HoldsAtPost } from "@/components/consular/HoldsAtPost";
 import { WorkPostPage } from "@/components/consular/WorkPostPage";
+import { NoteBanner } from "@/components/ui/note";
+import { PostReportedCases } from "@/components/community/PostReportedCases";
 import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -55,8 +57,10 @@ import { getConsularIndex, getEmbassyNotices, getPostDetail, getWorkPosts, type 
 import { EMPLOYMENT_CATEGORIES, monthName } from "@/lib/db/visaIssuances";
 import { formatInt } from "@/lib/format";
 import { StepFigures, WaitingSteps, waitingLine } from "@/components/community/StepFigures";
+import { getPostReportedCases, getReportedCasesBuiltAt } from "@/lib/db/communityReports";
 import { getEveryPostReports, getPostReports, getPostSummary, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
 import { SincePauseLine } from "@/components/consular/InterviewsSincePause";
+import type { PostReportedCase } from "@/lib/reportedCases";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { consularDescription, workPostDescription } from "@/lib/consular/describe";
@@ -186,7 +190,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   }
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): a page that can't read
   // them still renders State's figures.
-  const [embassy, reports, everyPost, summary, merged, sincePause, extrasOpen, petitionOpen, monthFollowsOpen, holds] = await Promise.all([
+  const [embassy, reports, everyPost, summary, merged, sincePause, extrasOpen, petitionOpen, monthFollowsOpen, holds, reportedCases, reportedAt] = await Promise.all([
     getEmbassyNotices(post.key),
     getPostReports(post.slug).catch(softFail("consular-posts/post.reports", null)),
     getEveryPostReports().catch(softFail("consular-posts/post.overview", null)),
@@ -204,6 +208,9 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
     // Whether a month can be followed here by email (CONSULATE_MONTH_ALERTS_OPEN): closed when it can't be read.
     queryStatic(api.monthAlerts.consulateOpen, {}, revalidate).catch(softFail("consular-posts/post.monthFollowsOpen", false)),
     getVisaHolds().catch(softFail("consular-posts/post.holds", null)),
+    // Each case people reported here, a row with its dates: the page stands without it.
+    getPostReportedCases(post.slug).catch(softFail<PostReportedCase[] | null>("consular-posts/post.reportedCases", null)),
+    getReportedCasesBuiltAt().catch(softFail("consular-posts/post.reportedAt", null)),
   ]);
   const postMeasured = !!summary && summary.steps.some((st) => st.median !== null);
   const everyConsulate = postMeasured
@@ -501,6 +508,14 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           </FinePrint>
         </section>
       ) : null}
+
+      {reportedCases === null ? (
+        <NoteBanner alert className="mt-12 max-w-2xl">
+          <p>The cases people reported here can&apos;t be read right now. Try again in a few minutes.</p>
+        </NoteBanner>
+      ) : (
+        <PostReportedCases cases={reportedCases} builtAt={reportedAt} postName={post.name} />
+      )}{" "}
 
       {k1 && reports ? (
         <ShareFirstGate>

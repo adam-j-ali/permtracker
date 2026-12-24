@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 
 import reported from "../../../scripts/data/reported_steps.json";
-import { fromRow, type ReportedCase } from "../reportedCases";
+import { fromPostRow, fromRow, type PostReportedCase, type ReportedCase } from "../reportedCases";
 import { tableColumns } from "./tableColumns";
 import { rows } from "./client";
 
@@ -38,6 +38,26 @@ export const getOfficeReportedCases = cache(async (office: string): Promise<Repo
     throw e;
   }
   return got.map(fromRow);
+});
+
+/**
+ * Every case people reported at one consulate (`post`, its page's slug), newest interview first. The office list's rule
+ * holds here too: only a `listed` case comes back with its dates, so a report made on a consulate's page here, which the
+ * Privacy Policy says never shows singly, is left to the figures. The case's id orders the rows and goes no further.
+ */
+export const getPostReportedCases = cache(async (post: string): Promise<PostReportedCase[]> => {
+  try {
+    const got = await rows<Row>(
+      "SELECT source_names, possible_dupes, category_code, priority_date, nvc_complete, consular_scheduled, " +
+        "consular_interview, visa_issued, consular_outcome FROM reported_cases WHERE post = ? AND shows = 1 AND listed = 1 " +
+        "ORDER BY consular_interview IS NULL, consular_interview DESC, nvc_complete DESC, case_id",
+      [post],
+    );
+    return got.map((r) => fromPostRow(r, reported.categories));
+  } catch (e) {
+    if (/no such table/i.test(String(e))) return [];
+    throw e;
+  }
 });
 
 /** One finished step of one reported case, as its page's table prints it. */

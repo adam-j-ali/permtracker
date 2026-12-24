@@ -88,7 +88,7 @@ export function reportedIn(sources: readonly string[]): string {
 }
 
 /** Every source the cases came from, each once, the sheets first and then in the order they appear. */
-export function sourcesIn(rows: readonly ReportedCase[]): string[] {
+export function sourcesIn(rows: readonly { sources: string[] }[]): string[] {
   const seen = new Set<string>();
   for (const r of rows) for (const s of r.sources) seen.add(s);
   return [...seen].sort((a, b) => Number(isSheet(b)) - Number(isSheet(a)));
@@ -128,6 +128,37 @@ export function fromRow(r: Row): ReportedCase {
     asOf: text(r.as_of),
     // A link to a row of a source this case already holds is a spouse or a batch-mate, never a repeat to flag.
     maybeRepeats: list(r.possible_dupes).filter((id) => !sources.includes(id.split(":")[0]!)).length,
+  };
+}
+
+/** A case reported at a consulate, as its page lists it. The case's own id stays on the server, so it isn't here. */
+export interface PostReportedCase {
+  sources: string[];
+  /** The category's name ("EB-2", "Family F2A"), or null when the report didn't say. */
+  category: string | null;
+  priorityDate: string | null;
+  nvcComplete: string | null;
+  scheduledDate: string | null;
+  interviewDate: string | null;
+  visaDate: string | null;
+  outcome: string | null;
+  maybeRepeats: number;
+}
+
+/** A consulate row as a case; `categories` names each category code (scripts/data/reported_steps.json). */
+export function fromPostRow(r: Row, categories: Readonly<Record<string, string>>): PostReportedCase {
+  const base = fromRow(r);
+  const code = text(r.category_code);
+  return {
+    sources: base.sources,
+    category: code && code !== "unsaid" ? (categories[code] ?? null) : null,
+    priorityDate: base.priorityDate,
+    nvcComplete: text(r.nvc_complete),
+    scheduledDate: text(r.consular_scheduled),
+    interviewDate: text(r.consular_interview),
+    visaDate: text(r.visa_issued),
+    outcome: text(r.consular_outcome),
+    maybeRepeats: base.maybeRepeats,
   };
 }
 
