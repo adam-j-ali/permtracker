@@ -51,6 +51,7 @@ import { FINDER_SORTS } from "@/lib/finderQuery";
 import { findCase } from "@/lib/findCase";
 import { FILING_PROGRAMS, dayHref, type FilingProgram } from "@/lib/filingsByDay";
 import { easternDay } from "@convex/lib/time";
+import { stampDay } from "@/lib/statusDates";
 import { ISO_MONTH_RE } from "@convex/lib/months";
 
 export interface ApiMeta {
@@ -83,6 +84,7 @@ const FINDER_PROGRAM_NAMES: Record<FinderProgram, string> = {
 };
 
 const bad = (message: string): ReadResult<never> => ({ ok: false, status: 400, code: "bad_request", message });
+/** A date, with any time after it dropped. A check's stamp is an instant, so its day is stampDay's Eastern one. */
 const day = (v: string | null | undefined) => (v ? v.slice(0, 10) : null);
 
 /* ------------------------------------------------------------------ */
@@ -148,7 +150,7 @@ export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
         filingDate: r.live?.filingDate ?? d?.receivedDate ?? null,
         employer: r.live?.employerName ?? d?.employerName ?? null,
         jobTitle: r.live?.jobTitle ?? d?.jobTitle ?? null,
-        statusCheckedOn: day(r.live?.lastCheckedAt),
+        statusCheckedOn: stampDay(r.live?.lastCheckedAt),
         decision: d
           ? {
               status: d.status,
@@ -170,7 +172,7 @@ export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
             }
           : null,
       },
-      meta: { source: DOL_SOURCE, asOf: day(r.live?.lastCheckedAt) ?? d?.decisionDate ?? null, url },
+      meta: { source: DOL_SOURCE, asOf: stampDay(r.live?.lastCheckedAt) ?? d?.decisionDate ?? null, url },
     };
   }
 
@@ -209,7 +211,7 @@ export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
       filingDate: row?.filingDate ?? disc?.receivedDate ?? extra?.receivedDate ?? null,
       employer: row?.employerName ?? disc?.employerName ?? extra?.employerName ?? posting?.employerName ?? null,
       jobTitle: row?.jobTitle ?? disc?.jobTitle ?? extra?.jobTitle ?? posting?.jobTitle ?? null,
-      statusCheckedOn: day(row?.lastCheckedAt),
+      statusCheckedOn: stampDay(row?.lastCheckedAt),
       decision: disc
         ? {
             status: disc.status,
@@ -272,7 +274,7 @@ export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
         : {}),
       queue: null,
     },
-    meta: { source: DOL_SOURCE, asOf: day(row?.lastCheckedAt) ?? disc?.decisionDate ?? null, url },
+    meta: { source: DOL_SOURCE, asOf: stampDay(row?.lastCheckedAt) ?? disc?.decisionDate ?? null, url },
   };
 }
 
@@ -558,7 +560,7 @@ async function readWageRequestEstimate(caseNumber: string, today: string): Promi
     return {
       ok: true,
       data: { kind: "decided", status: row?.status ?? disclosed?.status ?? null, decisionDate: disclosed?.decisionDate ?? null },
-      meta: { source: DOL_SOURCE, asOf: day(row?.lastCheckedAt) ?? disclosed?.decisionDate ?? null, url },
+      meta: { source: DOL_SOURCE, asOf: stampDay(row?.lastCheckedAt) ?? disclosed?.decisionDate ?? null, url },
     };
   }
   const request = row!;
@@ -631,7 +633,7 @@ async function readSeasonalEstimate(caseNumber: string, today: string): Promise<
     return {
       ok: true,
       data: { kind: "decided", status: row?.isFinal ? row.status : (record?.status ?? row?.status ?? null), decisionDate: record?.decisionDate ?? null },
-      meta: { source: DOL_SOURCE, asOf: day(row?.lastCheckedAt) ?? record?.decisionDate ?? null, url },
+      meta: { source: DOL_SOURCE, asOf: stampDay(row?.lastCheckedAt) ?? record?.decisionDate ?? null, url },
     };
   }
   const filingDate = row.filingDate?.slice(0, 10) ?? null;
@@ -715,7 +717,7 @@ export async function readEstimate(args: { caseNumber?: string | null; filed?: s
       return {
         ok: true,
         data: { kind: "decided", status: r.live?.status ?? r.decided?.status ?? null, decisionDate: r.decided?.decisionDate ?? null },
-        meta: { source: DOL_SOURCE, asOf: day(r.live?.lastCheckedAt) ?? r.decided?.decisionDate ?? null, url },
+        meta: { source: DOL_SOURCE, asOf: stampDay(r.live?.lastCheckedAt) ?? r.decided?.decisionDate ?? null, url },
       };
     }
     filingDate = r.live?.filingDate ?? null;

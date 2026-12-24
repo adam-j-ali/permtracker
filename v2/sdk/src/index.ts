@@ -89,7 +89,7 @@ export interface CaseRecord {
   filingDate: string | null;
   employer: string | null;
   jobTitle: string | null;
-  /** The day our daily check last read DOL, YYYY-MM-DD. */
+  /** The day our daily check last read DOL, Eastern time, YYYY-MM-DD. */
   statusCheckedOn: string | null;
   /** DOL's published decision, once its quarterly file carries the case. */
   decision: Record<string, unknown> | null;
