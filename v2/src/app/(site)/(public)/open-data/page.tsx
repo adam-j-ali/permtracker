@@ -252,10 +252,10 @@ export default async function OpenDataPage() {
         <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {OPEN_DATA_DOIS.map((d) => (
             <li key={d.doi} className="border-2 border-border bg-card p-4">
-              <h3 className="flex items-start gap-3 font-heading text-lg font-bold">
+              <p className="flex items-start gap-3 font-heading text-lg font-bold">
                 <FileCsvIcon className="size-8 shrink-0" weight="duotone" aria-hidden="true" />
                 <span>{keepWhole(d.title)}</span>
-              </h3>{" "}
+              </p>{" "}
               <a
                 href={`https://doi.org/${d.doi}`}
                 className="link mt-1 inline-flex min-h-11 items-center break-all font-mono font-bold"

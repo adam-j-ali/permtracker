@@ -45,7 +45,7 @@ function cards(nodes: HastNode[], ids: Map<string, { id: string; n: number }>): 
         const seen = ids.get(month);
         ids.set(month, { id: seen?.id ?? String(node.properties?.id ?? ""), n: (seen?.n ?? 0) + 1 });
       }
-      list.push(el("div", { className: ["mt-4 border-2 border-border bg-card p-4 [&>h2]:mt-0"] }, [node]));
+      list.push(el("div", { className: ["mt-4 border-2 border-border bg-card p-4 [&>h2]:!mt-0"] }, [node]));
     } else if (list.length === 0) before.push(node);
     else list.at(-1)!.children!.push(mark(node));
   }
@@ -54,7 +54,7 @@ function cards(nodes: HastNode[], ids: Map<string, { id: string; n: number }>): 
 
 function months(counts: Map<string, { id: string; n: number }>): HastNode {
   const most = Math.max(...[...counts.values()].map((m) => m.n));
-  return el("div", { className: ["not-prose mt-6"] }, [
+  return el("div", { className: ["not-prose prose-reset mt-6"] }, [
     el("p", { className: ["font-bold"] }, [words("Corrections by month")]),
     el(
       "ul",
