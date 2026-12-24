@@ -384,7 +384,7 @@ export default async function PermDenialRiskPage() {
         </h1>{" "}
         {/* The answer first: the sentence a search result or an AI answer quotes. */}
         {approval ? (
-          <p className="mt-4 text-lg leading-relaxed text-foreground">
+          <p className="mt-4 text-lg leading-relaxed text-foreground" data-answer="">
             {`DOL certified ${approval.rate} of the PERM cases it decided through ${longDate(approval.parts.to)}.`}
           </p>
         ) : null}{" "}

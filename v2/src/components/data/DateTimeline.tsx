@@ -89,7 +89,11 @@ export function DateTimeline({ rows, today, noun, label }: { rows: readonly Time
           {years.map((y, i) => (
             <Fragment key={y}>
               {i % every === 0 ? (
-                <span className="absolute top-0 whitespace-nowrap border-l-2 border-input pl-1 text-sm tabular-nums text-muted-foreground" style={{ left: x(`${y}-01-01`) }}>
+                <span
+                  // On a long scale the last year sits too near the edge for its label to run right, so it runs left.
+                  className={`absolute top-0 whitespace-nowrap border-input text-sm tabular-nums text-muted-foreground ${years.length > 5 && i === years.length - 1 ? "-translate-x-full border-r-2 pr-1" : "border-l-2 pl-1"}`}
+                  style={{ left: x(`${y}-01-01`) }}
+                >
                   {y}{" "}
                 </span>
               ) : null}

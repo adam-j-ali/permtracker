@@ -181,7 +181,7 @@ export default async function PermRecruitmentPage() {
         <PagePicture name="news" />{" "}
         <h1 className={PAGE_TITLE}>PERM recruitment: where employers recruit, and when</h1>{" "}
         {doc?.lead.firstStep ? (
-          <p className="mt-4 text-lg leading-relaxed text-foreground">
+          <p className="mt-4 text-lg leading-relaxed text-foreground" data-answer="">
             {`Half of PERM cases started recruiting at least ${doc.lead.firstStep.p50} days before filing.`}
           </p>
         ) : null}{" "}
