@@ -1,5 +1,6 @@
 import { WorkVisasPick } from "@/components/consular/WorkVisasPick";
 import { postNiv, PICKABLE_MONTHS } from "@/lib/db/nivIssuances";
+import { PhonePart } from "@/components/ui/phone-part";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 
 export { WorkVisasView } from "@/components/consular/WorkVisasView";
@@ -13,12 +14,30 @@ export { WorkVisasView } from "@/components/consular/WorkVisasView";
  *
  * Its own file, so the consulate page carries it as one line.
  */
-export async function WorkVisasAtPost({ postKey, name, className }: { postKey: string; name: string; className?: string }) {
+export async function WorkVisasAtPost({
+  postKey,
+  name,
+  className,
+  foldOnPhone = false,
+}: {
+  postKey: string;
+  name: string;
+  className?: string;
+  /** On a phone one handle opens it: for a page whose answer is something else. */
+  foldOnPhone?: boolean;
+}) {
   const data = await postNiv(postKey, PICKABLE_MONTHS);
   if (!data) return null;
-  return (
+  const view = (
     <SearchParamsBoundary>
       <WorkVisasPick data={data} name={name} className={className} />
     </SearchParamsBoundary>
+  );
+  return foldOnPhone ? (
+    <PhonePart title="Work visas issued here, H-1B and L-1 first" className="max-sm:mt-6">
+      {view}
+    </PhonePart>
+  ) : (
+    view
   );
 }
