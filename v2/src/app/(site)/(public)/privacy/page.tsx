@@ -76,7 +76,7 @@ export default function PrivacyPage() {
       <div>
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 23, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 24, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -636,6 +636,11 @@ export default function PrivacyPage() {
                 account. An invitation that isn&apos;t confirmed is deleted, with its address, after 30 days, and
                 nothing else is sent to it. When the address goes, so does any email to it still waiting to be
                 resent
+              </li>{" "}
+              <li>
+                If the account holder asks for the invitation in the chat, we email that person only after the account
+                holder presses Confirm on a card that shows the address, and the invitation then follows the same rules
+                as one sent from the case&apos;s page.
               </li>
             </ul>{" "}
 
@@ -1478,6 +1483,10 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside text-soft space-y-2 ml-4">
               <li>Your chat messages and questions</li>{" "}
               <li>
+                If you ask the assistant to invite someone to a case or to its deadline reminders, the email address
+                you type, which goes to the AI providers below like the rest of your message
+              </li>{" "}
+              <li>
                 Case data referenced in conversations (employer names, position
                 titles, beneficiary identifiers, wage information, case numbers,
                 status, dates, and notes)
@@ -2144,11 +2153,13 @@ export default function PrivacyPage() {
                 during OAuth redirects, for one day the sealed review link from
                 our email (see Reviews above), your saved USCIS receipt numbers,
                 the day you asked for a case&apos;s email alert and the days you
-                looked that case up, your recent searches, the keys that let you change a timeline,
+                looked that case up, the case number, receipt number or calculator dates you chose to save to an account,
+                for up to 14 days, until you add them, discard them or sign out, your recent searches, the keys that let you change a timeline,
                 a consulate report or a review you saved (see Section 2), and a mark that you&apos;re signed in on this
                 device, so the case, receipt and visa bulletin boxes on our public pages can offer your own
-                numbers; the numbers come from your account each time a box opens and are never kept in your
-                browser, and signing out removes the mark
+                numbers, and a lookup&apos;s result can say the number is already on your case; the numbers come from
+                your account each time a box or a result opens and are never kept in your browser, and signing out
+                removes the mark
               </li>{" "}
               <li>
                 <strong>Error Monitoring:</strong> Sentry’s script runs only on

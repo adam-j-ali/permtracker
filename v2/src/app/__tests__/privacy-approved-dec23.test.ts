@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { EXTENSION_PRIORITY_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
 
 /**
- * The lines approved on December 23 2026, word for word, each under the heading it belongs to. Their features wait for
+ * The lines approved on December 23 and 24 2026, word for word, each under the heading it belongs to. Their features wait for
  * their switches until this text is live, so a line cut or reworded here has to fail before a switch can go on.
  */
 const plain = (s: string) =>
@@ -59,9 +59,13 @@ const APPROVED: readonly (readonly [line: number, heading: string, text: string]
   [58, "Case Data", "Your Monday email can also say what DOL did that week with the cases of the employers you follow by email and, if you manage cases for others, of the employers on your cases, which we find from their DOL case numbers. You can turn the Monday email off in Settings"],
   [59, "Case Data", "We use a receipt number only to show it on your case, to link it to the public status page you ask for, and to check its status with USCIS if you turn on its alerts (Section 18)"],
   [60, "Case Data", "For a PERM case: the job's code and the state where the job is, if you enter them, and the wage level and prevailing wage on DOL's wage determination, which you can enter or we can fill in from DOL's public file. We use them to show them on your case, with DOL's wage levels for that job in that state and the level it's likely to get. They're never on a firm's client page"],
+  [61, "What Data Is Shared", "If you ask the assistant to invite someone to a case or to its deadline reminders, the email address you type, which goes to the AI providers below like the rest of your message"],
+  [61, "id=\"reminder-recipients\"", "If the account holder asks for the invitation in the chat, we email that person only after the account holder presses Confirm on a card that shows the address, and the invitation then follows the same rules as one sent from the case's page."],
+  [62, "id=\"cookies-local-storage\"", "the case number, receipt number or calculator dates you chose to save to an account, for up to 14 days, until you add them, discard them or sign out,"],
+  [63, "id=\"cookies-local-storage\"", "so the case, receipt and visa bulletin boxes on our public pages can offer your own numbers, and a lookup's result can say the number is already on your case; the numbers come from your account each time a box or a result opens and are never kept in your browser"],
 ];
 
-describe("the privacy lines approved on December 23 2026", () => {
+describe("the privacy lines approved on December 23 and 24 2026", () => {
   it.each(APPROVED)("line %i, %s: %s", (_line, heading, text) => {
     expect(under(PAGE, heading)).toContain(text);
   });
