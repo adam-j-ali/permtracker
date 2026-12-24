@@ -39,7 +39,7 @@ import { dolDays } from "@/lib/dolDays";
 import { decisionViews } from "@/lib/decisionPeriods";
 import { dayFromFor } from "@/lib/db/stepPerm";
 import { getPwdNowDocs } from "@/lib/db/pwdDayQueue";
-import { daysBetween, easternDay } from "@convex/lib/time";
+import { daysBetween, dayFromNumber, dayNumber, easternDay } from "@convex/lib/time";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { OutcomeMix } from "@/components/activity/OutcomeMix";
 import { WeekdayShape } from "@/components/activity/WeekdayShape";
@@ -88,6 +88,24 @@ function monthYear(iso: string | undefined): string | null {
   return new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "long", year: "numeric", timeZone: "UTC",
   });
+}
+
+/**
+ * The newest complete day of our daily check and the same weekday before it, in one sentence, or null with no such day.
+ * Both are days the check holds; a day it doesn't hold is never read as zero.
+ */
+export function newestDaySaid(days: readonly ActivityDay[], today: string): string | null {
+  const whole = days.filter((d) => d.date < today);
+  const newest = whole.at(-1);
+  if (!newest) return null;
+  const named = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+  const said = `By our check, DOL decided ${formatInt(newest.total)} PERM ${newest.total === 1 ? "case" : "cases"} on ${named(newest.date, { weekday: "long", month: "short", day: "numeric" })}`;
+  const weekday = named(newest.date, { weekday: "long" });
+  const before = whole.find((d) => d.date === dayFromNumber(dayNumber(newest.date) - 7));
+  if (!before) return `${said}.`;
+  const change = newest.total - before.total;
+  if (change === 0) return `${said}, the same as the ${weekday} before.`;
+  return `${said}, ${formatInt(Math.abs(change))} ${change > 0 ? "more" : "fewer"} than the ${weekday} before.`;
 }
 
 export async function DecisionsSection({ part = "board" }: { part?: "board" | "record" } = {}) {
@@ -161,9 +179,15 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
   });
 
   if (recordPart) {
+    const answer = newestDaySaid(live?.days ?? [], today);
     return (
       <div>
-        <JsonLdScript schema={schema} />
+        <JsonLdScript schema={schema} />{" "}
+        {answer ? (
+          <p className="mt-4 max-w-2xl text-lg font-semibold leading-relaxed" data-answer="">
+            {answer}
+          </p>
+        ) : null}
 
 
 
