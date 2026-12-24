@@ -71,16 +71,10 @@ export function ProgramGlance({ groups }: { groups: GlanceGroups }) {
         return (
           <Fragment key={p.id}>
             {" "}
-            {/* The green card's own steps stay open; the other roads fold on a phone, and a jump to one opens them. */}
-            {p.id === "glance-other" ? (
-              <PhoneFold title={heading} className="mt-8">
-                {tiles}
-              </PhoneFold>
-            ) : (
-              <div className="mt-8">
-                {heading} {tiles}
-              </div>
-            )}
+            {/* Each road folds on a phone; the program links above open the one they jump into. */}
+            <PhoneFold anchored title={heading} className="mt-8">
+              {tiles}
+            </PhoneFold>
           </Fragment>
         );
       })}
