@@ -61,7 +61,7 @@ import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
 import { afterSignIn } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
-import { AuthAudienceLine } from "@/components/auth/AuthAudienceLine";
+import { SignupLine } from "@/components/auth/SignupPicture";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, onReturnFromGoogle } from "@/lib/auth/googleAttempt";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
@@ -468,9 +468,9 @@ export function SignupPageClient() {
     <Card >
       <CardHeader>
         <h1 className="font-heading text-3xl font-bold leading-none tracking-tight sm:text-4xl">
-          Sign up
+          Make a free account
         </h1>{" "}
-        <AuthAudienceLine />
+        <SignupLine />
       </CardHeader>
       <CardContent className="space-y-6">
         <StorageBlockedNotice />

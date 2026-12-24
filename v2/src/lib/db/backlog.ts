@@ -13,6 +13,8 @@
  * is also why every figure this module returns is dated and attributed on the
  * page rather than presented as a DOL publication.
  *
+ * DOL's own test records are left out of every count here, as the ingest leaves them out of the census.
+ *
  * TWO THINGS THE QUERIES DO DELIBERATELY:
  *
  * 1. They GROUP BY the raw `current_status` column, not `UPPER(...)`. There
@@ -31,6 +33,7 @@
 import "server-only";
 
 import { rows } from "./client";
+import { TEST_FIXTURE_EMPLOYER } from "./rfi";
 import {
   adjacentFrom,
   aheadPendingFrom,
@@ -50,7 +53,7 @@ const MATRIX_SQL = `SELECT substr(filing_date, 1, 7) AS month,
                            is_final                    AS is_final,
                            COUNT(*)                    AS n
                       FROM perm_case_status
-                     WHERE filing_date IS NOT NULL AND filing_date <> ''
+                     WHERE filing_date IS NOT NULL AND filing_date <> '' AND employer_name IS NOT ?
                      GROUP BY month, status, is_final`;
 
 /**
@@ -68,7 +71,7 @@ export async function getBacklogMatrix(): Promise<BacklogMonth[]> {
   // aged past the staleness guard.
   const census = await getLiveCensus();
   if (census) return foldBacklogRows(census.matrix);
-  return foldBacklogRows(await rows<RawRow>(MATRIX_SQL));
+  return foldBacklogRows(await rows<RawRow>(MATRIX_SQL, [TEST_FIXTURE_EMPLOYER]));
 }
 
 /**
@@ -89,9 +92,9 @@ export async function getMonthBacklog(month: string): Promise<BacklogMonth | nul
             is_final                    AS is_final,
             COUNT(*)                    AS n
        FROM perm_case_status
-      WHERE substr(filing_date, 1, 7) = ?
+      WHERE substr(filing_date, 1, 7) = ? AND employer_name IS NOT ?
       GROUP BY month, status, is_final`,
-    [month],
+    [month, TEST_FIXTURE_EMPLOYER],
   );
   return foldBacklogRows(raw)[0] ?? null;
 }
@@ -304,8 +307,8 @@ export async function getPendingBefore(month: string): Promise<number> {
   const r = await rows<{ n: unknown }>(
     `SELECT COUNT(*) AS n
        FROM perm_case_status
-      WHERE is_final = 0 AND filing_date <> '' AND filing_date < ?`,
-    [`${month}-01`],
+      WHERE is_final = 0 AND filing_date <> '' AND filing_date < ? AND employer_name IS NOT ?`,
+    [`${month}-01`, TEST_FIXTURE_EMPLOYER],
   );
   return Number(r[0]?.n) || 0;
 }

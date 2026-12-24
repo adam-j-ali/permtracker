@@ -55,7 +55,6 @@ TABLES: list[tuple[str, int]] = [
     ("processing_times", 1),
     ("i140_trends", 1),
     ("i485_inventory", 1),
-    ("perm_month_stats", 0),
 ]
 PAGE = 5_000
 

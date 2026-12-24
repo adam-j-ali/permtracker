@@ -35,7 +35,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from ingest_case_status_direct import FINAL_STATUSES, SOURCE, observed_day  # noqa: E402
+from ingest_case_status_direct import FINAL_STATUSES, SOURCE, TEST_FIXTURE_EMPLOYER, observed_day  # noqa: E402
 from lib_db import Database, et_today, query_rows, record_run  # noqa: E402
 from lib_reference import sync_rows  # noqa: E402
 
@@ -65,11 +65,13 @@ def day_range(first: str, last: str) -> list[str]:
 
 
 def read_cases(db: Database) -> dict[str, tuple[str, str, int]]:
-    """case -> (filing day, status now, final now), for every case with a filing day."""
+    """case -> (filing day, status now, final now), for every case with a filing day but DOL's own test records, which the
+    live census leaves out too."""
     return {
         str(c): (str(f), str(s or "").strip().upper(), int(x or 0))
         for c, f, s, x in query_rows(db, "SELECT case_number, filing_date, current_status, is_final FROM perm_case_status "
-                                         "WHERE filing_date IS NOT NULL AND filing_date <> ''")
+                                         "WHERE filing_date IS NOT NULL AND filing_date <> '' AND employer_name IS NOT ?",
+                                     [TEST_FIXTURE_EMPLOYER])
     }
 
 

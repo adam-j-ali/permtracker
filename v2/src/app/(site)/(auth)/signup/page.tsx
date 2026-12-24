@@ -21,16 +21,16 @@ export const dynamic = "force-static";
 export const revalidate = 86400;
 
 export const metadata: Metadata = {
-  title: "Create Account",
+  title: "Make a Free Account",
   description:
-    "Create a free PERM Tracker account to track your own case, or every case you manage. No account limits and no credit card.",
+    "We watch your case and email you the day it moves. Managing cases? Every deadline is worked out from the dates you enter. Free, with no credit card.",
   alternates: {
     canonical: "/signup",
   },
   openGraph: {
     ...openGraphBase,
-    title: "Create Account | PERM Tracker",
-    description: "Create a free PERM Tracker account.",
+    title: "Make a Free Account | PERM Tracker",
+    description: "We watch your case and email you the day it moves. Free, with no credit card.",
     url: "/signup",
   },
   // See login/page.tsx for the noindex+follow rationale (Google: Disallow ≠ noindex).

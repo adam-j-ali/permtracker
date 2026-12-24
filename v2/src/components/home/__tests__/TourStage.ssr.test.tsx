@@ -10,8 +10,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { AttorneyTour } from "../AttorneyTour";
 
-const IDS = ["timeline", "cases", "case-page", "work-visa", "dates", "reminders", "calendar"];
-const NAMES = ["Timeline", "Cases", "Case page", "H-1B and H-2", "Dates", "Reminders", "Calendar"];
+const IDS = ["dates", "reminders", "calendar", "timeline", "cases", "case-page", "work-visa"];
+const NAMES = ["Dates", "Reminders", "Calendar", "Timeline", "Cases", "Case page", "H-1B and H-2"];
 
 describe("AttorneyTour on the server", () => {
   const html = renderToStaticMarkup(<AttorneyTour />);
@@ -22,7 +22,7 @@ describe("AttorneyTour on the server", () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     // Seven product headings, then the job code's and the assistant's.
     expect((html.match(/<h2 /g) ?? []).length).toBe(9);
-    expect(html.indexOf('id="job-code"')).toBeGreaterThan(html.indexOf('id="calendar"'));
+    expect(html.indexOf('id="job-code"')).toBeGreaterThan(html.indexOf(`id="work-visa"`));
     for (const url of ["permtracker.app/timeline", "permtracker.app/cases", "permtracker.app/cases/juniper", "permtracker.app/cases/larkspur", "permtracker.app/cases/tidewater/edit", "permtracker.app/notifications", "permtracker.app/calendar"]) {
       expect(html).toContain(`>${url}<`);
     }

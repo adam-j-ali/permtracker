@@ -176,8 +176,8 @@ export default async function UscisReceiptBlocksPage() {
   const faqs = receiptBlocksFaq(i485Reached ? { reached: i485Reached.reached, blocks: i485Reached.blocks } : null, meta?.as_of ?? "");
   // The answer first, under the title: 25 words at most (scripts/audit_headings.py), the live sentence included.
   const lede = i485Reached
-    ? `USCIS has decided at least half the online I-485s filed through ${monthYear(i485Reached.reached.month)}. Type your receipt or block to see how nearby cases are moving.`
-    : "Type your receipt number or its block to see how cases filed near yours are moving.";
+    ? `USCIS has decided at least half the online I-485s filed through ${monthYear(i485Reached.reached.month)}. Type your receipt to see how cases numbered near yours are moving.`
+    : "Type your receipt number to see how the cases numbered near yours are moving.";
   // The step layout's own parts lead the chapter bar (your case, right now, the pick: the receipt months).
   const chapters = doc && meta
     ? [
@@ -251,8 +251,9 @@ export default async function UscisReceiptBlocksPage() {
                   {`The newest month whose cases are at least half decided, for cases filed online, ${formatAsOf(monthsDoc.as_of)}. Field offices and service centers move at their own pace, so it isn't your place in a line.`}
                 </p>{" "}
                 <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
-                  {reachedForms.map((r) => (
-                    <ReachedMonthCard key={r.form} form={r.form} name={r.name} reached={r.reached} next={r.next} blocks={r.blocks} />
+                  {/* A phone opens the first and lists the others as form and month, one line each to tap. */}
+                  {reachedForms.map((r, i) => (
+                    <ReachedMonthCard key={r.form} form={r.form} name={r.name} reached={r.reached} next={r.next} blocks={r.blocks} compact={i > 0} />
                   ))}
                 </div>{" "}
                 <I130CategoryNote className="mt-3" />{" "}
@@ -290,28 +291,29 @@ export default async function UscisReceiptBlocksPage() {
               <h3 id="now-title" className="font-heading text-xl font-bold sm:text-2xl">
                 Where the sample sees approvals, {formatAsOf(meta.as_of)}
               </h3>{" "}
-              <div className={`mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 ${issued ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+              {/* Two to a row on a phone, so the four counts fit one screen. */}
+              <div className={`mt-4 grid grid-cols-2 gap-3 sm:gap-4 [&>*]:min-w-0 [&>*]:p-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:[&>*]:p-5 ${issued ? "lg:grid-cols-4" : "sm:grid-cols-3"}`}>
                 <div className="border-2 border-border bg-card p-5">
                   <p className="text-sm font-bold text-muted-foreground">
                     <KeepWhole>{"I-485 approvals seen up to block"}</KeepWhole>
                   </p>{" "}
-                  <p className="mt-2 font-mono text-4xl font-bold leading-none">{i485?.stopAfter ?? "none yet"}</p>{" "}
+                  <p className="mt-2 font-mono text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl">{i485?.stopAfter ?? "none yet"}</p>{" "}
                   <p className="mt-2 text-base">The newest block where the sample saw an approved green card application.</p>
                 </div>{" "}
                 <div className="border-2 border-border bg-card p-5">
                   <p className="text-sm font-bold text-muted-foreground">Cases in the sample</p>{" "}
-                  <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{formatInt(meta.cases)}</p>{" "}
+                  <p className="mt-2 font-heading text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl tabular-nums">{formatInt(meta.cases)}</p>{" "}
                   <p className="mt-2 text-base">Every form, online and paper filings.</p>
                 </div>{" "}
                 <div className="border-2 border-border bg-card p-5">
                   <p className="text-sm font-bold text-muted-foreground">Online blocks with cases</p>{" "}
-                  <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{formatInt(held.length)}</p>{" "}
+                  <p className="mt-2 font-heading text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl tabular-nums">{formatInt(held.length)}</p>{" "}
                   <p className="mt-2 text-base">Each block is 100,000 online (IOE) receipt numbers.</p>
                 </div>
                 {issued ? (
                   <div className="border-2 border-border bg-card p-5">
                     <p className="text-sm font-bold text-muted-foreground">Online receipts issued a day</p>{" "}
-                    <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{formatInt(issued.perDay)}</p>{" "}
+                    <p className="mt-2 font-heading text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl tabular-nums">{formatInt(issued.perDay)}</p>{" "}
                     <p className="mt-2 text-base">
                       <KeepWhole>
                         {`New online (IOE) receipt numbers USCIS issued in the week to ${formatMonthDay(issued.to)}${

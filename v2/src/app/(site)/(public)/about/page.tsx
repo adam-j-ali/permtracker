@@ -278,7 +278,7 @@ export default async function AboutPage() {
             <span>Live since {monthLabel(LIVE_SINCE)}</span>
           </p>{" "}
           {record.length ? (
-            <dl className="mt-12 grid grid-cols-1 gap-x-8 gap-y-5 border-t-2 border-foreground pt-6 @lg:grid-cols-3 [&>*]:min-w-0">
+            <dl data-answer className="mt-12 grid grid-cols-1 gap-x-8 gap-y-5 border-t-2 border-foreground pt-6 @lg:grid-cols-3 [&>*]:min-w-0">
               {record.slice(0, 3).map((f) => (
                 <div key={`${f.href} ${f.label}`}>
                   <dt className="font-heading text-4xl font-bold tabular-nums tracking-tight">{f.value.toLocaleString("en-US")}</dt>{" "}

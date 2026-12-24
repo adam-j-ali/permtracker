@@ -37,13 +37,13 @@ type Feature = { title: string; desc: string };
 /** What each side gets from its first case or number, in the order the app shows it. */
 const FEATURES: Record<Side, Feature[]> = {
   waiting: [
-    { title: "Where you are, and what comes next", desc: "Every step from the wage request to the card, with the likely month of each one still ahead" },
-    { title: "Your own numbers", desc: "When your PERM is likely decided, the cases still ahead of yours, and your line in the visa bulletin" },
+    { title: "An email the day it changes", desc: "When DOL or USCIS updates your case, or the visa bulletin moves for your line" },
+    { title: "When you'll likely hear", desc: "A likely date for your PERM, and how many cases are ahead of yours" },
+    { title: "What comes next", desc: "Every step from the wage request to the card, with the likely month of each one still ahead" },
     { title: "People like you", desc: "How many who filed in your month have their answer, from DOL's files and the timelines people share" },
-    { title: "An email the day it changes", desc: "When DOL or USCIS changes your case, and when the bulletin moves your priority date (your place in the visa line)" },
   ],
   managing: [
-    { title: "Every deadline, worked out", desc: "Wage expiration, the recruitment clocks, the ETA 9089 filing window and the I-140 cutoff, with reminders before each one" },
+    { title: "Every deadline, worked out", desc: "Wage expiration, the recruitment clocks, the ETA 9089 filing window and the I-140 cutoff" },
     { title: "Past the PERM, to the green card", desc: "The I-485 or the consulate, the work permit and the card, with an email when the case's visa bulletin line moves" },
     { title: "Job descriptions you can reuse", desc: "Pull a job description from an earlier case into a new one" },
     { title: "An assistant for your caseload", desc: "Ask it to review your cases and point out what needs attention" },
@@ -52,16 +52,16 @@ const FEATURES: Record<Side, Feature[]> = {
 
 const WORDS: Record<Side, { preview: string; lead: string; panel: string; cta: string; ctaPath: string }> = {
   waiting: {
-    preview: "Your account is ready: where your green card stands, what comes next and when, and an email the day it changes.",
-    lead: "Add your case number, or a USCIS receipt number, and your journey fills in: the step you're on, when the next one is likely, and how people who filed when you did are getting on.",
-    panel: "From your first number",
+    preview: "Add your case number once, and we'll email you the day it changes.",
+    lead: "Add your DOL case number or a USCIS receipt number, once. We'll watch it for you, so you can stop checking.",
+    panel: "What you get",
     cta: "Open your journey",
     ctaPath: "/dashboard",
   },
   managing: {
-    preview: "Your account is ready: every PERM deadline on your cases, worked out in one place.",
-    lead: "It keeps every case in one place, PERM or family-based, and works out each deadline from the dates you enter. Each case's USCIS receipts sit beside it, with an alert one click away.",
-    panel: "From your first case",
+    preview: "Enter a case's dates once, and every deadline is worked out for you.",
+    lead: "Enter a case's dates once, PERM or family-based, and every deadline is worked out, with a reminder before each one. Its USCIS receipts sit beside it, with an alert one click away.",
+    panel: "What you get",
     cta: "Create your first case",
     ctaPath: "/cases/new",
   },

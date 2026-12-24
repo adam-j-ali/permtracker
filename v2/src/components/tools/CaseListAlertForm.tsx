@@ -138,7 +138,7 @@ export function CaseListAlertForm({ source, className }: { source: string; class
             autoComplete="off"
             placeholder={"G-100-26125-868956\nG-100-26130-111111\nP-100-26131-222222"}
             aria-describedby={readId}
-            className="mt-2 block min-h-[13rem] w-full min-w-0 flex-1 resize-y border border-input bg-card px-3 py-2.5 font-mono text-base leading-relaxed text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="mt-2 block min-h-[13rem] w-full min-w-0 flex-1 resize-y border-2 border-foreground bg-card px-3 py-2.5 font-mono text-base leading-relaxed text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           />
         </div>{" "}
         <ReadSoFar id={readId} numbers={sent} over={over} unread={read.unread} repeats={read.repeats} />

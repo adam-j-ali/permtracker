@@ -384,6 +384,11 @@ export default async function OccupationPage({
       <ProfileHeader
         eyebrow={`PERM occupation${row.code ? `, SOC ${row.code}` : ""}, #${formatInt(row.rank)} of ${formatInt(kindTotal)} by filings`}
         name={name}
+        answer={
+          row.medianAnnualWage != null
+            ? `The median wage offered for this job is ${formatDollars(row.medianAnnualWage)} a year, on PERM filings decided ${CURRENT_PERIOD} in DOL's files.`
+            : `${formatInt(row.total)} PERM ${row.total === 1 ? "filing" : "filings"} for this job decided ${CURRENT_PERIOD} in DOL's files, ${formatInt(row.certified)} of them certified.`
+        }
         facts={facts}
         tags={tags}
         recordLead="Also on this page"

@@ -47,10 +47,10 @@ describe("whereTheyStand", () => {
 describe("profileLine", () => {
   it("says the year and the queue in one sentence, without repeating the name the heading carries", () => {
     expect(profileLine(1698, "2026-10-30", counts(1368))).toBe(
-      "Sponsors green cards: 1,698 PERM cases filed in the last 12 months, the newest on October 30, 2026, and 1,368 waiting with DOL.",
+      "Sponsors green cards: 1,698 PERM cases filed in the last 12 months. 1,368 are waiting with DOL.",
     );
     expect(profileLine(412, "2026-10-02", counts(218, 216))).toBe(
-      "Sponsors green cards: 412 PERM cases filed in the last 12 months, the newest on October 2, 2026, and 218 waiting with DOL, 216 of them on hold.",
+      "Sponsors green cards: 412 PERM cases filed in the last 12 months. 218 are waiting with DOL, 216 of them on hold.",
     );
   });
 

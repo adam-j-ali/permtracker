@@ -309,10 +309,17 @@ export async function PermBoard({
       children
     );
 
-  // The long parts wait behind one line at every width, not only on a phone.
+  // The long parts wait behind one line at every width, not only on a phone. Opened, the line is the part's title, so the
+  // same title inside is for screen readers, and the part's own rule and gap above go: a link lands with the line whole,
+  // under the "On this page" bar.
   const longFold = (title: string, figure: string | null, children: ReactNode) =>
     folded ? (
-      <ChapterFold summary={title} hint={figure} phoneRow className="mt-3 max-sm:border-b-2 max-sm:border-border sm:mt-6">
+      <ChapterFold
+        summary={title}
+        hint={figure}
+        phoneRow
+        className="mt-3 max-sm:border-b-2 max-sm:border-border sm:mt-6 [&_#decisions-h]:sr-only [&_#filings-h]:sr-only [&_#wait-h]:sr-only [&>div>section.border-t-2]:mt-0 [&>div>section.border-t-2]:border-t-0 [&>div>section.border-t-2]:pt-0"
+      >
         {children}
       </ChapterFold>
     ) : (
@@ -447,7 +454,7 @@ export async function PermBoard({
           </section>,
           )}{" "}
 
-          {fold(
+          {longFold(
             "DOL\u2019s October 2025 shutdown",
             "Why one month reads differently",
             <div className="mt-12">
@@ -483,7 +490,7 @@ export async function PermBoard({
           {fold("Decided each working day", pace, <StepPicturesBoundary scheme={PERM_STEP} records={records} today={stepToday} />)}{" "}
 
           {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
-          {decisions ? fold("Every decision, by month and year", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
+          {decisions ? longFold("Every decision, by month and year", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
 
           </BoardPart>{" "}
 
@@ -599,7 +606,7 @@ export async function PermBoard({
           ) : null}{" "}
 
           {/* How many were filed each day: the page's slot (an embed leaves it out). */}
-          {filings ? fold("Cases filed each day", newestCensus ? `${formatInt(newestCensus.total)} filed in ${formatMonth(newestCensus.month) ?? newestCensus.month} so far` : null, filings) : null}{" "}
+          {filings ? longFold("Cases filed each day", newestCensus ? `${formatInt(newestCensus.total)} filed in ${formatMonth(newestCensus.month) ?? newestCensus.month} so far` : null, filings) : null}{" "}
 
           </BoardPart>{" "}
 

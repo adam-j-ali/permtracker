@@ -80,7 +80,7 @@ export function TpsFollowForm({ countries, className }: { countries: readonly { 
             name="country"
             value={country}
             onChange={(e) => setCountry(e.target.value)}
-            className="mt-2 h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="mt-2 h-12 w-full min-w-0 border-2 border-foreground bg-card px-3 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             {countries.map((c) => (
               <option key={c.value} value={c.value}>

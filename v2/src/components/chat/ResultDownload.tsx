@@ -1,4 +1,4 @@
-import { DownloadSimpleIcon } from '@phosphor-icons/react';
+import { DownloadSimpleIcon } from '@phosphor-icons/react/ssr';
 import type { DownloadLink } from '@/lib/cases/exportLink';
 
 /** The file a finished change made, one press away. Its address can hold the words someone searched, so analytics never records it. */

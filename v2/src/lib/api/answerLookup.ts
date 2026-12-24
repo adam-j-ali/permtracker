@@ -31,7 +31,7 @@ export function cleanAnswerQuery(raw: string | null): { ok: true; value: string 
 }
 
 /** A line that's only the word, or asks about the unemployment days: answered with OPT's limits. */
-const OPT_ASKED = /^\/?(stem[ -]?)?opt$|\bopt unemployment\b|\bunemployment days\b/i;
+const OPT_ASKED = /^\/?(?:stem |stem-|stem)?opt$|\bopt unemployment\b|\bunemployment days\b/i;
 const CAP_GAP = TYPED_QUESTIONS.find((x) => x.id === "cap-gap")!;
 
 export async function lookupAnswer(q: string): Promise<ReadResult<AnswerLookup>> {

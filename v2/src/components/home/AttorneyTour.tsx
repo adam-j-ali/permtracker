@@ -21,8 +21,9 @@ import { STAGE_BAND_NO_SCRIPT_CSS, StageBand } from "@/components/scroll/StageBa
  * three plain lines. The facts describe behaviour the code has; when a feature
  * changes, the line and the capture change with it.
  *
- * PREVIEW (Oct 21 2026, branch preview/image-led): from 1024px with motion allowed the six
- * sections are one pinned stage (TourStage): a ribbon of page names across the top, each band
+ * In the order a practitioner weighs them: what the app works out for them, then the pages it keeps the cases on.
+ *
+ * From 1024px with motion allowed the sections are one pinned stage (TourStage): a ribbon of page names across the top, each band
  * wiping in over the last as the reader scrolls. Below 1024px and under reduced motion they are
  * the alternating paper and ink sections, unchanged. The extras (the worked-out example case,
  * the reminder email) show in that static layout only: inside the pinned frame they would run
@@ -44,6 +45,50 @@ interface TourSection {
 }
 
 const SECTIONS: TourSection[] = [
+  {
+    id: "dates",
+    short: "Dates",
+    title: "Type the dates. The rest is worked out.",
+    lead: "Enter the determination date and the wage expiration fills in. Start the job order and its end date, the notice period and the filing window follow.",
+    facts: [
+      "Every date checked against 20 CFR 656 as you type",
+      "An impossible date is stopped with the reason, such as a filing inside the 30-day quiet period",
+      "Worked-out fields are marked, and yours to change",
+    ],
+    surface: "edit-case",
+    url: "permtracker.app/cases/tidewater/edit",
+    alt: "The case form for a sample case: the wage expiration worked out from the determination date, and the recruitment deadline with 84 days left.",
+  },
+  {
+    id: "reminders",
+    short: "Reminders",
+    title: "Reminders before every deadline",
+    lead: `${reminderDaysInWords()} out by default, in the app and in one email a day with the most urgent first.`,
+    facts: [
+      "Your own reminder days, set in Settings",
+      "Browser notifications if you want them",
+      "Every reminder links to its case",
+    ],
+    surface: "notifications",
+    url: "permtracker.app/notifications",
+    alt: "The notifications page with the sample firm's reminders: an I-140 filing due in 14 days and an RFI response due in 7.",
+  },
+  {
+    id: "calendar",
+    short: "Calendar",
+    title: "On your calendar, too",
+    lead: CALENDAR_FEED_OPEN
+      ? "Month, week, day and list views of every deadline. Each one goes to Google Calendar once you connect it, or to any calendar app through your own private address."
+      : "Month, week, day and list views of every deadline, and each one sent to Google Calendar once you connect it.",
+    facts: [
+      "Each kind of deadline switched on or off",
+      "Events move when a date changes",
+      "Switching a kind off removes its events",
+    ],
+    surface: "calendar",
+    url: "permtracker.app/calendar",
+    alt: "The calendar's month view for October 2026 with the sample firm's RFI response and I-140 deadline.",
+  },
   {
     id: "timeline",
     short: "Timeline",
@@ -108,50 +153,6 @@ const SECTIONS: TourSection[] = [
         },
       ]
     : []),
-  {
-    id: "dates",
-    short: "Dates",
-    title: "Type the dates. The rest is worked out.",
-    lead: "Enter the determination date and the wage expiration fills in. Start the job order and its end date, the notice period and the filing window follow.",
-    facts: [
-      "Every date checked against 20 CFR 656 as you type",
-      "An impossible date is stopped with the reason, such as a filing inside the 30-day quiet period",
-      "Worked-out fields are marked, and yours to change",
-    ],
-    surface: "edit-case",
-    url: "permtracker.app/cases/tidewater/edit",
-    alt: "The case form for a sample case: the wage expiration worked out from the determination date, and the recruitment deadline with 84 days left.",
-  },
-  {
-    id: "reminders",
-    short: "Reminders",
-    title: "Reminders before every deadline",
-    lead: `${reminderDaysInWords()} out by default, in the app and in one email a day with the most urgent first.`,
-    facts: [
-      "Your own reminder days, set in Settings",
-      "Browser notifications if you want them",
-      "Every reminder links to its case",
-    ],
-    surface: "notifications",
-    url: "permtracker.app/notifications",
-    alt: "The notifications page with the sample firm's reminders: an I-140 filing due in 14 days and an RFI response due in 7.",
-  },
-  {
-    id: "calendar",
-    short: "Calendar",
-    title: "On your calendar, too",
-    lead: CALENDAR_FEED_OPEN
-      ? "Month, week, day and list views of every deadline. Each one goes to Google Calendar once you connect it, or to any calendar app through your own private address."
-      : "Month, week, day and list views of every deadline, and each one sent to Google Calendar once you connect it.",
-    facts: [
-      "Each kind of deadline switched on or off",
-      "Events move when a date changes",
-      "Switching a kind off removes its events",
-    ],
-    surface: "calendar",
-    url: "permtracker.app/calendar",
-    alt: "The calendar's month view for October 2026 with the sample firm's RFI response and I-140 deadline.",
-  },
 ];
 
 /** One of the six pages as a band of the stage (StageBand, shared with the calculators page). */
@@ -166,8 +167,9 @@ function Section({ s, index, flip, ink }: { s: TourSection; index: number; flip:
       title={s.title}
       lead={s.lead}
       // Below lg the picture is a phone capture, so it keeps a phone's width: across a tablet's column it drew at
-      // twice its size, a screen and a half of one form.
-      picture={<AppWindow url={s.url} shots={TOUR_SHOTS[s.surface]} alt={s.alt} caption="Sample cases." onBand={ink} className="max-lg:mx-auto max-lg:max-w-md" />}
+      // twice its size, a screen and a half of one form. On a phone it shows the page's top, as the app opens it: whole,
+      // seven of them made the page eighteen screens long.
+      picture={<AppWindow url={s.url} shots={TOUR_SHOTS[s.surface]} alt={s.alt} caption="Sample cases." onBand={ink} className="max-lg:mx-auto max-lg:max-w-md max-sm:[&_img]:max-h-[26rem] max-sm:[&_img]:object-cover max-sm:[&_img]:object-top" />}
       extra={s.extra}
     >
       <BandFacts facts={s.facts} ink={ink} />

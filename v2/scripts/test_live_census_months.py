@@ -45,6 +45,10 @@ def seeded() -> SqliteTurso:
     rows += [("G-100-26000-000001", "", "ANALYST REVIEW", 0)]
     db.conn.executemany("INSERT INTO perm_case_status (case_number, filing_date, current_status, is_final) "
                         "VALUES (?,?,?,?)", rows)
+    # DOL's own test records, one of them with no filing day: in no count.
+    db.conn.executemany("INSERT INTO perm_case_status (case_number, filing_date, current_status, is_final, employer_name) "
+                        "VALUES (?,?,?,?,?)", [(f"G-100-26093-{i:06d}", day, "ANALYST REVIEW", 0, csd.TEST_FIXTURE_EMPLOYER)
+                                               for i, day in enumerate(("2026-04-03", "2026-03-02", ""))])
     db.conn.commit()
     return db
 
@@ -61,6 +65,8 @@ db = seeded()
 csd.write_live_census(db)
 before = census(db)
 check("the full census counts April's certified cases", cell(before, "2026-04", "CERTIFIED") == 2, str(before))
+check("DOL's own test records are in no count", cell(before, "2026-04", "ANALYST REVIEW") == 10
+      and cell(before, "2026-03", "ANALYST REVIEW") == 5 and before["noFilingDate"] == 1 and before["totalCases"] == 18, str(before))
 
 # DOL certifies four April cases at noon; the daytime pass saw them.
 db.conn.execute("UPDATE perm_case_status SET current_status = 'CERTIFIED', is_final = 1 "

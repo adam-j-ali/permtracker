@@ -64,7 +64,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
 import { checkedPhrase } from "@/lib/checkTimes";
-import { monthDay, monthYear, shiftMonth, shortDate } from "@convex/lib/months";
+import { longDate, monthDay, monthYear, shiftMonth, shortDate } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -350,6 +350,12 @@ export default async function TodayPage() {
     <div className="mx-auto w-full max-w-[1200px] px-4 pt-10 sm:px-6 sm:pt-14">
       <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
         <h1 className={PAGE_TITLE}>Where every step stands today</h1>{" "}
+        {/* The page's answer in one line, ahead of the box: PERM is the step most people here are waiting on. */}
+        {perm?.span ? (
+          <p className="w-full text-lg leading-relaxed text-foreground">
+            {`Half the PERM cases DOL decided on ${monthDay(perm.day)} were filed by ${longDate(perm.span.middle) ?? perm.span.middle}.`}
+          </p>
+        ) : null}{" "}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <p className="text-sm text-soft">
             From DOL, USCIS and the State Department{checks ? <>, PERM cases {checkedPhrase(checks)}</> : null}

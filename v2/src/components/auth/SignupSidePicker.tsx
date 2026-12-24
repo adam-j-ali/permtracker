@@ -19,7 +19,7 @@ export const SIDE_CHOICES: ReadonlyArray<{ side: Side; title: string; line: stri
   {
     side: "managing",
     title: "Managing cases",
-    line: "Every client's deadlines",
+    line: "Attorney, paralegal or HR",
     Picture: MiniBoard,
   },
 ];
