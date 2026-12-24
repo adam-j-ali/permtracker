@@ -10,7 +10,7 @@
 import * as Sentry from "@sentry/nextjs";
 
 import { SENTRY_DATA_COLLECTION } from "./src/lib/sentryDataCollection";
-import { scrubShareKeys, scrubShareKeysOnSend } from "./src/lib/sentryRedact";
+import { scrubPrivate, scrubPrivateOnSend } from "./src/lib/sentryRedact";
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
@@ -36,10 +36,10 @@ Sentry.init({
   // Debug mode (very noisy — only enable when troubleshooting Sentry itself)
   debug: false,
 
-  // Nothing sent carries a shared recruitment record's key (scrubShareKeys, src/lib/sentryRedact.ts), and every
-  // envelope is scrubbed again as it goes (scrubShareKeysOnSend, below).
-  beforeSend: (event) => scrubShareKeys(event),
-  beforeSendSpan: (span) => scrubShareKeys(span),
+  // Nothing sent carries a shared recruitment record's key (scrubPrivate, src/lib/sentryRedact.ts), and every
+  // envelope is scrubbed again as it goes (scrubPrivateOnSend, below).
+  beforeSend: (event) => scrubPrivate(event),
+  beforeSendSpan: (span) => scrubPrivate(span),
 });
 
-scrubShareKeysOnSend(Sentry.getClient());
+scrubPrivateOnSend(Sentry.getClient());

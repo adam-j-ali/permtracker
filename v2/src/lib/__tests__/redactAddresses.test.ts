@@ -13,7 +13,7 @@ import {
   redactIdentifiers,
   redactShareKey,
 } from "@/lib/analyticsRedact";
-import { scrubShareKeys } from "@/lib/sentryRedact";
+import { scrubPrivate } from "@/lib/sentryRedact";
 import { clientAcceptUrl, newClientLinkKey } from "@convex/lib/clientCaseLinks";
 
 /**
@@ -265,7 +265,7 @@ describe("a client's invitation key", () => {
   });
 
   it("is taken out of everything Sentry sends", () => {
-    const event = scrubShareKeys({ request: { url: page }, breadcrumbs: [{ message: `navigate ${viaSignIn}` }] });
+    const event = scrubPrivate({ request: { url: page }, breadcrumbs: [{ message: `navigate ${viaSignIn}` }] });
     expect(JSON.stringify(event)).not.toContain(KEY);
   });
 

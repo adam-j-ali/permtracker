@@ -27,8 +27,8 @@ export const APP_SEGMENTS: ReadonlySet<string> = new Set([
   "timeline",
 ]);
 
-/** Shapes that identify one filing or one person. */
-const IDENTIFIERS: readonly RegExp[] = [
+/** The shapes of one filing's number. */
+const NUMBERS: readonly RegExp[] = [
   // Each shape starts at a word's edge or right after a %-escape (a number inside an encoded return address), and
   // ends where no letter or digit follows, so a carried receipt's "_I-140" doesn't shelter it.
   // FLAG case numbers for every program: G-100-, P-100-, I-200-, H-300-, C-500-, JO-A-300- ...
@@ -37,6 +37,11 @@ const IDENTIFIERS: readonly RegExp[] = [
   /(?:(?<=%[0-9A-F]{2})|\b)A-\d{5}-\d{5}(?![A-Z0-9])/gi,
   // USCIS receipt numbers (the USCIS lookup keeps saved ones on screen).
   /(?:(?<=%[0-9A-F]{2})|\b)[A-Z]{3}\d{10}(?![A-Z0-9])/gi,
+];
+
+/** Shapes that identify one filing or one person. */
+const IDENTIFIERS: readonly RegExp[] = [
+  ...NUMBERS,
   // Email addresses. Every run is bounded (64 before the @, 63 a label, as the mail
   // standards have it), so the work stays in step with the text's length: unbounded,
   // one 200,000-character run of letters took a minute to rule out.
@@ -61,8 +66,7 @@ const CLIENT_LINK_KEY = /pcl_[A-Za-z0-9]{40}/g;
 
 /**
  * A string with every share link's key and every client invitation's key replaced by "redacted", the path before it
- * kept. PostHog's scrub below and Sentry's (src/lib/sentryRedact.ts, scrubShareKeys) both use it, as does
- * /api/client-error.
+ * kept. PostHog's scrub below and the one for error reports (redactNumbers) both use it.
  */
 export function redactShareKey(s: string): string {
   return s.replace(SHARE_KEY, "$1redacted").replace(CLIENT_LINK_KEY, "pcl_redacted");
@@ -131,6 +135,19 @@ const ADDRESS_FIELDS = [
  * same names start at `%3F` or `%26`, and the value ends at the next `%26`.
  */
 const PRIVATE_PARAMS = /((?:[?&]|%3F|%26)(?:case|receipt|road|t)(?:=|%3D))(?:(?!%26)[^&#])*/gi;
+
+/** The same parameters inside a sentence, where the value also ends at a space or a quote. */
+const PRIVATE_PARAMS_IN_TEXT = /((?:[?&]|%3F|%26)(?:case|receipt|road|t)(?:=|%3D))(?:(?!%26)[^&#\s"'<>])*/gi;
+
+/**
+ * A string with every share key, private parameter, and case or receipt number replaced, for an error report: a
+ * page's address can hold one. Email addresses are left to the caller's own rule (Sentry's labels them), and an envelope's own delivery address looks like one.
+ */
+export function redactNumbers(s: string): string {
+  let out = redactShareKey(s).replace(PRIVATE_PARAMS_IN_TEXT, "$1redacted");
+  for (const re of NUMBERS) out = out.replace(re, REDACTED);
+  return out;
+}
 
 /** An email address as an address bar prints it, bounded like the plain one above. */
 // eslint-disable-next-line security/detect-unsafe-regex -- every run is bounded and each label starts at a required '.' its class leaves out, so the match is linear

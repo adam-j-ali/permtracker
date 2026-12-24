@@ -12,7 +12,7 @@ import * as Sentry from "@sentry/nextjs";
 import { serverEventFromStrayPost } from "./src/lib/exceptionNoise";
 import { createSentryBudget } from "./src/lib/sentryBudget";
 import { SENTRY_DATA_COLLECTION } from "./src/lib/sentryDataCollection";
-import { scrubLog, scrubShareKeys, scrubShareKeysOnSend } from "./src/lib/sentryRedact";
+import { scrubLog, scrubPrivate, scrubPrivateOnSend } from "./src/lib/sentryRedact";
 
 // A per-process ceiling on what reaches Sentry in an hour (src/lib/sentryBudget.ts):
 // far above a normal day, so a storm cannot spend the monthly allowance.
@@ -52,10 +52,10 @@ Sentry.init({
 
   // A stranger's POST to a page (a scanner, a broken client) is not an error of ours: src/lib/exceptionNoise.ts.
   // Nothing sent carries a shared recruitment record's key: an error's request URL and path, a span's name and URL
-  // and a log line all name the page by its address (scrubShareKeys, src/lib/sentryRedact.ts), and every envelope is
-  // scrubbed again as it goes (scrubShareKeysOnSend, below).
-  beforeSend: (event) => (serverEventFromStrayPost(event) ? null : budget.error(scrubShareKeys(event))),
-  beforeSendSpan: (span) => scrubShareKeys(span),
+  // and a log line all name the page by its address (scrubPrivate, src/lib/sentryRedact.ts), and every envelope is
+  // scrubbed again as it goes (scrubPrivateOnSend, below).
+  beforeSend: (event) => (serverEventFromStrayPost(event) ? null : budget.error(scrubPrivate(event))),
+  beforeSendSpan: (span) => scrubPrivate(span),
   beforeSendLog: (log) => budget.log(scrubLog(log)),
 
   integrations: [
@@ -69,4 +69,4 @@ Sentry.init({
   ],
 });
 
-scrubShareKeysOnSend(Sentry.getClient());
+scrubPrivateOnSend(Sentry.getClient());

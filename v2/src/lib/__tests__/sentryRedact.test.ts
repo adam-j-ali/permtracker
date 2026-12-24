@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { redactBrowserEvent, scrubLog, scrubShareKeys, scrubShareKeysOnSend } from "../sentryRedact";
+import { redactBrowserEvent, scrubLog, scrubPrivate, scrubPrivateOnSend } from "../sentryRedact";
 
 /** No email address leaves the browser for Sentry (Nov 4 2026: the signed-in person's address went as the user). */
 describe("redactBrowserEvent", () => {
@@ -33,12 +33,12 @@ describe("redactBrowserEvent", () => {
  * A recruitment record shared by link opens to anyone holding its key (src/app/share), and the Privacy Policy says we
  * keep only a one-way hash of it. Nothing Sentry receives, from the browser or the server, may carry the key.
  */
-describe("scrubShareKeys", () => {
+describe("scrubPrivate", () => {
   const KEY = "q7Zt0Lw_-3fXbV9kR2mN8pS1uY4eH6cJ0aD5gK7iO2s";
   const PATH = `/share/recruitment/${KEY}`;
 
   it("blanks the key everywhere an event can carry a path, and keeps the rest", () => {
-    const e = scrubShareKeys({
+    const e = scrubPrivate({
       message: `couldn't read ${PATH}`,
       transaction: `GET ${PATH}`,
       exception: { values: [{ value: `Error at https://permtracker.app${PATH}?_rsc=1` }] },
@@ -62,27 +62,27 @@ describe("scrubShareKeys", () => {
   });
 
   it("blanks a key written into another address, encoded", () => {
-    const e = scrubShareKeys({ message: `next=%2Fshare%2Frecruitment%2F${KEY}` });
+    const e = scrubPrivate({ message: `next=%2Fshare%2Frecruitment%2F${KEY}` });
     expect(e.message).toBe("next=%2Fshare%2Frecruitment%2Fredacted");
   });
 
   it("scrubs a log line the same way", () => {
-    const log = scrubShareKeys({ level: "error", message: `failed ${PATH}`, attributes: { path: PATH } });
+    const log = scrubPrivate({ level: "error", message: `failed ${PATH}`, attributes: { path: PATH } });
     expect(JSON.stringify(log)).not.toContain(KEY);
   });
 
   it("leaves an event without a key alone, and doesn't loop on one that points at itself", () => {
-    expect(scrubShareKeys({ message: "Failed to load the calendar", request: { url: "https://permtracker.app/cases" } })).toEqual({
+    expect(scrubPrivate({ message: "Failed to load the calendar", request: { url: "https://permtracker.app/cases" } })).toEqual({
       message: "Failed to load the calendar",
       request: { url: "https://permtracker.app/cases" },
     });
     const looped: Record<string, unknown> = { message: PATH };
     looped.self = looped;
-    expect(scrubShareKeys(looped).message).toBe("/share/recruitment/redacted");
+    expect(scrubPrivate(looped).message).toBe("/share/recruitment/redacted");
   });
 
   it("scrubs a streamed span (Sentry 11's format): its name, attributes and links", () => {
-    const span = scrubShareKeys({
+    const span = scrubPrivate({
       name: `GET ${PATH}`,
       is_segment: true,
       attributes: { "url.full": `https://permtracker.app${PATH}`, "http.request.header.referer": [`https://permtracker.app${PATH}`] },
@@ -94,7 +94,7 @@ describe("scrubShareKeys", () => {
 
   it("scrubs a whole envelope as it is sent: its trace header and every item", () => {
     const on = vi.fn();
-    scrubShareKeysOnSend({ on } as unknown as Parameters<typeof scrubShareKeysOnSend>[0]);
+    scrubPrivateOnSend({ on } as unknown as Parameters<typeof scrubPrivateOnSend>[0]);
     expect(on).toHaveBeenCalledWith("beforeEnvelope", expect.any(Function));
     const envelope = [
       { trace: { transaction: `GET ${PATH}` } },
@@ -105,8 +105,23 @@ describe("scrubShareKeys", () => {
     expect(JSON.stringify(envelope)).toContain("/share/recruitment/redacted");
   });
 
+  it("takes a case or receipt number out of every address and message, and leaves the envelope's own delivery address", () => {
+    const dsn = "https://abc123def456@o45.ingest.us.sentry.io/789";
+    const at = "https://permtracker.app";
+    const e = scrubPrivate({
+      dsn,
+      message: "Lookup of G-100-25324-425560 failed at /uscis-case-status?receipt=LIN3512345678 after 3 tries",
+      request: { url: `${at}/perm-case-status?case=G-100-25324-425560` },
+      breadcrumbs: [{ data: { url: `${at}/signup?road=LIN3512345678_I-140&_rsc=a1` } }, { data: { to: "/login?next=%2Fdashboard%3Froad%3DLIN3512345678" } }],
+    });
+    expect(JSON.stringify(e)).not.toMatch(/LIN35|425560/);
+    expect(e.dsn).toBe(dsn);
+    expect(e.message).toBe("Lookup of [redacted] failed at /uscis-case-status?receipt=redacted after 3 tries");
+    expect(e.breadcrumbs[0]!.data.url).toBe(`${at}/signup?road=redacted&_rsc=a1`);
+  });
+
   it("does nothing without a client", () => {
-    expect(() => scrubShareKeysOnSend(undefined)).not.toThrow();
+    expect(() => scrubPrivateOnSend(undefined)).not.toThrow();
   });
 
   it("is part of what every browser event goes through", async () => {
