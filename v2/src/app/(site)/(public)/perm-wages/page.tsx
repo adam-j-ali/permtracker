@@ -183,7 +183,7 @@ export default async function PermWagesPage() {
             footer={
               <>
                 Have an offer?{" "}
-                <Link href="/tools/compare-my-offer" className="link">
+                <Link href="/tools/compare-my-offer" className="link -my-3 inline-flex min-h-11 items-center">
                   See where it falls
                 </Link>
               </>
