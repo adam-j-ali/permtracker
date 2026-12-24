@@ -138,6 +138,8 @@ import {
   validateConvexId,
 } from '@/lib/ai/tool-helpers';
 import { requiresConfirmation } from '@/lib/ai/tool-permissions';
+import { guideSections } from '@/lib/ai/guideSections';
+import { withDaysSaid } from '@/lib/ai/namedDays';
 import { hashAction, prepareAction, runAction, type ActionTool, type Prepared } from '@/lib/ai/caseActions';
 
 // =============================================================================
@@ -249,6 +251,17 @@ export const PUBLIC_RECORD_TOOLS = {
 
 const SPONSOR_KIND = { employer: 'employer', 'law firm': 'attorney', occupation: 'occupation' } as const;
 
+/**
+ * The knowledge search's answer with our own guides' sections beside it. They're read from the site's files, so they
+ * answer on their own when the regulation search didn't (a wait, an outage).
+ */
+export function withGuides(result: unknown, question: string): unknown {
+  const guides = guideSections(question);
+  if (guides.length === 0) return result;
+  const found = result !== null && typeof result === 'object' && !('error' in result) ? result : { context: '', sources: [] };
+  return { ...found, guides };
+}
+
 /** A read's answer as a tool result: its source, date and page first, so the reply can cite them. */
 export async function publicRecord(read: () => Promise<ReadResult<unknown>>): Promise<Record<string, unknown>> {
   try {
@@ -277,9 +290,9 @@ Use for: listing/counting cases, finding by employer/beneficiary/status, deadlin
 Parameters: caseStatus, progressStatus, hasRfi/hasRfe, hasOverdueDeadline, deadlineWithinDays, searchText, isProfessionalOccupation, countOnly, limit, sortBy.
 Every case carries updatedAt (when it last changed): for "which case changed most recently?" use sortBy "updated" with limit 1.`;
 
-const SEARCH_KNOWLEDGE_DESCRIPTION = `Search the PERM knowledge base for regulatory information, deadlines, and procedures.
-Use for: PERM regulation questions, deadline rules, process questions, CFR lookups.
-Parameter: query (natural language question).`;
+const SEARCH_KNOWLEDGE_DESCRIPTION = `How a step, form or rule works: PERM's regulations, and PERM Tracker's own guides for every step after it.
+Use for: any "can I", "do I have to", "what happens if" or "how does it work", before answering; PERM deadline rules; CFR lookups.
+Parameter: query (the question). The result's guides carry the rule with its exceptions, its citation and the page to link.`;
 
 const SEARCH_WEB_DESCRIPTION = `Search the web for current PERM information, processing times, news, and updates.
 Use for: current processing times, recent DOL/USCIS announcements, trends not in knowledge base.
@@ -601,7 +614,7 @@ export function createTools(
         };
         chatDebug(`[Chat API] searchKnowledge result (${duration}ms):`, preview);
         chatDebug(`[Chat API] searchKnowledge context preview:`, truncateForLog(typedResult?.context || ''));
-        return result;
+        return withGuides(result, params.query);
       },
     },
 
@@ -774,7 +787,11 @@ AUTONOMOUS: No confirmation needed.`,
     dolQueue: {
       description: chatRecordWords.dolQueue,
       inputSchema: DolQueueInputSchema,
-      execute: async () => publicRecord(() => readQueue()),
+      execute: async () =>
+        publicRecord(async () => {
+          const r = await readQueue();
+          return r.ok ? { ...r, data: withDaysSaid(r.data, Date.now()) } : r;
+        }),
     },
 
     visaBulletin: {

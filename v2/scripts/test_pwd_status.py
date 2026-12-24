@@ -336,7 +336,7 @@ def backfill_reads_wage_requests() -> None:
         ("P-100-26275-000102", "2026-10-02", "2026-10-02T15:30:00Z"),
         ("P-203-26275-000103", "2026-10-02", "2026-10-02T03:59:59Z")])
     lite.c.execute("INSERT INTO pwd_cases VALUES ('P-100-26275-000101', '2026-10-01')")
-    saved = (bf.query_rows, bf.write_filing_days)
+    saved = bf.query_rows
     try:
         bf.query_rows = lambda db, sql, args: db.c.execute(sql, args).fetchall()
         moves, held = bf.read_moves(lite, size=2, program="pwd")
@@ -346,7 +346,7 @@ def backfill_reads_wage_requests() -> None:
         lite.c.executemany("UPDATE pwd_case_status SET filing_date = ? WHERE case_number = ?", [(new, cn) for cn, _old, new in moves])
         check("nothing is left after a write", bf.read_moves(lite, program="pwd")[0], [])
     finally:
-        bf.query_rows, bf.write_filing_days = saved
+        bf.query_rows = saved
 
 
 def main() -> int:

@@ -170,3 +170,21 @@ describe("the chat's public-record tools", () => {
     expect(searchEntities).toHaveBeenCalledWith("attorney", "Fragomen", 10);
   });
 });
+
+describe("the knowledge search carries our own guides", () => {
+  it("beside what the regulation search found, and on their own when it didn't answer", async () => {
+    const { withGuides } = await import("../create-tools");
+    const found = withGuides({ context: "656.40", sources: [{ title: "PWD", source: "20 CFR" }] }, "travel while my I-485 is pending") as Record<string, unknown[]>;
+    expect(found.sources).toHaveLength(1);
+    expect(found.guides!.length).toBeGreaterThan(0);
+    const alone = withGuides({ error: "The knowledge base didn't answer just now.", suggestion: "" }, "travel while my I-485 is pending") as Record<string, unknown>;
+    expect(alone).not.toHaveProperty("error");
+    expect(alone.guides).toEqual(found.guides);
+  });
+
+  it("a question our guides say nothing about keeps the search's own answer", async () => {
+    const { withGuides } = await import("../create-tools");
+    const limited = { error: "Wait a minute.", reason: "rate_limited" };
+    expect(withGuides(limited, "???")).toBe(limited);
+  });
+});

@@ -492,7 +492,7 @@ export default async function UscisReceiptBlocksPage() {
               </FigurePlate>
             </section>
 
-            <section id="every-block" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="all-title">
+            <section id="every-block" className="mt-12 scroll-mt-24 max-sm:mt-6" aria-labelledby="all-title">
               <SectionFold headingId="all-title" title="Every block with cases" line={`${formatInt(held.length)} online blocks, each with its own page.`}>
               <BlockLinkList
                 id="blocks"

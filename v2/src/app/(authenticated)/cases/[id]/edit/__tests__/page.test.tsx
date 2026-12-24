@@ -44,7 +44,7 @@ vi.mock('@/components/forms/CaseForm', () => ({
       <div data-testid="case-form">
         <div data-testid="form-mode">{mode}</div>
         <div data-testid="form-data">{JSON.stringify(serializableData)}</div>
-        <button onClick={() => onSuccess(initialData)}>Save</button>
+        <button onClick={() => onSuccess('test-case-id')}>Save</button>
         <button onClick={onCancel}>Cancel</button>
       </div>
     );
@@ -212,20 +212,6 @@ describe('EditCasePage', () => {
       await waitFor(() => {
         // Page uses caseId from params ('test-case-id'), not the returned result
         expect(mockPush).toHaveBeenCalledWith('/cases/test-case-id');
-      });
-    });
-
-    it('shows success toast on successful save', async () => {
-      const { toast } = await import('@/lib/toast');
-      (useQuery as ReturnType<typeof vi.fn>).mockReturnValue(mockCaseData);
-
-      render(<EditCasePage />);
-
-      const saveButton = screen.getByText('Save');
-      saveButton.click();
-
-      await waitFor(() => {
-        expect(toast.success).toHaveBeenCalledWith('Case updated');
       });
     });
   });

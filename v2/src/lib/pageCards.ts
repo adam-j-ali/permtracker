@@ -37,6 +37,7 @@ export const PAGE_CARD_ALT = {
   "which-green-card": "Which employment green card fits. A few questions about the job and you, matched against the regulation's definitions, with what each category needs.",
   "border-encounters": "Border encounters. CBP's encounters at the US borders each month since October 2020, by border, group and country, from CBP's own files.",
   "ice-detention": "ICE detention. How many people ICE holds on an average day, month by month since 2018, how long a stay lasts, and every detention facility, from ICE's own statistics.",
+  "immigration-appeals": "Immigration appeals. How long an appeal to the Board of Immigration Appeals takes, how many are waiting and how they end, from EOIR's case file.",
   "immigration-courts": "Immigration court backlog, court by court. Cases waiting at each US immigration court, its decisions, its wait and how the decisions ended, from EOIR's case file.",
   "immigration-judges": "Immigration judges and how their cases ended. Each US immigration judge's removal case decisions this fiscal year and how they ended, from EOIR's case file.",
   "221g-administrative-processing": "221(g) administrative processing. What a 221(g) means after a visa interview, how long it can take and when the passport comes back.",

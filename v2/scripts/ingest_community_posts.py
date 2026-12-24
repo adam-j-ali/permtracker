@@ -453,7 +453,8 @@ def main() -> int:
         n = load(db, records, force=a.force)
         sources = stamp_sources(db, records, stamp=stamp_freshness)
         record_run(db, "ingest_community_posts.py", status="ok", rows_written=n,
-                   note=f"{n:,} reports from {', '.join(sources)}", started_at=started)
+                   note=f"{n:,} reports from {', '.join(sources)}" if n else "the file held no reports",
+                   started_at=started)
         print(f"{n:,} reports loaded")
         return 0
     except Exception as e:  # noqa: BLE001

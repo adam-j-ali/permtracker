@@ -100,6 +100,23 @@ describe("ChapterNav", () => {
   });
 });
 
+describe("a part inside a closed fold", () => {
+  it("is measured by the fold, since nothing inside it is laid out", () => {
+    const fold = document.createElement("details");
+    fold.id = "fold";
+    document.body.appendChild(fold);
+    fold.appendChild(document.getElementById("notes")!);
+    // What a browser answers for anything inside a closed fold: a box at the top of the window.
+    layout({ now: 100, where: 900, fold: 2000, notes: 0 });
+    render(<ChapterNav items={ITEMS} />);
+    expect(marked()).toBe("Right now");
+    layout({ now: -2000, where: -900, fold: 100, notes: 0 });
+    scroll();
+    expect(marked()).toBe("Notes");
+    fold.remove();
+  });
+});
+
 describe("the chapter bar's ground", () => {
   // A box reaching past the bar to the measured edges widened the page whenever a measurement was a few pixels
   // off (a job page ran 7px past a 320px screen). The ground is paint: a border image's outset and a clip path,

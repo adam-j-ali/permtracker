@@ -31,7 +31,7 @@ from collections import Counter, defaultdict
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from ingest_perm_disclosure import percentile  # noqa: E402
 from lib_days import day_of, days_between  # noqa: E402
-from lib_db import Database, record_run, rows_of, run_stmts, stmt, write_doc  # noqa: E402
+from lib_db import Database, nothing_read, record_run, rows_of, run_stmts, stmt, write_doc  # noqa: E402
 from lib_recruitment import LEAD_BANDS, NOTICE, STEPS, case_papers, lead_band, step_starts, steps_of  # noqa: E402
 
 DOC_KEY = "recruitment_summary"
@@ -210,12 +210,10 @@ def main() -> int:
         log(json.dumps({k: doc[k] for k in ("steps", "leadBands")})[:600])
         return 0
     if not doc["cases"]:
-        # Nothing to say until the disclosure load carries Section H; leave any
-        # earlier doc in place rather than replacing it with zeros.
-        log("  no case carries a recruitment record yet; doc left as it was")
-        record_run(db, "build_recruitment.py", status="ok", rows_written=0,
-                   note="no recruitment record loaded yet", started_at=started)
-        return 0
+        # DOL's files have carried Section H since the current form, so none is a read that failed: the earlier doc
+        # stays rather than being replaced with zeros.
+        nothing_read(db, "build_recruitment.py", 0, "no case carries a recruitment record", started_at=started)
+        return 0  # the row is red; the load's later steps don't read this one
     # The doc's age is watched by check_precomputed_docs in check_ingest_health.py.
     write_doc(db, DOC_KEY, doc)
     # No month to show is a fault of this read, never a reason to empty the list.

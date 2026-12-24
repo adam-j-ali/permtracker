@@ -15,6 +15,7 @@ import type {
   ExtractedDeadline,
 } from "./types";
 import { ALL_DEADLINE_TYPES, DEADLINE_LABELS, JOURNAL_AD_DEADLINE_LABEL } from "./types";
+import { getReadyToFileDate } from "../dates/filingWindow";
 import { secondAdInJournal } from "../recruitment/journalAd";
 import { auditAnswerDue, auditAnswerLapsed, auditAsOne } from "./auditAnswer";
 import { buildDeadlineInput, type LooseDeadlineCaseData } from "./buildDeadlineInput";
@@ -107,7 +108,8 @@ export function extractActiveDeadlines(
   const fieldDeadlines: Array<{ type: DeadlineType; date: string | undefined }> = [
     { type: "pwd_expiration", date: caseData.pwdExpirationDate },
     { type: "pwd_rfi_due", date: caseData.pwdRfiDueDate },
-    { type: "filing_window_opens", date: caseData.filingWindowOpens },
+    // "Ready to file": the window's first day, or the day after a last additional step still running then.
+    { type: "filing_window_opens", date: caseData.filingWindowOpens ? getReadyToFileDate(caseData, caseData.filingWindowOpens) : undefined },
     { type: "filing_window_closes", date: caseData.filingWindowCloses },
     { type: "i140_filing_deadline", date: caseData.eta9089ExpirationDate },
     { type: "recruitment_window_closes", date: caseData.recruitmentWindowCloses },

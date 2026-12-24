@@ -36,7 +36,7 @@ from collections.abc import Iterable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from ingest_case_status_direct import FINAL_STATUSES, SOURCE, TEST_FIXTURE_EMPLOYER, observed_day  # noqa: E402
-from lib_db import Database, et_today, query_rows, record_run  # noqa: E402
+from lib_db import Database, et_today, nothing_read, query_rows, record_run  # noqa: E402
 from lib_reference import sync_rows  # noqa: E402
 
 START = "2026-08-30"
@@ -145,6 +145,8 @@ def main() -> int:
         f"{len(rows):,} rows; pending on the newest day {pending.get(last, 0):,}")
     if args.dry_run:
         return 0
+    if nothing_read(db, "build_census_days.py", len(rows), f"{len(cases):,} cases gave no day a count", started_at=started):
+        return 1
     db.execute(DDL)
     got = write(db, rows)
     note = f"{len(days)} days to {last}: {got['written']:,} rows written, {got['deleted']:,} removed"

@@ -149,10 +149,10 @@ function ProgramSection({
       <section id={id} aria-labelledby={`${id}-title`} className="mt-3 scroll-mt-28 sm:mt-14">
         <PhoneFold
           anchored
-          className="max-sm:border-b-2 max-sm:border-border"
+          row
           title={
-            <hgroup className="min-w-0 flex-1 max-sm:py-2">
-              <h2 id={`${id}-title`} className="font-heading text-lg font-bold sm:text-2xl">
+            <hgroup className="min-w-0 flex-1">
+              <h2 id={`${id}-title`} className="font-heading text-2xl font-bold">
                 <span className="dark flex items-center gap-3 border-2 border-black bg-[#141414] px-5 py-4 text-foreground">
                   <span aria-hidden="true" className="size-3.5 shrink-0 bg-primary" />
                   <span>{keepWhole(title)}</span>

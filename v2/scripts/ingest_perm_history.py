@@ -99,7 +99,7 @@ from entity_identity import SpacedKeyMap, entity_key  # noqa: E402
 from lib_naics import normalize_naics  # noqa: E402
 from lib_db import (  # noqa: E402
     SLUG_WINDOWS, Database, add_missing_columns, canon, canon_hash, case_update, counted_slices, dicts_of, next_month,
-    insert_rows, insert_stmts, month_thirds, months_between, record_run, rows_of, run_stmts, slug_window, stmt,
+    insert_rows, insert_stmts, month_thirds, months_between, nothing_read, record_run, rows_of, run_stmts, slug_window, stmt,
     write_doc,
 )
 from lib_gov_data import SPREADSHEET_NS, column_index, fetch, log, read_shared_strings  # noqa: E402
@@ -1651,13 +1651,23 @@ def main() -> int:
                          "(one pass, five decision days a statement), then stop")
     args = ap.parse_args()
 
+    modes = {"--entity-facets": args.entity_facets, "--years-wages": args.years_wages, "--month-days": args.month_days,
+              "--finish-only": args.finish_only, "--current": args.current}
+    for mode in (m for m, on in modes.items() if on):
+        # Each of these empties or replaces a table from the cases, so an empty read stops here.
+        table = "perm_cases" if mode == "--current" else "perm_cases_history"
+        db = Database()
+        held = rows_of(db.execute(f"SELECT 1 FROM {table} LIMIT 1"))
+        if nothing_read(db, f"ingest_perm_history.py {mode}", len(held), f"{table} holds no rows"):
+            return 1
+
     if args.entity_facets:
         db = Database()
         db.script(SCHEMA)
         n = build_entity_facets(db)
-        record_run(db, "ingest_perm_history.py --entity-facets", status="ok", rows_written=n,
+        record_run(db, "ingest_perm_history.py --entity-facets", status="ok" if n else "partial", rows_written=n,
                    note="employer, firm and occupation makeup and state counts from perm_cases_history")
-        return 0
+        return 0 if n else 1
 
     if args.fill_firm_slugs:
         db = Database()
@@ -1679,17 +1689,17 @@ def main() -> int:
         db = Database()
         db.script(SCHEMA)
         n = build_history_years_wages(db)
-        record_run(db, "ingest_perm_history.py --years-wages", status="ok", rows_written=n,
+        record_run(db, "ingest_perm_history.py --years-wages", status="ok" if n else "partial", rows_written=n,
                    note="the older table's years by outcome and its wage cells by year, occupation and state")
-        return 0
+        return 0 if n else 1
 
     if args.month_days:
         db = Database()
         db.script(SCHEMA)
         n = build_month_days(db) + build_alphabet_history(db)
-        record_run(db, "ingest_perm_history.py --month-days", status="ok", rows_written=n,
+        record_run(db, "ingest_perm_history.py --month-days", status="ok" if n else "partial", rows_written=n,
                    note="decision days by filing month and the alphabet chart's months from perm_cases_history")
-        return 0
+        return 0 if n else 1
 
     if args.places_wages:
         db = Database()
@@ -1721,10 +1731,10 @@ def main() -> int:
         n += build_month_days(db) + build_alphabet_history(db) + build_decided_days(db) + build_places_and_wages(db)
         n += build_entity_facets(db)
         n += build_history_years_wages(db)
-        record_run(db, "ingest_perm_history.py --finish-only", status="ok", rows_written=n,
+        record_run(db, "ingest_perm_history.py --finish-only", status="ok" if n else "partial", rows_written=n,
                    note="current years, search indexes, history facets, month days, decided days, worksites, wages, "
                         "entity facets, years and wage cells")
-        return 0
+        return 0 if n else 1
 
     if args.current:
         db = Database()

@@ -42,7 +42,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_entity_detail import city_key, city_labels  # noqa: E402
 from lib_naics import naics_title, normalize_naics  # noqa: E402
 from lib_db import (  # noqa: E402
-    Database, insert_stmts, record_run, rows_of, run_stmts, stmt, write_doc,
+    Database, insert_stmts, nothing_read, record_run, rows_of, run_stmts, stmt, write_doc,
 )
 from lib_slugs import slugify  # noqa: E402
 from lib_soc import pages_by_group  # noqa: E402
@@ -368,14 +368,18 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     db = Database()
-    t = time.time()
+    started = t = time.time()
+
+    missed = ""
 
     def both():
+        nonlocal missed
         yield from read_table(db, "perm_cases")
         try:
             yield from read_table(db, "perm_cases_history", since=GROUPS_FROM_DATE)
         except Exception as exc:  # noqa: BLE001 - a missing history still builds today's groups
-            log(f"  perm_cases_history unreadable ({exc}); groups cover perm_cases only")
+            missed = "perm_cases_history unread: the groups leave out some or all of the older cases"
+            log(f"  {missed} ({exc})")
 
     fields: dict[str, Counter] = defaultdict(Counter)
     groups, votes, titles = aggregate(both(), fields)
@@ -390,6 +394,8 @@ def main() -> int:
             top = sorted((r for r in rows if r[0] == kind), key=lambda r: -r[4])[:5]
             log(f"  {kind}: " + "; ".join(f"{r[3]} {r[4]:,}" for r in top))
         return 0
+    if nothing_read(db, "build_groups.py", len(rows), "no group over the floor", started_at=started):
+        return 1
     db.script(SCHEMA)
     write_groups(db, rows)
     db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
@@ -401,8 +407,9 @@ def main() -> int:
     got = int(db.scalar("SELECT COUNT(*) FROM perm_groups") or 0)
     ok = got == len(rows)
     log(f"  VERIFY perm_groups {got:,} of {len(rows):,}")
-    record_run(db, "build_groups.py", status="ok" if ok else "failed", rows_written=len(rows),
-               note=f"{dict(by_kind)}")
+    record_run(db, "build_groups.py", status="failed" if not ok else "partial" if missed else "ok",
+               rows_written=len(rows), note=f"{dict(by_kind)}" + (f"; {missed}" if missed else ""), started_at=started)
+    # Written short, it's red in the run row, and the load's later steps still run.
     return 0 if ok else 1
 
 

@@ -106,6 +106,7 @@ export const NEXT_PATHS = {
   bulletinAlert: "/visa-bulletin#bulletin-alert",
   queueAlert: "/tools/perm-timeline-calculator#queue-alert",
   certifiedGuide: "/guides/perm-certified-what-next",
+  approvedPetitionGuide: "/guides/i140-approved-what-next",
   waitingGuide: "/guides/waiting-on-your-green-card",
   greenCardLine: "/tools/i485-queue-position#people-ahead",
   planner: "/tools/green-card-timeline",
@@ -592,7 +593,11 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
   if (r.tone === "good" && r.isFinal && form === "I-140") {
     return [
       priorityDateStep("The visa bulletin decides when the I-140's priority date can be used.", null),
-      REST_OF_THE_WAY,
+      {
+        title: "What to do now",
+        body: "When the I-485 can go in, what the approval already gives, and what can undo it.",
+        link: { href: at(NEXT_PATHS.approvedPetitionGuide), text: "I-140 approved: what happens next" },
+      },
     ];
   }
   // An approval whose card or document comes in the mail (Nov 26 2026: an approved I-485 used to end with nothing):

@@ -9,7 +9,7 @@
 import { differenceInDays, parseISO, format } from "date-fns";
 import { eta9089Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { daysBetween, easternDay } from "@convex/lib/time";
-import { getLastRecruitmentDate, calculateFilingWindowFromCase, countBusinessDays, additionalStepsTaken, isProfessionalRecruitmentComplete, secondAdInJournal } from "../perm";
+import { getLastRecruitmentDate, getReadyToFileDate, calculateFilingWindowFromCase, countBusinessDays, additionalStepsTaken, isProfessionalRecruitmentComplete, secondAdInJournal } from "../perm";
 
 // ============================================================================
 // TYPES
@@ -316,6 +316,8 @@ export function calculateRecruitmentStatus(
   const windowOpensStr = filingWindow.opens;
   const windowClosesStr = filingWindow.closes;
 
+  // The window can open while the last additional step still runs: the filing waits for that step to be over.
+  const readyOn = getReadyToFileDate(data, windowOpensStr) ?? windowOpensStr;
   const daysUntilWindowOpens = daysBetween(today, windowOpensStr);
   const daysRemainingInWindow = daysBetween(today, windowClosesStr);
 
@@ -334,10 +336,10 @@ export function calculateRecruitmentStatus(
       };
     }
 
-    if (today < windowOpensStr) {
+    if (today < readyOn) {
       return {
         status: "waiting",
-        message: `Must wait until ${format(parseISO(windowOpensStr), "MMM d, yyyy")} to file`,
+        message: `Must wait until ${format(parseISO(readyOn), "MMM d, yyyy")} to file`,
       };
     }
 

@@ -10,6 +10,7 @@ import { familyReach, reachWords, type FamilyLinePace } from "@/lib/familyReach"
 import { lineName } from "@/lib/bulletinLines";
 import { linePath } from "@convex/lib/bulletinLineNames";
 import { formatInt } from "@/lib/format";
+import { roundPeople } from "@/lib/greenCardLine";
 import { percentBehind } from "@/lib/queueAhead";
 import {
   buildPlan,
@@ -539,8 +540,9 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
   }
   const people = input.line;
   if (people && !plan.current) {
-    const { low, high } = people.peopleAhead;
-    place.ahead = { figure: low === high ? formatInt(low) : `${formatInt(low)} to ${formatInt(high)}`, words: "people ahead of your priority date, families counted" };
+    // Rounded as the place-in-line page rounds it: the count is an estimate, and its last digits say nothing.
+    const [low, high] = [roundPeople(people.peopleAhead.low), roundPeople(people.peopleAhead.high)];
+    place.ahead = { figure: low === high ? low : `${low} to ${high}`, words: "people ahead of your priority date, families counted" };
     place.lines.push(`Counted from what USCIS and the State Department publish; the line got ${formatInt(people.perYear)} green cards in fiscal ${people.fy}.`);
   }
   return place;

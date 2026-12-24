@@ -417,6 +417,20 @@
   "mask": "figures"
  },
  {
+  "slug": "immigration-appeals",
+  "path": "/immigration-appeals",
+  "title": "Immigration appeals",
+  "label": "How long an appeal to the Board of Immigration Appeals takes, what's waiting and how appeals end.",
+  "mask": "figures",
+  "shot": "immigration-appeals.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   1028
+  ]
+ },
+ {
   "slug": "immigration-courts",
   "path": "/immigration-courts",
   "title": "Immigration court backlog",

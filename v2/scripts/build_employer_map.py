@@ -70,7 +70,7 @@ from collections import Counter, defaultdict
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from entity_identity import program_key, spacing_aliases, typo_aliases  # noqa: E402
 from lca_history_rollups import FIRMS as LCA_HISTORY_FIRMS  # noqa: E402
-from lib_db import SLUG_WINDOWS, Database, dicts_of, et_date, record_run, rows_of, slug_window  # noqa: E402
+from lib_db import SLUG_WINDOWS, Database, dicts_of, et_date, nothing_read, record_run, rows_of, slug_window  # noqa: E402
 from lib_kept_reads import kept_rows  # noqa: E402
 from lib_withheld import Matcher, matcher_for  # noqa: E402
 
@@ -696,6 +696,9 @@ def main() -> int:
             + f"; {plan_['rows']:,} rows in {plan_['requests']:,} requests, about {plan_['minutes']} minutes of writing "
             f"at --pause {WRITE_PAUSE_S} (plus the reads above, {time.time() - started:.0f}s)")
         return 0
+    if nothing_read(db, "build_employer_map.py", min(len(rows), len(index_rows)),
+                    f"{len(rows):,} spellings and {len(index_rows):,} employers", started_at=started):
+        return 1
     for ddl in DDL:
         db.execute(ddl)
     budget = args.max_writes

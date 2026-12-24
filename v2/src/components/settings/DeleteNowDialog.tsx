@@ -93,11 +93,11 @@ export default function DeleteNowDialog({
               >
                 <AlertTriangle className="w-4 h-4 text-destructive mt-0.5 flex-shrink-0" />
                 <p className="text-destructive font-bold text-sm">
-                  This will permanently delete your account and all data RIGHT
-                  NOW. This can’t be undone.
+                  This deletes your account and everything listed here at once. It
+                  can’t be undone.
                 </p>
               </div>
-              <p>The following will be permanently deleted immediately:</p>
+              <p>What’s deleted for good:</p>
               <ul className="list-disc list-inside text-sm space-y-1 ml-2">
                 <li>All your cases and related data</li>{" "}
                 <li>Notification preferences and history</li>{" "}

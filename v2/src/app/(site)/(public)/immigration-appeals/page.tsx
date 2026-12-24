@@ -49,7 +49,7 @@ export const metadata: Metadata = withSocialCard(
     alternates: { canonical: APPEALS_PATH },
     openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: APPEALS_PATH },
   },
-  "immigration-courts",
+  "immigration-appeals",
 );
 
 const H2 = "font-heading text-2xl font-bold sm:text-3xl";
@@ -357,13 +357,13 @@ export default async function ImmigrationAppealsPage() {
             </p>{" "}
             {doc.bond_by.person ? (
               <>
-                <h4 className="mt-5 text-base font-bold">The person appealed</h4>{" "}
+                <h4 className="mt-5 text-base font-bold">The person appealed the bond decision</h4>{" "}
                 <Outcomes group={doc.bond_by.person} label="How the person's bond appeals ended" of={{ kind: "bond", filed_by: "person" }} fy={doc.fy} />
               </>
             ) : null}{" "}
             {doc.bond_by.government ? (
               <>
-                <h4 className="mt-5 text-base font-bold">The government appealed</h4>{" "}
+                <h4 className="mt-5 text-base font-bold">The government appealed the bond decision</h4>{" "}
                 <Outcomes group={doc.bond_by.government} label="How the government's bond appeals ended" of={{ kind: "bond", filed_by: "government" }} fy={doc.fy} />
               </>
             ) : null}

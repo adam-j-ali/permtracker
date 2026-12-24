@@ -35,7 +35,7 @@ from collections import defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lca_history_rollups import FIRMS as LCA_HISTORY_FIRMS  # noqa: E402
-from lib_db import Database, dicts_of, query_rows, record_run  # noqa: E402
+from lib_db import Database, dicts_of, nothing_read, query_rows, record_run  # noqa: E402
 from lib_reference import sync_rows  # noqa: E402
 from lib_withheld import Matcher, matcher_for  # noqa: E402
 
@@ -193,6 +193,8 @@ def main() -> int:
             log(f"{r[0]} {r[1]}: {r[2]:,} filings, {json.loads(r[6])[0]['name'] if r[6] != '[]' else '-'} first")
         log(f"{len(want):,} rows (dry run, nothing written)")
         return 0
+    if nothing_read(db, SCRIPT, len(want), "no firm page with a filing", started_at=started):
+        return 1
     for ddl in DDL:
         db.execute(ddl)
     got = sync_rows(db, TABLE, ["page_slug", "program"], COLS, want, pause_s=0.2)

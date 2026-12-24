@@ -8,6 +8,11 @@ reads every case, 20,000 numbers at a time, and prints what would change per fil
     python3 scripts/backfill_filing_days.py --write
     python3 scripts/backfill_filing_days.py --program pwd            # wage requests; also seasonal and lca
 
+It writes only from 1 to 5 AM Eastern, one filing day to a commit, oldest first, and stops at 5: run it again to go on.
+Each case is on its old day or its new one at every moment, never on both and never on neither, so a day's own page is
+between the two only while its commits go by. The whole program in one commit would hold the write lock too long (a
+65,000-row swap stopped every write for 20 minutes, Dec 23 2026).
+
 After a write, rebuild what's counted by filing day (printed at the end).
 """
 from __future__ import annotations
@@ -15,15 +20,20 @@ from __future__ import annotations
 import argparse
 import collections
 import datetime
+import itertools
 import pathlib
 import sys
+import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from ingest_case_status_direct import filing_day_moves, write_filing_days  # noqa: E402
-from lib_db import Database, query_rows, record_run  # noqa: E402
+from ingest_case_status_direct import filing_day_moves  # noqa: E402
+from lib_days import ET  # noqa: E402
+from lib_db import Database, query_rows, record_run, run_groups, stmt  # noqa: E402
 
 SCRIPT = "backfill_filing_days.py"
 SLICE = 20_000
+COMMIT = 500            # cases to a commit at most: a filing day with more takes several
+PAUSE_S = 0.05          # between commits, so the site's own writes get their turn
 PROGRAMS = {
     "perm": {"table": "perm_case_status", "file": "perm_cases", "docs": "python3 scripts/ingest_case_status_direct.py --docs"},
     # The daytime pass writes every other program's summary, and the wage requests' line, with what it finds.
@@ -60,6 +70,30 @@ def read_moves(db, size: int = SLICE, program: str = "perm") -> tuple[list[tuple
         last = str(rows[-1][0])
 
 
+def night(now: datetime.datetime | None = None) -> bool:
+    """Whether it's 1 to 5 AM Eastern, the only hours a backfill writes."""
+    return 1 <= (now or datetime.datetime.now(ET)).hour < 5
+
+
+def write_by_day(db, moves: list[tuple[str, str | None, str]], table: str, go=night) -> int:
+    """Write the moves a filing day to a commit, oldest day first, while `go()` holds; how many rows changed.
+
+    Each request is all or nothing, and a row is written only where it still holds the day it was read with, so a run
+    stopped anywhere leaves whole days, and the next run reads what's left.
+    """
+    written = 0
+    by_day = sorted(moves, key=lambda m: (m[1] or "", m[0]))
+    for _day, group in itertools.groupby(by_day, key=lambda m: m[1]):
+        for chunk in itertools.batched(group, COMMIT):
+            if not go():
+                return written
+            stmts = [stmt(f"UPDATE {table} SET filing_date = ? WHERE case_number = ? AND filing_date IS ?", [new, cn, old])
+                     for cn, old, new in chunk]
+            written += sum(run_groups(db, [stmts], per_request=COMMIT)[0])
+            time.sleep(PAUSE_S)
+    return written
+
+
 def gap_days(old: str | None, new: str) -> int | None:
     try:
         return (datetime.date.fromisoformat(new) - datetime.date.fromisoformat(str(old)[:10])).days
@@ -84,6 +118,9 @@ def main() -> int:
     ap.add_argument("--program", choices=[*PROGRAMS], default="perm")
     ap.add_argument("--write", action="store_true", help="write the new days (without it, nothing is written)")
     args = ap.parse_args()
+    if args.write and not night():
+        print("Writes run from 1 to 5 AM Eastern only. Nothing read or written; leave out --write for the counts.")
+        return 2
     db = Database()
     moves, held = read_moves(db, program=args.program)
     print("month      cases  change    net")
@@ -95,14 +132,23 @@ def main() -> int:
     if not args.write:
         print("Dry run: nothing written.")
         return 0
-    written = write_filing_days(db, moves, PROGRAMS[args.program]["table"])
-    left, _ = read_moves(db, program=args.program)
-    record_run(db, SCRIPT, status="ok" if not left else "partial", rows_written=written,
+    started = time.time()
+    try:
+        written = write_by_day(db, moves, PROGRAMS[args.program]["table"])
+        left, _ = read_moves(db, program=args.program)
+    except Exception as exc:
+        record_run(db, SCRIPT, status="failed", started_at=started, note=f"{args.program}: stopped, run it again: {str(exc)[:200]}")
+        raise
+    record_run(db, SCRIPT, status="ok" if not left else "partial", rows_written=written, started_at=started,
                note=f"{args.program}: {written:,} filing days set by queue_date; {len(left):,} left")
-    print(f"{written:,} written, {len(left):,} left to change. Now run, in order:")
+    print(f"{written:,} written, {len(left):,} left to change.")
+    if left:
+        print("Run it again to finish, before the rebuilds.")
+        return 1
+    print("Now run, in order:")
     for line in (PROGRAMS[args.program]["docs"], *AFTER):
         print(f"  {line}")
-    return 1 if left else 0
+    return 0
 
 
 if __name__ == "__main__":

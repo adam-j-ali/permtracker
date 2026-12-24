@@ -331,7 +331,7 @@ export function RecruitmentResultsCard({
                   </span>
                 </p>
                 {status.status === "waiting" &&
-                  status.daysUntilWindowOpens !== undefined && (
+                  !!status.daysUntilWindowOpens && (
                     <p className="text-sm">
                       {status.daysUntilWindowOpens} day
                       {status.daysUntilWindowOpens !== 1 ? "s" : ""} until

@@ -54,7 +54,7 @@ export function IndexFigures({ figures, className }: { figures: IndexFigure[]; c
           label={f.label}
           value={
             f.href ? (
-              <Link href={f.href} className="link">
+              <Link href={f.href} className="link -my-2.5 inline-flex min-h-11 items-center">
                 {f.value}
               </Link>
             ) : (

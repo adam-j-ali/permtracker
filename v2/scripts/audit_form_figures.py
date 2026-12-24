@@ -85,12 +85,13 @@ def quarter_problems(text: str, history: list[dict], fy: int, quarter: int) -> t
     approved, denied = total(rows, "approved"), total(rows, "denied")
     if approved is not None and denied is not None and approved + denied > 0:
         compared += 1
-        m = re.search(r"Approved, of those decided ((?:over |under )?[\d.]+%)", text)
+        # An asylum office grants; it doesn't approve, and its other outcome is a denial or a judge.
+        m = re.search(r"(?:Approved|Granted), of those decided ((?:over |under )?[\d.]+%)", text)
         want = percent(approved, approved + denied)
         if not m or m.group(1) not in want:
             bad.append(f"Approved share: the page says {m.group(1) if m else None}, the rows {' or '.join(sorted(want))}")
-        if f"{approved:,} approved, {denied:,} denied" not in text:
-            m = re.search(r"([\d,]+ approved, [\d,]+ denied)", text)
+        if not re.search(rf"(?<![\d,]){approved:,} (?:approved|granted), {denied:,} denied", text):
+            m = re.search(r"([\d,]+ (?:approved|granted), [\d,]+ denied)", text)
             bad.append(f"Approved and denied: the page says {m.group(1) if m else None}, the rows {approved:,} and {denied:,}")
     m = re.search(r"Median, (FY\d\d Q\d) ([\d.]+) months?", text)
     # The card names its quarter: the newest one USCIS printed a median for, which can be older than the counts.
@@ -114,8 +115,8 @@ def month_problems(text: str, points: list[dict], newest: str) -> tuple[int, lis
     if not now or any(now.get(k) is None for k in ("approved", "denied", "pending")):
         return 0, []
     name = f"{MONTHS[int(newest[5:]) - 1]} {newest[:4]}"
-    m = re.search(r"In (\w+ \d{4}), USCIS decided ([\d,]+) [^:]*: ([\d,]+) approved and ([\d,]+) denied \(([^)]+)\)"
-                  r"\..*? ([\d,]+) were pending at the month's end", text)
+    m = re.search(r"Decided in (\w+ \d{4}) ([\d,]+) [^:]*: ([\d,]+) approved and ([\d,]+) denied \(([^)]+)\)"
+                  r"\..*?Pending at the month's end ([\d,]+)", text)
     if not m:
         return 1, [f"Monthly decisions: none shown, {name} is stored"]
     decided = now["approved"] + now["denied"]

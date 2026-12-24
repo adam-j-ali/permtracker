@@ -95,11 +95,15 @@ else
   own=$( { git diff --name-only --relative "$base"; git ls-files --others --exclude-standard; } | sort -u | grep -E '^(src|convex|emails|extension|sdk)/.*\.(ts|tsx)$' | while read -r f; do
     case "$f" in
       (*.test.ts | *.test.tsx) [ -f "$f" ] && echo "$f" ;;
+      # A page's or route's own folder of tests, whatever each is called (calculators/__tests__/count.test.tsx).
+      (*/page.tsx | */route.ts) find "${f%/*}/__tests__" -maxdepth 1 -name '*.test.ts*' 2>/dev/null ;;
       (*) b=${f##*/}; b=${b%.*}; for t in "${f%/*}/__tests__/$b.test.ts" "${f%/*}/__tests__/$b.test.tsx" "${f%/*}/$b.test.ts" "${f%/*}/$b.test.tsx"; do [ -f "$t" ] && echo "$t"; done ;;
     esac
   done | sort -u || true)
   # Every test that lists the source files itself, wherever it lives: found here, so a new one joins by being written.
-  tree=$(grep -rlE 'readdirSync|globSync|git ls-files' --include='*.test.ts' --include='*.test.tsx' src convex | grep -v '^src/app/__tests__/')
+  # A test that reads the tree through test-utils (which pages read a table, which links exist) counts the same.
+  readers=$(grep -rlE 'readdirSync|globSync|git ls-files' --include='*.ts' test-utils | sed -E 's|.*/||; s|\.ts$||' | paste -sd'|' -)
+  tree=$(grep -rlE "readdirSync|globSync|git ls-files|test-utils/($readers)\"" --include='*.test.ts' --include='*.test.tsx' src convex | grep -v '^src/app/__tests__/')
   # shellcheck disable=SC2086
   pnpm exec vitest run --bail=0 --sequence.shuffle --maxWorkers="${VITEST_MAX_WORKERS:-4}" src/app/__tests__ convex/__tests__/validatorNames.test.ts $tree $own
 fi

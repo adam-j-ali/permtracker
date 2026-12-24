@@ -131,14 +131,14 @@ describe("what comes next, in the change email", () => {
   const changed = async (items: UscisChangedItem[]) =>
     render(UscisStatusChanged({ items, unsubscribeUrl: STOP_URL, prefsUrl: PREFS_URL, next: receiptNextSteps(items) }));
 
-  it("an approved I-140 goes on to the bulletin alert and the planner", async () => {
+  it("an approved I-140 goes on to the bulletin alert and the guide to what happens next", async () => {
     const html = await changed([{ ...moved, form: "I-140" }]);
     keep("changed-i140-approved", html);
     const text = words(html);
     expect(text).toContain("What comes next");
     expect(text).toContain("The visa bulletin decides when the I-140’s priority date can be used.");
     expect(html).toContain('href="https://permtracker.app/visa-bulletin#bulletin-alert"');
-    expect(html).toContain('href="https://permtracker.app/tools/green-card-timeline"');
+    expect(html).toContain('href="https://permtracker.app/guides/i140-approved-what-next"');
   });
 
   it("a request for evidence gets the response deadline", async () => {

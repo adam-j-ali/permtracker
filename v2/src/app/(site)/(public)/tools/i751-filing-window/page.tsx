@@ -9,6 +9,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { longDate } from "@convex/lib/months";
+import { i751WindowDays } from "@convex/lib/perm/calculators/conditionalResidence";
 
 /**
  * The 90 days to file the I-751 that removes the conditions on a two-year green card, as a calculator. The rule is
@@ -28,10 +30,17 @@ export const metadata: Metadata = withSocialCard({
 
 export const dynamic = "force-static";
 
+/** The count, shown on one card's date. */
+const EXAMPLE = i751WindowDays("2027-06-30");
+
 const FAQS = [
   {
     q: "When can I file the I-751?",
     a: "In the 90 days before the date under Card expires on your two-year green card. 8 CFR 216.4(a)(1) sets the window as the 90 days immediately before the second anniversary of the day you became a conditional resident, and that anniversary is the card's date. USCIS's own calculator counts back 90 days from it.",
+  },
+  {
+    q: "How do I count the 90 days before my card expires?",
+    a: `Start from the date under Card expires and count back 90 days, weekends and holidays included. A card that expires ${longDate(EXAMPLE.expires)} can be filed from ${longDate(EXAMPLE.opens)} through ${longDate(EXAMPLE.lastDay)}. Type your card's date in the box above and it does the count.`,
   },
   {
     q: "What happens if I miss the window?",

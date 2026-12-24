@@ -10,7 +10,7 @@ import {
   type StageGroup,
 } from "./stageMeta";
 import { formatShareOf } from "@convex/lib/format";
-import { MONTH_ABBR } from "@convex/lib/months";
+import { MONTH_ABBR, monthYear } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PendingLink } from "@/components/ui/pending-link";
 
@@ -163,17 +163,16 @@ function StageRow({
       {records.length > 0 ? (
         <div className="mt-2 border-l-2 border-border bg-secondary px-3 py-2">
           <p className="text-sm">
-            At this size one record moves the number, so here is every case
-            rather than a statistic about them.
+            {records.length === 1 ? "There's only one, so here it is." : `There are only ${records.length}, so here's each one.`}
           </p>
           <ul className="mt-1.5 grid gap-0.5">
             {records.map((r, i) => (
               <Fragment key={`${r.employer ?? "?"}-${r.jobTitle ?? "?"}-${i}`}>{" "}
-              <li className="font-mono text-sm text-muted-foreground">
+              <li className="text-sm text-muted-foreground">
                 {r.employer ?? "No employer name"}
                 {", "}
-                {r.jobTitle ?? "no job title"}
-                {r.filingMonth ? <>, filed {r.filingMonth}</> : null}
+                {r.jobTitle?.trim() || "no job title"}
+                {r.filingMonth ? `, filed ${monthYear(r.filingMonth) ?? r.filingMonth}` : null}
               </li>
               </Fragment>
             ))}

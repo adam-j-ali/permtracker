@@ -606,7 +606,7 @@ function Section({
   foldLine?: string;
 }) {
   const heading = (
-    <h2 className={cn("font-heading font-bold leading-tight sm:text-3xl", foldOnPhone ? "text-lg" : "text-2xl")}>{title}</h2>
+    <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">{title}</h2>
   );
   const body = (
     <>
@@ -628,9 +628,9 @@ function Section({
       {foldOnPhone ? (
         <PhoneFold
           anchored
-          className="max-sm:border-b-2 max-sm:border-border"
+          row
           title={
-            <hgroup className="min-w-0 flex-1 max-sm:py-2">
+            <hgroup className="min-w-0 flex-1">
               {heading}{" "}
               {foldLine ? <p className="mt-1 text-base leading-snug text-soft sm:hidden">{foldLine}</p> : null}
             </hgroup>

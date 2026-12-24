@@ -26,12 +26,14 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useQuery, useMutation } from 'convex/react';
 import { useAuthToken } from '@convex-dev/auth/react';
 import { api } from '@convex/_generated/api';
+import type { Id } from '@convex/_generated/dataModel';
 import { ChatWidget } from './ChatWidget';
 import { ChatHistory } from './ChatHistory';
 import { ToolTraceContext } from './ToolTrace';
 import { type ActionMode } from './ActionModeToggle';
 import { useChatWithPersistence } from '@/hooks/useChatWithPersistence';
 import { useToolOrchestrator } from '@/hooks/useToolOrchestrator';
+import { useCaseDeletedToast } from '@/hooks/useCaseDeletedToast';
 import { useAuthContext } from '@/lib/contexts/AuthContext';
 import { useAdminAuth } from '@/lib/admin/adminAuth';
 import { usePageContext } from '@/lib/ai/page-context';
@@ -163,6 +165,10 @@ export function ChatWidgetConnected() {
     toolCalls: m.toolCalls,
   })), [messages]);
 
+  // The same message with Undo as a delete on the case page or in the list.
+  const sayDeleted = useCaseDeletedToast();
+  const handleCasesDeleted = useCallback((ids: string[]) => sayDeleted(ids as Id<'cases'>[]), [sayDeleted]);
+
   // Tool orchestrator - handles navigation and confirmations
   const {
     confirmations,
@@ -176,6 +182,7 @@ export function ChatWidgetConnected() {
     sendMessage: sendContinuation,
     onPersistResult: handlePersistToolResult,
     onCancel: handleCancelConfirmation,
+    onCasesDeleted: handleCasesDeleted,
   });
 
   // Clear confirmations when conversation changes
