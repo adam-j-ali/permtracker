@@ -570,7 +570,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 ## Content Hub
 
 - [Blog](https://permtracker.app/blog): Data notes, explainers and practice notes on PERM, written from the Labor Department's own records.
-- [Guides](https://permtracker.app/guides): Plain-English guides to a PERM case, from the case number to the green card, grouped by different stages.
+- [Guides](https://permtracker.app/guides): Plain-English guides for each step, from your case number to your green card.
 - [Changelog](https://permtracker.app/changelog): Product updates and new features, plus the corrections log: every published claim this site got wrong, with what it said, what was true and what changed.
 
 ## Blog posts
