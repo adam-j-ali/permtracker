@@ -39,6 +39,7 @@ import {
 } from "./plan";
 import { DEFAULT_SORT, EMPTY_QUERY, STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
 import { sortWalkBuilt, type IndexNames } from "./sortIndexes";
+import { byExpiry } from "./wageExpiry";
 
 type Arg = string | number;
 export type Reader = (sql: string, args: Arg[], table: IndexTable) => Promise<Record<string, unknown>[]>;
@@ -310,7 +311,13 @@ async function pageOf(q: SearchQuery, table: IndexTable, read: Reader, built?: I
  * on the fly in an order whose own index isn't built yet is listed in the default order, with words saying so; left
  * out, every index is taken as built.
  */
-export async function searchCases(asked: SearchQuery, read: Reader, built?: IndexNames): Promise<SearchAnswer> {
+export async function searchCases(typed: SearchQuery, read: Reader, built?: IndexNames): Promise<SearchAnswer> {
+  const { query: asked, refused } = byExpiry(typed);
+  const answer = await searchOrDefaultSort(asked, read, built);
+  return refused.length ? { ...answer, refused: [...refused, ...answer.refused] } : answer;
+}
+
+async function searchOrDefaultSort(asked: SearchQuery, read: Reader, built?: IndexNames): Promise<SearchAnswer> {
   try {
     return await searchIn(asked, read, built);
   } catch (err) {
@@ -385,7 +392,8 @@ const zeroCounts = (): Record<StatusGroup, number> =>
  * Counts by period and status group over every table the search reads, one point for every period from the range's
  * first to its last (the search's own range for that lens, or the first and last period with cases), zeros included.
  */
-export async function seriesOf(q: SearchQuery, grain: Grain, lens: Lens, read: Reader, today: string): Promise<SeriesPoint[]> {
+export async function seriesOf(asked: SearchQuery, grain: Grain, lens: Lens, read: Reader, today: string): Promise<SeriesPoint[]> {
+  const q = byExpiry(asked).query;
   const counts = new Map<string, Record<StatusGroup, number>>();
   for (const table of tablesFor(q)) {
     const plan = planSeries(q, grain, lens, table);
@@ -453,7 +461,8 @@ export async function chipCountsWithin(q: SearchQuery, field: FacetField, read: 
 }
 
 /** How many cases each value of `field` holds, within every other filter, over every table the search reads. */
-export async function facetsOf(q: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[]> {
+export async function facetsOf(asked: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[]> {
+  const q = byExpiry(asked).query;
   const total = new Map<string, number>();
   // A table whose cases don't have the field (a receipt's worksite) is never asked.
   // Read side by side: the LCAs have a database of their own.

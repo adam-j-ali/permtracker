@@ -6,6 +6,7 @@
 
 import type { SearchCase } from "@/components/search/searchParts";
 import type { SearchRow } from "./engine";
+import { wageExpiresOn } from "./wageExpiry";
 
 /** A number the database may hand back as a string (libSQL), or null. */
 const numberOrNull = (v: unknown): number | null => {
@@ -57,6 +58,7 @@ export function caseOf(r: SearchRow, at = 0): SearchCase {
     filedOn: r.filed_on,
     decidedOn: r.decided_on,
     decidedSeen: Number(r.decided_seen) === 1,
+    ...(r.program === "pwd" ? { expiresOn: wageExpiresOn(r) } : {}),
     employer: textOrNull(r.employer),
     employerSlug: textOrNull(r.employer_slug),
     jobTitle: textOrNull(r.job_title),

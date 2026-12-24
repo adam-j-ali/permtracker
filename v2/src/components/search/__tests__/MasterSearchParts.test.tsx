@@ -290,6 +290,18 @@ describe("ResultsList", () => {
     expect(screen.getByText(/our check first found the case decided on that day/)).toBeInTheDocument();
   });
 
+  it("gives a wage request's expiry day a column of its own, only on a page that has one", () => {
+    const wage = { ...CASE, program: "pwd", caseNumber: "P-100-26050-000004", status: "DETERMINATION ISSUED", decidedSeen: false, decidedOn: "2026-08-01", expiresOn: "2027-06-30" };
+    render(<ResultsList rows={[wage, CASE]} sort="filed-desc" onSort={vi.fn()} />);
+    const table = screen.getByRole("table");
+    expect(within(table).getByRole("columnheader", { name: "Wage expires" })).toBeInTheDocument();
+    expect(within(table).getAllByText(/Jun 30, 2027/)).toHaveLength(1);
+    expect(screen.getByText(/wage expires Jun 30, 2027/)).toBeInTheDocument();
+    cleanup();
+    render(<ResultsList rows={[CASE]} sort="filed-desc" onSort={vi.fn()} />);
+    expect(screen.queryByRole("columnheader", { name: "Wage expires" })).toBeNull();
+  });
+
   it("gives DOL's own decision day as the day, with the days it took", () => {
     render(<ResultsList rows={[{ ...CASE, decidedSeen: false }]} sort="filed-desc" onSort={vi.fn()} />);
     const table = screen.getByRole("table");

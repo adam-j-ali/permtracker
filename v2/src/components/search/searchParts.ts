@@ -53,6 +53,8 @@ export interface SearchCase {
   decidedOn: string | null;
   /** The decision day is the day our check first saw it final, not DOL's own date. */
   decidedSeen: boolean;
+  /** The last day a wage request's issued wage is valid, worked out from its decision day (search/wageExpiry.ts). */
+  expiresOn?: string | null;
   employer: string | null;
   employerSlug: string | null;
   jobTitle: string | null;

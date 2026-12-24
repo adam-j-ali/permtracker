@@ -18,6 +18,7 @@ import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
 import { PROGRAMS, searchWords, SORTS, STATUS_GROUPS, type Program, type SearchQuery, type Sort } from "./query";
 import { statusSpellings } from "./statusWords";
+import { expiryAsked } from "./wageExpiry";
 import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
 
 /**
@@ -515,6 +516,8 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   if (q.filedTo) add(`${lead("filed_on")} < ?`, boundEnd(q.filedTo));
   if (q.decidedFrom) add(`${lead("decided_on")} >= ?`, q.decidedFrom);
   if (q.decidedTo) add(`${lead("decided_on")} < ?`, boundEnd(q.decidedTo));
+  // The expiry's decision days are on the search already (wageExpiry.ts byExpiry); a day only our check saw isn't DOL's.
+  if (expiryAsked(q)) parts.push("decided_seen IS NOT 1");
   if (q.employers.length) anyOf("employer_slug", q.employers);
   // The month pages' rule (src/lib/db/liveCases.ts INITIAL_SQL): the name's first character, trimmed and upper case.
   if (q.letters.length) {
@@ -705,6 +708,7 @@ export function countsOnly(q: SearchQuery): boolean {
     !q.filedTo &&
     !q.decidedFrom &&
     !q.decidedTo &&
+    !expiryAsked(q) &&
     !q.letters.length &&
     !q.employers.length &&
     !q.firms.length &&

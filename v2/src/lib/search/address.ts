@@ -328,7 +328,7 @@ export function addressOf(query: SearchQuery, view: SearchView): string {
 export const SEARCH_KEYS: ReadonlySet<string> = new Set([
   // The search (query.ts parseSearch).
   "q", "text", "numbers", "programs", "groups", "outcome", "status", "filed", "filed_from", "filed_to", "decided",
-  "decided_from", "decided_to", "fy", "state", "soc", "letter", "employer", "firm_slug", "wage_min", "wage_max", "visa",
+  "decided_from", "decided_to", "expires", "expires_from", "expires_to", "fy", "state", "soc", "letter", "employer", "firm_slug", "wage_min", "wage_max", "visa",
   "changed_from", "changed_to", "changed_start", "changed_end", "sources", "sort", "order", "page", "per",
   // A USCIS receipt's own filters (Dec 9 2026).
   "form", "center", "block", "received", "received_from", "received_to", "received_day", "received_day_from", "received_day_to", "moved", "moved_from", "moved_to",
@@ -435,6 +435,7 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
   for (const st of q.statuses) add(`status:${st}`, `Status: ${prettyStatus(st)}`, drop("statuses", st));
   if (q.filedFrom || q.filedTo) add("filed", `Filed ${rangeWords(q.filedFrom, q.filedTo)}`, { filedFrom: null, filedTo: null });
   if (q.decidedFrom || q.decidedTo) add("decided", `Decided ${rangeWords(q.decidedFrom, q.decidedTo)}`, { decidedFrom: null, decidedTo: null });
+  if (q.expiresFrom || q.expiresTo) add("expires", `Wage expires ${rangeWords(q.expiresFrom, q.expiresTo)}`, { expiresFrom: null, expiresTo: null });
   for (const l of q.letters) add(`letter:${l}`, `Employers from ${l === OTHER_INITIAL ? "0-9 and symbols" : l}`, drop("letters", l));
   for (const e of q.employers) add(`employer:${e}`, `Employer: ${names.employers?.[e] ?? e}`, drop("employers", e));
   for (const f of q.firms) add(`firm:${f}`, `Law firm: ${names.firms?.[f] ?? f}`, drop("firms", f));

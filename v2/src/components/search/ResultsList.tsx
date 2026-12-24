@@ -330,6 +330,8 @@ export function ResultsList({
     );
   };
   const seen = rows.some((r) => r.decidedSeen);
+  // The wage's last day has its own column on a page holding a wage request with one.
+  const expiring = rows.some((r) => r.expiresOn);
   // A page of receipts alone has a receipt's columns; a page with any DOL case keeps DOL's, a receipt filling them.
   const receiptsOnly = rows.length > 0 && rows.every(isReceipt);
 
@@ -373,6 +375,7 @@ export function ResultsList({
                       c.filedOn ? `filed ${day(c.filedOn)}` : null,
                       c.decidedOn ? `decided ${decidedWords(c)}` : null,
                       daysWords(c),
+                      c.expiresOn ? `wage expires ${day(c.expiresOn)}` : null,
                       c.wageYearly !== null ? `${formatDollars(c.wageYearly)} a year` : null,
                     ]
                       .filter(Boolean)
@@ -455,6 +458,7 @@ export function ResultsList({
                 ["decided", "Decided"],
                 ["days", "Days"],
               ])}
+              {expiring ? <th scope="col" className={TH}>Wage expires</th> : null}
               {head([["wage", "Wage a year"]], true)}
             </tr>
           </thead>
@@ -484,6 +488,7 @@ export function ResultsList({
                     <td className={cn(TD, "whitespace-nowrap text-sm")}>
                       <Decided c={c} />{" "}
                     </td>
+                    {expiring ? <td className={cn(TD, "whitespace-nowrap text-sm")}>{c.expiresOn ? day(c.expiresOn) : null}{" "}</td> : null}
                     <td className={cn(TD, "text-right font-mono tabular-nums")}>
                       {c.wageYearly !== null ? formatDollars(c.wageYearly) : ""}{" "}
                       <AsFiled c={c} />{" "}

@@ -35,6 +35,7 @@ import { dayFromNumber, dayNumber, easternDay } from "@convex/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { CARD_STEPS, cardStepPicked, withCardStep } from "@/lib/search/cardSteps";
 import { statusWordsFor } from "@/lib/search/statusWords";
+import { expiryAsked } from "@/lib/search/wageExpiry";
 
 export type FacetCounts = Partial<Record<FacetField, { value: string; n: number }[]>>;
 
@@ -45,6 +46,7 @@ export const FILTER_SECTIONS = [
   ["status", "Status"],
   ["filed", "Filed"],
   ["decided", "Decided"],
+  ["expires", "Wage expires"],
   ["employer", "Employer"],
   ["firm", "Law firm"],
   ["wage", "Wage"],
@@ -88,6 +90,8 @@ export function sectionActive(q: SearchQuery, key: FilterSection): boolean {
       return q.filedFrom !== null || q.filedTo !== null;
     case "decided":
       return q.decidedFrom !== null || q.decidedTo !== null;
+    case "expires":
+      return expiryAsked(q);
     case "employer":
       return q.employers.length > 0;
     case "firm":
@@ -298,6 +302,20 @@ export function FilterPanel({
         {coverage ? keepWhole(coverage) : null}
       </p>
       </div>{" "}
+      <Fold id={sec("expires")} title="Wage expires" active={expiryAsked(query)} open={openSection === "expires"} onOpen={() => {}}>
+        <p className="text-sm text-soft">
+          The last day an issued prevailing wage is valid, worked out from the day DOL issued it. A wage DOL hasn&apos;t published yet isn&apos;t listed.
+        </p>{" "}
+        <div className="mt-3">
+          <DateRange
+            legend="Wage expires between"
+            id={`${idPrefix}-expires`}
+            from={query.expiresFrom}
+            to={query.expiresTo}
+            onChange={(expiresFrom, expiresTo) => set({ expiresFrom, expiresTo })}
+          />
+        </div>
+      </Fold>{" "}
       <Fold id={sec("employer")} title="Employer" active={query.employers.length > 0} open={openSection === "employer"} onOpen={() => {}}>
         <PickNames
           id={`${idPrefix}-employer`}

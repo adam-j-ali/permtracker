@@ -102,6 +102,9 @@ export interface SearchQuery {
   filedTo: string | null;
   decidedFrom: string | null;
   decidedTo: string | null;
+  /** The days a wage determination expires, worked out from its decision day (wageExpiry.ts). */
+  expiresFrom: string | null;
+  expiresTo: string | null;
   /**
    * Employers whose name starts with any of these: A to Z, or "#" for a number or symbol, the month pages' first-letter
    * grid (src/lib/employerInitial.ts). Dec 2 2026: their links carried one to /perm-cases, which this search now draws.
@@ -186,6 +189,8 @@ export const EMPTY_QUERY: SearchQuery = {
   filedTo: null,
   decidedFrom: null,
   decidedTo: null,
+  expiresFrom: null,
+  expiresTo: null,
   letters: [],
   employers: [],
   firms: [],
@@ -454,6 +459,8 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   const decidedOne = get("decided");
   const [filedFrom, filedTo] = rangeOf(get("filed_from") || filedOne, get("filed_to") || filedOne, "filing", refused);
   let [decidedFrom, decidedTo] = rangeOf(get("decided_from") || decidedOne, get("decided_to") || decidedOne, "decision", refused);
+  const expiresOne = get("expires");
+  const [expiresFrom, expiresTo] = rangeOf(get("expires_from") || expiresOne, get("expires_to") || expiresOne, "wage expiry", refused);
   const fy = get("fy");
   if (fy) {
     const m = /^(?:FY)?(\d{4})$/i.exec(fy);
@@ -543,6 +550,8 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     filedTo,
     decidedFrom,
     decidedTo,
+    expiresFrom,
+    expiresTo,
     letters,
     employers,
     firms,
@@ -617,6 +626,7 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   many("status", q.statuses);
   span("filed", q.filedFrom, q.filedTo);
   span("decided", q.decidedFrom, q.decidedTo);
+  span("expires", q.expiresFrom, q.expiresTo);
   many("employer", q.employers);
   many("firm_slug", q.firms);
   many("state", q.states);
