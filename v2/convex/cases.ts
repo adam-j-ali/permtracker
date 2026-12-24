@@ -118,7 +118,7 @@ import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey 
 import { unnamedRowName } from "./lib/caseWhose";
 import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused, hasNoGreenCard, petitionFormOf } from "./lib/perm/greenCard";
-import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
+import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, matchesStage, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { COURT_DETAIL_FIELDS, HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 import { sideOf } from "./lib/audience";
 import { FIRM_ROADS_CLOSED, firmRoadRefused, firmRoadsOpen } from "./lib/firmRoads";
@@ -3520,15 +3520,6 @@ const caseListFilterArgs = {
   duplicatesOnly: v.optional(v.boolean()),
   activeOnly: v.optional(v.boolean()),
 };
-
-/**
- * Whether a case is at a stage: a green card case by its stage; an H-1B or H-2 case only when the stage is "closed",
- * since it has no PERM stage of its own.
- */
-function matchesStage(c: Doc<"cases">, status: string): boolean {
-  if (c.caseStatus !== status) return false;
-  return status === "closed" || caseTypeOf(c) === "green-card";
-}
 
 /**
  * The case list's filters other than search: stage, progress, favourites,

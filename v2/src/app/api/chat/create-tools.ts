@@ -288,6 +288,7 @@ export async function publicRecord(read: () => Promise<ReadResult<unknown>>): Pr
 const QUERY_CASES_DESCRIPTION = `Query the user's PERM cases with flexible filters and field projection.
 Use for: listing/counting cases, finding by employer/beneficiary/status, deadline inquiries, RFI/RFE tracking, professional occupation cases.
 Parameters: caseStatus, progressStatus, hasRfi/hasRfe, hasOverdueDeadline, deadlineWithinDays, searchText, isProfessionalOccupation, countOnly, limit, sortBy.
+Every case carries its deadlines, soonest first, with the days left; sortBy "deadline" puts the most urgent case first.
 Every case carries updatedAt (when it last changed): for "which case changed most recently?" use sortBy "updated" with limit 1.`;
 
 const SEARCH_KNOWLEDGE_DESCRIPTION = `How a step, form or rule works: PERM's regulations, and PERM Tracker's own guides for every step after it.

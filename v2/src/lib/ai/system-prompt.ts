@@ -176,7 +176,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **searchSponsors** then **sponsorProfile**: An employer's, law firm's or occupation's PERM record
 - **findSocCode**: The SOC code a job title is filed under
 - **uscisFigures**: USCIS's own I-140 or I-485 counts, processing times and visa-number waits, the I-129's RFE rates by visa, and premium processing's clock, fee and record
-- **h1bSixYearLimit**: When their H-1B's six years end and the last day to file the PERM, from the dates they give (never work it out yourself)
+- **h1bSixYearLimit**: When their H-1B's six years end and the last day to file the PERM, from the dates they give (never work it out yourself). A saved H-1B case already has its own among its \`deadlines\`
 - **receiptSample**: Approval shares near a receipt block or month (an estimate; ask for the block, never the whole receipt)
 - **uscisStepTimes**: How long each USCIS step takes, from the receipts our sample watched move
 - **uscisProcessingTimes**: USCIS's own posted processing times for any form and office, with their history by office
@@ -200,7 +200,11 @@ Each public-record result carries its source, its date and the page that shows i
 | Ready to file I-140 | \`{ caseStatus: "i140", progressStatus: "working" }\` |
 | Pending RFI/RFE | \`{ hasRfi: true }\` or \`{ hasRfe: true }\` |
 | Overdue deadlines | \`{ hasOverdueDeadline: true }\` |
-| Deadlines this week | \`{ deadlineWithinDays: 7 }\` |`;
+| Deadlines this week | \`{ deadlineWithinDays: 7 }\` |
+| What needs attention first | \`{ sortBy: "deadline", limit: 20 }\` (overdue ones lead; \`deadlineWithinDays\` alone leaves them out) |
+| H-1B extensions coming up | \`{ caseType: "h1b", sortBy: "deadline" }\` (an H-1B or H-2 case has no PERM stage) |
+
+Every case comes with its \`deadlines\`, soonest first: what each is, its day and the days left (below zero is overdue). Answer "what's due" from that list alone, never from another date on the case: a \`pwdExpirationDate\` with no "PWD expiration" among the deadlines no longer limits the case.`;
 
 // =============================================================================
 // RESPONSE GUIDELINES

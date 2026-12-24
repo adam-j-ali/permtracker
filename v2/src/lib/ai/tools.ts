@@ -192,6 +192,9 @@ export const RefreshPageInputSchema = z.object({
 
 export type RefreshPageInput = z.infer<typeof RefreshPageInputSchema>;
 
+/** The kinds of case the assistant can start, and filter by. A CW-1 case has its own switch (convex/lib/cw1Cases.ts), so it's added by hand. */
+const ASSISTANT_CASE_TYPES = ['green-card', 'h1b', 'h2a', 'h2b'] as const satisfies readonly CaseType[];
+
 /**
  * Schema for queryCases tool input
  */
@@ -209,6 +212,8 @@ export const QueryCasesInputSchema = z.object({
     .describe(
       'Filter by progress status. Options: working (Active work), waiting_intake (Awaiting client docs), waiting_period (Recruitment done, in the 30 days before the ETA 9089 may be filed), filed (Submitted to DOL/USCIS), approved (Approved), under_review (Government review), rfi_rfe (RFI or RFE issued, or a DOL audit waiting for its answer: underAudit is true on those)'
     ),
+
+  caseType: z.enum(ASSISTANT_CASE_TYPES).optional().describe('Filter by kind: green-card, h1b, h2a or h2b. An H-1B or H-2 case has no PERM stage, so never pair it with caseStatus or progressStatus'),
 
   hasRfi: z
     .boolean()
@@ -258,7 +263,7 @@ export const QueryCasesInputSchema = z.object({
     .array(z.string())
     .optional()
     .describe(
-      'Specific fields to return. If omitted, returns common fields. Common fields: employerName, foreignWorkerId, positionTitle, caseStatus, progressStatus, pwdExpirationDate, eta9089FilingDate'
+      'Specific fields to return. If omitted, returns common fields. The deadlines always come. Ask by name for: beneficiaryIdentifier (the foreign worker), recruitment (jobOrderStartDate, jobOrderEndDate, sundayAdFirstDate, sundayAdSecondDate, noticeOfFilingStartDate, noticeOfFilingEndDate, additionalRecruitmentMethods, isProfessionalOccupation), requests (rfiEntries, rfeEntries, eta9089AuditDate, eta9089DenialDate), an H-1B (lcaCertificationDate, h1bFilingDate, h1bApprovalDate, h1bStartDate, h1bEndDate, h1bFirstStatusDate, h1bRecapturedDays), an H-2 (h2DateOfNeed, h2ApplicationDate, h2CertificationDate)'
     ),
 
   returnAllFields: z
@@ -282,10 +287,10 @@ export const QueryCasesInputSchema = z.object({
     .describe('Maximum number of cases to return. Default: 100. Use smaller values for overview questions'),
 
   sortBy: z
-    .enum(['updated', 'created'])
+    .enum(['updated', 'created', 'deadline'])
     .optional()
     .describe(
-      'Order of the cases returned: "updated" = most recently changed first (each case carries updatedAt), "created" = newest case first. Use "updated" with a small limit for "which case changed most recently?"'
+      'Order of the cases returned: "updated" = most recently changed first (each case carries updatedAt), "created" = newest case first, "deadline" = nearest deadline first with overdue ones at the top (use it for what needs attention). Use "updated" with a small limit for "which case changed most recently?"'
     ),
 
   idsOnly: z
@@ -723,9 +728,6 @@ const DocumentSchema = z.object({
 
 // Export schemas for use in chat route
 export { RfiEntrySchema, RfeEntrySchema, NoteSchema, DocumentSchema };
-
-/** The kinds of case the assistant can start. A CW-1 case has its own switch (convex/lib/cw1Cases.ts), so it's added by hand. */
-const ASSISTANT_CASE_TYPES = ['green-card', 'h1b', 'h2a', 'h2b'] as const satisfies readonly CaseType[];
 
 /** An H-1B or H-2 case's own fields, without the ones its Privacy Policy line keeps for the person alone. */
 export const ASSISTANT_WORK_VISA_FIELDS = WORK_VISA_TEXT_FIELDS.filter(
