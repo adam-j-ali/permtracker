@@ -7,7 +7,8 @@
     python3 scripts/build_supreme_court_cases.py --terms 25,26      # only these terms
     python3 scripts/build_supreme_court_cases.py --recent 3         # the newest three lists (the server's weekly run)
 
-It reads PDFs with pdftotext (poppler-utils). The weekly run is permtracker-uscis@supreme-court.timer. Three lists
+It reads PDFs with pdftotext where it's installed and pdfplumber where it isn't (the server); both give the same rows,
+compared on every saved file on Dec 24 2026. The weekly run is permtracker-uscis@supreme-court.timer. Three lists
 hold the current term and the one before it even after the Court has opened the next term's.
 
 THE SOURCES, all on supremecourt.gov, whose robots.txt asks crawlers to wait a second between pages:
@@ -34,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import io
 import json
 import os
 import pathlib
@@ -140,6 +142,12 @@ def day(m: re.Match | None) -> str | None:
     return f"20{m[3]}-{int(m[1]):02d}-{int(m[2]):02d}" if m else None
 
 
+def tidy_result(text: str) -> str:
+    """A result on one line, without the page number under it, and a footnote's figure set against its words."""
+    line = re.sub(r"\s*-\s?\d+\s?-$", "", " ".join(text.split()))
+    return re.sub(r"(?<=; )(\d) (?=[A-Z])", r"\1", line)
+
+
 def parse_list(text: str, term: int) -> list[dict]:
     """Each case on a term's granted and noted list (pdftotext -layout), in its order."""
     blocks: list[tuple[re.Match, list[str]]] = []
@@ -182,7 +190,7 @@ def parse_list(text: str, term: int) -> list[dict]:
             "granted_on": day(re.search(rf"\bGrant(?:ed)?:\s*{_DATE}", body)),
             "argued_on": day(argued),
             "decided_on": day(re.search(rf"\bDecided:\s*{_DATE}", body)) or day(ended),
-            "result": " ".join((result[1] if result else order[4]).split()) if result or order else None,
+            "result": tidy_result(result[1] if result else order[4]) if result or order else None,
         })
     return out
 
@@ -409,7 +417,79 @@ class Reader:
         return data or None
 
 
+# What pdfplumber prints for a character the file's font doesn't name: 173 is a hyphen at a line's end, the rest are blanks.
+_CID = re.compile(r"\(cid:(\d+)\)")
+
+
+def page_lines(words: list[dict]) -> str:
+    """A page's words set out as `pdftotext -layout` does: each on its line, at its place across the page counted from
+    the page's left edge of text, a blank line where the page leaves one. The parsers read both."""
+    said = []
+    for w in words:
+        text = _CID.sub(lambda m: "-" if m[1] == "173" else " ", w["text"]).strip()
+        if text:
+            said.append({**w, "text": text})
+    if not said:
+        return ""
+    left = min(w["x0"] for w in said)
+    lines: list[list[dict]] = []
+    for w in sorted(said, key=lambda w: (w["bottom"], w["x0"])):
+        # A raised footnote mark sits off its line's foot but mostly beside its words, so the overlap decides.
+        tall = max(lines[-1], key=lambda x: x["bottom"] - x["top"]) if lines else w
+        shared = min(w["bottom"], tall["bottom"]) - max(w["top"], tall["top"])
+        if lines and shared >= 0.6 * min(w["bottom"] - w["top"], tall["bottom"] - tall["top"]):
+            lines[-1].append(w)
+        else:
+            lines.append([w])
+    out: list[str] = []
+    last = None
+    for line in lines:
+        height = max(w["bottom"] - w["top"] for w in line)
+        if last is not None and min(w["top"] for w in line) - last > height * 0.75:
+            out.append("")
+        last = max(w["bottom"] for w in line)
+        text, end = "", None
+        for w in sorted(line, key=lambda w: w["x0"]):
+            column = round((w["x0"] - left) / CHAR_PT)
+            # Words of one sentence sit a blank apart; only a wide gap is a column.
+            text = text + " " if end is not None and w["x0"] - end < 2.5 * CHAR_PT else (f"{text} " if text else "").ljust(column)
+            text, end = text + w["text"], w["x1"]
+        out.append(text)
+    return "\n".join(out)
+
+
+CHAR_PT = 6  # a character's width in points, near enough for these pages
+
+
+def hyphens_back(chars: list[dict]) -> None:
+    """Some of these files call their line-end hyphen a blank. It's drawn a quarter to a third wider than the font's own
+    blank, which tells them apart; a blank twice as wide is a real gap."""
+    narrow: dict[tuple, float] = {}
+    font = lambda c: (c["fontname"], round(c["size"], 1))  # noqa: E731
+    blanks = [c for c in chars if c["text"] == " "]
+    for c in blanks:
+        narrow[font(c)] = min(narrow.get(font(c), 1e9), c["x1"] - c["x0"])
+    for c in blanks:
+        if 1.2 < (c["x1"] - c["x0"]) / max(narrow[font(c)], 0.01) < 1.5:
+            c["text"] = "-"
+
+
+def page_text(page) -> str:
+    hyphens_back(page.chars)
+    # In the file's own order: some lists draw a blank on top of a word, which sorting by place would split it at.
+    return page_lines(page.extract_words(use_text_flow=True))
+
+
+def plumber_text(data: bytes) -> str:
+    import pdfplumber  # the server has it, and no pdftotext
+
+    with pdfplumber.open(io.BytesIO(data)) as doc:
+        return "\n\f".join(page_text(page) for page in doc.pages)
+
+
 def pdf_text(data: bytes) -> str:
+    if not shutil.which("pdftotext"):
+        return plumber_text(data)
     with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
         f.write(data)
         f.flush()
@@ -587,9 +667,6 @@ def main() -> int:
     only.add_argument("--recent", type=int, choices=range(1, 10), help="only the newest N terms on the Court's page")
     ap.add_argument("--opinions", type=int, default=100, help="how many missing opinion links to ask CourtListener for")
     args = ap.parse_args()
-    if not shutil.which("pdftotext"):
-        print("pdftotext isn't installed (poppler-utils), so the Court's PDFs can't be read")
-        return 1
     started = time.time()
     rows, notes, names = build(Reader(args.cache), [int(t) for t in args.terms.split(",")] if args.terms else None,
                               recent=args.recent)
