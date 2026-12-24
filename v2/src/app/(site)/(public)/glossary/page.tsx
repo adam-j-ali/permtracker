@@ -124,7 +124,7 @@ export default function GlossaryPage() {
             {" "}
             <a
               href={`#letter-${l}`}
-              className="flex size-11 items-center justify-center border-input bg-card font-heading text-base font-bold hover:bg-tint motion-safe:hover:-translate-y-[1px] border transition-[color,background-color,border-color,box-shadow,transform]"
+              className="flex size-11 items-center justify-center border-input bg-card font-heading text-base font-bold hover:bg-tint hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring border transition-[color,background-color,border-color,box-shadow,transform]"
             >
               {l}
             </a>

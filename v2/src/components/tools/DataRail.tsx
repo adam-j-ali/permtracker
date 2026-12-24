@@ -689,7 +689,7 @@ function Tab({
             // reads as inside its group.
             "bg-primary pr-4 font-heading font-bold text-black shadow-hard-sm"
           : kind === "home"
-            ? "text-foreground/75 motion-safe:hover:translate-x-[3px] hover:bg-rail-hover hover:text-foreground hover:shadow-[inset_3px_0_0_var(--primary)] font-heading font-bold"
+            ? "text-foreground/75 hover:bg-rail-hover hover:text-foreground hover:shadow-[inset_3px_0_0_var(--primary)] font-heading font-bold"
             : // An unselected leaf, the row repeated about 110 times a page: one class (globals.css).
               cn("rail-leaf", nested && "rail-sub"),
       )}

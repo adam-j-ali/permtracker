@@ -59,6 +59,7 @@ import { SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { getSampleSteps } from "@/lib/db/uscisSample";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { SpreadBar } from "@/components/data/FigureVisual";
 
 /**
  * Green card timelines, as the people waiting report them.
@@ -156,6 +157,11 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
   const perm = step("perm");
   const i140 = step("i140-premium");
   if (!gc && !perm && !i140) return null;
+  // The three bars share one scale from day zero.
+  const max = Math.max(...[gc, perm, i140].map((s) => s?.p75 ?? 0));
+  const spread = (s: NonNullable<typeof gc>) =>
+    s.p25 !== null && s.p75 !== null ? <SpreadBar p25={s.p25} median={s.median!} p75={s.p75} max={max} /> : undefined;
+  const half = (s: NonNullable<typeof gc>) => (s.p25 !== null && s.p75 !== null ? `. The middle half took ${formatInt(s.p25)} to ${formatInt(s.p75)} days` : "");
   return (
     <FigureRow className="mt-8">
       {gc ? (
@@ -164,7 +170,8 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
           value={`${formatInt(gc.median!)} days`}
           more={pick(gc, "I-485 filed to green card")}
           trend={stepTrend(gc) ?? undefined}
-          note={`median of ${formatInt(gc.n)} decided in ${windowText(gc.windowDays)}${gc.before ? ", against the 6 months before" : ""}`}
+          visual={spread(gc)}
+          note={`median of ${formatInt(gc.n)} decided in ${windowText(gc.windowDays)}${gc.before ? ", against the 6 months before" : ""}${half(gc)}`}
         />
       ) : null}
       {perm ? (
@@ -173,7 +180,8 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
           value={`${formatInt(perm.median!)} days`}
           more={pick(perm, "PERM filed to decided")}
           trend={stepTrend(perm) ?? undefined}
-          note={`median of ${formatInt(perm.n)} decided in ${windowText(perm.windowDays)}${perm.before ? ", against the 6 months before" : ""}`}
+          visual={spread(perm)}
+          note={`median of ${formatInt(perm.n)} decided in ${windowText(perm.windowDays)}${perm.before ? ", against the 6 months before" : ""}${half(perm)}`}
         />
       ) : null}
       {i140 ? (
@@ -182,7 +190,8 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
           value={`${formatInt(i140.median!)} days`}
           more={pick(i140, "PERM-based I-140 with premium")}
           trend={stepTrend(i140) ?? undefined}
-          note={`median of ${formatInt(i140.n)} decided in ${windowText(i140.windowDays)}${i140.before ? ", against the 6 months before" : ""}`}
+          visual={spread(i140)}
+          note={`median of ${formatInt(i140.n)} decided in ${windowText(i140.windowDays)}${i140.before ? ", against the 6 months before" : ""}${half(i140)}`}
         />
       ) : null}
     </FigureRow>

@@ -15,6 +15,7 @@ import { SEASONAL_STATUSES } from "@/lib/statusDictionary";
 import { prettyStatus } from "@/lib/statusTone";
 import { longDate } from "@convex/lib/months";
 import { formatWholeShare } from "@convex/lib/format";
+import { certifiedShareOfOutcomes } from "@convex/lib/approval";
 
 /** DOL's status words as the glossary prints them ("Notice of deficiency issued"). */
 const STAGE_LABEL: ReadonlyMap<string, string> = new Map(SEASONAL_STATUSES.map((s) => [s.status, s.label]));

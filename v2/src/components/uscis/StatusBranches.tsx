@@ -14,7 +14,7 @@ function Stop({ status }: { status: string }) {
   return (
     <a
       href={`#${statusAnchor(status)}`}
-      className="flex min-h-11 items-center gap-2 border-2 border-foreground bg-card px-3 py-1.5 text-base font-bold leading-snug"
+      className="flex min-h-11 items-center gap-2 hover:bg-tint border-2 border-foreground bg-card px-3 py-1.5 text-base font-bold leading-snug"
     >
       <span aria-hidden="true" className={`block size-4 shrink-0 border-2 border-foreground ${mark(status)}`} />{" "}
       <span>{keepWhole(status)}</span>

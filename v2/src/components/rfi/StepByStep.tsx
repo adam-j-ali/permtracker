@@ -6,7 +6,7 @@ import { EnvelopeSimpleIcon, HourglassMediumIcon, SealCheckIcon, TimerIcon } fro
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
-import { SplitBar } from "@/components/data/FigureVisual";
+import { SplitBar, SpreadBar } from "@/components/data/FigureVisual";
 import { kindsOf, type FigureKind } from "@/lib/sourceKind";
 import { formatAsOf } from "@/lib/dolFormat";
 import type { RfiClock } from "@/lib/perm";
@@ -119,6 +119,11 @@ export function MoveKey({ rows }: { rows: MoveRow[] }) {
   );
 }
 
+/** A wait's middle half as a bar, the two waits on one scale; nothing without all three figures. */
+function clockBar(d: { p25: number | null; p50: number; p75: number | null }, max: number) {
+  return d.p25 !== null && d.p75 !== null ? <SpreadBar p25={d.p25} median={d.p50} p75={d.p75} max={max} /> : undefined;
+}
+
 export function RfiJourney({
   stats,
   clock,
@@ -180,12 +185,14 @@ export function RfiJourney({
           </Figure>
         ) : null}{" "}
         {clock ? (
-          <Figure kind="measured" icon={<TimerIcon weight="bold" className="text-primary-text" />} label="Time to reply" value={`${clock.leaveDays.p50} days`}>
+          <Figure kind="measured" icon={<TimerIcon weight="bold" className="text-primary-text" />} label="Time to reply" value={`${clock.leaveDays.p50} days`}
+            visual={clockBar(clock.leaveDays, Math.max(clock.leaveDays.p75 ?? 0, clock.afterLeaveDays.p75 ?? 0))}>
             Half of the RFIs left RFI status by day {clock.leaveDays.p50}. The letter sets the date, and DOL usually gives 30 days.
           </Figure>
         ) : null}{" "}
         {clock ? (
-          <Figure kind="measured" icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />} label="Once the reply is in" value={`${clock.afterLeaveDays.p50} days`}>
+          <Figure kind="measured" icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />} label="Once the reply is in" value={`${clock.afterLeaveDays.p50} days`}
+            visual={clockBar(clock.afterLeaveDays, Math.max(clock.leaveDays.p75 ?? 0, clock.afterLeaveDays.p75 ?? 0))}>
             Half were decided within {clock.afterLeaveDays.p50} days of going back to review
             {clock.afterLeaveDays.p75 !== null ? `, 3 in 4 within ${clock.afterLeaveDays.p75}` : ""}
             {clock.afterLeaveWatched ? `, over ${formatInt(clock.afterLeaveWatched)} decided cases` : ""}.

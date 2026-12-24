@@ -202,7 +202,7 @@ export function SampleMonthProgress({
         </ol>{" "}
         {older.length > 0 ? (
           <details className="group/months mt-4" open={older.some((r) => r.month === landOn) || undefined}>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 border-2 border-border px-4 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 hover:border-foreground border-2 border-border px-4 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 group-open/months:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />{" "}
               <span>{`Show every month (${older.length} more)`}</span>
             </summary>{" "}

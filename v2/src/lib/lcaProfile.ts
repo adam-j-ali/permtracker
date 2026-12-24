@@ -251,6 +251,8 @@ export function percent(n: number, of: number): number | null {
   if (of <= 0) return null;
   const p = (n / of) * 100;
   if (n > 0 && p < 1) return 1;
+  // Nor a whole the counts don't have: 996 of 1,000 reads 99.
+  if (n < of && Math.round(p) === 100) return 99;
   return Math.round(p);
 }
 

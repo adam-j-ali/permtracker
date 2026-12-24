@@ -124,7 +124,7 @@ export function ChatWidget({
                 'bg-primary hover:bg-primary-hover',
                 'border-2 border-black shadow-hard',
                 'transition-[transform,box-shadow] duration-150',
-                'motion-safe:hover:-translate-y-1 hover:shadow-hard-lg motion-safe:active:translate-y-0 active:shadow-hard-sm'
+                'hover:shadow-hard-lg active:shadow-hard-sm'
               )}
               aria-label="Open chat"
             >

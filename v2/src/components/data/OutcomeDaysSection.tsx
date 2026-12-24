@@ -1,5 +1,6 @@
 import { monthDay, monthYear } from "@convex/lib/months";
 import type { OutcomeDays } from "@/lib/db/outcomeDays";
+import { SpreadBar } from "@/components/data/FigureVisual";
 
 const NAMES = { denied: "Denied", withdrawn: "Withdrawn" } as const;
 
@@ -23,6 +24,9 @@ export function OutcomeDaysSection({ rows }: { rows: OutcomeDays[] }) {
             {" "}
             <h3 className="font-heading text-lg font-bold">{NAMES[r.status]}</h3>{" "}
             <p className="mt-2 font-heading text-4xl font-bold tabular-nums">{`${r.p50.toLocaleString("en-US")} days`}</p>{" "}
+            <div className="mt-3">
+              <SpreadBar p25={r.p25} median={r.p50} p75={r.p75} max={Math.max(...rows.map((x) => x.p75))} />
+            </div>{" "}
             <p className="mt-1 text-base text-soft">
               {`Median. The middle half took ${r.p25.toLocaleString("en-US")} to ${r.p75.toLocaleString("en-US")} days.`}
             </p>{" "}

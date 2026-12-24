@@ -42,6 +42,7 @@ import {
   EntityStatCards,
   FieldPositionPlate,
   yearTrend,
+  filingYears,
   approvalCard,
   entityStanding,
   medianDaysCard,
@@ -1178,7 +1179,7 @@ export default async function EmployerPage({
             <section aria-label="Its record in three figures">
             <EntityStatCards
               cards={[
-                { ...volumeCard("Filings", row, kindTotal), trend: yearTrend(years, partialFy) },
+                { ...volumeCard("Filings", row, kindTotal), trend: yearTrend(years, partialFy), years: filingYears(years, partialFy) },
                 approvalCard(reliability, baselineDenialPct, row),
                 daysCard,
               ]}

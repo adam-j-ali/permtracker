@@ -167,7 +167,7 @@ export default async function PressPage() {
             <li key={t.slug}>
               <Link
                 href={t.href}
-                className="group block h-full border-input bg-card transition-transform motion-reduce:transition-none motion-safe:hover:-translate-y-0.5 border"
+                className="group block h-full border-input bg-card transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring border"
               >
                 <SiteImage
                   src={pageCardUrl(t.slug)}
