@@ -13,16 +13,18 @@ export function Chapter({
   dek,
   children,
   className,
+  foldOnPhone = false,
 }: {
   id: string;
   title: string;
   dek?: ReactNode;
   children: ReactNode;
   className?: string;
+  foldOnPhone?: boolean;
 }) {
   return (
     // html already pads anchors by the header; this adds the sticky part bar (about 52px).
-    <PageSection id={id} title={title} lede={dek} className={cn("scroll-mt-14", className)}>
+    <PageSection id={id} title={title} lede={dek} className={cn("scroll-mt-14", className)} foldOnPhone={foldOnPhone}>
       {children}
     </PageSection>
   );

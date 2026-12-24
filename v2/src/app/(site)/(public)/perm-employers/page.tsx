@@ -18,6 +18,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { EntityExplorer } from "@/components/tools/EntityExplorer";
 import { fetchEntitySeed } from "@/lib/entitySeed";
 import { BrowseTeaser } from "@/components/entities/BrowseBody";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { PendingLeaderboard } from "@/components/entities/PendingLeaderboard";
 import { WaitLeaders } from "@/components/entities/WaitLeaders";
 import { WaitLeadersByMonth } from "@/components/entities/WaitLeadersByMonth";
@@ -116,6 +117,43 @@ export default async function PermEmployersPage() {
     { id: "a-z", label: "A to Z" },
   ];
 
+  const topRow = (e: (typeof topTen)[number]) => (
+                  <div
+                    key={e.name}
+                    data-href={entityHref("employer", e.slug)}
+                    data-tip={[
+                      e.name,
+                      `#${e.rank} by filings`,
+                      `${formatInt(e.total)} filings`,
+                      `${formatInt(e.certified)} certified, ${formatInt(e.denied)} denied`,
+                      e.medianDays !== null ? `Median ${formatInt(e.medianDays)} days to a decision` : null,
+                      e.recent12m !== null ? `${formatInt(e.recent12m)} filed in the last 12 months` : null,
+                    ]
+                      .filter(Boolean)
+                      .join("\n")}
+                    className="grid grid-cols-1 pb-2 sm:grid-cols-[minmax(0,220px)_1fr] sm:items-center sm:gap-3 sm:pb-0">
+                    <Link
+                      href={entityHref("employer", e.slug)}
+                      className="link flex min-h-[44px] min-w-0 items-center text-sm"
+                    >
+                      <span className="truncate">{e.name}</span>
+                    </Link>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <div
+                        aria-hidden="true"
+                        className="h-6 shrink-0 border-input bg-primary border"
+                        style={{
+                          width: `${Math.max(4, (e.total / maxTotal) * 100)}%`,
+                          maxWidth: "calc(100% - 72px)",
+                        }}
+                      />
+                      <span className="whitespace-nowrap font-mono text-sm font-bold tabular-nums">
+                        {formatInt(e.total)}
+                      </span>
+                    </div>
+                  </div>
+  );
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={datasetSchema} />
@@ -178,42 +216,11 @@ export default async function PermEmployersPage() {
               {/* Each name opens its employer page: visitors clicked the plain
                   names over and over expecting it (PostHog, Oct 2026). */}
               <div className="space-y-1">
-                {topTen.map((e) => (
-                  <div
-                    key={e.name}
-                    data-href={entityHref("employer", e.slug)}
-                    data-tip={[
-                      e.name,
-                      `#${e.rank} by filings`,
-                      `${formatInt(e.total)} filings`,
-                      `${formatInt(e.certified)} certified, ${formatInt(e.denied)} denied`,
-                      e.medianDays !== null ? `Median ${formatInt(e.medianDays)} days to a decision` : null,
-                      e.recent12m !== null ? `${formatInt(e.recent12m)} filed in the last 12 months` : null,
-                    ]
-                      .filter(Boolean)
-                      .join("\n")}
-                    className="grid grid-cols-1 pb-2 sm:grid-cols-[minmax(0,220px)_1fr] sm:items-center sm:gap-3 sm:pb-0">
-                    <Link
-                      href={entityHref("employer", e.slug)}
-                      className="link flex min-h-[44px] min-w-0 items-center text-sm"
-                    >
-                      <span className="truncate">{e.name}</span>
-                    </Link>
-                    <div className="flex min-w-0 items-center gap-2">
-                      <div
-                        aria-hidden="true"
-                        className="h-6 shrink-0 border-input bg-primary border"
-                        style={{
-                          width: `${Math.max(4, (e.total / maxTotal) * 100)}%`,
-                          maxWidth: "calc(100% - 72px)",
-                        }}
-                      />
-                      <span className="whitespace-nowrap font-mono text-sm font-bold tabular-nums">
-                        {formatInt(e.total)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                {topTen.slice(0, 5).map(topRow)}
+                {/* A phone shows five and keeps the other five under one handle. */}
+                <PhoneFold phoneOnly plain title={<span className="font-bold">Show all {topTen.length}</span>}>
+                  <div className="space-y-1">{topTen.slice(5).map(topRow)}</div>
+                </PhoneFold>
               </div>
               </ChartTips>
               <p className="mt-auto pt-5 text-sm text-muted-foreground">
@@ -227,7 +234,7 @@ export default async function PermEmployersPage() {
           </div>
           </Chapter>
 
-          <Chapter id="speed" title="Whose cases DOL decides fastest, and slowest">
+          <Chapter id="speed" title="Whose cases DOL decides fastest, and slowest" foldOnPhone>
             {fieldWait?.waitMonths ? (
               <SearchParamsBoundary>
                 <WaitLeadersByMonth field={fieldWait} months={fieldWait.waitMonths} />

@@ -1,4 +1,5 @@
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatInt } from "@/lib/format";
 import { formatShareOf, formatWholeShare } from "@convex/lib/format";
 import { BLOCK_MIX_GROUPS, type BlockForm, type SampleGroup } from "@/lib/uscisSample";
@@ -10,11 +11,14 @@ import { BLOCK_MIX_GROUPS, type BlockForm, type SampleGroup } from "@/lib/uscisS
 export function BlockFormBars({ forms, block, exact }: { forms: BlockForm[]; block: string; exact: boolean }) {
   return (
     <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
-      {forms.map((f) => (
-        <li key={f.form} className="border-2 border-border bg-card p-4 sm:p-5">
+      {forms.map((f, i) => {
+        const head = (
           <h3 className="font-heading text-lg font-bold">
             <span className="font-mono">{keepWhole(f.form)}</span>
-          </h3>{" "}
+          </h3>
+        );
+        const body = (
+          <>
           <p className="text-sm text-muted-foreground">
             {formatInt(f.counted)} {exact ? "cases" : "sampled"} in {block}
           </p>{" "}
@@ -45,8 +49,23 @@ export function BlockFormBars({ forms, block, exact }: { forms: BlockForm[]; blo
               Approved is likely between {formatWholeShare(f.approved.low)} and {formatWholeShare(f.approved.high)}.
             </p>
           )}
-        </li>
-      ))}
+          </>
+        );
+        return (
+          <li key={f.form} className="border-2 border-border bg-card p-4 sm:p-5">
+            {/* A phone opens on the first form and keeps the others as their names, one tap from their bars. */}
+            {i === 0 ? (
+              <>
+                {head} {body}
+              </>
+            ) : (
+              <PhoneFold plain title={head}>
+                {body}
+              </PhoneFold>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

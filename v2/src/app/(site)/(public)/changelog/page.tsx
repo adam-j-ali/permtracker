@@ -55,7 +55,7 @@ export default function ChangelogPage() {
       <JsonLdScript schema={schemas} />
       {/* One short line (round 3, Oct 15 2026). The longer description, which
           names the corrections log, stays the changelog's line in llms.txt. */}
-      <ContentHero type="changelog" postCount={posts.length} description="Product updates and new features." />
+      <ContentHero type="changelog" postCount={posts.length} description="What's new on PERM Tracker, and every correction we've published." />
       <section className="mx-auto max-w-[1400px] px-4 py-8 sm:px-8 sm:py-10">
         {/* One dated history. The corrections log is one entry in it
             (`content/changelog/corrections.mdx`, category "Correction"), in
