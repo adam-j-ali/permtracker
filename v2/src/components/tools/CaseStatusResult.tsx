@@ -3,6 +3,8 @@ import { dolStatusSpec } from "@/lib/shareSpecs";
 import Link from "next/link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { DecidedTimeline } from "@/components/tools/DecidedTimeline";
+import { DolRecheck } from "@/components/tools/DolRecheck";
+import { canRecheck, DOL_RECHECK_OPEN } from "@/lib/dolRecheck";
 import { StatusHistory } from "@/components/tools/StatusHistory";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
@@ -338,6 +340,9 @@ export function CaseStatusResult({
         seenFinalOn={isFinal && status && history ? seenInStatusSince(history, status) : null}
         seenFinalFrom={isFinal && status && history ? (seenStatusMove(history, status)?.from ?? null) : null}
       />{" "}
+      {DOL_RECHECK_OPEN && live && canRecheck(live.status) ? (
+        <DolRecheck caseNumber={result.caseNumber} status={prettyStatus(live.status)} checkedOn={check ? formatAsOf(check.date) : null} />
+      ) : null}{" "}
       <AddToMyCases
         record={{
           caseNumber: result.caseNumber,

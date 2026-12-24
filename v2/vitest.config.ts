@@ -271,6 +271,8 @@ const ISOLATED_UNIT_FILES = [
   // mocks ./caseDiscovery in the same shared registry. Isolating the victim
   // means no neighbour can decide what it imports.
   "src/lib/db/caseDiscovery.test.ts",
+  // Added 2026-12-24. Mocks ./client for the recheck of an appealed case.
+  "src/lib/db/caseRecheck.test.ts",
   "src/lib/db/embedLookup.test.ts",
   // Added 2026-10-01. Mocks ../client, ../tableColumns and ../employerSlugs;
   // isolated from the start rather than after its first shared-pool collision.
