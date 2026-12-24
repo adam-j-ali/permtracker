@@ -1566,7 +1566,8 @@ const IV_SCHEDULING: RecordSet = {
 const NVC_FROM =
   "(SELECT json_extract(j.value, '$.asOf') AS as_of, json_extract(j.value, '$.createdThrough') AS created_through, " +
   "json_extract(j.value, '$.reviewedThrough') AS reviewed_through, json_extract(j.value, '$.creationLagDays') AS creation_lag, " +
-  "json_extract(j.value, '$.reviewLagDays') AS review_lag FROM perm_docs AS d, json_each(d.json, '$.readings') AS j " +
+  "json_extract(j.value, '$.reviewLagDays') AS review_lag, json_extract(j.value, '$.inquiriesThrough') AS inquiries_through, " +
+  "json_extract(j.value, '$.inquiryLagDays') AS inquiry_lag FROM perm_docs AS d, json_each(d.json, '$.readings') AS j " +
   "WHERE d.key = 'nvc_timeframes') AS nvc";
 
 /** State's NVC Timeframes page, each week's reading (scripts/ingest_nvc_timeframes.py writes `nvc_timeframes`). */
@@ -1584,6 +1585,8 @@ const NVC_TIMEFRAMES: RecordSet = {
     { key: "creation_lag", label: "Days behind on new cases", kind: "number", sql: "creation_lag" },
     { key: "reviewed_through", label: "Reviewing documents sent on", kind: "date", sql: "reviewed_through" },
     { key: "review_lag", label: "Days behind on documents", kind: "number", sql: "review_lag" },
+    { key: "inquiries_through", label: "Answering questions sent on", kind: "date", sql: "inquiries_through" },
+    { key: "inquiry_lag", label: "Days behind on questions", kind: "number", sql: "inquiry_lag" },
   ],
   title: "as_of",
   rowLink: { path: "/nvc-waiting-list" },
@@ -1591,7 +1594,7 @@ const NVC_TIMEFRAMES: RecordSet = {
   sort: { key: "as_of", dir: "desc" },
   lead: ["created_through", "creation_lag", "reviewed_through", "review_lag"],
   source:
-    "From the State Department's NVC Timeframes page, read each week (up to a year kept): the day USCIS sent the cases the National Visa Center is creating and the day the documents it is reviewing were sent, each with how many days behind that is.",
+    "From the State Department's NVC Timeframes page, read each week (up to a year kept): the day USCIS sent the cases the National Visa Center is creating the day the documents it is reviewing were sent and, since December 2026, the day of the questions it is answering, each with how many days behind that is.",
 };
 
 /** A wait column's key in an address: State's class and measure, letters and digits only ("h-l-o-p-q-next"). */

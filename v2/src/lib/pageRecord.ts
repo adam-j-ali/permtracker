@@ -846,6 +846,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "State's yearly table of visa ineligibilities by ground of the law, from the Report of the Visa Office, with each year reconciled against State's own total line. It covers public charge (212(a)(4)), 221(g) and 214(b) across the years, and every ground, for immigrant and nonimmigrant visas apart, found ineligible and overcome. Worldwide and yearly only. State's dash (not applicable) is never shown as zero.",
   },
   {
+    path: "/ceac-visa-status",
+    sitemap: 136,
+    llms: "data",
+    about:
+      "What each status on the State Department's visa page (CEAC) means and what to do next, for a green card or K visa and for every other visa: Application Receipt Pending, At NVC, Ready, Administrative Processing, Refused, Issued and the rest, from State's own embassies. A case held under section 221(g) shows Refused and can still be approved. State's yearly 221(g) refusals and refusals overcome are beside it, with the waits people report from the interview to the visa. PERM Tracker doesn't check a case on State's page: State asks for a code from a picture on every check.",
+  },
+  {
     path: "/221g-administrative-processing",
     sitemap: 131,
     llms: "data",

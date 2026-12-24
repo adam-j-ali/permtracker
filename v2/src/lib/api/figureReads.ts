@@ -1285,6 +1285,9 @@ function nvcOut(n: NvcReading | undefined) {
         creatingDaysBehind: days(n.creationLagDays),
         reviewingDocumentsSentOn: n.reviewedThrough,
         reviewingDaysBehind: days(n.reviewLagDays),
+        ...(n.inquiriesThrough && n.inquiryLagDays !== undefined
+          ? { answeringInquiriesSentOn: n.inquiriesThrough, answeringDaysBehind: days(n.inquiryLagDays) }
+          : {}),
         url: `${SITE_URL}/nvc-waiting-list#nvc-now-h`,
       }
     : null;

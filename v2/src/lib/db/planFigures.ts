@@ -53,6 +53,9 @@ export interface NvcReading {
   reviewedThrough: string;
   creationLagDays: number;
   reviewLagDays: number;
+  /** The day of the questions NVC is answering now; absent on weeks read before this line was kept. */
+  inquiriesThrough?: string;
+  inquiryLagDays?: number;
 }
 /** The weekly readings that set NVC's quick and slow ends: about three months. */
 const NVC_READINGS_FOR_RANGE = 12;

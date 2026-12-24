@@ -32,6 +32,8 @@ export const CONSULAR_PAGES = [
   "/sitemaps/pages.xml",
   // State's refusals by ground, every year.
   "/visa-refusals",
+  // What each status on State's visa page means, with the yearly 221(g) count.
+  "/ceac-visa-status",
   // The 221(g) page: State's yearly 221(g) count, and what people report (scripts/load_visa_holds.py).
   "/221g-administrative-processing",
   // The site search's list of consulate pages (src/app/consulates.json), so a new post is found the day it lands.

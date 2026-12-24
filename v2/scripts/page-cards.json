@@ -544,6 +544,20 @@
   "from": "Employment-based, by category"
  },
  {
+  "slug": "ceac-visa-status",
+  "path": "/ceac-visa-status?status=refused",
+  "fromEl": "main [data-answer] [role=group]",
+  "title": "CEAC visa status",
+  "label": "What Refused, Ready, Administrative Processing and the other statuses on State's visa page mean, and what to do next.",
+  "shot": "ceac-visa-status.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   780
+  ]
+ },
+ {
   "slug": "221g-administrative-processing",
   "path": "/221g-administrative-processing",
   "title": "221(g) administrative processing",

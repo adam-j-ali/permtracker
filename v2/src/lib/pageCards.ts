@@ -40,6 +40,7 @@ export const PAGE_CARD_ALT = {
   "immigration-appeals": "Immigration appeals. How long an appeal to the Board of Immigration Appeals takes, how many are waiting and how they end, from EOIR's case file.",
   "immigration-courts": "Immigration court backlog, court by court. Cases waiting at each US immigration court, its decisions, its wait and how the decisions ended, from EOIR's case file.",
   "immigration-judges": "Immigration judges and how their cases ended. Each US immigration judge's removal case decisions this fiscal year and how they ended, from EOIR's case file.",
+  "ceac-visa-status": "CEAC visa status. What Refused, Ready, Administrative Processing and the other statuses on State's visa page mean, and what to do next.",
   "221g-administrative-processing": "221(g) administrative processing. What a 221(g) means after a visa interview, how long it can take and when the passport comes back.",
   "uscis-decisions": "USCIS decisions by day. Every case our sample saw USCIS approve, deny or send an evidence request, by form, service center and receipt month.",
   "self-petition": "Green card without an employer. The EB-2 national interest waiver and EB-1A, the green cards you file yourself with no PERM, and how often USCIS approves each.",

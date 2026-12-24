@@ -430,6 +430,8 @@ export interface NvcReadingLike {
   reviewedThrough: string;
   creationLagDays: number;
   reviewLagDays: number;
+  inquiriesThrough?: string;
+  inquiryLagDays?: number;
 }
 
 const behind = (days: number) => (Number.isFinite(days) ? `, ${formatInt(days)} ${days === 1 ? "day" : "days"} behind` : "");
@@ -445,6 +447,9 @@ export function nvcAnswer(r: NvcReadingLike | null): LookupFound {
     lines: [
       `Creating cases USCIS sent on ${longDate(r.createdThrough) ?? r.createdThrough}${behind(r.creationLagDays)}.`,
       `Reviewing documents sent on ${longDate(r.reviewedThrough) ?? r.reviewedThrough}${behind(r.reviewLagDays)}.`,
+      ...(r.inquiriesThrough && r.inquiryLagDays !== undefined
+        ? [`Answering questions sent on ${longDate(r.inquiriesThrough) ?? r.inquiriesThrough}${behind(r.inquiryLagDays)}.`]
+        : []),
       `From the State Department's NVC Timeframes page, as of ${longDate(r.asOf) ?? r.asOf}.`,
     ],
     link,

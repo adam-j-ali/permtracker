@@ -166,7 +166,7 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   [/^\/uscis-processing-times\/(i-360|i-526)$/, "i140"],
   [/^\/uscis-processing-times(\/i-290b)?$/, "uscis"],
   [/^\/(uscis-rfe-rates|uscis-case-status|uscis-receipt-blocks|green-card-timelines|tools\/green-card-fees|tools\/rfe-response-deadline)(\/|$)/, "uscis"],
-  [/^\/(visa-refusals|visa-wait-times|221g-administrative-processing)(\/|$)/, "consular"],
+  [/^\/(visa-refusals|visa-wait-times|221g-administrative-processing|ceac-visa-status)(\/|$)/, "consular"],
   [/^\/tools\/ead-extension$/, "i485"],
   [/^\/tools\/(green-card-timeline|which-green-card)$/, "road"],
   // The no-employer page is about choosing a path that skips PERM (a self-petition is the person's own I-140), so it

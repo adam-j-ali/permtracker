@@ -42,6 +42,7 @@ SCRIPT = "ingest_nvc_timeframes.py"
 
 DAY = r"(\d{1,2}-[A-Za-z]{3}-\d{2})"
 CREATION = re.compile(rf"As of {DAY}, we are working on cases that were received from USCIS on {DAY}", re.I)
+INQUIRY = re.compile(rf"As of {DAY}, we are responding to inquiries received on {DAY}", re.I)
 REVIEW = re.compile(rf"As of {DAY}, we are reviewing documents submitted to us on {DAY}", re.I)
 
 
@@ -70,6 +71,13 @@ def parse(html: str) -> dict:
         "creationLagDays": lag(day_of(c.group(1)), created),
         "reviewLagDays": lag(day_of(r.group(1)), reviewed),
     }
+    # The answer to a question sent through its inquiry form: a third line, kept when the page prints it.
+    q = INQUIRY.search(text)
+    if q:
+        answered = day_of(q.group(2))
+        behind = lag(day_of(q.group(1)), answered)
+        if 0 <= behind <= 365:
+            out |= {"inquiriesThrough": answered, "inquiryLagDays": behind}
     if not (0 <= out["creationLagDays"] <= 365 and 0 <= out["reviewLagDays"] <= 730):
         raise ValueError(f"a lag outside what the page could mean: {out}")
     return out
@@ -78,8 +86,13 @@ def parse(html: str) -> dict:
 def merged(doc: dict | None, reading: dict) -> tuple[dict, bool]:
     """The stored readings with this one added once, newest first, at most READINGS_KEPT."""
     held = list((doc or {}).get("readings") or [])
-    if any(r.get("asOf") == reading["asOf"] for r in held):
-        return {"readings": held}, False
+    same = next((r for r in held if r.get("asOf") == reading["asOf"]), None)
+    if same is not None:
+        # A week kept before the inquiry line was read gains it, and nothing else about that week moves.
+        added = {k: v for k, v in reading.items() if k not in same}
+        if not added:
+            return {"readings": held}, False
+        return {"readings": [{**r, **added} if r is same else r for r in held]}, True
     readings = sorted([reading, *held], key=lambda r: r["asOf"], reverse=True)[:READINGS_KEPT]
     return {"readings": readings}, True
 

@@ -212,6 +212,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
 
   "/visa-refusals": "refusals",
   "/wage-violations": "wageCases",
+  "/ceac-visa-status": "refusals",
   "/221g-administrative-processing": "refusals",
 
   "/uscis-decisions/[form]": "uscisSample",
