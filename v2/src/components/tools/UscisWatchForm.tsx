@@ -117,8 +117,8 @@ export function UscisWatchForm({
         Email me when USCIS changes {receipt ? "this case's" : "my case's"} status
       </p>{" "}
       <p className="mt-1 text-sm leading-relaxed text-foreground">
-        We check {receipt ? <span className="font-mono font-semibold">{receipt}</span> : "it"} with USCIS every 4
-        hours and after its overnight updates, so you can stop checking.
+        We check {receipt ? <span className="font-mono font-semibold">{receipt}</span> : "it"} with USCIS every
+        hour and after its overnight updates, so you can stop checking.
       </p>{" "}
       {receipt ? null : (
         <div className="mt-3">

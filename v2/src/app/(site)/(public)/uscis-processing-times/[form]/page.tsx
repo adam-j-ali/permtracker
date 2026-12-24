@@ -132,6 +132,7 @@ import { postedMoves } from "@/lib/postedMoves";
 import { monthRowId } from "@/lib/uscisMonthShare";
 import { monthRowLine, SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
+import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
 import { api } from "@convex/_generated/api";
 import { followableMonths, isMonthForm } from "@convex/lib/monthAlerts";
@@ -1048,6 +1049,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <div id="your-receipt" className="scroll-mt-24 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
             <UscisReceiptForm compact />
           </div>{" "}
+          {/* A form with no posted time and no filing month to follow still has its receipt to watch. */}
+          {categories.length === 0 && followMonths.length === 0 ? (
+            <div id="receipt-alert" className="mt-5 max-w-3xl scroll-mt-24 border-2 border-border bg-card p-5">
+              <UscisWatchForm source="uscis-form-page" />
+            </div>
+          ) : null}{" "}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
             Your receipt read on USCIS&apos;s own Case Status page.{" "}
             <Link href="/uscis-decisions" className="link">

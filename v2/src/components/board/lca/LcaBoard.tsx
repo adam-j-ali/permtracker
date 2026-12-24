@@ -1,6 +1,7 @@
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { ReactNode } from "react";
 
+import { TypedCaseAlert } from "@/components/tools/TypedCaseAlert";
 import { PhonePart } from "@/components/ui/phone-part";
 import { SectionNext } from "@/components/board/perm/BoardParts";
 import { LcaNowStrip } from "@/components/board/lca/BoardParts";
@@ -266,11 +267,14 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
               />
             </div>
           </PhonePart>{" "}
+          <section id="email-me" className="mt-8 scroll-mt-24 border-2 border-border bg-card p-5">
+            <TypedCaseAlert title="Email me when my LCA is decided" example="I-200-26239-199948" source="lca-cases" className="max-w-2xl" />
+          </section>{" "}
           <SectionNext
             label="Next steps for a filed LCA"
             steps={[
               { href: "/perm-case-status", label: "Look up an LCA by its number" },
-              { href: "/perm-case-alerts", label: "Email me the day my LCA is decided" },
+              { href: "#email-me", label: "Email me when my LCA is decided" },
               { href: "#wait", label: "When mine will likely be certified" },
             ]}
           />{" "}
