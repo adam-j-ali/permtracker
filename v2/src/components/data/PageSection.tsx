@@ -36,7 +36,7 @@ export function PageSection({
   const headingId = id ? `${id}-title` : undefined;
   const lined = foldOnPhone && Boolean(foldLine);
   const heading = (
-    <h2 id={headingId} className={cn("font-heading font-bold sm:text-[1.75rem]", lined ? "text-lg" : "text-2xl")}>
+    <h2 id={headingId} className={"font-heading text-2xl font-bold sm:text-[1.75rem]"}>
       {keepWhole(title)}
     </h2>
   );
@@ -52,10 +52,10 @@ export function PageSection({
       {foldOnPhone ? (
         <PhoneFold
           anchored
-          className={lined ? "max-sm:border-b-2 max-sm:border-border" : undefined}
+          row={lined}
           title={
             lined ? (
-              <hgroup className="min-w-0 flex-1 max-sm:py-2">
+              <hgroup className="min-w-0 flex-1">
                 {heading}{" "}
                 <p className="mt-1 text-base leading-snug text-soft sm:hidden">{foldLine}</p>
               </hgroup>

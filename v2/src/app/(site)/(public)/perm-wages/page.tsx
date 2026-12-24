@@ -266,7 +266,7 @@ export default async function PermWagesPage() {
           ) : null}
 
           {bandsPooled.length > 0 ? (
-            <PhonePart title="Denial rate at each wage band" className="max-sm:mt-3 max-sm:border-t-0">
+            <PhonePart title="Denial rate at each wage band" row>
             <FigurePlate
               title="Denial rate by wage band"
               subject="Certified and denied cases, by fiscal year"

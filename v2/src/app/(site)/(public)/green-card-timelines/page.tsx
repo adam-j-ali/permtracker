@@ -380,7 +380,7 @@ export default async function GreenCardTimelinesPage() {
 
           {familySteps.length ? (
             <section className="mt-10 max-sm:mt-0" aria-labelledby="family-h">
-              <PhoneFold anchored className="max-sm:mt-3 max-sm:border-b-2 max-sm:border-border max-sm:[&>summary]:py-2" title={<h2 id="family-h" className="font-heading text-lg font-bold sm:text-3xl">
+              <PhoneFold anchored row title={<h2 id="family-h" className="font-heading text-2xl font-bold sm:text-3xl">
                 Family-based cases
               </h2>}>
                 <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -404,7 +404,7 @@ export default async function GreenCardTimelinesPage() {
           ) : null}
 
           <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" foldOnPhone />{" "}
-          <PhonePart title="Step times from the receipts we watch" className="max-sm:mt-3 max-sm:border-t-0">
+          <PhonePart title="Step times from the receipts we watch" row>
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
               <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />
             </div>
@@ -413,7 +413,7 @@ export default async function GreenCardTimelinesPage() {
           <PriorityDateCohorts />{" "}
 
           <section className="mt-12 max-sm:mt-0" aria-labelledby="waiting-h">
-            <PhoneFold anchored className="max-sm:mt-3 max-sm:border-b-2 max-sm:border-border max-sm:[&>summary]:py-2" title={<h2 id="waiting-h" className="font-heading text-lg font-bold sm:text-3xl">
+            <PhoneFold anchored row title={<h2 id="waiting-h" className="font-heading text-2xl font-bold sm:text-3xl">
               Who&apos;s waiting, and where
             </h2>}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -442,7 +442,7 @@ export default async function GreenCardTimelinesPage() {
             </PhoneFold>
           </section>
 
-          <PhonePart title="Every case people reported, from every source" className="max-sm:mt-3 max-sm:border-t-0">
+          <PhonePart title="Every case people reported, from every source" row>
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
               <ReportedOverview overview={reported} counted={summary?.headline.cases ?? null} />
             </div>
@@ -451,7 +451,7 @@ export default async function GreenCardTimelinesPage() {
           {board ? (
           <>
           <section className="mt-12 max-sm:mt-0" aria-labelledby="board-h">
-            <PhoneFold anchored className="max-sm:mt-3 max-sm:border-b-2 max-sm:border-border max-sm:[&>summary]:py-2" title={<h2 id="board-h" className="font-heading text-lg font-bold sm:text-3xl">
+            <PhoneFold anchored row title={<h2 id="board-h" className="font-heading text-2xl font-bold sm:text-3xl">
               Timelines shared here
             </h2>}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -509,7 +509,7 @@ export default async function GreenCardTimelinesPage() {
           </section>
 
           <section className="mt-12 max-sm:mt-0" aria-labelledby="rfe-h">
-            <PhoneFold anchored className="max-sm:mt-3 max-sm:border-b-2 max-sm:border-border max-sm:[&>summary]:py-2" title={<h2 id="rfe-h" className="font-heading text-lg font-bold sm:text-3xl">
+            <PhoneFold anchored row title={<h2 id="rfe-h" className="font-heading text-2xl font-bold sm:text-3xl">
               Requests for evidence
             </h2>}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -525,7 +525,7 @@ export default async function GreenCardTimelinesPage() {
           {/* Optional: a backend older than Nov 17 2026 sends no codes and no third-FTA0 count. */}
           {board.codes?.length || board.thirdFta0?.reported ? (
             <section className="mt-12 max-sm:mt-0" aria-labelledby="codes-h">
-              <PhoneFold anchored className="max-sm:mt-3 max-sm:border-b-2 max-sm:border-border max-sm:[&>summary]:py-2" title={<h2 id="codes-h" className="font-heading text-lg font-bold sm:text-3xl">
+              <PhoneFold anchored row title={<h2 id="codes-h" className="font-heading text-2xl font-bold sm:text-3xl">
                 Account updates
               </h2>}>
                 {board.thirdFta0 ? (
@@ -541,7 +541,7 @@ export default async function GreenCardTimelinesPage() {
           {/* Optional: a backend older than Nov 18 2026 sends no contacts and no interview answers. */}
           {board.contacts?.some((o) => o.reported > 0) || board.interviews || board.biometrics ? (
             <section className="mt-12 max-sm:mt-0" aria-labelledby="contacts-h">
-              <PhoneFold anchored className="max-sm:mt-3 max-sm:border-b-2 max-sm:border-border max-sm:[&>summary]:py-2" title={<h2 id="contacts-h" className="font-heading text-lg font-bold sm:text-3xl">
+              <PhoneFold anchored row title={<h2 id="contacts-h" className="font-heading text-2xl font-bold sm:text-3xl">
                 Interviews, and what people did to move a case
               </h2>}>
                 {board.interviews ? (
@@ -613,7 +613,7 @@ export default async function GreenCardTimelinesPage() {
       <ReportedRowsLink set="reported-cases">See every reported case, date by date</ReportedRowsLink>{" "}
       <StepBothSources here="/green-card-timelines" groups={["pwd", "perm", "i140", "i485", "consular"]} reported={false} foldOnPhone />{" "}
       <section className="mt-12 max-sm:mt-0 max-w-3xl">
-        <PhoneFold anchored className="max-sm:mt-3 max-sm:border-b-2 max-sm:border-border max-sm:[&>summary]:py-2" title={<h2 className="font-heading text-lg font-bold sm:text-3xl">Questions about these timelines</h2>}>
+        <PhoneFold anchored row title={<h2 className="font-heading text-2xl font-bold sm:text-3xl">Questions about these timelines</h2>}>
           <FaqList items={FAQS} />
         </PhoneFold>
       </section>{" "}

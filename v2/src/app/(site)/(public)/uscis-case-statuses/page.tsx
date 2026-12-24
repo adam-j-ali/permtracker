@@ -131,7 +131,7 @@ export default async function UscisCaseStatusesPage() {
           ))}
         </ul>
       </nav>{" "}
-      <div className="mt-10 grid grid-cols-1 gap-8 max-sm:gap-3">
+      <div className="mt-10 grid grid-cols-1 gap-8 max-sm:gap-0">
         {USCIS_STATUS_GROUPS.map((g) => {
           const asking = askingLines(g.titles);
           const rest = g.titles.filter((t) => !ownNext(t));
@@ -141,10 +141,10 @@ export default async function UscisCaseStatusesPage() {
                 withdrawn purple), an ink band for the rest; the words name it, so colour never says it alone. */}
             <PhoneFold
               anchored
-              className="max-sm:border-b-2 max-sm:border-border"
+              row
               title={
-                <hgroup className="min-w-0 flex-1 max-sm:py-2">
-                  <h2 id={`${g.key}-title`} className={`border-2 border-foreground px-3 py-2 font-heading text-lg font-bold sm:text-2xl ${headingBand(g.key)}`}>
+                <hgroup className="min-w-0 flex-1">
+                  <h2 id={`${g.key}-title`} className={`border-2 border-foreground px-3 py-2 font-heading text-2xl font-bold ${headingBand(g.key)}`}>
                     {keepWhole(g.name)}
                   </h2>{" "}
                   <p className="mt-2 max-w-2xl text-base">{keepWhole(g.means)}</p>
