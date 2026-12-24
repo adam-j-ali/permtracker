@@ -223,3 +223,10 @@ describe("StageProgress past the I-140", () => {
     expect(screen.getAllByRole("listitem")[5]).toHaveAttribute("aria-current", "step");
   });
 });
+
+it("says what can follow a denied work permit and travel document, under each", () => {
+  render(<GreenCardTab caseData={caseData({ greenCardPath: "adjustment", i485FilingDate: "2026-07-01", eadDenialDate: "2026-12-01", apDenialDate: "2026-12-01" })} />);
+  expect(screen.getByText("Work permit denied")).toBeInTheDocument();
+  expect(screen.getByText("Travel document denied")).toBeInTheDocument();
+  for (const form of ["I-765", "I-131"]) expect(screen.getByRole("region", { name: `What can come after a denied ${form}` })).toBeInTheDocument();
+});

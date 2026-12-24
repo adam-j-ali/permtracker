@@ -1,5 +1,6 @@
 "use client";
 
+import { BALCA_DECIDED } from "@convex/lib/perm/calculators/denialReview";
 import { laterDenialOn } from "@convex/lib/laterDecisions";
 import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -1799,6 +1800,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     const denial = standing === "over" || standing === "certified" ? null : standing;
     return (
       <div className="mt-3 empty:hidden">
+        {denial === "balca-decided" ? <p>{`${BALCA_DECIDED}.`}</p> : null}
         <DolStepNow
           step={denial ?? (openAudit(caseData as never, easternDay()) ? "audit" : null)}
           status={dolStepStatus(caseData)}

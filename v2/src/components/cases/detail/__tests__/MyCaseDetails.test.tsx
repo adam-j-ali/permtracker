@@ -207,3 +207,35 @@ describe("a blank case of one's own", () => {
     expect(screen.getByText("family card")).toBeInTheDocument();
   });
 });
+
+describe("what was decided later, on the step that carries it", () => {
+  const show = (c: object) => render(<MyCaseDetails caseId={ID} caseData={c as Record<string, unknown>} />);
+  const on = "2026-12-01";
+
+  it.each([
+    ["an I-140", { caseBasis: "employment", ebCategory: "EB-1A", i140FilingDate: "2026-01-05", i140ApprovalDate: "2026-06-01" }, "I-140"],
+    ["an I-130", { caseBasis: "family", familyCategory: "F2A", i130FilingDate: "2026-01-05", i130ApprovalDate: "2026-06-01" }, "I-130"],
+    ["an O-1's I-129", { caseBasis: "o1", o1FilingDate: "2026-01-05", o1ApprovalDate: "2026-06-01" }, "I-129"],
+  ])("%s: a revoked approval stops its step and says what can follow", (_name, c, form) => {
+    show({ ...c, petitionRevokedDate: on });
+    const note = screen.getByRole("region", { name: `What can come after a revoked ${form}` });
+    expect(note.closest("li")!.textContent).toContain("Approval revoked");
+    expect(within(note.closest("li")!).queryByText("Done")).toBeNull();
+  });
+
+  it.each([
+    ["an I-485's", { caseBasis: "employment", ebCategory: "EB-1A", i140ApprovalDate: "2026-06-01", greenCardPath: "adjustment", i485FilingDate: "2026-07-01", eadFilingDate: "2026-07-01", apFilingDate: "2026-07-01", eadDenialDate: on, apDenialDate: on }, ["I-765", "I-131"]],
+    ["a K-1's", { caseBasis: "k1", k1ApprovalDate: "2025-06-01", k1EntryDate: "2026-01-05", k1MarriageDate: "2026-02-05", i485FilingDate: "2026-03-01", eadFilingDate: "2026-03-01", apFilingDate: "2026-03-01", eadDenialDate: on, apDenialDate: on }, ["I-765", "I-131"]],
+    ["a TPS", { caseBasis: "tps", i821FilingDate: "2026-03-01", eadFilingDate: "2026-03-01", eadDenialDate: on }, ["I-765"]],
+    ["a DACA", { caseBasis: "daca", i821dFilingDate: "2026-03-01", eadFilingDate: "2026-03-01", eadDenialDate: on }, ["I-765"]],
+    ["an asylum", { caseBasis: "asylum", i589FilingDate: "2025-03-01", eadFilingDate: "2026-03-01", eadDenialDate: on }, ["I-765"]],
+  ])("%s denied permits say what can follow", (_name, c, forms) => {
+    show(c);
+    for (const form of forms) expect(screen.getByRole("region", { name: `What can come after a denied ${form}` })).toBeInTheDocument();
+  });
+
+  it("BALCA's decision asks for the certification, without saying which way it went", () => {
+    show({ caseBasis: "employment", ebCategory: "EB-2", eta9089FilingDate: "2025-01-06", eta9089DenialDate: "2026-02-02", eta9089BalcaRequestDate: "2026-02-20", eta9089BalcaDecisionDate: on });
+    expect(screen.getByRole("heading", { name: "PERM" }).closest("li")!.textContent).toContain("BALCA has decided.");
+  });
+});

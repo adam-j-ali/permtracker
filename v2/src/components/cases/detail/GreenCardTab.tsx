@@ -48,6 +48,7 @@ import {
 } from "@/lib/perm";
 import { LATER_DECISION_LABELS, type LaterDecisionField } from "@convex/lib/laterDecisions";
 import { STEP_DETAIL_LABELS } from "@convex/lib/stepDetails";
+import { FilingDeniedNote } from "./FilingDeniedNote";
 import { I485DeniedNote } from "./I485DeniedNote";
 import { PetitionDeniedNote } from "./PetitionDeniedNote";
 import { InvestorConditionsNote } from "./InvestorConditionsNote";
@@ -422,7 +423,9 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
               <I485DeniedNote caseData={caseData as unknown as Record<string, unknown>} className="m-4" />{" "}
               <InvestorConditionsNote caseData={caseData as unknown as Record<string, unknown>} className="m-4" />
               <RowsFold title={I485_FOLD_TITLES.ead} rows={WORK_PERMIT_ROWS} caseData={caseData} />
+              <FilingDeniedNote caseData={caseData as unknown as Record<string, unknown>} of="ead" className="m-4" />
               <RowsFold title={I485_FOLD_TITLES.ap} rows={TRAVEL_DOCUMENT_ROWS} caseData={caseData} />
+              <FilingDeniedNote caseData={caseData as unknown as Record<string, unknown>} of="ap" className="m-4" />
               <RowsFold title={I485_FOLD_TITLES.more} rows={moreRows(caseData)} caseData={caseData} office={fieldOffice} />
             </>
           ) : null}
