@@ -415,7 +415,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "CONSULATE_STEPS_OPEN (a 221(g), its reason, the documents sent, the passport back and the entry, on a shared timeline)",
     on: CONSULATE_STEPS_OPEN,
     heading: "Timelines You Share",
-    says: passage("the day a consulate put your visa on hold under 221(g) and why", "never on a public list", 500),
+    says: passage("the day a consulate put your visa on hold under 221(g) and why", "never with the reason", 700),
   },
   {
     name: "PAPERS_OPEN (OPT, I-539, Supplement J and PERM request dates on a shared timeline)",

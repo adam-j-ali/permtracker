@@ -261,6 +261,14 @@ export default async function UscisCaseStatusPage({
             <a href={STATE_STATUS_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}>
               Check {stateNumber} at State
             </a>
+          </p>{" "}
+          <p className="mt-2 flex flex-wrap gap-x-6">
+            <Link href="/ceac-visa-status" className="link inline-flex min-h-11 items-center text-base">
+              What each status means
+            </Link>{" "}
+            <Link href="/nvc-processing-times" className="link inline-flex min-h-11 items-center text-base">
+              How far NVC has reached
+            </Link>
           </p>
         </div>
       ) : null}

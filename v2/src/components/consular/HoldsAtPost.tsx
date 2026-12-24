@@ -17,6 +17,9 @@ export function HoldsAtPost({ holds, post }: { holds: VisaHolds | null; post: st
         <Link href="/221g-administrative-processing" className="link inline-flex min-h-11 items-center text-base font-semibold">
           {keepWhole("How long a 221(g) takes, and what to do")}
         </Link>{" "}
+        <Link href="/ceac-visa-status" className="link inline-flex min-h-11 items-center text-base font-semibold">
+          {keepWhole("What State's status page is telling you")}
+        </Link>{" "}
         <a href="#share" className="link inline-flex min-h-11 items-center text-base font-semibold">
           Add your dates
         </a>

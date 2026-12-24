@@ -391,6 +391,7 @@ export default async function ConsularPostsPage() {
           { href: "/visa-issuances", label: "Visas issued abroad", note: "every category, month by month" },
           { href: "/nvc-waiting-list", label: "NVC waiting list", note: "how many wait at the consular stage" },
           { href: "/221g-administrative-processing", label: "221(g) administrative processing", note: "how long it takes, and what to do" },
+          { href: "/ceac-visa-status", label: "CEAC visa status", note: "what each word on State's status page means" },
         ]}
       />
       <DataProvenance datasets={["iv-scheduling", "visa-issuances", "niv-issuances", "nvc-timeframes"]} />

@@ -545,6 +545,8 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         currentHref={path}
         reading={[
           { href: "/consular-posts", label: "Every consulate", note: "where each post stands" },
+          { href: "/nvc-processing-times", label: "NVC processing times", note: "the day the National Visa Center has reached, every week" },
+          { href: "/ceac-visa-status", label: "CEAC visa status", note: "what each word on State's status page means" },
           { href: "/guides/immigrant-visa-interview-pause", label: "The interview pause, explained", note: "what changed and who it reaches" },
           { href: "/visa-issuances", label: "Visas issued abroad", note: "every category, month by month" },
         ]}

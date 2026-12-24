@@ -98,6 +98,7 @@ export async function WorkPostPage({ post, revalidate }: { post: WorkPost; reval
         currentHref={path}
         reading={[
           { href: "/221g-administrative-processing", label: "221(g) administrative processing", note: "how long it takes, and what to do" },
+          { href: "/ceac-visa-status", label: "CEAC visa status", note: "what each word on State's status page means" },
           { href: "/visa-wait-times", label: "Visa interview waits", note: "the next appointment at every consulate" },
           { href: "/consular-posts", label: "Every consulate", note: "the ones that issue immigrant visas" },
         ]}

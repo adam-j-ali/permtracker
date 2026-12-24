@@ -151,7 +151,11 @@ export default async function AdministrativeProcessingPage() {
             <a href={CEAC} className="link" target="_blank" rel="noopener noreferrer">
               State&apos;s visa status page
             </a>
-            . Refused is what it shows while the processing is open.
+            . Refused is what it shows while the processing is open:{" "}
+            <Link href="/ceac-visa-status" className="link">
+              what each status means
+            </Link>
+            .
           </li>{" "}
           <li>
             <b>Tell the consulate about a real hardship.</b> State asks people whose situation is a unique hardship to
@@ -195,6 +199,7 @@ export default async function AdministrativeProcessingPage() {
       <ToolPageFooter
         currentHref={PATH}
         reading={[
+          { href: "/ceac-visa-status", label: "CEAC visa status", note: "what each word on State's status page means, and what to do next" },
           { href: "/visa-wait-times", label: "Visa interview waits", note: "the next appointment at each consulate" },
           { href: "/visa-refusals", label: "Why visas are refused", note: "every ground, year by year" },
           { href: "/consular-posts", label: "Every consulate", note: "where each one stands, and what people report there" },
