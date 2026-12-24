@@ -71,6 +71,15 @@ describe("/embed/case-status", () => {
     expect(out).toContain("Live checks from this site are used up for today, so this is PERM Tracker&#x27;s record, last checked with DOL Sep 26, 2026.");
   });
 
+  it("gives DOL's decision day, or the day our check first saw it, called ours", async () => {
+    lookupForEmbed.mockResolvedValue(answer({ status: "CERTIFIED", seenDecidedOn: "2026-12-22" }));
+    expect(await html({ case: CN })).toContain("Dec 22, 2026, by our check");
+    lookupForEmbed.mockResolvedValue(answer({ status: "CERTIFIED", decisionDate: "2026-12-18", seenDecidedOn: "2026-12-22" }));
+    const own = await html({ case: CN });
+    expect(own).toContain("Dec 18, 2026");
+    expect(own).not.toContain("Dec 22, 2026");
+  });
+
   it("tells a typo from a miss", async () => {
     lookupForEmbed.mockResolvedValue(null);
     expect(await html({ case: "hello" })).toContain("isn&#x27;t a DOL case number");

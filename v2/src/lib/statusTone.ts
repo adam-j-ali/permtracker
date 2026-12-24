@@ -106,3 +106,25 @@ export function prettyStatus(status: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase())
     .replace(STATUS_ACRONYMS, (m) => m.toUpperCase());
 }
+
+/** The badge on a finished case: DOL's own word for it, in that word's colour. */
+export function statusVerdict(status: string): { verdict: string; direction: "good" | "bad" | "withdrawn" | "flat" } {
+  const tint = caseStatusTint(status);
+  return { verdict: prettyStatus(status), direction: tint === "good" || tint === "bad" || tint === "withdrawn" ? tint : "flat" };
+}
+
+/** One decision's words, live or in DOL's files: the seasonal files print "DETERMINATION ISSUED - CERTIFICATION" for a full one. */
+const decisionWords = (s: string) => {
+  const w = s.toUpperCase().replace(/^\s*DETERMINATION ISSUED\s*-\s*/, "").replace(/\([^)]*\)/g, "").replace(/[^A-Z]+/g, " ").trim();
+  return w === "CERTIFICATION" ? "FULL CERTIFICATION" : w;
+};
+
+/** Whether DOL's file records the status shown, so its decision day is that status's day; a later status has its own. */
+export function sameDecision(live: string | null | undefined, filed: string | null | undefined): boolean {
+  return !!live && !!filed && decisionWords(live) === decisionWords(filed);
+}
+
+/** Whether the decision DOL's file records still stands behind the status shown: the same one, or that one since expired or withdrawn. */
+export function decisionStands(live: string | null | undefined, filed: string | null | undefined): boolean {
+  return sameDecision(live, filed) || (!!live && !!filed && decisionWords(live).startsWith(`${decisionWords(filed)} `));
+}

@@ -461,6 +461,26 @@ describe("Account Deletion", () => {
       );
     });
 
+    it("sends at most three deletion emails a day however often it's asked for and cancelled, and never refuses the deletion", async () => {
+      const t = createTestContext();
+      const authT = await createAuthenticatedContext(t, "Test User");
+      await authT.mutation(api.users.ensureUserProfile, {});
+      const jobs = () => t.run(async (ctx) => ctx.db.system.query("_scheduled_functions").collect());
+
+      for (let i = 0; i < 5; i++) {
+        await authT.mutation(api.users.requestAccountDeletion, {});
+        await authT.mutation(api.users.cancelAccountDeletion, {});
+      }
+      // Asked twice with no cancel between: the first purge job goes with the date it was for.
+      await authT.mutation(api.users.requestAccountDeletion, {});
+      expect((await authT.mutation(api.users.requestAccountDeletion, {})).success).toBe(true);
+
+      const all = await jobs();
+      expect(all.filter((j) => j.name.includes("sendAccountDeletionEmail"))).toHaveLength(3);
+      expect(all.filter((j) => j.name.includes("cleanupAndPurge") && j.state.kind === "pending")).toHaveLength(1);
+      await finishScheduledFunctions(t);
+    });
+
     it("sets deletedAt on user profile", async () => {
       const t = createTestContext();
       const authT = await createAuthenticatedContext(t, "Test User");

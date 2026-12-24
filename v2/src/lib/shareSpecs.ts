@@ -71,7 +71,8 @@ export function receiptStatusSpec({
 }
 
 /**
- * The day a live DOL row's status can honestly carry: its decision day, else since when it has held the status, else
+ * The day a live DOL row's status can honestly carry: its decision day, else the day our check first saw it decided or since when an
+ * open case has held the status, else
  * when DOL was last asked. Null when none is known, and then nothing is shared.
  */
 export function dolShareWhen(
@@ -80,6 +81,6 @@ export function dolShareWhen(
 ): { when: string; day: string } | null {
   if (decisionDate) return { when: `decided ${formatDay(decisionDate)}`, day: decisionDate.slice(0, 10) };
   const d = statusDates(row);
-  if (d.since) return { when: `in this status since ${formatDay(d.since)}${d.sinceOrEarlier ? " or earlier" : ""}`, day: d.since };
+  if (d.since) return { when: `${row.isFinal && !row.decidedOn ? "first seen by our check on" : "in this status since"} ${formatDay(d.since)}${d.sinceOrEarlier ? " or earlier" : ""}`, day: d.since };
   return d.checked ? { when: `as DOL showed it on ${formatDay(d.checked)}`, day: d.checked } : null;
 }

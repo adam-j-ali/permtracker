@@ -53,9 +53,9 @@ describe("a case's status history", () => {
     ]);
   });
 
-  it("dates a change seen before 7 AM Eastern to the day before, DOL's working day", () => {
+  it("dates a change seen before 7 AM Eastern to the day the check ran", () => {
     const steps = statusHistory([ev("2026-10-17", 4, "ANALYST REVIEW", "CERTIFIED")]);
-    expect(steps[1]).toMatchObject({ status: "CERTIFIED", since: "2026-10-16" });
+    expect(steps[1]).toMatchObject({ status: "CERTIFIED", since: "2026-10-17" });
   });
 
   it("a case filed after the record began starts on its filing day, with its first status's length", () => {
@@ -122,11 +122,11 @@ describe("the day our checks first saw a case in its status", () => {
     expect(seenInStatusSince(events, "certified")).toBe("2026-11-06");
   });
 
-  it("dates a change our 4 AM check saw to the day before, as every count does", () => {
-    // 4:10 AM Eastern on Nov 7 is 09:10 UTC: the evening work of Nov 6.
+  it("dates a change our 4 AM check saw to that check's own day", () => {
+    // 4:10 AM Eastern on Nov 7 is 09:10 UTC.
     const events = [{ at: Date.parse("2026-11-07T09:10:00Z"), from: "ANALYST REVIEW", to: "CERTIFIED" }];
 
-    expect(seenInStatusSince(events, "CERTIFIED")).toBe("2026-11-06");
+    expect(seenInStatusSince(events, "CERTIFIED")).toBe("2026-11-07");
   });
 
   it("can't date a status the record only caught up to", () => {

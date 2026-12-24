@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { MS_PER_DAY, easternDay } from "@/lib/time";
+import { stampDay } from "@/lib/statusDates";
 import { exec, one, rows, rowsPaged } from "./client";
 import { mergeDisclosureSummaries } from "@/lib/disclosureSummary";
 import { slugify } from "@/lib/entitySlug";
@@ -340,7 +341,7 @@ export const toFlagRow = (r: FlagDbRow): FlagCaseRow => ({
   firstSeenAt: r.first_seen_at,
   lastCheckedAt: r.last_checked_at,
   statusSince: r.last_checked_at,
-  sinceFirstSeen: Boolean(r.first_seen_at && r.last_checked_at && r.last_checked_at.slice(0, 10) <= r.first_seen_at.slice(0, 10)),
+  sinceFirstSeen: Boolean(r.first_seen_at && r.last_checked_at && stampDay(r.last_checked_at)! <= stampDay(r.first_seen_at)!),
 });
 
 export type FlagVisaScope = "default" | "all";

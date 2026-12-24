@@ -80,6 +80,8 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   // account can't use the day up.
   testEmail: { kind: "token bucket", rate: 3, period: HOUR, capacity: 3 },
   testEmailDaily: { kind: "fixed window", rate: 6, period: DAY },
+  // The email that confirms a scheduled account deletion (convex/users.ts: requestAccountDeletion).
+  deletionEmailDaily: { kind: "token bucket", rate: 3, period: DAY, capacity: 3 },
 
   // Upload links for case documents (convex/documents.ts). A link is a write to
   // file storage whether or not the upload is ever saved to a case.

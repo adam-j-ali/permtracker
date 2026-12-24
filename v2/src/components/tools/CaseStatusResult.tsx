@@ -8,7 +8,7 @@ import { canRecheck, DOL_RECHECK_OPEN } from "@/lib/dolRecheck";
 import { StatusHistory } from "@/components/tools/StatusHistory";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
-import { seenInStatusSince, seenStatusMove, type StatusEvent } from "@/lib/statusHistory";
+import { seenStatusMove, type StatusEvent } from "@/lib/statusHistory";
 import type { DecidedTimelineRead } from "@/lib/db/decidedTimeline";
 import type { EmployerWageRequests as FoundWageRequests } from "@/lib/employerWageRequests";
 import { EmployerWageRequests } from "@/components/tools/EmployerWageRequests";
@@ -75,7 +75,7 @@ import { groupByStage, prettyStatus } from "@/components/queue/stages";
 import { daysPastBar, type LateBar } from "@/lib/lateCases";
 import { HOLD_STATUS } from "@/lib/employerStages";
 import { estimateProgress, type EstimateProgress } from "@/lib/estimateProgress";
-import { caseStatusTint } from "@/lib/statusTone";
+import { caseStatusTint, statusVerdict } from "@/lib/statusTone";
 import { FRONT_DONE_PCT, type StatusCount } from "@/lib/liveQueue";
 import { getStatusMeaning, KIND_LABEL } from "@/lib/permStatus";
 import { statusAnchor } from "@/lib/statusDictionary";
@@ -308,14 +308,16 @@ export function CaseStatusResult({
   // The result as one line to share: the status and its day, never the case number. The decision's own day where DOL's
   // file dates the status shown, else the day DOL last showed it.
   const decidedDay = decided && !reopened && !sourcesDisagree ? decided.decisionDate?.slice(0, 10) : null;
-  const shareDay = decidedDay ?? check?.date ?? null;
+  // When our check first saw a decision DOL hasn't dated: the one other day a decided case's page may give it.
+  const seenFinal = isFinal && status && history ? seenStatusMove(history, status) : null;
+  const shareDay = decidedDay ?? seenFinal?.day ?? check?.date ?? null;
   const shareLine =
     status && shareDay
-      ? `A PERM case at DOL: ${prettyStatus(status)}, ${decidedDay ? "decided" : "as DOL showed it on"} ${formatAsOf(shareDay)}. ${SITE_URL}/perm-case-status`
+      ? `A PERM case at DOL: ${prettyStatus(status)}, ${decidedDay ? "decided" : seenFinal ? "first seen by our check on" : "as DOL showed it on"} ${formatAsOf(shareDay)}. ${SITE_URL}/perm-case-status`
       : null;
   const shareSpec =
     status && shareDay
-      ? dolStatusSpec({ kicker: "PERM case at DOL", status: prettyStatus(status), when: `${decidedDay ? "decided" : "as DOL showed it on"} ${formatAsOf(shareDay)}` })
+      ? dolStatusSpec({ kicker: "PERM case at DOL", status: prettyStatus(status), when: `${decidedDay ? "decided" : seenFinal ? "first seen by our check on" : "as DOL showed it on"} ${formatAsOf(shareDay)}` })
       : null;
 
   return (
@@ -328,7 +330,7 @@ export function CaseStatusResult({
         filingDate={filingDate}
         elapsed={elapsed}
         wall={wall}
-        decided={decided}
+        decided={sourcesDisagree ? null : decided}
         check={check}
         publishedFront={publishedFront}
         publishedAsOf={publishedAsOf}
@@ -337,8 +339,7 @@ export function CaseStatusResult({
         percentBehind={percentBehind}
         estimate={estimate}
         progress={progress}
-        seenFinalOn={isFinal && status && history ? seenInStatusSince(history, status) : null}
-        seenFinalFrom={isFinal && status && history ? (seenStatusMove(history, status)?.from ?? null) : null}
+        seenFinal={seenFinal}
       />{" "}
       {DOL_RECHECK_OPEN && live && canRecheck(live.status) ? (
         <DolRecheck caseNumber={result.caseNumber} status={prettyStatus(live.status)} checkedOn={check ? formatAsOf(check.date) : null} />
@@ -426,7 +427,7 @@ export function CaseStatusResult({
       {!decided ? (
         <EmployerWageRequests found={wageRequests} employerName={result.live?.employerName ?? null} jobTitle={result.live?.jobTitle ?? null} />
       ) : null}{" "}
-      <StatusHistory events={history} filedOn={filingDate} />
+      <StatusHistory events={history} filedOn={filingDate} decided={decided?.decisionDate ? { day: decided.decisionDate.slice(0, 10), status: decided.status } : null} />
 
       {meaning && actionStage ? (
         <PageSection title={<>What &ldquo;{keepWhole(meaning.label)}&rdquo; means</>}>
@@ -564,8 +565,7 @@ function Answer({
   percentBehind,
   estimate,
   progress,
-  seenFinalOn = null,
-  seenFinalFrom = null,
+  seenFinal = null,
 }: {
   caseNumber: string;
   status: string | null;
@@ -591,12 +591,11 @@ function Answer({
   estimate: Estimate | null;
   /** How far along the case is by that estimate, built with it. */
   progress: EstimateProgress | null;
-  /** The day our checks first saw a decided case in its final status, when DOL's file hasn't dated it yet. */
-  seenFinalOn?: string | null;
-  /** The status our check saw the case leave for its decision; none when it first saw the case already decided. */
-  seenFinalFrom?: string | null;
+  /** The day our check first saw a decided case in its final status, and the status it left (none when first seen decided). */
+  seenFinal?: { day: string; from: string | null } | null;
 }) {
-  const verdict = meaning ? KIND_LABEL[meaning.kind] : isFinal ? "Decided" : "Pending";
+  const finished = isFinal && status ? statusVerdict(status) : null;
+  const verdict = finished ? finished.verdict : meaning ? KIND_LABEL[meaning.kind] : "Pending";
   // Only a case in the line has a share of it behind it.
   const after = percentBehind !== null && status?.trim().toUpperCase() === "ANALYST REVIEW" ? `, and ${percentBehind}% of the line was filed after it.` : ".";
 
@@ -608,17 +607,10 @@ function Answer({
    * an approval from a refusal. `isApproval` is a lookup against a set of
    * exactly one status rather than a substring test, so that CERTIFIED -
    * EXPIRED does not read as an approval on the strength of containing
-   * "CERTIFIED".
+   * "CERTIFIED". The badge carries DOL's own word in that word's colour.
    */
   const approved = status !== null && isApproval(status);
-  const direction =
-    meaning?.kind === "action" || meaning?.kind === "appeal"
-      ? "warn"
-      : isFinal
-        ? approved
-          ? "good"
-          : "bad"
-        : "flat";
+  const direction = finished ? finished.direction : meaning?.kind === "action" || meaning?.kind === "appeal" ? "warn" : "flat";
 
   // THE PICTURE: DOL's tape of filing months, its work front flagged and this
   // case's month marked, for a pending case DOL hasn't reached yet. The same
@@ -640,7 +632,14 @@ function Answer({
     ) : null;
 
   const sourceBits = [
-    check ? `DOL showed this status on ${formatAsOf(check.date)}` : null,
+    // A decided case: DOL's own day is in the sentence above, or the day our check first saw it stands here.
+    isFinal && decided?.decisionDate
+      ? null
+      : seenFinal
+        ? `Our check first saw this status on ${formatAsOf(seenFinal.day)}`
+        : check
+          ? `DOL showed this status on ${formatAsOf(check.date)}`
+          : null,
     publishedAsOf ? `DOL's queue position as of ${formatAsOf(publishedAsOf)}` : null,
   ].filter(Boolean);
 
@@ -715,7 +714,7 @@ function Answer({
         // DECIDED IN DOL'S LIVE RECORD, NOT YET IN ITS QUARTERLY FILE. The file is where DOL's own decision date
         // comes from, and it runs up to three months behind. Until Nov 11 2026 a case in this gap fell through to
         // the sentence below and was told how many cases were "filed before this one" in a queue it had left.
-        <SeenDecision status={status ?? ""} seen={seenFinalOn ? { day: seenFinalOn, from: seenFinalFrom } : null} filedOn={filingDate} />
+        <SeenDecision status={status ?? ""} seen={seenFinal} filedOn={filingDate} />
       ) : wall && !wall.isPastFront ? (
         <>
           {/* Our own daily check leads, the month every other page names; DOL's table, which can sit weeks old, stands

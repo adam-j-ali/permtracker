@@ -189,6 +189,8 @@ check("a slip opinion's day, file and summary", slip.get("decided_on") == "2026-
       and slip.get("opinion_url") == "https://www.supremecourt.gov/opinions/25pdf/25-5_a1.pdf" and "arrives" in (slip.get("summary") or ""), slip)
 check("a bound term's page gives none", b.parse_slips("<table><tr><td>Volume 550</td></tr></table>") == {})
 
+check("the weekly run reads the newest lists on the page", b.newest_terms({7: "", 26: "", 24: "", 25: ""}, 3) == [24, 25, 26])
+
 row = {"docket": "08-651", "decided_on": "2010-03-31", "name": "P. v. Kentucky"}
 hit = {"docketNumber": "No. 08-651", "dateFiled": "2010-03-31", "absolute_url": "/opinion/1729/someone-v-kentucky/"}
 link = b.opinion_link({"results": [hit]}, row)

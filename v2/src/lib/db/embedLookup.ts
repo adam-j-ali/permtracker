@@ -10,6 +10,10 @@ import { pwd } from "./pwdCases";
 import { seasonal } from "./seasonalCases";
 import { isUnsettledMiss } from "@/lib/dolMiss";
 import { softFail } from "@/lib/softRead";
+import { statusDates } from "@/lib/statusDates";
+import { seenInStatusSince } from "@/lib/statusHistory";
+import { decisionStands, sameDecision } from "@/lib/statusTone";
+import { getStatusHistory } from "./statusHistory";
 
 /**
  * The lookup behind `/embed/case-status`: ask DOL live, under a cap, and fall
@@ -47,6 +51,8 @@ export interface EmbedCaseAnswer {
   status: string | null;
   filingDate: string | null;
   decisionDate: string | null;
+  /** A decided case DOL hasn't dated: the day our check first saw it in this status. */
+  seenDecidedOn?: string | null;
   employerName: string | null;
   jobTitle: string | null;
   /** "dol-now": read from DOL during this request. "stored": our record. */
@@ -124,19 +130,28 @@ interface Stored {
   status: string;
   filingDate: string | null;
   decisionDate: string | null;
+  seenDecidedOn?: string | null;
   employerName: string | null;
   jobTitle: string | null;
   checkedAt: string | null;
+}
+
+/** A PERM case's decision as our check first saw it, from its event log; the card can live without it. */
+async function permSeen(cn: string, status: string): Promise<string | null> {
+  const events = await getStatusHistory(cn).catch(softFail("embedLookup.getStatusHistory", []));
+  return seenInStatusSince(events, status);
 }
 
 async function readStored(program: EmbedProgram, cn: string): Promise<Stored | null> {
   if (program === "perm") {
     const r = await lookupCase(cn, { discover: false });
     if (r?.live) {
+      const own = decisionStands(r.live.status, r.decided?.status) ? (r.decided?.decisionDate ?? null) : null;
       return {
         status: r.live.status,
         filingDate: r.live.filingDate,
-        decisionDate: r.decided?.decisionDate ?? null,
+        decisionDate: own,
+        ...(r.live.isFinal && !own ? { seenDecidedOn: await permSeen(cn, r.live.status) } : {}),
         employerName: r.live.employerName ?? r.decided?.employerName ?? null,
         jobTitle: r.live.jobTitle ?? r.decided?.jobTitle ?? null,
         checkedAt: r.live.lastCheckedAt,
@@ -157,10 +172,14 @@ async function readStored(program: EmbedProgram, cn: string): Promise<Stored | n
   const flag = FLAG[program];
   const live = await flag.lookup(cn, { discover: false });
   if (live) {
+    // DOL's own day comes with its file, the page's rule: only while the decision it records still stands.
+    const filed = live.isFinal ? await flag.lookupDisclosed(cn).catch(softFail("embedLookup.lookupDisclosed", null)) : null;
+    const own = decisionStands(live.status, filed?.status) ? (filed?.decisionDate ?? null) : null;
     return {
       status: live.status,
       filingDate: live.filingDate,
-      decisionDate: null,
+      decisionDate: own,
+      ...(live.isFinal && !own ? { seenDecidedOn: statusDates(live).since } : {}),
       employerName: live.employerName,
       jobTitle: live.jobTitle,
       checkedAt: live.lastCheckedAt,
@@ -213,12 +232,14 @@ export async function lookupForEmbed(
     const answer = allowed ? await askDol(caseNumber, f) : null;
     if (!answer || answer.kind !== "found") return fromStored(false, answer?.kind === "unavailable");
     const rec = answer.rec;
+    // Both days belong to the status we hold, so a status DOL has moved to since takes neither unless that decision stands.
     return {
       ...base,
       found: true,
       status: rec.caseStatus,
       filingDate: stored.filingDate,
-      decisionDate: stored.decisionDate,
+      decisionDate: decisionStands(rec.caseStatus, stored.status) ? stored.decisionDate : null,
+      ...(sameDecision(rec.caseStatus, stored.status) && stored.seenDecidedOn ? { seenDecidedOn: stored.seenDecidedOn } : {}),
       employerName: rec.employerName ?? stored.employerName,
       jobTitle: rec.jobTitle ?? stored.jobTitle,
       source: "dol-now",
