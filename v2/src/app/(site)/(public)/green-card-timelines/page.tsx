@@ -404,11 +404,13 @@ export default async function GreenCardTimelinesPage() {
           ) : null}
 
           <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" foldOnPhone />{" "}
-          <PhonePart title="Step times from the receipts we watch" row>
-            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
-              <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />
-            </div>
-          </PhonePart>{" "}
+          {stepTimes ? (
+            <PhonePart title="Step times from the receipts we watch" row>
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />
+              </div>
+            </PhonePart>
+          ) : null}{" "}
           {/* People with your priority date (N27 Q.2): asked in the groups as "PD Nov 2024, has anyone got their EAD?" */}
           <PriorityDateCohorts />{" "}
 

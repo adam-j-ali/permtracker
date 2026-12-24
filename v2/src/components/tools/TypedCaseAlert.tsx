@@ -57,7 +57,7 @@ export function TypedCaseAlert({
         spellCheck={false}
         aria-describedby={noteId}
         aria-invalid={unread ? true : undefined}
-        className="mt-3 h-12 w-full max-w-md border-2 border-foreground bg-card px-3 font-mono text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="mt-3 h-12 w-full min-w-0 max-w-md border-2 border-foreground bg-card px-3 font-mono text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       />
       {found ? (
         <CaseAlertForm key={found.caseNumber} caseNumber={found.caseNumber} program={found.program} source={source} className="mt-5 border-t-2 border-border pt-5" />
