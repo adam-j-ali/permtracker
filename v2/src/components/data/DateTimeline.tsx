@@ -37,6 +37,8 @@ export function DateTimeline({ rows, today, noun, label }: { rows: readonly Time
   // Past five years their labels crowd a phone: every other one prints.
   const every = years.length > 5 ? 2 : 1;
   const todayLine = <span aria-hidden="true" className="absolute inset-y-0 w-0 border-l-2 border-dashed border-foreground" style={{ left: x(today) }} />;
+  // The last label runs left from its year, so the one just before it gives up its place.
+  const crowded = years.length > 5 && (years.length - 1) % every === 0 ? years.length - 1 - every : -1;
   return (
     <div>
       <p aria-hidden="true" className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -88,7 +90,7 @@ export function DateTimeline({ rows, today, noun, label }: { rows: readonly Time
         <div className="relative h-6">
           {years.map((y, i) => (
             <Fragment key={y}>
-              {i % every === 0 ? (
+              {i % every === 0 && i !== crowded ? (
                 <span
                   // On a long scale the last year sits too near the edge for its label to run right, so it runs left.
                   className={`absolute top-0 whitespace-nowrap border-input text-sm tabular-nums text-muted-foreground ${years.length > 5 && i === years.length - 1 ? "-translate-x-full border-r-2 pr-1" : "border-l-2 pl-1"}`}
