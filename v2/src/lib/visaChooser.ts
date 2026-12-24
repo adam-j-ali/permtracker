@@ -103,7 +103,7 @@ export function chooseCategories(a: Answers): { fits: Fit[]; notes: string[] } {
   }
   if (a.sponsor === "investment") {
     notes.push(
-      "An investment route is EB-5, with its own capital and job-creation rules that this page doesn't cover. The bulletin's EB-5 lines are on the category pages.",
+      "An investment route is EB-5, with its own rules on capital and jobs that this page doesn't cover. Our I-526E page has the amounts and how long USCIS takes, and the bulletin's EB-5 lines are on the category pages.",
     );
   }
 

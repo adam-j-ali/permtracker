@@ -271,6 +271,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [What's the difference between PERM and a national interest waiver?](https://permtracker.app/guides/perm-vs-niw#what-the-waiver-requires)
 - [Why do USCIS's two processing times disagree?](https://permtracker.app/guides/uscis-processing-times-median-vs-80-percent#why-they-differ)
 - [Should I read the median or the 80% processing time?](https://permtracker.app/guides/uscis-processing-times-median-vs-80-percent#which-to-read)
+- [How much does an EB-5 investor have to invest?](https://permtracker.app/uscis-processing-times/i-526e#investment)
 - [How many EB-5 investors are filing?](https://permtracker.app/uscis-processing-times/i-526e#eb5)
 - [Are more I-140s being denied in EB-2 or EB-3?](https://permtracker.app/tools/i140-trends)
 - [Should I file in EB-2 or EB-3 for my priority date?](https://permtracker.app/tools/eb2-vs-eb3)
