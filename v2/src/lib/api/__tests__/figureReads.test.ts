@@ -3,6 +3,7 @@
  * timelines people reported and the estimates' own record. Each answer is held to its published schema, a part that
  * can't be read is named rather than sent as "none", and no answer ever holds a receipt number.
  */
+import { FORM_PAGES } from "@/lib/uscisForms";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CONSULAR_PAUSE } from "@/lib/consular/facts";
 
@@ -44,6 +45,7 @@ vi.mock("@/lib/db/publicData", () => ({ doc: (k: string) => publicDoc(k), getI14
 const getEbAwaitingVisa = vi.fn();
 const getI485Offices = vi.fn();
 const getUscisFormMedian = vi.fn();
+const getUscisFormRows = vi.fn(async (_form: string): Promise<unknown> => []);
 const getI130Where = vi.fn(async () => [{ quarterEnd: "2026-06-30", centers: 1000, field: 3000, total: 4100 }] as unknown);
 const getI130Offices = vi.fn(async () => I130_OFFICES as unknown);
 vi.mock("@/lib/db/uscisQuarterly", () => ({
@@ -52,6 +54,7 @@ vi.mock("@/lib/db/uscisQuarterly", () => ({
   getEbAwaitingVisa: () => getEbAwaitingVisa(),
   getI485Offices: () => getI485Offices(),
   getUscisFormMedian: (...a: unknown[]) => getUscisFormMedian(...a),
+  getUscisFormRows: (form: string) => getUscisFormRows(form),
 }));
 const getUscisPosted = vi.fn();
 const getPostedBefore = vi.fn(async (_form: string | null) => null as unknown);
@@ -787,6 +790,17 @@ describe("USCIS's own figures", () => {
     expect(r).toMatchObject({ ok: true, data: { previousPostedOn: "2026-10-15", unreadable: [], times: expect.arrayContaining([expect.objectContaining({ subtype: row!.subtype, previousMonths: 6 })]) } });
   });
 
+  it("says the form's newest median as its page does, and names it when it can't be read", async () => {
+    const plain = await readUscisProcessingTimes();
+    if (!plain.ok) throw new Error("no posting");
+    const { form } = (plain.data.times as { form: string }[])[0]!;
+    const line = FORM_PAGES.find((p) => p.form === form)!.lines[0]!;
+    const row = { fy: 2026, title: line.titles[0]!, medianMonths: 6.4 };
+    getUscisFormRows.mockResolvedValueOnce([{ ...row, quarter: 3 }, { ...row, quarter: 4, medianMonths: 8.7 }]);
+    const r = await readUscisProcessingTimes({ form });
+    expect(r.ok && r.data.howLong).toEqual([expect.stringMatching(/within 8\.7 months in FY2026 Q4/)]);
+  });
+
   it("gives where the waiting I-130s are, and a pace for a field office with both counts only", async () => {
     const r = await readUscisI130();
     fits("getUscisRelatives", r);
@@ -875,6 +889,7 @@ describe("the consulates", () => {
     expect(r.ok && r.data.interviewPause).toMatchObject({ status: "paused", scope: "worldwide", since: "2026-08-25" });
     expect(r.ok && r.data.k1Visas).toEqual([{ month: "2026-08", issued: 3 }]);
     expect(await readConsulate("no such place")).toMatchObject({ ok: false, status: 400 });
+    expect(await readConsulate("mumbai-india")).toMatchObject({ ok: true, data: { slug: "mumbai" } });
     expect(await readConsulate("atlantis")).toMatchObject({ ok: false, status: 404 });
   });
 

@@ -70,8 +70,8 @@ import { weekPair, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { MONTH_FORMS, isMonthForm } from "@convex/lib/monthAlerts";
-import { FORM_PAGES } from "@/lib/uscisForms";
-import { getEbAwaitingVisa, getI130Offices, getI130Where, getI485Offices, getUscisFormMedian, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
+import { FORM_PAGES, medianSentence, type FormPage } from "@/lib/uscisForms";
+import { getEbAwaitingVisa, getI130Offices, getI130Where, getI485Offices, getUscisFormMedian, getUscisFormRows, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
 import {
   getBlockMix,
   getBlockMoves,
@@ -95,7 +95,7 @@ import { isSocCode, socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
 import { isCenter, officeByCode, officeHref, officeKey, sourceCodes } from "@/lib/uscisOffices";
 import type { UscisPosted } from "@/lib/uscisPosted";
-import type { OfficeRow } from "@/lib/uscisQuarterlyShape";
+import { monthsPhrase, quarterLabel, type OfficeRow } from "@/lib/uscisQuarterlyShape";
 import { ebSplitShown, type EbSplit } from "@/lib/uscisEbSplit";
 import { STEP_FORMS, STEP_LABEL, isYoung } from "@/lib/uscisSteps";
 import {
@@ -753,6 +753,17 @@ const OFFICE_RE = /^[A-Z0-9]{2,6}$/;
  * 'uscis_posted_times', written twice a day by scripts/ingest_uscis_posted_times.py). With an office, each time comes
  * with every posting of it since March 2022 (uscis_posted_times, one key seek a row). USCIS's figures, never ours.
  */
+/** Each kind of a form's newest median as its page opens with it, "USCIS decided half its ... within 8.7 months". */
+async function mediansSaid(page: FormPage | undefined): Promise<string[]> {
+  if (!page?.lines.length) return [];
+  const rows = await getUscisFormRows(page.form);
+  const last = rows.reduce((n, r) => Math.max(n, r.fy * 4 + r.quarter), 0);
+  return page.lines.flatMap((line) => {
+    const r = rows.find((x) => x.fy * 4 + x.quarter === last && line.titles.includes(x.title));
+    return r?.medianMonths ? [medianSentence(line, monthsPhrase(r.medianMonths), quarterLabel(r.fy, r.quarter))] : [];
+  });
+}
+
 export async function readUscisProcessingTimes(args: { form?: string | null; office?: string | null } = {}): Promise<ReadResult<Record<string, unknown>>> {
   const asked = args.form ? formName(args.form) : null;
   if (args.form && !asked) return bad("form must be a USCIS form, like I-485 or I-765.");
@@ -776,11 +787,8 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
       ? await Promise.all(rows.map((r) => getPostedHistory(r.form, r.subtype, r.office)))
       : null;
     const page = asked ? FORM_PAGES.find((p) => p.form === asked) : undefined;
-    let unreadable: string[] = [];
-    const before = await getPostedBefore(asked).catch((err: unknown) => {
-      unreadable = ["previousPosting"];
-      return softFail("api/figureReads.readUscisProcessingTimes.before", null)(err);
-    });
+    const { unreadable, soft } = partsReader("readUscisProcessingTimes");
+    const [before, howLong] = await Promise.all([soft("previousPosting", getPostedBefore(asked)), soft("howLong", mediansSaid(page))]);
     return {
       ok: true,
       data: {
@@ -789,6 +797,7 @@ export async function readUscisProcessingTimes(args: { form?: string | null; off
         postedOn: posted.published,
         previousPostedOn: before?.was ?? null,
         unreadable,
+        howLong,
         firstPosting: posted.postings[0] ?? null,
         postings: posted.postings.length,
         forms,
@@ -1310,6 +1319,11 @@ export async function readConsulate(slugInput: string): Promise<ReadResult<Recor
   return keep(`consulate:${slug}`, async () => {
     const post = await getPostDetail(slug);
     const work = post ? null : ((await getWorkPosts()).find((p) => p.slug === slug) ?? null);
+    if (!post && !work) {
+      // "mumbai-india": a city's slug with its country after it.
+      const city = (await getConsularIndex()).posts.filter((p) => slug.startsWith(`${p.slug}-`)).sort((x, y) => y.slug.length - x.slug.length)[0];
+      if (city) return readConsulate(city.slug);
+    }
     if (!post && !work) {
       return { ok: false, status: 404, code: "not_found", message: "No consulate by that slug. The consulates list gives each one's.", url: `${SITE_URL}/consular-posts` };
     }

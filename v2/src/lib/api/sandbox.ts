@@ -236,6 +236,7 @@ const SAMPLE_QUEUE = {
   perm: {
     asOf: AS_OF,
     decidingNow: { month: "2026-02", asOf: AS_OF, source: "PERM Tracker's daily check of DOL's case status" },
+    howLong: "The cases DOL decided in November 2026 had waited 8.0 months from filing at the median, by PERM Tracker's daily count.",
     oldestOpenMonth: "2026-01",
     pending: 18_590,
     decidedByDay: [{ date: AS_OF, total: 640, certified: 590, denied: 30, withdrawn: 20 }],
@@ -244,6 +245,7 @@ const SAMPLE_QUEUE = {
   },
   prevailingWage: {
     asOf: AS_OF,
+    howLong: "A PERM wage request takes about 100 days now.",
     queues: [{ program: "PERM", oewsReceiptDate: "2026-07", nonOewsReceiptDate: "2026-06" }],
     permRequestsPending: [
       { receiptMonth: "2026-08", remainingRequests: 9_400 },
@@ -404,6 +406,7 @@ const SAMPLE_PROCESSING_TIMES = {
   postedOn: "2026-09-25",
   previousPostedOn: "2026-08-25",
   unreadable: [],
+  howLong: ["USCIS decided half its employment-based I-485s within 6 months in FY2026 Q3, its median."],
   firstPosting: "2022-03-01",
   postings: 160,
   forms: ["I-130", "I-140", "I-485", "I-765"],

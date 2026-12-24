@@ -418,6 +418,21 @@ describe("inviting a client to see a case", () => {
 // ============================================================================
 
 describe("accepting an invitation", () => {
+  // The assistant answers from these reads (src/app/api/chat/create-tools.ts, src/lib/greenCard/homeForChat.ts).
+  it("gives the client's assistant nothing of the case they were invited to, its notes least of all", async () => {
+    const { owner, client, caseId } = await setup();
+    expect((await client.mutation(api.clientCaseLinks.accept, { key: await inviteKey(owner, caseId) })).ok).toBe(true);
+    expect(await client.query(api.clientCaseLinks.sharedWithMe, {})).toHaveLength(1);
+
+    expect(await client.query(api.cases.get, { id: caseId })).toBeNull();
+    expect(await client.query(api.cases.list, {})).toEqual([]);
+    expect(await client.query(api.chatCaseData.queryCases, { returnAllFields: true })).toMatchObject({ cases: [], count: 0 });
+    expect(await client.query(api.chatCaseData.queryCases, { searchText: "ACME", countOnly: true })).toMatchObject({ count: 0 });
+    expect((await client.query(api.caseReceipts.mine, {}))?.receipts).toEqual([]);
+    // The owner's own assistant reads it, so the reads above aren't empty for everyone.
+    expect(JSON.stringify(await owner.query(api.chatCaseData.queryCases, { returnAllFields: true }))).toContain("NOTE-PRIVATE");
+  });
+
   it("belongs to the address it went to: another account holding a forwarded link is refused", async () => {
     const { t, owner, other, caseId } = await setup();
     await verify(t, other.userId);

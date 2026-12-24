@@ -30,7 +30,9 @@ vi.mock("@/lib/db/pwdCases", () => ({ pwd: { lookup: (...a: unknown[]) => pwdLoo
 const pwdEst = vi.fn();
 const pwdDay = vi.fn();
 vi.mock("@/lib/db/estimate", () => ({ getPwdEstimatorData: () => pwdEst() }));
-vi.mock("@/lib/db/pwdDayQueue", () => ({ getPwdDayData: () => pwdDay() }));
+const pwdLine = vi.fn(async (): Promise<unknown> => null);
+const permWaits = vi.fn(async (): Promise<unknown> => null);
+vi.mock("@/lib/db/pwdDayQueue", () => ({ getPwdDayData: () => pwdDay(), getPwdLine: () => pwdLine(), getPermWaitTrend: () => permWaits() }));
 vi.mock("@/lib/db/lcaCases", () => ({ lca: {} }));
 const seasonalLookup = vi.fn();
 const seasonalDisclosed = vi.fn();
@@ -384,6 +386,28 @@ describe("readQueue", () => {
     expect(pending(out)?.oldestOpenMonth).toBe("2026-01");
     // The whole queue, added up here so no reader has to.
     expect(pending(out)?.pending).toBe(11_300);
+  });
+
+  // An assistant handed DOL's three averages and two months gave "10 to 12 months" for a PERM and swapped the wage sources.
+  it("says how long each takes as the pages do: the newest month's median, DOL's newest average, each wage source's month", async () => {
+    vi.mocked(getProcessingTimes).mockResolvedValue({
+      ...pt,
+      permAverageDays: [
+        { determination: "Analyst Review", month: null, period: "Last 30 Days", calendarDays: 300 },
+        { determination: "Analyst Review", month: null, period: "Last 180 Days", calendarDays: 360 },
+      ],
+      pwdQueues: [{ program: "PERM", oewsReceiptDate: "2026-08", nonOewsReceiptDate: "2026-07" }],
+    } as never);
+    vi.mocked(getLiveBacklog).mockResolvedValue([] as never);
+    permWaits.mockResolvedValueOnce({ months: [{ m: "2026-11", p50: 250 }, { m: "2026-12", p50: 234 }] });
+    pwdLine.mockResolvedValueOnce({ day: "2026-09-17", waitDays: 98, asOf: "2026-12-24" });
+    const out = await readQueue();
+    const perm = String(pending(out)?.howLong);
+    expect(perm).toMatch(/decided in December 2026 had waited 7\.7 months .* average: 300 days/);
+    expect(perm).not.toContain("360");
+    const wage = String(out.ok && (out.data.prevailingWage as { howLong: string }).howLong);
+    expect(wage).toMatch(/about 98 days now/);
+    expect(wage).toMatch(/names August 2026\. .*\(OEWS\); those using another wage source are on July 2026/);
   });
 
   it("sends null for the month when our check can't be read, and keeps the rest", async () => {

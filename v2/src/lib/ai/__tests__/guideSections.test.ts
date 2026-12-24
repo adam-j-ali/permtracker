@@ -26,6 +26,13 @@ describe("the assistant's guide sections", () => {
     expect(guideSections("Can I travel while my I-485 is pending?").map((s) => s.text).join(" ")).toMatch(/H-1B or L-1 status has a second way/);
   });
 
+  it("never reads a picture's description, whose figures are the day's it was taken", () => {
+    const asked = [...OWNERS.map(([q]) => q), "How long does the work permit take with a pending I-485?", "PERM processing time", "FTA0 silent update"];
+    const said = asked.flatMap((q) => guideSections(q, 12)).map((s) => s.text).join("\n");
+    expect(said).not.toMatch(/src="|aspectRatio|caption=/);
+    expect(said).toContain("work permit");
+  });
+
   it("gives nothing for a question with no word of ours, and at most two parts of one guide", () => {
     expect(guideSections("???")).toEqual([]);
     const from = guideSections("priority date", 6).map((s) => s.page.split("#")[0]);

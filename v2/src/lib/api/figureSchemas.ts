@@ -280,6 +280,10 @@ export const UscisProcessingTimesSchema = z
     postedOn: day("The day USCIS posted its newest times"),
     previousPostedOn: z.string().regex(DAY_RE).nullable().describe("The day of USCIS's posting before the newest, as YYYY-MM-DD, that previousMonths is from."),
     unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, sent as null."),
+    howLong: z
+      .array(z.string())
+      .nullable()
+      .describe("USCIS's newest quarterly median for each kind of the form asked for, in words: half were decided within that long. A posted time in times is where 8 in 10 were. Empty where USCIS prints no median, null when it can't be read."),
     firstPosting: z.string().regex(DAY_RE).nullable().describe("The earliest posting held (March 2022), as YYYY-MM-DD."),
     postings: count("How many postings are held since then."),
     forms: z.array(z.string()).describe("Every form USCIS's newest posting has a time for."),
