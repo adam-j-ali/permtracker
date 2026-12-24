@@ -87,6 +87,7 @@ import { getTodaySoFar } from "@/lib/db/todaySoFar";
 import { monthOutcomes, soFarLabel, startedOn, startedSentence, type TodaySoFar } from "@/lib/todaySoFar";
 import { MonthToday } from "@/components/queue/MonthToday";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * One filing month, split across the queues DOL actually runs.
@@ -292,6 +293,7 @@ export default async function CohortPage({
     <div className="mx-auto w-full max-w-4xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
 
       <header>
+        <PagePicture name="month" />{" "}
         <h1 className={PAGE_TITLE}>
           PERM cases filed in {label}
         </h1>{" "}

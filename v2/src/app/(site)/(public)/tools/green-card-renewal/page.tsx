@@ -9,6 +9,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The first day a green card can be renewed with Form I-90, as a calculator. The rule is greenCardRenewalWindow in
@@ -70,6 +71,7 @@ export default function GreenCardRenewalPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={getFAQPageSchema(FAQS)} />
       <header>
+        <PagePicture name="card" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"Green card renewal window: when to file the I-90"}</KeepWhole>
         </h1>{" "}

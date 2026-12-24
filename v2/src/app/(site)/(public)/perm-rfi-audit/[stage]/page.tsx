@@ -307,6 +307,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
       {listing === "list" ? <JsonLdScript schema={datasetSchema} /> : null}
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
         <IndexHeader
+          picture="folder"
           title={`PERM ${stageInSentence(status)}`}
           lede={lede}
           ledeAnswers

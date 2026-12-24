@@ -60,6 +60,7 @@ import { getStepMarks } from "@/lib/db/stepMarks";
 import { getSampleSteps } from "@/lib/db/uscisSample";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { SpreadBar } from "@/components/data/FigureVisual";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Green card timelines, as the people waiting report them.
@@ -246,6 +247,7 @@ export default async function GreenCardTimelinesPage() {
       <JsonLdScript schema={faqSchema} />
       <div className="pt-10 sm:pt-12" />
       <header>
+        <PagePicture name="after" />{" "}
         <h1 className={PAGE_TITLE}>Reported green card timelines</h1>{" "}
         {/* Two lines on a wide screen. The places the cases come from are "Where they were reported", further down. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">

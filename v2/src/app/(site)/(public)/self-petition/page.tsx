@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { getVisaBulletins } from "@/lib/db/publicData";
 import { latestChooserBulletin } from "@/lib/visaChooser";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * "Can I get a green card without an employer?" Two employment categories let a person file their own I-140, with
@@ -157,6 +158,7 @@ export default async function SelfPetitionPage() {
       <JsonLdScript schema={getFAQPageSchema(FAQS)} />
 
       <header>
+        <PagePicture name="certificate" />{" "}
         <h1 className={PAGE_TITLE}>Green card without an employer</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {keepWhole(lead)}

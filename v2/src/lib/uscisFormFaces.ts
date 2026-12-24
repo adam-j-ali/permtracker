@@ -58,3 +58,15 @@ export const FORM_FACES: Readonly<Record<string, FormFace>> = {
   "I-765V": { called: "Work permit for an abused spouse", picture: "card", title: "Abused Spouse EAD" },
   "G-325A": { called: "Deferred action (other than DACA)", picture: "shield", title: "Deferred Action" },
 };
+
+/** The forms by what someone is doing, for the page that lists them all. Every form page is in exactly one. */
+export const FORM_GROUPS: ReadonlyArray<{ name: string; picture: BoldPictureName; forms: readonly string[] }> = [
+  { name: "Green cards", picture: "card", forms: ["I-140", "I-485", "I-130", "I-90", "I-751", "I-360", "I-824", "I-407"] },
+  { name: "Work permits and travel", picture: "passport", forms: ["I-765", "I-131", "I-765V", "I-102"] },
+  { name: "Work visas and status", picture: "employer", forms: ["I-129", "I-539", "I-129CW"] },
+  { name: "Citizenship", picture: "certificate", forms: ["N-400", "N-600", "N-600K", "N-565"] },
+  { name: "Family and adoption", picture: "family", forms: ["I-129F", "I-730", "I-929", "I-817", "I-600", "I-600A", "I-800", "I-800A"] },
+  { name: "Asylum, TPS and protection", picture: "shield", forms: ["I-589", "I-821D", "I-821", "I-918", "I-914", "G-325A"] },
+  { name: "Waivers and appeals", picture: "scales", forms: ["I-601", "I-601A", "I-212", "I-612", "I-290B"] },
+  { name: "Investors (EB-5)", picture: "coins", forms: ["I-526E", "I-526", "I-829", "I-956F", "I-956"] },
+];

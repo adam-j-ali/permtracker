@@ -22,6 +22,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { FoldCaret } from "@/components/data/Fold";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Where and when PERM employers recruit, nationally: DOL's Form 9089 Section H
@@ -176,6 +177,7 @@ export default async function PermRecruitmentPage() {
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
+        <PagePicture name="news" />{" "}
         <h1 className={PAGE_TITLE}>PERM recruitment: where employers recruit, and when</h1>{" "}
         {doc?.lead.firstStep ? (
           <p className="mt-4 text-lg leading-relaxed text-foreground">

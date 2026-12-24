@@ -28,6 +28,7 @@ import { easternDay } from "@/lib/time";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Policy changes, from the record itself.
@@ -119,6 +120,7 @@ export default async function PolicyChangesPage() {
   const explainers = docExplainers();
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
+      <PagePicture name="news" />{" "}
       <h1 className={PAGE_TITLE}>
         Policy changes, on the record
       </h1>{" "}

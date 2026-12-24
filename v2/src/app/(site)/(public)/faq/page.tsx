@@ -25,6 +25,7 @@ import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { softFail } from "@/lib/softRead";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const START_LINKS = [
   { href: "/perm-queue#wait", label: "Processing times", note: "Which month DOL is reviewing now", Icon: ClockIcon },
@@ -213,6 +214,7 @@ export default async function FAQPage() {
       <section className="border-b-2 border-border bg-card">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)] lg:items-start [&>*]:min-w-0">
           <div>
+            <PagePicture name="signpost" />{" "}
             <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl mb-3">
               Frequently asked questions
             </h1>{" "}

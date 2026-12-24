@@ -1,5 +1,5 @@
 import type { FigureTrend } from "@/components/data/FigureRow";
-import { approvedShare, slotNamed, type FormTotal, type LinePoint } from "@/lib/uscisForms";
+import { approvedShare, slotNamed, type FormTotal, type LinePoint, type Slot } from "@/lib/uscisForms";
 
 /**
  * How a USCIS form's quarter moved against the quarter before it that USCIS
@@ -50,12 +50,12 @@ export function pointBefore<T extends { fy: number; quarter: number }>(points: r
 }
 
 /** The lead line's median against the quarter before that has one. */
-export function medianMoved(points: readonly LinePoint[]): FigureTrend | undefined {
+export function medianMoved(points: readonly LinePoint[], named: (slot: Slot) => string = slotNamed): FigureTrend | undefined {
   const held = points.filter((p) => p.row?.medianMonths != null);
   const now = held.at(-1);
   const before = held.at(-2);
   if (!now || !before) return undefined;
-  return monthsVs(now.row!.medianMonths, before.row!.medianMonths, slotNamed(before.slot));
+  return monthsVs(now.row!.medianMonths, before.row!.medianMonths, named(before.slot));
 }
 
 /** The total before `newest` that carries `key`, skipping quarters without it. */
@@ -66,10 +66,10 @@ function previous(totals: readonly FormTotal[], newest: FormTotal, key: "pending
 }
 
 /** A form's count against the quarter before that carries it: fewer waiting is good, received is information. */
-export function countMoved(totals: readonly FormTotal[], newest: FormTotal | null, key: "pending" | "received"): FigureTrend | undefined {
+export function countMoved(totals: readonly FormTotal[], newest: FormTotal | null, key: "pending" | "received", named: (slot: Slot) => string = slotNamed): FigureTrend | undefined {
   const before = newest ? previous(totals, newest, key) : undefined;
   if (!newest || !before) return undefined;
-  return countVs(newest[key], before[key], slotNamed(before.slot), key === "pending" ? "fewer" : null);
+  return countVs(newest[key], before[key], named(before.slot), key === "pending" ? "fewer" : null);
 }
 
 /** The share approved against the quarter before, in points; within 1 point is level. */

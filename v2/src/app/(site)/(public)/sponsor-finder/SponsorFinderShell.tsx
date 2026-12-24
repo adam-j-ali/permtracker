@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The parts of /sponsor-finder that draw before its answer: the frame, the heading, and the outline of the filter form
@@ -13,6 +14,7 @@ export function SponsorFinderHead({ loading = false }: { loading?: boolean } = {
   const Title = loading ? "p" : "h1";
   return (
     <header className="max-w-3xl">
+      <PagePicture name="find" />{" "}
       <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Find a green card sponsor</Title>{" "}
       <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
         Employers that file PERM cases for your job, where you want to work, and what DOL&apos;s records show about each.

@@ -20,6 +20,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { shortDate } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Settlements and suspensions: what the Justice and Labor Departments did to work-visa sponsors since
@@ -67,6 +68,7 @@ export default async function SettlementsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
+      <PagePicture name="scales" />{" "}
       <h1 className={PAGE_TITLE}>Settlements and suspensions against sponsors</h1>{" "}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">
         Settlements, a lawsuit and a suspension from the Justice and Labor Departments, each beside what DOL&apos;s

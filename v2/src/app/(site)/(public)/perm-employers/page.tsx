@@ -159,6 +159,7 @@ export default async function PermEmployersPage() {
       <JsonLdScript schema={datasetSchema} />
 
       <IndexHeader
+        picture="employer"
         title="PERM employer search"
         lede={
           <>

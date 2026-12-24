@@ -11,6 +11,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 import { i751WindowDays } from "@convex/lib/perm/calculators/conditionalResidence";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The 90 days to file the I-751 that removes the conditions on a two-year green card, as a calculator. The rule is
@@ -75,6 +76,7 @@ export default function I751FilingWindowPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="date" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"I-751 filing window: when to file to remove conditions"}</KeepWhole>
         </h1>{" "}

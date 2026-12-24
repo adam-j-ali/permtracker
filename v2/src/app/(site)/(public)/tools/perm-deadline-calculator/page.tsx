@@ -12,6 +12,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { buttonVariants } from "@/components/ui/button";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { reminderDaysInWords } from "@convex/lib/userDefaults";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Public PERM deadline calculator.
@@ -84,6 +85,7 @@ export default function PermDeadlineCalculatorPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
+        <PagePicture name="month" />{" "}
         <h1 className={PAGE_TITLE}>
           PERM deadline calculator
         </h1>{" "}

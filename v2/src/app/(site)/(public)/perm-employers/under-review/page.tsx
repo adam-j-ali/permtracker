@@ -51,6 +51,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { OCTOBER_HOLDS_DAY, SUSPENSION_RULE_URL, suspensionCheckpoint } from "@/lib/octoberHolds";
 import { FoldCaret } from "@/components/data/Fold";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Employers by their PERM cases outside DOL's normal queue.
@@ -281,6 +282,7 @@ export default async function EmployersUnderReviewPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
+      <PagePicture name="find" />{" "}
       <h1 className={PAGE_TITLE}>
         Employers under review: PERM cases on hold, at RFI or under appeal
       </h1>{" "}

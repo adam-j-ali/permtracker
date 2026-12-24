@@ -19,6 +19,7 @@ import {
   BUG_REPORT_URL,
   FEATURE_REQUEST_URL,
 } from "@/lib/constants/externalLinks";
+import { PagePicture } from "@/components/ui/page-picture";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
@@ -45,6 +46,7 @@ export default function ContactPage() {
     // the form on the right, staying in view. Below `lg` it stacks in source
     // order, routes first and the catch-all form last.
     <div className="mx-auto w-full max-w-[1400px] px-4 py-12 sm:px-8 sm:py-16">
+      <PagePicture name="email" />{" "}
       <h1 className={PAGE_TITLE}>Contact us</h1>{" "}
       <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
         Questions, feature requests and bug reports all land in the same inbox.

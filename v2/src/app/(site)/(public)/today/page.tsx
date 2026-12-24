@@ -71,6 +71,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import ShareButtons from "@/components/content/ShareButtons";
 import { PendingLink } from "@/components/ui/pending-link";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Where every step stands today: the one hub, one place with everything. It
@@ -349,6 +350,7 @@ export default async function TodayPage() {
     <>
     <div className="mx-auto w-full max-w-[1200px] px-4 pt-10 sm:px-6 sm:pt-14">
       <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+        <PagePicture name="news" />{" "}
         <h1 className={PAGE_TITLE}>Where every step stands today</h1>{" "}
         {/* The page's answer in one line, ahead of the box: PERM is the step most people here are waiting on. */}
         {perm?.span ? (

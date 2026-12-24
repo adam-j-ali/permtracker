@@ -31,6 +31,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { monthYear } from "@convex/lib/months";
 import { PendingLink } from "@/components/ui/pending-link";
+import { PagePicture } from "@/components/ui/page-picture";
 
 // CBP posts each month's file a few weeks after the month ends; the stored figures are read again daily.
 export const revalidate = 86400;
@@ -67,6 +68,7 @@ export default async function BorderEncountersPage() {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
         <div className="pt-10 sm:pt-12" />
+        <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>Border encounters</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The encounter figures load from CBP&apos;s files overnight.</p>
       </div>
@@ -122,6 +124,7 @@ export default async function BorderEncountersPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={dataset} />
       <header className="max-w-3xl">
+        <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>Border encounters</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {`CBP recorded ${formatInt(last.total)} encounters at the borders in ${monthName(last.month)}${

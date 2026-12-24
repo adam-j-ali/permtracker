@@ -59,6 +59,7 @@ import { formatInt } from "@/lib/format";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "I-485 by Field Office: Processing Time";
 const DESCRIPTION =
@@ -235,6 +236,7 @@ export default async function I485ByFieldOfficePage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
+        <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"I-485 by field office: processing time"}</KeepWhole>
         </h1>{" "}

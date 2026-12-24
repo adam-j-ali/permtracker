@@ -395,6 +395,8 @@ function factsheetColumns(h: HistoricalMedians, basis: string): Column[] | null 
   }));
 }
 
+const monthsOf = (slot: Slot) => quarterMonths(slot.fy, slot.quarter);
+
 /** The month a fiscal quarter ends in: FY2026 Q4 is "September 2026". */
 const quarterEnd = (slot: Slot) => `${MONTH_NAMES[[11, 2, 5, 8][slot.quarter - 1]!]} ${slot.quarter === 1 ? slot.fy - 1 : slot.fy}`;
 
@@ -1021,7 +1023,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         : null;
   const heldMedians = (lead?.points ?? []).filter((p) => p.row?.medianMonths != null).slice(-8);
   const onlySpan = page.postedOnly ? postedSpan(atOffices.filter((r) => r.form === page.form)) : null;
-  const pileMoved = countMoved(totals, newest, "pending");
+  const pileMoved = countMoved(totals, newest, "pending", monthsOf);
   const formAnswer =
     lead && leadNow?.row?.medianMonths != null ? (
       <FormAnswer
@@ -1031,7 +1033,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         says={`Half of ${lead.line.inSentence} were decided sooner${isI140 ? ", premium included" : ""}`}
         when={`USCIS's median for ${quarterMonths(leadNow.slot.fy, leadNow.slot.quarter)}${postedBar && postedDay ? `, and its times posted ${postedDay}` : ""}`}
         bars={postedBar ? [{ label: "Half within", text: monthsPhrase(leadNow.row.medianMonths), from: 0, to: leadNow.row.medianMonths, tone: "now" }, postedBar] : []}
-        trend={medianMoved(lead.points)}
+        trend={medianMoved(lead.points, monthsOf)}
         line={{
           values: heldMedians.map((p) => p.row!.medianMonths!),
           tips: heldMedians.map((p) => `${slotShort(p.slot)}\nMedian ${monthsPhrase(p.row!.medianMonths!)}`),
@@ -1043,7 +1045,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         form={page.form}
         value={onlySpan.text.replace(/ (months?|weeks?|days?)$/, "")}
         unit={/ (months?|weeks?|days?)$/.exec(onlySpan.text)?.[1]}
-        says={onlySpan.range ? "8 in 10 were decided within this, depending on the office and kind of case" : "8 in 10 were decided within this"}
+        says={`8 in 10 were decided in this time or less${onlySpan.range && byWhat ? `, depending on the ${byWhat}` : ""}`}
         when={`USCIS's posted time, ${formatAsOf(fresh.published) ?? fresh.published}`}
       />
     ) : pileWords && newest?.pending != null ? (

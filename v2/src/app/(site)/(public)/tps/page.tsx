@@ -33,6 +33,7 @@ import { CsvLink } from "@/components/ui/csv-link";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
 import { workPermitLine } from "@convex/lib/tps";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * "Which countries have TPS, and until when?" Every country with a TPS designation in force at any time since January
@@ -160,6 +161,7 @@ export default async function TpsPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={getFAQPageSchema(faqs)} />
       <header>
+        <PagePicture name="shield" />{" "}
         <h1 className={PAGE_TITLE}>TPS countries and dates</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>{`${answer} ${windowAnswer}`}</KeepWhole>

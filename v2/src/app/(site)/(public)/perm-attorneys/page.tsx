@@ -88,6 +88,7 @@ export default async function PermAttorneysPage() {
       <JsonLdScript schema={datasetSchema} />
 
       <IndexHeader
+        picture="practice"
         title="Find a PERM law firm"
         lede="See how many PERM cases each law firm files and how many get approved, from DOL's published files."
         figures={[

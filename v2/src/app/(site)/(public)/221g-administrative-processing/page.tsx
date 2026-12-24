@@ -30,6 +30,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { holdAnswer } from "@/lib/visaHolds";
 import { fyLabel, MISSING_DOCUMENTS, series } from "@/lib/visaRefusals";
+import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
 
@@ -94,6 +95,7 @@ export default async function AdministrativeProcessingPage() {
       <JsonLdScript schema={getFAQPageSchema(questions)} />
       <div className="pt-10 sm:pt-12" />
       <header>
+        <PagePicture name="stamp" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"221(g) administrative processing"}</KeepWhole>
         </h1>{" "}

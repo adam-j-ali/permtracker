@@ -38,6 +38,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["lca-disclosure", "uscis-h1b-hub"] as const;
@@ -172,6 +173,7 @@ export async function H1bEmployersPage({ state }: { state: string }) {
         <JsonLdScript key={i} schema={s} />
       ))}
       <header className="max-w-3xl">
+        <PagePicture name="employer" />{" "}
         <h1 className={PAGE_TITLE}>{keepWhole(heading)}</h1>{" "}
         {/* The page's answer first: who certified the most, in the year the list opens on. */}
         {year && view && listed[0] ? (

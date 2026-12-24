@@ -38,6 +38,7 @@ import { socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
 import { socTitleDescription, socTitleFrame, titleCodes, titleQuestions } from "@/lib/socTitleDescription";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PagePicture } from "@/components/ui/page-picture";
 
 // The titles move with the quarterly loads.
 export const revalidate = 604800;
@@ -206,6 +207,7 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
         }
       >
         <header>
+          <PagePicture name="practice" />{" "}
           <h1 className={PAGE_TITLE}>SOC code for {keepWhole(a.title)}</h1>{" "}
           <p className="mt-4 text-lg leading-relaxed text-soft">
             <SocCodeText text={describe(a)} />

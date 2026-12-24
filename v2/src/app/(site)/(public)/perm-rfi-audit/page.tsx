@@ -68,6 +68,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import ShareButtons from "@/components/content/ShareButtons";
 import { formatShareOf } from "@convex/lib/format";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "PERM RFI, Audits and Appeals";
 // 148 characters unescaped. Measure the UNESCAPED text: house style is
@@ -189,6 +190,7 @@ export default async function PermRfiAuditPage() {
       />
             <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">        <div className="pt-10 sm:pt-12" />
         <header className="max-w-3xl">
+          <PagePicture name="folder" />{" "}
           <h1 className={PAGE_TITLE}>
             RFIs, audits and appeals
           </h1>{" "}

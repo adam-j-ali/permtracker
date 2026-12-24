@@ -27,6 +27,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 /**
  * Prevailing wage determination queue calculator.
  *
@@ -100,6 +101,7 @@ export default async function PwdCalculatorPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
+        <PagePicture name="coins" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"Wage request wait: PWD processing time"}</KeepWhole>
         </h1>{" "}

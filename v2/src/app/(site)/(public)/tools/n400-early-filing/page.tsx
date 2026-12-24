@@ -10,6 +10,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The first day a green card holder can apply for citizenship, as a calculator. The rule is n400EarliestFiling in
@@ -60,6 +61,7 @@ export default function N400EarlyFilingPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="certificate" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"N-400 early filing date: when you can apply for citizenship"}</KeepWhole>
         </h1>{" "}

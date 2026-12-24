@@ -18,6 +18,7 @@ import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
 import { ISO_MONTH_RE } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * One filing month of wage requests (/pwd-cases/2026-09): its days as a calendar, and how PERM's stand by our check.
@@ -81,6 +82,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-12 sm:px-6 sm:pb-16">
       <header className="pt-10 sm:pt-12">
+        <PagePicture name="month" />{" "}
         <h1 className={PAGE_TITLE}>{`Wage requests filed in ${label}`}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>

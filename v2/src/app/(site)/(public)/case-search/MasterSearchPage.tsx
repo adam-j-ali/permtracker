@@ -18,6 +18,7 @@ import { softFail } from "@/lib/softRead";
 import { searchOn } from "@/lib/search/switch";
 import { checkedLabel } from "@/lib/time";
 import { longDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * /case-search as the master search (U1, Dec 2026): "Search every case". With SEARCH_API off, the box still opens a
@@ -84,6 +85,7 @@ export async function MasterSearchPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <header className="pt-8 sm:pt-10">
+        <PagePicture name="find" />{" "}
         <h1 className="text-balance font-heading text-4xl font-bold leading-tight sm:text-5xl">Search every case</h1>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft sm:mt-4 sm:text-lg">
           <KeepWhole>{"Every PERM, wage request, H-1B LCA, H-2A, H-2B and CW-1 case we hold, open or decided, filtered and sorted any way."}</KeepWhole>

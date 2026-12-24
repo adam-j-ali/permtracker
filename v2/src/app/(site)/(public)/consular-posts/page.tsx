@@ -52,6 +52,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { longDate } from "@convex/lib/months";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Sparkline } from "@/components/data/Sparkline";
+import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
 
@@ -154,6 +155,7 @@ export default async function ConsularPostsPage() {
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header>
+        <PagePicture name="globe" />{" "}
         <h1 className={PAGE_TITLE}>US consulates and immigrant visas</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
           Waits differ by consulate, so pick yours to see the month the National Visa Center (NVC) is scheduling.

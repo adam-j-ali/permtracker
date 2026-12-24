@@ -17,6 +17,7 @@ import Link from "next/link";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
+import { PagePicture } from "@/components/ui/page-picture";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
@@ -62,6 +63,7 @@ export default function TermsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
       <div>
+        <PagePicture name="stamp" />{" "}
         <h1 className={PAGE_TITLE}>Terms of service</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
           Effective Date: February 17, 2026 | Last Updated: December 23, 2026

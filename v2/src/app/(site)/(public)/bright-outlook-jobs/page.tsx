@@ -27,6 +27,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { longDate } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["onet", "bls-projections", "perm-cases", "lca-disclosure"] as const;
@@ -150,6 +151,7 @@ export default async function Page() {
         <JsonLdScript key={i} schema={s} />
       ))}
       <header className="max-w-3xl">
+        <PagePicture name="podium" />{" "}
         <h1 className={PAGE_TITLE}>Fast-growing jobs that get sponsored</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>

@@ -32,6 +32,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The glossary: every term the site uses, defined once, each pointing at the
@@ -93,6 +94,7 @@ export default function GlossaryPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={termSet} />
       <header>
+        <PagePicture name="books" />{" "}
         <h1 className={PAGE_TITLE}>
           Glossary
         </h1>{" "}

@@ -80,6 +80,7 @@ import { yearNotStarted } from "@convex/lib/receiptBlocks";
 import { formatInt, formatWholeShare } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
 import { SplitBar } from "@/components/data/FigureVisual";
+import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 3600;
 
@@ -228,6 +229,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       {dataset ? <JsonLdScript schema={dataset} /> : null}
       <div className="pt-10 sm:pt-12" />
       <header>
+        <PagePicture name="queue" />{" "}
         <h1 className={PAGE_TITLE}>
           USCIS receipt block <span className="font-mono">{block}</span>
         </h1>{" "}

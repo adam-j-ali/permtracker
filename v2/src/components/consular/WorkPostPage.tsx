@@ -21,6 +21,7 @@ import { softFail } from "@/lib/softRead";
 import { nextInterviewsAt, waitWords } from "@/lib/visaWaits";
 import { api } from "@convex/_generated/api";
 import { longDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const ICON = { work: SuitcaseIcon, student: StudentIcon, visitor: CalendarBlankIcon } as const;
 
@@ -47,6 +48,7 @@ export async function WorkPostPage({ post, revalidate }: { post: WorkPost; reval
       <CrumbData path={path} name={post.name} />
       <div className="pt-10 sm:pt-12" />
       <header>
+        <PagePicture name="globe" />{" "}
         <h1 className={PAGE_TITLE}>{heading}</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
           {keepWhole(

@@ -156,6 +156,7 @@ export default async function PermWagesPage() {
       <JsonLdScript schema={faqSchema} />
 
       <IndexHeader
+        picture="coins"
         title="PERM wages: what each job pays"
         lede="What employers offered to pay for each job, as written on their PERM filings."
         figures={[

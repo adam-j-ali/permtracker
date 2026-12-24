@@ -12,6 +12,7 @@ import { calculateGreenCardFees, FEE_SCHEDULE, STATE_FEES } from "@/lib/perm";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * USCIS government fees for the employment-based green card.
@@ -81,6 +82,7 @@ export default function GreenCardFeesPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="coins" />{" "}
         <h1 className={PAGE_TITLE}>
           Green card government fees
         </h1>{" "}

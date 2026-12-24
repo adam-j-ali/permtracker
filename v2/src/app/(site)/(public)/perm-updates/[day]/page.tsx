@@ -11,6 +11,7 @@ import { getDateSources } from "@/lib/db/dateSources";
 import { changed, updatesDayDate } from "@/lib/pageDates";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * One DOL day's PERM decisions (/perm-updates/2026-11-10): the address a person pastes into a chat.
@@ -51,6 +52,7 @@ export default async function PermUpdatesDayPage({ params }: { params: Promise<P
       <SiteBreadcrumbs date={changed("/perm-updates/[day]")} />
       <CrumbData path={`/perm-updates/${day}`} name={`PERM decisions, ${longDate(day)}`} />{" "}
       <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pb-16">
+        <PagePicture name="news" />{" "}
         <h1 className={PAGE_TITLE}>PERM decisions, {longDate(day)}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Our own day-by-day record of DOL&apos;s case status {load.since ? `starts on ${longDate(load.since)}` : "doesn't reach this day"}, so this page has

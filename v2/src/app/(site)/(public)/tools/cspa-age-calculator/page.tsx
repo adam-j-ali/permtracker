@@ -10,6 +10,7 @@ import { getFamilyBulletinSeries, getVisaBulletinSeries } from "@/lib/db/publicD
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The Child Status Protection Act age, as a calculator.
@@ -71,6 +72,7 @@ export default async function CspaAgeCalculatorPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="family" />{" "}
         <h1 className={PAGE_TITLE}>CSPA age calculator: will my child age out?</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           This CSPA calculator gives a child&apos;s Child Status Protection Act age from your notices&apos; dates and every visa bulletin

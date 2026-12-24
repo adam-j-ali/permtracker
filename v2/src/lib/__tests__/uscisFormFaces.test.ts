@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TITLE_LIMIT } from "@/lib/pageTitle";
-import { FORM_FACES } from "@/lib/uscisFormFaces";
+import { FORM_FACES, FORM_GROUPS } from "@/lib/uscisFormFaces";
 import { FORM_PAGES } from "@/lib/uscisForms";
 
 /** Every form page says what its form is for in plain words, and its title still fits a search result. */
@@ -15,5 +15,9 @@ describe("FORM_FACES", () => {
     for (const t of titles) expect(t.length, t).toBeLessThanOrEqual(TITLE_LIMIT);
     const words = Object.values(FORM_FACES).flatMap((f) => f.title ?? []);
     expect(new Set(words).size).toBe(words.length);
+  });
+
+  it("puts every form in exactly one group of the hub", () => {
+    expect(FORM_GROUPS.flatMap((g) => g.forms).sort()).toEqual(FORM_PAGES.map((p) => p.form).sort());
   });
 });

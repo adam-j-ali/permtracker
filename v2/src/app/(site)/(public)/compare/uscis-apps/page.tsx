@@ -18,6 +18,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { longDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "USCIS Case Tracker Apps Compared";
 const DESCRIPTION = "USCIS case status apps and sites side by side: where each works, what it costs, whether it reads your account, alerts, Spanish, accounts and ads.";
@@ -39,6 +40,7 @@ export default function UscisAppsPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
       <JsonLdScript schema={getFAQPageSchema(faq)} />
       <header>
+        <PagePicture name="scales" />{" "}
         <h1 className={PAGE_TITLE}>{keepWhole(APPS_NAME)}</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed" data-answer="">
           {keepWhole("Use PERM Tracker for free alerts in a browser with no account, or Lawfully, MiCaso or CaseSignal for an app on your phone.")}

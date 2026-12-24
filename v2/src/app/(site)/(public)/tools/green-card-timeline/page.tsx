@@ -17,6 +17,7 @@ import { easternDay } from "@convex/lib/time";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The employment-based green card for one case, every step dated (the owner's call, Oct 27
@@ -86,6 +87,7 @@ export default async function GreenCardTimelinePage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="after" />{" "}
         <h1 className={PAGE_TITLE}>Your green card timeline and planner</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Enter your case&apos;s dates. Every step to the green card comes out dated, with its cost, from today&apos;s DOL

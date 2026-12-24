@@ -328,6 +328,7 @@ export async function PermBoard({
 
   return (
     <StepPage
+      picture="queue"
       head={
         <>
           <JsonLdScript schema={datasetSchema} />

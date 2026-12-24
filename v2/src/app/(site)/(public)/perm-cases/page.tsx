@@ -161,6 +161,7 @@ export default async function PermCasesPage() {
       <JsonLdScript schema={datasetSchema} />
 
       <IndexHeader
+        picture="folder"
         title="Browse decided PERM cases"
         lede={
           <>

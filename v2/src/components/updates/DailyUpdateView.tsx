@@ -33,6 +33,7 @@ import { soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate, shortDate, weekdayName } from "@convex/lib/months";
 import { PendingLink } from "@/components/ui/pending-link";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * One DOL day on one screen: how many PERM cases it certified, denied and saw withdrawn, which filing days the
@@ -214,6 +215,7 @@ export function DailyUpdateView({
               {weekday}
               {holiday ? `. ${holiday}: DOL ${final ? "was" : "is"} closed` : final ? "" : ". DOL is still working this day"}
             </p>{" "}
+            <PagePicture name="news" />{" "}
             <h1 className={PAGE_TITLE}>PERM decisions, {dayLabel}</h1>
           </header>{" "}
           {/* The search comes first: most people land here asking about one case. */}

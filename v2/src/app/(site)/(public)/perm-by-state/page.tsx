@@ -36,6 +36,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { formatShareOf } from "@convex/lib/format";
 import { GuideNext } from "@/components/content/GuideNext";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -114,6 +115,7 @@ export default async function PermByStatePage() {
       <JsonLdScript schema={datasetSchema} />
 
       <header className="max-w-2xl">
+        <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>
           PERM filings, state by state
         </h1>{" "}

@@ -12,6 +12,7 @@ import { longDate } from "@convex/lib/months";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PastFilingsNote } from "@/components/entities/PastFilingsNote";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * An employer's page when it has no PERM record: its filings are H-1B LCAs,
@@ -162,6 +163,7 @@ export function OtherEmployer({
       <div className="pt-10 sm:pt-12" />
 
       <header className="max-w-3xl">
+        <PagePicture name="employer" />{" "}
         <h1 translate="no" className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
           {record.name}
         </h1>{" "}

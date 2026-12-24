@@ -38,6 +38,7 @@ import { CaveatFold } from "@/components/ui/note";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "H-1B Lottery Odds by Year";
 const DESCRIPTION =
@@ -219,6 +220,7 @@ export default function H1bLotteryOddsPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
+        <PagePicture name="calculator" />{" "}
         <h1 className={PAGE_TITLE}><KeepWhole>{"H-1B lottery odds, year by year"}</KeepWhole></h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>

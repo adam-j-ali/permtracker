@@ -204,6 +204,7 @@ export default async function UscisReceiptBlocksPage() {
   const loaded = !!doc && !!meta;
   return (
     <StepPage
+      picture="queue"
       head={
         <>
           {dataset ? <JsonLdScript schema={dataset} /> : null}

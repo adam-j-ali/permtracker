@@ -8,6 +8,7 @@ import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The parts of /uscis-case-status that draw before its answer: the frame, the heading, the intro (shown only when no
@@ -23,7 +24,10 @@ const LINK = "font-bold underline underline-offset-2 hover:text-primary";
 export function UscisStatusHeading({ loading = false }: { loading?: boolean } = {}) {
   const Title = loading ? "p" : "h1";
   return (
-    <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Check your USCIS case status</Title>
+    <>
+      <PagePicture name="find" />{" "}
+      <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Check your USCIS case status</Title>
+    </>
   );
 }
 

@@ -33,6 +33,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { courtYearHref } from "@/lib/search/periodLinks";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { longDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 // EOIR posts its case file once a month; the page is built from the stored figures and read again daily.
 export const revalidate = 86400;
@@ -59,6 +60,7 @@ export default async function ImmigrationCourtsPage() {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
         <div className="pt-10 sm:pt-12" />
+        <PagePicture name="gavel" />{" "}
         <h1 className={PAGE_TITLE}>Immigration court backlog, court by court</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The court figures load from EOIR&apos;s case file overnight.</p>
       </div>
@@ -111,6 +113,7 @@ export default async function ImmigrationCourtsPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={dataset} />
       <header className="max-w-3xl">
+        <PagePicture name="gavel" />{" "}
         <h1 className={PAGE_TITLE}>Immigration court backlog, court by court</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {`${formatInt(n.pending)} cases were waiting in the immigration courts on ${asOf}. The courts decided ${formatInt(decided)} in FY${fy}.`}

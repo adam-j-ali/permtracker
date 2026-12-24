@@ -10,6 +10,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The H-1B six-year limit against the PERM 365-day rule, as a calculator.
@@ -65,6 +66,7 @@ export default function H1bSixYearLimitPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="passport" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"H-1B six-year limit and the PERM 365-day rule"}</KeepWhole>
         </h1>{" "}

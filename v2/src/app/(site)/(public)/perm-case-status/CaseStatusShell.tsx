@@ -1,6 +1,7 @@
 import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { normaliseFlagCaseNumber, type FlagProgram } from "@/lib/flagCaseNumber";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The parts of /perm-case-status that its loading state and the page share,
@@ -62,6 +63,8 @@ export function CaseStatusHead({
   return (
     <>
       <header>
+        {/* Beside the lookup only: a typed number's answer starts right under its title. */}
+        {withBox ? <PagePicture name="find" /> : null}{" "}
         {loading ? (
           <p role="heading" aria-level={1} className={titleClass}>
             {title}
