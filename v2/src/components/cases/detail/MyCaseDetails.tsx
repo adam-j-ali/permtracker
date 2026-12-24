@@ -23,6 +23,7 @@ import type { CaseBasis, GreenCardFields } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { H4RenewalNote } from "./H4Note";
 import { I485DeniedNote } from "./I485DeniedNote";
+import { filingRejected } from "@/lib/uscis/statusGroups";
 import { FilingDeniedNote } from "./FilingDeniedNote";
 import { PetitionDeniedNote } from "./PetitionDeniedNote";
 import { I751WindowNote } from "./I751Note";
@@ -1551,6 +1552,13 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
       <p className="font-semibold">
         <KeepWhole>{`USCIS's record: ${facts.join(", ")}`}</KeepWhole>
       </p>{" "}
+      {filingRejected(check.status) ? (
+        <p className="mt-1">
+          <KeepWhole>
+            {"USCIS sent this filing back, so it counts as never filed and has no place in line. Fix what the rejection notice names and send it again. Then put the new receipt number and filing day here in place of these."}
+          </KeepWhole>
+        </p>
+      ) : null}{" "}
       {check.movedFrom ? (
         <p className="mt-1">
           <KeepWhole>{`It was on your ${check.movedFrom} step. USCIS files it under Form ${check.form}, so it's here now.`}</KeepWhole>{" "}
