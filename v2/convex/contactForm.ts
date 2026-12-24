@@ -95,7 +95,10 @@ export const submit = internalMutation({
   },
 });
 
-/** A bug reported from inside the signed-in app: filed and forwarded like a contact message, under the account's own
+/** What the person says it is; it opens the message we read. Absent from tabs opened before the choice: a bug report. */
+const FEEDBACK_KINDS = { broken: "Bug report", idea: "Idea", other: "Feedback" } as const;
+
+/** Feedback or a bug from inside the signed-in app: filed and forwarded like a contact message, under the account's own
  *  name and address, with the page it was sent from. The same daily budget applies, and an account can send five an
  *  hour (its key in the per-sender index is the account, never an IP). */
 const BUG_REPORTS_PER_HOUR = 5;
@@ -103,12 +106,12 @@ const BUG_TEXT_MAX = 4000;
 const BUG_PAGE_MAX = 300;
 
 export const reportBug = mutation({
-  args: { message: v.string(), page: v.string() },
+  args: { message: v.string(), page: v.string(), kind: v.optional(v.union(v.literal("broken"), v.literal("idea"), v.literal("other"))) },
   returns: v.object({ ok: v.boolean(), message: v.string() }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
     const text = args.message.trim();
-    if (!text) return { ok: false, message: "Say what went wrong first." };
+    if (!text) return { ok: false, message: "Write something first." };
     if (text.length > BUG_TEXT_MAX) return { ok: false, message: "That's longer than we can take here. Shorten it, or email us." };
     const page = args.page.startsWith("/") && args.page.length <= BUG_PAGE_MAX ? args.page : "(not given)";
     const now = Date.now();
@@ -124,7 +127,7 @@ export const reportBug = mutation({
       .query("contactMessages")
       .withIndex("by_ip_created", (q) => q.eq("ip", sender).gte("createdAt", now - MS_PER_HOUR))) {
       void row;
-      if (++mine >= BUG_REPORTS_PER_HOUR) return { ok: false, message: "That's a few reports in a row. Give it an hour, or email us." };
+      if (++mine >= BUG_REPORTS_PER_HOUR) return { ok: false, message: "That's a few messages in a row. Give it an hour, or email us." };
     }
 
     const user = await ctx.db.get(userId);
@@ -133,12 +136,12 @@ export const reportBug = mutation({
     const id = await ctx.db.insert("contactMessages", {
       name: user?.name || email,
       email,
-      message: `Bug report from the app\nPage: ${page}\n\n${text}`,
+      message: `${FEEDBACK_KINDS[args.kind ?? "broken"]} from the app\nPage: ${page}\n\n${text}`,
       ip: sender,
       createdAt: now,
     });
     await ctx.scheduler.runAfter(0, internal.contactForm.forward, { id });
-    return { ok: true, message: "Sent. We read every report and reply by email." };
+    return { ok: true, message: "Sent. We read everything and reply by email." };
   },
 });
 
