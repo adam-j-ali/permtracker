@@ -809,7 +809,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     page.form === "I-765" && lead && leadNow?.row?.medianMonths != null
       ? {
           q: "Why is my I-765 taking so long?",
-          a: `USCIS's figures don't say why one case waits longer than another. Its median for ${lead.line.inSentence} was ${monthsPhrase(leadNow.row.medianMonths)} in ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}, from its quarterly data, so half of those it decided took longer. The time USCIS posts for your category is on this page too.`,
+          a: `USCIS's figures don't say why one case waits longer than another. Its median for ${lead.line.inSentence} was ${monthsPhrase(leadNow.row.medianMonths)} in ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}, from its quarterly data, so half of those it decided took longer. USCIS takes a question about a case once it's past the inquiry date for its category.`,
         }
       : null;
   // Every question this page answers in its own words, as one FAQ block.
@@ -1262,9 +1262,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <PageSection foldOnPhone id="taking-long" title={slow.q}>
               <p className="max-w-3xl text-base leading-relaxed">
                 <KeepWhole>{slow.a}</KeepWhole>{" "}
-                <a href="#posted" className="link">
-                  See the posted times
-                </a>
+                <Link href="/tools/uscis-case-inquiry" className="link">
+                  Find the day you can ask
+                </Link>
                 .
               </p>
             </PageSection>
