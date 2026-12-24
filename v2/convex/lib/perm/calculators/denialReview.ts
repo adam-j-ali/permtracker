@@ -1,5 +1,6 @@
 import { addDays, parseISO, format } from 'date-fns';
 import { DENIAL_REVIEW_DAYS } from '../constants';
+import { holdsPermNumber } from '../../dolCaseNumber';
 
 /**
  * What can follow an ETA 9089 denial, and by when.
@@ -50,6 +51,54 @@ export function denialReviewStep(input: DenialReviewInput): DenialReviewStep | n
   return 'request-review';
 }
 
+/**
+ * Where DOL's own live record puts a denied case, by its status word: an appeal it lists, its notice keeping the denial
+ * (NORD ISSUED), the Board's decision, or a certification that reversed the denial. The status is the DOL case number
+ * box's own, so only a PERM number in that box counts (dolCaseNumber.ts certifiedByDol). It carries no day: a deadline
+ * can end on it and is never counted from it.
+ */
+export type DolReviewStanding = Exclude<DenialReviewStep, 'request-review'> | 'over' | 'certified';
+
+export interface DolReviewInput {
+  caseNumber?: string | null;
+  liveStatus?: string | null;
+  /** The standing itself, where a page or the calendar was handed it in place of the status. */
+  dolReview?: DolReviewStanding | null;
+}
+
+export function dolReviewStanding(c: DolReviewInput): DolReviewStanding | null {
+  if (c.dolReview) return c.dolReview;
+  if (typeof c.liveStatus !== 'string' || !holdsPermNumber({ caseNumber: c.caseNumber })) return null;
+  const status = c.liveStatus.trim().toUpperCase().replace(/\s+/g, ' ');
+  if (status.startsWith('RECONSIDERATION APPEALS')) return 'reconsidering';
+  if (status === 'NORD ISSUED') return 'request-balca';
+  if (status === 'REQUEST FOR REVIEW' || status.startsWith('BALCA APPEALS')) return 'at-balca';
+  if (status.startsWith('DENIED - BALCA')) return 'over';
+  if (status === 'CERTIFIED' || status === 'CERTIFIED - EXPIRED') return 'certified';
+  return null;
+}
+
+/** The standing as a field, only for a denied case DOL's record places: what the calendar and the deadline rules carry. */
+export function dolReviewOf(c: DenialReviewInput & DolReviewInput): { dolReview?: DolReviewStanding } {
+  const dolReview = c.eta9089DenialDate ? dolReviewStanding(c) : null;
+  return dolReview ? { dolReview } : {};
+}
+
+const ALONG = ['request-review', 'reconsidering', 'request-balca', 'at-balca', 'over', 'certified'] as const;
+
+/**
+ * Where the denial stands now: the case's own dates or DOL's record, whichever is further along, since either can trail
+ * the other. Null when neither shows a denial or an appeal, or the case holds its certification. "certified" comes back
+ * only for a case holding a denial.
+ */
+export function denialStanding(c: DenialReviewInput & DolReviewInput): DenialReviewStep | 'over' | 'certified' | null {
+  if (c.eta9089CertificationDate) return null;
+  const own = denialReviewStep(c);
+  const dol = dolReviewStanding(c);
+  if (!own) return dol === 'certified' ? null : dol;
+  return dol && ALONG.indexOf(dol) > ALONG.indexOf(own) ? dol : own;
+}
+
 function plusReviewDays(isoDate: string): string {
   return format(addDays(parseISO(isoDate), DENIAL_REVIEW_DAYS), 'yyyy-MM-dd');
 }
@@ -73,11 +122,11 @@ export function calculateBalcaRequestDeadline(reconsiderationDeniedDate: string)
   return plusReviewDays(reconsiderationDeniedDate);
 }
 
-/** The deadline the case's step sets, or null when it sets none. */
+/** The deadline the case's step sets, or null when it sets none, or when DOL's record shows the case past it. */
 export function denialReviewDeadline(
-  input: DenialReviewInput,
+  input: DenialReviewInput & DolReviewInput,
 ): { kind: 'review' | 'balca'; date: string } | null {
-  const step = denialReviewStep(input);
+  const step = denialStanding(input);
   if (step === 'request-review' && input.eta9089DenialDate) {
     return { kind: 'review', date: calculateDenialReviewDeadline(input.eta9089DenialDate) };
   }

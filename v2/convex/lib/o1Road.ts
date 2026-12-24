@@ -27,6 +27,7 @@
  *
  * Pure: the road (convex/lib/road/caseRoadView.ts), the case page and the Monday email read the same rules.
  */
+import { rfeEntriesOn } from "./perm/rfeForms";
 import { format, isValid, parseISO } from "date-fns";
 
 import { anniversary } from "./perm/calculators/naturalization";
@@ -87,15 +88,27 @@ export function o1ExtensionInTime(c: O1Facts): string | null {
   return !p || filed <= p.until ? filed : null;
 }
 
-/** A request for evidence after the filing with no answer sent yet: its day. Null otherwise. */
+interface Request {
+  form?: string | null;
+  receivedDate?: unknown;
+  responseSubmittedDate?: unknown;
+}
+
+/**
+ * A request for evidence after the filing with no answer sent yet: its day. Null otherwise. Read from the case's request
+ * entries, then from the two days kept from before a request on an O-1 was an entry.
+ */
 export function o1RfeWaiting(c: O1Facts): string | null {
+  const entries = get(c, "rfeEntries");
+  const open = Array.isArray(entries) ? rfeEntriesOn(entries as Request[], "I-129").find((e) => dayOf(e.receivedDate) && !e.responseSubmittedDate) : undefined;
+  if (open) return dayOf(open.receivedDate);
   const asked = dayOf(get(c, "o1RfeIssuedDate"));
   if (!asked) return null;
   const answered = dayOf(get(c, "o1RfeResponseDate"));
   return answered && answered >= asked ? null : asked;
 }
 
-/** The request for evidence beside the decision step, never a stage of it: its day and the answer's. */
+/** Those two days beside the decision step (an entry's are caseRoadView.ts noticeEvents'), never a stage of it: its day and the answer's. */
 export function o1RfeEvents(c: O1Facts): { label: string; date: string }[] {
   const asked = dayOf(get(c, "o1RfeIssuedDate"));
   const answered = dayOf(get(c, "o1RfeResponseDate"));

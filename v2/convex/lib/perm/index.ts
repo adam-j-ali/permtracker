@@ -497,6 +497,7 @@ export {
   type EstimateModelId,
   // ETA 9089 denial: reconsideration or BALCA review
   denialReviewStep,
+  denialStanding,
   denialReviewDeadline,
   calculateDenialReviewDeadline,
   calculateBalcaRequestDeadline,

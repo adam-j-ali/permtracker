@@ -3111,6 +3111,8 @@ export const importCases = mutation({
     importedCount: number;
     skippedCount: number;
     replacedCount: number;
+    /** Each replaced case beside the one stored in its place, so an Undo can swap them back (caseRestore.undoDelete). */
+    replaced: Array<{ was: Id<"cases">; now: Id<"cases"> }>;
     validationWarnings: Array<{
       caseIndex: number;
       employerName: string;
@@ -3177,6 +3179,7 @@ export const importCases = mutation({
     let importedCount = 0;
     let skippedCount = 0;
     let replacedCount = 0;
+    const replaced: Array<{ was: Id<"cases">; now: Id<"cases"> }> = [];
     const validationWarnings: Array<{
       caseIndex: number;
       employerName: string;
@@ -3191,6 +3194,7 @@ export const importCases = mutation({
       // Check for duplicate (same employer + beneficiary); a case without an employer is never one (duplicateKey)
       const key = duplicateKey(caseData);
       const existingCaseId = key === null ? undefined : existingKeyMap.get(key);
+      let was: Id<"cases"> | null = null;
 
       if (key !== null && existingCaseId) {
         // This is a duplicate - check resolution
@@ -3255,6 +3259,7 @@ export const importCases = mutation({
 
           existingKeyMap.delete(key);
           replacedCount++;
+          was = existingCaseId;
           // Continue to insert the new case below
         }
       } else if (key !== null && seenInBatch.has(key)) {
@@ -3470,9 +3475,10 @@ export const importCases = mutation({
       }
 
       importedCount++;
+      if (was) replaced.push({ was, now: caseId });
     }
 
-    return { importedCount, skippedCount, replacedCount, validationWarnings };
+    return { importedCount, skippedCount, replacedCount, replaced, validationWarnings };
   },
 });
 

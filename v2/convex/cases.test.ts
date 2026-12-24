@@ -253,6 +253,28 @@ describe("A deleted case takes its uploaded files with it", () => {
     expect(applicants).toEqual([]);
   });
 
+  it("an import names what it replaced, so undoing it puts the old case back and leaves one", async () => {
+    const t = createTestContext();
+    const user = await createAuthenticatedContext(t, "User 1");
+    const { caseId } = await caseWithFile(t, user);
+    const { replaced } = await user.mutation(api.cases.importCases, {
+      cases: [
+        { employerName: "Another Co", beneficiaryIdentifier: "A.B.", positionTitle: "Clerk" },
+        { employerName: "Test Corp", beneficiaryIdentifier: "John D.", positionTitle: "Imported title" },
+      ],
+      resolutions: { "1": "replace" },
+    });
+    expect(replaced.map((r) => r.was)).toEqual([caseId]);
+    expect((await t.run((ctx) => ctx.db.get(replaced[0]!.now)))?.positionTitle).toBe("Imported title");
+
+    const back = await user.mutation(api.caseRestore.undoDelete, { caseId });
+    await user.mutation(api.cases.remove, { id: replaced[0]!.now });
+    await finishScheduledFunctions(t);
+    const kept = await t.run((ctx) => ctx.db.query("cases").take(10));
+    expect(kept.filter((c) => c.employerName === "Test Corp").map((c) => c._id)).toEqual([back]);
+    expect(kept).toHaveLength(2);
+  });
+
   it("deleting cases in bulk deletes their stored files", async () => {
     const t = createTestContext();
     const user = await createAuthenticatedContext(t, "User 1");

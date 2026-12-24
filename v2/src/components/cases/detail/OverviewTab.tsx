@@ -7,7 +7,7 @@ import { offeredWageWarning } from "@convex/lib/offeredWage";
 import { useRouter } from "next/navigation";
 import { ArrowCircleRightIcon, ArrowRightIcon, CaretDownIcon, FlagIcon } from "@phosphor-icons/react";
 import type { Id } from "@convex/_generated/dataModel";
-import { calculateNextAction, calculateNextDeadline } from "./next-up-section.utils";
+import { calculateNextAction, calculateNextDeadline, nextUpSection } from "./next-up-section.utils";
 import { QuickEditFields, isEditableAction, isComplexAction } from "./quick-edit";
 import { InlineCaseTimeline } from "./InlineCaseTimeline";
 import { CaseEstimateSection, useCaseStepEstimate } from "./CaseEstimateSection";
@@ -110,7 +110,7 @@ export function OverviewTab({
         if (!nextAction) return null;
         const canExpand = isEditableAction(nextAction.action);
         const navigateUrl = isComplexAction(nextAction.action)
-          ? buildEditSectionUrl(caseId, "recruitment")
+          ? buildEditSectionUrl(caseId, nextUpSection(nextAction.action, caseData))
           : null;
         const late = nextDeadline ? nextDeadline.daysUntil < 0 : false;
         // The same urgency colours as the case folders and the dashboard.

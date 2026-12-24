@@ -32,7 +32,7 @@ const NO_ERRORS: SubmitErrors = { errors: {}, by: "form", at: "{}" };
 /** The form field an error is about: a request's error, in either spelling, is about its list. */
 function fieldOf(key: string): string {
   if (/^rfi/i.test(key)) return "rfiEntries";
-  if (/^(rfe|i\d{3}f?Rfe)/.test(key)) return "rfeEntries";
+  if (/^(rfe|[in]\d{3}[df]?Rfe)/.test(key)) return "rfeEntries";
   return key.split(".")[0]!;
 }
 

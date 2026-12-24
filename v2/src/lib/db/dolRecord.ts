@@ -6,7 +6,7 @@ import { one } from "@/lib/db/client";
 import { lookupLcaCaseOutcome, lookupLcaDisclosed } from "@/lib/db/lcaCases";
 import { lookupPwdCaseOutcome } from "@/lib/db/pwdCases";
 import { lookupSeasonalCaseOutcome, lookupSeasonalRecord } from "@/lib/db/seasonalCases";
-import type { DolCarried } from "@/lib/dolCarried";
+import { appealOf, type DolCarried } from "@/lib/dolCarried";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { flagFilingDay } from "@convex/lib/filingDay";
 import { isSeasonalApplication } from "@/lib/seasonalForms";
@@ -65,7 +65,10 @@ export async function readDolRecord(caseNumber: string): Promise<{ record: DolCa
   } else {
     const found = await lookupCase(caseNumber, { discover: false });
     const live = found?.live ?? null;
-    const decided = found?.decided ?? null;
+    const file = found?.decided ?? null;
+    const appealed = live ? appealOf({ caseNumber, outcome: live.status }) : false;
+    // Under appeal, only a denial's day is the decision being appealed.
+    const decided = file && appealed && file.status.toUpperCase() !== "DENIED" ? { ...file, decisionDate: null } : file;
     const status = live?.status ?? (decided ? decided.status.toUpperCase() : null);
     const filed = live?.filingDate ?? decided?.receivedDate ?? null;
     // A decision DOL's published files don't hold yet: the day the hourly checks saw it become final (perm_case_events),

@@ -23,6 +23,7 @@ import type { CaseBasis, GreenCardFields } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { H4RenewalNote } from "./H4Note";
 import { I485DeniedNote } from "./I485DeniedNote";
+import { PetitionDeniedNote } from "./PetitionDeniedNote";
 import { I751WindowNote } from "./I751Note";
 import { K1MarryNote } from "./K1Note";
 import { N400EligibilityNote } from "./N400Note";
@@ -136,8 +137,10 @@ import {
   savingStepRfe,
   stepRfeFiledOn,
   stepRfeOf,
+  stepRfeOffered,
   stepRfePending,
   stepRfeProblems,
+  waitingStepRfe,
   type StepRfeDraft,
   type StepRfeForm,
   type StepRfeQuestion,
@@ -593,6 +596,7 @@ export function MyCaseDetails({
                 // The line's card shows while the person waits on it, and once it's current until the next step starts.
                 lineCard={s.key === "line" && (s.state === "now" || (s.state === "done" && roadData.visaCurrent === true && road.steps[i + 1]?.state === "now"))}
                 step={s}
+                rfeForm={stepRfeForm(s, road.steps)}
                 last={i === road.steps.length - 1}
                 open={open}
                 asked={road.ask?.field ?? null}
@@ -1042,19 +1046,26 @@ const STEP_RFE: Partial<Record<MyRoadStep["key"], StepRfeForm>> = {
   h4Decision: "I-765",
   k1Decision: "I-129F",
   k1GreenCard: "I-485",
+  o1Decision: "I-129",
 };
-/** That form for one step: the petition's is the I-140's entry, and a family case's is the I-130's (rfeForms.ts). */
-function stepRfeForm(step: MyRoadStep): StepRfeForm | undefined {
+/**
+ * That form for one step: the petition's is the I-140's entry, and a family case's is the I-130's (rfeForms.ts). An
+ * N-400's, I-751's, I-821's or I-821D's sits on whichever of its waiting steps the road is at.
+ */
+function stepRfeForm(step: MyRoadStep, steps: readonly MyRoadStep[]): StepRfeForm | undefined {
+  const waiting = waitingStepRfe(step.key, steps);
+  if (waiting) return waiting;
   if (step.key === "petition") return step.dates.some((d) => d.field === "i140FilingDate") ? "I-140" : step.dates.some((d) => d.field === "i130FilingDate") ? "I-130" : undefined;
   return STEP_RFE[step.key];
 }
-const FOLD_RFE: Partial<Record<string, StepRfeForm>> = { ead: "I-765", ap: "I-131" };
+const FOLD_RFE: Partial<Record<string, StepRfeForm>> = { ead: "I-765", ap: "I-131", relative: "I-730" };
 
 /** One step of the road: its node on the rail, then its numbers and its dates, each opened in place. */
 function RoadStep({
   caseId,
   caseData,
   step,
+  rfeForm,
   last,
   open,
   asked,
@@ -1085,6 +1096,8 @@ function RoadStep({
   lineCard?: boolean;
   checks: ReceiptChecks;
   step: MyRoadStep;
+  /** The form a request for evidence on this step is on (stepRfeForm). */
+  rfeForm?: StepRfeForm;
   last: boolean;
   current: boolean;
   /** Under way beside the step the road is at. */
@@ -1100,7 +1113,6 @@ function RoadStep({
   const chip = STATE_CHIP[step.state];
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
-  const rfeForm = stepRfeForm(step);
   // Fields folded under their own heading (road.ts `folds`): kept out of the step's main tiles.
   const folded = new Set((step.folds ?? []).flatMap((f) => f.fields));
   const numbers = step.numbers.filter((n) => n.field !== asked && !folded.has(n.field));
@@ -1304,7 +1316,8 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
-  if (!entry && !pending) return null;
+  // An O-1 case that keeps a request as two days of its own shows those instead (road.ts), until they're cleared.
+  if (!stepRfeOffered(form) || (!entry && (!pending || (form === "I-129" && caseData.o1RfeIssuedDate)))) return null;
 
   const question: StepRfeQuestion = open === "new" ? STEP_RFE_QUESTIONS[at]! : open ?? "receivedDate";
   // The employer or its lawyer usually answers a petition's request, so its questions don't say "you".
@@ -1726,6 +1739,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "petition" && step.state === "now" && caseData) {
     return <RoadStepEstimate caseData={caseData} step={caseData.caseBasis === "family" ? "i130" : "i140"} className="mt-3" />;
   }
+  if (step.key === "petition" && step.state === "stopped" && caseData) return <PetitionDeniedNote caseData={caseData} className="mt-3" />;
   // No path picked yet: which one it is stays the person's to say, beside their other facts.
   if (step.key === "undecided" && step.state === "now") {
     return (

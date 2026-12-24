@@ -12,6 +12,7 @@ import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, greenCa
 import { i140Filed, i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { auditAsOne, openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { longDate } from "@convex/lib/months";
+import type { DolReviewStanding } from "@convex/lib/perm/calculators/denialReview";
 
 import type { StepInquiry } from "@/lib/caseInquiry";
 
@@ -35,6 +36,9 @@ export interface DoNowCase extends Omit<FiledInput, "caseBasis"> {
   eta9089ReconsiderationDate?: string | null;
   eta9089ReconsiderationDeniedDate?: string | null;
   eta9089BalcaRequestDate?: string | null;
+  caseNumber?: string | null;
+  liveStatus?: string | null;
+  dolReview?: DolReviewStanding | null;
   greenCardPath?: "adjustment" | "consular" | null;
   rfiEntries?: readonly Entry[] | null;
   rfeEntries?: readonly Entry[] | null;
@@ -91,6 +95,10 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
     eta9089ReconsiderationDate: iso(c.eta9089ReconsiderationDate),
     eta9089ReconsiderationDeniedDate: iso(c.eta9089ReconsiderationDeniedDate),
     eta9089BalcaRequestDate: iso(c.eta9089BalcaRequestDate),
+    // DOL's record can show the request already made, which ends the deadline.
+    caseNumber: c.caseNumber,
+    liveStatus: c.liveStatus,
+    dolReview: c.dolReview,
   });
   if (review && review.date >= today) {
     deadlines.push({

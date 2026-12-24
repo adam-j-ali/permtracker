@@ -268,6 +268,15 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     fields: [DENIAL_FIELD],
   },
 
+  "Add the date on DOL's notice": {
+    type: "editable",
+    fields: [
+      DENIAL_FIELD,
+      { name: "eta9089ReconsiderationDate", label: "Reconsideration requested", type: "date", placeholder: "Select the date" },
+      { name: "eta9089ReconsiderationDeniedDate", label: "Date on DOL's notice", type: "date", placeholder: "Select the date" },
+    ],
+  },
+
   "Answer the audit": {
     type: "editable",
     fields: [
@@ -393,7 +402,7 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
 
   "Plan the next step": {
     type: "complex",
-    complexMessage: "Record a new I-485 filing, or choose the consulate, in the full edit form.",
+    complexMessage: "Record what you decide in the full edit form.",
     linkToFullForm: true,
   },
 

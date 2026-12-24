@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const day = (d: string) => longDate(d) ?? d;
 
 /**
- * What can come after a denied I-485: the motion and its last day (convex/lib/perm/calculators/motionDeadline.ts, with
+ * What can come after a denied I-485: the one next step, then the motion and its last day (convex/lib/perm/calculators/motionDeadline.ts, with
  * the regulations it's read from), filing again, and the stay to ask a lawyer about. No odds: USCIS publishes none for
  * one case. Nothing once the case holds an approval, which a reversed denial ends in.
  */
@@ -60,6 +60,13 @@ export function I485DeniedNote({ caseData, className }: { caseData: Record<strin
   return (
     <section aria-label="What can come after a denial" className={cn("border-2 border-border bg-tint p-4 text-base leading-relaxed", className)}>
       <h3 className="font-heading text-lg font-bold">What can come next</h3>{" "}
+      <p className="mt-2 font-semibold">
+        <KeepWhole>
+          {today > last.dueIfMailed
+            ? "The next step: ask an immigration attorney whether to file a new I-485, and about the right to stay until then."
+            : `The next step: take the decision to an immigration attorney now, well before ${day(last.due)}.`}
+        </KeepWhole>
+      </p>{" "}
       <ul className="mt-2 space-y-3">
         {items.map((i) => (
           <li key={i.title}>

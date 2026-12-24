@@ -16,6 +16,7 @@ import type { CaseType, WorkVisaTextField } from "../workVisa";
 import type { RfeEntryForm } from "../rfeForms";
 import { premiumDeadlineLabel, type PremiumFormDates } from "../calculators/casePremium";
 import type { PremiumForm } from "../calculators/premiumClock";
+import type { DolReviewStanding } from "../calculators/denialReview";
 import { WORK_VISA_DEADLINE_LABELS, type WorkVisaDeadlineType } from "./workVisaDeadlines";
 import { RENEWAL_DEADLINE_LABELS, type RenewalDeadlineType, type RenewalInputField } from "./renewalDeadlines";
 import { PERSONAL_DOC_DEADLINE_LABELS, type PersonalDocDeadlineType, type PersonalDocInputField } from "./personalDocDeadlines";
@@ -208,6 +209,9 @@ export interface CaseDataForDeadlines
   eta9089ReconsiderationDate?: string;
   eta9089ReconsiderationDeniedDate?: string;
   eta9089BalcaRequestDate?: string;
+  // DOL's live status for the PERM, or where it puts a denied case, which can end a denial's deadline.
+  liveStatus?: string;
+  dolReview?: DolReviewStanding;
 
   // I-140 dates (for supersession checks)
   i140FilingDate?: string;

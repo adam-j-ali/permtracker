@@ -558,6 +558,7 @@ export interface CaseDataForCalendar
   eta9089ReconsiderationDate?: string;
   eta9089ReconsiderationDeniedDate?: string;
   eta9089BalcaRequestDate?: string;
+  dolReview?: CaseDataForDeadlines["dolReview"];
 
   // Filing window dates (stored derived fields)
   filingWindowOpens?: string;

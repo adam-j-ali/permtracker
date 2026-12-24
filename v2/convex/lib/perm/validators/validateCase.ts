@@ -39,10 +39,15 @@ function validateRFEs(caseData: ValidationCaseData): ValidationResult {
         // An OPT or an H-4 case's own I-765 is its work permit (greenCard.ts OPT_TEXT_FIELDS, H4_TEXT_FIELDS).
         i765_filing_date: caseData.ead_filing_date || caseData.opt_filing_date || caseData.h4_filing_date || null,
         i131_filing_date: caseData.ap_filing_date || null,
-        // An H-1B's or an H-2's petition (workVisa.ts), by the form's own field names.
-        i129_filing_date: caseData.work_visa?.h1bFilingDate || caseData.work_visa?.h2PetitionFilingDate || null,
+        // An H-1B's or an H-2's petition (workVisa.ts), by the form's own field names, or the person's own O-1's.
+        i129_filing_date: caseData.work_visa?.h1bFilingDate || caseData.work_visa?.h2PetitionFilingDate || caseData.o1_filing_date || null,
         i130_filing_date: caseData.i130_filing_date || null,
         i129f_filing_date: caseData.k1_filing_date || null,
+        n400_filing_date: caseData.n400_filing_date || null,
+        i751_filing_date: caseData.i751_filing_date || null,
+        i821_filing_date: caseData.i821_filing_date || null,
+        i821d_filing_date: caseData.i821d_filing_date || null,
+        i730_filing_date: caseData.i730_filing_date || null,
         rfe_received_date: caseData[`${prefix}rfe_received_date`] || null,
         rfe_due_date: caseData[`${prefix}rfe_due_date`] || null,
         rfe_submitted_date: caseData[`${prefix}rfe_submitted_date`] || null,

@@ -15,6 +15,7 @@ import { PremiumNote } from "./PremiumNote";
 import { PublicNumber } from "./PublicNumber";
 import { CardEditLink } from "./CardEditLink";
 import { Fact } from "./Fact";
+import { PetitionDeniedNote } from "./PetitionDeniedNote";
 import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
 import { i140Filed } from "@convex/lib/perm/filed";
@@ -215,6 +216,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
           )}
         </div>
       </CardEditLink>
+      <PetitionDeniedNote caseData={caseData as unknown as Record<string, unknown>} className="mt-3" />{" "}
       {/* 8 CFR 204.5(e), as USCIS's Policy Manual words it (Volume 6, Part E, Chapter 8; read Dec 22 2026). Outside the
           card's own link, so the two never nest. */}
       {isApproved && form === "I-140" ? (

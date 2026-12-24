@@ -7,7 +7,7 @@ import { auditAnswerDue, auditAsOne, openAudit, requestsWithAuditAnswer } from "
 import type { ReactNode } from "react";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
 import { easternDay } from "@/lib/time";
-import { FILING_WINDOW_WAIT_DAYS, denialReviewDeadline, denialReviewStep, getReadyToFileDate, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
+import { FILING_WINDOW_WAIT_DAYS, denialReviewDeadline, denialStanding, getReadyToFileDate, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
 import { FILING_WINDOW_RULE, FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { DolStepNow, dolStepStatus } from "./DolStepNow";
 import { RuleHint } from "./RuleHint";
@@ -82,9 +82,10 @@ export function ETA9089Tab({
 
   const isCertified = !!caseData.eta9089CertificationDate;
   // A certification after a denial is a reversal, and the certification counts.
-  const denialStep = denialReviewStep(caseData);
+  // Where it stands, by the case's dates or DOL's record (calculators/denialReview.ts).
+  const denialStep = denialStanding(caseData);
   const reviewDue = denialReviewDeadline(caseData);
-  const isDenied = !!denialStep;
+  const isDenied = !!denialStep && denialStep !== "certified";
   // Supervised recruitment: each request's answer, or the day it's due while DOL hasn't decided.
   const supervised = ([["supervised_ad_due", "supervisedAdSentDate", "supervisedAdDueDate"], ["supervised_report_due", "supervisedReportSentDate", "supervisedReportDueDate"]] as const).flatMap(
     ([type, sent, dueField]) => {
@@ -203,6 +204,12 @@ export function ETA9089Tab({
                     ? "ETA 9089 denied. Reconsideration requested, now awaiting the Certifying Officer."
                     : denialStep === "at-balca"
                       ? "ETA 9089 denied. BALCA review requested, now awaiting BALCA."
+                    : denialStep === "request-balca"
+                      ? "DOL looked at the denial again and kept it. BALCA review is due 30 days after the date on its notice, so add that date here."
+                    : denialStep === "over"
+                      ? "The appeals board's decision is the last step at DOL, and the denial stands."
+                    : denialStep === "certified"
+                      ? "DOL's record now shows this case certified. Add the date on the certification here."
                       : isFiled
                         ? filedLine(audit?.due, audited.eta9089AuditResponseDate)
                         : notFiledLine(recruitDone ? filingWindowOpens : undefined, filingWindowCloses, easternDay(), getReadyToFileDate(caseData, filingWindowOpens))}
@@ -215,7 +222,7 @@ export function ETA9089Tab({
 
       {/* The step an audited or denied case is at, as DOL's live record shows it. */}
       <DolStepNow
-        step={denialStep ?? (audit ? "audit" : null)}
+        step={denialStep && denialStep !== "over" && denialStep !== "certified" ? denialStep : audit ? "audit" : null}
         status={underSupervision ? SUPERVISED : dolStatus}
         since={denialStep === "at-balca" ? caseData.eta9089BalcaRequestDate : denialStep === "reconsidering" ? caseData.eta9089ReconsiderationDate : underSupervision ? caseData.supervisedNoticeDate : null}
         today={easternDay()}
