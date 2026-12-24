@@ -84,7 +84,7 @@ function intro(before: HastNode[]): HastNode[] {
   return [
     el("p", {}, [words((lead!.value ?? "").slice(0, cut + 1))]),
     el("details", { className: ["group/fold"] }, [
-      el("summary", { className: ["flex min-h-11 cursor-pointer items-center font-bold"] }, [words("What goes in this log")]),
+      el("summary", { className: ["min-h-11 cursor-pointer py-2 font-bold"] }, [words("What goes in this log")]),
       after,
       ...rest,
     ]),
