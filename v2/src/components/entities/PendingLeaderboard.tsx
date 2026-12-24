@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { FigurePlate } from "@/components/tools/FigurePlate";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import type { PendingLeader } from "@/lib/db/entityDetail";
 import { formatInt } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
@@ -43,22 +44,8 @@ export function PendingLeaderboard({
   const max = Math.max(1, ...leaders.map((l) => l.pending));
   const when = longDate(asOf);
 
-  return (
-    <FigurePlate
-      title="Most cases waiting right now"
-      subject={`${formatInt(leaders.length)} sponsors, live tracker`}
-      caption={
-        <>
-          What&apos;s sitting in DOL&apos;s queue today, which the disclosure files can&apos;t show: every row in
-          them already has a decision. Read each beside the sponsor&apos;s own tracked total.
-        </>
-      }
-      source={when ? `Live case tracker, as of ${when}` : "Live case tracker"}
-      className={className}
-    >
-      <ChartTips label="Sponsors with the most cases waiting">
-      <ol className="space-y-3">
-        {leaders.map((l, i) => (
+  const row = (l: PendingLeader, i: number) => (
+
           <Fragment key={l.slug}>{" "}
             <li
               data-tip={`${l.name}\n${formatInt(l.pending)} waiting\n${formatInt(l.tracked)} tracked in all${l.topStage ? `\n${formatInt(l.topStageN)} in ${l.topStage.toLowerCase()}` : ""}`}
@@ -94,8 +81,29 @@ export function PendingLeaderboard({
               ) : null}
             </li>
           </Fragment>
-        ))}
-      </ol>
+  );
+
+  return (
+    <FigurePlate
+      title="Most cases waiting right now"
+      subject={`${formatInt(leaders.length)} sponsors, live tracker`}
+      caption={
+        <>
+          What&apos;s sitting in DOL&apos;s queue today, which the disclosure files can&apos;t show: every row in
+          them already has a decision. Read each beside the sponsor&apos;s own tracked total.
+        </>
+      }
+      source={when ? `Live case tracker, as of ${when}` : "Live case tracker"}
+      className={className}
+    >
+      <ChartTips label="Sponsors with the most cases waiting">
+      <ol className="space-y-3">{leaders.slice(0, 5).map(row)}</ol>{" "}
+      {leaders.length > 5 ? (
+        // A phone shows five and keeps the rest under one handle.
+        <PhoneFold phoneOnly plain title={<span className="font-bold">Show all {leaders.length}</span>}>
+          <ol className="mt-3 space-y-3">{leaders.slice(5).map((l, i) => row(l, i + 5))}</ol>
+        </PhoneFold>
+      ) : null}
       </ChartTips>
     </FigurePlate>
   );
