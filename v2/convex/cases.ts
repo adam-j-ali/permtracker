@@ -406,6 +406,7 @@ const caseCreateArgs = {
       "watchEnabled",
       "eta9089CertificationFrom",
       "dolCertificationDate",
+      "nvcDaysTold",
       "householdOf",
       "householdRole",
       "derivative",
