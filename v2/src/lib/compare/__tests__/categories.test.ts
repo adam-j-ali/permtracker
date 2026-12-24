@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { APP_TRACKERS, appRows, coversDol, dolFirst, keptBy, nearest, needs } from "../categories";
+import { keptBy } from "../appFilters";
+import { APP_TRACKERS, appRows, coversDol, dolFirst, monthlyPlans, nearest, PICKS } from "../categories";
 import { storesOf } from "../phones";
+import { money, PLANS } from "../plans";
 import { RIVALS } from "../rivals";
 
 describe("the comparisons by kind", () => {
@@ -32,8 +34,30 @@ describe("the comparisons by kind", () => {
     expect(keptBy(rows, ["spanish"]).some((r) => r.slug === "permtracker")).toBe(false);
   });
 
-  it("names someone under every need, and three neighbours from the same comparison", () => {
-    for (const n of needs()) expect(n.trackers.length, n.title).toBeGreaterThan(0);
+  it("prices every app from its own price line, and nothing the line doesn't say", () => {
+    expect(Object.keys(PLANS).sort()).toEqual(appRows().map((r) => r.slug).sort());
+    for (const r of appRows()) {
+      const p = PLANS[r.slug]!;
+      if (p.kind === "monthly") {
+        expect(r.cost, r.slug).toContain(money(p.amount));
+        expect(r.cost, r.slug).toMatch(/a month/);
+      }
+      if (p.kind === "once") expect(r.cost, r.slug).toContain(money(p.amount));
+      if (p.kind === "none") expect(r.cost, r.slug).toMatch(/^Free/);
+    }
+    expect(monthlyPlans()[0]!.amount).toBe(0);
+  });
+
+  it("backs each of the four picks with the marks it rests on", () => {
+    const row = (slug: string) => appRows().find((r) => r.slug === slug)!;
+    expect(PICKS.map((p) => p.slug)).toEqual(["permtracker", "lawfully", "micaso", "casesignal"]);
+    expect(row("permtracker")).toMatchObject({ browser: true, noAccount: true, emailAlerts: true, phoneAlerts: true, spanish: false });
+    expect(row("lawfully")).toMatchObject({ iphone: true, android: true });
+    expect(row("micaso")).toMatchObject({ iphone: true, spanish: true });
+    expect(row("casesignal")).toMatchObject({ iphone: true, android: false, readsAccount: true });
+  });
+
+  it("finds three neighbours from the same comparison", () => {
     for (const t of RIVALS) {
       const near = nearest(t);
       expect(near.length, t.slug).toBe(3);

@@ -4,7 +4,10 @@
  * `apps` on its own record (rivals.ts); it's listed first on /compare when it covers PERM or another DOL program.
  * Nothing here is a second list: every word comes from the marks and the store record.
  */
+import type { AppRow } from "./appFilters";
+import { HOME_SHOTS, OWN_SHOT } from "./homeShots";
 import { phoneKind, storesOf } from "./phones";
+import { PLANS, planWords } from "./plans";
 import { RIVALS } from "./rivals";
 import { PERM_TRACKER, type Mark, type Tracker } from "./trackers";
 
@@ -20,39 +23,6 @@ export const coversDol = (t: Tracker): boolean =>
 
 /** DOL coverage first, each part in the order it had. */
 export const dolFirst = (trackers: readonly Tracker[]): Tracker[] => [...trackers.filter(coversDol), ...trackers.filter((t) => !coversDol(t))];
-
-export interface AppRow {
-  slug: string;
-  name: string;
-  worksOn: string;
-  cost: string;
-  reads: string;
-  alerts: string;
-  languages: string;
-  account: string;
-  ads: string;
-  /** What each filter keeps. */
-  android: boolean;
-  free: boolean;
-  noAccount: boolean;
-  spanish: boolean;
-  readsAccount: boolean;
-}
-
-export const FILTERS = [
-  { key: "android", label: "Works on Android" },
-  { key: "free", label: "Free" },
-  { key: "noaccount", label: "No account", field: "noAccount" },
-  { key: "spanish", label: "Spanish" },
-  { key: "account", label: "Reads your USCIS account", field: "readsAccount" },
-] as const;
-
-export type FilterKey = (typeof FILTERS)[number]["key"];
-
-export const filterField = (key: FilterKey): "android" | "free" | "noAccount" | "spanish" | "readsAccount" =>
-  key === "noaccount" ? "noAccount" : key === "account" ? "readsAccount" : key;
-
-export const keptBy = (rows: readonly AppRow[], on: readonly FilterKey[]): AppRow[] => rows.filter((r) => on.every((k) => r[filterField(k)]));
 
 function alertsWords(t: Tracker): string {
   const part = (m: Mark, word: string) => (m === "yes" ? word : m === "partial" ? `${word} (in part)` : null);
@@ -77,21 +47,29 @@ export function appRow(t: Tracker): AppRow {
   const ours = t.slug === PERM_TRACKER.slug;
   const facts = ours ? { reads: "receipt" as const, spanish: false } : t.apps!;
   const lang = t.cells.languages;
-  // A website works in Android's browser; an app without a Google Play link doesn't.
-  const android = phoneKind(t.slug) === "browser" || storesOf(t.slug)?.android != null;
+  const stores = storesOf(t.slug);
+  const shot = ours ? OWN_SHOT : HOME_SHOTS[t.slug];
   return {
     slug: t.slug,
     name: t.name,
+    bestFor: t.bestFor,
     worksOn: ours ? "Browser on any phone or computer; no store app" : worksOn(t.slug),
     cost: t.price,
+    price: planWords(t.slug),
     reads: READS[facts.reads],
     alerts: alertsWords(t),
     languages: lang.mark === "no" ? "English only" : (lang.note ?? "Not said"),
     account: ACCOUNT[t.cells.noAccount.mark],
     ads: ADS[t.cells.noAds.mark],
-    android,
+    shot: shot ? { src: shot.src, alt: shot.alt } : null,
+    iphone: stores?.ios != null,
+    android: stores?.android != null,
+    browser: phoneKind(t.slug) === "browser",
+    phoneAlerts: t.cells.push.mark === "yes",
+    emailAlerts: t.cells.alerts.mark === "yes",
     free: t.cells.free.mark === "yes",
     noAccount: t.cells.noAccount.mark === "yes",
+    noAds: t.cells.noAds.mark === "yes",
     spanish: facts.spanish,
     readsAccount: facts.reads === "account",
   };
@@ -102,19 +80,22 @@ export const APP_TRACKERS: readonly Tracker[] = RIVALS.filter((t) => t.apps);
 /** This site first, then every tracker that follows a receipt. */
 export const appRows = (): AppRow[] => [PERM_TRACKER, ...APP_TRACKERS].map(appRow);
 
-export interface Need {
-  title: string;
-  trackers: readonly Tracker[];
-}
+/** The four to look at first, each by the need it answers. Never a winner: which one fits turns on the reader. */
+export const PICKS: readonly { slug: string; need: string; why: string }[] = [
+  { slug: "permtracker", need: "Any phone or computer", why: "Nothing to install. Email and phone alerts for USCIS and DOL cases, in English only." },
+  { slug: "lawfully", need: "An app on iPhone or Android", why: "Follows USCIS, NVC and immigration court cases." },
+  { slug: "micaso", need: "Spanish, and a court date", why: "Follows a USCIS case and a court hearing, in English and Spanish." },
+  { slug: "casesignal", need: "Your own USCIS account", why: "An iPhone app that reads the account you sign in to and flags quiet changes." },
+];
 
-/** The short lists by what a reader needs. */
-export function needs(trackers: readonly Tracker[] = APP_TRACKERS): Need[] {
-  return [
-    { title: "If you want an app from Google Play", trackers: trackers.filter((t) => storesOf(t.slug)?.android) },
-    { title: "If you want Spanish", trackers: trackers.filter((t) => t.apps!.spanish) },
-    { title: "If you want your account's updates on an iPhone", trackers: trackers.filter((t) => t.apps!.reads === "account" && storesOf(t.slug)?.ios) },
-    { title: "If you'd rather not make an account", trackers: trackers.filter((t) => t.cells.noAccount.mark === "yes") },
-  ];
+/** The cheapest plan by the month for each app that posts one, cheapest first, the ones with no paid plan at zero. */
+export function monthlyPlans(rows: readonly AppRow[] = appRows()): { slug: string; name: string; amount: number }[] {
+  return rows
+    .flatMap((r) => {
+      const p = PLANS[r.slug];
+      return p?.kind === "none" ? [{ slug: r.slug, name: r.name, amount: 0 }] : p?.kind === "monthly" ? [{ slug: r.slug, name: r.name, amount: p.amount }] : [];
+    })
+    .sort((a, b) => a.amount - b.amount);
 }
 
 const list = (names: string[]) => (names.length < 2 ? (names[0] ?? "none of them") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
@@ -122,7 +103,8 @@ const list = (names: string[]) => (names.length < 2 ? (names[0] ?? "none of them
 export function appsFaq(rows: readonly AppRow[] = appRows()): { q: string; a: string }[] {
   const names = (keep: (r: AppRow) => boolean) => list(rows.filter(keep).map((r) => r.name));
   return [
-    { q: "Which USCIS case trackers work on Android?", a: `${names((r) => r.android)}. The ones with only an iPhone app, or whose Android app we didn't find, are left out.` },
+    { q: "Which USCIS case trackers have an Android app?", a: `${names((r) => r.android)} are on Google Play. ${names((r) => r.browser)} run in a phone's browser, on Android too.` },
+    { q: "Which have an iPhone app?", a: `${names((r) => r.iphone)} are on Apple's App Store.` },
     { q: "Which are free?", a: `${names((r) => r.free)}. The others have paid parts, and the table gives each price in its own words.` },
     { q: "Which are in Spanish?", a: `${names((r) => r.spanish)}. PERM Tracker is in English only.` },
     { q: "Which read your own USCIS account?", a: `${names((r) => r.readsAccount)}. PERM Tracker follows a receipt number. Where a tracker's pages don't say, the table says so.` },

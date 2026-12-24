@@ -518,7 +518,43 @@ function interview() {
   return s + `<g data-spot-lift="0 -6"><path d="M${num(bx - 6)} ${num(by)}h30v-19h-38v19h3l-3 9z" fill="${LIME}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M${num(bx - 7)} ${num(by - 12.5)}h25M${num(bx - 7)} ${num(by - 6.5)}h16" stroke="${INK}" stroke-width="2" stroke-linecap="round"/></g>`;
 }
 
+/** A phone standing up, its front at `y + 7`: a coloured case, a white screen and three rows of a case list on it. */
+function handset(x, y, base, colour, rows) {
+  let s = box(x, y, base, 27, 7, 52, colour) + faceY(y + 7, x + 2.6, x + 24.4, base + 5.5, base + 47.5, WHITE, 1.3);
+  s += faceY(y + 7, x + 2.6, x + 24.4, base + 39.5, base + 47.5, mix(colour, WHITE, 0.45), 1.1) + line([[x + 10, y + 7, base + 49.8], [x + 17, y + 7, base + 49.8]], 1.6);
+  rows.forEach((c, i) => {
+    const z = base + 31 - i * 9.5;
+    s += faceY(y + 7, x + 5, x + 10.5, z, z + 5.5, c, 1) + line([[x + 13, y + 7, z + 3.6], [x + 22 - i * 2, y + 7, z + 3.6]], 1.6);
+  });
+  return s;
+}
+
+/** A tick on a round badge, over the point given. */
+function badge(p) {
+  const [x, y] = at(p);
+  reach([p[0] - 9, p[1], p[2] + 9]);
+  reach([p[0] + 9, p[1], p[2] + 9]);
+  return `<circle cx="${num(x)}" cy="${num(y)}" r="9.5" fill="${LIME}" stroke="${INK}" stroke-width="1.8"/><path d="M${num(x - 4.4)} ${num(y + 0.3)}l3.1 3.3 5.8-6.6" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+/** Three phones side by side on steps, one tick between them; the tick sits on the phone nearest the pointer. */
+function phones() {
+  const three = [[0, 6, BLUE, [YELLOW, AMBER, STONE]], [31, 13, TEAL, [LIME, YELLOW, AMBER]], [62, 6, AMBER, [YELLOW, STONE, TEAL]]];
+  let s = shadow(-10, -4, 108, 40);
+  for (const [x, h, colour] of three) s += box(x - 2, 0, 0, 31, 26, h, mix(colour, WHITE, 0.55));
+  for (const [x, h, colour, rows] of three) s += handset(x, 9, h, colour, rows);
+  return s + three.map(([x, h], i) => place(badge([x + 25, 16, h + 50]), i === 1)).join("");
+}
+
+/** One phone with a case's news on it; the news card rises. */
+function phone() {
+  let s = shadow(-10, -4, 62, 40) + box(-6, 0, 0, 40, 28, 5, STONE) + handset(0, 9, 5, BLUE, [YELLOW, AMBER, STONE]);
+  return s + `<g data-spot-lift="0 -6">${box(-7, 19, 22, 30, 4, 15, LIME)}${faceY(23, -4, 2.5, 26, 33, WHITE, 1.1)}${line([[6, 23, 31.5], [19, 23, 31.5]], 2)}${line([[6, 23, 27], [15, 23, 27]], 2)}</g>`;
+}
+
 const PICTURES = [
+  { name: "phones", act: "show-near", body: phones, ground: SKY_GROUND },
+  { name: "phone", act: "lift", body: phone, ground: GREEN_GROUND },
   { name: "month", act: "show-near", body: month, ground: AMBER_GROUND },
   { name: "wait", act: "aim", body: wait, ground: YELLOW_GROUND },
   { name: "date", act: "slide", pivot: at([26, 9, 9]), body: date, ground: SKY_GROUND },

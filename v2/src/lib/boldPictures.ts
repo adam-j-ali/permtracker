@@ -3,6 +3,8 @@
  * change the drawing there. `ground` is the tint the page puts behind a picture, light theme then dark.
  */
 export const BOLD_PICTURES = {
+  phones: { width: 276, height: 200, src: "/images/bold/phones.svg", ground: ["#DDEBFF", "#1B2A40"] },
+  phone: { width: 276, height: 200, src: "/images/bold/phone.svg", ground: ["#DDF2E8", "#17322A"] },
   month: { width: 276, height: 200, src: "/images/bold/month.svg", ground: ["#FCEBCB", "#3A2E17"] },
   wait: { width: 276, height: 200, src: "/images/bold/wait.svg", ground: ["#FFF3CC", "#38321A"] },
   date: { width: 276, height: 200, src: "/images/bold/date.svg", ground: ["#DDEBFF", "#1B2A40"] },

@@ -30,6 +30,15 @@ export interface HomeShot {
   captured: string;
 }
 
+/** This site's own first screen, taken the same way, for the pages that set it beside the others. */
+export const OWN_SHOT: HomeShot = {
+  src: "/images/compare/permtracker.webp",
+  captured: "2026-12-24",
+  width: 960,
+  height: 540,
+  alt: "PERM Tracker's USCIS case status page: a box for a receipt number with a green Look it up button, beside a menu of every green card step.",
+};
+
 export const HOME_SHOTS: Record<string, HomeShot> = {
   permupdate: {
     src: "/images/compare/permupdate.webp",
