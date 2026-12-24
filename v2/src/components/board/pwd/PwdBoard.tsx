@@ -43,6 +43,8 @@ import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { FormPicture } from "@/components/board/step/FormPicture";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
+import { MonthBoard } from "@/components/queue/MonthBoard";
+import { homeMonths } from "@/lib/homeMonths";
 import { longDate } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
 
@@ -116,6 +118,8 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
     filed: grains((g) => pwdFiledBars(summary?.byMonth ?? [], g, frontMonth, today)),
     decided: grains((g) => pwdDecidedBars(nowDocs.trend, g)),
   };
+  // The filing months around DOL's, each a button to that month's own page.
+  const monthTiles = homeMonths(summary?.byMonth ?? [], frontMonth, today.slice(0, 7));
   // Each filing month our check holds from its first day, opened in place to its days.
   const monthDays = (summary?.byMonth ?? [])
     .map((m) => m.month)
@@ -171,7 +175,18 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
       picture="coins"
       head={<JsonLdScript schema={datasetSchema} />}
       title="Where wage requests stand at DOL"
-      answer={<StepAnswer step="pwd" h={heads.pwd} />}
+      answer={
+        <>
+          <StepAnswer step="pwd" h={heads.pwd} />{" "}
+          {monthTiles.length ? (
+            <section id="your-filing-month" aria-labelledby="your-filing-month-h" className="scroll-mt-24">
+              <h2 id="your-filing-month-h" className="font-heading text-2xl font-bold">Your filing month</h2>{" "}
+              <p className="mt-1 text-base text-soft">Tap your month to see its days and how much DOL has decided.</p>{" "}
+              <MonthBoard months={monthTiles} base="/pwd-cases" earlierHref="#months" className="mt-5" />
+            </section>
+          ) : null}
+        </>
+      }
       lead={`${lede} Find yours by employer, and get an email when DOL moves it.`}
       more="You rarely see a request's number, so search by the employer's name."
       chapters={sections}
