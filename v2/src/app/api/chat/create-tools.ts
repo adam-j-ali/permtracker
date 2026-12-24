@@ -130,7 +130,7 @@ import { toolsAskedFor } from './asked-tools';
 import { caseListHref } from '@/lib/cases/caseListAddress';
 import { withoutCourtDetails } from '@convex/lib/courtHearings';
 import { withoutPersonalOnlyDetails } from '@convex/lib/perm/greenCard';
-import { annotateCaseQuery, rateLimitedToolResult, webSearchUnavailableResult } from '@/lib/ai/limits';
+import { annotateCaseQuery, annotateRequestSearch, rateLimitedToolResult, webSearchUnavailableResult } from '@/lib/ai/limits';
 import {
   buildConfirmationResponse,
   buildToolError,
@@ -554,7 +554,7 @@ export function createTools(
           chatDebug(`[Chat API] queryCases result (${duration}ms):`, truncateForLog(result));
           // A list that stopped at its cap says so ("showing 100 of 340").
           // Applied after the cache, so a cached result carries it too.
-          return annotateCaseQuery(result);
+          return annotateRequestSearch(annotateCaseQuery(result), params.hasRfe);
         } catch (error) {
           console.error(`[Chat API] queryCases error:`, error instanceof Error ? error.message : String(error));
           captureError(error);

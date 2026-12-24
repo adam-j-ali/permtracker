@@ -17,6 +17,8 @@ import {
 } from '@/lib/perm';
 import { RECRUITMENT_STEPS, stepInSentence } from '@convex/lib/perm/recruitment/steps';
 
+import { unseenRequestLine } from './ownRequests';
+
 /** The additional steps by their paragraph in the rule, so radio and television, both (J), read as the one step they are. */
 const ADDITIONAL_STEPS = [
   ...RECRUITMENT_STEPS.filter((s) => s.kind === 'additional')
@@ -312,6 +314,7 @@ BAD: "You likely have some cases with upcoming deadlines."`;
  * @returns Complete system prompt string
  */
 export function buildSystemPrompt(side?: 'waiting' | 'managing'): string {
+  const unseenRequest = unseenRequestLine();
   const sections = [
     '# PERM Tracker Assistant',
     '',
@@ -334,6 +337,7 @@ export function buildSystemPrompt(side?: 'waiting' | 'managing'): string {
     '---',
     '',
     side === 'waiting' ? WAITING_RESPONSE_GUIDELINES : RESPONSE_GUIDELINES,
+    ...(unseenRequest ? [`- ${unseenRequest} Where \`requestForEvidence\` answers for the case asked about, go by it`] : []),
     '',
     '---',
     '',

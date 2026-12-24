@@ -14,6 +14,8 @@
 
 import { EASTERN_TIMEZONE, MS_PER_HOUR, MS_PER_MINUTE } from "@/lib/time";
 
+import { unseenRequestLine } from "./ownRequests";
+
 /** Tool-using steps allowed in one reply (streamText's stopWhen). */
 export const CHAT_MAX_STEPS = 10;
 
@@ -222,6 +224,19 @@ export function annotateCaseQuery<T>(result: T): T & { note?: string; _ai_instru
     note: [note, accountNote].filter(Boolean).join(' '),
     _ai_instruction: instructions.join(' '),
   };
+}
+
+/**
+ * A search by request for evidence that found none, or that lists the cases without one, with the line that keeps it from
+ * reading as a "no" (ownRequests.ts). A count alone carries it too.
+ */
+export function annotateRequestSearch<T>(result: T, hasRfe: boolean | undefined): T & { _ai_instruction?: string } {
+  type Annotated = T & { _ai_instruction?: string };
+  const line = unseenRequestLine();
+  if (!line || hasRfe === undefined || !result || typeof result !== 'object') return result as Annotated;
+  const r = result as { count?: unknown; _ai_instruction?: string };
+  if (typeof r.count !== 'number' || (hasRfe && r.count > 0)) return result as Annotated;
+  return { ...result, _ai_instruction: [r._ai_instruction, line].filter(Boolean).join(' ') };
 }
 
 /**

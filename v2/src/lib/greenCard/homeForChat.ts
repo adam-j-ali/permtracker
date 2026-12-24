@@ -23,6 +23,7 @@ import type { PostScheduling } from "@/hooks/useConsularScheduling";
 import { inquiryAsks, stepInquiry, type PostedCutoffs, type StepInquiry } from "@/lib/caseInquiry";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { readHomeFigures } from "@/lib/db/homeFigures";
+import { unseenRequestLine } from "@/lib/ai/ownRequests";
 import { bulletinsOf } from "@/lib/bulletinLineHistory";
 import { inquiryHref } from "@/lib/inquiryHref";
 import type { MyReceiptsPayload } from "@/lib/myReceipts";
@@ -219,7 +220,8 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
   const followed = list?.followed ?? [];
   const road = roadForChat(saved as unknown as HomeCaseInput[], followed.length > 0);
   if (road.kind === "private") {
-    return { page: PAGE, note: "The details of this road are kept for the person's own pages, so they can't be read here. Say so, and link the home page." };
+    const note = "The details of this road are kept for the person's own pages, so they can't be read here. Say so, and link the home page.";
+    return { page: PAGE, note: [note, unseenRequestLine()].filter(Boolean).join(" ") };
   }
   if (road.kind === "none") {
     return { page: PAGE, note: "No green card case or receipt of their own is saved yet. Offer to add one by its case or receipt number on the home page." };
