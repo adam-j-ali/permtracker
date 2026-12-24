@@ -61,7 +61,7 @@ const KINDS = {
     receipt: 'o1ReceiptNumber',
   },
   h1b: { form: 'I-129', noun: 'H-1B petition', filed: 'h1bFilingDate', decided: ['h1bApprovalDate', 'h1bDenialDate'], settled: [], receipt: 'h1bReceiptNumber' },
-  h2b: { form: 'I-129', noun: 'H-2B petition', filed: 'h2PetitionFilingDate', decided: ['h2PetitionApprovalDate'], settled: [], receipt: 'h2ReceiptNumber' },
+  h2b: { form: 'I-129', noun: 'H-2B petition', filed: 'h2PetitionFilingDate', decided: ['h2PetitionApprovalDate', 'h2PetitionDenialDate'], settled: [], receipt: 'h2ReceiptNumber' },
   opt: {
     form: 'I-765',
     noun: 'OPT work permit application',
@@ -110,6 +110,7 @@ export interface CasePremiumFacts extends Omit<PremiumI140Dates, 'rfeEntries'> {
   h1bDenialDate?: Text;
   h2PetitionFilingDate?: Text;
   h2PetitionApprovalDate?: Text;
+  h2PetitionDenialDate?: Text;
   optFilingDate?: Text;
   optApprovalDate?: Text;
   optDenialDate?: Text;
@@ -191,7 +192,7 @@ const INPUT_FIELDS = {
   o1: ['premiumStartDate', 'o1Premium', 'o1FilingDate', 'o1RfeIssuedDate', 'o1RfeResponseDate', 'o1ApprovalDate', 'o1DenialDate', 'o1ValidUntilDate', 'o1VisaIssuedDate'],
   opt: ['premiumStartDate', 'optApprovalDate', 'optDenialDate', 'optCardReceivedDate', 'optStartDate'],
   h1b: ['premiumStartDate'],
-  h2b: ['premiumStartDate'],
+  h2b: ['premiumStartDate', 'h2PetitionDenialDate'],
 } as const satisfies Record<OtherPremiumKind, readonly (keyof CasePremiumFacts)[]>;
 
 export type PremiumInputField = (typeof INPUT_FIELDS)[OtherPremiumKind][number];
@@ -222,7 +223,7 @@ export const PREMIUM_CHECK_FIELDS = [
   'caseType', 'caseBasis', 'premiumStartDate',
   'o1FilingDate', 'o1ApprovalDate', 'o1DenialDate',
   'h1bFilingDate', 'h1bApprovalDate', 'h1bDenialDate',
-  'h2PetitionFilingDate', 'h2PetitionApprovalDate',
+  'h2PetitionFilingDate', 'h2PetitionApprovalDate', 'h2PetitionDenialDate',
   'optFilingDate', 'optApprovalDate', 'optDenialDate',
 ] as const satisfies readonly (keyof CasePremiumFacts)[];
 

@@ -11,6 +11,7 @@
  * is exactly "the alert we sent was the decision": `recordAlert` writes both in one patch.
  */
 
+import { petitionApprovalField, petitionRevokedOn, type LaterDecisionKind } from "./laterDecisions";
 import type { Doc } from "../_generated/dataModel";
 import { addBusinessDays } from "./perm/dates/businessDays";
 import { dayNumber, easternDay } from "./time";
@@ -172,6 +173,8 @@ export function recordedApprovals(before: CaseFields | null, after: CaseFields, 
   for (const { approval, receipt: field } of RECORDED_APPROVAL_FIELDS) {
     const day = after[approval];
     if (!isDay(day) || day > today || day < earliest) continue;
+    // Never for an approval USCIS has taken back since (laterDecisions.ts).
+    if (petitionRevokedOn(after) && petitionApprovalField(after as LaterDecisionKind) === approval) continue;
     const was = before?.[approval];
     if (typeof was === "string" && was.trim() !== "") continue;
     const raw = after[field];

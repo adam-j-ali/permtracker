@@ -20,6 +20,7 @@ import { outsideNamesOf } from "./calendarNames";
 import { filingNumbersOf, type FilingNumberField } from "./perm/filed";
 import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
 import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
+import { requestsLeft } from "./laterDecisions";
 import { dolReviewDaysOf, dolReviewStepsOpen, type DolReviewDayField } from "./dolReviewSteps";
 import { stepDetailsOpen } from "./stepDetails";
 import { I539_DATE_FIELDS, i539Open, type I539DateField } from "./i539";
@@ -246,7 +247,8 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     ...workVisaFieldsOf(caseDoc),
     // RFI/RFE entries - default to empty arrays
     rfiEntries: caseDoc.rfiEntries ?? [],
-    rfeEntries: caseDoc.rfeEntries ?? [],
+    // Without one whose filing was denied or revoked since (laterDecisions.ts)
+    rfeEntries: requestsLeft(caseDoc, caseDoc.rfeEntries ?? []),
   };
 }
 
@@ -322,7 +324,7 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
       responseDueDate: entry.responseDueDate,
       responseSubmittedDate: entry.responseSubmittedDate,
     })),
-    rfeEntries: caseDoc.rfeEntries?.map((entry) => ({
+    rfeEntries: requestsLeft(caseDoc, caseDoc.rfeEntries ?? []).map((entry) => ({
       id: entry.id,
       receivedDate: entry.receivedDate,
       responseDueDate: entry.responseDueDate,

@@ -116,6 +116,6 @@ export function asylumWeekLines(c: Facts, today: string, day: (iso: string) => s
     if (daysBetween(days.applyOn, today) > PAST_DAY_150_DAYS) return [];
     return [`Your asylum clock is past day ${ASYLUM_RULES.applyAfterDays} if nothing stopped it. Check your day count before you apply for a work permit.`];
   }
-  if (held(c, "eadApprovalDate") || days.cardOn <= today || !soon(days.cardOn)) return [];
+  if (held(c, "eadApprovalDate") || held(c, "eadDenialDate") || days.cardOn <= today || !soon(days.cardOn)) return [];
   return [`If nothing stops your asylum clock, day ${ASYLUM_RULES.cardAfterDays} is ${day(days.cardOn)}. USCIS can't issue a first work permit before it.`];
 }

@@ -24,6 +24,7 @@ import { auditAsOne, openAudit, type AuditFacts } from './deadlines/auditAnswer'
 import { daysBetweenOrNull } from '../time';
 import { PERMIT_RFE_FORMS, requestNoticeOf, rfeEntriesOn, withoutOwnFilingRequests, type RfeEntryForm } from './rfeForms';
 import { isDerivative } from '../derivative';
+import { petitionRevokedOn, requestsLeft } from '../laterDecisions';
 import { holdsPermNumber, holdsWageRequest } from '../dolCaseNumber';
 
 // ============================================================================
@@ -120,6 +121,11 @@ export interface StatusCalculationInput extends GreenCardFields, AuditFacts {
   eta9089ReconsiderationDate?: string | null;
   eta9089ReconsiderationDeniedDate?: string | null;
   eta9089BalcaRequestDate?: string | null;
+  // What was decided later (../laterDecisions.ts)
+  petitionRevokedDate?: string | null;
+  eadDenialDate?: string | null;
+  apDenialDate?: string | null;
+  eta9089BalcaDecisionDate?: string | null;
 
   // PWD dates
   pwdDeterminationDate?: string | null;
@@ -369,7 +375,7 @@ function calculateFamilyStatus(input: StatusCalculationInput): AutoStatusResult 
     return { caseStatus: 'closed', progressStatus: 'filed' };
   }
   if (greenCard) return greenCard;
-  if (input.i130ApprovalDate) return { caseStatus: 'i130', progressStatus: 'approved' };
+  if (input.i130ApprovalDate) return { caseStatus: 'i130', progressStatus: petitionRevokedOn(input) ? 'working' : 'approved' };
   if (stepsBegun(input).i130) return { caseStatus: 'i130', progressStatus: 'filed' };
   return { caseStatus: 'i130', progressStatus: 'working' };
 }
@@ -394,7 +400,7 @@ function calculatePetitionStatus(input: StatusCalculationInput): AutoStatusResul
   if (input.i140DenialDate && !input.i140ApprovalDate) return { caseStatus: 'closed', progressStatus: 'filed' };
   const greenCard = greenCardStage(input);
   if (greenCard) return greenCard;
-  if (input.i140ApprovalDate) return { caseStatus: 'i140', progressStatus: 'approved' };
+  if (input.i140ApprovalDate) return { caseStatus: 'i140', progressStatus: petitionRevokedOn(input) ? 'working' : 'approved' };
   if (stepsBegun(input).i140) return { caseStatus: 'i140', progressStatus: 'filed' };
   return { caseStatus: 'i140', progressStatus: 'working' };
 }
@@ -465,7 +471,9 @@ export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'
  * calculateAutoStatus({ pwdFilingDate: '2024-01-15' })
  * // => { caseStatus: 'pwd', progressStatus: 'filed' }
  */
-export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusResult {
+export function calculateAutoStatus(c: StatusCalculationInput): AutoStatusResult {
+  // A request on a filing already denied, or a notice about an approval already revoked, waits for no answer.
+  const input = c.rfeEntries ? { ...c, rfeEntries: requestsLeft(c, c.rfeEntries) } : c;
   // A family-based case has its own road: the I-130, never the PWD. A case whose category needs no labor
   // certification starts at the I-140 (greenCard.ts, caseRoadOf).
   // A derivative is at its own green card step whatever its main case holds (convex/lib/derivative.ts).
@@ -532,7 +540,7 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   // 4. I-140 stage checks
   // -------------------------------------------------------------------------
   if (input.i140ApprovalDate) {
-    return { caseStatus: 'i140', progressStatus: 'approved' };
+    return { caseStatus: 'i140', progressStatus: petitionRevokedOn(input) ? 'working' : 'approved' };
   }
   if (stepsBegun(input).i140) {
     return { caseStatus: 'i140', progressStatus: 'filed' };

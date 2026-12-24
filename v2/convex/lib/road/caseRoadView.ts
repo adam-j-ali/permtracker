@@ -23,6 +23,7 @@ import { o1ExtensionInTime, o1RfeEvents } from "../o1Road";
 import { designationEvents, reregisteredForCurrentPeriod } from "../tps";
 import { asylumClaimNext, asylumStanding, judgeOutcomeLabel, standingJudgeOutcome, type CaseOutcomeFacts } from "../caseOutcomes";
 import { ASYLEE_RELATIVE_DATE_FIELDS, ASYLEE_RELATIVE_LABELS } from "../asyleeRelative";
+import { laterDenialOn, petitionRevokedOn } from "../laterDecisions";
 import { refusalGroundLabel, type VisaRefusalFacts } from "../visaRefusal";
 import { isDerivative } from "../derivative";
 import {
@@ -139,19 +140,22 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
     ["eta9089ReconsiderationDate", "Reconsideration asked"],
     ["eta9089ReconsiderationDeniedDate", "Reconsideration denied"],
     ["eta9089BalcaRequestDate", "BALCA appeal filed"],
+    ["eta9089BalcaDecisionDate", "BALCA decided"],
   ],
-  i130: [["i130FilingDate", "I-130 filed"], ["i130InterviewDate", "I-130 interview"], ["i130ApprovalDate", "I-130 approved"], ["i130DenialDate", "I-130 denied"]],
+  i130: [["i130FilingDate", "I-130 filed"], ["i130InterviewDate", "I-130 interview"], ["i130ApprovalDate", "I-130 approved"], ["i130DenialDate", "I-130 denied"], ["petitionRevokedDate", "I-130 approval revoked"]],
   asylum: [["i589FilingDate", "I-589 filed"], ["asylumBiometricsDate", "Biometrics"], ["asylumInterviewDate", "Asylum interview"], ["asylumDecisionDate", "Asylum decided"]],
-  i140: [["i140FilingDate", "I-140 filed"], ["i140ApprovalDate", "I-140 approved"], ["i140DenialDate", "I-140 denied"]],
+  i140: [["i140FilingDate", "I-140 filed"], ["i140ApprovalDate", "I-140 approved"], ["i140DenialDate", "I-140 denied"], ["petitionRevokedDate", "I-140 approval revoked"]],
   visa: [],
   i485: [
     ["i485FilingDate", "I-485 filed"],
     ["i485BiometricsDate", "Biometrics"],
     ["eadBiometricsDate", "Work permit biometrics"],
     ["eadApprovalDate", "Work permit approved"],
+    ["eadDenialDate", "Work permit denied"],
     ["eadReceivedDate", "Work permit card received"],
     ["apBiometricsDate", "Travel document biometrics"],
     ["apApprovalDate", "Travel document approved"],
+    ["apDenialDate", "Travel document denied"],
     ["apReceivedDate", "Travel document received"],
     ["i485InterviewDate", "Interview"],
     ["i485ApprovalDate", "I-485 approved"],
@@ -174,12 +178,12 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   card: [["cardProducedDate", "Card made"], ["cardReceivedDate", "Card received"]],
   tpsFiled: [["i821FilingDate", "I-821 filed"]],
   tpsBiometrics: [["i821BiometricsDate", "Biometrics"]],
-  tpsWorkPermit: [["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"], ["eadReceivedDate", "Work permit card received"]],
+  tpsWorkPermit: [["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"], ["eadDenialDate", "Work permit denied"], ["eadReceivedDate", "Work permit card received"]],
   tpsDecision: [["i821ApprovalDate", "TPS approved"], ["i821DenialDate", "TPS denied"]],
   tpsReregistration: [["tpsReregistrationDate", "Re-registered"]],
   dacaFiled: [["i821dFilingDate", "I-821D filed"]],
   dacaBiometrics: [["i821dBiometricsDate", "Biometrics"]],
-  dacaWorkPermit: [["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"], ["eadReceivedDate", "Work permit card received"]],
+  dacaWorkPermit: [["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"], ["eadDenialDate", "Work permit denied"], ["eadReceivedDate", "Work permit card received"]],
   dacaDecision: [["i821dApprovalDate", "DACA approved"], ["i821dDenialDate", "DACA denied"]],
   dacaRenewal: [["dacaRenewalFilingDate", "Renewal filed"]],
   n400Filed: [["n400FilingDate", "N-400 filed"]],
@@ -189,7 +193,7 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   n400Oath: [["n400OathDate", "Took the oath"]],
   o1Filed: [["o1FilingDate", "I-129 filed"]],
   // A request for evidence sits beside the decision (o1RfeEvents), never one of the step's own days.
-  o1Decision: [["o1ApprovalDate", "I-129 approved"], ["o1DenialDate", "I-129 denied"]],
+  o1Decision: [["o1ApprovalDate", "I-129 approved"], ["o1DenialDate", "I-129 denied"], ["petitionRevokedDate", "I-129 approval revoked"]],
   o1Visa: [["o1VisaIssuedDate", "Visa stamped"]],
   o1Period: [["o1ValidFromDate", "O-1 period starts"], ["o1ValidUntilDate", "O-1 period ends"], ["o1ExtensionFilingDate", "Extension filed"]],
   h4Filed: [["h4FilingDate", "I-765 filed"]],
@@ -210,8 +214,10 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
     ["i485BiometricsDate", "Biometrics"],
     ["eadFilingDate", "Work permit filed"],
     ["eadApprovalDate", "Work permit approved"],
+    ["eadDenialDate", "Work permit denied"],
     ["apFilingDate", "Travel document filed"],
     ["apApprovalDate", "Travel document approved"],
+    ["apDenialDate", "Travel document denied"],
     ["i485InterviewDate", "Interview"],
     ["i485ApprovalDate", "I-485 approved"],
     ["i485DenialDate", "I-485 denied"],
@@ -234,6 +240,7 @@ const ASYLUM_WORK_PERMIT: readonly (readonly [field: string, label: string])[] =
   ["eadFilingDate", "Work permit filed"],
   ["eadBiometricsDate", "Work permit biometrics"],
   ["eadApprovalDate", "Work permit approved"],
+  ["eadDenialDate", "Work permit denied"],
   ["eadReceivedDate", "Work permit card received"],
 ];
 const isWorkPermitField = (field: string): boolean => field.startsWith("ead");
@@ -269,13 +276,15 @@ const DENIED: Partial<Record<CaseRoadStepId, string>> = { perm: "eta9089DenialDa
 /** What a step's denial is still waiting on: a reconsideration or a BALCA appeal keeps a PERM denial open. */
 export function denialStands(c: RoadCase, id: CaseRoadStepId): boolean {
   if (id === "asylum") return asylumStanding(c) === "denied";
+  // A revoked approval stops the road at its petition as a denial does, until a green card granted all the same.
+  if ((id === "i130" || id === "i140") && petitionRevokedOn(c)) return !dateOf(c, "i485ApprovalDate") && !dateOf(c, "cardReceivedDate");
   const denied = DENIED[id] ? dateOf(c, DENIED[id]!) : null;
   if (!denied) return false;
   if (id === "i140" && dateOf(c, "i140ApprovalDate")) return false;
   if (id === "perm") {
     // By the case's dates or DOL's record, whichever is further along (perm/calculators/denialReview.ts).
     const at = denialStanding(c as DenialReviewInput & DolReviewInput);
-    if (at === "reconsidering" || at === "at-balca" || at === "certified") return false;
+    if (at === "reconsidering" || at === "at-balca" || at === "balca-decided" || at === "certified") return false;
   }
   return true;
 }
@@ -381,13 +390,13 @@ const STARTS: Partial<Record<CaseRoadStepId, readonly string[]>> = {
   pwd: ["pwdFilingDate", "pwdCaseNumber", "pwdDeterminationDate"],
   recruitment: ["jobOrderStartDate", "sundayAdFirstDate", "noticeOfFilingStartDate"],
   perm: ["eta9089FilingDate", "eta9089CertificationDate", "eta9089DenialDate"],
-  i130: ["i130FilingDate", "i130ReceiptDate", "i130ReceiptNumber", "i130InterviewDate", "i130ApprovalDate", "i130DenialDate"],
+  i130: ["i130FilingDate", "i130ReceiptDate", "i130ReceiptNumber", "i130InterviewDate", "i130ApprovalDate", "i130DenialDate", "petitionRevokedDate"],
   asylum: ["i589FilingDate", "i589ReceiptNumber", "asylumBiometricsDate", "asylumInterviewDate", "asylumDecisionDate"],
-  i140: ["i140FilingDate", "i140ReceiptDate", "i140ReceiptNumber", "i140ApprovalDate", "i140DenialDate"],
+  i140: ["i140FilingDate", "i140ReceiptDate", "i140ReceiptNumber", "i140ApprovalDate", "i140DenialDate", "petitionRevokedDate"],
   i485: [
     "i485FilingDate", "i485ReceiptDate", "i485ReceiptNumber", "i485jReceiptNumber", "i485BiometricsDate", "i485TransferDate",
     "i485InterviewDate", "i485ApprovalDate", "i485DenialDate", "eadReceiptNumber", "eadFilingDate", "eadApprovalDate",
-    "apReceiptNumber", "apFilingDate", "apApprovalDate", "eadBiometricsDate", "eadReceivedDate", "apBiometricsDate", "apReceivedDate",
+    "eadDenialDate", "apReceiptNumber", "apFilingDate", "apApprovalDate", "apDenialDate", "eadBiometricsDate", "eadReceivedDate", "apBiometricsDate", "apReceivedDate",
   ],
   consular: [
     "nvcReceivedDate", "nvcCaseNumber", "nvcWelcomeLetterDate", "nvcFeesPaidDate", "ds260SubmittedDate", "nvcDocumentarilyCompleteDate",
@@ -792,7 +801,7 @@ function renewedStepStates(c: RoadCase, r: RenewedRoad): Record<string, RoadStep
   const open = {
     [filedId]: false,
     [biometricsId]: filed && !biometrics,
-    [workPermitId]: eadFiled && !eadApproved,
+    [workPermitId]: eadFiled && !eadApproved && !laterDenialOn("eadDenialDate", c),
     [decisionId]: biometrics && !decided,
     [renewalId]: approvedStands && !renewed,
   };
@@ -858,8 +867,8 @@ export function o1StepStates(c: RoadCase): Record<O1StepId, RoadStepState> {
   const d = (field: string) => dateOf(c, field);
   const has = (field: string) => typeof c[field] === "string" && (c[field] as string).trim() !== "";
   const approved = d("o1ApprovalDate");
-  const denied = d("o1DenialDate");
-  const deniedStands = !!denied && (!approved || denied > approved);
+  const denied = d("o1DenialDate") ?? petitionRevokedOn(c);
+  const deniedStands = !!denied && (!approved || denied > approved || petitionRevokedOn(c) !== null);
   const approvedStands = (!!approved || !!d("o1ValidFromDate") || !!d("o1ValidUntilDate") || !!d("o1VisaIssuedDate") || !!d("o1ExtensionFilingDate")) && !deniedStands;
   const decided = approvedStands || deniedStands;
   const filed = has("o1ReceiptNumber") || !!d("o1FilingDate") || !!d("o1RfeIssuedDate") || !!d("o1RfeResponseDate") || decided;

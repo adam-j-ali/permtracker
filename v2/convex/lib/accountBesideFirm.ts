@@ -40,8 +40,8 @@ const FIRM_DATES: Partial<Record<CaseReceiptField, readonly Labelled[]>> = {
     ["Approved", "i485ApprovalDate"],
     ["Denied", "i485DenialDate"],
   ],
-  eadReceiptNumber: [["Filed", "eadFilingDate"], ["Approved", "eadApprovalDate"]],
-  apReceiptNumber: [["Filed", "apFilingDate"], ["Approved", "apApprovalDate"]],
+  eadReceiptNumber: [["Filed", "eadFilingDate"], ["Approved", "eadApprovalDate"], ["Denied", "eadDenialDate"]],
+  apReceiptNumber: [["Filed", "apFilingDate"], ["Approved", "apApprovalDate"], ["Denied", "apDenialDate"]],
 };
 
 export interface AccountBeside {

@@ -26,6 +26,7 @@ import { ASYLEE_RELATIVE_FIELDS } from "../asyleeRelative";
 import { STEP_DETAIL_FIELDS } from "../stepDetails";
 import { DOL_REVIEW_FIELDS } from "../dolReviewSteps";
 import { VISA_REFUSAL_FIELDS } from "../visaRefusal";
+import { LATER_DECISION_FIELDS } from "../laterDecisions";
 import { CITIZENSHIP_FIELDS } from "../citizenship";
 import { OFFERED_WAGE_FIELDS } from "../offeredWage";
 import { PREMIUM_START_FIELDS } from "../premiumForms";
@@ -495,7 +496,7 @@ export function requestsInDates<T>(basis: unknown, entries: T): T {
 /**
  * A case without what its Privacy Policy lines keep for the person's own case page and reminders alone: every
  * PERSONAL_ONLY_FIELDS field, and the kind itself when it's one of PERSONAL_ONLY_BASES, with the words on its requests
- * for evidence that would name it. What the assistant reads.
+ * for evidence that would name it and its later decisions (../laterDecisions.ts). What the assistant reads.
  */
 export function withoutPersonalOnlyDetails<T extends object>(c: T): T {
   const out = { ...c } as Record<string, unknown>;
@@ -504,7 +505,10 @@ export function withoutPersonalOnlyDetails<T extends object>(c: T): T {
   // and the calendar's event ids are keyed by the kind of day.
   for (const f of PERSONAL_ONLY_COPIES) delete out[f];
   if ("rfeEntries" in out) out.rfeEntries = requestsInDates(out.caseBasis, out.rfeEntries);
-  if (isCaseBasis(out.caseBasis) && PERSONAL_ONLY_BASES.has(out.caseBasis)) delete out.caseBasis;
+  if (isCaseBasis(out.caseBasis) && PERSONAL_ONLY_BASES.has(out.caseBasis)) {
+    for (const f of LATER_DECISION_FIELDS) delete out[f];
+    delete out.caseBasis;
+  }
   return out as T;
 }
 

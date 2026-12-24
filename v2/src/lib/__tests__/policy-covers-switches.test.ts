@@ -22,6 +22,7 @@ import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "@convex/lib/calendarT
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
+import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
 import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
 import { GA4_COUNTS_OPEN } from "@/lib/ga4";
@@ -53,6 +54,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: OWN_FILING_RFE_OPEN,
     heading: "Case Data",
     says: passage("the day USCIS asked for more evidence, the day your answer is due, the day you sent it", "never to a calendar you connect"),
+  },
+  {
+    name: "LATER_DECISIONS_OPEN (a notice of intent to deny or revoke, and the days decided after a filing is in)",
+    on: LATER_DECISIONS_OPEN,
+    heading: "Case Data",
+    says: passage("a notice that USCIS means to deny a filing or take back an approval", "They're never in our public figures"),
   },
   {
     name: "JOB_LEVEL_QUESTIONS_OPEN (the job's code and state asked on a person's own PERM case)",

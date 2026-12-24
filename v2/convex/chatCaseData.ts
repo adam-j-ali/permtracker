@@ -23,6 +23,7 @@ import { shownProgress } from "./lib/perm/statusCalculation";
 import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, extractActiveDeadlines, isDolReviewDeadlineType, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
+import { LATER_DECISION_FIELDS } from "./lib/laterDecisions";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutOwnFilingRequests } from "./lib/perm/rfeForms";
 import { withoutPersonalDocDates } from "./lib/personalDocDates";
@@ -191,8 +192,10 @@ function projectFields(
     return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(rest)), documents: filesInWords(caseData.documents) };
   }
 
-  // Return only requested fields
+  // Return only requested fields, a later decision never on a case whose kind is the person's own business
+  const personal = isCaseBasis(caseData.caseBasis) && PERSONAL_ONLY_BASES.has(caseData.caseBasis);
   for (const field of fields) {
+    if (personal && (LATER_DECISION_FIELDS as readonly string[]).includes(field)) continue;
     if (field in caseData && !HIDDEN_FIELDS.has(field)) {
       result[field] = field === "documents" ? filesInWords(caseData.documents) : (caseData as Record<string, unknown>)[field];
     }
