@@ -1,7 +1,8 @@
 import { ChartHit, hitSpan } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
+import { MiddleHalfBar } from "@/components/community/MiddleHalfBar";
 import { cn } from "@/lib/utils";
-import { formatWholeShare } from "@convex/lib/format";
+import { formatInt, formatWholeShare } from "@convex/lib/format";
 
 /**
  * The small picture inside a summary figure: what the number measures, drawn.
@@ -87,6 +88,24 @@ export function SplitBar({ parts, label, className }: { parts: readonly SplitPar
         <span key={i} className={cn("block h-full min-w-[2px]", PART[p.tone])} style={{ flexGrow: p.value, flexBasis: 0 }} />
       ))}
     </div>
+  );
+}
+
+/**
+ * A wait on one scale from day zero: the middle half as a band, the median as a tick, and everyone's median as a ring
+ * where there's one to set it against. The figure's note says the same numbers in words.
+ */
+export function SpreadBar({ p25, median, p75, everyone, max }: { p25: number; median: number; p75: number; everyone?: number; max?: number }) {
+  // Cards read side by side share one `max`, so their bars compare.
+  const top = Math.max(max ?? 0, p75, everyone ?? 0, 1) * 1.1;
+  return (
+    <span className="block w-full max-w-[12rem]">
+      <MiddleHalfBar
+        s={{ p25, median, p75 }}
+        pct={(d) => `${((d / top) * 100).toFixed(1)}%`}
+        marks={everyone === undefined ? [] : [{ name: "Everyone's median", days: everyone, value: `${formatInt(everyone)} days`, kind: "measured" }]}
+      />
+    </span>
   );
 }
 

@@ -10,7 +10,7 @@ import { WhoByYear } from "@/components/groups/WhoByYear";
 import { packGroupYears } from "@/lib/groupYears";
 import { Chapter } from "@/components/entities/Chapter";
 import { ChapterFold } from "@/components/entities/ChapterFold";
-import { yearTrend, type StatCard } from "@/components/entities/EntityPageParts";
+import { filingYears, yearTrend, type StatCard } from "@/components/entities/EntityPageParts";
 import { YearBars, type YearCount } from "@/components/entities/YearBars";
 import { GROUP_FLOOR } from "@/lib/groupFloor";
 import { GROUP_PATH, type GroupDetail, type GroupKind, type GroupSummary } from "@/lib/db/groups";
@@ -57,6 +57,7 @@ export function groupFigures(group: GroupSummary, years: readonly YearCount[], p
       sub: fySpan(group.fyFrom, group.fyTo) ?? "",
       icon: "filings",
       trend: yearTrend(years, partialFy),
+      years: filingYears(years, partialFy),
     },
     decided >= FLOOR && share !== null
       ? { k: "Approval", v: formatApprovalRate(share), sub: tally, icon: "approval" }
