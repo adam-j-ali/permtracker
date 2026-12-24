@@ -789,10 +789,10 @@ DATE_KEYS = ("pwd_filed", "pwd_issued", "perm_filed", "perm_audit", "perm_decide
 CONSULAR_STEPS = ("nvc_case", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued")
 # What follows a consulate's interview, read since Dec 24 2026, each day as the post states it.
 AFTER_INTERVIEW = ("consular_admin_processing", "consular_documents_sent", "passport_returned", "us_entry")
-# Whether they're kept. The Privacy Policy promises that posts from a group about 221(g) holds are published only as
-# counts of five or more, and the merge lists a post's days one case at a time. So this goes on only once the reader
-# hands that group's records over with `shows` false (lib_reported_cases), which counts them and never lists them.
-AFTER_INTERVIEW_OPEN = False
+# Whether they're kept. The merge lists a post's days one case at a time, and the Privacy Policy promises that posts from
+# the group about 221(g) holds are published only as counts of five or more: the reader's "counts_only" setting for that
+# chat keeps its posts out of the merge.
+AFTER_INTERVIEW_OPEN = True
 # The words of an immigrant case abroad, and of a visa stamped for work, study or a visit, whose 221(g), passport and
 # entry read the same and are no green card case's.
 IMMIGRANT_ROAD = re.compile(r"\b(?:nvc|dq(?:'?d)?|ds-?260|immigrant\s*visa|consular\s*processing|(?:ir|cr)-?[1-7]|i-?130)\b", re.I)

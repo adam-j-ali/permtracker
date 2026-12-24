@@ -433,6 +433,7 @@ const digestContentValidator = v.object({
   emptyMessage: v.optional(v.string()),
   roads: v.optional(v.array(digestRoadValidator)),
   employers: v.optional(v.array(v.string())),
+  nvc: v.optional(v.string()),
 });
 
 /**

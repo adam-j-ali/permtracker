@@ -18,6 +18,7 @@ import { digestItemWords } from "./deadlineDigestWords";
 import { HEARING_REMINDER_LABEL, HEARING_REMINDER_TYPE } from "./courtHearings";
 import { ASYLUM_INTERVIEW_LABEL, ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
 import { ROAD_DAY_LABELS, isRoadDayType } from "./roadDayWords";
+import { NVC_DAY_LABELS, isNvcDayType } from "./nvcDayNotice";
 import { VISA_LOOK_REMINDER_LABEL, VISA_LOOK_REMINDER_TYPE } from "./visaLooks";
 
 // ============================================================================
@@ -126,6 +127,8 @@ export interface DigestContent {
   roads?: DigestRoad[];
   /** What DOL did this week with the employers the person follows or manages cases for (employerWeek.ts); left out when none moved. */
   employers?: string[];
+  /** A manager's cases waiting on the National Visa Center (nvcDayNotice.ts nvcWeekLine); left out when none are. */
+  nvc?: string;
 }
 
 /**
@@ -217,6 +220,7 @@ export function formatDeadlineType(deadlineType: string, requestForm?: string, j
   if (deadlineType === HEARING_REMINDER_TYPE) return HEARING_REMINDER_LABEL;
   if (deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE) return ASYLUM_INTERVIEW_LABEL;
   if (deadlineType === VISA_LOOK_REMINDER_TYPE) return VISA_LOOK_REMINDER_LABEL;
+  if (isNvcDayType(deadlineType)) return NVC_DAY_LABELS[deadlineType];
   if (isRoadDayType(deadlineType)) return ROAD_DAY_LABELS[deadlineType];
   // The central labels, so a digest row reads exactly like the dashboard.
   const label = DEADLINE_LABELS[deadlineType as DeadlineType] ?? deadlineType;

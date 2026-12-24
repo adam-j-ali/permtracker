@@ -152,6 +152,8 @@ export default defineSchema({
     emailDeadlineReminderAsylum: v.optional(v.boolean()),
     // The weekly reminder to look at a visa status again, its own: absent means on (lib/visaLooks.ts).
     emailDeadlineReminderVisaStatus: v.optional(v.boolean()),
+    // The notice that NVC has reached a case's own day, its own: absent means on (lib/nvcDayNotice.ts).
+    emailDeadlineReminderNvc: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on

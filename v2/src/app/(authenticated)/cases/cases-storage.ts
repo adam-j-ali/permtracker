@@ -171,6 +171,7 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
     searchQuery: searchQuery || undefined,
     favoritesOnly: favoritesOnly || undefined,
     duplicatesOnly: duplicatesOnly || undefined,
+    ...(searchParams.get("nvc") === "true" ? { atNvc: true } : {}),
     activeOnly,
     ...(kind ? { kind } : {}),
   };
@@ -206,6 +207,7 @@ export function caseListFilterArgs(filters: CaseListFilters) {
     searchQuery: filters.searchQuery,
     favoritesOnly: filters.favoritesOnly,
     duplicatesOnly: filters.duplicatesOnly,
+    ...(filters.atNvc ? { atNvc: true } : {}),
     activeOnly: filters.activeOnly,
     kind: filters.kind,
   };

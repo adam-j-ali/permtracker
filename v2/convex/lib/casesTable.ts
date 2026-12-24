@@ -8,6 +8,7 @@ import { v } from "convex/values";
 import { courtHearingValidator } from "./courtHearings";
 import { CASE_BASES, EB_CATEGORIES, FAMILY_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES } from "./perm/greenCard";
 import { REQUEST_NOTICES, RFE_ENTRY_FORMS } from "./perm/rfeForms";
+import { nvcStepValidator } from "./nvcDayNotice";
 import { CASE_STATUSES, PROGRESS_STATUSES } from "./perm/statusTypes";
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS } from "./perm/workVisa";
 import { LATER_DECISION_FIELDS, type LaterDecisionField } from "./laterDecisions";
@@ -538,6 +539,8 @@ export const casesTable = defineTable({
   // The USCIS field office handling the I-485 (its code), and NVC's case number (CASE_DETAIL_TEXT_FIELDS).
   i485FieldOffice: v.optional(v.string()),
   nvcCaseNumber: v.optional(v.string()),
+  // The National Visa Center steps the owner has been told NVC reached, each once (convex/nvcDayNotices.ts).
+  nvcDaysTold: v.optional(v.array(nvcStepValidator)),
   // The name the person gave their own case ("Mom's green card"), shown wherever the case is named (roadNameOf).
   roadName: v.optional(v.string()),
   // The days the person's own passport, I-94 and visa stamp end (convex/lib/personalDocDates.ts), for their road,

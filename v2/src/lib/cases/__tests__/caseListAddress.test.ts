@@ -8,7 +8,7 @@ const read = (href: string) => new URLSearchParams(href.split("?")[1]);
 
 describe("the case list's view as an address", () => {
   it("reads back as the view that wrote it, the kind of case included", () => {
-    const filters = { status: "pwd", progressStatus: "filed", searchQuery: "A & B", favoritesOnly: true, duplicatesOnly: true, activeOnly: false, kind: "h1b" } as const;
+    const filters = { status: "pwd", progressStatus: "filed", searchQuery: "A & B", favoritesOnly: true, duplicatesOnly: true, atNvc: true, activeOnly: false, kind: "h1b" } as const;
     const sort = { sortBy: "employer", sortOrder: "desc" } as const;
     const p = caseListParams(filters, sort, 3);
     expect(parseURLFilters(p)).toEqual(filters);

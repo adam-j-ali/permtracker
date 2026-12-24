@@ -15,6 +15,7 @@ import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvide
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { missFrom } from "@/lib/bulletinCheck";
 import { useConsularScheduling } from "@/hooks/useConsularScheduling";
+import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
@@ -109,6 +110,7 @@ export function YourGreenCardHome({
   const line = usePublicQuery<PlanAnswer>(ask ? (planQueryHref({ line: ask }) ?? "skip") : "skip");
   const post = main ? consulateAsk(main) : null;
   const { scheduling } = useConsularScheduling(post?.post, !!post);
+  const nvc = useNvcOwnDay(main, today);
   // The case the road is drawn from (buildGreenCardHome's rule): whether each pending USCIS step on it can be asked
   // about yet, from USCIS's posted cutoff.
   const roadCase = cases ? mainCaseOf(cases.filter((c) => (c.caseType ?? "green-card") === "green-card")) : null;
@@ -149,6 +151,7 @@ export function YourGreenCardHome({
     plan,
     line: line.data?.line ?? null,
     consulate: post && scheduling ? { name: scheduling.name, readings: scheduling.readings[post.kind] ?? [], pausedSince: scheduling.pausedSince } : null,
+    nvc: nvc.readings,
     inquiries,
     today,
   });

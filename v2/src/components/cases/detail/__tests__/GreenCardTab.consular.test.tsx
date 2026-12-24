@@ -105,6 +105,46 @@ describe("a consular case's green card tab", () => {
   });
 });
 
+const NVC = {
+  readings: [
+    { asOf: "2026-12-21", createdThrough: "2026-12-14", reviewedThrough: "2026-10-08", creationLagDays: 7, reviewLagDays: 74 },
+    { asOf: "2026-11-23", createdThrough: "2026-11-01", reviewedThrough: "2026-09-14", creationLagDays: 22, reviewLagDays: 70 },
+  ],
+};
+const beforeReview = { nvcDocumentarilyCompleteDate: undefined, consularInterviewLetterDate: undefined };
+
+describe("a consular case waiting on the National Visa Center", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-24T17:00:00Z"));
+    fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify(String(url).startsWith("/api/nvc-times") ? NVC : SCHEDULING), { status: 200 }));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("says when NVC should reach its DS-260's day, with no consulate saved, and sends no day to the site", async () => {
+    render(<GreenCardTab caseData={consular({ ...beforeReview, ds260SubmittedDate: "2026-11-01" })} />);
+    const card = screen.getByRole("region", { name: "At the National Visa Center" });
+    await waitFor(() => expect(card).toHaveTextContent("NVC should reach documents sent November 1, 2026 about January 14, 2027."));
+    expect(card).toHaveTextContent("4 days slower than a month ago");
+    expect(screen.getByRole("link", { name: /Try another day/ })).toHaveAttribute("href", "/nvc-processing-times#yours");
+    expect(fetchMock.mock.calls.map(([u]) => String(u)).filter((u) => u.includes("nvc"))).toEqual(["/api/nvc-times"]);
+  });
+
+  it("says NVC has reached it, and goes back to the interview once the case is complete", async () => {
+    const { unmount } = render(<GreenCardTab caseData={consular({ ...beforeReview, ds260SubmittedDate: "2026-10-08" })} />);
+    await waitFor(() => expect(screen.getByRole("region", { name: "At the National Visa Center" })).toHaveTextContent("NVC has reached documents sent October 8, 2026."));
+    unmount();
+    render(<GreenCardTab caseData={consular({ ds260SubmittedDate: "2026-10-08", nvcDocumentarilyCompleteDate: "2026-12-22", consularInterviewLetterDate: undefined })} />);
+    expect(screen.queryByRole("region", { name: "At the National Visa Center" })).toBeNull();
+  });
+
+  it("says it can't read the dates, never that there's nothing", async () => {
+    fetchMock.mockImplementation(async () => new Response("{}", { status: 503 }));
+    render(<GreenCardTab caseData={consular({ ...beforeReview, ds260SubmittedDate: "2026-11-01" })} />);
+    expect(await screen.findByText(/National Visa Center.s dates couldn.t be read just now/)).toBeInTheDocument();
+  });
+});
+
 describe("a consular case's own interview estimate, once the consulate is kept", () => {
   it("reads the post's schedule and sets the case's documentarily complete month against it", async () => {
     flag.open = true;

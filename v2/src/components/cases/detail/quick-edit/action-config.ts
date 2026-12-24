@@ -411,6 +411,11 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     linkToFullForm: true,
   },
 
+  "Wait for the NVC case number": {
+    type: "editable",
+    fields: [{ name: "nvcWelcomeLetterDate", label: "NVC welcome letter", type: "date", placeholder: "Enter the letter's date" }],
+  },
+
   "Pay the NVC fees": {
     type: "editable",
     fields: [{ name: "nvcFeesPaidDate", label: "NVC fees paid", type: "date", placeholder: "Select the date" }],

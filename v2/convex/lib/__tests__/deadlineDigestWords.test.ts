@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deadlineDigestWords, digestItemWords } from "../deadlineDigestWords";
+import { NVC_DAY_LABELS } from "../nvcDayNotice";
 
 describe("deadlineDigestWords", () => {
   it("gives one deadline a singular verb (Oct 11 2026: '1 PERM deadline need your attention')", () => {
@@ -22,6 +23,12 @@ describe("deadlineDigestWords", () => {
       headline: "4 deadlines need attention, 1 overdue",
       preview: "1 overdue of 4 PERM deadlines",
     });
+  });
+  it("says NVC has reached a case's day, and calls a mixed list case dates", () => {
+    const nvc = { urgency: "urgent", deadlineType: NVC_DAY_LABELS.nvc_reached_documents };
+    expect(digestItemWords([nvc]).subject).toBe("The National Visa Center has reached your case's day");
+    expect(digestItemWords([nvc, { urgency: "urgent", deadlineType: NVC_DAY_LABELS.nvc_reached_case }]).headline).toBe("The National Visa Center has reached the day of 2 cases");
+    expect(digestItemWords([nvc, { urgency: "urgent", deadlineType: "RFE response due" }]).subject).toBe("2 case dates need your attention");
   });
   it("asks for a look at a visa status, and calls a mixed list case dates", () => {
     const look = { urgency: "urgent", deadlineType: "Look at your visa status again" };

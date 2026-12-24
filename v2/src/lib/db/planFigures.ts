@@ -17,6 +17,7 @@ import {
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import type { IvCell } from "@/lib/consular/scheduling";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF } from "@/lib/processing-times/i140ProcessingTimes";
+import type { NvcReading } from "@/lib/nvcTimes";
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
@@ -46,17 +47,6 @@ const USCIS_ROWS = {
 
 export type PlanSpans = PlanFigures["spans"];
 
-/** The National Visa Center's weekly readings (scripts/ingest_nvc_timeframes.py), newest first. */
-export interface NvcReading {
-  asOf: string;
-  createdThrough: string;
-  reviewedThrough: string;
-  creationLagDays: number;
-  reviewLagDays: number;
-  /** The day of the questions NVC is answering now; absent on weeks read before this line was kept. */
-  inquiriesThrough?: string;
-  inquiryLagDays?: number;
-}
 /** The weekly readings that set NVC's quick and slow ends: about three months. */
 const NVC_READINGS_FOR_RANGE = 12;
 

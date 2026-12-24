@@ -7,7 +7,7 @@ import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { keepWhole } from "@/components/ui/keep-whole";
-import type { NvcReading } from "@/lib/db/planFigures";
+import type { NvcReading } from "@/lib/nvcTimes";
 import { NVC_STEPS, nvcReaches, nvcStepsIn, type NvcStepKey } from "@/lib/nvcTimes";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";

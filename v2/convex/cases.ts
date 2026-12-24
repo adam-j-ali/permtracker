@@ -1,3 +1,4 @@
+import { nvcWaitOf } from "../src/lib/nvcOwnDay";
 import { cleanRoadName, matchesStage } from "./lib/road/caseRoadView";
 import { query, mutation, internalQuery } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
@@ -3526,6 +3527,8 @@ const caseListFilterArgs = {
   searchQuery: v.optional(v.string()),
   favoritesOnly: v.optional(v.boolean()),
   duplicatesOnly: v.optional(v.boolean()),
+  /** Waiting on the National Visa Center: a case not made yet, or documents not reviewed yet (src/lib/nvcOwnDay.ts). */
+  atNvc: v.optional(v.boolean()),
   activeOnly: v.optional(v.boolean()),
 };
 
@@ -3538,6 +3541,7 @@ function applyCaseListFilters<T extends Doc<"cases">>(
   cases: T[],
   args: ObjectType<typeof caseListFilterArgs>,
 ): T[] {
+  const today = easternDay();
   return cases.filter((c) => {
     if (args.status !== undefined && !matchesStage(c, args.status)) return false;
     // Progress is a green card case's too, and it's the one its card shows (a waiting period, a case under audit).
@@ -3545,6 +3549,7 @@ function applyCaseListFilters<T extends Doc<"cases">>(
     if (args.kind === "work-visa" ? caseTypeOf(c) === "green-card" : args.kind !== undefined && caseTypeOf(c) !== args.kind) return false;
     if (args.favoritesOnly === true && c.isFavorite !== true) return false;
     if (args.duplicatesOnly === true && c.duplicateOf === undefined) return false;
+    if (args.atNvc === true && nvcWaitOf(c, today) === null) return false;
     if (args.activeOnly === true && !isCaseOpen(c)) return false;
     return true;
   });

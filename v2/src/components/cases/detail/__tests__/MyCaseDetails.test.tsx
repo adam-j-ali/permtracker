@@ -70,6 +70,17 @@ describe("the offered wage beside DOL's, on a person's own PERM case", () => {
   });
 });
 
+describe("a person's own case at the National Visa Center", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says on the consulate's step that NVC has reached the DS-260's day", async () => {
+    const readings = [{ asOf: "2026-12-21", createdThrough: "2026-12-14", reviewedThrough: "2026-10-08", creationLagDays: 7, reviewLagDays: 74 }];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (String(url).startsWith("/api/nvc-times") ? new Response(JSON.stringify({ readings })) : new Response("{}", { status: 404 }))));
+    render(<MyCaseDetails caseId={ID} caseData={{ caseBasis: "family", greenCardPath: "consular", caseStatus: "consular", i130ApprovalDate: "2026-05-01", nvcCaseNumber: "ABC2026000001", ds260SubmittedDate: "2026-10-01" }} />);
+    await waitFor(() => expect(screen.getByRole("region", { name: "At the National Visa Center" })).toHaveTextContent("NVC has reached documents sent October 1, 2026."));
+  });
+});
+
 describe("a person's own case, edited as their road", () => {
   const PERM_NOW = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdDeterminationDate: "2026-01-21" };
 

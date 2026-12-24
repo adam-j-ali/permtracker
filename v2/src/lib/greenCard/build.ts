@@ -19,6 +19,7 @@ import { windowText } from "@/lib/reportedSummary";
 import { progressShare } from "@/lib/uscisSample";
 import { postedStanding, reportedGroupOf, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
+import type { NvcReading } from "@/lib/nvcTimes";
 import type { EmployerMove } from "@/lib/employerStages";
 import { entityKey } from "@convex/lib/entityKey";
 import { employerWeekLines } from "@convex/lib/digestRoads";
@@ -88,6 +89,8 @@ export interface HomeInput {
   line?: PlanAnswer["line"] | null;
   /** The case's consulate's scheduling, when a consular case keeps its post and its documentarily complete day. */
   consulate?: HomeConsulate | null;
+  /** The National Visa Center's weekly dates, when the case is waiting on it (src/lib/nvcOwnDay.ts). */
+  nvc?: readonly NvcReading[] | null;
   /** Each receipt's road, every status the sample saw it hold (/api/my-receipts' `roads`). */
   roads?: Readonly<Record<string, ReceiptVisits>>;
   firstName?: string | null;
@@ -469,7 +472,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   const ctx: CompareContext = { plan: input.plan, stepFigures, today: input.today };
   const forecast =
     main && !sample
-      ? homeForecast({ main: main.c, road, corpus: input.corpus, plan: input.plan, stepFigures, line: input.line, consulate: input.consulate, today: input.today })
+      ? homeForecast({ main: main.c, road, corpus: input.corpus, plan: input.plan, stepFigures, line: input.line, consulate: input.consulate, nvc: input.nvc, today: input.today })
       : null;
   // A road stopped by a denial goes no further until the denial is undone: no step after it is next, dated or not.
   const stopped = road.some((s) => s.state === "stopped");
@@ -503,6 +506,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     sample: sample !== null,
     nowLine: forecast?.nowLine ?? null,
     nowWindow: forecast?.nowWindow ? { ...forecast.nowWindow, today: input.today } : null,
+    nvc: forecast?.nvc ?? null,
     places: forecast?.places ?? [],
     whose: main && !sample ? nameOf(main.c) : null,
   };
