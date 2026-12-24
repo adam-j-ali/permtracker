@@ -79,6 +79,7 @@ import {
 import { yearNotStarted } from "@convex/lib/receiptBlocks";
 import { formatInt, formatWholeShare } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
+import { SplitBar } from "@/components/data/FigureVisual";
 
 export const revalidate = 3600;
 
@@ -293,6 +294,14 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
               <div className="border-2 border-border bg-card p-5">
                 <p className="text-sm font-bold text-muted-foreground">{keepWhole(lead.form)} cases approved</p>{" "}
                 <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatWholeShare(lead.approved.share)}</p>{" "}
+                <SplitBar
+                  className="mt-3"
+                  parts={[
+                    { value: lead.approved.count, tone: "good" },
+                    { value: lead.counted - lead.approved.count, tone: "none" },
+                  ]}
+                  label={`${formatInt(lead.approved.count)} of ${formatInt(lead.counted)} ${lead.form} cases ${countedExactly(lead.approved, coverage.every) ? "checked" : "sampled"} are approved`}
+                />{" "}
                 <p className="mt-2 text-base">
                   {countedExactly(lead.approved, coverage.every) ? (
                     <>

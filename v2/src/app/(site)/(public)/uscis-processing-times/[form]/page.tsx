@@ -162,6 +162,7 @@ import { I140PremiumWorth } from "@/components/uscis/I140PremiumWorth";
 import { FaqList } from "@/components/tools/FaqList";
 import { isPremiumForm } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
+import { Spark } from "@/components/data/FigureVisual";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -395,6 +396,15 @@ function backlogWords(rows: readonly { title: string; value: number | null }[]):
   if (rows.length === 1) return formatInt(rows[0]!.value!);
   const part = (title: string) => (title.endsWith(")") && title.includes("(") ? title.slice(title.indexOf("(") + 1, -1) : title);
   return rows.map((r) => `${formatInt(r.value!)} (${part(r.title)})`).join(", ");
+}
+
+/** A count over the last eight quarters held, each point reading out its quarter. */
+function quarterLine(totals: Parameters<typeof countMoved>[0], of: (t: Parameters<typeof countMoved>[0][number]) => number | null | undefined, label: string) {
+  const held = totals.flatMap((t) => {
+    const v = t.slot.gap ? null : of(t);
+    return v == null ? [] : [{ v, tip: `${slotShort(t.slot)}\n${formatInt(v)}` }];
+  }).slice(-8);
+  return <Spark values={held.map((h) => h.v)} label={label} tips={held.map((h) => h.tip)} />;
 }
 
 export default async function UscisFormPage({ params }: { params: Promise<{ form: string; month?: string }> }) {
@@ -1157,6 +1167,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 label="Waiting at the quarter's end"
                 icon={<UsersIcon weight="bold" className="text-primary-text" />}
                 trend={countMoved(totals, newest, "pending")}
+                visual={quarterLine(totals, (t) => t.pending, "Waiting at each quarter's end")}
                 value={formatInt(newest.pending)}
                 note={`Every ${page.form} line, ${slotShort(newest.slot)}`}
               />
@@ -1166,6 +1177,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 label="Received in the quarter"
                 icon={<TrayIcon weight="bold" className="text-primary-text" />}
                 trend={countMoved(totals, newest, "received")}
+                visual={quarterLine(totals, (t) => t.received, "Received each quarter")}
                 value={formatInt(newest.received)}
                 note={slotShort(newest.slot)}
               />
