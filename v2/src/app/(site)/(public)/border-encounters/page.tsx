@@ -214,7 +214,7 @@ export default async function BorderEncountersPage() {
             tones={["bg-chart-blue", "bg-chart-yellow"]}
           />{" "}
           <p className="mt-3 text-sm">
-            <a href="https://www.cbp.gov/newsroom/stats/nationwide-encounters" target="_blank" rel="noopener noreferrer" className="link">
+            <a href="https://www.cbp.gov/newsroom/stats/nationwide-encounters" target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center sm:min-h-0">
               CBP&apos;s definitions of each
             </a>
           </p>
