@@ -53,6 +53,7 @@ import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue,
 import { readRecordLists, searchRecordList } from "./recordReads";
 import { lookupSoc } from "./socLookup";
 import { lookupAnswer } from "./answerLookup";
+import { countToolCall } from "./toolUsage";
 import { ANONYMOUS_ACCOUNT, checkAllowance, countCall, takeMinute } from "./usage";
 
 /** Tool calls a minute from every caller without a key together, in one copy of the site. */
@@ -91,7 +92,7 @@ async function admit(caller: ApiCaller): Promise<string | null> {
 }
 
 /** Run a read under the caller's limits and turn its answer into tool output. */
-async function answer(caller: ApiCaller, e: EndpointDoc, read: () => Promise<ReadResult<unknown>>): Promise<ToolResult> {
+async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, read: () => Promise<ReadResult<unknown>>): Promise<ToolResult> {
   const refused = await admit(caller);
   if (refused) return text(refused, true);
   let r: ReadResult<unknown>;
@@ -104,6 +105,7 @@ async function answer(caller: ApiCaller, e: EndpointDoc, read: () => Promise<Rea
   if (r.ok || r.status === 404) {
     if (caller.kind === "key") countCall(caller.account, caller.keyId);
     else countCall(ANONYMOUS_ACCOUNT, "mcp");
+    countToolCall("mcp", tool, !r.ok);
   }
   if (!r.ok) {
     const said = r.url ? `${r.message} ${r.url}` : r.message;
@@ -299,7 +301,7 @@ export function buildMcpServer(caller: ApiCaller): McpServer {
         // A tool that answers several operations can't mark what only one of them needs, so the call is told.
         const missing = (e.params ?? []).filter((p) => p.required && !p.apiOnly && !str(args[p.name])).map((p) => p.name);
         if (missing.length > 0) return text(`This call needs ${missing.join(" and ")} too.`, true);
-        return answer(caller, e, () => RUNNERS[id]!(args, caller));
+        return answer(caller, tool.name, e, () => RUNNERS[id]!(args, caller));
       },
     );
   }

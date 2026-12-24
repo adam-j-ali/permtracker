@@ -25,6 +25,12 @@
    "by": "scripts/build_lca_years.py",
    "fresh": "check:check_lca_years"
   },
+  "main:api_tool_calls": {
+   "kind": "pruned",
+   "rule": "API and assistant call counts by tool older than 400 days are deleted nightly",
+   "by": "scripts/lib_housekeeping.py",
+   "fresh": "site: calls by endpoint and tool, written as they're made"
+  },
   "main:api_usage": {
    "kind": "pruned",
    "rule": "API call counts older than 400 days are deleted nightly",

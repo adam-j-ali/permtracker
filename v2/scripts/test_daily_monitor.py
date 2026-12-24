@@ -884,6 +884,12 @@ def main() -> int:
     check("Last 2 days: 44 keyed calls from 2 accounts" in alines, "the week's keyed calls")
     check(dm.api_lines([], "2026-10-08")[0] == "No API calls recorded yet", "an empty table says so")
 
+    tools = [("2026-10-07", "mcp", "get_case", 12, 3), ("2026-10-07", "mcp", "get_queue", 20, 0),
+             ("2026-10-07", "v1", "/cases/{caseNumber}", 1500, 0), ("2026-10-08", "mcp", "get_case", 99, 0), ("2026-10-06", "mcp", "get_case", 7, 0)]
+    check(dm.tool_lines(tools, "2026-10-08") == ["Assistant tools on 2026-10-07: get_queue 20, get_case 12 (3 found nothing)",
+                                                 "API endpoints on 2026-10-07: /cases/{caseNumber} 1,500"], "yesterday's calls by tool")
+    check(dm.tool_lines([], "2026-10-08") == [], "no counts, no line")
+
     # Live DOL lookups through the API, against the ceiling every account shares.
     ts_cap = re.search(r"export const API_LIVE_DAILY_CAP = ([\d_]+);", (HERE.parent / "convex" / "lib" / "apiPlans.ts").read_text())
     check(ts_cap is not None and int(ts_cap.group(1).replace("_", "")) == dm.API_LIVE_DAILY_CAP,

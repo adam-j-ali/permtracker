@@ -1309,6 +1309,20 @@ def api_lines(rows: list, today: str) -> tuple[str, list[str]]:
     return summary, lines
 
 
+def tool_lines(rows: list, today: str, top: int = 8) -> list[str]:
+    """Pure: yesterday's busiest tools and endpoints, from api_tool_calls rows of (day, door, tool, calls,
+    found_nothing), each with how many of its calls found nothing."""
+    yday = max((r[0] for r in rows if r[0] < today), default=None)
+    out = []
+    for door, label in (("mcp", "Assistant tools"), ("v1", "API endpoints"), ("keyless", "Keyless endpoints")):
+        mine = sorted(((int(r[3]), int(r[4]), r[2]) for r in rows if r[0] == yday and r[1] == door), key=lambda t: (-t[0], t[2]))
+        if mine:
+            out.append(f"{label} on {yday}: " + ", ".join(
+                f"{tool} {n:,}" + (f" ({none:,} found nothing)" if none else "") for n, none, tool in mine[:top])
+                + (f", and {len(mine) - top} more" if len(mine) > top else ""))
+    return out
+
+
 # Live DOL lookups a UTC day for every API account together; the API enforces
 # it (convex/lib/apiPlans.ts API_LIVE_DAILY_CAP), and the test holds the two equal.
 API_LIVE_DAILY_CAP = 20_000
@@ -1333,6 +1347,12 @@ def api_section() -> dict:
     rows = query_rows(db, "SELECT day, account, key_id, calls FROM api_usage WHERE day >= date('now', '-8 day')", [])
     today = dt.datetime.now(dt.timezone.utc).date()
     summary, lines = api_lines(rows, today.isoformat())
+    try:
+        lines += tool_lines(query_rows(
+            db, "SELECT day, door, tool, calls, found_nothing FROM api_tool_calls WHERE day >= date('now', '-2 day')", []), today.isoformat())
+    except Exception as err:  # noqa: BLE001  # the site makes the table on its first counted call
+        if "no such table" not in str(err).lower():
+            raise
     status = "ok"
     live = query_rows(db, "SELECT json FROM perm_docs WHERE key = ?", [f"api_live_{(today - dt.timedelta(days=1)).isoformat()}"])
     try:

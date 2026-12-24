@@ -107,7 +107,14 @@ def run() -> None:
     out3 = hk.prune(db, TODAY)
     days = [r[0] for r in db.conn.execute("SELECT day FROM api_usage")]
     check("API call counts past the horizon go, recent ones stay",
-          out3["api_usage"] == 1 and days == [(TODAY - datetime.timedelta(days=hk.API_USAGE_KEEP_DAYS - 1)).isoformat()], str(days))
+          out3["api_usage"] == 1 and out3["api_tool_calls"] == 0 and days == [(TODAY - datetime.timedelta(days=hk.API_USAGE_KEEP_DAYS - 1)).isoformat()], str(days))
+
+    db.execute("CREATE TABLE api_tool_calls (day TEXT, door TEXT, tool TEXT, calls INTEGER, found_nothing INTEGER)")
+    for d in (TODAY - datetime.timedelta(days=hk.API_USAGE_KEEP_DAYS + 1), TODAY):
+        db.execute("INSERT INTO api_tool_calls VALUES (?, 'mcp', 'get_case', 5, 1)", [d.isoformat()])
+    out4 = hk.prune(db, TODAY)
+    check("counts by tool go at the same age", out4["api_tool_calls"] == 1
+          and db.conn.execute("SELECT count(*) FROM api_tool_calls").fetchone()[0] == 1, str(out4))
 
 
 def probe() -> None:

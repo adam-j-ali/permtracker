@@ -27,6 +27,7 @@ import { authenticate, type ApiCaller } from "./auth";
 import { errorAnchor, errorTitle } from "./errors";
 import type { ReadResult } from "./reads";
 import { sandboxAnswer } from "./sandbox";
+import { countToolCall, documentedPath } from "./toolUsage";
 import { checkAllowance, countCall, takeMinute } from "./usage";
 
 export const DOCS_URL = `${SITE_URL}/developers`;
@@ -76,6 +77,8 @@ export interface ApiContext {
 
 export interface Admitted {
   caller: KeyCaller;
+  /** The documented path the call was asked by, for the count by endpoint. */
+  endpoint: string;
   rateHeaders: Record<string, string>;
   /** Calls used before this one; null for a sandbox key, whose calls aren't counted. */
   allowance: { today: number; month: number } | null;
@@ -102,6 +105,7 @@ export async function admitKeyed(request: Request, scope: ApiScope = "read"): Pr
   }
   const caller = auth.caller;
   const plan = caller.plan;
+  const endpoint = documentedPath(new URL(request.url).pathname);
 
   if (!hasScope(caller.scopes, scope)) {
     return apiError(
@@ -125,7 +129,7 @@ export async function admitKeyed(request: Request, scope: ApiScope = "read"): Pr
       { retryAfter: minute.reset, headers: rateHeaders },
     );
   }
-  if (caller.sandbox) return { caller, rateHeaders, allowance: null };
+  if (caller.sandbox) return { caller, endpoint, rateHeaders, allowance: null };
 
   const allowance = await checkAllowance(caller.account, plan);
   if (!allowance.ok) {
@@ -138,14 +142,17 @@ export async function admitKeyed(request: Request, scope: ApiScope = "read"): Pr
       { retryAfter: allowance.retryAfter, headers: rateHeaders },
     );
   }
-  return { caller, rateHeaders, allowance: { today: allowance.today, month: allowance.month } };
+  return { caller, endpoint, rateHeaders, allowance: { today: allowance.today, month: allowance.month } };
 }
 
-/** Count a call that did its work, and the usage headers that say so. */
-export function settle(admitted: Admitted, counted: boolean): Record<string, string> {
-  const { caller, rateHeaders, allowance } = admitted;
+/** Count a call that did its work, and the usage headers that say so. `foundNothing`: it answered "no such record". */
+export function settle(admitted: Admitted, counted: boolean, foundNothing = false): Record<string, string> {
+  const { caller, endpoint, rateHeaders, allowance } = admitted;
   if (!allowance) return { ...rateHeaders, "X-Sandbox": "true" };
-  if (counted) countCall(caller.account, caller.keyId);
+  if (counted) {
+    countCall(caller.account, caller.keyId);
+    countToolCall("v1", endpoint, foundNothing);
+  }
   const plan = caller.plan;
   return {
     ...rateHeaders,
@@ -193,6 +200,6 @@ export function apiGet<P extends Record<string, string>>(
       console.error("[api] read failed", url.pathname, err instanceof Error ? err.message : err);
       return apiError(500, "internal_error", "Something went wrong on our side. Nothing was counted. Try again shortly.");
     }
-    return readResponse(result, settle(admitted, result.ok || result.status === 404));
+    return readResponse(result, settle(admitted, result.ok || result.status === 404, !result.ok));
   };
 }

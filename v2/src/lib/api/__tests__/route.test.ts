@@ -15,6 +15,12 @@ vi.mock("../usage", () => ({
   countCall: (...a: unknown[]) => countCall(...a),
 }));
 
+const countToolCall = vi.fn();
+vi.mock("../toolUsage", async (orig) => ({
+  ...(await orig<typeof import("../toolUsage")>()),
+  countToolCall: (...a: unknown[]) => countToolCall(...a),
+}));
+
 import { apiError, apiGet, DOCS_URL } from "../route";
 import { ProblemSchema } from "../schemas";
 import type { ReadResult } from "../reads";
@@ -42,6 +48,7 @@ beforeEach(() => {
   takeMinute.mockReset().mockReturnValue({ ok: true, remaining: 9, reset: 40 });
   checkAllowance.mockReset().mockResolvedValue({ ok: true, today: 3, month: 30 });
   countCall.mockReset();
+  countToolCall.mockReset();
 });
 
 describe("a /v1 call", () => {
@@ -54,6 +61,13 @@ describe("a /v1 call", () => {
     expect(res.headers.get("X-Calls-Month")).toBe(`31/${API_PLANS.free.perMonth}`);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(countCall).toHaveBeenCalledExactlyOnceWith("acct_a", "KEY00001");
+    expect(countToolCall).toHaveBeenCalledExactlyOnceWith("v1", "/queue", false);
+  });
+
+  it("counts a lookup that found nothing by its documented path, never the number asked", async () => {
+    const GET = apiGet(async () => ({ ok: false, status: 404, code: "not_found", message: "none" }));
+    await GET(new Request("https://permtracker.app/v1/cases/G-100-24001-000001"), { params: Promise.resolve({ caseNumber: "G-100-24001-000001" }) });
+    expect(countToolCall).toHaveBeenCalledExactlyOnceWith("v1", "/cases/{caseNumber}", true);
   });
 
   it("refuses a call with no key, naming where to get one, and runs nothing", async () => {
@@ -127,6 +141,7 @@ describe("a /v1 call", () => {
     const res = await call(async () => ({ ok: false, status: 400, code: "bad_request", message: "bad" }));
     expect(res.status).toBe(400);
     expect(countCall).not.toHaveBeenCalled();
+    expect(countToolCall).not.toHaveBeenCalled();
   });
 
   it("answers our own failure as 500 and doesn't count it", async () => {
