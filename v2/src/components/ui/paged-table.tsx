@@ -225,6 +225,7 @@ export function PagedTable({
   noun,
   sorts,
   drawPageOnly,
+  perPage,
   tableClassName,
   bodyClassName,
   boxClassName,
@@ -258,6 +259,8 @@ export function PagedTable({
    * rows), where drawing them all weighs the page down. Leave it out where an off-page row holds a link to be found.
    */
   drawPageOnly?: boolean;
+  /** Rows a page on a wide screen until the reader picks a size, for a short table above other things (25 otherwise). */
+  perPage?: number;
   tableClassName?: string;
   /** The `<tbody>`'s own class (a monospace body, say). */
   bodyClassName?: string;
@@ -266,7 +269,7 @@ export function PagedTable({
 }) {
   const top = useRef<HTMLDivElement>(null);
   const bodyId = `paged-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const paged = usePagedRows(rows);
+  const paged = usePagedRows(rows, perPage ? { wide: perPage } : undefined);
   const [picked, setPicked] = useState(AS_LISTED);
   const choices = columns ? [] : (sorts ?? []).slice(0, 3);
   const chosen = choices.find((c) => c.label === picked) ?? null;
