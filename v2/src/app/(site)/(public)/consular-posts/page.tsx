@@ -55,6 +55,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { Sparkline } from "@/components/data/Sparkline";
 import { PagePicture } from "@/components/ui/page-picture";
 import { Spark } from "@/components/data/FigureVisual";
+import { countTrend } from "@/lib/figureTrend";
 
 export const revalidate = 86400;
 
@@ -84,6 +85,20 @@ export const metadata: Metadata = withSocialCard(
   },
   "consular-posts",
 );
+
+/** The posts behind at each of State's updates (listed less caught up): the newest against the one before, and the run. */
+function behindFigure(history: ReadonlyArray<{ asOf: string; listed: number; caughtUp: number }>) {
+  if (history.length < 2) return {};
+  const behind = history.map((r) => ({ asOf: r.asOf, n: r.listed - r.caughtUp }));
+  const now = behind[behind.length - 1]!;
+  const before = behind[behind.length - 2]!;
+  const trend = countTrend(now.n, before.n, `the ${longDate(before.asOf) ?? before.asOf} update`, "bad");
+  const colour = trend.tone === "bad" ? "text-data-bad-ink" : trend.tone === "good" ? "text-data-good-ink" : "text-data-info-ink";
+  return {
+    trend,
+    visual: <Spark values={behind.map((r) => r.n)} label="Posts behind at each State update" tips={behind.map((r) => `${longDate(r.asOf) ?? r.asOf}\n${formatInt(r.n)} behind`)} className={colour} />,
+  };
+}
 
 /** Each listed post's rows in the search, where its name brings back it alone. */
 function schedulingRows(posts: readonly PostSummary[]): Record<string, string> | undefined {
@@ -223,6 +238,7 @@ export default async function ConsularPostsPage() {
           icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />}
           value={formatInt(behind.length)}
           note={asOf ? `posts scheduling cases completed in an earlier month` : undefined}
+          {...behindFigure(caughtLine)}
         />{" "}
         <Figure kind="official"
           label="Employment visas issued abroad"
@@ -233,6 +249,7 @@ export default async function ConsularPostsPage() {
               <Spark
                 values={issuedEachMonth.map((x) => x.n)}
                 label="Employment visas issued each month"
+                className="text-data-info-ink"
                 tips={issuedEachMonth.map((x) => `${monthName(x.m)}\n${formatInt(x.n)} visas`)}
               />
             ) : undefined
