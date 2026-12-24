@@ -1,28 +1,28 @@
 "use client";
 
 /**
- * The PERM board's two heaviest client parts, handed their rows packed (src/lib/packRows.ts): written out, the field
- * names of every bar and status travelled with the page's data, and /perm-queue was near its weight budget.
+ * The boards' heaviest client parts, handed their rows packed (src/lib/packRows.ts): written out, the field names of
+ * every bar, day and status travelled with the page's data, and /perm-queue and /seasonal-cases were near their weight
+ * budget.
  */
 
 import { useMemo } from "react";
 
-import { MonthBars } from "@/components/board/MonthBars";
+import { MonthBars, type MonthBarsProps } from "@/components/board/MonthBars";
+import { MonthDays, type MonthDaysProps } from "@/components/board/MonthDays";
 import { QueueDayPicker } from "@/components/queue/QueueDayPicker";
 import type { BacklogMonth } from "@/lib/backlogMonths";
-import type { BoardBar } from "@/lib/boardMonths";
-import type { Bars, PackedBars, PackedToday, PickerProps } from "@/lib/packBoard";
+import { unpackBars, unpackMonthDays, type PackedBars, type PackedMonth, type PackedToday, type PickerProps } from "@/lib/packBoard";
 import { unpackRows } from "@/lib/packRows";
 
-export function PackedMonthBars({ packed }: { packed: PackedBars }) {
-  const bars = useMemo(
-    () =>
-      Object.fromEntries(
-        Object.entries(packed).map(([lens, grains]) => [lens, Object.fromEntries(Object.entries(grains).map(([grain, rows]) => [grain, unpackRows<BoardBar>(rows)]))]),
-      ) as unknown as Bars,
-    [packed],
-  );
-  return <MonthBars bars={bars} />;
+export function PackedMonthBars({ packed, ...rest }: { packed: PackedBars } & Pick<MonthBarsProps, "scheme" | "initialCompare">) {
+  const bars = useMemo(() => unpackBars(packed), [packed]);
+  return <MonthBars bars={bars} {...rest} />;
+}
+
+export function PackedMonthDays({ packed, ...rest }: { packed: PackedMonth[] } & Omit<MonthDaysProps, "months">) {
+  const months = useMemo(() => unpackMonthDays(packed), [packed]);
+  return <MonthDays months={months} {...rest} />;
 }
 
 export function PackedQueueDayPicker({ days, today }: { days: PickerProps["days"]; today: PackedToday }) {
