@@ -2,6 +2,7 @@ import { Fragment } from "react";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatInt } from "@/lib/format";
 import { H2B_FIRST_HALF_CAP, H2B_YEAR_CAP, type H2bCapEvent, type H2bCapYear } from "@/lib/h2bCap";
 import { longDate } from "@convex/lib/months";
@@ -49,31 +50,43 @@ export function SeasonalCapSection({ years }: { years: readonly H2bCapYear[] }) 
         {keepWhole(`The law allows ${formatInt(H2B_YEAR_CAP)} H-2B visas a fiscal year, at most ${formatInt(H2B_FIRST_HALF_CAP)} of them from October through March. A yearly rule can add more, mostly for returning workers.`)}
       </p>{" "}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
-        {years.map((y) => (
-          <Fragment key={y.fiscalYear}>
-            {" "}
-            <div className="object p-4 sm:p-5">
-              <h3 className="font-heading text-lg font-bold">{`Fiscal year ${y.fiscalYear}`}</h3>{" "}
-              <ul className="mt-2 divide-y divide-border">
-                {y.events.map((e) => {
-                  const w = partWords(e);
-                  return (
-                    <Fragment key={`${e.part}|${e.visas}`}>
-                      {" "}
-                      <li className="py-3">
-                        <p className="font-mono text-2xl font-bold tabular-nums">{w.figure}</p>{" "}
-                        <p className="text-base leading-relaxed">{keepWhole(w.what)}</p>{" "}
-                        <NewTabLink href={e.url} className="min-h-11 text-sm">
-                          {`Notice of ${longDate(e.day) ?? e.day}`}
-                        </NewTabLink>
-                      </li>
-                    </Fragment>
-                  );
-                })}
-              </ul>
-            </div>
-          </Fragment>
-        ))}
+        {years.map((y, i) => {
+          const title = <h3 className="font-heading text-lg font-bold">{`Fiscal year ${y.fiscalYear}`}</h3>;
+          const parts = (
+            <ul className="mt-2 divide-y divide-border">
+              {y.events.map((e) => {
+                const w = partWords(e);
+                return (
+                  <Fragment key={`${e.part}|${e.visas}`}>
+                    {" "}
+                    <li className="py-3">
+                      <p className="font-mono text-2xl font-bold tabular-nums">{w.figure}</p>{" "}
+                      <p className="text-base leading-relaxed">{keepWhole(w.what)}</p>{" "}
+                      <NewTabLink href={e.url} className="min-h-11 text-sm">
+                        {`Notice of ${longDate(e.day) ?? e.day}`}
+                      </NewTabLink>
+                    </li>
+                  </Fragment>
+                );
+              })}
+            </ul>
+          );
+          return (
+            <Fragment key={y.fiscalYear}>
+              {" "}
+              <div className="object self-start p-4 sm:p-5">
+                {/* The newest year answers the question; earlier years are a tap away on a phone. */}
+                {i === 0 ? (
+                  <>
+                    {title} {parts}
+                  </>
+                ) : (
+                  <PhoneFold title={title}>{parts}</PhoneFold>
+                )}
+              </div>
+            </Fragment>
+          );
+        })}
       </div>
     </section>
   );

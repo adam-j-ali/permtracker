@@ -21,6 +21,9 @@ import {
   MapPinIcon,
   ShoppingCartIcon,
   StairsIcon,
+  ListNumbersIcon,
+  ScalesIcon,
+  SealCheckIcon,
 } from "@phosphor-icons/react/ssr";
 import { FinePrint } from "@/components/data/FinePrint";
 
@@ -395,7 +398,10 @@ export default async function MethodologyPage() {
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
             A source past its schedule that we&apos;ve read
             lately (in the last day, or the last five weeks for a yearly one) has posted nothing newer; one whose own
-            site is offline says so; one we haven&apos;t read is overdue. A source that grows only when people share
+            site is offline says so; one we haven&apos;t read is overdue.
+          </p>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+            A source that grows only when people share
             their posts or sheets with us keeps no schedule, so it&apos;s marked when shared. Each page names the same
             status under its figures.
           </p>{" "}
@@ -535,41 +541,59 @@ export default async function MethodologyPage() {
           or a given run of receipt numbers. To show that, we check a spread of receipt numbers on USCIS&apos;s public
           Case Status page every day and record the status each one shows.
         </p>{" "}
-        <ul className="mt-4 max-w-3xl list-disc space-y-2 pl-5 text-base leading-relaxed">
-          <li>
-            Each month&apos;s range of online (IOE) receipt numbers is found from the receipt dates USCIS prints. Numbers
-            in it are drawn at random, with extra draws in the blocks people ask us about.
-          </li>{" "}
-          <li>
-            A receipt number typed into the lookup joins the numbers our sample checks each week, with the numbers around
-            it, and is counted apart from the sample&apos;s random draw.
-          </li>{" "}
-          <li>A block someone asks us to check is read number by number, and its figures are then counts, with no margin.</li>{" "}
-          <li>
-            The newest stretch is also checked number by number, and that count gives the receipts USCIS issues a day. A
-            number in it is read once, so it keeps the status it had that day.
-          </li>{" "}
-          <li>
-            A pending case from the random draw is checked again each week. Each case counts once, at the newest status
-            the sample has for it.
-          </li>{" "}
-          <li>
-            Each share is weighted to the size of the part it stands for. The counted stretch counts as it is, and the rest
-            is scaled up from the draw.
-          </li>{" "}
-          <li>Every share comes with a 95% margin worked out from the cases behind it, so a small group shows a wide one.</li>{" "}
-          <li>Paper filings at the service centers aren&apos;t in these shares yet. They&apos;re online filings only.</li>{" "}
-          <li>
-            At the start of each month, the sample&apos;s figures for the month just ended are sealed. When USCIS
-            publishes its own figures for that month, we score the sealed ones against them. That holds the sample to the
-            agency&apos;s own count.
-          </li>{" "}
-          <li>
-            We publish totals from this sample and, on each receipt block&apos;s page and in our search, the receipt
-            numbers we checked, with the last status we saw for each and the day we saw it. Those pages are kept out of
-            search engines. A receipt number is never sold.
-          </li>
-        </ul>{" "}
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
+          <div className="border-t-2 border-border pt-4">
+            <ListNumbersIcon aria-hidden="true" weight="duotone" className="size-14 text-primary-ink" />{" "}
+            <h3 className="mt-2 font-heading text-lg font-bold">Which numbers we check</h3>{" "}
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">
+            <li>
+              Each month&apos;s range of online (IOE) receipt numbers is found from the receipt dates USCIS prints. Numbers
+              in it are drawn at random, with extra draws in the blocks people ask us about.
+            </li>{" "}
+            <li>
+              A receipt number typed into the lookup joins the numbers our sample checks each week, with the numbers around
+              it, and is counted apart from the sample&apos;s random draw.
+            </li>{" "}
+            <li>A block someone asks us to check is read number by number, and its figures are then counts, with no margin.</li>{" "}
+            <li>
+              The newest stretch is also checked number by number, and that count gives the receipts USCIS issues a day. A
+              number in it is read once, so it keeps the status it had that day.
+            </li>
+            </ul>
+          </div>{" "}
+          <div className="border-t-2 border-border pt-4">
+            <ScalesIcon aria-hidden="true" weight="duotone" className="size-14 text-primary-ink" />{" "}
+            <h3 className="mt-2 font-heading text-lg font-bold">How a share is worked out</h3>{" "}
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">
+            <li>
+              A pending case from the random draw is checked again each week. Each case counts once, at the newest status
+              the sample has for it.
+            </li>{" "}
+            <li>
+              Each share is weighted to the size of the part it stands for. The counted stretch counts as it is, and the rest
+              is scaled up from the draw.
+            </li>{" "}
+            <li>Every share comes with a 95% margin worked out from the cases behind it, so a small group shows a wide one.</li>{" "}
+            <li>Paper filings at the service centers aren&apos;t in these shares yet. They&apos;re online filings only.</li>
+            </ul>
+          </div>{" "}
+          <div className="border-t-2 border-border pt-4">
+            <SealCheckIcon aria-hidden="true" weight="duotone" className="size-14 text-primary-ink" />{" "}
+            <h3 className="mt-2 font-heading text-lg font-bold">Scored and published</h3>{" "}
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">
+            <li>
+              At the start of each month, the sample&apos;s figures for the month just ended are sealed. When USCIS
+              publishes its own figures for that month, we score the sealed ones against them. That holds the sample to the
+              agency&apos;s own count.
+            </li>{" "}
+            <li>
+              We publish totals from this sample and, on each receipt block&apos;s page and in our search, the receipt
+              numbers we checked, with the last status we saw for each and the day we saw it. Those pages are kept out of
+              search engines. A receipt number is never sold.
+            </li>
+            </ul>
+          </div>
+        </div>{" "}
         <p className="mt-4 max-w-3xl text-base leading-relaxed">
           The figures are on{" "}
           <Link href="/uscis-receipt-blocks" className="link">
