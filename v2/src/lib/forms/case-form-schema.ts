@@ -34,6 +34,7 @@ import {
 import { workVisaDatesOf } from '@convex/lib/perm/utils/fieldMapper';
 import { premiumCheckOf } from '@convex/lib/perm/calculators/casePremium';
 import { PREMIUM_START_LABELS } from '@convex/lib/premiumForms';
+import { LATER_DECISION_LABELS } from '@convex/lib/laterDecisions';
 import { STEP_DETAIL_LABELS } from '@convex/lib/stepDetails';
 import { namedRfeForm, REQUEST_NOTICES, requestNoun, RFE_ENTRY_FORMS, RFE_FIELD_PREFIX, rfeFormOf, rfeValidatorDates } from '@convex/lib/perm/rfeForms';
 import {
@@ -380,6 +381,12 @@ export const caseFormSchema = z
     asylumOfficeOutcome: z.string().optional(),
     noticeToAppearDate: optionalIsoDateSchema,
     judgeOutcome: z.string().optional(),
+    // What was decided later (convex/lib/laterDecisions.ts); the save judges each day.
+    petitionRevokedDate: optionalIsoDateSchema,
+    eadDenialDate: optionalIsoDateSchema,
+    apDenialDate: optionalIsoDateSchema,
+    eta9089BalcaDecisionDate: optionalIsoDateSchema,
+    h2PetitionDenialDate: optionalIsoDateSchema,
     // A visa refused at the consulate (VISA_REFUSAL_OPEN, convex/lib/visaRefusal.ts); the save holds the ground to its list.
     visaRefusalDate: optionalIsoDateSchema,
     visaRefusalGround: z.string().optional(),
@@ -790,6 +797,7 @@ export const FIELD_LABELS: Record<string, string> = {
 
   // An H-1B or H-2 case
   ...WORK_VISA_FIELD_LABELS,
+  ...LATER_DECISION_LABELS,
   premiumStartDate: PREMIUM_START_LABELS["I-129"],
   ...STEP_DETAIL_LABELS,
 };

@@ -23,6 +23,7 @@ import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import { useI140Section } from "@/components/forms/useCaseFormSection";
 import type { CaseFormData, CourtHearingEntry } from "@/lib/forms/case-form-schema";
 import { useFormSectionContextOptional } from "@/components/forms/useCaseFormSection";
+import { laterDecisionOffered } from "@convex/lib/laterDecisions";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { easternDay } from "@convex/lib/time";
 import { VISA_REFUSAL_GROUNDS, VISA_REFUSAL_LABELS } from "@convex/lib/visaRefusal";
@@ -295,12 +296,14 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             {receiptField("eadReceiptNumber")}
             {dateField("eadBiometricsDate", "Only if USCIS set one for the work permit itself (optional)")}
             {dateField("eadApprovalDate", "The date on the approval notice (optional)")}
+            {laterDecisionOffered("eadDenialDate", values, "form") ? dateField("eadDenialDate", "Only if USCIS denied it: the date on the denial notice") : null}
             {dateField("eadExpirationDate", "The end date printed on the card, for the renewal reminders (optional)")}
             {dateField("eadReceivedDate", "The day the card came (optional)")}
             {dateField("apFilingDate", "Usually filed with the I-485 (optional)")}
             {receiptField("apReceiptNumber")}
             {dateField("apBiometricsDate", "Only if USCIS set one for the travel document itself (optional)")}
             {dateField("apApprovalDate", "The date on the approval notice (optional)")}
+            {laterDecisionOffered("apDenialDate", values, "form") ? dateField("apDenialDate", "Only if USCIS denied it: the date on the denial notice") : null}
             {dateField("apExpirationDate", "The end date printed on the document (optional)")}
             {dateField("apReceivedDate", "The day it came (optional)")}
           </div>

@@ -22,6 +22,7 @@
 
 import { easternDay } from "@convex/lib/time";
 import { auditLetterDue } from "@convex/lib/perm/deadlines/auditAnswer";
+import { LATER_DECISION_FIELDS, laterDecisionFrom } from "@convex/lib/laterDecisions";
 import { GREEN_CARD_DATE_FIELDS, I130_DATE_FIELDS, validatorFieldName } from "@convex/lib/perm/greenCard";
 import { latestDayFor } from "@convex/lib/perm/validators/dates";
 import { earliestGreenCardDays, type GreenCardValidationInput } from "@convex/lib/perm/validators/greenCard";
@@ -778,6 +779,8 @@ export function getGreenCardDateConstraints(values: Partial<CaseFormData>): Reco
   // Two the save judges on its own: the I-130's interview (stepDetails.ts) and a refused visa (visaRefusal.ts).
   out.i130InterviewDate = filed ? { min: filed } : {};
   out.visaRefusalDate = { max: day };
+  // And what was decided later (laterDecisions.ts).
+  for (const field of LATER_DECISION_FIELDS) out[field] = { min: laterDecisionFrom(field, values) ?? undefined, max: day };
   return out;
 }
 

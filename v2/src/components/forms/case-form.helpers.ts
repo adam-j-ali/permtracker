@@ -5,6 +5,7 @@
  */
 
 import { onTimeline } from "@convex/lib/timelineShow";
+import { laterDecisionsOf } from "@convex/lib/laterDecisions";
 import { pickGreenCardFields, pickWorkVisaFields } from "@/lib/perm";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 
@@ -86,6 +87,8 @@ export function initializeFormData(
     asylumOfficeOutcome: base.asylumOfficeOutcome,
     noticeToAppearDate: base.noticeToAppearDate,
     judgeOutcome: base.judgeOutcome,
+    // What was decided later (convex/lib/laterDecisions.ts), the same way
+    ...laterDecisionsOf(base),
     // A visa refused at the consulate (convex/lib/visaRefusal.ts), the same way
     visaRefusalDate: base.visaRefusalDate,
     visaRefusalGround: base.visaRefusalGround,

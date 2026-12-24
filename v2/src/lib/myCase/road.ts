@@ -36,6 +36,7 @@ import { CASE_OUTCOME_LABELS } from "@convex/lib/caseOutcomes";
 import { ASYLEE_RELATIVE_LABELS, asyleeRelativeFiled, asyleeRelativeWindow, holdsAsyleeRelative } from "@convex/lib/asyleeRelative";
 import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { STEP_DETAIL_LABELS } from "@convex/lib/stepDetails";
+import { LATER_DECISION_FIELDS, LATER_DECISION_LABELS, laterDecisionOffered, type LaterDecisionField } from "@convex/lib/laterDecisions";
 import { VISA_REFUSAL_LABELS } from "@convex/lib/visaRefusal";
 import { STEM_REPORT_FIELDS, STEM_REPORT_LABELS, type StemReportField } from "@convex/lib/stemReports";
 import { PREMIUM_START_LABELS } from "@convex/lib/premiumForms";
@@ -187,7 +188,7 @@ const I907_NAME = `${STEP_DETAIL_LABELS.i907ReceiptNumber}, if it has its own`;
 /** What an I-485 case holds: any of it puts the adjustment step on the road. */
 const ADJUSTMENT_FIELDS = [
   "i485ReceiptNumber", "i485jReceiptNumber", "i485FilingDate", "i485BiometricsDate", "i485TransferDate", "i485InterviewDate", "i485ApprovalDate", "i485FieldOffice",
-  "eadReceiptNumber", "eadFilingDate", "eadBiometricsDate", "eadApprovalDate", "eadReceivedDate", "apReceiptNumber", "apFilingDate", "apBiometricsDate", "apApprovalDate", "apReceivedDate",
+  "eadReceiptNumber", "eadFilingDate", "eadBiometricsDate", "eadApprovalDate", "eadDenialDate", "eadReceivedDate", "apReceiptNumber", "apFilingDate", "apBiometricsDate", "apApprovalDate", "apDenialDate", "apReceivedDate",
 ] as const;
 
 /** What a case at the consulate holds: any of it puts the consular step on the road. */
@@ -244,6 +245,8 @@ export function myCaseRoad(
   };
   // A denial is never asked for: its day shows on its step only once the case holds it.
   const denial = (field: string): MyCaseField[] => (val(field) ? [one(field, "date", "Denied")] : []);
+  // A day decided later (convex/lib/laterDecisions.ts), asked for only when its step can have it.
+  const later = (field: LaterDecisionField, name = LATER_DECISION_LABELS[field]): MyCaseField[] => (laterDecisionOffered(field, c, "road") ? [one(field, "date", name)] : []);
   const basis = (c.caseBasis as CaseBasis | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadShown({ ...c, ...pick } as never);
@@ -290,6 +293,7 @@ export function myCaseRoad(
     one("eadFilingDate", "date", "Work permit filed"),
     one("eadBiometricsDate", "date", "Work permit fingerprints"),
     one("eadApprovalDate", "date", "Work permit approved"),
+    ...later("eadDenialDate"),
     one("eadReceivedDate", "date", "Work permit card received"),
   ];
   const eadFold = { key: "ead", title: I485_FOLD_TITLES.ead, fields: ["eadReceiptNumber", ...eadDates.map((d) => d.field)] };
@@ -333,7 +337,7 @@ export function myCaseRoad(
       title: "PERM",
       // With no case number, the employer and the filing date are how the case is found in DOL's files.
       numbers: [one("caseNumber", "number", "PERM case number"), one("employerName", "text", "Employer"), one("positionTitle", "text", "Job title")],
-      dates: [one("eta9089FilingDate", "date", "Filed"), one("eta9089CertificationDate", "date", "Certified"), ...denial("eta9089DenialDate")],
+      dates: [one("eta9089FilingDate", "date", "Filed"), one("eta9089CertificationDate", "date", "Certified"), ...denial("eta9089DenialDate"), ...later("eta9089BalcaDecisionDate")],
     });
   }
   if (!asylum && !derivative) steps.push(
@@ -348,6 +352,7 @@ export function myCaseRoad(
             ...(val("i130InterviewDate") || (details && val("i130FilingDate") && !val("i130ApprovalDate") && !val("i130DenialDate")) ? [one("i130InterviewDate", "date", "Interview, if USCIS set one")] : []),
             one("i130ApprovalDate", "date", "Approved"),
             ...denial("i130DenialDate"),
+            ...later("petitionRevokedDate"),
           ],
         }
       : {
@@ -371,6 +376,7 @@ export function myCaseRoad(
               : []),
             one("i140ApprovalDate", "date", "Approved"),
             ...denial("i140DenialDate"),
+            ...later("petitionRevokedDate"),
           ],
         },
   );
@@ -406,6 +412,7 @@ export function myCaseRoad(
         one("apFilingDate", "date", "Travel document filed"),
         one("apBiometricsDate", "date", "Travel document fingerprints"),
         one("apApprovalDate", "date", "Travel document approved"),
+        ...later("apDenialDate"),
         one("apReceivedDate", "date", "Travel document received"),
         one("i485ApprovalDate", "date", "Approved"),
         ...denial("i485DenialDate"),
@@ -414,7 +421,7 @@ export function myCaseRoad(
       // 15 2026 review: "Only show filed date, receipt number, biometrics date, and interview date").
       folds: [
         ...(eadOnAsylum ? [] : [eadFold]),
-        { key: "ap", title: I485_FOLD_TITLES.ap, fields: ["apReceiptNumber", "apFilingDate", "apBiometricsDate", "apApprovalDate", "apReceivedDate"] },
+        { key: "ap", title: I485_FOLD_TITLES.ap, fields: ["apReceiptNumber", "apFilingDate", "apBiometricsDate", "apApprovalDate", "apDenialDate", "apReceivedDate"] },
         { key: "more", title: I485_FOLD_TITLES.more, fields: ["i485FieldOffice", "i485jReceiptNumber", "i485TransferDate"] },
       ],
     });
@@ -497,6 +504,8 @@ export function myCaseRoad(
 /** Two days an O-1 case kept for a request before one was an entry with its due date: shown while the case holds them, and always while no entry can be kept (ownFilingRfe.ts). */
 const SHOWN_WHILE_HELD: ReadonlySet<string> = new Set(["o1RfeIssuedDate", "o1RfeResponseDate"]);
 
+const isLater = (field: string): field is LaterDecisionField => (LATER_DECISION_FIELDS as readonly string[]).includes(field);
+
 type StepFields = { numbers: [string, MyCaseFieldKind, string][]; dates: [string, string][]; folds?: MyRoadStep["folds"] };
 
 /** A question the page may ask, and whether the person has reached it. */
@@ -551,7 +560,7 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       tpsBiometrics: { numbers: [], dates: [["i821BiometricsDate", "Appointment"]] },
       tpsWorkPermit: {
         numbers: [["eadReceiptNumber", "number", "Work permit receipt number"]],
-        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadReceivedDate", "Card received"], ["eadExpirationDate", "Card expires"]],
+        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadDenialDate", "Denied"], ["eadReceivedDate", "Card received"], ["eadExpirationDate", "Card expires"]],
       },
       tpsDecision: { numbers: [], dates: [["i821ApprovalDate", "Approved"], ["i821DenialDate", "Denied"]] },
       tpsReregistration: { numbers: [], dates: [["tpsReregistrationDate", "Filed"]] },
@@ -576,7 +585,7 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       dacaBiometrics: { numbers: [], dates: [["i821dBiometricsDate", "Appointment"]] },
       dacaWorkPermit: {
         numbers: [["eadReceiptNumber", "number", "Work permit receipt number"]],
-        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadReceivedDate", "Card received"], ["eadExpirationDate", "Card expires"]],
+        dates: [["eadFilingDate", "Filed"], ["eadApprovalDate", "Approved"], ["eadDenialDate", "Denied"], ["eadReceivedDate", "Card received"], ["eadExpirationDate", "Card expires"]],
       },
       dacaDecision: { numbers: [], dates: [["i821dApprovalDate", "Approved"], ["i821dDenialDate", "Denied"]] },
       // The end date comes on the approval notice; the window USCIS recommends is counted back from it.
@@ -648,7 +657,7 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       o1Decision: {
         numbers: [],
         // A request for evidence is an entry with its due date (stepRfe.ts); the two days kept from before show while held.
-        dates: [["o1RfeIssuedDate", "Evidence requested"], ["o1RfeResponseDate", "Answer sent"], ["o1ApprovalDate", "Approved"], ["o1DenialDate", "Denied"]],
+        dates: [["o1RfeIssuedDate", "Evidence requested"], ["o1RfeResponseDate", "Answer sent"], ["o1ApprovalDate", "Approved"], ["o1DenialDate", "Denied"], ["petitionRevokedDate", LATER_DECISION_LABELS.petitionRevokedDate]],
       },
       o1Visa: { numbers: [["o1StatusPath", "choice", "How you take it up"]], dates: [["o1VisaIssuedDate", "Visa stamped"]] },
       // The period as the approval notice prints it (8 CFR 214.2(o)(6)(i)), and the extension that keeps it.
@@ -742,13 +751,13 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
         ],
         dates: [
           ["i485FilingDate", "Filed"], ["i485BiometricsDate", "Fingerprints"], ["i485InterviewDate", "Interview"],
-          ["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"], ["eadReceivedDate", "Work permit card received"],
-          ["apFilingDate", "Travel document filed"], ["apApprovalDate", "Travel document approved"], ["apReceivedDate", "Travel document received"],
+          ["eadFilingDate", "Work permit filed"], ["eadApprovalDate", "Work permit approved"], ["eadDenialDate", "Work permit denied"], ["eadReceivedDate", "Work permit card received"],
+          ["apFilingDate", "Travel document filed"], ["apApprovalDate", "Travel document approved"], ["apDenialDate", "Travel document denied"], ["apReceivedDate", "Travel document received"],
           ["i485ApprovalDate", "Approved"], ["i485DenialDate", "Denied"], ["cardReceivedDate", "Card received"],
         ],
         folds: [
-          { key: "ead", title: I485_FOLD_TITLES.ead, fields: ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate", "eadReceivedDate"] },
-          { key: "ap", title: I485_FOLD_TITLES.ap, fields: ["apReceiptNumber", "apFilingDate", "apApprovalDate", "apReceivedDate"] },
+          { key: "ead", title: I485_FOLD_TITLES.ead, fields: ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate", "eadDenialDate", "eadReceivedDate"] },
+          { key: "ap", title: I485_FOLD_TITLES.ap, fields: ["apReceiptNumber", "apFilingDate", "apApprovalDate", "apDenialDate", "apReceivedDate"] },
         ],
       },
     },
@@ -846,7 +855,7 @@ function ownCaseRoad(
       title: name,
       state: state === "stopped" ? "done" : state,
       numbers: [...f.numbers.map(([field, kind, label]) => one(field, kind, label)), ...premiumReceipt],
-      dates: [...f.dates.filter(([field]) => !OWN_FILING_RFE_OPEN || !SHOWN_WHILE_HELD.has(field) || val(field)).map(([field, label]) => one(field, "date", label)), ...premiumDay, ...reports.map((r) => one(r, "date", STEM_REPORT_LABELS[r]))],
+      dates: [...f.dates.filter(([field]) => (isLater(field) ? laterDecisionOffered(field, c, "road") : !OWN_FILING_RFE_OPEN || !SHOWN_WHILE_HELD.has(field) || val(field))).map(([field, label]) => one(field, "date", label)), ...premiumDay, ...reports.map((r) => one(r, "date", STEM_REPORT_LABELS[r]))],
       ...(id === "optPeriod" && reports.length > 0 ? { folds: [{ key: "stem-reports", title: "Reports you gave your school", fields: reports }] } : f.folds ? { folds: f.folds } : {}),
     };
   });

@@ -17,6 +17,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { useI140Section } from "@/components/forms/useCaseFormSection";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
+import { laterDecisionOffered, type LaterDecisionField } from "@convex/lib/laterDecisions";
 import { longDate } from "@convex/lib/months";
 import {
   WORK_VISA_FIELD_LABELS,
@@ -105,6 +106,10 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
       ? receiptField("i907ReceiptNumber", "Only if the I-907 has a receipt notice with its own number")
       : null;
 
+  // `kind` is the section's own, so a form that hasn't set it yet reads the same.
+  const later = (field: LaterDecisionField, hint: string) => (laterDecisionOffered(field, { ...v, caseType: kind }, "form") ? dateField(field, hint) : null);
+  const revoked = later("petitionRevokedDate", "Only if USCIS took the approval back: the date on the revocation notice");
+
   /** The last day at the job, and the grace period's end it sets: 60 days (a CW-1's is 30), or the end of the stay if that's sooner. */
   const jobEnded = (field: "h1bJobEndedDate" | "h2JobEndedDate", stayEnds: string | undefined) => {
     const last = v[field];
@@ -159,6 +164,7 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
           {premiumReceipt}
           {dateField("h1bApprovalDate", "The date on the approval notice")}
           {dateField("h1bDenialDate", "Only if USCIS denied it: the date on the denial")}
+          {revoked}
         </Group>{" "}
         <FormRfes form="I-129" filed={v.h1bFilingDate} />{" "}
         <Group title="After the approval">
@@ -262,6 +268,8 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
         {premiumDay}
         {premiumReceipt}
         {dateField("h2PetitionApprovalDate", "The date on the approval notice")}
+        {later("h2PetitionDenialDate", "Only if USCIS denied it: the date on the denial")}
+        {revoked}
         {kind === "cw1" ? null : dateField("h2FirstStatusDate", hintOf([threeYears && `Three years in H-2 status end ${threeYears}.`], "The first day in H-2 status"))}
         {jobEnded("h2JobEndedDate", v.h2EndDate)}
       </Group>{" "}

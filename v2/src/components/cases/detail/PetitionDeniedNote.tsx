@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { longDate } from "@convex/lib/months";
-import { deniedPetition, type DeniedPetitionInput } from "@convex/lib/perm/calculators/deniedPetition";
+import { deniedPetition, REVOKED_APPEAL_DAYS, type DeniedPetitionInput } from "@convex/lib/perm/calculators/deniedPetition";
 import { MOTION_DAYS, MOTION_MAIL_DAYS } from "@convex/lib/perm/calculators/motionDeadline";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const day = (d: string) => longDate(d) ?? d;
 
 /**
- * What can come after a denied I-140, I-360, I-526 or I-130: the one next step, then the appeal and the motion with their
+ * What can come after a denied I-140, I-360, I-526 or I-130, or one whose approval USCIS took back: the one next step, then the appeal and the motion with their
  * last day (convex/lib/perm/calculators/deniedPetition.ts, with the regulations it's read from), who may file them, and a
  * new petition. No odds: USCIS publishes none for one case.
  */
@@ -20,8 +20,10 @@ export function PetitionDeniedNote({ caseData, className }: { caseData: Record<s
   const c = caseData as DeniedPetitionInput & { i485FilingDate?: string | null; i485ApprovalDate?: string | null; i485DenialDate?: string | null };
   const denied = deniedPetition(c);
   if (!denied) return null;
-  const { form, due, dueIfMailed } = denied;
-  const over = readerToday() > dueIfMailed;
+  const { form, due, dueIfMailed, revoked, motion } = denied;
+  const today = readerToday();
+  const over = today > dueIfMailed;
+  const motionOver = today > motion.dueIfMailed;
   const mailed = dueIfMailed !== due ? `, or ${day(dueIfMailed)} if USCIS mailed the decision` : "";
   const who = form === "I-130" ? "the relative who filed the petition" : isSelfPetition(c) || form !== "I-140" ? "whoever filed the petition" : "the employer that filed the petition";
   const items: { title: string; body: ReactNode }[] = [
@@ -30,9 +32,9 @@ export function PetitionDeniedNote({ caseData, className }: { caseData: Record<s
       body: (
         <>
           <KeepWhole>
-            {denied.to === "BIA"
+            {`${denied.to === "BIA"
               ? `The Board of Immigration Appeals hears it, on Form ${denied.on}, sent to USCIS.`
-              : `USCIS's Administrative Appeals Office hears it, on Form ${denied.on}. The decision itself says whether it can be appealed.`}
+              : `USCIS's Administrative Appeals Office hears it, on Form ${denied.on}. The decision itself says whether it can be appealed.`}${revoked ? " An approval that ended automatically, as when the petition is withdrawn, has no appeal." : ""}`}
           </KeepWhole>{" "}
           <NewTabLink href={denied.to === "BIA" ? "https://www.uscis.gov/eoir-29" : "https://www.uscis.gov/i-290b"} className="link">
             <KeepWhole>{`Form ${denied.on} at USCIS`}</KeepWhole>
@@ -42,9 +44,9 @@ export function PetitionDeniedNote({ caseData, className }: { caseData: Record<s
     },
     {
       title: "Or ask USCIS to look again",
-      body: <KeepWhole>{`This is a motion to reopen, with new facts, or to reconsider, when the decision got the law or policy wrong. It goes on Form I-290B${over ? ". USCIS can still take a late motion to reopen when the delay was reasonable and beyond the petitioner's control" : ", by the same day"}.`}</KeepWhole>,
+      body: <KeepWhole>{`This is a motion to reopen, with new facts, or to reconsider, when the decision got the law or policy wrong. It goes on Form I-290B${revoked && !motionOver ? `. It has longer than the appeal: until ${day(motion.due)}${motion.dueIfMailed !== motion.due ? `, or ${day(motion.dueIfMailed)} by mail` : ""}` : motionOver ? ". USCIS can still take a late motion to reopen when the delay was reasonable and beyond the petitioner's control" : ", by the same day"}.`}</KeepWhole>,
     },
-    { title: "Who files it", body: <KeepWhole>{`Only ${who}, or their attorney. The person it was filed for can't${form === "I-130" ? "" : ", unless they filed it themself"}.`}</KeepWhole> },
+    { title: "Who files it", body: <KeepWhole>{`Only ${who}, or their attorney. The person it was filed for can't${form === "I-130" ? "" : ", unless they filed it themself"}${revoked && form === "I-140" ? " or USCIS has agreed they moved to a new job under the I-485 job change rule" : ""}.`}</KeepWhole> },
     {
       title: "File again",
       body: (
@@ -58,18 +60,18 @@ export function PetitionDeniedNote({ caseData, className }: { caseData: Record<s
       : []),
   ];
   return (
-    <section aria-label={`What can come after a denied ${form}`} className={cn("border-2 border-border bg-tint p-4 text-base leading-relaxed", className)}>
+    <section aria-label={`What can come after a ${revoked ? "revoked" : "denied"} ${form}`} className={cn("border-2 border-border bg-tint p-4 text-base leading-relaxed", className)}>
       <h3 className="font-heading text-lg font-bold">What can come next</h3>{" "}
       <p className="mt-2 font-semibold">
         <KeepWhole>
           {over
-            ? `The next step: ask an immigration attorney about a new ${form}. The ${MOTION_DAYS} days to appeal or file a motion ended on ${day(dueIfMailed)}.`
-            : `The next step: take the decision to an immigration attorney now. USCIS has to receive an appeal or a motion by ${day(due)}${mailed}.`}
+            ? `The next step: ask an immigration attorney about a new ${form}. The ${revoked ? `${REVOKED_APPEAL_DAYS} days to appeal` : `${MOTION_DAYS} days to appeal or file a motion`} ended on ${day(dueIfMailed)}.`
+            : `The next step: take the decision to an immigration attorney now. USCIS has to receive an appeal${revoked ? "" : " or a motion"} by ${day(due)}${mailed}.`}
         </KeepWhole>
       </p>{" "}
       {over ? null : (
         <p className="mt-1">
-          <KeepWhole>{`That's ${MOTION_DAYS} days from the date on the decision, ${MOTION_MAIL_DAYS} more for mail. If USCIS took back an approval it had already given, an appeal has only 15 days, or 18 by mail.`}</KeepWhole>
+          <KeepWhole>{`That's ${revoked ? REVOKED_APPEAL_DAYS : MOTION_DAYS} days from the date on the decision, ${MOTION_MAIL_DAYS} more for mail.${revoked ? "" : ` If USCIS took back an approval it had already given, an appeal has only ${REVOKED_APPEAL_DAYS} days, or ${REVOKED_APPEAL_DAYS + MOTION_MAIL_DAYS} by mail.`}`}</KeepWhole>
         </p>
       )}{" "}
       <ul className="mt-3 space-y-3">

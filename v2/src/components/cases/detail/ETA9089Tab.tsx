@@ -1,5 +1,7 @@
 "use client";
 
+import { LATER_DECISION_LABELS, laterDecisionOffered } from "@convex/lib/laterDecisions";
+import { BALCA_DECIDED } from "@convex/lib/perm/calculators/denialReview";
 import { eta9089Filed } from "@convex/lib/perm/filed";
 import { SUPERVISED_LABELS } from "@convex/lib/dolReviewSteps";
 import { dolReviewDeadlineDate } from "@convex/lib/perm/deadlines/dolReviewDeadlines";
@@ -180,6 +182,11 @@ export function ETA9089Tab({
                   <Fact caseData={caseData} field="eta9089BalcaRequestDate" label="BALCA review requested">
                     <div className={`fc-val num ${!caseData.eta9089BalcaRequestDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089BalcaRequestDate)}</div>
                   </Fact>
+                  {laterDecisionOffered("eta9089BalcaDecisionDate", caseData, "form") ? (
+                    <Fact caseData={caseData} field="eta9089BalcaDecisionDate" label={LATER_DECISION_LABELS.eta9089BalcaDecisionDate}>
+                      <div className={`fc-val num ${!caseData.eta9089BalcaDecisionDate ? "dim" : ""}`}>{fmtISODate(caseData.eta9089BalcaDecisionDate)}</div>
+                    </Fact>
+                  ) : null}
                 </>
               ) : null}
               <div className="field-cell">
@@ -204,6 +211,8 @@ export function ETA9089Tab({
                     ? "ETA 9089 denied. Reconsideration requested, now awaiting the Certifying Officer."
                     : denialStep === "at-balca"
                       ? "ETA 9089 denied. BALCA review requested, now awaiting BALCA."
+                    : denialStep === "balca-decided"
+                      ? `${BALCA_DECIDED}.`
                     : denialStep === "request-balca"
                       ? "DOL looked at the denial again and kept it. BALCA review is due 30 days after the date on its notice, so add that date here."
                     : denialStep === "over"

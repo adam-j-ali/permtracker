@@ -1,5 +1,6 @@
 "use client";
 
+import { laterDenialOn } from "@convex/lib/laterDecisions";
 import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
@@ -1188,7 +1189,9 @@ function RoadStep({
                 <StepRfe caseId={caseId} caseData={caseData} form={form} />
               </div>
             ) : null}{" "}
-            {fold.key === "relative" && caseData ? <FilingDeniedNote caseData={caseData} className="m-3 mt-0" /> : null}
+            {fold.key === "relative" && caseData ? <FilingDeniedNote caseData={caseData} className="m-3 mt-0" /> : null}{" "}
+            {fold.key === "ead" && caseData ? <FilingDeniedNote caseData={caseData} of="ead" className="m-3 mt-0" /> : null}{" "}
+            {fold.key === "ap" && caseData ? <FilingDeniedNote caseData={caseData} of="ap" className="m-3 mt-0" /> : null}
           </details>
         );
       })}
@@ -1731,6 +1734,10 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   }
   if (step.key === "consulate" && caseData && typeof caseData.consularPost === "string") {
     return <PostStatusNote slug={caseData.consularPost} forCase className="mt-3" />;
+  }
+  // A TPS or DACA road's denied work permit: its own way on, while the main decision goes on.
+  if ((step.key === "tpsWorkPermit" || step.key === "dacaWorkPermit") && caseData && laterDenialOn("eadDenialDate", caseData)) {
+    return <FilingDeniedNote caseData={caseData} of="ead" className="mt-3" />;
   }
   // A denial comes first: a denied step has no clock or posted time left to show.
   if (step.state === "stopped" && caseData) {

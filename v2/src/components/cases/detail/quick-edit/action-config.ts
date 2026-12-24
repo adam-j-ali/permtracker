@@ -341,6 +341,11 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     fields: CERTIFICATION_FIELDS,
   },
 
+  "Add what BALCA decided": {
+    type: "editable",
+    fields: CERTIFICATION_FIELDS,
+  },
+
   // ========== I-140 Stage ==========
   "File I-140": {
     type: "editable",

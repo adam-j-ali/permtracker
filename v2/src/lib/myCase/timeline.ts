@@ -14,6 +14,7 @@ import { k1MarryEvents } from "@convex/lib/k1Road";
 import { n400EligibilityEvents } from "@convex/lib/naturalization";
 import { designationEvents } from "@convex/lib/tps";
 import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
+import { petitionRevokedOn } from "@convex/lib/laterDecisions";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { REQUEST_NOTICE_NAMES } from "@convex/lib/perm/rfeForms";
 import { h1bRequests } from "@convex/lib/road/h1bSteps";
@@ -212,7 +213,10 @@ export function visaTimeline(c: Record<string, unknown>, today: string, sixYears
   const span = (start: string | null, end: string | null): TimelineBar | null => (start ? { start, end: end ?? today, open: !end } : null);
   // A denied petition's dates are the stay it asked for, never time in status.
   const denied = h1bDeniedOn(c);
-  const status = span(denied ? null : d("h1bStartDate"), d("h1bEndDate") && d("h1bEndDate")! < today ? d("h1bEndDate") : null);
+  const revoked = petitionRevokedOn(c);
+  const began = d("h1bStartDate");
+  // A revoked approval ends the time in status it gave.
+  const status = span(denied || (revoked && began && began > revoked) ? null : began, revoked ?? (d("h1bEndDate") && d("h1bEndDate")! < today ? d("h1bEndDate") : null));
   const requests = h1bRequests(c).map((r, i) => ({ ...r, key: `rfe${i + 1}` as TimelineRow["key"], title: r.notice ? `N${REQUEST_NOTICE_NAMES[r.notice].slice(1)}` : i === 0 ? "Request for evidence" : `Request for evidence ${i + 1}` }));
   const rows: TimelineRow[] = [
     { key: "lca" as TimelineRow["key"], title: "LCA", state: d("lcaCertificationDate") ? "done" : d("lcaFilingDate") ? "now" : "ahead", bar: span(d("lcaFilingDate"), d("lcaCertificationDate")), marks: [] },
@@ -230,7 +234,7 @@ export function visaTimeline(c: Record<string, unknown>, today: string, sixYears
       state: status ? (status.open ? "now" : "done") : "ahead",
       bar: status,
       marks: [
-        ...(!denied && d("h1bEndDate") && d("h1bEndDate")! >= today ? [{ label: "Status ends", date: d("h1bEndDate")! }] : []),
+        ...(!denied && !revoked && d("h1bEndDate") && d("h1bEndDate")! >= today ? [{ label: "Status ends", date: d("h1bEndDate")! }] : []),
         ...(sixYearsEnd ? [{ label: "Six-year limit", date: sixYearsEnd }] : []),
       ],
     },
@@ -241,6 +245,7 @@ export function visaTimeline(c: Record<string, unknown>, today: string, sixYears
     ["h1bFilingDate", "I-129 filed", "I-129 petition"],
     ["h1bApprovalDate", "I-129 approved", "I-129 petition"],
     ["h1bDenialDate", "I-129 denied", "I-129 petition"],
+    ["petitionRevokedDate", "I-129 approval revoked", "I-129 petition"],
     ...(denied
       ? []
       : ([
@@ -273,7 +278,7 @@ export function seasonalTimeline(c: Record<string, unknown>, today: string): MyT
   const steps = seasonalSteps(c);
   const dates = {
     certification: [["h2ApplicationDate", "Filed"], ["h2CertificationDate", "Certified"]],
-    petition: [["h2PetitionFilingDate", "Filed"], ["h2PetitionApprovalDate", "Approved"]],
+    petition: [["h2PetitionFilingDate", "Filed"], ["h2PetitionApprovalDate", "Approved"], ["h2PetitionDenialDate", "Denied"], ["petitionRevokedDate", "Approval revoked"]],
   } as const;
   const rows = steps.map((s): TimelineRow => {
     const [start, end] = dates[s.key].map(([f]) => d(f));

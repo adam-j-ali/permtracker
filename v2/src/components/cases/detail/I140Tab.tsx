@@ -18,6 +18,7 @@ import { Fact } from "./Fact";
 import { PetitionDeniedNote } from "./PetitionDeniedNote";
 import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
+import { LATER_DECISION_LABELS, petitionRevokedOn } from "@convex/lib/laterDecisions";
 import { i140Filed } from "@convex/lib/perm/filed";
 import { casePriorityDate, i140PremiumCounts, needsLaborCertification, petitionFormOf, prioritySourceWords, rfeEntriesOn } from "@/lib/perm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -108,9 +109,10 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
   const form = petitionFormOf(caseData);
   const isFiled = i140Filed(caseData);
   const priority = casePriorityDate(caseData);
+  const revoked = petitionRevokedOn(caseData) !== null;
   const isApproved = !!caseData.i140ApprovalDate;
   const isDenied = !!caseData.i140DenialDate;
-  const statusLabel = isApproved ? "Approved" : isDenied ? "Denied" : isFiled ? "Filed" : "Pending";
+  const statusLabel = revoked ? "Revoked" : isApproved ? "Approved" : isDenied ? "Denied" : isFiled ? "Filed" : "Pending";
   const certified = needsLaborCertification(caseData);
   return (
     <div>
@@ -189,10 +191,15 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
             <Fact caseData={caseData} field="i140DenialDate" label="Denial date">
               <div className={`fc-val num ${!isDenied ? "dim" : ""}`}>{fmtISODate(caseData.i140DenialDate)}</div>
             </Fact>
+            {caseData.petitionRevokedDate ? (
+              <Fact caseData={caseData} field="petitionRevokedDate" label={LATER_DECISION_LABELS.petitionRevokedDate}>
+                <div className="fc-val num">{fmtISODate(caseData.petitionRevokedDate)}</div>
+              </Fact>
+            ) : null}
             <div className="field-cell">
               <div className="fc-label">Status</div>
               <div className="fc-val">
-                <ToneBadge tone={isApproved ? "good" : isDenied ? "bad" : "flat"}>
+                <ToneBadge tone={isApproved && !revoked ? "good" : isDenied || revoked ? "bad" : "flat"}>
                   {statusLabel}
                 </ToneBadge>
               </div>

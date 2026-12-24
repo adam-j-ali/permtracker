@@ -6,7 +6,7 @@
  * by the person and never worked out. Every other entry on the case is kept exactly as it was.
  */
 import { newEntryId } from "@convex/lib/ids";
-import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
+import { LATER_DECISIONS_OPEN, petitionRevokedOn } from "@convex/lib/laterDecisions";
 import { longDate } from "@convex/lib/months";
 import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { RFE_FILED_FIELD } from "@convex/lib/perm/validators/rfe";
@@ -75,9 +75,9 @@ const STANDING: Record<StepRfeForm, { filed: readonly string[]; decided: readonl
   // An OPT or an H-4 case's own I-765 is the same form under its own fields (convex/lib/perm/rfeForms.ts).
   "I-765": {
     filed: ["eadFilingDate", "eadReceiptNumber", "optFilingDate", "optReceiptNumber", "h4FilingDate", "h4ReceiptNumber"],
-    decided: ["eadApprovalDate", "eadReceivedDate", "optApprovalDate", "optDenialDate", "optCardReceivedDate", "h4ApprovalDate", "h4DenialDate", "h4CardReceivedDate", "h4CardEndDate"],
+    decided: ["eadApprovalDate", "eadDenialDate", "eadReceivedDate", "optApprovalDate", "optDenialDate", "optCardReceivedDate", "h4ApprovalDate", "h4DenialDate", "h4CardReceivedDate", "h4CardEndDate"],
   },
-  "I-131": { filed: ["apFilingDate", "apReceiptNumber"], decided: ["apApprovalDate", "apReceivedDate"] },
+  "I-131": { filed: ["apFilingDate", "apReceiptNumber"], decided: ["apApprovalDate", "apDenialDate", "apReceivedDate"] },
   // What can't come without an approval says it was decided, as the road's own rule has it (caseRoadView.ts).
   "I-129": { filed: ["o1FilingDate", "o1ReceiptNumber"], decided: ["o1ApprovalDate", "o1DenialDate", "o1VisaIssuedDate", "o1ValidUntilDate"] },
   "N-400": { filed: ["n400FilingDate", "n400ReceiptNumber"], decided: ["n400ApprovalDate", "n400DenialDate", "n400OathDate"] },
@@ -140,7 +140,7 @@ export function stepSentChoices(form: StepRfeForm, c: Record<string, unknown>): 
   if (open) return [];
   if (stepRfePending(form, c)) return LATER_DECISIONS_OPEN ? ["rfe", "deny"] : ["rfe"];
   const approved = APPROVED[form];
-  return LATER_DECISIONS_OPEN && approved && REVOCABLE_FORMS.includes(form) && c[approved.on] && !c[approved.ended] ? ["revoke"] : [];
+  return LATER_DECISIONS_OPEN && approved && REVOCABLE_FORMS.includes(form) && c[approved.on] && !c[approved.ended] && !petitionRevokedOn(c) ? ["revoke"] : [];
 }
 
 /** The form's own filing day, which a request on it comes after; null when the case doesn't hold it. */

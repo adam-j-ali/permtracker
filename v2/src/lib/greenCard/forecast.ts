@@ -584,8 +584,8 @@ const RECEIPT_DATES: Record<string, { filed: readonly string[]; decided: readonl
   i130ReceiptNumber: { filed: ["i130FilingDate", "i130ReceiptDate"], decided: ["i130ApprovalDate", "i130DenialDate"] },
   i140ReceiptNumber: { filed: ["i140FilingDate", "i140ReceiptDate"], decided: ["i140ApprovalDate", "i140DenialDate"] },
   i485ReceiptNumber: { filed: ["i485FilingDate", "i485ReceiptDate"], decided: ["i485ApprovalDate", "i485DenialDate"] },
-  eadReceiptNumber: { filed: ["eadFilingDate"], decided: ["eadApprovalDate"] },
-  apReceiptNumber: { filed: ["apFilingDate"], decided: ["apApprovalDate"] },
+  eadReceiptNumber: { filed: ["eadFilingDate"], decided: ["eadApprovalDate", "eadDenialDate"] },
+  apReceiptNumber: { filed: ["apFilingDate"], decided: ["apApprovalDate", "apDenialDate"] },
 };
 
 /** The I-140's kind as USCIS posts its time, by the case's category: its subtype code and the category it sits in. */

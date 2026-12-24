@@ -5,6 +5,7 @@
  * extracted for better maintainability and testing.
  */
 
+import { BALCA_DECIDED } from "@convex/lib/perm/calculators/denialReview";
 import { auditAsOne, openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { createElement, type ReactNode } from "react";
 import { BriefcaseIcon, CertificateIcon as Award, CheckCircleIcon as CheckCircle2, ClockIcon, FileArrowUpIcon as FileCheck, FileTextIcon, GraduationCapIcon, HourglassIcon as HourglassIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
@@ -127,7 +128,7 @@ export type NextActionName =
   | "Pay the NVC fees" | "Submit DS-260" | "Wait for documentarily complete" | "Wait for the interview" | "Pay the immigrant fee and enter the US" | "Wait for the card"
   | "Case complete" | "Respond to RFI" | "Respond to RFE" | "Answer USCIS's notice"
   | "Answer the audit" | "Respond to denial" | "Wait for reconsideration" | "Request BALCA review"
-  | "Wait for BALCA decision"
+  | "Wait for BALCA decision" | "Add what BALCA decided"
   | "Add the determination date" | "Add the certification date" | "Add the denial date"
   | "Add the date on DOL's notice";
 
@@ -509,11 +510,12 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   if (denied) {
     const daysUntil = calculateDaysUntil(denied.due);
     const over = calculateDaysUntil(denied.dueIfMailed) < 0;
+    const what = denied.revoked ? "approval was revoked" : "was denied";
     return {
       action: "Plan the next step",
       description: over
-        ? `The ${denied.form} was denied, and the time to appeal or file a motion has passed. Ask an immigration attorney about a new petition.`
-        : `The ${denied.form} was denied. USCIS has to receive an appeal or a motion by ${longDate(denied.due)}${denied.dueIfMailed === denied.due ? "" : `, or ${longDate(denied.dueIfMailed)} if it mailed the decision`}.`,
+        ? `The ${denied.form} ${what}, and the time to appeal${denied.revoked ? "" : " or file a motion"} has passed. Ask an immigration attorney about a new petition.`
+        : `The ${denied.form} ${what}. USCIS has to receive an appeal${denied.revoked ? "" : " or a motion"} by ${longDate(denied.due)}${denied.dueIfMailed === denied.due ? "" : `, or ${longDate(denied.dueIfMailed)} if it mailed the decision`}.`,
       icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
       urgency: over ? "normal" : getUrgencyLevel(daysUntil),
     };
@@ -609,6 +611,8 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
           icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
           urgency: "normal",
         };
+      case "balca-decided":
+        return addTheDay("Add what BALCA decided", BALCA_DECIDED);
       case "over":
         return {
           action: "Plan the next step",

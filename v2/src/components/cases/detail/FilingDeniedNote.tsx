@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { longDate } from "@convex/lib/months";
-import { deniedFiling, type DeniedFiling, type DeniedFilingForm } from "@convex/lib/perm/calculators/deniedFiling";
+import { deniedFiling, type DeniedFiling, type DeniedFilingForm, type DeniedOf } from "@convex/lib/perm/calculators/deniedFiling";
 import { MOTION_DAYS, MOTION_MAIL_DAYS } from "@convex/lib/perm/calculators/motionDeadline";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -24,7 +24,7 @@ const STAY = "Ask a lawyer about the right to stay and work now, and before any 
 type Item = { title: string; body: string; link?: { href: string; text: string } };
 
 /** The ways on, each from the regulation deniedFiling.ts quotes. */
-function waysOn({ form, review }: DeniedFiling, over: boolean): Item[] {
+function waysOn({ form, review, revoked }: DeniedFiling, over: boolean): Item[] {
   const items: Item[] = [];
   if (review === "hearing") {
     items.push({
@@ -39,7 +39,7 @@ function waysOn({ form, review }: DeniedFiling, over: boolean): Item[] {
       body:
         form === "I-821"
           ? "USCIS's Administrative Appeals Office hears it, on Form I-290B. If a notice to appear in immigration court came with the decision, there's no appeal, and the judge decides TPS from the start."
-          : "USCIS's Administrative Appeals Office hears it, on Form I-290B.",
+          : `USCIS's Administrative Appeals Office hears it, on Form I-290B.${revoked ? " An approval that ended automatically, as when the petition is withdrawn, has no appeal." : ""}`,
       link: { href: "https://www.uscis.gov/i-290b", text: "Form I-290B at USCIS" },
     });
   }
@@ -54,7 +54,7 @@ function waysOn({ form, review }: DeniedFiling, over: boolean): Item[] {
   if (form === "I-751") {
     items.push({ title: "There's no appeal", body: "An immigration judge can go over the denial in removal proceedings, where the government has to show it was right." });
   } else if (review === "motion") {
-    items.push({ title: "There's no appeal", body: `A denied ${form} can't be appealed.` });
+    items.push({ title: "There's no appeal", body: form === "I-131" ? "A denied advance parole request can't be appealed. A denied reentry permit or refugee travel document can." : `A denied ${form} can't be appealed.` });
   }
   if (review === "none") items.push({ title: "There's no appeal and no motion", body: "The rules allow neither on a denied DACA request." });
   const who = PETITIONER[form];
@@ -69,12 +69,12 @@ function waysOn({ form, review }: DeniedFiling, over: boolean): Item[] {
 /**
  * What can come after a denied filing that isn't a green card petition or an I-485: the one next step with its last day,
  * then the ways on (convex/lib/perm/calculators/deniedFiling.ts, with the regulations it's read from). No odds: USCIS
- * publishes none for one case. `of` reads the I-539 a case holds beside its own filing.
+ * publishes none for one case. `of` reads the I-539, work permit or travel document a case holds beside its own filing.
  */
-export function FilingDeniedNote({ caseData, of = "case", className }: { caseData: Record<string, unknown>; of?: "case" | "i539"; className?: string }): ReactNode {
+export function FilingDeniedNote({ caseData, of = "case", className }: { caseData: Record<string, unknown>; of?: DeniedOf; className?: string }): ReactNode {
   const denied = deniedFiling(caseData as Parameters<typeof deniedFiling>[0], of);
   if (!denied) return null;
-  const { form, review, last } = denied;
+  const { form, review, last, revoked } = denied;
   const over = !!last && readerToday() > last.dueIfMailed;
   const mailed = last && last.dueIfMailed !== last.due ? `, or ${day(last.dueIfMailed)} if USCIS mailed the decision` : "";
   const next =
@@ -84,7 +84,7 @@ export function FilingDeniedNote({ caseData, of = "case", className }: { caseDat
         ? `The next step: ask an immigration attorney what's still open. The ${MOTION_DAYS} days to file ${WHAT[review]} ended on ${day(last.dueIfMailed)}.`
         : `The next step: take the decision to an immigration attorney now. USCIS has to receive ${WHAT[review]} by ${day(last.due)}${mailed}.`;
   return (
-    <section aria-label={`What can come after a denied ${form}`} className={cn("border-2 border-border bg-tint p-4 text-base leading-relaxed", className)}>
+    <section aria-label={`What can come after a ${revoked ? "revoked" : "denied"} ${form}`} className={cn("border-2 border-border bg-tint p-4 text-base leading-relaxed", className)}>
       <h3 className="font-heading text-lg font-bold">What can come next</h3>{" "}
       <p className="mt-2 font-semibold">
         <KeepWhole>{next}</KeepWhole>

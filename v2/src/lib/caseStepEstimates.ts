@@ -215,6 +215,8 @@ export interface EstimateCaseDates {
   i485DenialDate?: string | null;
   eadFilingDate?: string | null;
   eadApprovalDate?: string | null;
+  eadDenialDate?: string | null;
+  apDenialDate?: string | null;
   apFilingDate?: string | null;
   apApprovalDate?: string | null;
   cardProducedDate?: string | null;
@@ -447,10 +449,10 @@ const WORDS: Record<EstimateStep, { posted: string; sample: string; reported: st
 function caseClock(step: EstimateStep, c: EstimateCaseDates) {
   // A TPS road's steps count from their own filing; nobody's reports date them.
   if (step === "i821") return { filed: day(c.i821FilingDate), reportedFrom: null, decided: Boolean(c.i821ApprovalDate || c.i821DenialDate) };
-  if (step === "tpsEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate) };
+  if (step === "tpsEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate || c.eadDenialDate) };
   // So do a DACA road's.
   if (step === "i821d") return { filed: day(c.i821dFilingDate), reportedFrom: null, decided: Boolean(c.i821dApprovalDate || c.i821dDenialDate) };
-  if (step === "dacaEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate) };
+  if (step === "dacaEad") return { filed: day(c.eadFilingDate), reportedFrom: null, decided: Boolean(c.eadApprovalDate || c.eadDenialDate) };
   // And a naturalization road's N-400: the oath can't come without its approval.
   if (step === "n400") return { filed: day(c.n400FilingDate), reportedFrom: null, decided: Boolean(c.n400ApprovalDate || c.n400DenialDate || c.n400OathDate) };
   // And an O-1 road's I-129: the period on the approval notice, or a stamped visa, can't come without its approval.
@@ -491,8 +493,8 @@ function caseClock(step: EstimateStep, c: EstimateCaseDates) {
     return { filed: i485Filed, reportedFrom: i485Filed, decided };
   }
   // The travel document counts from its own filing; people report it from the I-485's, as they do the work permit.
-  if (step === "ap") return { filed: day(c.apFilingDate), reportedFrom: i485Filed, decided: Boolean(c.apApprovalDate) };
-  return { filed: day(c.eadFilingDate), reportedFrom: i485Filed, decided: Boolean(c.eadApprovalDate) };
+  if (step === "ap") return { filed: day(c.apFilingDate), reportedFrom: i485Filed, decided: Boolean(c.apApprovalDate || c.apDenialDate) };
+  return { filed: day(c.eadFilingDate), reportedFrom: i485Filed, decided: Boolean(c.eadApprovalDate || c.eadDenialDate) };
 }
 
 const UNAVAILABLE = (kind: SourceKind, what: string): StepEstimate => ({
