@@ -169,7 +169,7 @@ export async function deleteWebhook(request: Request, id: string): Promise<NextR
     });
     // A missing endpoint is a counted 404; a key or door refusal isn't a 404.
     if (!r.ok && r.code && r.code !== "not_found") return refused(admitted, r.message, r.code);
-    if (!r.ok) return apiError(404, "not_found", r.message, { headers: settle(admitted, true) });
+    if (!r.ok) return apiError(404, "not_found", r.message, { headers: settle(admitted, true, true) });
     return answer(admitted, 200, { deleted: id });
   });
 }
@@ -272,7 +272,7 @@ export async function removeWatch(request: Request, target: string): Promise<Nex
       });
       if (!r.ok) return refused(admitted, r.message, r.code);
       const what = kind === "receipt" ? "a receipt alert" : "a block follow";
-      if (!r.removed) return apiError(404, "not_found", `This account's address has no ${what} by that name.`, { headers: settle(admitted, true) });
+      if (!r.removed) return apiError(404, "not_found", `This account's address has no ${what} by that name.`, { headers: settle(admitted, true, true) });
       return answer(admitted, 200, { removed: target, kind });
     });
   }
@@ -284,7 +284,7 @@ export async function removeWatch(request: Request, target: string): Promise<Nex
       target: decoded,
     });
     if (!r.ok) return refused(admitted, r.message, r.code);
-    if (!r.removed) return apiError(404, "not_found", "This account doesn't watch that.", { headers: settle(admitted, true) });
+    if (!r.removed) return apiError(404, "not_found", "This account doesn't watch that.", { headers: settle(admitted, true, true) });
     return answer(admitted, 200, { removed: target });
   });
 }

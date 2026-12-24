@@ -167,6 +167,7 @@ const ISOLATED_UNIT_FILES = [
   // Added 2026-10-02. The API layer's tests mock the database client, the
   // key check and the reads; isolated so no neighbour inherits those mocks.
   "src/lib/api/__tests__/usage.test.ts",
+  "src/lib/api/__tests__/toolUsage.test.ts",
   "src/lib/api/__tests__/route.test.ts",
   "src/lib/api/__tests__/mcp.test.ts",
   "src/lib/api/__tests__/reads.test.ts",

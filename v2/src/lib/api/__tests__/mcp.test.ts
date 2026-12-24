@@ -21,6 +21,8 @@ vi.mock("../usage", () => ({
   checkAllowance: (...a: unknown[]) => checkAllowance(...a),
   countCall: (...a: unknown[]) => countCall(...a),
 }));
+const countToolCall = vi.fn();
+vi.mock("../toolUsage", () => ({ countToolCall: (...a: unknown[]) => countToolCall(...a), documentedPath: () => "other" }));
 vi.mock("../reads", () => ({
   readQueue: (...a: unknown[]) => readQueue(...a),
   readCase: (...a: unknown[]) => readCase(...a),
@@ -104,6 +106,7 @@ beforeEach(() => {
   takeMinute.mockReset().mockReturnValue({ ok: true, remaining: 100, reset: 30 });
   checkAllowance.mockReset().mockResolvedValue({ ok: true, today: 0, month: 0 });
   countCall.mockReset();
+  countToolCall.mockReset();
   readQueue.mockReset().mockResolvedValue({ ok: true, data: { perm: { asOf: "2026-09-22" } }, meta });
   readCase.mockReset();
   logMcpError.mockReset();
@@ -128,6 +131,7 @@ describe("the MCP server at /mcp", () => {
     const out = JSON.parse(body.result.content[0].text);
     expect(out).toMatchObject({ source: "DOL", asOf: "2026-09-22", page: meta.url });
     expect(countCall).toHaveBeenCalledWith("anonymous", "mcp");
+    expect(countToolCall).toHaveBeenCalledExactlyOnceWith("mcp", "get_queue", false);
     // The same object as typed output, for clients that take it.
     expect(body.result.structuredContent).toEqual(out);
   });
@@ -223,6 +227,7 @@ describe("the MCP server at /mcp", () => {
     expect(body.result.content[0].text).toContain("No record");
     // In the same shape as any answer, saying nothing was found, so typed output carries it too.
     expect(body.result.structuredContent).toMatchObject({ page: "u", data: { found: false } });
+    expect(countToolCall).toHaveBeenCalledExactlyOnceWith("mcp", "get_case", true);
   });
 
   it("refuses a call whose arguments hold thousands of elements before validating them", async () => {

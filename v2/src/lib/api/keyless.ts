@@ -22,6 +22,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { getClientIp } from "@/lib/net/getClientIp";
 import type { ReadResult } from "./reads";
 import { apiError } from "./route";
+import { countToolCall, documentedPath } from "./toolUsage";
 import { ANONYMOUS_ACCOUNT, countCall, takeMinute } from "./usage";
 
 /** Calls a minute from one address. A person browsing postings makes a few. */
@@ -97,7 +98,10 @@ export function keylessGet<T>(
       console.error("[api] keyless read failed", url.pathname, err instanceof Error ? err.message : err);
       return apiError(500, "internal_error", "Something went wrong on our side. Try again shortly.", { headers: cors });
     }
-    if (result.ok || result.status === 404) countCall(ANONYMOUS_ACCOUNT, bucket);
+    if (result.ok || result.status === 404) {
+      countCall(ANONYMOUS_ACCOUNT, bucket);
+      countToolCall("keyless", documentedPath(url.pathname), !result.ok);
+    }
     if (!result.ok) return apiError(result.status, result.code, result.message, { url: result.url, headers: cors });
     return NextResponse.json(
       { data: result.data, meta: result.meta },

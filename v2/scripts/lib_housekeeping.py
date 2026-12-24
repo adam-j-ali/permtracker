@@ -83,12 +83,13 @@ def prune(db, today: datetime.date) -> dict[str, int]:
         out[table] = _affected(db.execute(
             f"DELETE FROM {table} WHERE started_at < ?", [run_cut]))
     usage_cut = (today - datetime.timedelta(days=API_USAGE_KEEP_DAYS)).isoformat()
-    try:
-        out["api_usage"] = _affected(db.execute("DELETE FROM api_usage WHERE day < ?", [usage_cut]))
-    except Exception as err:  # noqa: BLE001
-        # The site makes the table on its first API call; until then there is
-        # nothing to prune.
-        if "no such table" not in str(err).lower():
-            raise
-        out["api_usage"] = 0
+    for table in ("api_usage", "api_tool_calls"):
+        try:
+            out[table] = _affected(db.execute(f"DELETE FROM {table} WHERE day < ?", [usage_cut]))
+        except Exception as err:  # noqa: BLE001
+            # The site makes each table on its first API call; until then there is
+            # nothing to prune.
+            if "no such table" not in str(err).lower():
+                raise
+            out[table] = 0
     return out
