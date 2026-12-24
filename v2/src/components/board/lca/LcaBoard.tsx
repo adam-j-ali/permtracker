@@ -212,6 +212,12 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
             file={disclosure ? { rows: disclosure.rows, through: longDate(disclosure.latestDecision) } : null}
           />{" "}
           <p className="mt-3 text-base text-soft">Employers file LCAs with DOL&apos;s National Processing Center.</p>{" "}
+          <p className="mt-2 max-w-2xl text-base text-soft">
+            <a href="#your-case" className="link">
+              Look up your LCA
+            </a>{" "}
+            to see your employer&apos;s PERM filings for the same job too, when DOL&apos;s records hold any.
+          </p>{" "}
           {where && line ? (
             <ShareLine
               quiet

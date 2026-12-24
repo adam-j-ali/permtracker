@@ -85,11 +85,12 @@ export function OutcomeMix({
           })}
         </div>{" "}
         {/* Years under their first quarters; the first column too when no
-            first quarter is close enough to crowd it. */}
+            first quarter is close enough to crowd it. A phone prints every other
+            year: a year's four columns are narrower there than its two digits. */}
         <div aria-hidden="true" className="mt-1.5 flex gap-[2px] sm:gap-1">
           {quarters.map((q, i) => (
             <Fragment key={q.quarter}>
-              <span className="bar-axis">
+              <span className={`bar-axis ${Number(q.quarter.slice(2, 4)) % 2 ? "max-sm:invisible" : ""}`}>
                 {q.quarter.endsWith("-Q1") || (i === 0 && (firstQ1 < 0 || firstQ1 >= 3))
                   ? `’${q.quarter.slice(2, 4)}`
                   : ""}

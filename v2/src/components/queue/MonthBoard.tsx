@@ -18,7 +18,18 @@ export const DECIDED_FILL = "bg-data-good-ink";
 /** A soft yellow is near 1.3:1 on paper, so the waiting part carries an ink edge where it meets the page. */
 export const WAITING_FILL = "bg-chart-yellow";
 
-export function MonthBoard({ months, earlierHref, className }: { months: readonly HomeMonth[]; earlierHref?: string; className?: string }) {
+export function MonthBoard({
+  months,
+  earlierHref,
+  className,
+  base = "/perm-queue",
+}: {
+  months: readonly HomeMonth[];
+  earlierHref?: string;
+  className?: string;
+  /** Where each month's own page lives: PERM's by default, the wage requests' on /pwd-cases. */
+  base?: string;
+}) {
   if (months.length === 0) return null;
   const busiest = Math.max(1, ...months.map((m) => m.total));
   const first = formatMonth(months[0]!.month);
@@ -30,7 +41,7 @@ export function MonthBoard({ months, earlierHref, className }: { months: readonl
       >
         {months.map((m) => (
           <li key={m.month} className="relative min-w-0">
-            <MonthTile month={m} tall={m.total / busiest} />{" "}
+            <MonthTile month={m} tall={m.total / busiest} base={base} />{" "}
           </li>
         ))}
         {earlierHref && first ? (
@@ -64,7 +75,7 @@ function shareTick(m: HomeMonth): string {
   return m.total ? formatWholeShare(m.decided / m.total).replace("under ", "<").replace("over ", ">") : "None";
 }
 
-function MonthTile({ month: m, tall }: { month: HomeMonth; tall: number }) {
+function MonthTile({ month: m, tall, base }: { month: HomeMonth; tall: number; base: string }) {
   const [name, year] = (monthTick(m.month) ?? m.month).split(" ");
   // One order in the page (the month, its share, its bar), laid out twice: a tile's two lines on a phone, a column with
   // the share on top and the month under it on a wide screen.
@@ -99,7 +110,7 @@ function MonthTile({ month: m, tall }: { month: HomeMonth; tall: number }) {
   }
   return (
     <Link
-      href={`/perm-queue/${m.month}`}
+      href={`${base}/${m.month}`}
       style={height}
       className={cn(
         box,
