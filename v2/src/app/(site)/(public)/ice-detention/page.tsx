@@ -55,7 +55,7 @@ export const metadata: Metadata = withSocialCard(
 const monthName = (key: string) => monthYear(key) ?? key;
 /** The fiscal year a month belongs to: October opens the next one. */
 const fiscalYear = (key: string) => Number(key.slice(0, 4)) + (Number(key.slice(5, 7)) >= 10 ? 1 : 0);
-/** The average stay against the same month a year before, in days. */
+/** The average stay against another month's, in days. */
 function stayTrend(days: number, month: string) {
   if (days === 0) return { text: `The same as in ${month}`, dir: "level" as const, tone: "neutral" as const };
   const n = Math.abs(days);
@@ -103,6 +103,12 @@ export default async function IceDetentionPage() {
   const held = doc.now?.total?.total ?? null;
   const cbpShare = last.adpCbp !== undefined ? last.adpCbp / last.adp : null;
   const trail = doc.months.filter((m) => !m.partial).slice(-24);
+  // The stay and the CBP share against the whole month before, only when the series holds that very month. Both months
+  // are named: the newest reading can be months old, and a chip mustn't read as this week's move.
+  const [ly, lm] = last.month.split("-").map(Number) as [number, number];
+  const prevKey = lm === 1 ? `${ly - 1}-12` : `${ly}-${String(lm - 1).padStart(2, "0")}`;
+  const prev = trail.find((m) => m.month === prevKey) ?? null;
+  const dated = <T extends { text: string }>(t: T): T => ({ ...t, text: `${monthName(last.month)}: ${t.text.charAt(0).toLowerCase()}${t.text.slice(1)}` });
   const shown = doc.months.slice(-CHART_MONTHS);
   const parts = [
     { key: "convicted", label: "Convicted of a crime", value: last.adpConvicted ?? 0 },
@@ -183,7 +189,7 @@ export default async function IceDetentionPage() {
               </>
             }
             note={`for stays that ended in ${monthName(last.month)}`}
-            trend={before?.alos ? stayTrend(Math.round(last.alos) - Math.round(before.alos), monthName(before.month)) : undefined}
+            trend={prev?.alos ? dated(stayTrend(Math.round(last.alos) - Math.round(prev.alos), monthName(prev.month))) : undefined}
           />
         ) : null}{" "}
         {cbpShare !== null ? (
@@ -193,7 +199,7 @@ export default async function IceDetentionPage() {
             icon={<BuildingsIcon weight="bold" className="text-primary-text" />}
             value={formatShare(cbpShare)}
             note={`of the people held in ${monthName(last.month)}, the Border Patrol's arrests among them. ICE made the rest.`}
-            trend={before?.adpCbp !== undefined && before.adp ? shareTrend(cbpShare, before.adpCbp / before.adp, `in ${monthName(before.month)}`) : undefined}
+            trend={prev?.adpCbp !== undefined && prev.adp ? dated(shareTrend(cbpShare, prev.adpCbp / prev.adp, `in ${monthName(prev.month)}`)) : undefined}
           />
         ) : null}
       </FigureRow>{" "}

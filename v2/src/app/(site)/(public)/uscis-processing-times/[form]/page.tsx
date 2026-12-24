@@ -443,7 +443,7 @@ function monthFigure(rows: ReturnType<typeof recentMonths>, of: (p: NonNullable<
     run.push({ v, month: r.month });
   }
   if (run.length < 2) return {};
-  const trend = countTrend(run[0]!.v, run[1]!.v, monthWords(run[1]!.month), upIs);
+  const trend = countTrend(run[0]!.v, run[1]!.v, "the month before", upIs);
   const oldestFirst = [...run].reverse();
   const colour = ink ?? (trend.tone === "bad" ? "text-data-bad-ink" : trend.tone === "good" ? "text-data-good-ink" : "text-data-info-ink");
   return {
