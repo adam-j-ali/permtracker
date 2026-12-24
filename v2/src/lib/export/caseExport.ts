@@ -21,6 +21,7 @@
 
 import { shownWorker, WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import type { Id } from "@convex/_generated/dataModel";
+import { LATER_DECISION_FIELDS } from "@convex/lib/laterDecisions";
 import { PERSONAL_ONLY_FIELDS, type CaseBasis, type EbCategory, type FamilyCategory, type GreenCardPath } from "@convex/lib/perm/greenCard";
 import { pickWorkVisaFields, WORK_VISA_TEXT_FIELDS, type WorkVisaStored } from "@convex/lib/perm/workVisa";
 import type { RequestNotice, RfeEntryForm } from "@convex/lib/perm/rfeForms";
@@ -53,7 +54,7 @@ function pickOwnRoadFields(c: object): Partial<ExportedCase> {
   const held = c as Readonly<Record<string, unknown>>;
   return Object.fromEntries(
     // The field office is written by its name, not its code (officeName); the import reads the name back.
-    [...PERSONAL_ONLY_FIELDS.filter((f) => f !== "i485FieldOffice"), ...COURT_DETAIL_FIELDS].filter((f) => held[f] !== undefined && held[f] !== "").map((f) => [f, held[f]]),
+    [...PERSONAL_ONLY_FIELDS.filter((f) => f !== "i485FieldOffice"), ...COURT_DETAIL_FIELDS, ...LATER_DECISION_FIELDS].filter((f) => held[f] !== undefined && held[f] !== "").map((f) => [f, held[f]]),
   );
 }
 
@@ -838,7 +839,7 @@ const FULL_CSV_COLUMNS = [
 /** The columns of a file of these cases: the fixed ones, then each other kind of case's fields at least one of them holds. */
 function columnsFor(cases: readonly ExportedCase[]): readonly string[] {
   const fixed: ReadonlySet<string> = new Set(FULL_CSV_COLUMNS);
-  const others = new Set<string>(["caseType", ...WORK_VISA_TEXT_FIELDS, "h1bRecapturedDays", ...PERSONAL_ONLY_FIELDS, "immigrationCourt"]);
+  const others = new Set<string>(["caseType", ...WORK_VISA_TEXT_FIELDS, "h1bRecapturedDays", ...PERSONAL_ONLY_FIELDS, "immigrationCourt", ...LATER_DECISION_FIELDS]);
   const held = [...others].filter((f) => !fixed.has(f) && cases.some((c) => cellOf(c, f) !== ""));
   return [...FULL_CSV_COLUMNS, ...held];
 }
