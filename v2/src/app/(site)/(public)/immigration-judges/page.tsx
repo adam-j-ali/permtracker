@@ -30,6 +30,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
+import { SplitBar } from "@/components/data/FigureVisual";
 
 // EOIR posts its case file once a month; the page is built from the stored figures and read again daily.
 export const revalidate = 86400;
@@ -132,6 +133,15 @@ export default async function ImmigrationJudgesPage() {
             label="Ordered removed"
             icon={<GavelIcon weight="bold" className="text-primary-text" />}
             value={formatShare(removedNational)}
+            visual={
+              <SplitBar
+                parts={[
+                  { value: removedNational, tone: "info" },
+                  { value: 1 - removedNational, tone: "none" },
+                ]}
+                label={`${formatShare(removedNational)} of FY${fy} decisions ordered the person removed`}
+              />
+            }
             note={`of every FY${fy} decision, at every court`}
           />
         ) : null}
