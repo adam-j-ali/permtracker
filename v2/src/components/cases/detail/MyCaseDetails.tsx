@@ -102,6 +102,7 @@ import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import type { RoadWindow } from "@/lib/caseRoadView";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { asylumClock } from "@/lib/asylumClock";
+import { AsylumReceiptAlert } from "./AsylumReceiptAlert";
 import { AnnualFeeNote } from "./AnnualFeeNote";
 import { savedCourtClock } from "@/lib/asylumCourtClock";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
@@ -1260,6 +1261,7 @@ function RoadStep({
         {offer && doors ? <AddAccountUpdates doors={doors} none={receipts.every((r) => r.lines.length === 0)} /> : null}{" "}
         {step.key === "pwd" && caseData ? <WagesBeside caseData={caseData} className="mt-3" /> : null}{" "}
         <StepExtra step={step} caseData={caseData} />{" "}
+        {step.key === "asylum" && step.numbers.some((n) => n.field === "i589ReceiptNumber" && n.value) ? <AsylumReceiptAlert caseId={caseId} className="mt-3" /> : null}{" "}
         <StepInquiryLines inquiries={inquiries} asks={asksInquiry} className="mt-3" />
       </div>
     </li>

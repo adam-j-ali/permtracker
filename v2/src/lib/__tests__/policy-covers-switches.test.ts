@@ -186,6 +186,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("On a DACA, TPS or asylum case, the dates you entered, to remind you before your recommended DACA renewal window opens"),
   },
   {
+    name: "ASYLUM_RECEIPT_ALERTS_OPEN (the status alert for a person's own I-589)",
+    // A Convex setting (convex/lib/caseReceipts.ts asylumReceiptAlertsOpen), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: phrase("if you turn it on for that case, to check its status with USCIS every hour and email you when it changes"),
+  },
+  {
     name: "TPS_FOLLOW_OPEN (emails about one country's TPS)",
     // A Convex setting, so the text stays whatever it says (convex/lib/policyAlerts.ts tpsFollowOpen).
     on: true,

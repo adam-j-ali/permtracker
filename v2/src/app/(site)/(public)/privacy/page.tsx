@@ -283,7 +283,8 @@ export default function PrivacyPage() {
                   {"For an asylum case, if you enter them: the day your I-589 was filed and its receipt number, " +
                     "the asylum office, and the dates of your interview and the decision. We use them only to show " +
                     "your case's steps, to work out your work permit clock and the day your annual asylum fee is due, " +
-                    "to remind you before your interview, to show the last day to file a Form I-730 after a grant, and, " +
+                    "to remind you before your interview, and, if you turn it on for that case, to check its status with USCIS " +
+                    "every hour and email you when it changes, to show the last day to file a Form I-730 after a grant, and, " +
                     "if you connect a calendar and turn on Interviews in Settings, to put your interview on it. We never ask " +
                     "for your A-number, and none of this shows on any public page"}
                 </KeepWhole>

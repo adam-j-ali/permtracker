@@ -11,7 +11,7 @@ import { internalMutation } from "./_generated/server";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { disableForEmail } from "./emailPrefs";
 import { CASE_SOURCES } from "./lib/caseAlertsLeaving";
-import { receiptsOfCase } from "./lib/caseReceipts";
+import { alertedReceiptsOf } from "./lib/caseReceipts";
 
 const PAGE = 100;
 
@@ -22,7 +22,7 @@ async function heldBy(ctx: MutationCtx, email: string): Promise<Set<string> | nu
   const held = new Set<string>();
   for await (const c of ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", user._id as Id<"users">))) {
     if (c.deletedAt !== undefined) continue;
-    for (const r of receiptsOfCase(c)) held.add(r.receipt);
+    for (const r of alertedReceiptsOf(c)) held.add(r.receipt);
     for (const raw of [c.caseNumber, c.pwdCaseNumber]) {
       const ref = typeof raw === "string" && raw.length <= 64 ? normaliseFlagCaseNumber(raw) : null;
       if (ref) held.add(ref.caseNumber);

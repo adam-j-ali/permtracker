@@ -6,6 +6,7 @@
  * alert reads one (`watchableReceipt`), so a number the alert can't watch (too short, masked) isn't listed as one.
  * The same number in two fields is listed once, under the first.
  */
+import { asylumStanding } from "./caseOutcomes";
 import { petitionFormOf, type EbCategory } from "./perm/greenCard";
 import { watchableReceipt } from "./uscisWatch";
 
@@ -108,6 +109,32 @@ export function receiptsOfCase(c: CaseReceiptSource): CaseReceipt[] {
     out.push({ field, form: receiptFormOn(c, { field, form }), receipt });
   }
   return out;
+}
+
+/**
+ * Whether a person may turn on the status alert for their own asylum case's I-589: the Convex env var
+ * ASYLUM_RECEIPT_ALERTS_OPEN, and only "on" opens it. It waits for its Privacy Policy line, which covers one thing: the
+ * hourly check and the email, for the case the person turns it on for.
+ *
+ * So the I-589 is no CASE_RECEIPT_FIELDS entry. Those start an alert when they're typed, show on a firm's cases and fill
+ * days from what USCIS says; this one does none of that (convex/caseReceipts.ts asylumAlert, watchAsylum).
+ */
+export const asylumReceiptAlertsOpen = (): boolean => process.env.ASYLUM_RECEIPT_ALERTS_OPEN === "on";
+
+/** An asylum case's I-589 receipt, when it's one USCIS can be asked about. */
+export function asylumReceiptOf(c: object): string | null {
+  const { caseBasis, i589ReceiptNumber } = c as { caseBasis?: unknown; i589ReceiptNumber?: unknown };
+  return caseBasis === "asylum" && typeof i589ReceiptNumber === "string" ? watchableReceipt(i589ReceiptNumber) : null;
+}
+
+/** Whether the claim is still undecided, so its alert is worth offering. */
+export const asylumReceiptWaits = (c: object): boolean => asylumStanding(c) === "open";
+
+/** Every receipt a case may have started an alert for, each with its form: what keeps an alert going. The app's
+ * own notices don't read it: the I-589's alert is an email and nothing else. */
+export function alertedReceiptsOf(c: CaseReceiptSource): { form: string; receipt: string }[] {
+  const asylum = asylumReceiptOf(c);
+  return [...receiptsOfCase(c), ...(asylum ? [{ form: "I-589", receipt: asylum }] : [])];
 }
 
 /** The form a receipt field holds, or null for a field that isn't one. */

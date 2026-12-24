@@ -92,7 +92,7 @@ import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } fro
 import { deleteReadsLeavingCase, stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
 import { checkNewReceipts } from "./lib/receiptReconcileStore";
 import { receiptsOfCase } from "./lib/caseReceipts";
-import { accountEmail, startReceiptAlert } from "./caseReceipts";
+import { accountEmail, alertsOwnReceipts, startReceiptAlert } from "./caseReceipts";
 import { queueRecordedApprovals } from "./congratsNotes";
 import { scheduleCalendarSync, scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
 import { loggers } from "./lib/logging";
@@ -1561,20 +1561,6 @@ export const previewUpdate = query({
     };
   },
 });
-
-/**
- * Whether a case's new receipts start the account's own alerts: the person's own road always; any other case that
- * isn't the sample when the account is on the waiting side (sideOf, from the role picked at setup).
- */
-async function alertsOwnReceipts(ctx: MutationCtx, c: Doc<"cases">): Promise<boolean> {
-  if (c.ownRoad === true) return true;
-  if (c.isSample === true) return false;
-  const profile = await ctx.db
-    .query("userProfiles")
-    .withIndex("by_user_id", (q) => q.eq("userId", c.userId))
-    .first();
-  return profile !== null && sideOf(profile) === "waiting";
-}
 
 export const update = mutation({
   args: caseUpdateArgs,

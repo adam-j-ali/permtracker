@@ -19,9 +19,10 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
+import { sideOf } from "./lib/audience";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { caseTitle } from "./lib/caseLabel";
-import { CASE_RECEIPT_FIELDS, RECEIPT_ALERT_ONE_CLICK, RECEIPT_DECIDED_FIELDS, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
+import { asylumReceiptAlertsOpen, asylumReceiptOf, asylumReceiptWaits, CASE_RECEIPT_FIELDS, RECEIPT_ALERT_ONE_CLICK, RECEIPT_DECIDED_FIELDS, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { RECEIPT_DATE_FIELDS } from "./lib/receiptReconcile";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
@@ -213,6 +214,58 @@ export const watch = mutation({
     const email = await accountEmail(ctx, userId);
     if (!email) throw new ConvexError("Your account has no email address we can send alerts to.");
     return await startReceiptAlert(ctx, userId, email, receipt, "case");
+  },
+});
+
+/**
+ * Whether a case is the person's own rather than one they keep for someone else, so its new receipts start the account's
+ * own alerts: their own road always; any other case that isn't the sample when the account is on the waiting side (sideOf,
+ * from the role picked at setup).
+ */
+export async function alertsOwnReceipts(ctx: QueryCtx, c: Doc<"cases">): Promise<boolean> {
+  if (c.ownRoad === true) return true;
+  if (c.isSample === true) return false;
+  const profile = await ctx.db
+    .query("userProfiles")
+    .withIndex("by_user_id", (q) => q.eq("userId", c.userId))
+    .first();
+  return profile !== null && sideOf(profile) === "waiting";
+}
+
+/** The person's own asylum case with an I-589 receipt USCIS can be asked about, while the switch is on; else null. */
+async function ownAsylumReceipt(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<{ c: Doc<"cases">; receipt: string } | null> {
+  if (!asylumReceiptAlertsOpen()) return null;
+  const c = await ownCase(ctx, userId, caseId);
+  const receipt = c && asylumReceiptOf(c);
+  return c && receipt && (await alertsOwnReceipts(ctx, c)) ? { c, receipt } : null;
+}
+
+/** The status alert of the person's own asylum case: off until they turn it on. Null where there's none to offer. */
+export const asylumAlert = query({
+  args: { caseId: v.id("cases") },
+  returns: v.union(v.object({ receipt: v.string(), canWatch: v.boolean(), watch: watchValidator }), v.null()),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    const own = userId === null ? null : await ownAsylumReceipt(ctx, userId, args.caseId);
+    if (!own || !userId) return null;
+    const email = await accountEmail(ctx, userId);
+    const watch = (await watchesByReceipt(ctx, email)).get(own.receipt) ?? OFF;
+    return watch.state === "off" && !asylumReceiptWaits(own.c) ? null : { receipt: own.receipt, canWatch: email !== null, watch };
+  },
+});
+
+/** Turn that alert on, by the person's own press and no other way. */
+export const watchAsylum = mutation({
+  args: { caseId: v.id("cases") },
+  returns: replyValidator,
+  handler: async (ctx, args): Promise<Reply> => {
+    const userId = await getCurrentUserId(ctx);
+    const own = await ownAsylumReceipt(ctx, userId, args.caseId);
+    if (!own) throw new ConvexError("This case has no asylum receipt we can check.");
+    await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    const email = await accountEmail(ctx, userId);
+    if (!email) throw new ConvexError("Your account has no email address we can send alerts to.");
+    return await startReceiptAlert(ctx, userId, email, own.receipt, "case");
   },
 });
 
