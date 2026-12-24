@@ -1,3 +1,4 @@
+import { denialStands } from '../../road/caseRoadView';
 import { describe, expect, it } from 'vitest';
 import {
   calculateBalcaRequestDeadline,
@@ -192,5 +193,15 @@ describe("DOL's own record, beside the case's dates", () => {
     expect(denialStanding(at('BALCA APPEALS', { eta9089CertificationDate: '2026-06-01' }))).toBeNull();
     expect(denialStanding({ caseNumber: G, liveStatus: 'CERTIFIED' })).toBeNull();
     expect(denialStanding({ caseNumber: G, liveStatus: 'BALCA APPEALS' })).toBe('at-balca');
+  });
+});
+
+describe("the road's PERM step", () => {
+  it("is stopped by a denial only while no appeal is open, on the case or in DOL's record", () => {
+    const c = { ...denied, caseNumber: 'G-100-25300-123456' };
+    expect(denialStands(c, 'perm')).toBe(true);
+    expect(denialStands({ ...c, liveStatus: 'NORD ISSUED' }, 'perm')).toBe(true);
+    expect(denialStands({ ...c, liveStatus: 'DENIED - BALCA AFFIRMED' }, 'perm')).toBe(true);
+    for (const liveStatus of ['RECONSIDERATION APPEALS', 'BALCA APPEALS', 'CERTIFIED']) expect(denialStands({ ...c, liveStatus }, 'perm'), liveStatus).toBe(false);
   });
 });

@@ -11,6 +11,7 @@ import { casePriorityDate } from "../perm/calculators/priorityDate";
 import { certifiedByDol, holdsWageRequest } from "../dolCaseNumber";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
+import { denialStanding, type DenialReviewInput, type DolReviewInput } from "../perm/calculators/denialReview";
 import type { CaseStatus, ProgressStatus } from "../perm/statusTypes";
 import { namedRfeForm, rfeEntriesOn, type RfeEntryForm } from "../perm/rfeForms";
 import { dacaRenewalEvents, dacaRenewalFiled } from "../daca";
@@ -272,9 +273,9 @@ export function denialStands(c: RoadCase, id: CaseRoadStepId): boolean {
   if (!denied) return false;
   if (id === "i140" && dateOf(c, "i140ApprovalDate")) return false;
   if (id === "perm") {
-    const reconsidering = dateOf(c, "eta9089ReconsiderationDate");
-    const appealed = dateOf(c, "eta9089BalcaRequestDate");
-    if ((reconsidering && reconsidering >= denied && !dateOf(c, "eta9089ReconsiderationDeniedDate")) || appealed) return false;
+    // By the case's dates or DOL's record, whichever is further along (perm/calculators/denialReview.ts).
+    const at = denialStanding(c as DenialReviewInput & DolReviewInput);
+    if (at === "reconsidering" || at === "at-balca" || at === "certified") return false;
   }
   return true;
 }
