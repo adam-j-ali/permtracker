@@ -468,7 +468,7 @@ export default async function EmployersUnderReviewPage() {
                   <dt className="font-heading text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{formatInt(n)}</dt>{" "}
                   <dd className="text-base leading-snug">
                     {hasStagePage(status) ? (
-                      <Link href={`/perm-rfi-audit/${stageSlug(status)}`} className="link">
+                      <Link href={`/perm-rfi-audit/${stageSlug(status)}`} className="link inline-flex min-h-11 items-center sm:min-h-0">
                         {keepWhole(stageMeta(status).label)}
                       </Link>
                     ) : (

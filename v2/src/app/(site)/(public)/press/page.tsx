@@ -329,13 +329,13 @@ export default async function PressPage() {
           ))}
         </ul>{" "}
         <p className="mt-5 text-base">
-          <Link href="/methodology" className={link}>
+          <Link href="/methodology" className={`${link} inline-flex min-h-11 items-center sm:min-h-0`}>
             How each figure is built
           </Link>
           <span aria-hidden="true" className="mx-3 text-muted-foreground">
             {" / "}
           </span>
-          <Link href="/about" className={link}>
+          <Link href="/about" className={`${link} inline-flex min-h-11 items-center sm:min-h-0`}>
             Who runs the site
           </Link>
         </p>

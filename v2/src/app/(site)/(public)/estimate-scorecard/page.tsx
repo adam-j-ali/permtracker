@@ -549,7 +549,7 @@ export default async function EstimateScorecardPage() {
         <ul className="mt-4 grid max-w-3xl grid-cols-1 gap-3 [&>*]:min-w-0">
           {UNGRADED.map((u) => (
             <li key={u.href} className="border-2 border-border bg-card p-4">
-              <Link href={u.href} className="link font-bold">
+              <Link href={u.href} className="link font-bold inline-flex min-h-11 items-center sm:min-h-0">
                 {keepWhole(u.name)}
               </Link>{" "}
               <p className="mt-1 text-base text-soft">{keepWhole(u.why)}</p>
