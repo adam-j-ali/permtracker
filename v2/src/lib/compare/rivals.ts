@@ -895,7 +895,7 @@ export const RIVALS: readonly Tracker[] = [
     beatsUs: [
       "Fills USCIS forms from one client questionnaire, on its paid firm plan. Ours doesn't fill forms",
       "Client billing and payment plans for law firms. Ours has none",
-      "An unlawful presence calculator, and a comparison of the K-1, the CR-1 and a marriage green card. Ours has neither",
+      "An unlawful presence calculator. Ours has none",
     ],
     strengths: [
       "A free DOL lookup for up to 50 numbers at once, with an email when a status moves",
