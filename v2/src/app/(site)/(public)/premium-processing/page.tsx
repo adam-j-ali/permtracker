@@ -31,6 +31,7 @@ import { longDate } from "@convex/lib/months";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { PagePicture } from "@/components/ui/page-picture";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * "Premium processing": what every form that has it promises, side by side. Each filing's business days, the day they
@@ -78,6 +79,7 @@ export default async function PremiumProcessingPage() {
   const measuredOf = (r: (typeof PREMIUM_ROWS)[number]) => (firstOf.has(r.key) ? premiumMeasured(sample, r.form) : null);
   const anyMeasured = PREMIUM_ROWS.some((r) => measuredOf(r) !== null);
   const really = premiumReallyTakes(sample);
+  const longest = Math.max(...PREMIUM_ROWS.map((r) => r.days));
   const faqs = [...(really ? [really] : []), ...PREMIUM_PAGE_FAQS];
   // One line for a group chat, about the I-140, the petition most readers here file. DHS's count is of refunds, which
   // isn't the same as every case acted on in time, so the line says what was counted.
@@ -107,27 +109,28 @@ export default async function PremiumProcessingPage() {
           <li key={r.key} className="object flex min-w-0 flex-col p-5">
             <h2 className="font-heading text-lg font-bold">{keepWhole(r.name)}</h2>{" "}
             <p className="mt-1 text-sm text-soft">{keepWhole(r.who)}</p>{" "}
-            <p className="mt-3 font-heading text-3xl font-bold tabular-nums">
-              {r.days} <span className="text-base font-semibold">business days</span>
+            <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="font-heading text-3xl font-bold tabular-nums">
+                {r.days} <span className="text-base font-semibold">business days</span>
+              </span>{" "}
+              <span className="text-base font-semibold tabular-nums">{`Fee ${formatDollars(r.fee)}`}</span>
             </p>{" "}
-            <dl className="mt-3 space-y-2 text-base">
-              {measured ? (
-                <div className="border-t-2 border-border pt-2">
-                  <dt>Usually decided in</dt>{" "}
-                  <dd className="font-semibold">
-                    {measured.decided}
-                    {measured.onTime ? <span className="block text-sm font-normal text-soft">{`USCIS acted in time on ${measured.onTime}`}</span> : null}
-                  </dd>
-                </div>
-              ) : null}{" "}
-              <div className="flex flex-wrap justify-between gap-x-3 border-t-2 border-border pt-2">
-                <dt>Fee</dt> <dd className="font-semibold tabular-nums">{formatDollars(r.fee)}</dd>
-              </div>{" "}
-              <div className="border-t-2 border-border pt-2">
-                <dt className="font-semibold">The clock starts</dt>{" "}
-                <dd>{keepWhole(r.fromPrerequisites ? "Once USCIS has everything it needs to decide, which can be after the I-907 arrives." : "The day USCIS receives the I-907 and its fee.")}</dd>
-              </div>
-            </dl>{" "}
+            {/* The days drawn on one scale, so the three promises compare at a glance; the number is printed above. */}
+            <div aria-hidden="true" className="mt-2 h-4 bg-tint">
+              <div className="h-full bg-data-info-ink" style={{ width: `${(r.days / longest) * 100}%` }} />
+            </div>{" "}
+            {measured ? (
+              <p className="mt-3 text-base">
+                Usually decided in <b>{measured.decided}</b>
+                {measured.onTime ? <span className="block text-sm text-soft">{`USCIS acted in time on ${measured.onTime}`}</span> : null}
+              </p>
+            ) : null}{" "}
+            <details className="group/fold group mt-1">
+              <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-semibold [&::-webkit-details-marker]:hidden">
+                When the clock starts <FoldCaret />
+              </summary>{" "}
+              <p className="text-base">{keepWhole(r.fromPrerequisites ? "Once USCIS has everything it needs to decide, which can be after the I-907 arrives." : "The day USCIS receives the I-907 and its fee.")}</p>
+            </details>{" "}
             <p className="mt-auto pt-3">
               <Link href={r.href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
                 {keepWhole(r.link)} <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
