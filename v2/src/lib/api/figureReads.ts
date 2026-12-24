@@ -70,6 +70,7 @@ import { weekPair, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { MONTH_FORMS, isMonthForm } from "@convex/lib/monthAlerts";
+import { VISA_STATUSES, visaStatusWords, type VisaKind } from "@convex/lib/visaStatus";
 import { FORM_PAGES, medianSentence, type FormPage } from "@/lib/uscisForms";
 import { getEbAwaitingVisa, getI130Offices, getI130Where, getI485Offices, getUscisFormMedian, getUscisFormRows, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
 import {
@@ -1293,6 +1294,19 @@ function nvcOut(n: NvcReading | undefined) {
     : null;
 }
 
+/** What each status on State's visa status page (CEAC) means, for an immigrant or K visa and for any other. */
+const visaStatusesOut = () => ({
+  url: `${SITE_URL}/ceac-visa-status`,
+  statuses: VISA_STATUSES.map(({ key, label, final }) => {
+    const said = (kind: VisaKind) => {
+      const w = visaStatusWords(key, kind);
+      return w ? { means: w.meaning, next: w.next } : null;
+    };
+    const immigrantOrK = said("iv");
+    return { status: label, final, immigrantOrK, otherVisas: said("niv"), url: `${SITE_URL}/ceac-visa-status?${immigrantOrK ? "" : "visa=niv&"}status=${key}` };
+  }),
+});
+
 export async function readConsulates(): Promise<ReadResult<Record<string, unknown>>> {
   return keep("consulates", async () => {
     const index = await getConsularIndex();
@@ -1310,7 +1324,8 @@ export async function readConsulates(): Promise<ReadResult<Record<string, unknow
       data: { interviewPause: pauseOut(), entryProclamation: entryProclamationOut(), refusalsWorldwide, seventyFiveCountries: seventyFive, unreadable, asOf: index.asOf, issuedFrom: index.issuedFrom, issuedTo: index.issuedTo, posts: index.posts.map((p) => postOut(p, index.asOf)),
         workVisaPosts: work?.map((p) => ({ slug: p.slug, name: p.name, url: `${SITE_URL}/consular-posts/${p.slug}` })) ?? null,
         administrativeProcessing: holdsOut(holds, holds),
-        nationalVisaCenter: nvcOut(nvc?.readings?.[0]) },
+        nationalVisaCenter: nvcOut(nvc?.readings?.[0]),
+        visaStatuses: visaStatusesOut() },
       meta: { source: STATE_SOURCE, asOf: index.asOf, url: `${SITE_URL}/consular-posts` },
     };
   });

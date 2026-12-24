@@ -902,6 +902,8 @@ const holdTimes = z
   })
   .describe("How long a 221(g) (administrative processing) lasted, as people reported it.");
 
+const visaStatusWords = z.looseObject({ means: z.string().describe("What it means."), next: z.string().describe("What to do next.") });
+
 export const ConsulatesSchema = z
   .looseObject({
     interviewPause: interviewPause.nullable().describe("Null once interviews have resumed."),
@@ -925,10 +927,30 @@ export const ConsulatesSchema = z
         creatingDaysBehind: z.number().nullable().describe("Days from then to asOf: about how long a new case waits to be created."),
         reviewingDocumentsSentOn: day("NVC is reviewing the documents sent to it on this day"),
         reviewingDaysBehind: z.number().nullable().describe("Days from then to asOf: about how long documents wait for review."),
+        answeringInquiriesSentOn: day("NVC is answering the questions sent to it on this day").optional().describe("Left out when State's page doesn't give it."),
+        answeringDaysBehind: z.number().nullable().optional().describe("Days from then to asOf: about how long a question waits for an answer."),
         url: z.string().describe("The page that shows it."),
       })
       .nullable()
       .describe("The step before the consulate: how far behind the National Visa Center is, from State's weekly page. Null when no reading could be read."),
+    visaStatuses: z
+      .looseObject({
+        url: z.string().describe("The page that explains each one."),
+        statuses: z
+          .array(
+            z
+              .looseObject({
+                status: z.string().describe("The status in State's own words, such as Refused."),
+                final: z.boolean().describe("Whether it's the last one a case shows."),
+                immigrantOrK: visaStatusWords.nullable().describe("For an immigrant or K visa. Null when State doesn't show it for one."),
+                otherVisas: visaStatusWords.nullable().describe("For a work, student, visitor or other temporary visa. Null when State doesn't show it for one."),
+                url: z.string().describe("The page, open on this status."),
+              })
+              .describe("One status."),
+          )
+          .describe("Every status, in the usual order."),
+      })
+      .describe("What each status on State's visa status page (CEAC) means and what to do next. PERM Tracker never looks up a person's own status there."),
   })
   .describe("Every consulate's immigrant visa interview line, from State's IV Scheduling Status Tool, and the visas each issued in the newest 12 months.");
 

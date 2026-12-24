@@ -163,7 +163,7 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `perm_docs['uscis_sample_two_weeks']` by the page's rule (`weekPair`).
 > `/v1/uscis/decisions` reads one `perm_docs['uscis_decision_days:<form>']` and USCIS's monthly report through the
 > page's own rule (`src/lib/decisionsOverTime.ts`): two counts, never added.
-> `/v1/consulates` answers `nationalVisaCenter` from the newest reading in `perm_docs['nvc_timeframes']`.
+> `/v1/consulates` answers `nationalVisaCenter` from the newest reading in `perm_docs['nvc_timeframes']`. `visaStatuses` there is the list in `convex/lib/visaStatus.ts`, the one the site's page and the extension read.
 >
 > **Time frames (1.16.0).** `/v1/employers/{slug}?time=` adds `period` from the employer's row in
 > `perm_employer_months` (`getEmployerMonths`); `/v1/uscis/rfe-rates?time=` adds `period` from the months the RFE

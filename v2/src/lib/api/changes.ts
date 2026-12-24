@@ -13,7 +13,11 @@ export const API_CHANGES: readonly ApiChange[] = [
   {
     version: "1.23.0",
     date: "2026-12-24",
-    changes: ["/cases and /cases/{caseNumber} gain i140FileBy on a certified PERM: the last day to file the I-140, once DOL's file dates the certification. The cases export has it as its last column, i140_file_by. Assistants have the same in find_cases and get_case."],
+    changes: [
+      "/cases and /cases/{caseNumber} gain i140FileBy on a certified PERM: the last day to file the I-140, once DOL's file dates the certification. The cases export has it as its last column, i140_file_by. Assistants have the same in find_cases and get_case.",
+      "/consulates gains visaStatuses: what each status on the State Department's visa status page (CEAC) means and what to do next, for immigrant and K visas and for every other kind. Assistants have the same in get_consulates.",
+      "nationalVisaCenter in /consulates gains answeringInquiriesSentOn and answeringDaysBehind, and the list /records/nvc-timeframes has the same: the day of the questions the National Visa Center is answering.",
+    ],
   },
   {
     version: "1.22.0",

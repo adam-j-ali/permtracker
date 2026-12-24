@@ -3,6 +3,7 @@
  * timelines people reported and the estimates' own record. Each answer is held to its published schema, a part that
  * can't be read is named rather than sent as "none", and no answer ever holds a receipt number.
  */
+import { VISA_STATUSES } from "@convex/lib/visaStatus";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CONSULAR_PAUSE } from "@/lib/consular/facts";
@@ -876,6 +877,8 @@ describe("the consulates", () => {
     fits("listConsulates", r);
     expect(publicDoc).toHaveBeenLastCalledWith("nvc_timeframes");
     expect(r.ok && r.data.nationalVisaCenter).toMatchObject({ asOf: "2026-12-14", creatingCasesSentOn: "2026-12-01", creatingDaysBehind: 13, reviewingDocumentsSentOn: "2026-10-20", reviewingDaysBehind: 55 });
+    const said = r.ok ? (r.data.visaStatuses as { statuses: { status: string; otherVisas: { means: string } | null }[] }).statuses : [];
+    expect(said.map((s) => s.status)).toEqual(VISA_STATUSES.map((s) => s.label));
     forgetKeptFigures();
     publicDoc.mockRejectedValueOnce(new Error("down"));
     const down = await readConsulates();
