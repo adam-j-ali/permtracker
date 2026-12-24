@@ -188,7 +188,7 @@ export const PERM_TRACKER: Tracker = {
       note: "In the free app, each its own road of steps and dates: a family I-130, naturalization (N-400), TPS, DACA and asylum, and your own O-1 or OPT, beside the employment green card",
       evidence: { url: `${OURS}/changelog/every-program-at-a-glance-and-the-money-checks` },
     },
-    nvc: { mark: "yes", note: "Your consular case's NVC, DS-260 and interview dates in the free app, and each consulate's interview month from when NVC accepted your documents. It doesn't read State's case status", evidence: { url: `${OURS}/consular-posts` } },
+    nvc: { mark: "yes", note: "Your consular case's NVC, DS-260 and interview dates in the free app, the day NVC has reached each week and when it should reach yours, and each consulate's interview month. It doesn't read State's case status", evidence: { url: `${OURS}/nvc-processing-times` } },
     court: {
       mark: "yes",
       note: `Every immigration court's backlog, decisions a year, median wait and outcomes, and each judge's decisions, from the Justice Department's own case file. ${

@@ -42,10 +42,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { needsStepFigures, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
+import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { caseRoadOf, greenCardPathOf, petitionFormOf, shownProgress } from "@/lib/perm";
@@ -271,9 +273,20 @@ function SharedCase({ shared }: { shared: Shared }) {
   const fields = c as unknown as Record<string, unknown>;
   const office = typeof fields.i485FieldOffice === "string" ? fields.i485FieldOffice : null;
   const stepFigures = useStepFigures(needsStepFigures(fields), office, c.caseBasis ?? null);
+  // At the National Visa Center, when it should reach the case's own day (src/lib/nvcOwnDay.ts).
+  const nvc = useNvcOwnDay(c, readerToday()).own;
   const estimates = {
     ...roadEstimateLines(useCaseStepEstimate(c), dayOf),
     ...roadStepLines(stepFigures.figures, { ...c, visaCurrent }, dayOf),
+    ...(nvc
+      ? {
+          consular: (
+            <>
+              <p className="text-base font-semibold">{keepWhole(nvc.line)}</p> <NvcOwnMore own={nvc} />
+            </>
+          ),
+        }
+      : {}),
   };
 
   return (
