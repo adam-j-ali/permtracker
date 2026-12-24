@@ -931,7 +931,11 @@ function CaseManagerCases() {
           replaced_count: result.replacedCount,
           skipped_count: result.skippedCount,
         });
-        toast.success(`Import complete: ${parts.join(", ")}`);
+        const title = `Import complete: ${parts.join(", ")}`;
+        // Absent from a server a release behind.
+        const replaced = result.replaced ?? [];
+        if (replaced.length > 0) sayDeleted(replaced.map((r) => r.was), { title, by: replaced.map((r) => r.now) });
+        else toast.success(title);
 
         // Return result so ImportModal can display validation warnings
         return {
@@ -947,7 +951,7 @@ function CaseManagerCases() {
         throw error;
       }
     },
-    [importCasesMutation]
+    [importCasesMutation, sayDeleted]
   );
 
   // ============================================================================
