@@ -519,6 +519,20 @@ def main() -> int:
     check("the backfill's month table counts the rows that change and each month's net",
           bf.month_table([("a", "2025-10-01", "2025-09-30"), ("b", "2025-10-02", "2025-10-01"), ("c", None, "2025-10-05")],
                          {"2025-09": 5, "2025-10": 7}) == [("2025-09", 5, 0, 1), ("2025-10", 7, 2, 0)])
+    shim = SqliteTurso()
+    shim.script(["CREATE TABLE perm_case_status (case_number TEXT PRIMARY KEY, filing_date TEXT, submitted_date TEXT)",
+                 "CREATE TABLE perm_cases (case_number TEXT PRIMARY KEY, received_date TEXT)",
+                 *(f"INSERT INTO perm_case_status VALUES ('G-100-26275-00010{i}', '2026-10-0{2 + i % 2}', '2026-10-0{2 + i % 2}T01:30:00Z')"
+                   for i in range(4))])
+    todo, _held = bf.read_moves(shim)
+    hours = iter([True, False])
+    first = bf.write_by_day(shim, todo, "perm_case_status", go=lambda: next(hours))
+    rest, _held = bf.read_moves(shim)
+    check("a backfill stopped at its hour leaves whole filing days done and the rest as they were",
+          len(todo) == 4 and first == 2 and {old for _cn, old, _new in rest} == {"2026-10-03"}, f"{todo} {first} {rest}")
+    check("run again it writes the rest, and the two runs write what the first dry run counted",
+          first + bf.write_by_day(shim, rest, "perm_case_status", go=lambda: True) == len(todo) and not bf.read_moves(shim)[0])
+    check("its hours are 1 to 5 AM Eastern", [bf.night(datetime.datetime(2026, 12, 25, h)) for h in (0, 1, 4, 5)] == [False, True, True, False])
     csd.write_filing_days(lite, moves)
     check("the heal keeps what the backfill wrote", csd.heal_filing_dates(lite) == 0 and not bf.read_moves(lite)[0])
     csd.write_number_months(lite)
