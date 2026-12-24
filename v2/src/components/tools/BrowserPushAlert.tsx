@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CaretRightIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { isPushSupported, subscribeToPush } from "@/lib/pushSubscription";
 import { cn } from "@/lib/utils";
@@ -203,7 +203,7 @@ export function BrowserPushAlert({ subscribePath, stopPath, fields, summary, exp
   return (
     <details className={cn("group print:hidden", className)}>
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-soft hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon className="size-3.5 shrink-0 transition-transform group-open:rotate-90" weight="bold" aria-hidden="true" />{" "}
+        <CaretDownIcon className="size-3.5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
         {summary}
       </summary>{" "}
       <div className="pb-1 pl-5">

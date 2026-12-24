@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { CaretRightIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import type { FlagNotice } from "@/lib/flagNotice";
 import { isDataPath } from "@/lib/siteMap";
@@ -45,7 +45,7 @@ export function FlagNoticeBanner() {
           <span className="min-w-0 flex-1">
             DOL notice on FLAG{notice.heading ? `: ${notice.heading}` : ""}{" "}
           </span>{" "}
-          <CaretRightIcon size={14} weight="bold" aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+          <CaretDownIcon size={14} weight="bold" aria-hidden="true" className="shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
         </summary>{" "}
         <div className="pb-3 pl-7 text-sm">
           <p className="text-soft">

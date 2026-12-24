@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 
 import Link from "next/link";
-import { PlusIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { DailyDecisionsChart } from "@/components/tools/DailyDecisionsChart";
@@ -181,7 +181,7 @@ export function SeasonalFormsSection({ forms, total, since, decided, perVisa, pu
         <details className="group mt-4 bg-sage">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 px-4 font-heading text-base font-bold [&::-webkit-details-marker]:hidden">
             Where these figures come from{" "}
-            <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+            <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
           </summary>
           <div className="border-t-2 border-border p-4">
             <p className="text-base leading-relaxed text-soft">

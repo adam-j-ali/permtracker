@@ -22,6 +22,7 @@ import { captionOf, frameAt, keySteps, readingAt, type BulletinRun } from "./mod
 import { MotionToggle } from "../MotionToggle";
 import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS } from "../frame";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** Real seconds to move from one bulletin to the next, to hold on one, and to hold on one that changed something. */
 const MOVE_S = 0.45;
@@ -292,8 +293,8 @@ export default function BulletinCutoffFigure({ run }: { run: BulletinRun }) {
         </div>
       </div>
       <figcaption className={CAPTION_CLASS}>
-        <details>
-          <summary className={SUMMARY_CLASS}>What this shows</summary>{" "}
+        <details className="group/fold">
+          <summary className={SUMMARY_CLASS}>What this shows{" "}<FoldCaret /></summary>{" "}
           <p className="mt-1 leading-relaxed">
         {captionOf(run)}{" "}
         <Link href={`/visa-bulletin/categories/${lineSlug(run.category, run.country)}`} className="link">

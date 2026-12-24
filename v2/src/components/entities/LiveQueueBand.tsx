@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { DAYS_PER_MONTH, MS_PER_DAY } from "@/lib/time";
 import { shareMark } from "@/components/ui/share-mark";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * Each stage's rule in the soft chart colour of what the stage means (round 3,
@@ -190,9 +191,11 @@ export function LiveQueueBand({
               </ChartTips>{" "}
               {/* What each stage means, folded: the bars and counts are the answer, and the names are DOL's. */}
               {stages.some((s) => statusMeaning(s.status)) ? (
-                <details className="mt-4 text-sm">
-                  <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-muted-foreground hover:text-foreground">
+                <details className="group/fold mt-4 text-sm">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-muted-foreground hover:text-foreground gap-1.5">
                     What these stages mean
+                    {" "}
+                    <FoldCaret />
                   </summary>
                   <ul className="mt-1 space-y-2 leading-relaxed text-muted-foreground">
                     {stages.map((s) => {

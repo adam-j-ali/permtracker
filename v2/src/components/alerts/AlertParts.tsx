@@ -1,4 +1,4 @@
-import { CaretRightIcon, CheckCircleIcon } from "@phosphor-icons/react/ssr";
+import { CheckCircleIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 
 import { AccountOffer } from "@/components/alerts/AccountOffer";
@@ -186,7 +186,7 @@ export function OptInFold({
   return (
     <details className={cn("group", className)}>
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-soft hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon className="size-3.5 shrink-0 transition-transform group-open:rotate-90" weight="bold" aria-hidden="true" />{" "}
+        <CaretDownIcon className="size-3.5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
         Other emails{ticked > 0 ? ` (${ticked} added)` : ""}
       </summary>{" "}
       <div className="space-y-3 pb-1 pl-5">

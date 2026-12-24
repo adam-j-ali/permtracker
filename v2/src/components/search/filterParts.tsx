@@ -149,7 +149,7 @@ export function Fold({
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-heading text-base font-bold [&::-webkit-details-marker]:hidden">
         <span>{title}</span>{" "}
-        <CaretDownIcon aria-hidden="true" className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+        <CaretDownIcon aria-hidden="true" className="size-4 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
       </summary>{" "}
       <div className="pb-1">{children}</div>
     </details>

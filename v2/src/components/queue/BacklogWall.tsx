@@ -14,6 +14,7 @@ import { StageBar } from "./StageBar";
 import { groupByStage } from "./stages";
 import { shareMark } from "@/components/ui/share-mark";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * The wall: every filing month still carrying undecided cases.
@@ -112,12 +113,14 @@ export function BacklogWall({
       ) : null}
 
       {passed.length > 0 ? (
-        <details className="mt-4 bg-sage">
-          <summary className="cursor-pointer px-4 py-3 text-base font-bold marker:text-primary hover:text-primary">
+        <details className="group/fold mt-4 bg-sage">
+          <summary className="cursor-pointer px-4 py-3 text-base font-bold marker:text-primary hover:text-primary flex items-center gap-1.5">
             {passed.length} earlier {passed.length === 1 ? "month" : "months"} DOL
             has worked past. {formatInt(passedPending)}{" "}
             {passedPending === 1 ? "case" : "cases"} across them{" "}
             {passedPending === 1 ? "is" : "are"} still open
+            {" "}
+            <FoldCaret />
           </summary>
           <ChartTips label="Earlier filing months, cases still pending by stage">
           <ol id="earlier-months" className="space-y-1 border-t-2 border-border px-4 py-3">

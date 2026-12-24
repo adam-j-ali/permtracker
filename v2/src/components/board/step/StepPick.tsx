@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { MONTH_ABBR, shortDate, weekdayName } from "@convex/lib/months";
 
 import { StepBars, StepTable } from "./StepBars";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * A step page's pick and compare, and its pictures (U1, Dec 2026): one row of controls (a day, a week, a month, a
@@ -642,9 +643,11 @@ export function StepPictures(props: StepPickProps) {
                 <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
               </Link>
             </div>{" "}
-            <details className="group mt-3">
+            <details className="group/fold group mt-3">
               <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-bold underline decoration-2 underline-offset-4">
                 See the numbers
+                {" "}
+                <FoldCaret />
               </summary>{" "}
               <ScrollBox label={`${title}, as a table`} className="mt-2">
                 <StepTable bars={b.bars} measures={scheme.measures} caption={`${title}, ${periodLabel(b.window)}`} markHead={key} />

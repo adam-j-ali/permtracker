@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
-import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { TrendChip } from "@/components/data/FigureRow";
 import { postNameFromSlug } from "@/lib/consular/postName";
@@ -106,7 +106,7 @@ function Head({ s, count, figure }: { s: Figure; count: string; figure: ReactNod
     // one-line width and left the count one letter wide.
     <span className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto]">
       <span className="col-span-2 flex min-w-0 items-start gap-1.5 sm:col-span-1">
-        <CaretRightIcon className="mt-1 size-3.5 shrink-0 text-muted-foreground group-open/row:rotate-90" weight="bold" aria-hidden="true" />{" "}
+        <CaretDownIcon className="mt-1 size-3.5 shrink-0 text-muted-foreground group-open/row:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
         <span className="min-w-0 font-heading text-base font-bold leading-snug">
           <KeepWhole>{s.label}</KeepWhole>
         </span>
@@ -394,7 +394,7 @@ export function WaitingSteps({
   return (
     <details className="group/more">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon className="size-3.5 shrink-0 group-open/more:rotate-90" weight="bold" aria-hidden="true" />{" "}
+        <CaretDownIcon className="size-3.5 shrink-0 group-open/more:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
         <KeepWhole>{summary}</KeepWhole>
       </summary>{" "}
       {rows}

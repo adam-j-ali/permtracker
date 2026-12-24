@@ -3,6 +3,7 @@ import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react/ssr";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
 import { movesSentence, moveWords, type PostedMoves as Moves } from "@/lib/postedMoves";
+import { FoldCaret } from "@/components/data/Fold";
 
 export const POSTED_MOVES_ID = "went-up-or-down";
 const SHOWN = 8;
@@ -38,8 +39,8 @@ export function PostedMoves({ form, moves }: { form: string; moves: Moves }) {
       <p className="mt-2 text-lg leading-relaxed">{keepWhole(postedMovesAnswer(form, moves))}</p>{" "}
       {moves.moved.length > 0 && moves.total > 1 ? <ul className="mt-2">{moves.moved.slice(0, SHOWN).map(row)}</ul> : null}{" "}
       {rest.length > 0 ? (
-        <details className="mt-1">
-          <summary className="link inline-flex min-h-11 cursor-pointer items-center">{`${rest.length} more that changed`}</summary>
+        <details className="group/fold mt-1">
+          <summary className="link inline-flex min-h-11 cursor-pointer items-center gap-1.5">{`${rest.length} more that changed`}{" "}<FoldCaret /></summary>
           <ul>{rest.map(row)}</ul>
         </details>
       ) : null}{" "}

@@ -22,6 +22,7 @@ import { BACK, CARRIAGE, DAY_ON_SCREEN, FRONT, HEIGHT, LAST_MAX, LAST_MIN, WIDTH
 import { readFilingWindow } from "./model";
 import { MotionToggle } from "../MotionToggle";
 import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS } from "../frame";
+import { FoldCaret } from "@/components/data/Fold";
 
 interface FilingWindowFigureProps {
   /** The example case's first recruitment step, ISO. */
@@ -242,8 +243,8 @@ export default function FilingWindowFigure({ first = "2026-03-02" }: FilingWindo
         </div>
       </div>
       <figcaption className={CAPTION_CLASS}>
-        <details>
-          <summary className={SUMMARY_CLASS}>What this shows</summary>{" "}
+        <details className="group/fold">
+          <summary className={SUMMARY_CLASS}>What this shows{" "}<FoldCaret /></summary>{" "}
           <p className="mt-1 leading-relaxed">
         {`An illustration, on an example case whose recruitment began ${longDate(first)}, inside the wage determination's validity. Drag the carriage, or scroll, to move the last step. With a last step on ${longDate(widest.last)} the window runs from ${longDate(widest.opens)} to ${longDate(widest.closes)}. Each day later shortens it by a day, and a last step on ${longDate(narrowest.last)} leaves only ${longDate(narrowest.closes)}. The 180 days run from the earliest step, or from the notice of filing if it went up first. The 30 days run from the end of the last mandatory step or the notice, whichever ends later. One of a professional job's additional steps may fall inside them. The dates come from the same rule the app uses on every case.`}
       </p>

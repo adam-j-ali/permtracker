@@ -7,6 +7,7 @@ import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { filedBefore, FILED_BEFORE_FORMS, roughCount } from "@/lib/filedBefore";
 import { softFail } from "@/lib/softRead";
 import { monthYear } from "@convex/lib/months";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * Under an open receipt's result: about how many of its form's cases were filed in an earlier month and are still open,
@@ -67,8 +68,8 @@ export async function FiledBeforeYours({ form, month }: { form: string; month: s
           {`USCIS doesn't decide in filing order, so this isn't your place in line. It counts every kind of ${form}, as of the end of ${monthYear(r.asOf)}.`}
         </KeepWhole>
       </p>{" "}
-      <details className="mt-2">
-        <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">How it&apos;s worked out</summary>{" "}
+      <details className="group/fold mt-2">
+        <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold gap-1.5">How it&apos;s worked out{" "}<FoldCaret /></summary>{" "}
         <p className="text-base leading-relaxed">
           <KeepWhole>
             {`USCIS reports how many ${form}s are pending each month and how many it received. We take off the later ones still open, using the share our sample of receipts finds open in each filing month. To check it, we work out how many have been open over six months the same way: about ${roughCount(r.check.ours)}, where USCIS's own count is ${roughCount(r.check.uscis)}.${r.fewerThan ? " Past a year back it's only a ceiling." : ""}`}

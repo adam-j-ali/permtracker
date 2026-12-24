@@ -167,7 +167,7 @@ export function CalculatorTour() {
               <CaretDownIcon
                 weight="bold"
                 aria-hidden="true"
-                className="size-5 shrink-0 text-muted-foreground transition-transform sm:ml-auto duration-200 group-open/step:rotate-180 motion-reduce:transition-none"
+                className="size-5 shrink-0 text-muted-foreground sm:ml-auto group-open/step:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
               />
             </summary>{" "}
             <div className="grid grid-cols-1 gap-6 pb-6 lg:grid-cols-2 [&>*]:min-w-0">

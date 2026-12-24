@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { OnetCredit } from "@/components/reference/OnetCredit";
 import { formatDollars, formatShareOf } from "@/lib/format";
@@ -105,7 +105,7 @@ export function CodeCards({
       {rest.length ? (
         <details className="group mt-4">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-bold [&::-webkit-details-marker]:hidden">
-            <CaretRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+            <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
             {`${rest.length} more ${rest.length === 1 ? "code" : "codes"}, ${formatShareOf(rest[0]!.filings, total)} of filings or fewer each`}
           </summary>
           <div className="mt-3">{grid(rest)}</div>

@@ -19,6 +19,7 @@ import { HEIGHT, WIDTH, buildConveyor } from "./geometry";
 import { frontMonth, queueReading, remainingAt, type QueueRun } from "./model";
 import { MotionToggle } from "../MotionToggle";
 import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS } from "../frame";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** Real seconds for the whole run, the hold at the picked month's arrival and at its end. */
 const RUN_S = 11;
@@ -307,8 +308,8 @@ export default function QueueConveyorFigure({ run, census }: { run: QueueRun; ce
         </div>
       </div>
       <figcaption className={CAPTION_CLASS}>
-        <details>
-          <summary className={SUMMARY_CLASS}>What this shows</summary>{" "}
+        <details className="group/fold">
+          <summary className={SUMMARY_CLASS}>What this shows{" "}<FoldCaret /></summary>{" "}
           <p className="mt-1 leading-relaxed">
         {`An illustration of the line on ${longDate(census)}, run forward. Each tray is one filing month. Its stack is that month's cases still in analyst review, drawn to scale. The ${run.earlier.toLocaleString("en-US")} older cases still in line sit on the desk and go first. ${run.dolAsOf ? `DOL's own published month was ${monthYear(run.dolMonth)} on ${longDate(run.dolAsOf)}. ` : ""}The reviewer works at DOL's average over the last ${run.paceDays} days we observed: about ${pace.toLocaleString("en-US")} cases a day, oldest first. There are ${ahead.toLocaleString("en-US")} cases ahead of ${monthYear(run.pick)}, so the line reaches it around ${longDate(run.reachDate)}. It reaches the month's end around ${longDate(run.endDate)}. That's the estimate the queue month pages give, if DOL keeps that pace and works strictly in filing order. New filings joining the back aren't drawn. Drag along the line, or scroll, to move through the days.`}
       </p>

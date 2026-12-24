@@ -1,6 +1,7 @@
 import Link from "next/link";
 import * as React from "react";
 import { MONTH_ABBR } from "@convex/lib/months";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * Every bulletin the archive holds, one link each, grouped by year.
@@ -104,9 +105,11 @@ export function BulletinMonthStrip({ months, newest }: BulletinMonthStripProps) 
       </p>{" "}
       <ol className="mt-5 flex flex-col gap-3">{rows(open)}</ol>{" "}
       {folded.length > 0 ? (
-        <details className="mt-4 bg-sage">
-          <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">
+        <details className="group/fold mt-4 bg-sage">
+          <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold gap-1.5">
             {`Earlier years, ${folded.at(-1)} to ${folded[0]} (${foldedCount} bulletins)`}
+            {" "}
+            <FoldCaret />
           </summary>
           <ol className="flex flex-col gap-3 border-t-2 border-border p-4">{rows(folded)}</ol>
         </details>

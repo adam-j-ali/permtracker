@@ -10,6 +10,7 @@ import { SplitLadderNote } from "@/components/wages/SplitLadderNote";
 import { formatDollars, formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Ladder } from "@/lib/wageLadder";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** One state's offered wages: the count, the average and the percentiles (the 10th and 90th when the row has them). */
 export interface StateSpreadRow {
@@ -145,9 +146,11 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
         noun="states"
         label="State wage pages"
       />{" "}
-      <details className="mt-5 border-t-2 border-[var(--object-border)]">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">
+      <details className="group/fold mt-5 border-t-2 border-[var(--object-border)]">
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold gap-1.5">
           {`All ${placesWords(rows)}, as a table`}
+          {" "}
+          <FoldCaret />
         </summary>
         <PagedTable
           label="Every state, as a table"

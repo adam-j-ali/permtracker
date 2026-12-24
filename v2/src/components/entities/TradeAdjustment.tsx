@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import type { TaaPetition } from "@/lib/db/taaPetitions";
@@ -49,7 +49,7 @@ export function TradeAdjustment({ rows, pageName }: { rows: TaaPetition[]; pageN
       </p>{" "}
       <details className="group mt-3">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
-          <CaretRightIcon aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+          <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
           {rows.length > shown.length ? `The ${shown.length} newest petitions` : "Every petition"}{" "}
         </summary>{" "}
         <ul className="divide-y divide-border/40 border-t border-border/40">
