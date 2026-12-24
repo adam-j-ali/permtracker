@@ -733,5 +733,8 @@ describe("dashboard.getSummary, roads with no I-485", () => {
     expect(result.otherKinds).toMatchObject({ count: 2, subtext: expect.stringContaining("1 DACA") });
     expect(result.otherKinds?.subtext).toContain("1 Asylum");
     expect(result.i485.count).toBe(1);
+    // The stage's number and the list it opens are one rule: a chip reading 1 never opens on three cases.
+    const listed = await auth.query(api.cases.listFiltered, { status: "i485", pageSize: 50 });
+    expect(listed.cases).toHaveLength(1);
   });
 });

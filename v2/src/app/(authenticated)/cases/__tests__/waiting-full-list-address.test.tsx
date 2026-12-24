@@ -55,7 +55,7 @@ describe("the waiting side's full list of cases", () => {
     // Act
     fireEvent.click(screen.getByRole("button", { name: "See every case" }));
     // Assert
-    expect(push).toHaveBeenCalledWith("/cases?all=1", { scroll: false });
+    expect(push).toHaveBeenCalledWith("/cases?activeOnly=false&all=1", { scroll: false });
     expect(window.sessionStorage.getItem("pt:cases-view")).toBe("mine");
   });
 

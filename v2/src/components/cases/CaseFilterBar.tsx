@@ -42,6 +42,8 @@ export interface CaseFilterBarProps {
   onPageSizeChange: (size: number) => void;
   /** Whether a case may be a CW-1 case yet (convex/lib/cw1Cases.ts), so the kinds offer it. */
   cw1Open?: boolean;
+  /** How many of the account's open cases sit at each stage; unread, no stage is offered in one tap. */
+  stages?: Partial<Record<CaseStatus, { count: number }>>;
 }
 
 type ShowByTab = "active" | "completed" | "closed" | "all";
@@ -53,9 +55,6 @@ type ShowByTab = "active" | "completed" | "closed" | "all";
 /** The stages a filter can pick (closed and complete have their own tabs). */
 const STAGES: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i130", "i140", "i485", "consular"];
 const PROGRESS: readonly ProgressStatus[] = ["working", "waiting_intake", "waiting_period", "filed", "approved", "under_review", "rfi_rfe"];
-
-/** The stages offered as one-tap chips; the rest stay in the Filters panel. */
-const QUICK_STAGES: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i140"];
 
 const TABS: ReadonlyArray<{ id: ShowByTab; label: string }> = [
   { id: "active", label: "Active" },
@@ -137,6 +136,7 @@ export function CaseFilterBar({
   pageSize,
   onPageSizeChange,
   cw1Open = false,
+  stages,
 }: CaseFilterBarProps) {
   // ============================================================================
   // STATE
@@ -324,9 +324,11 @@ export function CaseFilterBar({
     ...(tabSetsStatus
       ? []
       : [
-          ...QUICK_STAGES.map((st) => ({
+          // A stage with no case in it would open an empty list, so it's offered only while it's the one picked.
+          ...STAGES.filter((st) => (stages?.[st]?.count ?? 0) > 0 || stageValue === st).map((st) => ({
             id: st,
             label: formatCaseStatus(st),
+            count: stages?.[st]?.count,
             on: stageValue === st,
             toggle: () => handleCaseStatusChange(stageValue === st ? "all" : st),
           })),
@@ -576,6 +578,7 @@ export function CaseFilterBar({
           <Fragment key={c.id}>
             <button type="button" aria-pressed={c.on} onClick={c.toggle} className={cn(choiceVariants({ on: c.on }), "px-3")}>
               {keepWhole(c.label)}
+              {"count" in c && c.count ? <span className="ml-1.5 tabular-nums opacity-80">{c.count}</span> : null}
             </button>{" "}
           </Fragment>
         ))}

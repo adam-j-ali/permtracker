@@ -106,7 +106,7 @@ import {
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
-import { ALL_CASES_PARAM, OPEN_PARAM, caseListParams } from "@/lib/cases/caseListAddress";
+import { ALL_CASES_PARAM, OPEN_PARAM, caseListHref, caseListParams } from "@/lib/cases/caseListAddress";
 import { rememberCasesView, useListParams } from "@/lib/cases/casesView";
 import { plainError } from "@/lib/caseWriteErrors";
 
@@ -135,7 +135,8 @@ export function CasesPageClient() {
   useEffect(() => {
     if (side === "waiting") rememberCasesView(everyCase ? "all" : "mine");
   }, [side, everyCase]);
-  const setEveryCase = (all: boolean) => pushWithProgress(router, all ? `/cases?${ALL_CASES_PARAM}=1` : "/cases", { scroll: false });
+  // Every case means every case: the closed ones too, and never the filters left on at the last visit.
+  const setEveryCase = (all: boolean) => pushWithProgress(router, all ? caseListHref({ includeClosed: true }) : "/cases", { scroll: false });
   // While the side and the cases load, the list's own skeleton (the route's loading.tsx), never a blank page.
   if (onboarding && side === null) return <CasesLoadingSkeleton />;
   if (side === "waiting" && !everyCase) return <WaitingCases onShowAll={() => setEveryCase(true)} />;
@@ -291,6 +292,8 @@ function CaseManagerCases() {
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
 
   // Convex queries and mutations
+  // How many cases each stage holds, the dashboard's own count: the one-tap filters offer only stages with a case.
+  const stages = useQuery(api.dashboard.getSummary);
   const customOrderData = useQuery(api.userCaseOrder.getCaseOrder);
   const saveCaseOrderMutation = useMutation(api.userCaseOrder.saveCaseOrder);
   const importCasesMutation = useMutation(api.cases.importCases);
@@ -1153,6 +1156,7 @@ function CaseManagerCases() {
         pageSize={pageSize}
         onPageSizeChange={handlePageSizeChange}
         cw1Open={cw1Open}
+        stages={stages}
       />
 
       {/* Case Cards/List View, or the empty state when the filters match nothing */}

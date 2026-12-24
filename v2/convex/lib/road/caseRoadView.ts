@@ -8,6 +8,7 @@
 import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, hasNoGreenCard, isEbCategory, petitionFormOf, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
 import { eta9089Filed, i485Filed, type FiledInput } from "../perm/filed";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
+import { caseTypeOf, type CaseType } from "../perm/workVisa";
 import { certifiedByDol, holdsWageRequest } from "../dolCaseNumber";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
@@ -1376,4 +1377,15 @@ export function ownKindTag(c: { caseBasis?: unknown; h4StatusOnly?: unknown } & 
   if (!hasNoGreenCard(c) && !(c.caseBasis === "asylum" && !i485Filed(c as FiledInput))) return null;
   const name = ownRoadNameOf(c) ?? greenCardKindName(c.caseBasis);
   return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/**
+ * Whether a case is at a stage, by the rule the dashboard counts with (dashboard.getSummary), so a stage's number and
+ * the list it opens agree: a green card case by its stage; an H-1B or H-2 case, and a road with no green card at its
+ * end (DACA, TPS, a K-1), only when closed or complete, since the stage its row holds isn't one it's at.
+ */
+export function matchesStage(c: { caseStatus: string; caseType?: CaseType | null } & Parameters<typeof ownKindTag>[0], status: string): boolean {
+  if (c.caseStatus !== status) return false;
+  if (status === "closed") return true;
+  return caseTypeOf(c) === "green-card" && (status === "complete" || ownKindTag(c) === null);
 }

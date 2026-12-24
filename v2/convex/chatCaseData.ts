@@ -27,7 +27,8 @@ import { LATER_DECISION_FIELDS } from "./lib/laterDecisions";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutOwnFilingRequests } from "./lib/perm/rfeForms";
 import { withoutPersonalDocDates } from "./lib/personalDocDates";
-import { CASE_TYPES, caseTypeOf, matchesStage } from "./lib/perm/workVisa";
+import { CASE_TYPES, caseTypeOf } from "./lib/perm/workVisa";
+import { matchesStage } from "./lib/road/caseRoadView";
 import { weekdayName } from "./lib/months";
 
 /**
