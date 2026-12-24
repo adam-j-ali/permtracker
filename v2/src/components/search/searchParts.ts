@@ -55,6 +55,8 @@ export interface SearchCase {
   decidedSeen: boolean;
   /** The last day a wage request's issued wage is valid, worked out from its decision day (search/wageExpiry.ts). */
   expiresOn?: string | null;
+  /** The last day to file the I-140 on a certified PERM, while it's ahead (src/lib/i140LastDay.ts). */
+  i140By?: string | null;
   employer: string | null;
   employerSlug: string | null;
   jobTitle: string | null;

@@ -97,6 +97,10 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > table `uscis_chart_months`, read from USCIS's notice once a day since October 2026
 > (`scripts/ingest_uscis_charts.py`). Older months are pictures on USCIS's page and aren't held.
 >
+> **The last day to file the I-140 (1.23.0).** `/v1/cases/{caseNumber}` gives `i140FileBy` on a certified PERM, from
+> the decision day in DOL's file alone (`src/lib/i140LastDay.ts`, over `calculateI140FilingDeadline`). A certification
+> only our daily check has seen gets null: its own day can be earlier, so a deadline counted from ours could be late.
+>
 > **The H-1B six-year limit (1.22.0).** `/v1/uscis/h1b-limit` works from the caller's dates through `h1bSixYear`
 > (`src/lib/h1bSixYear.ts`), the reader the calculator page, the site's assistant and the Telegram bot's `/h1b` share.
 > The rule is `calculateH1bMaxOut` (`convex/lib/perm`). The dates are saved to no case; the web log keeps the address asked for, as for every endpoint.

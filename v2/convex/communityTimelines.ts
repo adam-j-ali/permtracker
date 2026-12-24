@@ -812,9 +812,12 @@ const mergeRowV = v.object({
     ),
   ),
   /**
-   * A consular timeline's documentarily complete day, the one National Visa Center step the consular figures read
-   * (the summary's `nvc_complete`); sent only while NVC_TIMELINE_OPEN is on.
+   * A consular timeline's National Visa Center days the consular figures time (the summary's `nvc_case`,
+   * `ds260_submitted` and `nvc_complete`); sent only while NVC_TIMELINE_OPEN is on. The case's day is the welcome
+   * letter's when only that was given. The fees' day times nothing, so it stays here.
    */
+  nvcReceivedOn: v.optional(v.string()),
+  ds260SubmittedOn: v.optional(v.string()),
   nvcDocumentarilyCompleteOn: v.optional(v.string()),
   /**
    * The account updates listed with a code (form, code, day), for the account codes' figures in the server's summary.
@@ -869,7 +872,13 @@ export const exportForMerge = internalQuery({
       h4EadRoute: h4EadRoute(r) ?? undefined,
       i485jApprovedOn: r.i485jApprovedOn,
       papers: PAPERS_OPEN ? r.papers : undefined,
-      nvcDocumentarilyCompleteOn: NVC_TIMELINE_OPEN && r.route === "consular" ? r.nvcDocumentarilyCompleteOn : undefined,
+      ...(NVC_TIMELINE_OPEN && r.route === "consular"
+        ? {
+            nvcReceivedOn: r.nvcReceivedOn ?? r.nvcWelcomeLetterOn,
+            ds260SubmittedOn: r.ds260SubmittedOn,
+            nvcDocumentarilyCompleteOn: r.nvcDocumentarilyCompleteOn,
+          }
+        : {}),
       accountEvents: (r.accountEvents ?? []).flatMap((e) => (e.code ? [{ on: e.on, form: e.form, code: e.code }] : [])),
     }));
   },

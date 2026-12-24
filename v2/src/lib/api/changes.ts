@@ -11,6 +11,11 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.23.0",
+    date: "2026-12-24",
+    changes: ["/cases/{caseNumber} gains i140FileBy on a certified PERM: the last day to file the I-140, once DOL's file dates the certification. Assistants have the same in get_case."],
+  },
+  {
     version: "1.22.0",
     date: "2026-12-23",
     changes: [

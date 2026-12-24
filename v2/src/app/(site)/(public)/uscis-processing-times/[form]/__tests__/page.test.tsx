@@ -42,6 +42,7 @@ vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null 
 vi.mock("@/components/uscis/PremiumSample", () => ({ PremiumSample: () => null }));
 // An async section of its own, which this renderer can't draw: its embed and its page wiring are held by embeds.test.tsx.
 vi.mock("@/components/uscis/I140Queue", () => ({ I140Queue: () => <section id="queue" />, I140_QUEUE_FAQS: [{ q: "Q", a: "A" }] }));
+vi.mock("@/components/consular/K1ReportedWaits", () => ({ K1ReportedWaits: () => null }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
@@ -250,6 +251,18 @@ describe("what people reported, on the pages of the forms they report", () => {
     expect(text).not.toContain("I-485 filed to green card");
   });
 
+  it("draws the filing window by category and how long a denial took on the I-140's page", async () => {
+    getReportedSummary.mockResolvedValue({
+      ...SUMMARY,
+      side: [step("cert-to-i140-eb2", "PERM certified to I-140 filed, EB-2", "side", 33), step("i140-denied-niw", "I-140 filed to denied, NIW", "side", 264)],
+    });
+    const text = await page("i-140");
+    expect(text).toContain("PERM certified to I-140 filed, EB-2");
+    expect(text).toContain("Median 33 days");
+    expect(text).toContain("I-140 filed to denied, NIW");
+    expect(text).toContain("Median 264 days");
+  });
+
   it("shows the I-485's own steps on its page", async () => {
     getReportedSummary.mockResolvedValue(SUMMARY);
     const text = await page("i-485");
@@ -295,6 +308,13 @@ describe("what people reported, on the pages of the forms they report", () => {
       expect(text, slug).toContain("Add your dates");
       expect(text, slug).toMatch(/Waiting on your I-\d+, or decided\? Add your dates/);
     }
+  });
+
+  it("offers a way to add an I-751, an N-400 or an I-129F where nobody has reported one", async () => {
+    const none = (id: string, label: string) => ({ ...step(id, label, "side", 5), median: null });
+    getReportedSummary.mockResolvedValue({ ...SUMMARY, side: [none("i751", "I-751, filed to approved"), none("n400", "N-400, filed to the oath"), none("i129f", "I-129F, filed to approved")] });
+    for (const slug of ["i-751", "n-400"]) expect(await page(slug), slug).toContain("Add its days under Other papers");
+    expect(await page("i-129f")).toContain("Pick your consulate and add your I-129F's days with your report.");
   });
 
   it("reads nothing on the page of a form nobody reports", async () => {

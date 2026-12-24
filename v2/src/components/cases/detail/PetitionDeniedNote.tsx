@@ -8,6 +8,7 @@ import { NewTabLink } from "@/components/ui/new-tab-link";
 import { isSelfPetition, needsLaborCertification } from "@/lib/perm";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
+import { MotionWaitLink } from "./MotionWaitLink";
 
 const day = (d: string) => longDate(d) ?? d;
 
@@ -44,7 +45,7 @@ export function PetitionDeniedNote({ caseData, className }: { caseData: Record<s
     },
     {
       title: "Or ask USCIS to look again",
-      body: <KeepWhole>{`This is a motion to reopen, with new facts, or to reconsider, when the decision got the law or policy wrong. It goes on Form I-290B${revoked && !motionOver ? `. It has longer than the appeal: until ${day(motion.due)}${motion.dueIfMailed !== motion.due ? `, or ${day(motion.dueIfMailed)} by mail` : ""}` : motionOver ? ". USCIS can still take a late motion to reopen when the delay was reasonable and beyond the petitioner's control" : ", by the same day"}.`}</KeepWhole>,
+      body: <><KeepWhole>{`This is a motion to reopen, with new facts, or to reconsider, when the decision got the law or policy wrong. It goes on Form I-290B${revoked && !motionOver ? `. It has longer than the appeal: until ${day(motion.due)}${motion.dueIfMailed !== motion.due ? `, or ${day(motion.dueIfMailed)} by mail` : ""}` : motionOver ? ". USCIS can still take a late motion to reopen when the delay was reasonable and beyond the petitioner's control" : ", by the same day"}.`}</KeepWhole>{" "}<MotionWaitLink /></>,
     },
     { title: "Who files it", body: <KeepWhole>{`Only ${who}, or their attorney. The person it was filed for can't${form === "I-130" ? "" : ", unless they filed it themself"}${revoked && form === "I-140" ? " or USCIS has agreed they moved to a new job under the I-485 job change rule" : ""}.`}</KeepWhole> },
     {

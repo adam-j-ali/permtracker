@@ -6,6 +6,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
+import { MotionWaitLink } from "./MotionWaitLink";
 
 const day = (d: string) => longDate(d) ?? d;
 
@@ -33,6 +34,8 @@ export function I485DeniedNote({ caseData, className }: { caseData: Record<strin
           <NewTabLink href="https://www.uscis.gov/i-290b" className="link">
             <KeepWhole>Form I-290B at USCIS</KeepWhole>
           </NewTabLink>
+          {". "}
+          <MotionWaitLink />
         </>
       ),
     },

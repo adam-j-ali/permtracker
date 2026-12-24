@@ -14,6 +14,7 @@ import { normaliseFlagCaseNumber, normaliseRecordCaseNumber, type FlagProgram } 
 import { isEntityKind, type EntityKind } from "@/lib/entityPayload";
 import { getEmployerMonths } from "@/lib/db/employerWait";
 import { spanFigures } from "@/lib/employerMonths";
+import { i140LastDay } from "@/lib/i140LastDay";
 import { withheldBySlug } from "@/lib/privacy/withheld";
 import { parseTimeFrame, type TimeFrame } from "@/lib/timeFrame";
 import { TIME_WORDS, monthsAsked } from "./timeAsked";
@@ -109,6 +110,8 @@ export interface CaseRecord {
   statusCheckedOn: string | null;
   /** DOL's decided record, once a disclosure file carries the case. */
   decision: Record<string, unknown> | null;
+  /** PERM only: the last day to file the I-140 on a certified case, from DOL's own decision day (i140LastDay). */
+  i140FileBy?: string | null;
   /**
    * H-2A and H-2B only: the job as DOL accepted it, from its SeasonalJobs
    * feed (wage, workers, period, worksite), before any decision.
@@ -167,6 +170,7 @@ export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
               offeredWage: d.wage,
             }
           : null,
+        i140FileBy: i140LastDay(d?.status, d?.decisionDate),
         queue: r.cohort
           ? {
               filingMonth: r.cohort.month,

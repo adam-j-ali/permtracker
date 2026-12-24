@@ -11,6 +11,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import build_reported_cases as b  # noqa: E402
+import lib_reported_summary as rs
 
 
 def sheet_row(**f) -> dict:
@@ -169,9 +170,18 @@ def main() -> int:
     abroad = {**tl, "route": "consular", "i485FiledOn": None, "interviewOn": "2026-08-01", "greenCardOn": None,
               "nvcDocumentarilyCompleteOn": "2026-04-15"}
     check(b.timeline_record(abroad)["nvc_complete"] == "2026-04-15", "a consular timeline's documentarily complete day")
+    nvc_days = {"nvcReceivedOn": "2026-02-01", "ds260SubmittedOn": "2026-03-01"}
+    opened = b.timeline_record({**abroad, **nvc_days})
+    check((opened["nvc_case"], opened["ds260_submitted"]) == ("2026-02-01", "2026-03-01"), "and the days its case opened and the DS-260 went in")
+    check(b.timeline_record({**tl, **nvc_days}).get("nvc_case") is None, "never for a case finishing in the United States")
+    nvc_cases, _ = b.build_cases({"timelines": [{**abroad, **nvc_days, "id": f"o{i}", "nvcDocumentarilyCompleteOn": f"2026-04-1{i}",
+                                                 "i140FiledOn": None, "i140ApprovedOn": None, "permFiledOn": None, "permCertifiedOn": None,
+                                                 "interviewOn": f"2026-08-1{i}"} for i in range(5)]})
+    waits = {s["id"]: s for s in rs.summarize([c["figures"] for c in nvc_cases], b.dt.date(2026, 11, 20))["steps"]}
+    check((waits["nvc-complete"]["allTime"], waits["ds260-complete"]["allTime"]) == (5, 5),
+          f"both of the National Visa Center's waits are timed: {waits['nvc-complete']}, {waits['ds260-complete']}")
     check(b.timeline_record({**tl, "nvcDocumentarilyCompleteOn": "2026-04-15"}).get("nvc_complete") is None,
           "an adjustment's is never read")
-    import lib_reported_summary as rs
     # Five people, no two sharing a day, so the merge keeps them five.
     nvc_rows = [{**abroad, "id": f"n{i}", "permFiledOn": None, "permCertifiedOn": None, "i140FiledOn": None,
                  "i140ApprovedOn": f"2025-0{i + 1}-0{i + 1}", "rfeForm": None, "fieldOffice": None, "premium": None,
@@ -241,7 +251,6 @@ def main() -> int:
 
     # The NIW and EB-1 details: their own list, never a date; the I-140's end read from the approval, the green card or
     # an RFE that ended in a denial.
-    import lib_reported_summary as rs
     check(b.DETAIL_TOTALS == rs.DETAILS_KEY, "the build keeps the details' totals under the engine's key")
     check(b.export_lists({"ok": True, "timelines": [], "consular": [], "details": [{"category": "eb1"}]})["details"]
           == [{"category": "eb1"}] and "details" not in old, "the export's details list, and none made up without it")
