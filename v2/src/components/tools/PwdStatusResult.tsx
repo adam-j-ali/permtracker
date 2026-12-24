@@ -233,9 +233,11 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
     // The LCAs and seasonal job orders citing it, on their own partial indexes; a failure only drops the links.
     casesCitingPwd(caseNumber).catch(softFail<CaseCitingPwd[]>("PwdStatusResult.casesCitingPwd", [])),
   ]);
-  // Not decided yet: what DOL will likely set, from what it decided before for the same employer and title.
+  // No wage printed yet: what DOL will likely set, or likely set until its file prints it, from what it decided before
+  // for the same employer and title. A withdrawn or denied request gets no wage, so it gets no estimate of one.
+  const issued = row?.status.trim().toUpperCase() === "DETERMINATION ISSUED";
   const likely =
-    row && !disclosed
+    row && !disclosed && (!row.isFinal || issued)
       ? await getPwdLikely(row.employerSlug ?? null, row.jobTitle ?? null, row.filingDate ?? null).catch(
           softFail("PwdStatusResult.getPwdLikely", null),
         )
@@ -488,7 +490,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
       ) : null}
 
       {disclosed ? <Determination d={disclosed} perms={perms} citing={citing} detail={detail} /> : null}
-      {likely ? <PwdLikelySection likely={likely} jobTitle={row.jobTitle ?? null} state={null} /> : null}
+      {likely ? <PwdLikelySection likely={likely} issued={issued} jobTitle={row.jobTitle ?? null} state={null} /> : null}
       {likelyPermsSection}
 
       {pending && !notPerm ? (

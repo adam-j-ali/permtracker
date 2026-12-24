@@ -185,11 +185,10 @@ function SeasonalDetails({
             label: "Occupation",
             value: (
               <>
-                {job.socTitle ?? "Not given"}
+                {`${job.socTitle ?? "Not given"} `}
                 {job.socCode ? (
                   <span className="font-mono text-sm font-normal text-muted-foreground">
-                    {" "}
-                   , <SocCodeLink code={job.socCode} />
+                    <SocCodeLink code={job.socCode} />
                   </span>
                 ) : null}
               </>
