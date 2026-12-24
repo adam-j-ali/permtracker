@@ -1113,6 +1113,8 @@ export async function readUscisPremium(rawForm: string | null): Promise<ReadResu
             name: r.name,
             who: r.who,
             businessDays: r.days,
+            // The unit travels with the number: handed the number alone, an assistant called it calendar days.
+            period: `${r.days} business days`,
             fee: r.fee,
             startsWhen: r.fromPrerequisites ? "everything_received" : "i907_received",
             sample:

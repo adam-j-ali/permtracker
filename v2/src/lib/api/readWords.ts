@@ -16,7 +16,7 @@ export const READ_WORDS = {
   estimateDecision:
     "When a pending PERM case, PERM wage request or H-2A, H-2B or CW-1 application is likely to be decided, with the range and caveats. An estimate from DOL's measured pace, never a promise: show the caveats with the date.",
   getQueue:
-    "DOL only (PERM, prevailing wage, H-2A, H-2B, CW-1): processing times, the PERM filing month it's deciding now (perm.decidingNow, from our daily check: DOL stopped printing one on Oct 31 2026), and cases still waiting by filing month.",
+    "DOL only (PERM, prevailing wage, H-2A, H-2B, CW-1): processing times, the PERM filing month it's deciding now (perm.decidingNow, from our daily check: DOL stopped printing one on Oct 31 2026), cases waiting (perm.pending, and by filing month) and decided on each of the last 14 days (perm.decidedByDay).",
   getVisaBulletin: "The State Department's visa bulletin: employment and family charts, final action dates and dates for filing.",
   searchNames: "Finds employers, law firms or occupations whose name matches, best first, each with its PERM record and the slug",
   permRecord:
@@ -55,7 +55,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const chatRecordWords = {
   lookupDolCase: W.getCase,
   findDolCase: `${W.findCases} For someone without their case number.`,
-  estimateDecision: `${W.estimateDecision} Pass a case number, or a PERM filing date.`,
+  estimateDecision: `${W.estimateDecision} Pass a case number, or a PERM filing date (today's, for one filed today).`,
   dolQueue: W.getQueue,
   visaBulletin: `${W.getVisaBulletin} The newest by default. Which chart USCIS accepts: uscisFilingCharts.`,
   searchSponsors: `${W.searchNames} sponsorProfile takes.`,

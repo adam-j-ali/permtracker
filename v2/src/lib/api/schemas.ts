@@ -170,6 +170,19 @@ export const QueueSchema = z
           .nullable()
           .describe("The filing month DOL is deciding now, by PERM Tracker's daily check of case statuses. Null when it can't be read."),
         oldestOpenMonth: z.string().nullable().describe("The oldest filing month that still has pending cases, as YYYY-MM."),
+        pending: z.number().int().nullable().describe("PERM cases waiting for a decision, every filing month together. Null when the count can't be read."),
+        decidedByDay: z
+          .array(
+            z.looseObject({
+              date: z.string().describe("The day, as YYYY-MM-DD."),
+              total: z.number().int().describe("Cases decided that day, withdrawals included."),
+              certified: z.number().int().describe("Certified."),
+              denied: z.number().int().describe("Denied."),
+              withdrawn: z.number().int().describe("Withdrawn."),
+            }),
+          )
+          .nullable()
+          .describe("PERM decisions by day for the last two weeks, newest first, counted by our own checks of DOL's case statuses (DOL prints no daily count). DOL decides few on weekends and federal holidays. Null when it can't be read."),
         queues: z
           .array(printedQueue)
           .describe("The months DOL printed for its PERM queues. Empty since October 31, 2026, when DOL stopped printing a PERM month: decidingNow gives the month by our own check."),
@@ -206,6 +219,7 @@ export const QueueSchema = z
           )
           .nullable()
           .describe("Prevailing wage requests for PERM still pending, by the month DOL received them. Null when DOL's page can't be read."),
+        permRequestsPendingTotal: z.number().int().nullable().describe("All of permRequestsPending added up. Null when DOL's page can't be read."),
       })
       .describe("Prevailing wage processing times."),
     pendingPermByFilingMonth: z

@@ -602,6 +602,7 @@ export const UscisPremiumSchema = z
             name: z.string().describe("The filing in words."),
             who: z.string().describe("Which visas or categories the row covers."),
             businessDays: count("The business days USCIS has to approve, deny, or ask for evidence (8 CFR 106.4(e))."),
+            period: z.string().describe('The same in words, such as "45 business days".'),
             fee: count("The Form I-907 fee, in dollars, on top of the form's own."),
             startsWhen: z
               .enum(["i907_received", "everything_received"])
