@@ -1,72 +1,111 @@
 /**
  * Where the National Visa Center is this week, in its own words: the day USCIS sent the cases it's creating now, the
- * day the documents it's reviewing now were sent, and the day of the questions it's answering now, each with how far
- * behind that is and how that has moved. From State's weekly NVC Timeframes page (perm_docs['nvc_timeframes'],
- * scripts/ingest_nvc_timeframes.py, the reader the planner and /today use). Nothing at all when no reading has been
- * stored: a page this sits on answers its own question without it.
+ * day the documents it's reviewing now were sent, and the day of the questions it's answering now. Each card says how
+ * far behind that is, whether it's getting faster or slower than a month ago, and draws the weeks. From State's weekly
+ * NVC Timeframes page (perm_docs['nvc_timeframes'], scripts/ingest_nvc_timeframes.py, the reader the planner and /today
+ * use). Nothing at all when no reading has been stored: a page this sits on answers its own question without it.
  */
+import Link from "next/link";
 import { ChatCircleTextIcon, FilesIcon, FolderPlusIcon } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
 
-import { Spark } from "@/components/data/FigureVisual";
-import { doc } from "@/lib/db/publicData";
-import type { NvcReading } from "@/lib/db/planFigures";
+import { ChartTips } from "@/components/data/ChartTips";
+import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
+import { getNvcReadings } from "@/lib/db/nvcTimes";
 import { formatDays } from "@/lib/format";
+import { nvcDirection } from "@/lib/nvcDirection";
+import { NVC_TIMES_PATH, NVC_WEEKS_ID, nvcStepsIn, nvcWeeks, type NvcStepKey, type NvcWeek } from "@/lib/nvcTimes";
 import { softFail } from "@/lib/softRead";
 import { cn } from "@/lib/utils";
-import { longDate } from "@convex/lib/months";
+import { longDate, monthDay } from "@convex/lib/months";
 
-/** The weeks a card's line goes back over: about three months. */
+/** The weeks a card draws: about three months. */
 const WEEKS = 12;
 
-const LINES: { icon: Icon; label: string; day: (r: NvcReading) => string | undefined; lag: (r: NvcReading) => number | undefined }[] = [
-  { icon: FolderPlusIcon, label: "Creating cases USCIS sent on", day: (r) => r.createdThrough, lag: (r) => r.creationLagDays },
-  { icon: FilesIcon, label: "Reviewing documents sent on", day: (r) => r.reviewedThrough, lag: (r) => r.reviewLagDays },
-  { icon: ChatCircleTextIcon, label: "Answering questions sent on", day: (r) => r.inquiriesThrough, lag: (r) => r.inquiryLagDays },
-];
+const ICON: Record<NvcStepKey, Icon> = { cases: FolderPlusIcon, documents: FilesIcon, questions: ChatCircleTextIcon };
 
-export async function NvcNow({ className }: { className?: string }) {
-  const stored = await doc<{ readings?: NvcReading[] }>("nvc_timeframes").catch(softFail("NvcNow.doc", null));
-  const readings = stored?.readings ?? [];
+/** The icon's ground and the bars, by which way the wait is going: the chip's own colours. */
+const LOOK: Record<FigureTrend["tone"], { tile: string; now: string; before: string }> = {
+  good: { tile: "bg-soft-good", now: "bg-data-good", before: "bg-data-good/40" },
+  bad: { tile: "bg-soft-bad", now: "bg-data-bad", before: "bg-data-bad/40" },
+  info: { tile: "bg-soft-info", now: "bg-data-info", before: "bg-data-info/40" },
+  neutral: { tile: "bg-soft-info", now: "bg-data-info", before: "bg-data-info/40" },
+};
+
+/** `own` on NVC's own page, where the weeks are drawn in full further down; everywhere else the box leads there. */
+export async function NvcNow({ className, own = false }: { className?: string; own?: boolean }) {
+  const readings = await getNvcReadings().catch(softFail("NvcNow.getNvcReadings", []));
   const r = readings[0];
   if (!r) return null;
-  const rows = LINES.flatMap((x) => {
-    const day = x.day(r);
-    if (!day) return [];
-    const weeks = readings.slice(0, WEEKS).flatMap((w) => {
-      const lag = x.lag(w);
-      return lag !== undefined && Number.isFinite(lag) ? [{ asOf: w.asOf, lag }] : [];
-    });
-    return [{ icon: x.icon, label: x.label, day, lag: x.lag(r), weeks: weeks.reverse() }];
+  const weeksHref = own ? `#${NVC_WEEKS_ID}` : `${NVC_TIMES_PATH}#${NVC_WEEKS_ID}`;
+  const rows = nvcStepsIn(r).map((s) => {
+    const weeks = nvcWeeks(s, readings, WEEKS);
+    return { key: s.key, icon: ICON[s.key], label: s.doing, day: s.through(r)!, lag: s.lag(r)!, trend: nvcDirection(weeks), weeks: weeks.reverse() };
   });
   return (
     <section aria-labelledby="nvc-now-h" className={cn("object p-5 sm:p-6", className)}>
       <h2 id="nvc-now-h" className="font-heading text-2xl font-bold">
         Where the National Visa Center is this week
       </h2>{" "}
-      <dl className={cn("mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0", rows.length > 2 ? "md:grid-cols-3" : "sm:grid-cols-2")}>
-        {rows.map((x) => (
-          <div key={x.label} className="border-2 border-border bg-card p-4">
-            <dt className="flex items-center gap-2.5 text-base text-soft">
-              <x.icon weight="fill" aria-hidden="true" className="size-6 shrink-0 text-foreground" /> {x.label}
-            </dt>{" "}
-            <dd className="mt-1 font-heading text-2xl font-bold tabular-nums">{longDate(x.day) ?? x.day}</dd>{" "}
-            {x.lag !== undefined && Number.isFinite(x.lag) ? (
-              <dd className="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 text-base">
-                <span className="tabular-nums">{`${formatDays(x.lag)} behind`}</span>{" "}
-                <Spark
-                  values={x.weeks.map((w) => w.lag)}
-                  label={`Days behind, week by week: ${x.label.toLowerCase()}`}
-                  tips={x.weeks.map((w) => `${longDate(w.asOf) ?? w.asOf}\n${formatDays(w.lag)} behind`)}
-                />
-              </dd>
-            ) : null}
-          </div>
-        ))}
+      <dl className={cn("mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0", rows.length > 2 ? "lg:grid-cols-3" : "sm:grid-cols-2")}>
+        {rows.map((x) => {
+          const look = LOOK[x.trend?.tone ?? "info"];
+          return (
+            <div key={x.key} className="flex flex-col border-2 border-border bg-card p-4">
+              <dt className="flex items-center gap-3 text-base">
+                <span className={cn("flex size-11 shrink-0 items-center justify-center border-2 border-border", look.tile)}>
+                  <x.icon weight="fill" aria-hidden="true" className="size-6" />
+                </span>{" "}
+                <span className="min-w-0 text-balance">{x.label}</span>
+              </dt>{" "}
+              <dd className="mt-3 font-heading text-3xl font-bold tabular-nums">{longDate(x.day) ?? x.day}</dd>{" "}
+              <dd className="mt-1 text-lg font-bold tabular-nums">{`${formatDays(x.lag)} behind`}</dd>{" "}
+              {x.trend ? (
+                <dd className="mt-2">
+                  <TrendChip trend={x.trend} />
+                </dd>
+              ) : null}{" "}
+              {x.weeks.length > 2 ? (
+                <dd className="mt-4">
+                  <Weeks weeks={x.weeks} now={look.now} before={look.before} label={x.label} href={weeksHref} />
+                </dd>
+              ) : null}
+            </div>
+          );
+        })}
       </dl>{" "}
       <p className="mt-3 text-sm text-muted-foreground">
         {`From the State Department's NVC Timeframes page, as of ${longDate(r.asOf) ?? r.asOf}. A new case is created about that long after USCIS sends the approved petition, and documents wait about that long for review.`}
-      </p>
+      </p>{" "}
+      {own ? null : (
+        <Link href={NVC_TIMES_PATH} className="link mt-2 inline-flex min-h-11 items-center font-bold">
+          When NVC should reach your day, and every week
+        </Link>
+      )}
     </section>
+  );
+}
+
+/** Days behind, a bar a week from zero, the newest in full colour. */
+function Weeks({ weeks, now, before, label, href }: { weeks: readonly NvcWeek[]; now: string; before: string; label: string; href: string }) {
+  const most = Math.max(...weeks.map((w) => w.lag), 1);
+  return (
+    <ChartTips label={`Days behind, week by week: ${label.toLowerCase()}`}>
+      <div className="flex h-16 items-end gap-1 border-b-2 border-border">
+        {weeks.map((w, i) => (
+          <span
+            key={w.asOf}
+            data-tip={`${longDate(w.asOf) ?? w.asOf}\n${formatDays(w.lag)} behind`}
+            data-href={href}
+            data-open="every week in full"
+            className={cn("block min-w-0 flex-1 cursor-pointer border-2 border-b-0 border-border", i === weeks.length - 1 ? now : before)}
+            style={{ height: `${Math.max((w.lag / most) * 100, 4)}%` }}
+          />
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-sm text-muted-foreground">
+        <span>{monthDay(weeks[0]!.asOf)}</span> <span>{monthDay(weeks[weeks.length - 1]!.asOf)}</span>
+      </div>
+    </ChartTips>
   );
 }

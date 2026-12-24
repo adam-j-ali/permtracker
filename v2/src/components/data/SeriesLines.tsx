@@ -1,0 +1,232 @@
+"use client";
+
+import { useState } from "react";
+import { CheckIcon } from "@phosphor-icons/react";
+
+import { ChartTips } from "@/components/data/ChartTips";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { cn } from "@/lib/utils";
+
+/**
+ * Two to four counts over the same weeks or months, as lines on one scale from zero: the scale down the left, the dates
+ * under it, and every amount in a row under its own date, so nothing needs a hover to be read. The key is the switches:
+ * each count goes on or off, and the scale follows what's left. A count is told by its mark's shape as well as its colour.
+ *
+ * Each date is one full-height target: hover or tap reads every count there, a click opens the page behind it (`href`).
+ * More dates than fit scroll sideways, opened on the newest. The labels are page text, so they stay their size on a phone.
+ */
+export interface SeriesPoint {
+  key: string;
+  /** The date in full, for the readout: "December 21, 2026". */
+  label: string;
+  /** The same date under the plot: "Dec 21". */
+  tick: string;
+  href?: string;
+  /** Null where nothing was printed for this date: the line starts or ends there, never at zero. */
+  values: Readonly<Record<string, number | null>>;
+}
+
+export interface SeriesDef {
+  key: string;
+  label: string;
+  look: "blue" | "yellow" | "purple" | "green";
+}
+
+const LINE: Record<SeriesDef["look"], { ink: string; mark: string }> = {
+  blue: { ink: "text-data-info-ink", mark: "rounded-full" },
+  yellow: { ink: "text-data-warn-ink", mark: "" },
+  purple: { ink: "text-data-purple-ink", mark: "rotate-45" },
+  green: { ink: "text-data-good-ink", mark: "border-4" },
+};
+
+/** Room for one date: "Nov 23" and a gap. */
+const SLOT = 58;
+
+/** The scale's top and its step: at most four lines above zero, on round numbers. */
+export function scaleFor(max: number): { top: number; step: number } {
+  const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10_000];
+  const step = steps.find((s) => max / s <= 4) ?? Math.ceil(max / 4);
+  return { top: Math.max(step, Math.ceil(max / step) * step), step };
+}
+
+function Mark({ look, className }: { look: SeriesDef["look"]; className?: string }) {
+  return <span aria-hidden="true" className={cn("block size-3 border-2 border-foreground bg-current", LINE[look].ink, LINE[look].mark, className)} />;
+}
+
+export function SeriesLines({
+  points,
+  series,
+  label,
+  unit,
+  counts,
+  className,
+}: {
+  points: readonly SeriesPoint[];
+  series: readonly SeriesDef[];
+  /** What the chart shows, for a screen reader. */
+  label: string;
+  /** The scale's name, over it: "Days behind". */
+  unit: string;
+  /** What an amount counts, for one and for more: ["day behind", "days behind"]. Words, since a page can't hand over a function. */
+  counts: readonly [string, string];
+  className?: string;
+}) {
+  const amount = (n: number) => `${n.toLocaleString("en-US")} ${counts[n === 1 ? 0 : 1]}`;
+  const [off, setOff] = useState<readonly string[]>([]);
+  const shown = series.filter((s) => !off.includes(s.key));
+  const { top, step } = scaleFor(Math.max(1, ...points.flatMap((p) => shown.map((s) => p.values[s.key] ?? 0))));
+  const n = points.length;
+  const x = (i: number) => ((i + 0.5) / n) * 100;
+  const y = (v: number) => (1 - v / top) * 100;
+  const lines = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
+
+  return (
+    <div className={className}>
+      <div role="group" aria-label="What the chart shows" className="flex flex-wrap gap-2">
+        {series.map((s) => {
+          const on = !off.includes(s.key);
+          return (
+            <button
+              key={s.key}
+              type="button"
+              aria-pressed={on}
+              // The last one stays on: an empty chart says nothing.
+              disabled={on && shown.length === 1}
+              onClick={() => setOff(on ? [...off, s.key] : off.filter((k) => k !== s.key))}
+              className={cn(
+                "inline-flex min-h-11 items-center gap-2.5 border-2 px-3 text-base font-semibold",
+                on ? "border-foreground bg-card" : "border-border bg-muted text-muted-foreground",
+              )}
+            >
+              <Mark look={s.look} className={on ? undefined : "opacity-40"} /> {s.label}
+              {on ? <CheckIcon weight="bold" aria-hidden="true" className="size-4" /> : null}
+            </button>
+          );
+        })}
+      </div>{" "}
+      <p className="mt-4 text-sm text-soft">{unit}</p>{" "}
+      <div className="mt-2 grid grid-cols-[2.25rem_minmax(0,1fr)]">
+        <div aria-hidden="true" className="text-sm tabular-nums text-soft">
+          <div className="relative h-56">
+            {lines.map((v) => (
+              <span key={v} className="absolute right-2 -translate-y-1/2" style={{ top: `${y(v)}%` }}>
+                {v}{" "}
+              </span>
+            ))}
+          </div>
+          <div className="h-9" />
+          {shown.map((s) => (
+            <div key={s.key} className="border-t border-foreground/20">
+              <span className="flex h-9 items-center">
+                <Mark look={s.look} />
+              </span>
+            </div>
+          ))}
+        </div>{" "}
+        <ChartTips label={label} scroll="" startAtEnd>
+          <div className="relative" style={{ minWidth: n * SLOT }}>
+            <div className="relative h-56">
+              {lines.map((v) => (
+                <span key={v} aria-hidden="true" className={cn("absolute inset-x-0 border-t", v === 0 ? "border-t-2 border-foreground" : "border-foreground/20")} style={{ top: `${y(v)}%` }} />
+              ))}
+              <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+                {shown.map((s) => (
+                  <path
+                    key={s.key}
+                    d={path(points, s.key, x, y)}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                    className={LINE[s.look].ink}
+                  />
+                ))}
+              </svg>
+              {points.flatMap((p, i) =>
+                shown.map((s) => {
+                  const v = p.values[s.key];
+                  return v === null || v === undefined ? null : (
+                    <span key={`${p.key}-${s.key}`} className="absolute -ml-1.5 -mt-1.5" style={{ left: `${x(i)}%`, top: `${y(v)}%` }}>
+                      <Mark look={s.look} />
+                    </span>
+                  );
+                }),
+              )}
+            </div>
+            <div aria-hidden="true" className="flex">
+              {points.map((p) => (
+                <span key={p.key} className="flex h-9 min-w-0 flex-1 items-center justify-center whitespace-nowrap text-sm text-soft">
+                  {p.tick}{" "}
+                </span>
+              ))}
+            </div>
+            {shown.map((s) => (
+              <div key={s.key} aria-hidden="true" className="flex border-t border-foreground/20">
+                {points.map((p) => (
+                  <span key={p.key} className={cn("flex h-9 min-w-0 flex-1 items-center justify-center text-base font-bold tabular-nums", LINE[s.look].ink)}>
+                    {p.values[s.key] ?? ""}{" "}
+                  </span>
+                ))}
+              </div>
+            ))}
+            {/* One target a date, over the lines and the amounts under them. */}
+            <div className="absolute inset-0 flex">
+              {points.map((p) => (
+                <span
+                  key={p.key}
+                  data-tip={[p.label, ...shown.map((s) => `${s.label}: ${p.values[s.key] === null || p.values[s.key] === undefined ? "not given" : amount(p.values[s.key]!)}`)].join("\n")}
+                  data-href={p.href}
+                  data-open={p.href ? p.label : undefined}
+                  className={cn("min-w-0 flex-1", p.href && "cursor-pointer")}
+                />
+              ))}
+            </div>
+          </div>
+        </ChartTips>
+      </div>
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date{" "}</th>
+              {series.map((s) => (
+                <th key={s.key} scope="col">{s.label}{" "}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.key}>
+                <th scope="row">{keepWhole(p.label)}{" "}</th>
+                {series.map((s) => (
+                  <td key={s.key}>{p.values[s.key] === null || p.values[s.key] === undefined ? "Not given" : amount(p.values[s.key]!)}{" "}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+const two = (v: number) => Math.round(v * 100) / 100;
+
+/** The line through the dates that have a value; a date with none breaks it. */
+function path(points: readonly SeriesPoint[], key: string, x: (i: number) => number, y: (v: number) => number): string {
+  let pen = false;
+  return points
+    .flatMap((p, i) => {
+      const v = p.values[key];
+      if (v === null || v === undefined) {
+        pen = false;
+        return [];
+      }
+      const to = `${pen ? "L" : "M"}${two(x(i))} ${two(y(v))}`;
+      pen = true;
+      return [to];
+    })
+    .join(" ");
+}

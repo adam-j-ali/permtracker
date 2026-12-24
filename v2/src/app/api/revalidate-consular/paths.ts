@@ -17,6 +17,9 @@ export const CONSULAR_PAGES = [
   "/",
   "/green-card-timelines",
   "/nvc-waiting-list",
+  // The National Visa Center's weekly dates (scripts/ingest_nvc_timeframes.py), and the pages whose box shows them.
+  "/nvc-processing-times",
+  "/today",
   "/perm-queue",
   "/visa-bulletin",
   "/visa-issuances",

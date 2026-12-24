@@ -46,6 +46,7 @@ export const PAGE_CARD_ALT = {
   "self-petition": "Green card without an employer. The EB-2 national interest waiver and EB-1A, the green cards you file yourself with no PERM, and how often USCIS approves each.",
   "h1b-lottery-odds": "H-1B lottery odds by year. USCIS's registrations and selections since FY2021, and DHS's estimate of the odds by wage level from FY2027.",
   "visa-bulletin-categories": "Every line in the visa bulletin. Each employment category by country, with its cutoffs and history.",
+  "nvc-processing-times": "NVC processing times. How far behind the National Visa Center is on new cases, documents and questions, week by week.",
   "nvc-waiting-list": "The immigrant visa waiting list. State's count of applicants waiting at the National Visa Center by category, each November since 2016.",
   "bright-outlook-jobs": "Fast-growing jobs that get sponsored. O*NET's Bright Outlook jobs, with BLS growth to 2035 and the PERM cases and H-1B LCAs filed for each.",
   "soc-codes": "Find a job's SOC code. Type a job title to see the occupation codes employers filed it under in DOL's PERM, wage request and H-1B files, and how often.",

@@ -89,6 +89,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/uscis-account-reader": { exempt: "reads a USCIS account's update codes" },
   "/tools/ead-extension": { exempt: "a rule about a work permit's automatic extension, not a wait" },
   "/tools/i485-queue-position": { groups: ["i485"], reported: true },
+  "/nvc-processing-times": { groups: ["consular"], reported: true },
   "/nvc-waiting-list": { groups: ["consular"], reported: true },
   "/visa-issuances": { groups: ["consular"], reported: true },
   "/consular-posts": { exempt: "shows State's figures and the reported consulate steps itself" },

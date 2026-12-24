@@ -823,6 +823,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "The State Department's yearly count of immigrant visa applicants waiting at the National Visa Center, by family and employment category, reconciled report against report. Consular cases only, families included. Adjustments at USCIS aren't in it.",
   },
   {
+    path: "/nvc-processing-times",
+    sitemap: 137,
+    card: "nvc-processing-times",
+    llms: "data",
+    about:
+      "How long the National Visa Center is taking, from the State Department's weekly NVC Timeframes page: the day it has reached in creating cases, reviewing documents and answering questions, how many days behind each is, whether that's faster or slower than a month ago, every week since October 2026, and the day it should reach a date you type. Immigrant visas only: K visas, diversity visas, special immigrant visas and adoption cases aren't in State's dates.",
+  },
+  {
     path: "/visa-issuances",
     sitemap: 22,
     card: "visa-issuances",

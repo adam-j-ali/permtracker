@@ -126,7 +126,7 @@ describe("POST /api/telegram-lookup", () => {
     const hyderabad = (await answer({ kind: "consulate", q: "Hyderabad" })).body.answer;
     expect(hyderabad).toMatchObject({ found: true, title: "Hyderabad, India", link: { path: "/consular-posts/hyderabad" } });
     expect(JSON.stringify(hyderabad)).toContain("work visa 2.5 months");
-    expect((await answer({ kind: "nvc" })).body.answer).toMatchObject({ found: true, lines: [expect.stringMatching(/^Creating cases USCIS sent on December 5, 2026/), expect.any(String), expect.any(String)] });
+    expect((await answer({ kind: "nvc" })).body.answer).toMatchObject({ found: true, lines: [expect.stringMatching(/^Creating cases received on December 5, 2026/), expect.any(String), expect.any(String)] });
   });
 
   it("answers TPS applications waiting and the median, each with its quarter", async () => {

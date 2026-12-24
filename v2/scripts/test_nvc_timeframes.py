@@ -39,6 +39,8 @@ old = {k: v for k, v in r.items() if not k.startswith("inquir")}
 doc4, new4 = N.merged({"readings": [dict(old, creationLagDays=99)]}, r)
 check("a week kept without the inquiry line gains it and changes nothing else",
       new4 and doc4["readings"][0]["inquiryLagDays"] == 10 and doc4["readings"][0]["creationLagDays"] == 99)
+check("a page that stops giving the inquiry day is named, once an earlier week gave it",
+      N.lost_line({"readings": [r]}, bare) and not N.lost_line({"readings": [old]}, bare) and not N.lost_line({"readings": [r]}, r))
 many = {"readings": [dict(r, asOf=f"2025-{m:02d}-01") for m in range(1, 13)] * 5}
 doc3, _ = N.merged(many, r)
 check("keeps a year of readings at most", len(doc3["readings"]) == N.READINGS_KEPT)

@@ -100,7 +100,7 @@ const ENTRIES: Record<Stage, Entry> = {
   i140: { name: "I-140", box: "receipt", before: null, next: ["/visa-bulletin"], tool: "/tools/uscis-case-inquiry", alert: ALERT.receipt, also: ["/uscis-case-status"] },
   visa: { name: "Visa availability", box: "bulletin", before: "/uscis-processing-times/i-140", next: ["/uscis-processing-times/i-485", "/consular-posts"], tool: "/tools/i485-queue-position", alert: ALERT.bulletin, also: ["/green-card-timelines"] },
   i485: { name: "I-485", box: "receipt", before: "/visa-bulletin", next: ["/tools/n400-early-filing"], tool: "/tools/i485-queue-position", alert: ALERT.receipt, also: ["/uscis-case-status", "/i485-by-field-office", "/green-card-timelines"] },
-  consular: { name: "Consulate", box: "consulate", before: "/visa-bulletin", next: ["/tools/n400-early-filing"], tool: "/visa-wait-times", alert: ALERT.bulletin, also: ["/nvc-waiting-list", "/consular-posts"] },
+  consular: { name: "Consulate", box: "consulate", before: "/visa-bulletin", next: ["/tools/n400-early-filing"], tool: "/visa-wait-times", alert: ALERT.bulletin, also: ["/nvc-processing-times", "/consular-posts", "/nvc-waiting-list"] },
   after: { name: "After the green card", box: "receipt", before: "/uscis-processing-times/i-485", next: ["/uscis-processing-times/n-400"], tool: "/tools/n400-early-filing", alert: ALERT.receipt, also: ["/tools/i751-filing-window", "/tools/green-card-renewal"] },
   uscis: { name: "USCIS", box: "receipt", before: null, next: ["/i485-by-field-office"], tool: "/uscis-case-status", alert: ALERT.receipt, also: ["/uscis-receipt-blocks", "/uscis-processing-times", "/green-card-timelines"] },
   family: { name: "Family petition", box: "receipt", before: null, next: ["/visa-bulletin/family"], tool: "/tools/i485-queue-position", alert: ALERT.receipt, also: ["/uscis-case-status"] },
@@ -166,7 +166,7 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   [/^\/uscis-processing-times\/(i-360|i-526)$/, "i140"],
   [/^\/uscis-processing-times(\/i-290b)?$/, "uscis"],
   [/^\/(uscis-rfe-rates|uscis-case-status|uscis-receipt-blocks|green-card-timelines|tools\/green-card-fees|tools\/rfe-response-deadline)(\/|$)/, "uscis"],
-  [/^\/(visa-refusals|visa-wait-times|221g-administrative-processing|ceac-visa-status)(\/|$)/, "consular"],
+  [/^\/(visa-refusals|visa-wait-times|221g-administrative-processing|ceac-visa-status|nvc-processing-times)(\/|$)/, "consular"],
   [/^\/tools\/ead-extension$/, "i485"],
   [/^\/tools\/(green-card-timeline|which-green-card)$/, "road"],
   // The no-employer page is about choosing a path that skips PERM (a self-petition is the person's own I-140), so it

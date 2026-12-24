@@ -51,6 +51,8 @@ export const USCIS_SAMPLE_PAGES = [
   // The homepage's USCIS band reads where USCIS is with each form (Dec 2 2026).
   "/",
   "/green-card-timelines",
+  "/ceac-visa-status",
+  "/nvc-processing-times",
   "/uscis-case-status",
   "/uscis-receipt-blocks",
   // The badge catalogue prints each badge's figure from one read, the sample's among them (lib/badgeData).

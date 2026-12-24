@@ -147,7 +147,7 @@ describe("findTarget", () => {
     await expect(go("visa bulletin")).resolves.toEqual(page("/visa-bulletin"));
     await expect(go("i140 processing time")).resolves.toEqual(page("/uscis-processing-times/i-140"));
     await expect(go("PERM processing time")).resolves.toEqual(page("/perm-queue#wait"));
-    await expect(go("nvc")).resolves.toEqual(page("/nvc-waiting-list"));
+    await expect(go("nvc")).resolves.toEqual(page("/nvc-processing-times"));
     await expect(go("receipt block")).resolves.toEqual(page("/uscis-receipt-blocks"));
     await expect(go("self petition")).resolves.toEqual(page("/self-petition"));
     // Since Dec 9 2026 a page is named for the NIW, so the word alone opens it; its first link is /self-petition.

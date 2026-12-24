@@ -222,11 +222,11 @@ describe("NVC's answer", () => {
   it("prints both of State's days, how far behind each is, and the week's date", () => {
     const a = nvcAnswer({ asOf: "2026-12-14", createdThrough: "2026-12-05", reviewedThrough: "2026-10-06", creationLagDays: 9, reviewLagDays: 69 });
     expect(a.lines).toEqual([
-      "Creating cases USCIS sent on December 5, 2026, 9 days behind.",
+      "Creating cases received on December 5, 2026, 9 days behind.",
       "Reviewing documents sent on October 6, 2026, 69 days behind.",
       "From the State Department's NVC Timeframes page, as of December 14, 2026.",
     ]);
-    expect(a.link.path).toBe("/nvc-waiting-list#nvc-now-h");
+    expect(a.link.path).toBe("/nvc-processing-times");
     expect(nvcAnswer(null).lines).toHaveLength(1);
   });
 });

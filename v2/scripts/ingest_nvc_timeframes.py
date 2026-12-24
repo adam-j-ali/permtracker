@@ -29,11 +29,14 @@ import urllib.error
 
 from lib_db import Database, read_doc, record_run, restamp_note, stamp_freshness, write_doc
 from lib_gov_data import STATE_CLOSED, fetch, state_refused
+from lib_policy_feed import expire_policy_page
 
 URL = "https://adoption.state.gov/content/travel/en/us-visas/immigrate/nvc-timeframes.html"
 SOURCE = "The State Department's NVC Timeframes page"
 DOC_KEY = "nvc_timeframes"
 DATASET = "nvc-timeframes"
+# The pages that show these dates are rebuilt after a new week is stored.
+CONSULAR_ROUTE = "/api/revalidate-consular"
 # A year of weekly readings: enough for a range, small enough to be one row.
 READINGS_KEPT = 52
 # State updates the page weekly; three weeks without a new reading is its page or our reader stopping.
@@ -97,6 +100,12 @@ def merged(doc: dict | None, reading: dict) -> tuple[dict, bool]:
     return {"readings": readings}, True
 
 
+def lost_line(doc: dict | None, reading: dict) -> bool:
+    """Whether State's page stopped giving the day it's answering questions from, which an earlier week gave."""
+    held = (doc or {}).get("readings") or []
+    return "inquiriesThrough" not in reading and any("inquiriesThrough" in r for r in held)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--from-file")
@@ -124,14 +133,24 @@ def main() -> int:
     if args.dry_run:
         return 0
     db = Database()
-    doc, new = merged(read_doc(db, DOC_KEY), reading)
+    held = read_doc(db, DOC_KEY)
+    doc, new = merged(held, reading)
+    refreshed = None
     if new:
         write_doc(db, DOC_KEY, doc)
+        refreshed = expire_policy_page(log, route=CONSULAR_ROUTE)
     if not args.no_stamp:
         stamp_freshness(db, DATASET, as_of=reading["asOf"], source=SOURCE, cadence="weekly, read daily",
                         note=f"{len(doc['readings'])} readings held", max_age_days=MAX_AGE_DAYS)
-    record_run(db, SCRIPT, status="ok", rows_written=1 if new else 0,
-               note=f"as of {reading['asOf']}" + ("" if new else ", already held"), started_at=started)
+    note = f"as of {reading['asOf']}" + ("" if new else ", already held")
+    # Said as a run that needs a look, so the daily health check names it: the other two dates are stored either way.
+    trouble = []
+    if lost_line(held, reading):
+        trouble.append("State's page no longer gives the day it's answering questions from: read the page, then fix INQUIRY")
+    if refreshed is False:
+        trouble.append("the pages' refresh didn't answer 200")
+    record_run(db, SCRIPT, status="partial" if trouble else "ok", rows_written=1 if new else 0,
+               note="; ".join([note, *trouble]), started_at=started)
     log("stored" if new else "already held")
     return 0
 

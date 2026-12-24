@@ -83,6 +83,7 @@ export type DataSection =
   | "i485-offices"
   | "uscis-account-reader"
   | "nvc-waiting-list"
+  | "nvc-times"
   | "visa-issuances"
   | "consular-posts"
   | "consulate-interview"
@@ -265,6 +266,7 @@ export const SECTIONS: DataNavSection[] = [
   // The work permit rides on the I-485, so the check of its extension sits with the I-765's time.
   t("ead-extension", "I-485", "Was my work permit extended?", "/tools/ead-extension", "Whether a renewal keeps work authorization."),
   s("uscis-account-reader", "I-485", "Your USCIS account updates", "/uscis-account-reader"),
+  s("nvc-times", "Consulate", "NVC processing times", "/nvc-processing-times"),
   s("nvc-waiting-list", "Consulate", "NVC waiting list", "/nvc-waiting-list"),
   s("visa-issuances", "Consulate", "Visas issued", "/visa-issuances"),
   s("consular-posts", "Consulate", "Consulates", "/consular-posts"),

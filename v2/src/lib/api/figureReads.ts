@@ -1289,7 +1289,7 @@ function nvcOut(n: NvcReading | undefined) {
         ...(n.inquiriesThrough && n.inquiryLagDays !== undefined
           ? { answeringInquiriesSentOn: n.inquiriesThrough, answeringDaysBehind: days(n.inquiryLagDays) }
           : {}),
-        url: `${SITE_URL}/nvc-waiting-list#nvc-now-h`,
+        url: `${SITE_URL}/nvc-processing-times`,
       }
     : null;
 }

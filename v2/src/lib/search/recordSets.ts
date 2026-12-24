@@ -1581,7 +1581,7 @@ const NVC_TIMEFRAMES: RecordSet = {
   from: NVC_FROM,
   fields: [
     { key: "as_of", label: "State's update", kind: "date", sql: "as_of" },
-    { key: "created_through", label: "Creating cases USCIS sent on", kind: "date", sql: "created_through" },
+    { key: "created_through", label: "Creating cases received on", kind: "date", sql: "created_through" },
     { key: "creation_lag", label: "Days behind on new cases", kind: "number", sql: "creation_lag" },
     { key: "reviewed_through", label: "Reviewing documents sent on", kind: "date", sql: "reviewed_through" },
     { key: "review_lag", label: "Days behind on documents", kind: "number", sql: "review_lag" },
@@ -1589,12 +1589,12 @@ const NVC_TIMEFRAMES: RecordSet = {
     { key: "inquiry_lag", label: "Days behind on questions", kind: "number", sql: "inquiry_lag" },
   ],
   title: "as_of",
-  rowLink: { path: "/nvc-waiting-list" },
+  rowLink: { path: "/nvc-processing-times" },
   tie: ["as_of"],
   sort: { key: "as_of", dir: "desc" },
   lead: ["created_through", "creation_lag", "reviewed_through", "review_lag"],
   source:
-    "From the State Department's NVC Timeframes page, read each week (up to a year kept): the day USCIS sent the cases the National Visa Center is creating, the day the documents it is reviewing were sent and, since December 2026, the day of the questions it is answering, each with how many days behind that is.",
+    "From the State Department's NVC Timeframes page, read each week (up to a year kept): the day the cases the National Visa Center is creating came from USCIS, the day the documents it is reviewing were sent and, since December 2026, the day of the questions it is answering, each with how many days behind that is.",
 };
 
 /** A wait column's key in an address: State's class and measure, letters and digits only ("h-l-o-p-q-next"). */

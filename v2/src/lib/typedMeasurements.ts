@@ -236,6 +236,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("convex/lib/signupQuiet.ts", FLOOR, "PACE_MIN"),
   ...not("src/lib/seasonalTiming.ts", CUT_OFF, "SUPPORTED_SHARE"),
   ...not("src/lib/search/covers.ts", CUT_OFF, "FULL_SHARE"),
+  ...not("src/lib/nvcTimes.ts", WINDOW, "PACE_WEEKS"),
   ...not("src/lib/caseFinder.ts", OUR_WORK, "WINDOW_MAX_DAYS"),
   ...not("src/lib/casePosition.ts", CUT_OFF, "MATURE_PCT", "UNTOUCHED_PCT"),
   ...not("src/lib/eoirJudges.ts", FLOOR, "MIN_SHARE_DECISIONS"),

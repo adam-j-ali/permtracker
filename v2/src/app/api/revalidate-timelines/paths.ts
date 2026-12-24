@@ -58,6 +58,8 @@ export const STEP_PAGES: readonly string[] = [
   "/i140-awaiting-visa",
   "/i485-by-field-office",
   "/lca-cases",
+  "/ceac-visa-status",
+  "/nvc-processing-times",
   "/nvc-waiting-list",
   "/perm-cases",
   "/perm-decision-activity",

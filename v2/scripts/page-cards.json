@@ -544,6 +544,21 @@
   "from": "Employment-based, by category"
  },
  {
+  "slug": "nvc-processing-times",
+  "path": "/nvc-processing-times",
+  "fromEl": "#yours",
+  "title": "NVC processing times",
+  "label": "How far behind the National Visa Center is on new cases, documents and questions, week by week.",
+  "shot": "nvc-processing-times.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   1114
+  ],
+  "mask": "figures"
+ },
+ {
   "slug": "ceac-visa-status",
   "path": "/ceac-visa-status?status=refused",
   "fromEl": "main [data-answer] [role=group]",

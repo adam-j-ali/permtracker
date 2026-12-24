@@ -7,7 +7,7 @@
  *   for every field office (and this office's own family-based one), else what people here report, else USCIS's own
  *   count of the office's pile. A form's name in place of the office ("/office I-130") answers with the time USCIS
  *   posts for that form, as /uscis-processing-times/<form> shows it.
- * - /nvc: where the National Visa Center is this week, as its box on /nvc-waiting-list says it (NvcNow).
+ * - /nvc: where the National Visa Center is this week, as /nvc-processing-times says it (NvcNow).
  * - /consulate: the month NVC is scheduling at one consulate in each category, as /consular-posts/<post> shows it,
  *   with the caution its page puts beside it.
  *
@@ -436,16 +436,16 @@ export interface NvcReadingLike {
 
 const behind = (days: number) => (Number.isFinite(days) ? `, ${formatInt(days)} ${days === 1 ? "day" : "days"} behind` : "");
 
-/** Where NVC is this week, as its box on /nvc-waiting-list says it (src/components/consular/NvcNow.tsx). */
+/** Where NVC is this week, as /nvc-processing-times says it (src/components/consular/NvcNow.tsx). */
 export function nvcAnswer(r: NvcReadingLike | null): LookupFound {
-  const link = { label: "NVC waiting list", path: "/nvc-waiting-list#nvc-now-h" };
+  const link = { label: "NVC processing times", path: "/nvc-processing-times" };
   const title = "Where the National Visa Center is this week";
   if (!r) return { found: true, title, lines: ["No reading of State's NVC Timeframes page is held yet."], link };
   return {
     found: true,
     title,
     lines: [
-      `Creating cases USCIS sent on ${longDate(r.createdThrough) ?? r.createdThrough}${behind(r.creationLagDays)}.`,
+      `Creating cases received on ${longDate(r.createdThrough) ?? r.createdThrough}${behind(r.creationLagDays)}.`,
       `Reviewing documents sent on ${longDate(r.reviewedThrough) ?? r.reviewedThrough}${behind(r.reviewLagDays)}.`,
       ...(r.inquiriesThrough && r.inquiryLagDays !== undefined
         ? [`Answering questions sent on ${longDate(r.inquiriesThrough) ?? r.inquiriesThrough}${behind(r.inquiryLagDays)}.`]

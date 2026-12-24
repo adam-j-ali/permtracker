@@ -63,6 +63,8 @@ export const SWEEP_PAGES = [
   // The pages whose "both sources" block shows our check of DOL's line (StepBothSources, groups "perm", "pwd" or
   // "h1b"), and the pages that print where DOL is by our check (getDolPosition, the PERM line).
   "/green-card-timelines",
+  "/ceac-visa-status",
+  "/nvc-processing-times",
   "/h1b-lottery-odds",
   "/perm-cases",
   "/perm-recruitment",
