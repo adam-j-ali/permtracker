@@ -40,6 +40,7 @@ RUNNERS = [
 
 # Run by hand on purpose, each with its reason. Keep this short.
 HAND_ONLY = {
+    "scripts/audit_text_walls.mjs": "a ranking to read when pages are reworked, never a pass or fail",
     "scripts/release_notes.py": "a draft of the morning's release notes for a person to edit, from what's live; it "
     "has no pass or fail, sends nothing and nothing schedules it",
     "scripts/audit_visible_text.py": "a measurement for design work (words a reader faces against the DOM, prose "
