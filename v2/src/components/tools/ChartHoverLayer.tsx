@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
+
+import { unpackRows, type PackedRows } from "@/lib/packRows";
 
 /**
  * A readout for an SVG chart: point at it, or tab to it and use the arrows,
@@ -45,7 +47,8 @@ export interface HoverPoint {
 }
 
 export interface ChartHoverLayerProps {
-  points: readonly HoverPoint[];
+  /** The points, or their rows packed (src/lib/packRows.ts) where a server page sends them. */
+  points: readonly HoverPoint[] | PackedRows;
   /** The plot rectangle in viewBox units: where the pointer is live. */
   plot: { x: number; y: number; width: number; height: number };
   /** The parent viewBox, so the readout can be clamped inside it. */
@@ -61,12 +64,13 @@ const LINE = 17;
 const PAD = 9;
 
 export function ChartHoverLayer({
-  points,
+  points: given,
   plot,
   viewBox,
   label,
   rule = true,
 }: ChartHoverLayerProps) {
+  const points = useMemo(() => ("r" in given ? unpackRows<HoverPoint>(given) : given), [given]);
   const [active, setActive] = useState<number | null>(null);
   const ref = useRef<SVGRectElement>(null);
   const liveId = useId();

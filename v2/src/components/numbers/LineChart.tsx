@@ -8,6 +8,7 @@ import {
 import { evenTickIndices, tickAnchor } from "@/components/tools/chartTicks";
 import { OpenAtEnd } from "@/components/ui/open-at-end";
 import { formatInt } from "@/lib/format";
+import { packRows } from "@/lib/packRows";
 
 /**
  * One count over days, as a line: the analyst-review queue at the end of each
@@ -199,7 +200,7 @@ export function LineChart({
                 />
               ) : null}
               <ChartHoverLayer
-                points={hover}
+                points={packRows(hover)}
                 plot={{ x: PAD_L, y: PAD_T, width: plotW, height: plotH }}
                 viewBox={{ width: W, height: H }}
                 label={`${label}. Use the arrow keys to step through the days.`}

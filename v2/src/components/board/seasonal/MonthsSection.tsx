@@ -1,7 +1,9 @@
-import { MonthBars, type MonthBarsScheme } from "@/components/board/MonthBars";
-import { MonthDays, type MonthDaysMonth } from "@/components/board/MonthDays";
+import type { MonthBarsScheme } from "@/components/board/MonthBars";
+import type { MonthDaysMonth } from "@/components/board/MonthDays";
+import { PackedMonthBars, PackedMonthDays } from "@/components/board/perm/PackedBoard";
 import { keepWhole } from "@/components/ui/keep-whole";
 import type { BoardBar, BoardGrain, BoardLens } from "@/lib/boardMonths";
+import { packBars, packMonthDays } from "@/lib/packBoard";
 
 /**
  * The seasonal and CNMI work board's filing months (/seasonal-cases#months), for the program picked: every month as a
@@ -59,11 +61,11 @@ export function SeasonalMonthsSection({ bars, months, nouns, filesThrough, short
         {shortNote ? <> {keepWhole(shortNote)}</> : null}
       </p>{" "}
       <div className="mt-6">
-        <MonthBars bars={bars} scheme={scheme} initialCompare="last-year" />
+        <PackedMonthBars packed={packBars(bars)} scheme={scheme} initialCompare="last-year" />
       </div>{" "}
       {months.length ? (
-        <MonthDays
-          months={months}
+        <PackedMonthDays
+          packed={packMonthDays(months)}
           initial={null}
           frontDay={null}
           nouns="applications"
