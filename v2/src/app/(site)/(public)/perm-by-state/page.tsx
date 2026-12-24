@@ -118,8 +118,9 @@ export default async function PermByStatePage() {
           PERM filings, state by state
         </h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          Every certified, denied and withdrawn case, at its worksite state.
-          Pick a state to read it.
+          {top
+            ? `${stateName(top.state) ?? top.state} has the most PERM filings, ${formatInt(top.total)} of ${formatInt(uniqueCases || top.total)} in DOL's published files. Pick a state to compare.`
+            : "Every certified, denied and withdrawn case, at its worksite state. Pick a state to read it."}
         </p>
       </header>
 
