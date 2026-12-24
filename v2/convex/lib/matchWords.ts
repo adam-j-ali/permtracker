@@ -5,9 +5,8 @@
  * own notification (convex/savedCaseMatches.ts).
  *
  * Every channel says it's a possibility, never that the case is theirs: DOL's live record names neither the worker nor
- * the wage request. The one exception is an H-2A application DOL's record names the followed job order on, which says
- * that, and still never says whose it is. An H-2B application DOL names the wage request on (`named`) is still told as a
- * possibility, without claiming its job title was what matched.
+ * the wage request. The one exception is a filing DOL's own feed names the followed number on (`named`), which says
+ * that, and still never says whose it is.
  */
 import type { NextFiling } from "./pipelineMatch";
 import { SITE_URL } from "./links";
@@ -45,7 +44,7 @@ export function matchTitle(caseNumber: string, how: { named?: boolean; count?: n
   const step = stepFor(caseNumber);
   const many = (how.count ?? 1) > 1;
   const what = many ? `${step.applicationNoun}s` : step.application;
-  const title = how.named && step.id === "h2a"
+  const title = how.named
     ? `${what} filed on ${how.firm ? "this case's" : "your"} ${step.first}`
     : `${what} that may be ${how.firm ? "for this case" : "yours"}`;
   return title.charAt(0).toUpperCase() + title.slice(1);
@@ -63,7 +62,6 @@ export function matchLead(
     step.id === "h2a"
       ? `DOL approved job order ${m.pwdCaseNumber} on ${m.issuedOn}.`
       : `DOL issued the prevailing wage ${how.explain ? "(the wage DOL sets for the job) " : ""}for ${m.pwdCaseNumber} on ${m.issuedOn}.`;
-  if (m.named && step.id !== "h2a") return `${acted} Since then, ${m.employerName} has filed ${what} that may follow it`;
   return m.named
     ? `${acted} ${m.employerName} has filed ${what} that ${many ? "use" : "uses"} it`
     : `${acted} Since then, ${m.employerName} has filed ${what} for the same job title`;
@@ -76,9 +74,7 @@ export function matchCaveat(caseNumber: string, how: { named?: boolean; count?: 
   const compared = `The employer, ${title} and a filing date after your wage all match. Your employer or attorney can confirm the case number.`;
   const unsure = how.count === undefined ? "whether this is yours" : how.count > 1 ? "whether one of these is yours" : "whether this one is yours";
   if (how.named) {
-    return step.id === "h2a"
-      ? "DOL's record names your job order on this application. It doesn't name any worker."
-      : `DOL's record doesn't name any worker, so we can't tell ${unsure}. Your employer or attorney can confirm the case number.`;
+    return `DOL's record names your ${step.first} on this application. It doesn't name any worker.`;
   }
   if (step.id === "h2b") {
     return `DOL's list of seasonal jobs names the wage request on an application once DOL accepts it. This one isn't listed yet, so for now we can't tell ${unsure}. ${compared}`;
@@ -132,9 +128,7 @@ export function matchPush(m: MatchTold): PushMessage {
   const step = stepFor(m.pwdCaseNumber);
   const acted =
     step.id === "h2a" ? `DOL approved ${m.pwdCaseNumber} on ${f.issuedOn}.` : `DOL issued the wage for ${m.pwdCaseNumber} on ${f.issuedOn}.`;
-  const body = m.candidate.named && step.id !== "h2a"
-    ? `${acted} Since then, ${f.employerName} has filed ${step.application} that may follow it, on ${f.filedOn}. Tap to open it.`
-    : m.candidate.named
+  const body = m.candidate.named
     ? `${acted} ${f.employerName} filed ${step.application} that uses it, on ${f.filedOn}. Tap to open it.`
     : `${acted} Since then, ${f.employerName} has filed ${step.application} for the same job, on ${f.filedOn}. DOL doesn't say whose it is yet. Tap to open it.`;
   return {

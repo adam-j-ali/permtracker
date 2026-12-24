@@ -87,12 +87,12 @@ describe("the words for a seasonal filing's next step", () => {
     expect(m.button).toBe("Open the H-2B application");
   });
 
-  it("stays a possibility when DOL names the wage request, and doesn't claim the job title matched", () => {
+  it("says it as a fact where the application itself names the wage request, and never whose it is", () => {
     const m = matchMessage({ ...h2b, candidate: { ...h2b.candidate, named: true } });
-    expect(m.text).toContain("An H-2B application that may be yours");
-    expect(m.text).toContain("has filed an H-2B application that may follow it:");
-    expect(m.text).toContain("DOL's record doesn't name any worker, so we can't tell whether this is yours.");
-    expect(m.text).not.toContain("same job title");
+    expect(m.text).toContain("An H-2B application filed on your wage request");
+    expect(m.text).toContain("has filed an H-2B application that uses it:");
+    expect(m.text).toContain("DOL's record names your wage request on this application. It doesn't name any worker.");
+    expect(m.text).not.toMatch(/same job title|may be yours/);
   });
 
   it("speaks of a job order, never a wage, for an H-2A one", () => {
