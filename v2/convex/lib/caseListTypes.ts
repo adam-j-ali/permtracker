@@ -9,6 +9,8 @@ import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./dashboardTypes";
 import type { CaseType } from "./perm/workVisa";
 import type { PetitionForm } from "./perm/greenCard";
+import type { ListedVisaStatus } from "./visaLookRows";
+import type { VisaStatusKey } from "./visaStatus";
 
 // ============================================================================
 // ENUMS
@@ -87,6 +89,7 @@ export interface CaseListFilters {
   readonly favoritesOnly?: boolean;
   readonly duplicatesOnly?: boolean; // Show only cases marked as duplicates
   readonly atNvc?: boolean; // Show only cases waiting on the National Visa Center
+  readonly visaStatus?: VisaStatusKey; // Show only cases whose last look at State's page showed this
   readonly activeOnly?: boolean; // Exclude closed and complete (the green card received) cases
   /** One kind of case (convex/lib/perm/workVisa.ts), or "work-visa" for any H-1B or H-2 kind; a stage filter reads
    * green card cases only. */
@@ -254,6 +257,8 @@ export interface CaseCardData {
   readonly liveStatus?: string;
   /** Whether that live status is a final DOL decision (tones the chip). */
   readonly liveStatusIsFinal?: boolean;
+  /** The visa status on State's page at the last look, added by the list query (convex/lib/visaLookRows.ts). */
+  readonly visa?: ListedVisaStatus;
   readonly calendarSyncEnabled?: boolean;
   readonly showOnTimeline?: boolean;
   readonly notes?: string; // Concatenated notes for preview

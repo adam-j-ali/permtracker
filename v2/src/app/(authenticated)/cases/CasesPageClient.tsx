@@ -294,6 +294,7 @@ function CaseManagerCases() {
   // Convex queries and mutations
   // How many cases each stage holds, the dashboard's own count: the one-tap filters offer only stages with a case.
   const stages = useQuery(api.dashboard.getSummary);
+  const visas = useQuery(api.visaStatus.mine);
   const customOrderData = useQuery(api.userCaseOrder.getCaseOrder);
   const saveCaseOrderMutation = useMutation(api.userCaseOrder.saveCaseOrder);
   const importCasesMutation = useMutation(api.cases.importCases);
@@ -347,6 +348,7 @@ function CaseManagerCases() {
         prev.favoritesOnly === urlFilters.favoritesOnly &&
         prev.duplicatesOnly === urlFilters.duplicatesOnly &&
         prev.atNvc === urlFilters.atNvc &&
+        prev.visaStatus === urlFilters.visaStatus &&
         prev.activeOnly === urlFilters.activeOnly &&
         prev.kind === urlFilters.kind
       ) {
@@ -1158,6 +1160,7 @@ function CaseManagerCases() {
         onPageSizeChange={handlePageSizeChange}
         cw1Open={cw1Open}
         stages={stages}
+        visas={visas}
       />
 
       {/* Case Cards/List View, or the empty state when the filters match nothing */}

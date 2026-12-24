@@ -28,6 +28,8 @@ import type {
 import type { CaseStatus, ProgressStatus } from "@convex/lib/dashboardTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CASE_TYPES, CASE_TYPE_LABELS, WORK_VISA_CASES_OPEN, type CaseType } from "@convex/lib/perm/workVisa";
+import { visaStatusLabel } from "@convex/lib/visaLooks";
+import { VISA_STATUSES, type VisaStatusKey } from "@convex/lib/visaStatus";
 
 // ============================================================================
 // TYPES
@@ -44,6 +46,8 @@ export interface CaseFilterBarProps {
   cw1Open?: boolean;
   /** How many of the account's open cases sit at each stage; unread, no stage is offered in one tap. */
   stages?: Partial<Record<CaseStatus, { count: number }>>;
+  /** The account's visa statuses, one a case (convex/visaStatus.ts `mine`): the filter offers the ones its cases have. */
+  visas?: readonly { status: VisaStatusKey }[];
 }
 
 type ShowByTab = "active" | "completed" | "closed" | "all";
@@ -137,6 +141,7 @@ export function CaseFilterBar({
   onPageSizeChange,
   cw1Open = false,
   stages,
+  visas,
 }: CaseFilterBarProps) {
   // ============================================================================
   // STATE
@@ -311,7 +316,13 @@ export function CaseFilterBar({
     (filters.progressStatus && activeTab !== "completed" ? 1 : 0) +
     (filters.duplicatesOnly ? 1 : 0) +
     (filters.atNvc ? 1 : 0) +
+    (filters.visaStatus ? 1 : 0) +
     (filters.kind ? 1 : 0);
+
+  // The visa statuses the account's cases have, in State's order, and the one picked even once no case has it.
+  const visaKeys = VISA_STATUSES.map((s) => s.key as VisaStatusKey)
+    .map((key) => ({ key, n: (visas ?? []).filter((x) => x.status === key).length }))
+    .filter(({ key, n }) => n > 0 || filters.visaStatus === key);
 
   // One tap each, over filters the list already reads and keeps in its address. Pressing a lit chip clears it.
   // A stage or progress chip is left out where the tab already sets the stage.
@@ -473,6 +484,27 @@ export function CaseFilterBar({
                 </div>
               </fieldset>
             )}{" "}
+            {/* State's status page: offered once a case keeps a status from it, one row for each its cases have. */}
+            {visaKeys.length ? (
+              <fieldset className="mt-4">
+                <legend className={PANEL_LEGEND}>Visa status (CEAC)</legend>{" "}
+                <div className="mt-1">
+                  <RadioRow name={`${uid}-visa`} value="all" checked={!filters.visaStatus} onPick={() => onFiltersChange({ ...filters, visaStatus: undefined })} label="Any visa status" />
+                  {visaKeys.map(({ key, n }) => (
+                    <Fragment key={key}>
+                      {" "}
+                      <RadioRow
+                        name={`${uid}-visa`}
+                        value={key}
+                        checked={filters.visaStatus === key}
+                        onPick={() => onFiltersChange({ ...filters, visaStatus: key })}
+                        label={`${visaStatusLabel(key)} (${n})`}
+                      />
+                    </Fragment>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}{" "}
             <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 border-t-2 border-border pt-3 text-base">
               <input
                 type="checkbox"

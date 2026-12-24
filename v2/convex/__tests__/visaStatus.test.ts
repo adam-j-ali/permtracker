@@ -95,6 +95,23 @@ describe("a visa status picked on a case", () => {
   });
 });
 
+describe("the case list", () => {
+  it("shows each case's status and narrows to one, its select-all included, only while the switch is on", async () => {
+    const { me, add } = await setup();
+    const [refused, ready] = [await add(), await add()];
+    await add();
+    await me.mutation(api.visaStatus.save, { caseId: refused, kind: "iv", status: "refused" });
+    await me.mutation(api.visaStatus.save, { caseId: ready, kind: "iv", status: "ready" });
+    const all = (await me.query(api.cases.listFiltered, {})).cases;
+    expect(all).toHaveLength(3);
+    expect(all.find((c) => c._id === refused)?.visa).toEqual({ status: "refused", changedOn: easternDay() });
+    expect((await me.query(api.cases.listFiltered, { visaStatus: "refused" })).cases.map((c) => c._id)).toEqual([refused]);
+    expect(await me.query(api.cases.listFilteredIds, { visaStatus: "refused" })).toEqual([refused]);
+    vi.stubEnv("VISA_STATUS_OPEN", "");
+    expect((await me.query(api.cases.listFiltered, {})).cases.some((c) => c.visa)).toBe(false);
+  });
+});
+
 describe("which kind of visa it is", () => {
   it("is needed on the first save, kept after it, and changed when said again", async () => {
     const { me, add } = await setup();
