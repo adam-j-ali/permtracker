@@ -8,7 +8,6 @@ vi.mock("@/components/soc/SocPicker", () => ({
   SocPicker: ({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) => <input id={id} value={value} onChange={(e) => onChange(e.target.value)} />,
 }));
 
-import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
 import { JobLevelCard } from "../JobLevelCard";
 
 const ID = "case1" as never;
@@ -18,9 +17,8 @@ const show = (caseData: Record<string, unknown>, skip: string[] = [], onSkip = v
 beforeEach(() => calls.update.mockReset().mockResolvedValue(null));
 
 describe("the job and wage level questions on a person's own case", () => {
-  it("is off until the Privacy Policy names the fields", () => {
-    expect(JOB_LEVEL_QUESTIONS_OPEN).toBe(false);
-    const { container } = show({}, [], vi.fn(), JOB_LEVEL_QUESTIONS_OPEN);
+  it("draws nothing while its switch is off", () => {
+    const { container } = show({}, [], vi.fn(), false);
     expect(container).toBeEmptyDOMElement();
   });
 

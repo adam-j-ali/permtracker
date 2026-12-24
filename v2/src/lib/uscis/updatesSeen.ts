@@ -3,11 +3,11 @@
  * the days and codes shown last time, under the case and the step, never the receipt number, and nothing is sent.
  * Signing out clears it.
  *
- * Off until the Privacy Policy's list of what the browser keeps names it.
+ * On while the Privacy Policy's list of what the browser keeps names it (policy-covers-switches.test.ts).
  */
 import type { AccountUpdateLine } from "@convex/lib/uscisAccountUpdates";
 
-export const UPDATES_SEEN_ON: boolean = false;
+export const UPDATES_SEEN_ON: boolean = true;
 
 const PREFIX = "pt:updates-seen:";
 

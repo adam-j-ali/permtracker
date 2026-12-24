@@ -42,7 +42,8 @@ describe("papers beside the case", () => {
     const later = [{ kind: "i130-rfe", filedOn: "2026-01-02", decidedOn: "2026-02-02" }, { kind: "o1", filedOn: "2026-03-02", premium: true }, { kind: "n400", filedOn: "2026-04-02" }];
     const family = { category: "family-ir", i140FiledOn: undefined, i130FiledOn: "2025-10-01" };
     const more = (over: Record<string, unknown>) => validateTimeline({ ...base, ...over, papers: later } as never, TODAY, true, false, true, true);
-    for (const p of later) expect(save([p])).toMatchObject({ ok: false, code: "papers-held" });
+    const held = (papers: unknown) => validateTimeline({ ...base, papers } as never, TODAY, true, false, true, false);
+    for (const p of later) expect(held([p])).toMatchObject({ ok: false, code: "papers-held" });
     expect(more({})).toMatchObject({ ok: true, value: { papers: [{ kind: "o1", filedOn: "2026-03-02", premium: true }, { kind: "n400" }] } });
     expect(more(family)).toMatchObject({ ok: true, value: { papers: [{ kind: "i130-rfe", decidedOn: "2026-02-02" }, { kind: "o1" }, { kind: "n400" }] } });
     expect(paperKindsFor(true, false).some((k) => k.later)).toBe(false);
@@ -53,10 +54,9 @@ describe("papers beside the case", () => {
   it("holds a work permit from asylum, TPS or parole behind a switch of its own, one of each kind", () => {
     const ead = [{ kind: "ead-tps-renewal", filedOn: "2026-01-02", decidedOn: "2026-05-02", cardOn: "2026-05-12" }];
     const open = (papers: unknown) => validateTimeline({ ...base, papers } as never, TODAY, true, false, true, false, true);
-    expect(save(ead)).toMatchObject({ ok: false, code: "papers-held" });
     // The later papers' own switch never lets one through.
     expect(validateTimeline({ ...base, papers: ead } as never, TODAY, true, false, true, true, false)).toMatchObject({ ok: false, code: "papers-held" });
-    expect(paperKindsFor(false, true).some((k) => k.status)).toBe(false);
+    expect(paperKindsFor(false, true, false).some((k) => k.status)).toBe(false);
     expect(paperKindsFor(true, false, true).filter((k) => k.status)).toHaveLength(6);
     expect(open(ead)).toMatchObject({ ok: true, value: { papers: ead } });
     expect(open([...ead, { kind: "ead-asylum-first", filedOn: "2026-01-02" }])).toMatchObject({ ok: true });
