@@ -205,11 +205,11 @@ export default async function LcaWageSourcesPage() {
                   {" "}
                   <li className="flex items-baseline gap-3 py-2 text-base">
                     {e.slug ? (
-                      <Link href={entityHref("employer", e.slug)} className={`${ROW_LINK} min-w-0 truncate`}>
+                      <Link href={entityHref("employer", e.slug)} className={`${ROW_LINK} min-w-0`}>
                         {e.name}
                       </Link>
                     ) : (
-                      <span className="min-w-0 truncate">{e.name}</span>
+                      <span className="min-w-0">{e.name}</span>
                     )}{" "}
                     <span className="ml-auto font-mono text-sm tabular-nums">
                       {`${formatInt(e.survey)} (${formatShare(e.survey / e.lcas)})`}
