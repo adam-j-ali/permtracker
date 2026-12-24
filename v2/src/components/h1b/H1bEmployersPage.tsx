@@ -39,6 +39,7 @@ import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ShareLine } from "@/components/updates/ShareLine";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["lca-disclosure", "uscis-h1b-hub"] as const;
@@ -180,6 +181,16 @@ export async function H1bEmployersPage({ state }: { state: string }) {
           <p className="mt-4 text-lg leading-relaxed text-foreground">
             {keepWhole(`${listed[0].name} had the most ${view.by === "lca" ? "certified H-1B LCAs" : "H-1B approvals"} in FY${year.fy}${state === NATION ? "" : ` in ${name}`}, with ${formatInt(view.by === "lca" ? listed[0].lcas : listed[0].uscisAppr)}.`)}
           </p>
+        ) : null}{" "}
+        {/* The answer as one line for a chat, its day and this page typed out. */}
+        {year && view && listed[0] && h1bAsOf(summary) ? (
+          <ShareLine
+            className="mt-4"
+            quiet
+            line={`${listed[0].name} had the most ${view.by === "lca" ? "certified H-1B LCAs" : "H-1B approvals"} in FY${year.fy}${state === NATION ? "" : ` in ${name}`}, with ${formatInt(view.by === "lca" ? listed[0].lcas : listed[0].uscisAppr)}. permtracker.app${path}`}
+            day={h1bAsOf(summary)!}
+            event="answer_line_shared"
+          />
         ) : null}{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>{"Who files the most H-1B work each fiscal year"}</KeepWhole>
