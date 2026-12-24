@@ -14,6 +14,7 @@ import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { Sparkline } from "@/components/data/Sparkline";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { RefusalYearTable } from "@/components/refusals/RefusalYearTable";
@@ -115,6 +116,20 @@ function trendWords(points: readonly RefusalRow[], field: RefusalField): string 
   return `Most findings: ${formatInt(e.high[field]!)} in ${fyLabel(e.high.fy)}. Fewest: ${formatInt(e.low[field]!)} in ${fyLabel(e.low.fy)}. ${fyLabel(e.newest.fy)}: ${formatInt(e.newest[field]!)}.`;
 }
 
+/** A ground's count by fiscal year as the card's line, or nothing with fewer than two years to join. */
+function yearLine(points: readonly RefusalRow[], field: RefusalField) {
+  const known = points.flatMap((p) => (p[field] === null ? [] : [{ fy: p.fy, n: p[field] }]));
+  return known.length > 1 ? (
+    <Sparkline
+      points={known.map((k) => k.n)}
+      label="Findings by fiscal year"
+      tips={known.map((k) => `${fyLabel(k.fy)}\n${formatInt(k.n)} findings`)}
+      tone="neutral"
+      className="mt-2 h-10"
+    />
+  ) : undefined;
+}
+
 export default async function VisaRefusalsPage() {
   const summary = await refusalSummary();
   const newest = summary?.newest ?? null;
@@ -166,6 +181,7 @@ export default async function VisaRefusalsPage() {
           icon={<IdentificationCardIcon weight="bold" className="text-primary-text" />}
           value={pcNow?.ivFound === null || !pcNow ? "N/A" : formatInt(pcNow.ivFound)}
           trend={against(pcNow?.ivFound, pcBefore?.ivFound)}
+          visual={yearLine(pc, "ivFound")}
           note={pcNow?.ivOvercome !== null && pcNow ? `found ineligible, with ${formatInt(pcNow.ivOvercome)} findings overcome` : "found ineligible"}
         />{" "}
         <Figure kind="official"
@@ -173,6 +189,7 @@ export default async function VisaRefusalsPage() {
           icon={<AirplaneTiltIcon weight="bold" className="text-primary-text" />}
           value={pcNow?.nivFound === null || !pcNow ? "N/A" : formatInt(pcNow.nivFound)}
           trend={against(pcNow?.nivFound, pcBefore?.nivFound)}
+          visual={yearLine(pc, "nivFound")}
           note={pcNow?.nivOvercome !== null && pcNow ? `found ineligible, with ${formatInt(pcNow.nivOvercome)} overcome` : "found ineligible"}
         />{" "}
         <Figure kind="official"
@@ -180,6 +197,7 @@ export default async function VisaRefusalsPage() {
           icon={<HouseIcon weight="bold" className="text-primary-text" />}
           value={b214Now?.nivFound === null || !b214Now ? "N/A" : formatInt(b214Now.nivFound)}
           trend={against(b214Now?.nivFound, b214Before?.nivFound)}
+          visual={yearLine(b214, "nivFound")}
           note="nonimmigrant findings, the most common ground of all"
         />
       </FigureRow>

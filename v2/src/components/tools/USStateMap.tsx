@@ -11,6 +11,7 @@ import { shortDate } from "@convex/lib/months";
 import { US_MAP_VIEWBOX, US_STATES } from "@/lib/usStatesGeometry";
 import { stateName } from "@/lib/usStateNames";
 import { formatDollars, formatInt } from "@/lib/format";
+import { formatShareOf } from "@convex/lib/format";
 import { ScopeSelect } from "./DataView";
 import { FilterableStatTable, type CsvSpec, type StatColumn } from "./FilterableStatTable";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -175,7 +176,7 @@ function decidedOf(s: StateStat): number {
 
 function certRate(s: StateStat): string {
   const share = approvedShareOfDecisions(s.certified, s.denied);
-  return share === null ? "—" : `${(share * 100).toFixed(1)}%`;
+  return share === null ? "—" : formatShareOf(s.certified, s.certified + s.denied);
 }
 
 export type StateMetric = "total" | "approval" | "denial" | "days" | "wage";
