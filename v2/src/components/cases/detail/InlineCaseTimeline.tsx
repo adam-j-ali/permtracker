@@ -315,7 +315,7 @@ export function InlineCaseTimeline({
             {/* Header row */}
             <div className="flex">
               <div
-                className="sticky left-0 flex h-11 min-h-[44px] w-28 shrink-0 items-center border-r border-b-2 border-border bg-card px-2 sm:px-3"
+                className="sticky left-0 flex h-14 w-28 shrink-0 items-center border-r border-b-2 border-border bg-card px-2 sm:px-3"
                 style={{ zIndex: Z_INDEX.stickyLabel + 5 }}
               >
                 <span className="text-sm font-bold text-foreground">

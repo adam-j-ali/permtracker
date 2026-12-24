@@ -10,6 +10,8 @@ import * as React from "react";
 import { BriefcaseIcon, IdentificationCardIcon, IslandIcon, PlantIcon, WrenchIcon } from "@phosphor-icons/react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { BoldPicture } from "@/components/ui/bold-picture";
+import { kindPicture } from "@/lib/dayPictures";
 import { cn } from "@/lib/utils";
 import { CASE_TYPES, CASE_TYPE_LABELS, type CaseType } from "@/lib/perm";
 
@@ -61,7 +63,6 @@ export function CaseKindChoice({ mode, kind, onPick, cw1Open = false }: CaseKind
       </legend>{" "}
       <div className="grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
         {CASE_TYPES.filter((k) => k !== "cw1" || cw1Open).map((k) => {
-          const Icon = KIND_ICON[k];
           const titleId = `${headingId}-${k}-title`;
           const noteId = `${headingId}-${k}-note`;
           const on = kind === k;
@@ -84,14 +85,14 @@ export function CaseKindChoice({ mode, kind, onPick, cw1Open = false }: CaseKind
                 className="mt-1 size-5 shrink-0 accent-[var(--primary)]"
               />
               <span className="min-w-0 space-y-1">
-                <span id={titleId} className="flex items-center gap-2 font-semibold">
-                  <Icon aria-hidden="true" className="size-5 shrink-0" weight="bold" />
+                <span id={titleId} className="block font-semibold">
                   {keepWhole(CASE_TYPE_LABELS[k])}
                 </span>{" "}
                 <span id={noteId} className="block text-sm text-soft">
                   {keepWhole(CASE_KIND_NOTE[k])}
                 </span>
-              </span>
+              </span>{" "}
+              <BoldPicture name={kindPicture(k)} framed className="ml-auto w-16 shrink-0 p-1 sm:w-20" />
             </label>
           );
         })}

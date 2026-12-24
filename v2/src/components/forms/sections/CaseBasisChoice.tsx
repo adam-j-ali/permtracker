@@ -27,6 +27,8 @@ import {
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
+import { BoldPicture } from "@/components/ui/bold-picture";
+import { kindPicture } from "@/lib/dayPictures";
 import { cn } from "@/lib/utils";
 import { CASE_BASIS_LABELS, caseBasisOf, type CaseBasis } from "@/lib/perm";
 
@@ -124,7 +126,6 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
       </legend>{" "}
       <div className="grid grid-cols-1 gap-3 [&>*]:min-w-0 md:grid-cols-2">
         {(["employment", "family"] as const).map((b) => {
-          const Icon = BASIS_ICON[b];
           const visual = STAGE_VISUALS[BASIS_STAGE[b]];
           const titleId = `${headingId}-${b}-title`;
           const stepsId = `${headingId}-${b}-steps`;
@@ -149,9 +150,8 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
                   aria-describedby={stepsId}
                   className="mt-1 size-5 shrink-0 accent-[var(--primary)]"
                 />
-                <span className="min-w-0 space-y-2">
-                  <span id={titleId} className="flex items-center gap-2 font-semibold">
-                    <Icon aria-hidden="true" className={cn("size-5 shrink-0", visual.ink)} weight="bold" />
+                <span className="min-w-0 flex-1 space-y-2">
+                  <span id={titleId} className="block font-semibold">
                     {keepWhole(CASE_BASIS_LABELS[b])}
                   </span>{" "}
                   <span id={stepsId} className="block space-y-2">
@@ -165,7 +165,8 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
                       ))}
                     </span>
                   </span>
-                </span>
+                </span>{" "}
+                <BoldPicture name={kindPicture(b)} framed className="w-16 shrink-0 p-1 sm:w-20" />
               </span>
             </label>
           );
@@ -179,19 +180,18 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
           </summary>
           <div className="grid grid-cols-1 gap-1 p-2 [&>*]:min-w-0 md:grid-cols-2">
             {others.map((b) => {
-              const Icon = BASIS_ICON[b];
               const titleId = `${headingId}-${b}-title`;
               const noteId = `${headingId}-${b}-note`;
               return (
                 <label key={b} className={cn("flex min-h-11 cursor-pointer items-start gap-3 border-2 p-2 focus-within:ring-2 focus-within:ring-ring", chosen === b ? "border-foreground bg-tint" : "border-transparent hover:bg-accent")}>
                   <input type="radio" name="caseBasis" value={b} checked={chosen === b} onChange={() => onPick(b)} aria-labelledby={titleId} aria-describedby={noteId} className="mt-1 size-5 shrink-0 accent-[var(--primary)]" />
                   <span className="min-w-0">
-                    <span id={titleId} className="flex items-center gap-2 font-semibold">
-                      <Icon aria-hidden="true" className="size-5 shrink-0" weight="bold" />
+                    <span id={titleId} className="block font-semibold">
                       {keepWhole(BASIS_CHOSEN[b].replace(/\.$/, ""))}
                     </span>{" "}
                     <span id={noteId} className="block text-sm text-soft">{keepWhole(BASIS_NOTE[b])}</span>
-                  </span>
+                  </span>{" "}
+                  <BoldPicture name={kindPicture(b)} framed className="ml-auto w-14 shrink-0 p-1" />
                 </label>
               );
             })}
