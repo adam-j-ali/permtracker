@@ -112,7 +112,9 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
           </dl>
         </>
       ) : null}
-      <div className="space-y-4 p-4 text-base leading-relaxed sm:p-5">
+      {/* On a wide card the statuses seen before sit beside the answer. */}
+      <div className={cn("gap-8 space-y-4 p-4 text-base leading-relaxed sm:p-5", earlier.length > 1 && "@2xl:grid @2xl:grid-cols-[1.5fr_1fr] @2xl:space-y-0 [&>*]:min-w-0")}>
+        <div className="space-y-4">
         {row && now && !picking ? (
           <>
             <VisaStatusMeaning status={now} kind={row.kind} /> {asks ? <p>{keepWhole(asks)}</p> : null}{" "}
@@ -154,28 +156,6 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
             ) : null}
           </>
         )}{" "}
-        {earlier.length > 1 ? (
-          <div>
-            <h3 className="font-heading text-lg font-bold">Every status you&apos;ve seen</h3>{" "}
-            <ol className="mt-3 border-l-2 border-foreground">
-              {earlier.map((l) => {
-                const s = visaStatus(l.status);
-                return (
-                  <li key={`${l.checkedOn}-${l.status}`} className="relative flex items-center gap-3 py-2 pl-4">
-                    <span aria-hidden="true" className="absolute -left-[5px] size-2 bg-foreground" />{" "}
-                    <span className={cn("flex size-9 shrink-0 items-center justify-center border-2 border-foreground", s && VISA_TONE_GROUND[s.tone])}>
-                      <VisaStatusIcon status={l.status as VisaStatusKey} className="size-5" />
-                    </span>{" "}
-                    <span className="min-w-0">
-                      <span className="font-semibold">{s?.label}</span>{" "}
-                      <span className="block text-sm text-muted-foreground">{`Seen ${shortDate(l.checkedOn)}${l.statedOn ? `, updated ${shortDate(l.statedOn)}` : ""}`}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        ) : null}{" "}
         {row && !picking ? (
           removing ? (
             <p className="flex flex-wrap items-center gap-3">
@@ -198,6 +178,29 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
               Delete this status
             </button>
           )
+        ) : null}
+        </div>{" "}
+        {earlier.length > 1 ? (
+          <div>
+            <h3 className="font-heading text-lg font-bold">Every status you&apos;ve seen</h3>{" "}
+            <ol className="mt-3 border-l-2 border-foreground">
+              {earlier.map((l) => {
+                const s = visaStatus(l.status);
+                return (
+                  <li key={`${l.checkedOn}-${l.status}`} className="relative flex items-center gap-3 py-2 pl-4">
+                    <span aria-hidden="true" className="absolute -left-[5px] size-2 bg-foreground" />{" "}
+                    <span className={cn("flex size-9 shrink-0 items-center justify-center border-2 border-foreground", s && VISA_TONE_GROUND[s.tone])}>
+                      <VisaStatusIcon status={l.status as VisaStatusKey} className="size-5" />
+                    </span>{" "}
+                    <span className="min-w-0">
+                      <span className="font-semibold">{s?.label}</span>{" "}
+                      <span className="block text-sm text-muted-foreground">{`Seen ${shortDate(l.checkedOn)}${l.statedOn ? `, updated ${shortDate(l.statedOn)}` : ""}`}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         ) : null}
       </div>
     </section>
