@@ -1,15 +1,15 @@
 import "server-only";
 
 import type { DailyUpdateViewProps } from "@/components/updates/DailyUpdateView";
-import { dayCases, daysBefore, summariseDay } from "@/lib/dailyUpdate";
+import { dayCases, daysBefore, lettersIn, summariseDay } from "@/lib/dailyUpdate";
 import { isIsoDate } from "@/lib/dateCoverage";
 import { getActivitySeries } from "@/lib/db/activity";
-import { getChangeCalendar, getChangeDay } from "@/lib/db/changes";
+import { getChangeCalendar, getChangeDay, getPermDayMoves } from "@/lib/db/changes";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { getWageDeterminations } from "@/lib/db/wageDeterminations";
 import { dolDayOf } from "@/lib/dolDay";
 import { federalHolidayName } from "@/lib/perm";
-import { isDolWorkday, usualFor } from "@/lib/pulseStats";
+import { isDolWorkday, sameWeekdaysBefore, usualFor } from "@/lib/pulseStats";
 import { softFail } from "@/lib/softRead";
 import { wageDayWhole } from "@/lib/sweepSchedule";
 
@@ -32,6 +32,13 @@ export type DailyLoad =
   | { kind: "outside"; since: string | null };
 
 const nextOf = (day: string) => new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/** The letters DOL sent on an ordinary one of these days: their mean, or null with none to compare. */
+async function usualLettersOn(days: readonly string[]): Promise<number | null> {
+  if (days.length === 0) return null;
+  const counts = await Promise.all(days.map(async (d) => lettersIn((await getPermDayMoves(d)) ?? [])));
+  return Math.round(counts.reduce((a, n) => a + n, 0) / counts.length);
+}
 
 export async function loadDailyUpdate(asked: string | null): Promise<DailyLoad | null> {
   const now = Date.now();
@@ -63,17 +70,19 @@ export async function loadDailyUpdate(asked: string | null): Promise<DailyLoad |
     day = asked;
   }
 
-  const [feed, wageCount] = await Promise.all([
+  const final = day < today;
+  const [feed, wageCount, usualLetters] = await Promise.all([
     // The page counts and lists PERM and wage requests alone.
     getChangeDay(day, undefined, ["perm", "pwd"]),
     // The line under the figures. A failed read leaves the line off; it never reads as no wage determinations.
     getWageDeterminations(day).catch(softFail("perm-updates.wageDeterminations", null)),
+    // Only a finished day is set against a usual one. A failed read leaves the comparison off.
+    final ? usualLettersOn(sameWeekdaysBefore(withPerm, day)).catch(softFail("perm-updates.usualLetters", null)) : null,
   ]);
   const changes = feed?.changes ?? [];
   const perm = summariseDay(day, changes, "perm");
   const wage = summariseDay(day, changes, "pwd");
   const series = seriesAll.find((s) => s.source === "sweep-observed")?.days ?? [];
-  const final = day < today;
   const usual = (key: "certified" | "denied" | "withdrawn") => (final ? (usualFor(series, day, key)?.usual ?? null) : null);
 
   return {
@@ -88,7 +97,7 @@ export async function loadDailyUpdate(asked: string | null): Promise<DailyLoad |
       final,
       checkedAt: checks?.newest ?? null,
       now,
-      usual: { certified: usual("certified"), denied: usual("denied"), withdrawn: usual("withdrawn") },
+      usual: { certified: usual("certified"), denied: usual("denied"), withdrawn: usual("withdrawn"), asked: usualLetters },
       earlier: daysBefore(series, day, 10),
       nextDay: [...withPerm].reverse().find((d) => d > day) ?? null,
       closedAfter,

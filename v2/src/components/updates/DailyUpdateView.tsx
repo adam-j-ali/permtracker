@@ -70,7 +70,7 @@ export interface DailyUpdateViewProps {
   /** The render's clock, epoch ms. */
   now: number;
   /** What this weekday usually brings, or null with nothing to compare. */
-  usual: { certified: number | null; denied: number | null; withdrawn: number | null };
+  usual: { certified: number | null; denied: number | null; withdrawn: number | null; asked: number | null };
   /** Earlier days with a decision, newest first. */
   earlier: readonly ActivityDay[];
   /** The day after, when our record holds one. */
@@ -263,7 +263,13 @@ export function DailyUpdateView({
           trend={final ? (trendAgainst(perm.withdrawn, usual.withdrawn, weekday, "info") ?? undefined) : undefined}
           note={final ? "by the employer" : "so far, by the employer"}
         />{" "}
-        <Figure kind="measured" label="Letters sent" icon={<EnvelopeSimpleIcon weight="bold" />} value={formatInt(perm.asked)} note="an RFI, an audit or a notice to the employer" />
+        <Figure kind="measured"
+          label="Letters sent"
+          icon={<EnvelopeSimpleIcon weight="bold" />}
+          value={formatInt(perm.asked)}
+          trend={final ? (trendAgainst(perm.asked, usual.asked, weekday, "bad") ?? undefined) : undefined}
+          note="an RFI, an audit or a notice to the employer"
+        />
       </FigureRow>{" "}
       <p className="mt-3 max-w-3xl text-sm leading-relaxed text-soft">
         {final ? (

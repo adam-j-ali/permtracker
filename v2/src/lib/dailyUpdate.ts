@@ -92,6 +92,17 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const isDay = (v: string | null): v is string =>
   v !== null && ISO_DAY.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 
+/** A status that waits on the employer: an RFI, an audit or a notice DOL sent. */
+const isLetter = (canonical: string) => getStatusMeaning(canonical)?.kind === "action";
+
+/** The letters DOL sent employers in one day's PERM moves: `DailyUpdate.asked`, from the moves counted by pair. */
+export function lettersIn(moves: readonly { from: string; to: string; n: number }[]): number {
+  return moves.reduce((sum, m) => {
+    const to = canonicalStatus(m.to);
+    return outcomeOf("perm", canonicalStatus(m.from), to) === null && isLetter(to) ? sum + m.n : sum;
+  }, 0);
+}
+
 /** One program's moves on one DOL day, counted. Moves of other programs are ignored. */
 export function summariseDay(date: string, changes: readonly CaseChange[], program: ChangeProgram = "perm"): DailyUpdate {
   const mine = changes.filter((c) => c.program === program);
@@ -103,7 +114,7 @@ export function summariseDay(date: string, changes: readonly CaseChange[], progr
     if (outcome) {
       n[outcome] += 1;
       if (outcome === "certified" && isDay(c.filingDate)) filed.push(c.filingDate);
-    } else if (getStatusMeaning(to)?.kind === "action") n.asked += 1;
+    } else if (isLetter(to)) n.asked += 1;
     else n.other += 1;
   }
   filed.sort();

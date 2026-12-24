@@ -14,6 +14,7 @@ vi.mock("@/lib/db/changes", () => ({
     programSince: { perm: "2026-08-28", pwd: "2026-08-28", lca: null, seasonal: null },
     truncated: false,
   })),
+  getPermDayMoves: vi.fn(async () => []),
   getChangeDay: vi.fn(async (date: string) => ({ date, changes: [], total: 0, byProgram: { perm: 0, pwd: 0, lca: 0, seasonal: 0 }, transitions: [], expiriesExcluded: 0, bulkExcluded: 0 })),
 }));
 vi.mock("@/lib/db/activity", () => ({ getActivitySeries: vi.fn(async () => []) }));

@@ -9,6 +9,7 @@ import {
   countWageDeterminations,
   dayCases,
   daysBefore,
+  lettersIn,
   monthsToDraw,
   shareLabel,
   shareLine,
@@ -61,6 +62,16 @@ describe("summariseDay", () => {
     // Assert
     expect(u).toMatchObject({ date: "2026-11-10", certified: 5, denied: 2, withdrawn: 1, asked: 1, total: 10 });
     expect(u.other).toBe(1);
+  });
+
+  it("counts the letters DOL sent the same way from the day's moves counted by pair", () => {
+    const moves = [
+      { from: "ANALYST REVIEW", to: "RFI ISSUED", n: 21 },
+      { from: "ANALYST REVIEW", to: "CERTIFIED", n: 500 },
+      { from: "RFI ISSUED", to: "DENIED", n: 4 },
+      { from: "DENIED", to: "RECONSIDERATION APPEALS", n: 9 },
+    ];
+    expect(lettersIn(moves)).toBe(21);
   });
 
   it("names the middle filing day of the day's certifications, so the wait is measured, never DOL's posted figure", () => {
