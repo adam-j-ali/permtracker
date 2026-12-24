@@ -33,7 +33,7 @@ from build_entity_detail import city_key, city_labels  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 from lib_soc import pages_by_group  # noqa: E402
 from lib_kept_reads import kept_build, remember_build  # noqa: E402
-from lib_db import SLUG_WINDOWS, Database, record_run, rows_of, slug_window  # noqa: E402
+from lib_db import SLUG_WINDOWS, Database, nothing_read, record_run, rows_of, slug_window  # noqa: E402
 
 TABLE = "lca_cities"
 # The older files' LCAs by city, in the main database (lca_history_totals.py): never the older table itself.
@@ -236,6 +236,8 @@ def main() -> int:
     log(f"cities with {FLOOR}+ LCAs {len(rows):,}; {own:,} of them without a PERM city page; top {rows[0][2] if rows else '-'}")
     if args.dry_run:
         return 0
+    if nothing_read(db, "build_lca_cities.py", len(rows), "no city with enough LCAs", started_at=started):
+        return 1
     for ddl in DDL:
         db.execute(ddl)
     changed, gone = write_diff(db, rows)

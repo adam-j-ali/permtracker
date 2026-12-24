@@ -62,7 +62,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_wage import ANNUAL_WAGE_SQL, FLAG_BAND  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 from build_entity_detail import city_key  # noqa: E402
-from lib_db import Database, read_doc, record_run, rows_of, write_doc  # noqa: E402
+from lib_db import Database, nothing_read, read_doc, record_run, rows_of, write_doc  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 TABLE = "h1b_employer_ranks"
@@ -498,6 +498,8 @@ def main() -> int:
         log("  totals " + json.dumps(years.get(str(fy), {}).get("places", {}).get(st)))
     if args.dry_run:
         return 0
+    if nothing_read(db, "build_h1b_ranks.py", len(rows), "no employer ranked in any fiscal year", started_at=started):
+        return 1
     for ddl in DDL:
         db.execute(ddl)
     changed, gone = write_diff(db, rows)

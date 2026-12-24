@@ -916,6 +916,41 @@ def note_offline(db: "Database", dataset: str, why: str) -> bool:
         return False
 
 
+# How the shared recorder says a clean run wrote no rows where its recent clean runs all did. `ok` alone can't show it.
+WROTE_NOTHING = "wrote nothing, where each of its last"
+WROTE_NOTHING_RUNS = 10
+
+
+def wrote_nothing_note(db: "Database", script: str) -> str:
+    """The words for a clean run that wrote 0 rows after WROTE_NOTHING_RUNS clean runs that each wrote some, or "".
+
+    A run with nothing new to write is normal for most readers, so only a script whose recent runs never did that gets
+    the words. They're a note for whoever reads the row, never an alarm: a rebuild run twice on the same data gets them.
+    """
+    try:
+        recent = [r[0] for r in rows_of(db.execute(
+            "SELECT rows_written FROM ingest_runs WHERE script = ? AND status = 'ok' ORDER BY id DESC LIMIT ?",
+            [script, WROTE_NOTHING_RUNS]))]
+        steady = len(recent) == WROTE_NOTHING_RUNS and all(int(n or 0) > 0 for n in recent)
+    except Exception:  # noqa: BLE001 - the history unread: the row goes in without the words
+        return ""
+    return f"{WROTE_NOTHING} {WROTE_NOTHING_RUNS} clean runs wrote rows" if steady else ""
+
+
+def nothing_read(db: "Database", script: str, count: int, what: str, *, started_at: float | None = None) -> bool:
+    """For a rebuild, before it writes: True, with a `failed` row, when the rows it would write from came to none.
+
+    A read that comes back empty would otherwise empty the table a page reads and record `ok`, since a table of no rows
+    matches a list of none. The caller returns 1 and what was stored stays.
+    """
+    if count > 0:
+        return False
+    note = f"read nothing: {what}; what was stored stays"
+    print(f"::error::{script}: {note}", flush=True)
+    record_run(db, script, status="failed", rows_written=0, note=note, started_at=started_at)
+    return True
+
+
 def record_run(
     db: "Database",
     script: str,
@@ -935,6 +970,8 @@ def record_run(
     It returns False instead, so a caller can go red when the row that would
     have told the health check about it never landed (Oct 10 2026: a full disk
     failed 10 of 11 doc writes AND this row, and the run stayed green).
+
+    A clean run that wrote 0 rows where its last ten all wrote some says so in its note (wrote_nothing_note).
     """
     try:
         db.execute(
@@ -950,6 +987,8 @@ def record_run(
         # so the two are separable for any timestamp this will ever see.
         started = float(started_at) if started_at is not None else float(now)
         started_ms = int(started * 1000) if started < 1e11 else int(started)
+        if status == "ok" and rows_written == 0 and (said := wrote_nothing_note(db, script)):
+            note = f"{note}; {said}" if note else said
         # Not retried, except that a locked database is waited out (a lock Dec 23 2026 lost the row of a failed sweep,
         # so the health check never saw it): `ingest_runs.id` is AUTOINCREMENT, so a re-sent pipeline
         # would append a second row for one run. Every other scheduled write is

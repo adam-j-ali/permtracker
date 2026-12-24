@@ -259,8 +259,9 @@ def main() -> int:
     db.pipeline([stmt("DELETE FROM figure_score_waits")]
                 + [stmt(WAIT_INSERT, [w.figure, w.scope, w.reason, now_ms]) for w in waits] + [{"type": "close"}])
     note = f"{len(scores)} scores" + (f"; skipped: {'; '.join(skipped)}" if skipped else "")
-    landed = record_run(db, SCRIPT, status="ok", rows_written=len(scores), note=note, started_at=started)
-    return 0 if landed else 1
+    # Every published figure is scored again each run, so none at all is a read that failed.
+    landed = record_run(db, SCRIPT, status="ok" if scores else "partial", rows_written=len(scores), note=note, started_at=started)
+    return 0 if landed and scores else 1
 
 
 if __name__ == "__main__":

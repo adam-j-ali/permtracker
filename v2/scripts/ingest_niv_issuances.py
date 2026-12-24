@@ -52,7 +52,7 @@ import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ingest_visa_issuances as iv  # noqa: E402
-from lib_db import Database, read_doc, record_run, restamp_note, stamp_freshness, write_doc  # noqa: E402
+from lib_db import Database, nothing_read, read_doc, record_run, restamp_note, stamp_freshness, write_doc  # noqa: E402
 from lib_gov_data import STATE_CLOSED, fetch, log, state_refused  # noqa: E402
 from lib_policy_feed import expire_policy_page  # noqa: E402
 from lib_reference import sha256, sheet_cells, sync_rows  # noqa: E402
@@ -413,6 +413,12 @@ def main() -> int:
             restamp_note(db, DATASET, note)
             record_run(db, SCRIPT, status="ok", rows_written=0, note=note, started_at=started)
         return 0
+    if not files:
+        # The page answered with none of its files: it changed shape, and "no new month" would hide it.
+        log("::error::State's page links no by-post files")
+        if not args.dry_run:
+            nothing_read(db, SCRIPT, 0, "State's page links no by-post files", started_at=started)
+        return 1
     if args.since:
         files = {m: u for m, u in files.items() if m >= args.since}
     log(f"{len(files)} by-post files linked, {min(files) if files else '-'} to {max(files) if files else '-'}")
