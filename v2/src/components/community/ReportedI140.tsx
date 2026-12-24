@@ -7,7 +7,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatInt, formatShare } from "@/lib/format";
 import { REPORTED_COMMUNITY_PLACES } from "@/lib/reportedCases";
 import { PREMIUM_LABELS } from "@/lib/reportedI140";
-import type { I140Summary, StepFigure } from "@/lib/reportedSummary";
+import type { I140Summary, SideFigure, StepFigure } from "@/lib/reportedSummary";
 import { StepFigures, waitingLine, WaitingSteps, type AgencyMark } from "./StepFigures";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
@@ -36,7 +36,8 @@ export function ReportedI140({
   nameThin = false,
 }: {
   figures: readonly I140Summary[];
-  steps: readonly StepFigure[];
+  /** The I-140's steps, then the figures beside them (FORM_SIDE), where the page has them. */
+  steps: readonly (StepFigure | SideFigure)[];
   /** The other sources' figures for the same spans (src/lib/db/stepMarks.ts). */
   marks?: readonly AgencyMark[];
   /** A link to add one's own dates; false where the page carries the form itself (the form pages, the timelines page). */

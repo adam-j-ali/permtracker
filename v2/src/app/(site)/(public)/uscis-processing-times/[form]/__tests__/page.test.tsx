@@ -250,6 +250,18 @@ describe("what people reported, on the pages of the forms they report", () => {
     expect(text).not.toContain("I-485 filed to green card");
   });
 
+  it("draws the filing window by category and how long a denial took on the I-140's page", async () => {
+    getReportedSummary.mockResolvedValue({
+      ...SUMMARY,
+      side: [step("cert-to-i140-eb2", "PERM certified to I-140 filed, EB-2", "side", 33), step("i140-denied-niw", "I-140 filed to denied, NIW", "side", 264)],
+    });
+    const text = await page("i-140");
+    expect(text).toContain("PERM certified to I-140 filed, EB-2");
+    expect(text).toContain("Median 33 days");
+    expect(text).toContain("I-140 filed to denied, NIW");
+    expect(text).toContain("Median 264 days");
+  });
+
   it("shows the I-485's own steps on its page", async () => {
     getReportedSummary.mockResolvedValue(SUMMARY);
     const text = await page("i-485");

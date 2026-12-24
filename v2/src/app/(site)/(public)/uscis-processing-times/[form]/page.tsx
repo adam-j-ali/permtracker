@@ -771,7 +771,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {page.form === "I-140" && summary ? (
         <ReportedI140
           figures={summary.i140}
-          steps={reportedSteps}
+          steps={[...reportedSteps, ...sideSteps]}
           nameThin
           marks={marks}
           share={false}
