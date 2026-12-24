@@ -7,7 +7,7 @@ import { auditAnswerDue, auditAsOne, openAudit, requestsWithAuditAnswer } from "
 import type { ReactNode } from "react";
 import { ClockIcon, FileTextIcon } from "@phosphor-icons/react";
 import { easternDay } from "@/lib/time";
-import { FILING_WINDOW_WAIT_DAYS, denialReviewDeadline, denialReviewStep, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
+import { FILING_WINDOW_WAIT_DAYS, denialReviewDeadline, denialReviewStep, getReadyToFileDate, isRecruitmentComplete, pwdFilingLimitFromCase } from "@/lib/perm";
 import { FILING_WINDOW_RULE, FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { DolStepNow, dolStepStatus } from "./DolStepNow";
 import { RuleHint } from "./RuleHint";
@@ -28,9 +28,10 @@ import type { LookupEmployer } from "@/lib/api/employerLookup";
  * opens, that it's open and the last day to file, or that it closed. It read "Recruitment must be completed first"
  * under every unfiled case, finished recruitment and an open window included.
  */
-export function notFiledLine(opens: string | undefined, closes: string | undefined, today: string = easternDay()): ReactNode {
+export function notFiledLine(opens: string | undefined, closes: string | undefined, today: string = easternDay(), ready: string | undefined = opens): ReactNode {
   const day = (iso: string) => <strong className="whitespace-nowrap text-foreground">{fmtISODate(iso)}</strong>;
   if (!opens || !closes) return "Awaiting filing. Recruitment must be completed first.";
+  if (ready && ready > opens && today < ready) return <>Ready to file from {day(ready)}, the day after the last recruitment step ends.</>;
   if (today < opens) return <>Recruitment is done. Ready to file from {day(opens)}, when the {FILING_WINDOW_WAIT_DAYS}-day quiet period ends.</>;
   if (today <= closes) return <>The filing window is open. File by {day(closes)}.</>;
   return <>The filing window closed {day(closes)}.</>;
@@ -204,7 +205,7 @@ export function ETA9089Tab({
                       ? "ETA 9089 denied. BALCA review requested, now awaiting BALCA."
                       : isFiled
                         ? filedLine(audit?.due, audited.eta9089AuditResponseDate)
-                        : notFiledLine(recruitDone ? filingWindowOpens : undefined, filingWindowCloses)}
+                        : notFiledLine(recruitDone ? filingWindowOpens : undefined, filingWindowCloses, easternDay(), getReadyToFileDate(caseData, filingWindowOpens))}
                 </span>
               </div>
             )}

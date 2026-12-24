@@ -49,6 +49,8 @@ export {
   calculateRecruitmentExpiration,
   getFirstRecruitmentDate,
   getLastRecruitmentDate,
+  getRecruitmentOverDate,
+  getReadyToFileDate,
   calculateFilingWindowFromCase,
   getFilingWindowStatusFromCase,
 } from './filingWindow';

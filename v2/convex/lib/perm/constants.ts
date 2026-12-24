@@ -25,7 +25,7 @@ export const FILING_WINDOW_WAIT_DAYS = 30;
  * 20 CFR 656.17(e)(1)(i) and (e)(2): the mandatory steps "at least 30 days, but no more than 180 days, before the
  * filing of the application"; 656.10(d)(3)(iv) says the same of the notice of filing.
  */
-export const QUIET_PERIOD_NOTE = `Don't file before this day: the ${FILING_WINDOW_WAIT_DAYS}-day quiet period after the last recruitment step has to pass first (20 CFR 656.17(e)).`;
+export const QUIET_PERIOD_NOTE = `Don't file before this day: every recruitment step has to be over and the ${FILING_WINDOW_WAIT_DAYS}-day quiet period passed first (20 CFR 656.17(e)).`;
 
 /**
  * Days after FIRST recruitment starts before ETA 9089 filing window CLOSES.

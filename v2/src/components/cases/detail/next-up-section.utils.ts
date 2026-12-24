@@ -26,6 +26,7 @@ import {
   additionalStepsTaken,
   isProfessionalRecruitmentComplete,
   calculateFilingWindowFromCase,
+  getReadyToFileDate,
   extractActiveDeadlines,
   buildDeadlineInput,
   denialReviewStep,
@@ -426,7 +427,7 @@ function beforeTheEta9089(caseData: NextUpCaseData, pwdFiled: boolean): NextActi
   // Filing window check (30-day quiet period)
   const filingWindow = calculateFilingWindowFromCase(buildFilingWindowInput(caseData));
   if (filingWindow) {
-    const daysUntilOpens = calculateDaysUntil(filingWindow.opens, easternDay());
+    const daysUntilOpens = calculateDaysUntil(getReadyToFileDate(buildFilingWindowInput(caseData)) ?? filingWindow.opens, easternDay());
     if (daysUntilOpens > 0) {
       return {
         action: "Wait for filing window",

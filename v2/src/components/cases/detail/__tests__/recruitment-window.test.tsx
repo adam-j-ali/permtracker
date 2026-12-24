@@ -6,7 +6,7 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { calculateRecruitmentWindowFromCase } from "@/lib/perm";
+import { buildDeadlineInput, calculateFilingWindowFromCase, calculateRecruitmentWindowFromCase, extractActiveDeadlines, getReadyToFileDate, getWaitingPeriod } from "@/lib/perm";
 import { fmtISODate, fmtISOShort } from "../case-detail-utils";
 import type { CaseDetailData } from "../case-detail-types";
 import { RecruitmentTab } from "../RecruitmentTab";
@@ -72,5 +72,33 @@ describe("the recruitment window on the case page", () => {
     vi.setSystemTime(new Date("2026-05-20T16:00:00Z"));
     show(DONE);
     expect(screen.getAllByText("Done")).toHaveLength(2);
+  });
+
+  it("waits for a professional job's last additional step, and leaves the filing window's days alone", () => {
+    const c = {
+      ...DONE,
+      isProfessionalOccupation: true,
+      additionalRecruitmentMethods: [
+        { method: "job_fair", date: "2026-05-12" },
+        { method: "radio_ad", date: "2026-05-13" },
+        { method: "employer_website", startDate: "2026-05-04", endDate: "2026-07-20" },
+      ],
+    };
+    // The job order's end, June 5, opens the window on July 5; the website posting is still up.
+    expect(calculateFilingWindowFromCase(c as never)!.opens).toBe("2026-07-05");
+    expect(getReadyToFileDate(c)).toBe("2026-07-21");
+    expect(getWaitingPeriod(c as never, "2026-07-10")).toEqual({ opensOn: "2026-07-21", daysLeft: 11 });
+    const ready = extractActiveDeadlines(buildDeadlineInput(c as never), "2026-07-10").find((d) => d.type === "filing_window_opens");
+    expect(ready?.date).toBe("2026-07-21");
+
+    vi.setSystemTime(new Date("2026-07-10T16:00:00Z"));
+    const { unmount } = show(c);
+    expect(screen.queryByText("Complete")).toBeNull();
+    expect(document.body.textContent).toContain(fmtISODate("2026-07-21"));
+    unmount();
+    vi.setSystemTime(new Date("2026-07-21T16:00:00Z"));
+    show(c);
+    expect(screen.getByText("Complete")).toBeInTheDocument();
+    expect(document.body.textContent).toContain(`Last step ended ${fmtISODate("2026-07-20")}`);
   });
 });
