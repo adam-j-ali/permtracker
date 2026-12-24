@@ -19,7 +19,7 @@ import { ALARM, KEEP_MESSAGE, keepOps, openAccountFromNotice, updateBadge } from
 import { USCIS_ACCOUNT_ORIGIN, USCIS_BACKGROUND_READING, USCIS_READING_ENABLED } from "./uscis/flags";
 import { KEEP_ALARM, keepActive, needsSignIn, probe, setConsent, setSwitch, signedIn, syncSchedule, tick } from "./uscis/keepReading";
 import { VISA_READ_MESSAGE, VISA_STATUS_READING } from "./visa/flags";
-import { fromVisaPage, saveVisaRead, visaBadge } from "./visa/control";
+import { fromVisaPage, noteUnknownStatus, saveVisaRead, visaBadge } from "./visa/control";
 import { asVisaRead } from "./visa/page";
 import { VISIT_SETTLE, loadState, markVisit, onCapture, refresh, saveState, type Deps } from "./uscis/reading";
 
@@ -86,7 +86,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
   if (VISA_STATUS_READING && m?.type === VISA_READ_MESSAGE && fromVisaPage(sender)) {
-    const read = asVisaRead((message as { read?: unknown }).read);
+    const raw = (message as { read?: unknown }).read;
+    if (raw === "unknown") {
+      void serial(async () => visaBadge(await noteUnknownStatus(chrome.storage.session)));
+      return;
+    }
+    const read = asVisaRead(raw);
     if (!read) return;
     void serial(async () => {
       const token = await reading.token();

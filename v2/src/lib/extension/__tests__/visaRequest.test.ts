@@ -15,6 +15,8 @@ describe("parseVisaRequest", () => {
     for (const extra of [{ passport: "X1234567" }, { surname: "DOEEE" }, { message: "Dear" }, { toString: "x" }, { caseNumber: "ABC2026000001 JANE" }, { statedOn: 20261223 }]) {
       expect(p({ do: "save", status: "ready", ...extra })).toBeNull();
     }
+    expect(p({ do: "save", status: "ready", kind: "iv" })).toEqual({ do: "save", status: "ready", kind: "iv" });
+    expect(p({ do: "save", status: "ready", kind: "k" })).toBeNull();
     expect(p({ do: "save" })).toBeNull();
     expect(p([])).toBeNull();
     expect(parseVisaRequest("x".repeat(2_000))).toBeNull();

@@ -11,7 +11,7 @@ let waiting: ReturnType<typeof setTimeout> | null = null;
 
 function look(): void {
   waiting = null;
-  const read = readVisaPage(document);
+  const read = readVisaPage(document, location.search);
   const now = JSON.stringify(read);
   if (!read || now === sent) return;
   sent = now;

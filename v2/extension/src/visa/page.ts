@@ -9,6 +9,8 @@ import { isNvcCaseNumber } from "../../../convex/lib/nvcNumber";
 import { readVisaStatus, readVisaStatusDay } from "../../../convex/lib/visaStatus";
 
 export interface VisaRead {
+  /** Which of State's two status forms it came from, when the page says. */
+  kind?: "iv" | "niv";
   /** One of ours (convex/lib/visaStatus.ts), never the page's own text. */
   status: string;
   statedOn?: string;
@@ -23,14 +25,27 @@ function label(doc: ParentNode, end: string): string {
   return (found?.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
-export function readVisaPage(doc: ParentNode): VisaRead | null {
-  const status = readVisaStatus(label(doc, "lblStatus"));
-  if (!status) return null;
+/** An immigrant or K visa's number is NVC's; a DS-160's starts AA. With neither, the address says which form it is. */
+function kindOf(number: string, search: string): VisaRead["kind"] {
+  if (isNvcCaseNumber(number)) return "iv";
+  if (/^AA[A-Z0-9]{8}$/.test(number)) return "niv";
+  const app = /[?&]app=(iv|niv)(?:&|$)/i.exec(search)?.[1]?.toLowerCase();
+  return app === "iv" || app === "niv" ? app : undefined;
+}
+
+/** "unknown": State shows a status we have no name for. Its words go nowhere. */
+export function readVisaPage(doc: ParentNode, search = ""): VisaRead | "unknown" | null {
+  const said = label(doc, "lblStatus");
+  if (!said) return null;
+  const status = readVisaStatus(said);
+  if (!status) return label(doc, "lblCaseNo") ? "unknown" : null;
   const statedOn = readVisaStatusDay(label(doc, "lblStatusDate"));
   const createdOn = readVisaStatusDay(label(doc, "lblSubmitDate"));
   const caseNumber = label(doc, "lblCaseNo").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const kind = kindOf(caseNumber, search);
   return {
     status,
+    ...(kind ? { kind } : {}),
     ...(statedOn ? { statedOn } : {}),
     ...(createdOn ? { createdOn } : {}),
     ...(isNvcCaseNumber(caseNumber) ? { caseNumber } : {}),
@@ -45,6 +60,7 @@ export function asVisaRead(v: unknown): VisaRead | null {
   if (typeof o.status !== "string" || o.status.length > 40 || !short(o.statedOn) || !short(o.createdOn) || !short(o.caseNumber)) return null;
   return {
     status: o.status,
+    ...(o.kind === "iv" || o.kind === "niv" ? { kind: o.kind } : {}),
     ...(typeof o.statedOn === "string" ? { statedOn: o.statedOn } : {}),
     ...(typeof o.createdOn === "string" ? { createdOn: o.createdOn } : {}),
     ...(typeof o.caseNumber === "string" ? { caseNumber: o.caseNumber } : {}),

@@ -42,7 +42,7 @@
  */
 
 import { savedFactAnswersValidator } from "./lib/savedFactUses";
-import { visaLookSource, visaLookValidator } from "./lib/visaLooks";
+import { visaKindValidator, visaLookSource, visaLookValidator, visaStatusKeyValidator } from "./lib/visaLooks";
 import { dolQueueValidator } from "./lib/dolQueueValidator";
 import { alertChartValidator } from "./lib/bulletinChartWords";
 import { defineSchema, defineTable } from "convex/server";
@@ -446,7 +446,9 @@ export default defineSchema({
   visaStatuses: defineTable({
     userId: v.id("users"),
     caseId: v.id("cases"),
-    status: v.string(),
+    /** An immigrant or K visa, or any other: the same status means something else for each (convex/lib/visaStatus.ts). */
+    kind: visaKindValidator,
+    status: visaStatusKeyValidator,
     /** State's own "last updated" and "case created" days. */
     statedOn: v.optional(v.string()),
     createdOn: v.optional(v.string()),

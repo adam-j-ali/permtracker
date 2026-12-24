@@ -31,15 +31,22 @@ afterEach(() => vi.unstubAllGlobals());
 describe("the result page", () => {
   it("gives the status, its two days and the number, and nothing else on the page", () => {
     const read = readVisaPage(page(result("Refused")));
-    expect(read).toEqual({ status: "refused", statedOn: "2026-12-23", createdOn: "2026-01-02", caseNumber: NUMBER });
+    expect(read).toEqual({ status: "refused", kind: "iv", statedOn: "2026-12-23", createdOn: "2026-01-02", caseNumber: NUMBER });
     expect(JSON.stringify(read)).not.toMatch(/JANE|DOE|X1234567/);
   });
-  it("leaves out a visa application's own number", () => {
-    expect(readVisaPage(page(result("Issued", "AA00EXAMPLE")))).not.toHaveProperty("caseNumber");
+  it("leaves out a visa application's own number, and knows the kind by it or by the page's address", () => {
+    const work = readVisaPage(page(result("Issued", "AA00EXMPL1")));
+    expect(work).toMatchObject({ kind: "niv" });
+    expect(work).not.toHaveProperty("caseNumber");
+    expect(readVisaPage(page(result("Issued", "")), "?App=NIV")).toMatchObject({ kind: "niv" });
+    expect(readVisaPage(page(result("Issued", "")))).not.toHaveProperty("kind");
+  });
+  it("says only that it's unknown when State shows a status we have no name for", () => {
+    expect(readVisaPage(page(result("Paused By Post")))).toBe("unknown");
   });
   it("is null on the form, and for words that aren't one of State's statuses", () => {
     expect(readVisaPage(page('<input id="Visa_Case_Number" value="ABC2026000001">'))).toBeNull();
-    expect(readVisaPage(page(result("Your search did not return any data.")))).toBeNull();
+    expect(readVisaPage(page('<span id="x_lblStatus">Your search did not return any data.</span>'))).toBeNull();
     expect(readVisaPage(page('<span id="x_lblStatus"><input value="Refused"></span>'))).toBeNull();
   });
 });
@@ -97,6 +104,18 @@ describe("the service worker", () => {
   });
 });
 
+describe("a status we have no name for", () => {
+  it("asks the person to pick one, and sends nothing anywhere", async () => {
+    const w = stub(says({ ok: true, message: "Saved." }));
+    vi.resetModules();
+    await import("../src/background");
+    w.send({ type: VISA_READ_MESSAGE, read: "unknown" }, { url: "https://ceac.state.gov/CEACStatTracker/Status.aspx" });
+    await vi.waitFor(() => expect(w.chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: "?" }));
+    expect(w.fetch).not.toHaveBeenCalled();
+    expect(w.session.get(VISA_PENDING_KEY)).toMatchObject({ unknown: true, read: null });
+  });
+});
+
 describe("turning it on and off", () => {
   it("takes a status page address and nothing like it", () => {
     const ok = (url?: string) => fromVisaPage({ url } as chrome.runtime.MessageSender);
@@ -135,7 +154,7 @@ describe("turning it on and off", () => {
 });
 
 describe("the popup's card", () => {
-  const h = () => ({ onTurnOn: vi.fn(), onTurnOff: vi.fn(), onOpenPage: vi.fn(), onPick: vi.fn() });
+  const h = () => ({ onTurnOn: vi.fn(), onTurnOff: vi.fn(), onOpenPage: vi.fn(), onOpenCases: vi.fn(), onPick: vi.fn() });
   it("turns on only after the consent line is ticked", () => {
     const x = h();
     const card = visaCardEl(document, false, null, x);

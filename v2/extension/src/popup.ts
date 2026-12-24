@@ -16,6 +16,7 @@ import {
   TOKEN_KEY,
   type AccountDeps,
 } from "./account";
+import { API_ORIGIN } from "./api";
 import { BULLETIN_CATEGORIES, BULLETIN_COUNTRIES, categoryName, countryName } from "./answers";
 import { createLookups } from "./lookups";
 import { EXTENSION_VERSION } from "./manifest";
@@ -28,7 +29,7 @@ import { clearBadge, forgetOnSignOut, keepConsent, keepSwitch, turnOff, turnOn }
 import { USCIS_ACCOUNT_HOME, USCIS_READING_ENABLED } from "./uscis/flags";
 import { loadState, nudgeDue, saveState } from "./uscis/reading";
 import { uscisCardEl, type UscisReading } from "./uscis/view";
-import { loadPending, saveVisaRead, turnOffVisa, turnOnVisa, visaScriptOn } from "./visa/control";
+import { VISA_PENDING_KEY, loadPending, saveVisaRead, turnOffVisa, turnOnVisa, visaScriptOn } from "./visa/control";
 import { VISA_STATUS_PAGE, VISA_STATUS_READING } from "./visa/flags";
 import { visaCardEl, type VisaReading } from "./visa/view";
 
@@ -290,6 +291,11 @@ async function showVisa(out: HTMLElement, reading: VisaReading): Promise<void> {
       });
     },
     onOpenPage: () => void chrome.tabs.create({ url: VISA_STATUS_PAGE }),
+    onOpenCases: () => {
+      // Seen: the note and its mark go once the person is on their way to the case.
+      void chrome.storage.session.remove(VISA_PENDING_KEY).then(clearBadge);
+      void chrome.tabs.create({ url: `${API_ORIGIN}/cases` });
+    },
     onPick: (caseId, status) => {
       const t = token;
       if (!t || !pending?.read) return;

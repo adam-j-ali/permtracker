@@ -16,6 +16,7 @@ export interface VisaHandlers {
   onTurnOn(button: HTMLButtonElement, status: HTMLElement): void;
   onTurnOff(deleteSaved: boolean, status: HTMLElement): void;
   onOpenPage(): void;
+  onOpenCases(): void;
   onPick(caseId: string, status: HTMLElement): void;
 }
 
@@ -65,6 +66,7 @@ export function visaCardEl(doc: Document, on: boolean, pending: VisaPending | nu
   } else {
     card.append(el(doc, "p", undefined, pending?.message ?? "Check your status on State's page in this browser, and the result is saved to your case."));
   }
+  if (pending?.unknown) card.append(button("go wide", "Open my cases", () => h.onOpenCases()));
   card.append(button("go wide", "Open State's status page", () => h.onOpenPage()));
   const links = el(doc, "div", "links");
   links.append(

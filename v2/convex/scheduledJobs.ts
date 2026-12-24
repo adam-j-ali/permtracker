@@ -88,6 +88,7 @@ import { employersWeek, employerWeekOpen } from "./lib/employerWeek";
 import { givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
+import { isLockedByAdmin } from "./lib/suspension";
 import { VISA_LOOK_REMINDER_TYPE, lookAgainDue, visaStatusOpen } from "./lib/visaLooks";
 import { asylumFeeReminder, asylumFeeRemindersFor } from "./lib/asylumFee";
 import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
@@ -356,7 +357,7 @@ export const getCasesNeedingReminders = internalQuery({
 
       // A visa status that can still change, every week since the person last looked (lib/visaLooks.ts).
       {
-        const look = visaLooks.get(caseDoc._id);
+        const look = isLockedByAdmin(profile) ? undefined : visaLooks.get(caseDoc._id);
         const today = getTodayInTimezone(userTz);
         if (look && lookAgainDue(look, today) && !existingKeys.has(`${caseDoc._id}:${VISA_LOOK_REMINDER_TYPE}:${today}:0`)) {
           reminders.push({

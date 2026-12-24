@@ -45,10 +45,10 @@ describe("a visa status picked on a case", () => {
   it("is refused and unread while the switch is off", async () => {
     const { t, me, add } = await setup();
     const caseId = await add();
-    await me.mutation(api.visaStatus.save, { caseId, status: "ready" });
+    await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "ready" });
     vi.stubEnv("VISA_STATUS_OPEN", "");
     expect(await me.query(api.visaStatus.isOpen, {})).toBe(false);
-    expect((await me.mutation(api.visaStatus.save, { caseId, status: "refused" })).ok).toBe(false);
+    expect((await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "refused" })).ok).toBe(false);
     expect(await me.query(api.visaStatus.forCase, { caseId })).toBeNull();
     expect(await me.query(api.visaStatus.mine, {})).toEqual([]);
     // Deleting always works.
@@ -59,11 +59,11 @@ describe("a visa status picked on a case", () => {
   it("is read, changed and deleted only by the account that keeps the case", async () => {
     const { t, me, add } = await setup();
     const caseId = await add();
-    await me.mutation(api.visaStatus.save, { caseId, status: "ready", statedOn: easternDay() });
+    await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "ready", statedOn: easternDay() });
     const other = await createAuthenticatedContext(t, "Other");
     expect(await other.query(api.visaStatus.forCase, { caseId })).toBeNull();
     expect(await other.query(api.visaStatus.mine, {})).toEqual([]);
-    expect((await other.mutation(api.visaStatus.save, { caseId, status: "issued" })).ok).toBe(false);
+    expect((await other.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "issued" })).ok).toBe(false);
     await other.mutation(api.visaStatus.clear, { caseId });
     expect(await me.query(api.visaStatus.forCase, { caseId })).toMatchObject({ status: "ready", source: "typed" });
     expect(await me.query(api.visaStatus.mine, {})).toHaveLength(1);
@@ -73,11 +73,11 @@ describe("a visa status picked on a case", () => {
     const { t, me, add } = await setup();
     const caseId = await add();
     const today = easternDay();
-    await me.mutation(api.visaStatus.save, { caseId, status: "ready", checkedOn: addDaysToISO(today, -3) });
-    await me.mutation(api.visaStatus.save, { caseId, status: "ready", checkedOn: addDaysToISO(today, -2) });
+    await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "ready", checkedOn: addDaysToISO(today, -3) });
+    await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "ready", checkedOn: addDaysToISO(today, -2) });
     expect(await notices(t)).toEqual([]);
-    expect((await me.mutation(api.visaStatus.save, { caseId, status: "refused" })).changed).toBe(true);
-    await me.mutation(api.visaStatus.save, { caseId, status: "ready" });
+    expect((await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "refused" })).changed).toBe(true);
+    await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "ready" });
     const got = await notices(t);
     expect(got.map((n) => n.title)).toEqual(["Visa status is now Refused"]);
   });
@@ -85,13 +85,27 @@ describe("a visa status picked on a case", () => {
   it("goes with its case and with the account", async () => {
     const { t, me, add } = await setup();
     const [a, b] = [await add(), await add()];
-    for (const caseId of [a, b]) await me.mutation(api.visaStatus.save, { caseId, status: "ready" });
+    for (const caseId of [a, b]) await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "ready" });
     await t.run((ctx) => deleteCaseVisaStatuses(ctx, [a]));
     expect((await rows(t)).map((r) => r.caseId)).toEqual([b]);
     await t.run((ctx) => ctx.db.insert("visaReadingConsents", { userId: me.userId, version: "x", consentedAt: 1 }));
     await t.run((ctx) => purgeAllUserData(ctx, me.userId));
     expect(await rows(t)).toEqual([]);
     expect(await t.run((ctx) => ctx.db.query("visaReadingConsents").collect())).toEqual([]);
+  });
+});
+
+describe("which kind of visa it is", () => {
+  it("is needed on the first save, kept after it, and changed when said again", async () => {
+    const { me, add } = await setup();
+    const caseId = await add();
+    expect((await me.mutation(api.visaStatus.save, { caseId, status: "refused" })).ok).toBe(false);
+    expect((await me.mutation(api.visaStatus.save, { caseId, kind: "niv", status: "refused" })).ok).toBe(true);
+    // "Ready" is an immigrant visa's status alone.
+    expect((await me.mutation(api.visaStatus.save, { caseId, status: "ready" })).ok).toBe(false);
+    expect((await me.query(api.visaStatus.mine, {}))[0]).toMatchObject({ kind: "niv", status: "refused" });
+    expect((await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "ready" })).ok).toBe(true);
+    expect(await me.query(api.visaStatus.forCase, { caseId })).toMatchObject({ kind: "iv", status: "ready" });
   });
 });
 
@@ -102,9 +116,9 @@ describe("the reminder to look again", () => {
     const { t, me, add } = await setup();
     const [open, final, fresh] = [await add(), await add(), await add()];
     const week = addDaysToISO(easternDay(), -7);
-    await me.mutation(api.visaStatus.save, { caseId: open, status: "administrative-processing", checkedOn: week });
-    await me.mutation(api.visaStatus.save, { caseId: final, status: "issued", checkedOn: week });
-    await me.mutation(api.visaStatus.save, { caseId: fresh, status: "ready" });
+    await me.mutation(api.visaStatus.save, { caseId: open, kind: "iv", status: "administrative-processing", checkedOn: week });
+    await me.mutation(api.visaStatus.save, { caseId: final, kind: "iv", status: "issued", checkedOn: week });
+    await me.mutation(api.visaStatus.save, { caseId: fresh, kind: "iv", status: "ready" });
     const got = await due(t);
     expect(got.map((r) => r.caseId)).toEqual([open]);
     expect(copiesByCase(got as never).size).toBe(0);
@@ -116,11 +130,42 @@ describe("the reminder to look again", () => {
     expect(await due(t)).toEqual([]);
   });
 
+  it("skips a locked account", async () => {
+    const { t, me, add } = await setup();
+    const caseId = await add();
+    await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "refused", checkedOn: addDaysToISO(easternDay(), -7) });
+    await me.mutation(api.users.ensureUserProfile, {});
+    expect(await due(t)).toHaveLength(1);
+    await t.run(async (ctx) => {
+      const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", me.userId)).first();
+      const lock = { suspendedAt: Date.now(), suspendedReason: "By hand" };
+      if (profile) await ctx.db.patch(profile._id, lock);
+      else throw new Error("no profile");
+    });
+    expect(await due(t)).toEqual([]);
+  });
+
+  it("isn't sent, by mail or in the app, to an address with product updates off", async () => {
+    const { t, me, add } = await setup();
+    const caseId = await add();
+    await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "refused", checkedOn: addDaysToISO(easternDay(), -7) });
+    vi.stubEnv("AUTH_RESEND_KEY", "test");
+    let unsubscribed = true;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ unsubscribed }))));
+    const told = () => t.run(async (ctx) => (await ctx.db.query("notifications").collect()).filter((n) => n.deadlineType === VISA_LOOK_REMINDER_TYPE).length);
+    await t.action(internal.deadlineDigest.runDeadlineReminders, {});
+    expect(await told()).toBe(0);
+    unsubscribed = false;
+    await t.action(internal.deadlineDigest.runDeadlineReminders, {});
+    expect(await told()).toBe(1);
+    vi.unstubAllGlobals();
+  });
+
   it("goes once a day", async () => {
     const { t, me, add } = await setup();
     const caseId = await add();
     const today = easternDay();
-    await me.mutation(api.visaStatus.save, { caseId, status: "refused", checkedOn: addDaysToISO(today, -7) });
+    await me.mutation(api.visaStatus.save, { caseId, kind: "iv", status: "refused", checkedOn: addDaysToISO(today, -7) });
     await t.run((ctx) =>
       ctx.db.insert("notifications", {
         userId: me.userId, caseId, type: "deadline_reminder", title: "x", message: "x", priority: "normal", isRead: false, emailSent: true,
@@ -136,7 +181,7 @@ describe("the extension's reading", () => {
     const s = await setup();
     await s.t.run((ctx) => ctx.db.insert("extensionSessions", { userId: s.me.userId, tokenHash: HASH, extensionId: "x", createdAt: Date.now(), expiresAt: Date.now() + 86_400_000 }));
     const yes = () => s.t.mutation(api.visaStatus.consentFromExtension, { tokenHash: HASH, version: VISA_READING_CONSENT_VERSION });
-    const read = (extra: Record<string, unknown> = {}) => s.t.mutation(api.visaStatus.saveFromExtension, { tokenHash: HASH, status: "ready", ...extra });
+    const read = (extra: Record<string, unknown> = {}) => s.t.mutation(api.visaStatus.saveFromExtension, { tokenHash: HASH, kind: "iv", status: "ready", ...extra } as never);
     return { ...s, yes, read };
   }
 
@@ -192,7 +237,7 @@ describe("the extension's reading", () => {
     const { t, me, add, yes, read } = await linked();
     const [a, b] = [await add(), await add()];
     await yes();
-    await me.mutation(api.visaStatus.save, { caseId: a, status: "at-nvc", checkedOn: addDaysToISO(easternDay(), -4) });
+    await me.mutation(api.visaStatus.save, { caseId: a, kind: "iv", status: "at-nvc", checkedOn: addDaysToISO(easternDay(), -4) });
     await read({ caseId: a, createdOn: "2026-01-02" });
     await read({ caseId: b });
     await me.mutation(api.visaStatus.turnOffMine, { deleteSaved: true });

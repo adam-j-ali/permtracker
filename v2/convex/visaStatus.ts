@@ -24,12 +24,14 @@ import { isNvcCaseNumber } from "./lib/perm/greenCard";
 import { easternDay } from "./lib/time";
 import { readUserCases } from "./lib/userCases";
 import { VISA_READING_CONSENT_VERSION } from "./lib/visaReadingConsent";
-import { visaStatus } from "./lib/visaStatus";
+import { visaStatus, type VisaKind, type VisaStatusKey } from "./lib/visaStatus";
 import {
   lookRefusal,
   tightNumber,
+  visaKindValidator,
   visaLookSource,
   visaLookValidator,
+  visaStatusKeyValidator,
   visaStatusLabel,
   visaStatusOpen,
   withLook,
@@ -39,6 +41,7 @@ import {
 
 const NOT_OPEN = "Keeping a visa status isn't open yet.";
 const SIGNED_OUT = "This browser is signed out. Sign in again from the extension.";
+const UNKNOWN_STATUS = "State shows a status we don't know yet. Pick the closest one on your case.";
 const NO_CASE = "That case isn't in this account.";
 /** Cases one account's reads take, as the extension's account answer does. */
 const CASES_READ = 1_000;
@@ -51,7 +54,8 @@ const refused = (message: string): Saved => ({ ok: false, changed: false, messag
 
 const rowFields = {
   caseId: v.id("cases"),
-  status: v.string(),
+  kind: visaKindValidator,
+  status: visaStatusKeyValidator,
   statedOn: v.optional(v.string()),
   createdOn: v.optional(v.string()),
   checkedOn: v.string(),
@@ -73,6 +77,7 @@ async function ownCase(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">):
 
 const summary = (r: Doc<"visaStatuses">) => ({
   caseId: r.caseId,
+  kind: r.kind,
   status: r.status,
   ...(r.statedOn ? { statedOn: r.statedOn } : {}),
   ...(r.createdOn ? { createdOn: r.createdOn } : {}),
@@ -86,15 +91,18 @@ const summary = (r: Doc<"visaStatuses">) => ({
 // ============================================================================
 
 /** Keep one look at a case; a status that changed since the last look raises the case's notice. */
-async function keepLook(ctx: MutationCtx, caseDoc: Doc<"cases">, look: VisaLook, createdOn: string | undefined): Promise<Saved> {
+async function keepLook(ctx: MutationCtx, caseDoc: Doc<"cases">, look: VisaLook, said: { kind?: VisaKind; createdOn?: string }): Promise<Saved> {
   const today = easternDay();
-  const why = lookRefusal({ ...look, ...(createdOn ? { createdOn } : {}) }, today, addDaysToISO(today, 1));
+  const { createdOn } = said;
+  const kept = await rowOfCase(ctx, caseDoc._id);
+  const kind = said.kind ?? kept?.kind;
+  if (!kind) return refused("Say which kind of visa it is: a green card or K visa, or any other.");
+  const why = lookRefusal({ ...look, kind, ...(createdOn ? { createdOn } : {}) }, today, addDaysToISO(today, 1));
   if (why) return refused(why);
   if (caseDoc.isSample === true) return refused("The sample case can't keep a visa status. Add your own case first.");
 
-  const kept = await rowOfCase(ctx, caseDoc._id);
   const next = withLook(kept, look);
-  const row = { ...next, createdOn: createdOn ?? kept?.createdOn, updatedAt: Date.now() };
+  const row = { ...next, kind, createdOn: createdOn ?? kept?.createdOn, updatedAt: Date.now() };
   if (kept) {
     // Replaced whole, so a day the newest look doesn't have is cleared, never left from an older one.
     await ctx.db.replace(kept._id, { userId: caseDoc.userId, caseId: caseDoc._id, ...row });
@@ -153,9 +161,12 @@ export const mine = query({
   },
 });
 
-/** The status the person picked on their case. `checkedOn` is the day they looked, today when left out. */
+/**
+ * The status the person picked on their case. `kind` is needed on a case's first save and kept after it; `checkedOn` is
+ * the day they looked, today when left out.
+ */
 export const save = mutation({
-  args: { caseId: v.id("cases"), status: v.string(), statedOn: v.optional(v.string()), checkedOn: v.optional(v.string()) },
+  args: { caseId: v.id("cases"), kind: v.optional(visaKindValidator), status: visaStatusKeyValidator, statedOn: v.optional(v.string()), checkedOn: v.optional(v.string()) },
   returns: saved,
   handler: async (ctx, args): Promise<Saved> => {
     if (!visaStatusOpen()) return refused(NOT_OPEN);
@@ -164,7 +175,7 @@ export const save = mutation({
     const c = await ownCase(ctx, userId, args.caseId);
     if (!c) return refused(NO_CASE);
     const look: VisaLook = { status: args.status, checkedOn: args.checkedOn ?? easternDay(), source: "typed", ...(args.statedOn ? { statedOn: args.statedOn } : {}) };
-    return await keepLook(ctx, c, look, undefined);
+    return await keepLook(ctx, c, look, { kind: args.kind });
   },
 });
 
@@ -206,7 +217,7 @@ async function deleteReads(ctx: MutationCtx, userId: Id<"users">): Promise<void>
     if (!r.history.some((l) => l.source === "extension")) continue;
     const left = withoutExtensionLooks(r.history);
     // State's "case created" day only ever comes from the extension, so it goes too.
-    if (left) await ctx.db.replace(r._id, { userId, caseId: r.caseId, ...left, updatedAt: Date.now() });
+    if (left) await ctx.db.replace(r._id, { userId, caseId: r.caseId, kind: r.kind, ...left, updatedAt: Date.now() });
     else await ctx.db.delete(r._id);
   }
 }
@@ -258,6 +269,7 @@ export const saveFromExtension = mutation({
   args: {
     tokenHash: v.string(),
     status: v.string(),
+    kind: v.optional(visaKindValidator),
     statedOn: v.optional(v.string()),
     createdOn: v.optional(v.string()),
     caseNumber: v.optional(v.string()),
@@ -274,12 +286,14 @@ export const saveFromExtension = mutation({
     const session = await sessionNow(ctx, args.tokenHash);
     if (!session) return refused(SIGNED_OUT);
     if (!(await activeConsent(ctx, session.userId))) return refused("Turn on reading your visa status first.");
-    const look: VisaLook = { status: args.status, checkedOn: easternDay(), source: "extension", ...(args.statedOn ? { statedOn: args.statedOn } : {}) };
+    const status = visaStatus(args.status);
+    if (!status) return refused(UNKNOWN_STATUS);
+    const look: VisaLook = { status: status.key as VisaStatusKey, checkedOn: easternDay(), source: "extension", ...(args.statedOn ? { statedOn: args.statedOn } : {}) };
 
     if (args.caseId !== undefined) {
       const id = ctx.db.normalizeId("cases", args.caseId);
       const c = id ? await ownCase(ctx, session.userId, id) : null;
-      return c ? await keepLook(ctx, c, look, args.createdOn) : refused(NO_CASE);
+      return c ? await keepLook(ctx, c, look, { kind: args.kind, createdOn: args.createdOn }) : refused(NO_CASE);
     }
     const { cases } = await readUserCases(ctx, session.userId, CASES_READ);
     const live = cases.filter((c) => c.isSample !== true);
@@ -287,7 +301,7 @@ export const saveFromExtension = mutation({
     const holders = isNvcCaseNumber(number) ? live.filter((c) => tightNumber(c.nvcCaseNumber) === number) : [];
     if (holders.length === 1) {
       const c = await ownCase(ctx, session.userId, holders[0]!._id);
-      return c ? await keepLook(ctx, c, look, args.createdOn) : refused(NO_CASE);
+      return c ? await keepLook(ctx, c, look, { kind: args.kind, createdOn: args.createdOn }) : refused(NO_CASE);
     }
     const from = holders.length > 1 ? holders : live.filter((c) => c.caseStatus !== "closed");
     if (from.length === 0) return refused("Add your case on PERM Tracker first, then look again.");

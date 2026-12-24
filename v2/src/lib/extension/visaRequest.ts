@@ -8,11 +8,11 @@ export const VISA_BODY_MAX = 1_000;
 export type VisaRequest =
   | { do: "consent"; version: string }
   | { do: "off"; deleteSaved: boolean }
-  | { do: "save"; status: string; statedOn?: string; createdOn?: string; caseNumber?: string; caseId?: string };
+  | { do: "save"; status: string; kind?: "iv" | "niv"; statedOn?: string; createdOn?: string; caseNumber?: string; caseId?: string };
 
 const FIELDS = {
   consent: { version: 20 },
-  save: { status: 40, statedOn: 10, createdOn: 10, caseNumber: 13, caseId: 64 },
+  save: { status: 40, kind: 3, statedOn: 10, createdOn: 10, caseNumber: 13, caseId: 64 },
 } as const;
 
 /** The body's fields when each is a string within its length and none is outside the list, else null. */
@@ -45,7 +45,10 @@ export function parseVisaRequest(text: string): VisaRequest | null {
   }
   if (b.do === "save") {
     const f = strings(b, FIELDS.save);
-    return f?.status ? { do: "save", ...f, status: f.status } : null;
+    if (!f?.status) return null;
+    const { kind, ...rest } = f;
+    if (kind !== undefined && kind !== "iv" && kind !== "niv") return null;
+    return { do: "save", ...rest, status: f.status, ...(kind ? { kind } : {}) };
   }
   return null;
 }

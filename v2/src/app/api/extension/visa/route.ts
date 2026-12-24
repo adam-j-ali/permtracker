@@ -34,8 +34,8 @@ export async function POST(request: Request): Promise<Response> {
     } else if (req.do === "off") {
       result = await fetchMutation(api.visaStatus.turnOffFromExtension, { tokenHash, deleteSaved: req.deleteSaved });
     } else {
-      const { status, statedOn, createdOn, caseNumber, caseId } = req;
-      result = await fetchMutation(api.visaStatus.saveFromExtension, { tokenHash, status, statedOn, createdOn, caseNumber, caseId });
+      const { status, kind, statedOn, createdOn, caseNumber, caseId } = req;
+      result = await fetchMutation(api.visaStatus.saveFromExtension, { tokenHash, status, kind, statedOn, createdOn, caseNumber, caseId });
     }
     return NextResponse.json({ data: result }, { status: result.ok ? 200 : 422, headers: { ...cors, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
   } catch {

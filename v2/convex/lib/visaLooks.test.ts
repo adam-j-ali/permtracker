@@ -2,8 +2,9 @@
 import { describe, expect, it } from "vitest";
 
 import { lookAgainDue, lookRefusal, MAX_LOOKS, withLook, withoutExtensionLooks, type VisaLook, type VisaLooks } from "./visaLooks";
+import type { VisaStatusKey } from "./visaStatus";
 
-const look = (status: string, checkedOn: string, extra: Partial<VisaLook> = {}): VisaLook => ({ status, checkedOn, source: "typed", ...extra });
+const look = (status: VisaStatusKey, checkedOn: string, extra: Partial<VisaLook> = {}): VisaLook => ({ status, checkedOn, source: "typed", ...extra });
 const all = (...looks: VisaLook[]): VisaLooks => looks.reduce<VisaLooks | null>((row, l) => withLook(row, l), null)!;
 
 describe("a look joins the ones before it", () => {
@@ -35,7 +36,7 @@ describe("a look joins the ones before it", () => {
     let row: VisaLooks | null = null;
     for (let i = 0; i < MAX_LOOKS + 5; i++) row = withLook(row, look(i % 2 ? "ready" : "refused", `2026-${String(1 + Math.floor(i / 28)).padStart(2, "0")}-${String(1 + (i % 28)).padStart(2, "0")}`));
     expect(row!.history).toHaveLength(MAX_LOOKS);
-    expect(row!.status).toBe("refused");
+    expect(row!.status).toBe(MAX_LOOKS % 2 ? "ready" : "refused");
   });
 });
 
@@ -48,13 +49,16 @@ describe("taking back what the extension read", () => {
 });
 
 describe("the days and statuses a look may carry", () => {
-  const why = (l: { status?: string; checkedOn?: string; statedOn?: string; createdOn?: string }) =>
-    lookRefusal({ status: "ready", checkedOn: "2026-12-24", ...l }, "2026-12-24", "2026-12-25");
+  const why = (l: { status?: string; kind?: "iv" | "niv"; source?: "typed" | "extension"; checkedOn?: string; statedOn?: string; createdOn?: string }) =>
+    lookRefusal({ status: "ready", kind: "iv", source: "typed", checkedOn: "2026-12-24", ...l }, "2026-12-24", "2026-12-25");
   it("takes today, and State's day one ahead", () => {
     expect(why({ statedOn: "2026-12-25", createdOn: "2026-01-02" })).toBeNull();
   });
   it("refuses a status that isn't State's, a day ahead and a day not on the calendar", () => {
     expect(why({ status: "Approved" })).not.toBeNull();
+    // Picked by hand it has to be one that visa can show; what State's page showed is kept as it is.
+    expect(why({ kind: "niv" })).not.toBeNull();
+    expect(why({ kind: "niv", source: "extension" })).toBeNull();
     expect(why({ checkedOn: "2026-12-25" })).not.toBeNull();
     expect(why({ statedOn: "2026-12-26" })).not.toBeNull();
     expect(why({ statedOn: "2026-02-30" })).not.toBeNull();

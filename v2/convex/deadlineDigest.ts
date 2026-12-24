@@ -38,6 +38,8 @@ import {
   shouldSendPush,
 } from "./lib/notificationHelpers";
 import { groupRemindersByUser, type DigestReminderInput } from "./lib/reminderDigest";
+import { productUpdatesOff } from "./lib/productUpdates";
+import { VISA_LOOK_REMINDER_TYPE } from "./lib/visaLooks";
 import { copiesByCase } from "./lib/reminderRecipients";
 import { caseInSentence, givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
@@ -158,7 +160,14 @@ export const runDeadlineReminders = internalAction({
       daysUntil: number;
     }> = [];
 
+    // The nudge to look at a visa status again isn't a deadline: an address with product updates off never gets one.
+    const productOff = new Map<string, boolean>();
     for (const reminder of reminders) {
+      if (reminder.deadlineType === VISA_LOOK_REMINDER_TYPE) {
+        const to = reminder.userEmail;
+        if (!productOff.has(to)) productOff.set(to, await productUpdatesOff(to));
+        if (productOff.get(to)) continue;
+      }
       const notificationType = reminderNotificationType(reminder.deadlineType);
 
       const caseLabel = caseInSentence(reminder, "your case");

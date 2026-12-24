@@ -16,7 +16,7 @@ import { v } from "convex/values";
 
 import { isCalendarDay } from "./perm/validators/dates";
 import { daysBetween } from "./time";
-import { LOOK_AGAIN_DAYS, visaStatus } from "./visaStatus";
+import { LOOK_AGAIN_DAYS, VISA_STATUSES, visaStatus, visaStatusWords, type VisaKind, type VisaStatusKey } from "./visaStatus";
 
 export function visaStatusOpen(): boolean {
   return process.env.VISA_STATUS_OPEN === "on";
@@ -28,19 +28,23 @@ export const VISA_LOOK_REMINDER_LABEL = "Look at your visa status again";
 export const VISA_LOOK_REMINDER_NOTE =
   "It's been a week or more since the last look on this case. Check State's status page, then save what it says here.";
 
+/** Built from VISA_STATUSES, so a status added there is one edit. */
+export const visaStatusKeyValidator = v.union(...VISA_STATUSES.map((s) => v.literal(s.key)));
+export const visaKindValidator = v.union(v.literal("iv"), v.literal("niv"));
+
 /** How a look came in: picked on the case, or read by the extension from the page the person was looking at. */
 export const visaLookSource = v.union(v.literal("typed"), v.literal("extension"));
 export type VisaLookSource = "typed" | "extension";
 
 /** One look: the status, State's "last updated" day when known, the Eastern day it was looked at, and how it came in. */
 export const visaLookValidator = v.object({
-  status: v.string(),
+  status: visaStatusKeyValidator,
   statedOn: v.optional(v.string()),
   checkedOn: v.string(),
   source: visaLookSource,
 });
 export interface VisaLook {
-  status: string;
+  status: VisaStatusKey;
   statedOn?: string;
   checkedOn: string;
   source: VisaLookSource;
@@ -48,7 +52,7 @@ export interface VisaLook {
 
 /** What the row says now, worked out from its looks. */
 export interface VisaLooks {
-  status: string;
+  status: VisaStatusKey;
   statedOn?: string;
   /** The last day anyone looked, whether or not anything had changed. */
   checkedOn: string;
@@ -60,15 +64,18 @@ export interface VisaLooks {
 }
 
 /** The most lines one case keeps, the newest. */
-export const MAX_LOOKS = 60;
+export const MAX_LOOKS = 40;
 /** State's page has had these statuses for years; a day before this is a typing slip. */
 const OLDEST_DAY = "2000-01-01";
 
 const realDay = (d: string, latest: string) => isCalendarDay(d) && d >= OLDEST_DAY && d <= latest;
 
-/** Why a look can't be kept, or null. `today` is the Eastern day; State's day may be a day ahead of it abroad. */
-export function lookRefusal(look: { status: string; statedOn?: string; createdOn?: string; checkedOn: string }, today: string, tomorrow: string): string | null {
-  if (!visaStatus(look.status)) return "Pick one of the statuses State's page shows.";
+/**
+ * Why a look can't be kept, or null. `today` is the Eastern day; State's day may be a day ahead of it abroad. A status
+ * picked by hand has to be one State shows for that kind of visa; what the extension read is what State's page showed.
+ */
+export function lookRefusal(look: { status: string; kind: VisaKind; source: VisaLookSource; statedOn?: string; createdOn?: string; checkedOn: string }, today: string, tomorrow: string): string | null {
+  if (!visaStatus(look.status) || (look.source === "typed" && !visaStatusWords(look.status, look.kind))) return "Pick one of the statuses State's page shows.";
   if (!realDay(look.checkedOn, today)) return "The day you looked can't be after today.";
   if (look.statedOn !== undefined && !realDay(look.statedOn, tomorrow)) return "The day State last updated it can't be after today.";
   if (look.createdOn !== undefined && !realDay(look.createdOn, tomorrow)) return "The day State created the case can't be after today.";

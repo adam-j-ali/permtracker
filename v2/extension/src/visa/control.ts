@@ -30,12 +30,22 @@ export interface VisaPending {
   message: string;
   read: VisaRead | null;
   choose: { id: string; label: string }[];
+  /** State showed a status we have no name for: the popup offers the person's cases, to pick one by hand. */
+  unknown?: boolean;
+}
+
+export const UNKNOWN_STATUS_LINE = "State shows a status we don't know yet. Open your case and pick the closest one.";
+
+export async function noteUnknownStatus(store: VisaDeps["store"]): Promise<VisaPending> {
+  const note: VisaPending = { message: UNKNOWN_STATUS_LINE, read: null, choose: [], unknown: true };
+  await store.set({ [VISA_PENDING_KEY]: note });
+  return note;
 }
 
 export async function loadPending(store: VisaDeps["store"]): Promise<VisaPending | null> {
   const v = (await store.get(VISA_PENDING_KEY).catch(() => ({}) as Record<string, unknown>))[VISA_PENDING_KEY];
   if (!isObj(v) || !isStr(v.message)) return null;
-  return { message: v.message, read: asVisaRead(v.read), choose: choices(v.choose) };
+  return { message: v.message, read: asVisaRead(v.read), choose: choices(v.choose), ...(v.unknown === true ? { unknown: true } : {}) };
 }
 
 function choices(v: unknown): VisaPending["choose"] {
@@ -56,7 +66,7 @@ export function fromVisaPage(sender: chrome.runtime.MessageSender): boolean {
 /** Save one read, to the case picked or the one that holds its number; with no such case, keep it until one is picked. */
 export async function saveVisaRead(deps: VisaDeps, token: string, read: VisaRead, caseId?: string): Promise<VisaPending> {
   // Once the person picked the case, the number has nothing left to do and isn't sent again.
-  const body = { do: "save", status: read.status, ...(read.statedOn ? { statedOn: read.statedOn } : {}), ...(read.createdOn ? { createdOn: read.createdOn } : {}), ...(caseId ? { caseId } : read.caseNumber ? { caseNumber: read.caseNumber } : {}) };
+  const body = { do: "save", status: read.status, ...(read.kind ? { kind: read.kind } : {}), ...(read.statedOn ? { statedOn: read.statedOn } : {}), ...(read.createdOn ? { createdOn: read.createdOn } : {}), ...(caseId ? { caseId } : read.caseNumber ? { caseNumber: read.caseNumber } : {}) };
   const r = await sendJsonData(deps.fetch, PATH, "POST", body, { version: deps.version, token });
   const choose = r.ok ? choices(r.data?.choose) : [];
   // A failed pick keeps the read and its cases, so the person can try again.
@@ -98,9 +108,9 @@ export async function visaScriptOn(): Promise<boolean> {
 
 /** The badge while a read waits for its case. */
 export async function visaBadge(pending: VisaPending | null): Promise<void> {
-  if (!pending || pending.choose.length === 0) return;
+  if (!pending || (pending.choose.length === 0 && !pending.unknown)) return;
   await chrome.action.setBadgeBackgroundColor({ color: "#F5C400" }).catch(() => undefined);
   await chrome.action.setBadgeTextColor({ color: "#000000" }).catch(() => undefined);
   await chrome.action.setBadgeText({ text: "?" }).catch(() => undefined);
-  await chrome.action.setTitle({ title: "PERM Tracker: pick the case your visa status is for" }).catch(() => undefined);
+  await chrome.action.setTitle({ title: pending.unknown ? "PERM Tracker: pick your visa status by hand" : "PERM Tracker: pick the case your visa status is for" }).catch(() => undefined);
 }
