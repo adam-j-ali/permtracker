@@ -141,9 +141,10 @@ export function bulletinCheckSentence(check: BulletinCheck | null, gapDays: numb
  * measured mark at that distance. Null without marks for the nearest one tested; `slow` null when too few came
  * current to say.
  *
- * A mark only one side of the reader's distance has comes from the nearest test while the others are drawn between the
- * two, so it can land on the wrong side of the typical one: it's left out there. Taking all three from the nearest
- * test instead would jump halfway between two distances, and tell a later priority date an earlier month.
+ * The slow mark is the one a distance can lack (too few of its readers came current to place it). Where only one side
+ * has it, it comes from the nearest test while the others are drawn between the two, so it can land sooner than the
+ * typical one: it's null there, as at the distance that has none. Taking all three from the nearest test instead would
+ * jump halfway between two distances, and tell a later priority date an earlier month.
  */
 export function waitMarks(check: BulletinCheck | null, gapDays: number, paceMonths: number): WaitMarks | null {
   if (!check || !(paceMonths > 0)) return null;
@@ -154,12 +155,6 @@ export function waitMarks(check: BulletinCheck | null, gapDays: number, paceMont
     return x === null ? null : Math.round(paceMonths * x * 10) / 10;
   };
   const typical = times("typical");
-  const fast = times("fast");
   const slow = times("slow");
-  const middle = typical ?? fast;
-  return {
-    fast: fast !== null && typical !== null && fast > typical ? null : fast,
-    typical,
-    slow: slow !== null && middle !== null && slow < middle ? null : slow,
-  };
+  return { fast: times("fast"), typical, slow: slow !== null && typical !== null && slow < typical ? null : slow };
 }
