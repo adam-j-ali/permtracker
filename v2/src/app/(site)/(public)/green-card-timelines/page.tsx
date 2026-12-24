@@ -1,4 +1,5 @@
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { PhonePart } from "@/components/ui/phone-part";
 import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
 import { StepPlacesSection } from "@/components/community/StepPlacesSection";
 import { packStepPlaces } from "@/lib/stepPlaces";
@@ -402,8 +403,12 @@ export default async function GreenCardTimelinesPage() {
             </section>
           ) : null}
 
-          <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" />{" "}
-          <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />{" "}
+          <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" foldOnPhone />{" "}
+          <PhonePart title="Step times from the receipts we watch" className="max-sm:mt-3">
+            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />
+            </div>
+          </PhonePart>{" "}
           {/* People with your priority date (N27 Q.2): asked in the groups as "PD Nov 2024, has anyone got their EAD?" */}
           <PriorityDateCohorts />{" "}
 
@@ -437,7 +442,11 @@ export default async function GreenCardTimelinesPage() {
             </PhoneFold>
           </section>
 
-          <ReportedOverview overview={reported} counted={summary?.headline.cases ?? null} />{" "}
+          <PhonePart title="Every case people reported, from every source" className="max-sm:mt-3">
+            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <ReportedOverview overview={reported} counted={summary?.headline.cases ?? null} />
+            </div>
+          </PhonePart>{" "}
 
           {board ? (
           <>
@@ -602,7 +611,7 @@ export default async function GreenCardTimelinesPage() {
       </details>
 
       <ReportedRowsLink set="reported-cases">See every reported case, date by date</ReportedRowsLink>{" "}
-      <StepBothSources here="/green-card-timelines" groups={["pwd", "perm", "i140", "i485", "consular"]} reported={false} />{" "}
+      <StepBothSources here="/green-card-timelines" groups={["pwd", "perm", "i140", "i485", "consular"]} reported={false} foldOnPhone />{" "}
       <section className="mt-12 max-w-3xl">
         <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold sm:text-3xl">Questions about these timelines</h2>}>
           <FaqList items={FAQS} />
