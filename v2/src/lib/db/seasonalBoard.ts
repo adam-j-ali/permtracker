@@ -7,6 +7,7 @@ import type { FormDayRow, SeasonalMoveRow } from "@/lib/seasonalBoard";
 import { MS_PER_DAY } from "@/lib/time";
 
 import { rows } from "./client";
+import { NEWEST_DAYS } from "./lcaBoard";
 
 /**
  * The seasonal and CNMI work board's reads (/seasonal-cases), from our check of DOL's case-status service on the main
@@ -76,47 +77,82 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const formDays = (r: { d: string; p: string; n: number }[]): FormDayRow[] =>
   r.filter((x) => typeof x.d === "string" && DAY.test(x.d)).map((x) => ({ d: x.d, code: String(x.p ?? ""), n: Number(x.n) || 0 }));
 
-export const getSeasonalBoardReads = cache(async (now: number = Date.now()): Promise<SeasonalBoardReads> => {
-  const since = filedSince(now);
-  const statuses = DECISION_STATUSES.map((s) => `'${s}'`).join(", ");
-  const [filed, inProcess, moves, freshness] = await Promise.all([
-    rows<{ d: string; p: string; n: number }>(
+/** Filings each day from `since`, by form code: the filing-day index, without opening a row. */
+async function filedFrom(since: string): Promise<FormDayRow[]> {
+  return formDays(
+    await rows<{ d: string; p: string; n: number }>(
       "SELECT filing_date AS d, substr(case_number, 1, 5) AS p, COUNT(*) AS n FROM seasonal_case_status " +
         "WHERE filing_date >= ? GROUP BY filing_date, p",
       [since],
     ),
+  );
+}
+
+/** The moves into a decision since an instant: the status-and-time index, one range per status, each case joined by its
+ *  key for the filing day. */
+async function seasonalMovesSince(since: number): Promise<SeasonalMoveRow[]> {
+  const statuses = DECISION_STATUSES.map((s) => `'${s}'`).join(", ");
+  const moves = await rows<{ t: number; p: string; f: string | null; s: string; d: string | null; n: number }>(
+    `SELECT e.changed_at AS t, substr(e.case_number, 1, 5) AS p, e.from_status AS f, e.to_status AS s, st.filing_date AS d,
+            COUNT(*) AS n FROM seasonal_case_events e JOIN seasonal_case_status st ON st.case_number = e.case_number
+      WHERE e.to_status IN (${statuses}) AND e.changed_at >= ?
+      GROUP BY t, p, f, s, d`,
+    [since],
+  );
+  return moves.map((r) => ({
+    t: Number(r.t),
+    code: String(r.p ?? ""),
+    from: r.f === null || r.f === undefined ? null : String(r.f),
+    to: String(r.s ?? ""),
+    filed: typeof r.d === "string" && DAY.test(r.d) ? r.d : null,
+    n: Number(r.n) || 0,
+  }));
+}
+
+export const getSeasonalBoardReads = cache(async (now: number = Date.now()): Promise<SeasonalBoardReads> => {
+  const since = filedSince(now);
+  const [filed, inProcess, moves, freshness] = await Promise.all([
+    filedFrom(since),
     rows<{ d: string; p: string; n: number }>(
       "SELECT filing_date AS d, substr(case_number, 1, 5) AS p, COUNT(*) AS n FROM seasonal_case_status " +
         "WHERE is_final = 0 GROUP BY filing_date, p",
     ),
-    // The status-and-time index, one range per status; each case joined by its key for the filing day.
-    rows<{ t: number; p: string; f: string | null; s: string; d: string | null; n: number }>(
-      `SELECT e.changed_at AS t, substr(e.case_number, 1, 5) AS p, e.from_status AS f, e.to_status AS s, st.filing_date AS d,
-              COUNT(*) AS n FROM seasonal_case_events e JOIN seasonal_case_status st ON st.case_number = e.case_number
-        WHERE e.to_status IN (${statuses}) AND e.changed_at >= ?
-        GROUP BY t, p, f, s, d`,
-      [now - MOVE_DAYS * MS_PER_DAY],
-    ),
+    seasonalMovesSince(now - MOVE_DAYS * MS_PER_DAY),
     getFreshness(),
   ]);
   // libSQL hands integers back as strings: one Number() for both.
   const fetched = Number(freshness["seasonal-status"]?.fetchedAt);
   return {
-    filed: formDays(filed),
+    filed,
     inProcess: formDays(inProcess),
-    moves: moves.map((r) => ({
-      t: Number(r.t),
-      code: String(r.p ?? ""),
-      from: r.f === null || r.f === undefined ? null : String(r.f),
-      to: String(r.s ?? ""),
-      filed: typeof r.d === "string" && DAY.test(r.d) ? r.d : null,
-      n: Number(r.n) || 0,
-    })),
+    moves,
     since,
     asOf: Number.isFinite(fetched) && fetched > 0 ? fetched : null,
     now,
   };
 });
+
+/** The first filing month the H-2A shortfall can start in: DOL changed how it numbers the applications that month. */
+const SHORT_SEARCH_FROM = "2026-10-01";
+
+/**
+ * What the newest day's reading needs of the board's reads, for a page that shows only that day: the moves of the
+ * NEWEST_DAYS before the check's newest pass, and the filings since the H-2A shortfall could have begun
+ * (h2aShortFrom). The whole board's reads held a database reader for 20 seconds while the disk was busy (Dec 24 2026).
+ */
+export const getSeasonalNewestReads = cache(
+  async (now: number = Date.now()): Promise<Pick<SeasonalBoardReads, "filed" | "moves" | "asOf" | "now">> => {
+    const fetched = Number((await getFreshness())["seasonal-status"]?.fetchedAt);
+    const asOf = Number.isFinite(fetched) && fetched > 0 ? fetched : null;
+    if (asOf === null) return { filed: [], moves: [], asOf, now };
+    const since = filedSince(now) > SHORT_SEARCH_FROM ? filedSince(now) : SHORT_SEARCH_FROM;
+    const [filed, moves] = await Promise.all([
+      filedFrom(since),
+      seasonalMovesSince(Math.min(asOf, now) - NEWEST_DAYS * MS_PER_DAY),
+    ]);
+    return { filed, moves, asOf, now };
+  },
+);
 
 /**
  * The seasonal step's whole record of decisions: every move out of DOL's line since our check began (Oct 2 2026),

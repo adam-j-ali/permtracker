@@ -91,6 +91,7 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/db/__tests__/statusSince.test.ts",
   // The newest day of each program, read through mocked boards (Dec 22 2026).
   "src/lib/db/__tests__/newestDays.test.ts",
+  "src/lib/db/__tests__/newestReads.test.ts",
   // The extension's background read with the notices switch pinned off (Dec 14 2026; caseAddresses covers the notices).
   "extension/__tests__/keepReading.test.ts",
   // The extension's service worker run against a stand-in Chrome, with its reading switch mocked (Dec 9 2026).

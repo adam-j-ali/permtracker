@@ -2,9 +2,9 @@ import "server-only";
 
 import { cache } from "react";
 
-import { getLcaBoardReads } from "@/lib/db/lcaBoard";
+import { getLcaNewestReads } from "@/lib/db/lcaBoard";
 import { getPwdTodaySoFar } from "@/lib/db/pwdToday";
-import { getSeasonalBoardReads } from "@/lib/db/seasonalBoard";
+import { getSeasonalNewestReads } from "@/lib/db/seasonalBoard";
 import { getDayDecisions, getDecisionDays } from "@/lib/db/uscisDecisions";
 import { lcaDays, lcaReadAt, lcaToday } from "@/lib/lcaBoard";
 import { countOutcomes, type NewestDay } from "@/lib/newestDays";
@@ -14,7 +14,7 @@ import { easternDay } from "@convex/lib/time";
 
 /** H-2 and CW-1, by the seasonal board's own rules: H-2A applications are left out while our check runs short of them. */
 async function seasonalDay(): Promise<NewestDay | null> {
-  const reads = await getSeasonalBoardReads();
+  const reads = await getSeasonalNewestReads();
   const short = h2aShortFrom(reads.filed);
   const readDay = reads.asOf === null ? null : seasonalDayOf(reads.asOf);
   const days = seasonalDays(reads.moves, "all", readDay, short ? [{ code: "H-300", from: short }] : []);
@@ -25,7 +25,7 @@ async function seasonalDay(): Promise<NewestDay | null> {
 
 /** LCAs, by the LCA board's own rules. Today's batch arrives through the morning, so the finished day is the one before. */
 async function lcaDay(): Promise<NewestDay | null> {
-  const reads = await getLcaBoardReads(null);
+  const reads = await getLcaNewestReads();
   const asOf = lcaReadAt(reads.asOf, reads.moves);
   const { last } = lcaToday(lcaDays(reads.moves, asOf === null ? null : easternDay(asOf)), asOf, reads.now);
   if (!last || last.total === 0) return null;

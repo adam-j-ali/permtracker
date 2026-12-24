@@ -4,8 +4,8 @@ const down = vi.hoisted(() => async () => {
   throw new Error("database down");
 });
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/db/lcaBoard", () => ({ getLcaBoardReads: down }));
-vi.mock("@/lib/db/seasonalBoard", () => ({ getSeasonalBoardReads: down }));
+vi.mock("@/lib/db/lcaBoard", () => ({ getLcaNewestReads: down }));
+vi.mock("@/lib/db/seasonalBoard", () => ({ getSeasonalNewestReads: down }));
 vi.mock("@/lib/db/pwdToday", () => ({ getPwdTodaySoFar: down }));
 vi.mock("@/lib/db/uscisDecisions", () => ({
   getDecisionDays: async () => ["2026-12-22", "2026-12-21"],
