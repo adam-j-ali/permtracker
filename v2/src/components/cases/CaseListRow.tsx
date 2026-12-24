@@ -142,7 +142,7 @@ export const CaseListRow = memo(function CaseListRow({
       ) : null}
       {open && c.nextDeadline ? (
         // On a phone the deadline takes the line under the name, so neither cuts the other short.
-        <div className="flex shrink-0 items-center gap-3 text-sm max-sm:order-1 max-sm:basis-full max-sm:justify-between max-sm:pl-[4.25rem]">
+        <div className="flex shrink-0 items-center gap-3 text-sm max-sm:order-1 max-sm:basis-full max-sm:justify-between min-[360px]:max-sm:pl-[4.25rem]">
           <p className="min-w-0 max-w-56 sm:text-right" title={c.nextDeadlineLabel}>
             <span className="block truncate font-semibold">{c.nextDeadlineLabel}</span>{" "}
             <span className="block font-mono text-soft">{formatDeadlineDate(c.nextDeadline)}</span>
