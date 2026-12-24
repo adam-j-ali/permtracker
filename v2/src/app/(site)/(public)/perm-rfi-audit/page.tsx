@@ -191,7 +191,12 @@ export default async function PermRfiAuditPage() {
           <h1 className={PAGE_TITLE}>
             RFIs, audits and appeals
           </h1>{" "}
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+          {pending > 0 ? (
+            <p className="mt-4 text-lg leading-relaxed text-foreground">
+              {`DOL has pulled ${reviewCases.toLocaleString()} of the ${pending.toLocaleString()} waiting PERM cases aside for something other than the ordinary queue.`}
+            </p>
+          ) : null}{" "}
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             DOL pulls a case out of the ordinary queue onto one of a dozen
             status strings, and explains none of them.
           </p>
