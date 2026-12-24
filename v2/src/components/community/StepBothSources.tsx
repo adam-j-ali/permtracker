@@ -93,6 +93,7 @@ export async function StepBothSources({
   here,
   lede: ledeOverride,
   gate = false,
+  foldOnPhone = false,
 }: {
   groups: readonly StepGroup[];
   /** The page's own path: a figure whose page this is links nowhere. */
@@ -105,6 +106,8 @@ export async function StepBothSources({
   lede?: string;
   /** Ask for the reader's own dates before people's reported days (ShareFirstGate); the agency's figure stays open. */
   gate?: boolean;
+  /** On a phone the heading opens the part: for a page where these figures sit below its answer. */
+  foldOnPhone?: boolean;
 }) {
   const [official, summary] = await Promise.all([
     getOfficialHeadlines(groups),
@@ -152,7 +155,13 @@ export async function StepBothSources({
   ]);
 
   return (
-    <PageSection id={id} title={title} lede={lede}>
+    <PageSection
+      id={id}
+      title={title}
+      lede={lede}
+      foldOnPhone={foldOnPhone}
+      foldLine={`${measuredAll.length} ${measuredAll.length === 1 ? "step" : "steps"} timed from people's cases, beside each agency's figure.`}
+    >
       <SourceSwitch kinds={kinds}>
         <div className="grid grid-cols-1 gap-10">
           {groups.map((g) => {

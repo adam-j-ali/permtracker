@@ -18,6 +18,7 @@ export function PageSection({
   children,
   className,
   foldOnPhone = false,
+  foldLine,
 }: {
   title: ReactNode;
   /** One sentence under the heading saying what the section shows. */
@@ -29,11 +30,16 @@ export function PageSection({
   className?: string;
   /** On a phone the heading opens the part, shut until then: for what sits below a page's answer. */
   foldOnPhone?: boolean;
+  /** With `foldOnPhone`: what's inside, under the closed heading. Drawn by the stylesheet, so the heading's words stay its own. */
+  foldLine?: string;
 }) {
   const headingId = id ? `${id}-title` : undefined;
   const heading = (
     <h2 id={headingId} className="font-heading text-2xl font-bold sm:text-[1.75rem]">
       {keepWhole(title)}
+      {foldOnPhone && foldLine ? (
+        <span data-line={foldLine} className="mt-1 block font-sans text-base font-normal leading-snug opacity-80 after:content-[attr(data-line)] sm:hidden" />
+      ) : null}
     </h2>
   );
   const body = (
