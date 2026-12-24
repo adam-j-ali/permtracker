@@ -100,14 +100,16 @@ REVIEWED = {
     "15-1204": {"jennings"}, "16-1363": {"nielsen"}, "18-725": {"barr"}, "18-776": {"barr"}, "18-1015": {"barr"},
     "18-1432": {"barr"}, "19-896": {"johnson"}, "19-897": {"johnson"}, "20-322": {"garland"}, "20-979": {"garland"},
     "19-438": {"wilkinson"}, "19-863": {"garland"}, "19-1155": {"garland"}, "21-1436": {"garland"}, "22-23": {"garland"},
+    "22-331": {"garland"},
     "22-666": {"garland"}, "22-674": {"garland"}, "22-884": {"garland"}, "25-5": {"mullin"}, "25-429": {"blanche"},
     "25-1083": {"mullin"}, "26A560": {"mullin"},
 }
 # About something else, though the question mentions someone's immigration status.
-OTHER_SUBJECT = {"12-820"}  # a child taken abroad, under the Hague Convention
+OTHER_SUBJECT = {"12-820", "18-1447"}  # a child taken abroad, under the Hague Convention; property lost in a war
 # A person's ruling on a caption the rule can't settle: docket to the name as it's printed.
 CAPTIONS: dict[str, str] = {
     "26A560": "Mullin v. Friends of the Ruidosa Church",
+    "26-426": "Department of Homeland Security v. D.V.D.",
 }
 # Words these questions and summaries capitalise that are never a person here, past the shared list.
 WORDS = frozenset("""first second third fourth fifth sixth seventh eighth ninth tenth eleventh circuits convention against
@@ -115,8 +117,9 @@ torture illegal reform responsibility control social temporary protected enemies
 memoranda systematic verification entitlements limited provision justice justices reopen reconsider alternatively assuming
 appellate stat ij ij's administrative guarantee equal religion speech free establishment
 question questions should did revocation guidance deferred childhood arrivals controlled substances
+children protecting meaning value civil law guidelines certiorari u.s.-mexico fourteenth lpr's
 """.split())
-ACRONYMS = frozenset("IIRIRA IRCA AEDPA USCIS DAPA DACA SAVE SEVP HIAS NAACP".split())
+ACRONYMS = frozenset("IIRIRA IRCA AEDPA USCIS DAPA DACA SAVE SEVP HIAS NAACP EAJA FARRA".split())
 # An office after a party's name ("Holder, Att'y Gen.").
 _TITLE = re.compile(r",\s*(?:acting\s+)?(?:att[’']?y|attorney|sec(?:retary|[’']?y)?\b|supt|warden|dir(?:ector)?\b|comm[’']?r|president|"
                     r"commissioner|gov(?:ernor)?\b|field|interim|district|u\.? ?s\.?\s+att).*$", re.I)
@@ -124,7 +127,7 @@ _TITLE = re.compile(r",\s*(?:acting\s+)?(?:att[’']?y|attorney|sec(?:retary|[�
 LOWER = frozenset("of the and for in on to by et al".split())
 _DATE = r"(\d{1,2})/(\d{1,2})/(\d{2})"
 _DOCKET = re.compile(r"^\s{0,3}(\d{2}-\d{1,5}|\d{1,3}, Orig\.?|\d{2}A\d{1,4})[)(*#†\s]*(?:(?:\d\s+)?(C[A-Z]{2})\s+)?(\S.*)$")
-_FIELD = re.compile(r"^\s*(?:Court|Argument Date|Reargument Date|Order|Author|Result|Granted?|Probable|Certified|Juris)\b.*", re.I)
+_FIELD = re.compile(r"^\s*(?:Courts?|Argument Date|Reargument Date|Order|Author|Result|Granted?|Probable|Certified|Juris)\b.*", re.I)
 
 
 def day(m: re.Match | None) -> str | None:
@@ -205,13 +208,18 @@ def parse_question(text: str) -> str | None:
     body = re.split(r"\n\s*(?:CERT\.? GRANTED|ORDER OF|GRANTED LIMITED|CONSOLIDATED|EXPEDITED|LOWER COURT CASE|LIMITED TO|RESTORED TO|JUSTICE [A-Z]+ TOOK|"
                     r"PROBABLE JURISDICTION|THE (?:MOTION|PETITION|ORDER|APPLICATION)|JURISDICTION POSTPONED|"
                     r"IN ADDITION TO THE QUESTION)", m[1])[0]
+    # The Court's own notes after a question are lines set whole in capitals, whatever they say.
+    note = re.search(r"\n[^a-z\n]*[A-Z]{3,}[^a-z\n]*[A-Z]{3,}[^a-z\n]*[A-Z]{3,}[^a-z\n]*(?=\n|\Z)", body)
+    if note and re.search(r"[a-z]{4}", body[:note.start()]):
+        body = body[:note.start()]
     body = " ".join(body.replace("\f", " ").split())
     lead = list(re.finditer(r"(?:questions?(?: presented)?(?: for review)?(?: here)? (?:is|are|follows?)|following questions?"
                             r"|as follows)\b[^.:]{0,40}:\s*", body, re.I))
     if lead and len(body) - lead[0].end() > 40:
         body = body[lead[0].end():]
-    elif not re.match(r"(?:1\.|\(1\)|whether|does|did|is|are|may|can|do)\b", body, re.I):
-        ask = re.search(r"(?:\b1\. |The questions? presented (?:is|are) |\bWhether )", body)
+    elif not re.match(r"(?:(?:1\.|\(1\))\s*)?(?:whether|does|did|is|are|may|can|do)\b", body, re.I):
+        # One sentence that says so beats a "1." that opens the story.
+        ask = re.search(r"\bThe questions? presented (?:is|are) ", body) or re.search(r"(?:\b1\. |The questions? presented (?:is|are) |\bWhether )", body)
         if ask and len(body) - ask.start() > 40:
             body = body[ask.start():]
     return body or None
@@ -299,17 +307,18 @@ def name_case(docket: str, caption: str, year: int, *, listed: str | None = None
         whole.people += one.people
         whole.orgs |= one.orgs
         whole.held = whole.held or one.held
-        if one.held:
-            whole.people.append(side.strip(" ,"))
+        # A side nobody has ruled on may be a person's name: its words stay out of the case's texts.
+        if one.held and docket not in CAPTIONS:
+            whole.people += [w for w in re.findall(r"[^\W\d_][\w’'-]{2,}", side) if w.lower() not in LOWER | cc.VOCAB | WORDS]
         shown.append(one.text)
     if docket in CAPTIONS:
         return CAPTIONS[docket], whole, None
     return (None if whole.held else " v. ".join(shown)), whole, whole.held
 
 
-def people_of(captions: list[str], year: int) -> list[str]:
-    """The people in other captions heard with a case, so its text can't name them either."""
-    return [p for c in captions for p in name_case("", c, year)[1].people]
+def people_of(cases: list[dict], year: int) -> list[str]:
+    """The people in the other cases heard with one, so its text can't name them either."""
+    return [p for c in cases for p in name_case(c["docket"], c["caption"], year)[1].people]
 
 
 def check_text(text: str | None, cap: cc.Caption, limit: int = 900) -> tuple[str | None, list[str]]:
@@ -464,7 +473,7 @@ def build(reader: Reader, terms: list[int] | None = None, say=print) -> tuple[li
         docket, slip = r["docket"], r["slip"]
         name, cap, held, year = named(r)
         names[docket] = name
-        cap.people += people_of([cases[d]["caption"] for d in sorted(together.get(docket, set()) - {docket}) if d in cases], year)
+        cap.people += people_of([cases[d] for d in sorted(together.get(docket, set()) - {docket}) if d in cases], year)
         if held:
             notes.append(f"HELD {docket} {r['caption']!r}: {held}")
             continue
