@@ -125,7 +125,7 @@ export default async function UscisCaseStatusesPage() {
         <ul className="flex flex-wrap gap-2">
           {USCIS_STATUS_GROUPS.map((g) => (
             <li key={g.key}>
-              <a href={`#${g.key}`} className="inline-flex min-h-11 items-center border-2 border-border bg-card px-3 text-base font-bold">
+              <a href={`#${g.key}`} className="inline-flex min-h-11 items-center hover:border-foreground hover:bg-tint border-2 border-border bg-card px-3 text-base font-bold">
                 {keepWhole(g.name)}
               </a>{" "}
             </li>
