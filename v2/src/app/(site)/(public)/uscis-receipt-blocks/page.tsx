@@ -176,8 +176,8 @@ export default async function UscisReceiptBlocksPage() {
   const faqs = receiptBlocksFaq(i485Reached ? { reached: i485Reached.reached, blocks: i485Reached.blocks } : null, meta?.as_of ?? "");
   // The answer first, under the title: 25 words at most (scripts/audit_headings.py), the live sentence included.
   const lede = i485Reached
-    ? `USCIS has decided at least half the online I-485s filed through ${monthYear(i485Reached.reached.month)}. Type your receipt or block to see how nearby cases are moving.`
-    : "Type your receipt number or its block to see how cases filed near yours are moving.";
+    ? `USCIS has decided at least half the online I-485s filed through ${monthYear(i485Reached.reached.month)}. Type your receipt to see your block of nearby numbers.`
+    : "Type your receipt number to see your block, the cases numbered near yours, and how they're moving.";
   // The step layout's own parts lead the chapter bar (your case, right now, the pick: the receipt months).
   const chapters = doc && meta
     ? [
@@ -290,7 +290,8 @@ export default async function UscisReceiptBlocksPage() {
               <h3 id="now-title" className="font-heading text-xl font-bold sm:text-2xl">
                 Where the sample sees approvals, {formatAsOf(meta.as_of)}
               </h3>{" "}
-              <div className={`mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 ${issued ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+              {/* Two to a row on a phone, so the four counts fit one screen. */}
+              <div className={`mt-4 grid grid-cols-2 gap-3 sm:gap-4 [&>*]:min-w-0 [&>*]:p-3 sm:[&>*]:p-5 ${issued ? "lg:grid-cols-4" : "sm:grid-cols-3"}`}>
                 <div className="border-2 border-border bg-card p-5">
                   <p className="text-sm font-bold text-muted-foreground">
                     <KeepWhole>{"I-485 approvals seen up to block"}</KeepWhole>
