@@ -488,6 +488,12 @@ function cellWords(cell: IvCell, asOf: string): string {
   return `${cell.printed || cell.month}, ${lowerFirst(back)}`;
 }
 
+/** The K-1 visas a post issued in State's newest month, dated; nothing when it issued none or isn't in State's tables. */
+function k1Line(niv: ConsulateExtras["niv"] | null): string | null {
+  const k1 = k1Months(niv ?? null)?.at(-1);
+  return k1 && k1.issued > 0 ? `K-1 fiancé(e) visas issued here in ${monthYear(k1.month)}: ${formatInt(k1.issued)}, from State's monthly table.` : null;
+}
+
 /**
  * A consulate's figures, as its page shows them: the month NVC is scheduling in each category at State's newest
  * update, employment first; the visas it issued when State's scheduling table doesn't list it; then the caution its
@@ -504,6 +510,8 @@ export function consulateAnswer(
   if (p.work) {
     lines.push(`The consulate in ${p.name} issues work, student and visitor visas. Green card interviews are held at another consulate.`);
     if (extras.waits) lines.push(extras.waits);
+    const issued = k1Line(extras.niv ?? null);
+    if (issued) lines.push(issued);
     if (extras.hold) lines.push(`${extras.hold} People's own reports.`);
     return { found: true, title: consulateChoice(p), lines, link: { label: workPostHeading(p.name), path: `${CONSULATE_INDEX.path}/${p.slug}` } };
   }
@@ -540,8 +548,8 @@ export function consulateAnswer(
   }
   const paused75 = inSeventyFive(p.slug) ? seventyFiveLine(extras.seventyFive ?? []) : null;
   if (paused75) lines.push(paused75);
-  const k1 = k1Months(extras.niv ?? null)?.at(-1);
-  if (k1) lines.push(`K-1 fiancé(e) visas issued here in ${monthYear(k1.month)}: ${formatInt(k1.issued)}, from State's monthly table.`);
+  const k1 = k1Line(extras.niv ?? null);
+  if (k1) lines.push(k1);
   if (extras.hold) lines.push(`${extras.hold} People's own reports.`);
   const r = extras.refusals;
   if (r) {
