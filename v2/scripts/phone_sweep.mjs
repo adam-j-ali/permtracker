@@ -39,7 +39,7 @@
  *   At 390 and at 320 it prints overflow above 0px, past=1 (the chip with a 60-character label, its li
  *   named), taps=5 (the four links alone on a line and the name over a count, never the link in a
  *   sentence, the link through a <b>, the source line or the link that is a cell's whole content, and
- *   never the 44px chip), and split=1 at 320 and split=4 at 390, whose line counts the three wide widths
+ *   never the 44px chip or the name stretched over its card), and split=1 at 320 and split=4 at 390, whose line counts the three wide widths
  *   too (the CW-1 in the narrow box, never the one in a no-wrap span); the sweep exits 1. With
  *   PT_SPLIT_BLOCKS=1 the counts are the same, and the split alone fails it: strip the probe to its two
  *   split lines to see the exit go from 0 to 1. A change to a rule that prints any
@@ -163,7 +163,10 @@ function measure() {
     };
     const inline = getComputedStyle(el).display === "inline" && sentence(el);
     const shortcut = el.tabIndex === -1 && [...(el.parentElement?.querySelectorAll("input") ?? [])].some((i) => i.getBoundingClientRect().height >= 43);
-    if (b.width > 0 && b.height > 0 && b.height < 43 && !inline && !shortcut) taps.push(`${el.tagName.toLowerCase()} ${Math.round(b.height)}px "${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 30)}"`);
+    // A card's name stretched over the whole card (an absolute ::after) takes a tap anywhere on it.
+    const over = getComputedStyle(el, "::after");
+    const height = over.content !== "none" && over.position === "absolute" ? Math.max(b.height, parseFloat(over.height) || 0) : b.height;
+    if (b.width > 0 && b.height > 0 && height < 43 && !inline && !shortcut) taps.push(`${el.tagName.toLowerCase()} ${Math.round(b.height)}px "${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 30)}"`);
   }
   return { overflow, culprit, small: [...new Set(small)].slice(0, 5), smallN: small.length, taps: [...new Set(taps)].slice(0, 5), tapsN: taps.length };
 }
