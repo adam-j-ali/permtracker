@@ -471,7 +471,7 @@ export const mdxComponents: MDXComponents = {
     </th>
   ),
   td: ({ children, ...props }) => (
-    <td className="border border-border px-4 py-2" {...props}>
+    <td className="border border-border px-4 py-2 [&>a:only-child]:-my-2 [&>a:only-child]:inline-flex [&>a:only-child]:min-h-11 [&>a:only-child]:items-center" {...props}>
       {children}{" "}
     </td>
   ),

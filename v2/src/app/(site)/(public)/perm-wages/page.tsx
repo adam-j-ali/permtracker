@@ -183,7 +183,7 @@ export default async function PermWagesPage() {
             footer={
               <>
                 Have an offer?{" "}
-                <Link href="/tools/compare-my-offer" className="link">
+                <Link href="/tools/compare-my-offer" className="link -my-3 inline-flex min-h-11 items-center">
                   See where it falls
                 </Link>
               </>
@@ -266,7 +266,7 @@ export default async function PermWagesPage() {
           ) : null}
 
           {bandsPooled.length > 0 ? (
-            <PhonePart title="Denial rate at each wage band" className="max-sm:mt-6">
+            <PhonePart title="Denial rate at each wage band" row>
             <FigurePlate
               title="Denial rate by wage band"
               subject="Certified and denied cases, by fiscal year"

@@ -32,6 +32,7 @@ export function PhoneFold({
   anchored = false,
   until = "sm",
   plain = false,
+  row = false,
 }: {
   title: ReactNode;
   children: ReactNode;
@@ -44,6 +45,8 @@ export function PhoneFold({
   until?: keyof typeof WIDE;
   /** A short list of links: no bar, no closing button. */
   plain?: boolean;
+  /** One of a run of closed parts on a phone: an even bar with its own rule under it, its heading a step smaller. */
+  row?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -87,7 +90,15 @@ export function PhoneFold({
   }, [anchored, until, plain]);
 
   return (
-    <details ref={ref} open className={cn("group/phonefold", className)}>
+    <details
+      ref={ref}
+      open
+      className={cn(
+        "group/phonefold",
+        row && "max-sm:mt-3 max-sm:border-b-2 max-sm:border-border max-sm:[&>summary]:py-2 max-sm:[&>summary_h2]:text-lg",
+        className,
+      )}
+    >
       <summary
         className={cn(
           "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",

@@ -125,7 +125,8 @@ export function StageLadder({ stages, marker = null }: StageLadderProps) {
               {ticks.map((t, i) => (
                 <Fragment key={t}>{" "}
                 <span
-                  className="absolute top-0 font-mono text-sm tabular-nums text-muted-foreground"
+                  // A phone has room for every third tick's number; the hairlines stay at every one.
+                  className={`absolute top-0 font-mono text-sm tabular-nums text-muted-foreground${i % 3 ? " max-sm:hidden" : ""}`}
                   style={{
                     left: pct(t),
                     // The last tick sits at 100% and would run past the

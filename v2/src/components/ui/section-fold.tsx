@@ -25,10 +25,10 @@ export function SectionFold({
   return (
     <PhoneFold
       anchored
-      className="max-sm:mt-3 max-sm:border-b-2 max-sm:border-border"
+      row
       title={
-        <hgroup className="min-w-0 flex-1 max-sm:py-2">
-          <h2 id={headingId} className={cn("font-heading text-lg font-bold leading-tight", headingClass)}>
+        <hgroup className="min-w-0 flex-1">
+          <h2 id={headingId} className={cn("font-heading text-2xl font-bold leading-tight", headingClass)}>
             {title}
           </h2>{" "}
           <p className="mt-1 text-base leading-snug text-soft sm:hidden">{line}</p>
