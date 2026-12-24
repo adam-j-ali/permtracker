@@ -329,6 +329,7 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
       responseSubmittedDate: entry.responseSubmittedDate,
       // An I-485's request never stops the I-140's premium clock (rfeForms.ts)
       ...(entry.form ? { form: entry.form } : {}),
+      ...(entry.notice ? { notice: entry.notice } : {}),
     })),
     // The sample case is demo data: no events, so no calendar reminders.
     calendarSyncEnabled: caseDoc.isSample ? false : caseDoc.calendarSyncEnabled,

@@ -18,6 +18,7 @@ import {
 } from "./deadlineEnforcementHelpers";
 import { DEFAULT_NOTIFICATION_PREFS, DEFAULT_URGENT_DAYS } from "./userDefaults";
 import { DEADLINE_LABELS } from "./perm/deadlines/types";
+import { requestNoun } from "./perm/rfeForms";
 import { caseInSentence } from "./caseLabel";
 import { HEARING_REMINDER_LABEL } from "./courtHearings";
 import type { CaseStatus } from "./perm/statusTypes";
@@ -108,6 +109,8 @@ export interface NotificationContext {
   deadlineType?: DeadlineNotificationType;
   /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts) */
   requestForm?: string;
+  /** It's a notice of intent to deny or revoke instead (perm/rfeForms.ts) */
+  requestNotice?: string;
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
   journalAd?: boolean;
   /** Days until deadline (negative = overdue) */
@@ -418,7 +421,7 @@ export function generateNotificationTitle(
 
     case "rfe_alert": {
       const title = context.daysUntilDeadline === undefined ? "RFE response due soon" : deadlineTitle("rfe_due", context.daysUntilDeadline);
-      return context.requestForm ? `${context.requestForm} ${title}` : title;
+      return title.replace(/^RFE/, requestNoun(context.requestNotice, context.requestForm));
     }
 
     case "auto_closure": {
@@ -520,7 +523,7 @@ export function generateNotificationMessage(
     }
 
     case "rfe_alert": {
-      const rfe = context.requestForm ? `${context.requestForm} RFE` : "RFE";
+      const rfe = requestNoun(context.requestNotice, context.requestForm);
       if (context.daysUntilDeadline !== undefined) {
         if (context.daysUntilDeadline < 0) {
           return `${rfe} response for ${caseLabel} is overdue. USCIS's response deadline has passed. Submit your response immediately.`;

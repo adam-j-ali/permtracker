@@ -92,6 +92,7 @@ function convertToCaseFormData(caseData: NextUpCaseData): CaseFormData {
         createdAt: Date.now(),
         // Its form, so the stage worked out here puts an I-485 request on the I-485 (rfeForms.ts)
         form: e.form,
+        notice: e.notice,
       }))
     : [];
   const additionalMethods = caseData.additionalRecruitmentMethods

@@ -13,7 +13,7 @@ import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/us
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
 import { denialStanding, type DenialReviewInput, type DolReviewInput } from "../perm/calculators/denialReview";
 import type { CaseStatus, ProgressStatus } from "../perm/statusTypes";
-import { namedRfeForm, rfeEntriesOn, type RfeEntryForm } from "../perm/rfeForms";
+import { namedRfeForm, requestNoticeOf, requestNoun, rfeEntriesOn, type RfeEntryForm } from "../perm/rfeForms";
 import { dacaRenewalEvents, dacaRenewalFiled } from "../daca";
 import { h4RenewalEvents, h4RenewalFiled } from "../h4Road";
 import { i751WindowEvents } from "../i751Road";
@@ -280,7 +280,7 @@ export function denialStands(c: RoadCase, id: CaseRoadStepId): boolean {
   return true;
 }
 
-type Entry = { form?: string; receivedDate?: string; responseSubmittedDate?: string };
+type Entry = { form?: string; notice?: string; receivedDate?: string; responseSubmittedDate?: string };
 const entries = (v: unknown): Entry[] => (Array.isArray(v) ? (v as Entry[]) : []);
 
 /** The petitions a request can be on: it sits on the case's own petition step. */
@@ -303,8 +303,10 @@ const OWN_FILING_DECISION: Partial<Record<CaseRoadStepId, RfeEntryForm>> = {
 function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: string }[] {
   const out: { label: string; date: string }[] = [];
   const push = (e: Entry, word: string) => {
-    if (e.receivedDate) out.push({ label: `${word} received`, date: e.receivedDate });
-    if (e.responseSubmittedDate) out.push({ label: `${word} answered`, date: e.responseSubmittedDate });
+    // A notice of intent to deny or revoke stands where the request's word does (rfeForms.ts requestNoun).
+    const name = requestNoticeOf(e) ? word.replace("RFE", requestNoun(e.notice).toLowerCase()).replace(/^i/, "I") : word;
+    if (e.receivedDate) out.push({ label: `${name} received`, date: e.receivedDate });
+    if (e.responseSubmittedDate) out.push({ label: `${name} answered`, date: e.responseSubmittedDate });
   };
   if (id === "perm") entries(c.rfiEntries).forEach((e) => push(e, "RFI"));
   const onAsylum = workPermitOnAsylum(c);

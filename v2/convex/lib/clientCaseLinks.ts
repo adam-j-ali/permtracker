@@ -10,7 +10,7 @@ import { SITE_URL } from "./links";
 import { TEXT_LEGAL_LINE } from "./textFooter";
 import { A_PERM_CASE, safeCaseLine, sentenceStart, SOMEONE } from "./reminderRecipients";
 import { MS_PER_DAY } from "./time";
-import { namedRfeForm, type RfeEntryForm } from "./perm/rfeForms";
+import { namedRfeForm, requestNoticeOf, type RequestNotice, type RfeEntryForm } from "./perm/rfeForms";
 import { hasNoGreenCard, isAsylum, isCaseBasis, isFamilyBased, PERSONAL_ONLY_BASES, withoutPersonalOnlyDetails, type GreenCardFields } from "./perm/greenCard";
 
 /**
@@ -356,6 +356,8 @@ export interface ClientRequestEntry {
   responseSubmittedDate?: string;
   createdAt: number;
   form?: RfeEntryForm;
+  /** A notice of intent to deny or revoke instead of a request (perm/rfeForms.ts). */
+  notice?: RequestNotice;
 }
 
 /** A recruitment step's dates, as the client reads them: never the firm's description of it. */
@@ -377,6 +379,7 @@ export type ClientCaseView = Partial<Pick<Doc<"cases">, ClientCaseField>> &
 function requestEntries(entries: Doc<"cases">["rfiEntries"] | Doc<"cases">["rfeEntries"]): ClientRequestEntry[] {
   return (entries ?? []).map((e) => {
     const form = namedRfeForm(e as { form?: string });
+    const notice = requestNoticeOf(e as { notice?: string });
     return {
       id: e.id,
       receivedDate: e.receivedDate,
@@ -384,6 +387,7 @@ function requestEntries(entries: Doc<"cases">["rfiEntries"] | Doc<"cases">["rfeE
       ...(e.responseSubmittedDate !== undefined ? { responseSubmittedDate: e.responseSubmittedDate } : {}),
       createdAt: e.createdAt,
       ...(form ? { form } : {}),
+      ...(notice ? { notice } : {}),
     };
   });
 }

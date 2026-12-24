@@ -25,7 +25,7 @@ import { I140_CATEGORIES, isCaseBasis, isFamilyCategory, isGreenCardPath, N400_T
 import { CASE_TYPE_LABELS, isCaseType, WORK_VISA_DATE_FIELDS } from "@convex/lib/perm/workVisa";
 import { officeCodeFor } from "@/lib/uscisOffices";
 import { CASE_STATUSES, GREEN_CARD_DATE_FIELDS, PROGRESS_STATUSES, isEbCategory } from "@/lib/perm";
-import { calculateI140FilingDeadline, namedRfeForm } from "@/lib/perm";
+import { calculateI140FilingDeadline, namedRfeForm, requestNoticeOf } from "@/lib/perm";
 import { captureError } from "@/lib/sentry";
 import { csvDate, csvToCases, looksLikeCsv } from "./csvImport";
 import { localDay, readerToday } from "@/lib/readerToday";
@@ -1271,8 +1271,13 @@ function normalizeAndValidateCase(
   // so the entry is the I-140's and the server takes the file.
   if (Array.isArray(normalized.rfeEntries)) {
     let dropped = 0;
-    normalized.rfeEntries = (normalized.rfeEntries as unknown[]).map((entry) => {
-      if (!entry || typeof entry !== "object" || !("form" in entry)) return entry;
+    normalized.rfeEntries = (normalized.rfeEntries as unknown[]).map((read) => {
+      if (!read || typeof read !== "object") return read;
+      // And a notice of intent only by a name the case knows.
+      const { notice, ...entry } = read as { notice?: unknown } & Record<string, unknown>;
+      const kept = typeof notice === "string" ? requestNoticeOf({ notice }) : null;
+      if (kept) entry.notice = kept;
+      if (!("form" in entry)) return entry;
       const { form, ...rest } = entry as { form?: unknown } & Record<string, unknown>;
       const known = typeof form === "string" ? namedRfeForm({ form }) : null;
       if (known) return { ...rest, form: known };

@@ -23,7 +23,7 @@ import { shownWorker, WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import type { Id } from "@convex/_generated/dataModel";
 import { PERSONAL_ONLY_FIELDS, type CaseBasis, type EbCategory, type FamilyCategory, type GreenCardPath } from "@convex/lib/perm/greenCard";
 import { pickWorkVisaFields, WORK_VISA_TEXT_FIELDS, type WorkVisaStored } from "@convex/lib/perm/workVisa";
-import type { RfeEntryForm } from "@convex/lib/perm/rfeForms";
+import type { RequestNotice, RfeEntryForm } from "@convex/lib/perm/rfeForms";
 import { COURT_DETAIL_FIELDS } from "@convex/lib/courtHearings";
 import { captureError } from "@/lib/sentry";
 import { readerToday } from "@/lib/readerToday";
@@ -88,6 +88,8 @@ export interface ExportedRfiRfeEntry {
   createdAt: number;
   /** An RFE's form, the I-140's or the I-485's (convex/lib/perm/rfeForms.ts); none is the I-140's. */
   form?: RfeEntryForm;
+  /** A notice of intent to deny or revoke instead of a request. */
+  notice?: RequestNotice;
 }
 
 /**
@@ -389,6 +391,7 @@ export interface FullCaseData extends WorkVisaStored {
     responseSubmittedDate?: string;
     createdAt: number;
     form?: RfeEntryForm;
+    notice?: RequestNotice;
   }>;
   i140FilingDate?: string;
   i140ReceiptDate?: string;

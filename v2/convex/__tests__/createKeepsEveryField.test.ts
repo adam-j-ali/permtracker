@@ -25,6 +25,9 @@ import { PREMIUM_START_FIELDS } from "../lib/premiumForms";
 import { STEM_REPORT_FIELDS } from "../lib/stemReports";
 import { createAuthenticatedContext, createTestContext } from "../../test-utils/convex";
 
+// A notice of intent among the requests, which a code switch holds (lib/laterDecisions.ts).
+vi.mock("../lib/laterDecisions", async (original) => ({ ...(await original<object>()), LATER_DECISIONS_OPEN: true }));
+
 const OPEN = ["TPS_ROAD", "DACA_ROAD", "N400_ROAD", "O1_ROAD", "OPT_ROAD", "I751_ROAD", "H4_ROAD", "K1_ROAD", "FIRM_ROADS_OPEN"];
 
 const ROADS: Record<string, { sent: Record<string, unknown>; stage?: string }> = {

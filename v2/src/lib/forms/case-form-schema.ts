@@ -35,7 +35,7 @@ import { workVisaDatesOf } from '@convex/lib/perm/utils/fieldMapper';
 import { premiumCheckOf } from '@convex/lib/perm/calculators/casePremium';
 import { PREMIUM_START_LABELS } from '@convex/lib/premiumForms';
 import { STEP_DETAIL_LABELS } from '@convex/lib/stepDetails';
-import { namedRfeForm, RFE_ENTRY_FORMS, RFE_FIELD_PREFIX, rfeFormOf, rfeValidatorDates } from '@convex/lib/perm/rfeForms';
+import { namedRfeForm, REQUEST_NOTICES, requestNoun, RFE_ENTRY_FORMS, RFE_FIELD_PREFIX, rfeFormOf, rfeValidatorDates } from '@convex/lib/perm/rfeForms';
 import {
   validateCase,
   validateProfessionalMethods,
@@ -186,6 +186,8 @@ const rfeEntrySchema = z.object({
   createdAt: z.number(),
   // The form the request is on (rfeForms.ts); an entry naming none, as the I-140 section adds, is the I-140's
   form: z.enum(RFE_ENTRY_FORMS).optional(),
+  // A notice of intent to deny or revoke instead of a request (convex/lib/laterDecisions.ts)
+  notice: z.enum(REQUEST_NOTICES).optional(),
 });
 
 /**
@@ -799,7 +801,7 @@ export const FIELD_LABELS: Record<string, string> = {
  */
 export function getFieldLabel(
   fieldPath: string,
-  data?: { rfeEntries?: ReadonlyArray<{ form?: string | null }> | null },
+  data?: { rfeEntries?: ReadonlyArray<{ form?: string | null; notice?: string | null }> | null },
 ): string {
   // Direct match
   if (FIELD_LABELS[fieldPath]) return FIELD_LABELS[fieldPath];
@@ -852,8 +854,7 @@ export function getFieldLabel(
       responseSubmittedDate: 'Submitted Date',
     };
     const entry = data?.rfeEntries?.[Number(rfeMatch[1])];
-    const named = namedRfeForm(entry);
-    return `${named ? `${named} ` : ''}RFE ${subfieldLabels[rfeMatch[2]!] ?? rfeMatch[2]}`;
+    return `${requestNoun(entry?.notice, namedRfeForm(entry))} ${subfieldLabels[rfeMatch[2]!] ?? rfeMatch[2]}`;
   }
 
   // Fallback: convert camelCase to Title Case

@@ -22,6 +22,7 @@ import { getReadyToFileDate } from "./perm/dates/filingWindow";
 import { caseTypeOf } from "./perm/workVisa";
 import { auditAsOne } from "./perm/deadlines/auditAnswer";
 import { petitionFormOf } from "./perm/greenCard";
+import { requestNoun, type RequestNotice } from "./perm/rfeForms";
 import { easternDay } from "./time";
 import { givenNameOf } from "./caseLabel";
 import { workVisaDeadlines, type WorkVisaDeadlineCase } from "./perm/deadlines/workVisaDeadlines";
@@ -51,6 +52,8 @@ export interface NextDeadline {
   urgency: UrgencyGroup;
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
   journalAd?: true;
+  /** What's to answer is a notice of intent to deny or revoke (perm/rfeForms.ts). */
+  requestNotice?: RequestNotice;
 }
 
 /**
@@ -99,6 +102,7 @@ export function calculateNextDeadline(
     daysUntil: mostUrgent.daysUntil,
     urgency: calculateUrgency(mostUrgent.daysUntil),
     ...(mostUrgent.journalAd ? { journalAd: mostUrgent.journalAd } : {}),
+    ...(mostUrgent.requestNotice ? { requestNotice: mostUrgent.requestNotice } : {}),
   };
 }
 
@@ -285,7 +289,7 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     underAudit: progress.underAudit,
     filingInHand: filingInHand(caseData, todayISO) ?? undefined,
     nextDeadline: workVisaNext ? workVisaNext.date : nextDeadline?.date,
-    nextDeadlineLabel: workVisaNext ? workVisaNext.label : nextDeadline ? (nextDeadline.journalAd ? "Journal ad by" : getDeadlineCardLabel(nextDeadline.type)) : undefined,
+    nextDeadlineLabel: workVisaNext ? workVisaNext.label : nextDeadline ? (nextDeadline.journalAd ? "Journal ad by" : nextDeadline.requestNotice ? `${requestNoun(nextDeadline.requestNotice)} due` : getDeadlineCardLabel(nextDeadline.type)) : undefined,
     isFavorite: caseData.isFavorite ?? false,
     isPinned: caseData.isPinned ?? false,
     isProfessionalOccupation: caseData.isProfessionalOccupation,

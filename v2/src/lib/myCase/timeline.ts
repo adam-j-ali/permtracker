@@ -15,6 +15,7 @@ import { n400EligibilityEvents } from "@convex/lib/naturalization";
 import { designationEvents } from "@convex/lib/tps";
 import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
+import { REQUEST_NOTICE_NAMES } from "@convex/lib/perm/rfeForms";
 import { h1bRequests } from "@convex/lib/road/h1bSteps";
 
 import { myCaseRoad, type MyRoadStep } from "./road";
@@ -212,7 +213,7 @@ export function visaTimeline(c: Record<string, unknown>, today: string, sixYears
   // A denied petition's dates are the stay it asked for, never time in status.
   const denied = h1bDeniedOn(c);
   const status = span(denied ? null : d("h1bStartDate"), d("h1bEndDate") && d("h1bEndDate")! < today ? d("h1bEndDate") : null);
-  const requests = h1bRequests(c).map((r, i) => ({ ...r, key: `rfe${i + 1}` as TimelineRow["key"], title: i === 0 ? "Request for evidence" : `Request for evidence ${i + 1}` }));
+  const requests = h1bRequests(c).map((r, i) => ({ ...r, key: `rfe${i + 1}` as TimelineRow["key"], title: r.notice ? `N${REQUEST_NOTICE_NAMES[r.notice].slice(1)}` : i === 0 ? "Request for evidence" : `Request for evidence ${i + 1}` }));
   const rows: TimelineRow[] = [
     { key: "lca" as TimelineRow["key"], title: "LCA", state: d("lcaCertificationDate") ? "done" : d("lcaFilingDate") ? "now" : "ahead", bar: span(d("lcaFilingDate"), d("lcaCertificationDate")), marks: [] },
     { key: "i129" as TimelineRow["key"], title: "I-129 petition", state: d("h1bApprovalDate") || denied ? "done" : d("h1bFilingDate") ? "now" : "ahead", bar: span(d("h1bFilingDate"), denied ?? d("h1bApprovalDate")), marks: [] },
@@ -221,7 +222,7 @@ export function visaTimeline(c: Record<string, unknown>, today: string, sixYears
       title: r.title,
       state: r.answered ? "done" : "now",
       bar: span(r.received, r.answered),
-      marks: r.due && !r.answered ? [{ label: "RFE answer due", date: r.due }] : [],
+      marks: r.due && !r.answered ? [{ label: r.notice ? "Answer due" : "RFE answer due", date: r.due }] : [],
     })),
     {
       key: "status" as TimelineRow["key"],

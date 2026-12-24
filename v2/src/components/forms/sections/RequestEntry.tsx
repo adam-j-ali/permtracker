@@ -23,6 +23,9 @@ import { addDaysToISOSafe } from "@convex/lib/dateValidation";
 import { latestDayFor } from "@convex/lib/perm/validators/dates";
 import { easternDay } from "@convex/lib/time";
 import { CharLimit } from "@/components/ui/char-limit";
+import { ChoiceRow } from "@/components/ui/choice-row";
+import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
+import { REQUEST_NOTICE_NAMES, REVOCABLE_FORMS, type RequestNotice } from "@convex/lib/perm/rfeForms";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
@@ -97,8 +100,18 @@ const RFE_TITLE_PLACEHOLDER: Record<Exclude<RfeEntryForm, "I-140">, string> = {
  * the travel document (I-131), an H-1B's or H-2's petition (I-129) or a family case's (I-130, I-129F) is named for its
  * form, so it reads apart from the I-140's on the same page, follows its own form's filing, and is due on the day its notice prints. An RFE naming no form, or the I-140, keeps the words above.
  */
-export function requestCopy(kind: RequestKind, form?: RfeEntryForm): RequestKindCopy {
+export function requestCopy(kind: RequestKind, form?: RfeEntryForm, notice?: RequestNotice): RequestKindCopy {
   const copy = REQUEST_KINDS[kind];
+  if (kind === "rfe" && notice) {
+    return {
+      ...copy,
+      label: form && form !== "I-140" ? `${form} ${REQUEST_NOTICE_NAMES[notice]}` : REQUEST_NOTICE_NAMES[notice],
+      name: REQUEST_NOTICE_NAMES[notice],
+      priorFiling: form ?? "I-140",
+      titlePlaceholder: "e.g., What USCIS says is missing",
+      dueHint: "The due date printed on the notice",
+    };
+  }
   if (kind !== "rfe" || !form || form === "I-140") return copy;
   return {
     ...copy,
@@ -209,7 +222,10 @@ function RequestEntryComponent({
   receivedDisabled,
   onRemove,
 }: RequestEntryProps) {
-  const copy = requestCopy(kind, form);
+  // What USCIS sent, asked on its own entries while a notice can be kept (convex/lib/laterDecisions.ts), or on one that holds one.
+  const notice = useWatch<CaseFormData, `rfeEntries.${number}.notice`>({ name: `rfeEntries.${index}.notice`, disabled: kind !== "rfe" });
+  const own = kind === "rfe" ? notice : undefined;
+  const copy = requestCopy(kind, form, own);
   const { setValue, formState: { errors } } = useFormContext<CaseFormData>();
 
   // Use useWatch to subscribe to specific fields - this is much more efficient
@@ -399,6 +415,18 @@ function RequestEntryComponent({
 
       {/* ========== FORM FIELDS ========== */}
       <div className="space-y-4">
+        {kind === "rfe" && (LATER_DECISIONS_OPEN || own) ? (
+          <ChoiceRow
+            label="What did USCIS send?"
+            options={[
+              { value: "", label: "A request for evidence" },
+              { value: "deny", label: "A notice of intent to deny" },
+              ...(REVOCABLE_FORMS.includes(form ?? "I-140") ? [{ value: "revoke" as const, label: "A notice of intent to revoke" }] : []),
+            ]}
+            value={own ?? ""}
+            onChange={(v: RequestNotice | "") => setValue(`rfeEntries.${index}.notice`, v || undefined, { shouldDirty: true })}
+          />
+        ) : null}
         {/* Optional Text Fields */}
         <FormField label="Title" name={fieldId("title")} hint={`Brief description of ${copy.label} (optional)`}>
           <CharLimit max={200}>

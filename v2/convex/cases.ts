@@ -84,7 +84,7 @@ import { workVisaDetailsOpen, workVisaDetailsRefused } from "./lib/workVisaDetai
 import { validateStemReports } from "./lib/perm/validators/stemReports";
 import { isStemOpt } from "./lib/optRoad";
 import { STEM_REPORT_FIELDS, stemReportsKept, stemReportsOpen, stemReportsRefused } from "./lib/stemReports";
-import { requestEntryProblems } from "./lib/perm/validators/requestEntries";
+import { importableRequests, requestEntryProblems } from "./lib/perm/validators/requestEntries";
 import { AUDIT_ANSWER_FIELDS, auditAnswerProblems, auditFieldsOf, type AuditFacts } from "./lib/perm/deadlines/auditAnswer";
 import { PWD_RFI_FIELDS, pwdRfiProblems, type PwdRfiFacts } from "./lib/perm/deadlines/pwdRfi";
 import { holdsI539, I539_FIELDS, i539Of, i539Open, i539Refused, type I539Facts } from "./lib/i539";
@@ -1422,7 +1422,7 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     for (const e of validateStemReports(stemFacts, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   }
   // One open RFI, and one open RFE a form, only when this save sends the entries.
-  for (const e of requestEntryProblems(args)) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+  for (const e of requestEntryProblems(args, caseDoc)) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   // The audit's days as this save leaves them (lib/perm/deadlines/auditAnswer.ts).
   const mergedAudit: AuditFacts = Object.fromEntries((["eta9089AuditDate", ...AUDIT_ANSWER_FIELDS] as const).map((f) => [f, resolve(args[f], caseDoc[f])]));
   // A wage request's RFI days (lib/perm/deadlines/pwdRfi.ts), judged together as this save leaves them.
@@ -2915,7 +2915,10 @@ const importedRequestEntry = v.object({
   createdAt: v.optional(v.number()),
 });
 /** An RFE entry as an import file carries it: an RFI's fields and the form the request is on (the table's own). */
-const importedRfeEntry = importedRequestEntry.extend({ form: caseTable.fields.rfeEntries.element.fields.form });
+const importedRfeEntry = importedRequestEntry.extend({
+  form: caseTable.fields.rfeEntries.element.fields.form,
+  notice: caseTable.fields.rfeEntries.element.fields.notice,
+});
 
 /** A note as an import file carries it: the table's own, its status optional. */
 const caseNoteFields = caseTable.fields.notes.element.fields;
@@ -3300,7 +3303,8 @@ export const importCases = mutation({
         ...e,
         createdAt: e.createdAt ?? now,
       }));
-      const transformedRfeEntries = (caseData.rfeEntries ?? []).map((e) => ({
+      const requests = importableRequests(caseData.rfeEntries);
+      const transformedRfeEntries = requests.kept.map((e) => ({
         ...e,
         createdAt: e.createdAt ?? now,
       }));
@@ -3316,7 +3320,7 @@ export const importCases = mutation({
       const validationResult = validateCase(validationInput, { today: easternDay() });
       // A detail that can't be kept is left out of the case and named, never a reason to refuse the file.
       const details = switchedDetailsForImport(caseData, easternDay());
-      const issues = [...(validationResult.valid ? [] : validationResult.errors), ...details.leftOut];
+      const issues = [...(validationResult.valid ? [] : validationResult.errors), ...details.leftOut, ...requests.leftOut];
       if (issues.length > 0) {
         // Collect validation warnings to return to user
         validationWarnings.push({
@@ -3376,7 +3380,7 @@ export const importCases = mutation({
           responseSubmittedDate: e.responseSubmittedDate,
           createdAt: e.createdAt ?? now,
         })),
-        rfeEntries: (caseData.rfeEntries ?? []).map((e) => ({
+        rfeEntries: requests.kept.map((e) => ({
           id: e.id,
           title: e.title,
           description: e.description,
@@ -3387,6 +3391,7 @@ export const importCases = mutation({
           createdAt: e.createdAt ?? now,
           // The form the request is on; an entry naming none is the I-140's (lib/perm/rfeForms.ts)
           ...(e.form ? { form: e.form } : {}),
+          ...(e.notice ? { notice: e.notice } : {}),
         })),
         calendarSyncEnabled: caseData.calendarSyncEnabled ?? true,
         showOnTimeline: timelineSwitchForNewCase(caseData.showOnTimeline),

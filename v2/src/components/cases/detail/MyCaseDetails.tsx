@@ -1,5 +1,6 @@
 "use client";
 
+import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
@@ -141,11 +142,13 @@ import {
   stepRfeOf,
   stepRfeOffered,
   stepRfePending,
+  stepSentChoices,
   stepRfeProblems,
   waitingStepRfe,
   type StepRfeDraft,
   type StepRfeForm,
   type StepRfeQuestion,
+  type StepSent,
 } from "@/lib/myCase/stepRfe";
 
 const CONTROL =
@@ -1295,17 +1298,26 @@ const PETITION_ASKS: Partial<Record<StepRfeQuestion, { question: string; help?: 
   responseSubmittedDate: { question: "What day was the answer sent?", help: "Leave it empty if it hasn't been answered yet." },
 };
 
+/** What USCIS sent, as the step asks it, heads it and names it in a question. */
+const SENT: Record<StepSent, { choice: string; head: string; word: string }> = {
+  rfe: { choice: "A request for evidence", head: "Request for evidence", word: "request" },
+  deny: { choice: "A notice of intent to deny", head: "Notice of intent to deny", word: "notice" },
+  revoke: { choice: "A notice of intent to revoke", head: "Notice of intent to revoke", word: "notice" },
+};
+
 /**
  * A request for evidence on the petition, the I-485, the work permit or the travel document (src/lib/myCase/stepRfe.ts), saved
  * through the case's own update as an entry naming the form. Once the form is filed and undecided, "USCIS asked for
  * more evidence" adds one, a question at a
  * time: the day it came, the due date printed on the notice, and the day answered, which is optional. Once it's there,
- * each day is a tile that opens its own question, and the request can be removed.
+ * each day is a tile that opens its own question, and the request can be removed. While a notice of intent to deny or
+ * revoke can be kept (stepSentChoices), the first question is which one came, asked only when more than one can have.
  */
 function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Record<string, unknown>; form: StepRfeForm }) {
   const update = useMutation(api.cases.update);
   const entry = stepRfeOf(caseData.rfeEntries, form);
   const pending = stepRfePending(form, caseData);
+  const choices = stepSentChoices(form, caseData);
   // One step can hold three forms' requests, so each one's tiles and button carry its form.
   const RFE_TILE = (q: StepRfeQuestion) => `stepRfe-${form}-${q}`;
   const RFE_ADD = `stepRfe-${form}-add`;
@@ -1316,16 +1328,22 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
   // Nothing open; "new", the three questions in turn; or one question of the saved request.
   const [open, setOpen] = useState<"new" | StepRfeQuestion | null>(null);
   const [at, setAt] = useState(0);
+  const [picked, setPicked] = useState<StepSent | null>(null);
   const [draft, setDraft] = useState<StepRfeDraft>({ receivedDate: "", responseDueDate: "", responseSubmittedDate: null });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   // An O-1 case that keeps a request as two days of its own shows those instead (road.ts), until they're cleared.
-  if (!stepRfeOffered(form) || (!entry && (!pending || (form === "I-129" && caseData.o1RfeIssuedDate)))) return null;
+  if (!stepRfeOffered(form) || (!entry && ((!pending && choices.length === 0) || (form === "I-129" && caseData.o1RfeIssuedDate)))) return null;
 
   const question: StepRfeQuestion = open === "new" ? STEP_RFE_QUESTIONS[at]! : open ?? "receivedDate";
   // The employer or its lawyer usually answers a petition's request, so its questions don't say "you".
-  const ask = { ...RFE_ASKS[question], ...(form === "I-140" ? PETITION_ASKS[question] : {}) };
+  const sent: StepSent = open === "new" ? (picked ?? choices[0] ?? "rfe") : (entry?.notice ?? "rfe");
+  const asked = { ...RFE_ASKS[question], ...(form === "I-140" ? PETITION_ASKS[question] : {}) };
+  const ask = { ...asked, question: asked.question.replace("the request", `the ${SENT[sent].word}`) };
+  // Which one came is asked first, and only when more than one can have.
+  const asksWhich = open === "new" && picked === null && choices.length > 1;
+  const askedBefore = choices.length > 1 ? 1 : 0;
   const finish = (focus: string) => {
     setOpen(null);
     setNote(null);
@@ -1338,6 +1356,7 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
         : { receivedDate: entry.receivedDate, responseDueDate: entry.responseDueDate, responseSubmittedDate: entry.responseSubmittedDate ?? null },
     );
     setAt(0);
+    setPicked(null);
     setNote(null);
     setRemoving(false);
     setOpen(which);
@@ -1357,7 +1376,7 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
     }
   };
   const submit = async () => {
-    const problems = stepRfeProblems(form, draft, stepRfeFiledOn(form, caseData), easternDay());
+    const problems = stepRfeProblems(form, draft, stepRfeFiledOn(form, caseData), easternDay(), sent);
     // Asking in turn: a question moves on once nothing is wrong with it or the ones before it.
     const upTo = open === "new" ? at : STEP_RFE_QUESTIONS.length - 1;
     const problem = problems.find((p) => STEP_RFE_QUESTIONS.indexOf(p.question) <= upTo);
@@ -1372,41 +1391,64 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
       return;
     }
     const id = open === "new" ? null : (entry?.id ?? null);
-    await write(savingStepRfe(caseData.rfeEntries, form, id, draft), tileId(RFE_TILE(question)), "Saved.");
+    await write(savingStepRfe(caseData.rfeEntries, form, id, draft, undefined, sent), tileId(RFE_TILE(question)), "Saved.");
   };
   const value = draft[question] ?? "";
 
-  // With nothing recorded, the step offers the one way in, and no heading over an empty section.
-  if (!entry && !open) {
-    return (
-      <button
-        type="button"
-        id={tileId(RFE_ADD)}
-        onClick={() => begin("new")}
-        className="mt-4 flex min-h-11 w-full items-center gap-2 border-2 border-dashed border-input px-3 py-2 text-left text-base font-semibold transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        <PlusIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" /> USCIS asked for more evidence
-      </button>
-    );
-  }
+  // The one way in: with nothing recorded it stands alone, with no heading over an empty section, and once the last one
+  // is answered it follows it.
+  const adds = (
+    <button
+      type="button"
+      id={tileId(RFE_ADD)}
+      onClick={() => begin("new")}
+      className="mt-4 flex min-h-11 w-full items-center gap-2 border-2 border-dashed border-input px-3 py-2 text-left text-base font-semibold transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <PlusIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" />{" "}
+      {choices[0] === "revoke" ? "USCIS sent a notice about this approval" : choices.length > 1 ? "USCIS sent a request or a notice" : "USCIS asked for more evidence"}
+    </button>
+  );
+  if (!entry && !open) return adds;
 
   return (
     <div role="group" aria-labelledby={headId} className="mt-4">
       <h5 id={headId} className="font-heading text-lg font-bold">
-        Request for evidence
+        {asksWhich ? "From USCIS" : SENT[sent].head}
       </h5>{" "}
-      {open ? (
+      {asksWhich ? (
+        <div
+          className="mt-2 border-2 border-foreground bg-card p-4"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") finish(tileId(RFE_ADD));
+          }}
+        >
+          <p className="text-sm font-semibold text-muted-foreground">{`Question 1 of ${STEP_RFE_QUESTIONS.length + 1}`}</p>{" "}
+          <p id={helpId} className="mt-1 text-lg font-semibold">
+            What did USCIS send?
+          </p>{" "}
+          <div role="group" aria-labelledby={helpId} className="mt-2 flex flex-wrap gap-2">
+            {choices.map((s, i) => (
+              <Button key={s} type="button" variant="outline" className="min-h-11" autoFocus={i === 0} onClick={() => setPicked(s)}>
+                {SENT[s].choice}
+              </Button>
+            ))}{" "}
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => finish(tileId(RFE_ADD))}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : open ? (
         <form
           className="mt-2 border-2 border-foreground bg-card p-4"
           onKeyDown={(e) => {
-            if (e.key === "Escape") finish(entry ? tileId(RFE_TILE(question)) : tileId(RFE_ADD));
+            if (e.key === "Escape") finish(entry && open !== "new" ? tileId(RFE_TILE(question)) : tileId(RFE_ADD));
           }}
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
           }}
         >
-          {open === "new" ? <p className="text-sm font-semibold text-muted-foreground">{`Question ${at + 1} of ${STEP_RFE_QUESTIONS.length}`}</p> : null}{" "}
+          {open === "new" ? <p className="text-sm font-semibold text-muted-foreground">{`Question ${at + 1 + askedBefore} of ${STEP_RFE_QUESTIONS.length + askedBefore}`}</p> : null}{" "}
           <label htmlFor={inputId} className="mt-1 block text-lg font-semibold">
             {ask.question}
             {ask.optional ? <span className="font-normal text-muted-foreground"> (optional)</span> : null}
@@ -1449,7 +1491,7 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
                 Back
               </Button>
             ) : null}{" "}
-            <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={busy} onClick={() => finish(entry ? tileId(RFE_TILE(question)) : tileId(RFE_ADD))}>
+            <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={busy} onClick={() => finish(entry && open !== "new" ? tileId(RFE_TILE(question)) : tileId(RFE_ADD))}>
               Cancel
             </Button>
           </div>
@@ -1463,7 +1505,7 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
           </div>{" "}
           {removing ? (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <p className="w-full text-base font-semibold">Remove this request for evidence?</p>{" "}
+              <p className="w-full text-base font-semibold">{`Remove this ${SENT[sent].head.toLowerCase()}?`}</p>{" "}
               <Button
                 type="button"
                 variant="destructive"
@@ -1482,12 +1524,14 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
             </div>
           ) : (
             <button type="button" onClick={() => setRemoving(true)} className="mt-2 inline-flex min-h-11 items-center text-base font-semibold text-data-bad-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              Remove this request
+              {`Remove this ${SENT[sent].word}`}
             </button>
           )}{" "}
           <p role="status" className={cn("text-sm font-semibold text-data-warn-ink", note ? "mt-2" : "sr-only")}>
             {note ? <KeepWhole>{note}</KeepWhole> : ""}
           </p>
+          {/* Another, once this one is answered, only while notices can be kept: the older flow holds one a form. */}
+          {LATER_DECISIONS_OPEN && choices.length > 0 ? adds : null}
         </>
       ) : null}
     </div>

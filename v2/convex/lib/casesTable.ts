@@ -7,7 +7,7 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { courtHearingValidator } from "./courtHearings";
 import { CASE_BASES, EB_CATEGORIES, FAMILY_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES } from "./perm/greenCard";
-import { RFE_ENTRY_FORMS } from "./perm/rfeForms";
+import { REQUEST_NOTICES, RFE_ENTRY_FORMS } from "./perm/rfeForms";
 import { CASE_STATUSES, PROGRESS_STATUSES } from "./perm/statusTypes";
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS } from "./perm/workVisa";
 
@@ -205,6 +205,8 @@ export const casesTable = defineTable({
       responseSubmittedDate: v.optional(v.string()),
       createdAt: v.number(),
       form: v.optional(rfeFormValidator),
+      // A notice of intent to deny or revoke instead of a request (lib/laterDecisions.ts, rfeForms.ts).
+      notice: v.optional(v.union(...REQUEST_NOTICES.map((n) => v.literal(n)))),
     })
   )),
 

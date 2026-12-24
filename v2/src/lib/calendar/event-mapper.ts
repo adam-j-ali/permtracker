@@ -25,6 +25,8 @@ import {
   extractActiveDeadlines,
   pickGreenCardDates,
   namedRfeForm,
+  requestDueLabel,
+  requestNoun,
   shownProgress,
   type ExtractedDeadline,
   type LooseDeadlineCaseData,
@@ -352,7 +354,10 @@ function deadlineToCalendarEvent(
   const named = type === "rfeDue" ? namedRfeForm(entry as { form?: string } | undefined) : null;
   // A petition's request is kept as the I-140's, whichever form the petition is.
   const rfeForm = named === "I-140" ? petitionFormOf(caseData) : named;
-  const label = rfeForm
+  const notice = type === "rfeDue" ? deadline.requestNotice : undefined;
+  const label = notice
+    ? entryTitle ? `${entryTitle} (${requestNoun(notice, rfeForm)})` : requestDueLabel(notice, rfeForm)
+    : rfeForm
     ? entryTitle ? `${entryTitle} (${rfeForm} RFE)` : `${rfeForm} ${DEADLINE_TYPE_LABELS[type]}`
     : deadline.journalAd ? deadline.label : entryTitle || DEADLINE_TYPE_LABELS[type];
 

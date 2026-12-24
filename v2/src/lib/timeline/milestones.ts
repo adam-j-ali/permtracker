@@ -31,6 +31,7 @@ import {
   isDeadlineActive,
   needsLaborCertification,
   namedRfeForm,
+  requestNoun,
   rfeFormOf,
   type CaseDataForDeadlines,
   secondAdInJournal,
@@ -483,7 +484,7 @@ export function extractRfeDeadlines(entries: RfeEntry[], petitionForm = "I-140")
     const number = onForm.length > 1 ? ` #${onForm.indexOf(entry) + 1}` : "";
     milestones.push({
       field: `rfeDeadline_${entry.id}`,
-      label: named ? (entry.title ? `${entry.title} (${named} RFE)` : `${named} RFE due${number}`) : entry.title || `RFE due${number}`,
+      label: entry.title ? (named ? `${entry.title} (${requestNoun(entry.notice, named)})` : entry.title) : `${requestNoun(entry.notice, named)} due${number}`,
       date: entry.responseDueDate,
       stage: "rfe",
       color: STAGE_COLORS.rfe,

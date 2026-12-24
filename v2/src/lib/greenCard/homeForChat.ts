@@ -10,7 +10,7 @@ import { greenCardPathOf } from "@convex/lib/perm";
 import { i539AnswerDue } from "@convex/lib/i539";
 import { i485Filed } from "@convex/lib/perm/filed";
 import { bulletinLineOf, hasNoGreenCard, isCaseBasis, isFamilyBased, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, petitionFormOf, withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
-import { rfeFormOf, rfeFormWords, type RfeEntryForm } from "@convex/lib/perm/rfeForms";
+import { REQUEST_NOTICE_NAMES, requestNoticeOf, rfeFormOf, rfeFormWords, type RfeEntryForm } from "@convex/lib/perm/rfeForms";
 import { GET as bulletinLine } from "@/app/api/bulletin-line/route";
 import { GET as consularScheduling } from "@/app/api/consular-scheduling/route";
 import { GET as myReceipts } from "@/app/api/my-receipts/route";
@@ -73,9 +73,16 @@ export function roadForChat(cases: readonly HomeCaseInput[], followsReceipts: bo
 }
 
 interface SavedRequest {
+  notice?: string | null;
   form?: RfeEntryForm | null;
   responseDueDate?: string | null;
   responseSubmittedDate?: string | null;
+}
+
+/** What USCIS sent, opening a sentence. */
+function sentName(e: SavedRequest): string {
+  const notice = requestNoticeOf(e);
+  return notice ? `N${REQUEST_NOTICE_NAMES[notice].slice(1)}` : "Request for evidence";
 }
 
 /**
@@ -96,7 +103,7 @@ export function requestWords(c: HomeCaseInput, today: string): string {
   const ahead = entries
     .filter((e) => !e.responseSubmittedDate && !!e.responseDueDate && e.responseDueDate >= today)
     .sort((x, y) => x.responseDueDate!.localeCompare(y.responseDueDate!))
-    .map((e) => `Request for evidence on file: your ${rfeFormWords(rfeFormOf(e), petitionFormOf(c as never))}, answer by ${longDate(e.responseDueDate) ?? e.responseDueDate}, ${inDays(e.responseDueDate!, today)}.`);
+    .map((e) => `${sentName(e)} on file: your ${rfeFormWords(rfeFormOf(e), petitionFormOf(c as never))}, answer by ${longDate(e.responseDueDate) ?? e.responseDueDate}, ${inDays(e.responseDueDate!, today)}.`);
   if (ahead.length > 0) return `${ahead.join(" ")} The day on the letter is the one that counts.`;
   const open = entries.filter((e) => !e.responseSubmittedDate);
   if (open.some((e) => !e.responseDueDate)) return "This case holds a request with no answer saved, and its last day isn't saved: the letter names it.";

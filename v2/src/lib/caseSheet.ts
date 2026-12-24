@@ -3,6 +3,7 @@
  * The dates and labels are the timeline's own (src/lib/timeline) or the work visa's (convex/lib/perm/workVisa.ts), and
  * the deadlines are the dashboard's (convex/lib/dashboardHelpers.ts), so the sheet never says a date the app doesn't.
  */
+import { requestNoticeOf } from "@convex/lib/perm/rfeForms";
 import { extractDeadlines } from "@convex/lib/dashboardHelpers";
 
 import { WORK_VISA_FIELD_LABELS, caseTypeOf, workVisaFieldLabel } from "@/lib/perm";
@@ -46,6 +47,7 @@ const GROUPS: readonly { title: string; stages: readonly Stage[] }[] = [
 ];
 
 interface Entry {
+  notice?: string | null;
   receivedDate?: string | null;
   responseSubmittedDate?: string | null;
 }
@@ -68,10 +70,10 @@ export function caseSheet(c: Record<string, unknown>, today: string): CaseSheet 
   }
 
   const dates = extractMilestones(c as CaseWithDates).filter((m) => !m.isCalculated);
-  const requests = (entries: unknown, name: string): { stage: Stage; label: string; date: string }[] =>
+  const requests = (entries: unknown, name: string, noticeName = name): { stage: Stage; label: string; date: string }[] =>
     (Array.isArray(entries) ? (entries as Entry[]) : []).flatMap((e) => [
-      ...(e.receivedDate ? [{ stage: "eta9089" as Stage, label: `${name} received`, date: e.receivedDate }] : []),
-      ...(e.responseSubmittedDate ? [{ stage: "eta9089" as Stage, label: `${name} answered`, date: e.responseSubmittedDate }] : []),
+      ...(e.receivedDate ? [{ stage: "eta9089" as Stage, label: `${requestNoticeOf(e) ? noticeName : name} received`, date: e.receivedDate }] : []),
+      ...(e.responseSubmittedDate ? [{ stage: "eta9089" as Stage, label: `${requestNoticeOf(e) ? noticeName : name} answered`, date: e.responseSubmittedDate }] : []),
     ]);
   const audits = requests(c.rfiEntries, "DOL's request");
   const all = [...dates.filter((m) => m.stage !== "rfi" && m.stage !== "rfe"), ...audits];
@@ -83,8 +85,8 @@ export function caseSheet(c: Record<string, unknown>, today: string): CaseSheet 
       .map((m) => ({ label: m.label, value: m.date })),
   })).filter((g) => g.dates.length > 0);
   // USCIS's requests can be on any form, so they stand on their own.
-  const rfes = requests(c.rfeEntries, "USCIS's request").map((r) => ({ label: r.label, value: r.date }));
-  if (rfes.length) groups.push({ title: "Requests for evidence", dates: rfes });
+  const rfes = requests(c.rfeEntries, "USCIS's request", "USCIS's notice of intent").map((r) => ({ label: r.label, value: r.date }));
+  if (rfes.length) groups.push({ title: Array.isArray(c.rfeEntries) && c.rfeEntries.some((e) => requestNoticeOf(e as { notice?: string })) ? "What USCIS asked" : "Requests for evidence", dates: rfes });
 
   return {
     numbers: NUMBERS.filter(([f]) => text(c[f])).map(([f, label]) => ({ label, value: text(c[f]) })),

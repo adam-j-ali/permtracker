@@ -452,6 +452,12 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     complexMessage: "RFE response requires detailed entry. Use the full edit form to record your response.",
     linkToFullForm: true,
   },
+
+  "Answer USCIS's notice": {
+    type: "complex",
+    complexMessage: "The full edit form keeps the day the answer was sent.",
+    linkToFullForm: true,
+  },
 };
 
 // ============================================================================
