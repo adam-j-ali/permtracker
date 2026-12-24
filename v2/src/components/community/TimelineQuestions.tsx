@@ -14,7 +14,8 @@ import {
 } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
-import { ChoiceCard, ProgressStrip, type ChoiceIcon } from "@/components/onboarding/QuestionParts";
+import { ChoiceCard, type ChoiceIcon } from "@/components/onboarding/QuestionParts";
+import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button } from "@/components/ui/button";
 import { choiceVariants } from "@/components/ui/choice";
 import { Input } from "@/components/ui/input";

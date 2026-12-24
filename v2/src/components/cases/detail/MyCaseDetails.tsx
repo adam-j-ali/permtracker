@@ -77,6 +77,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "@convex/lib/caseReceipts";
 import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
 import { longDate, shortDate } from "@convex/lib/months";
+import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
@@ -1020,15 +1021,9 @@ function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; fill
 }
 
 function Progress({ filled, total }: { filled: number; total: number }) {
-  const share = total > 0 ? Math.round((filled / total) * 100) : 0;
-  return (
-    <span className="flex items-center gap-2 text-sm font-semibold">
-      <span aria-hidden="true" className="block h-2.5 w-28 border-2 border-foreground bg-card">
-        <span className="block h-full bg-foreground" style={{ width: `${share}%` }} />
-      </span>{" "}
-      <span>{`${filled} of ${total} added`}</span>
-    </span>
-  );
+  const share = total > 0 ? filled / total : 0;
+  const words = `${filled} of ${total} added`;
+  return <ProgressStrip label="Details added" share={share} done={share} words={words} valueText={words} className="w-40" />;
 }
 
 const STATE_CHIP: Record<MyRoadStep["state"], { words: string; cls: string }> = {

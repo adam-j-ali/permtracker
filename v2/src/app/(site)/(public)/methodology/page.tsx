@@ -298,9 +298,8 @@ export default async function MethodologyPage() {
           Methodology: how these numbers are computed
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          On one day in August 2026, public PERM tools reported the same
-          headline figure as anywhere from 335 to 503 days, while DOL&apos;s own
-          published average was 372.
+          On one day in August 2026, public PERM tools gave the same figure as anywhere from 335 to 503 days.
+          DOL&apos;s own published average was 372.
         </p>
       </header>
 

@@ -223,7 +223,12 @@ export default function H1bLotteryOddsPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"Your odds by year: how many H-1B registrations USCIS got and picked, and how wage now weighs the draw."}
-          </KeepWhole>
+          </KeepWhole>{" "}
+          For one job, use the{" "}
+          <Link href="/tools/h1b-lottery-odds-calculator" className="link">
+            odds calculator
+          </Link>
+          .
         </p>
       </header>
 

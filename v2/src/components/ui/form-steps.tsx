@@ -9,6 +9,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { ProgressStrip } from "@/components/ui/progress-strip";
 import { cn } from "@/lib/utils";
 
 export interface FormStep {
@@ -76,26 +77,24 @@ export function FormSteps({
   // Never an empty bar: the first step already counts as started (the goal-gradient rule).
   const share = (current + 1) / (steps.length + 1);
   const left = last - current;
+  const after = left === 0 ? " · last step" : left === 1 ? " · one more after this" : ` · ${left} more after this`;
 
   return (
     <div className={cn("space-y-5", className)}>
       <div>
-        <p id={`${uid}-where`} aria-live="polite" className="text-sm font-semibold">
-          {`Step ${current + 1} of ${steps.length}`}
-          <span className="font-normal text-muted-foreground">
-            {left === 0 ? " · last step" : left === 1 ? " · one more after this" : ` · ${left} more after this`}
-          </span>
-        </p>{" "}
-        <div
-          className="mt-2 h-2 w-full border-2 border-foreground bg-card"
-          role="progressbar"
-          aria-labelledby={`${uid}-where`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(share * 100)}
-        >
-          <div className="h-full bg-primary" style={{ width: `${share * 100}%` }} />
-        </div>{" "}
+        <ProgressStrip
+          label="Form progress"
+          share={share}
+          done={current / (steps.length + 1)}
+          announce
+          words={
+            <>
+              {`Step ${current + 1} of ${steps.length}`}
+              <span className="font-normal text-muted-foreground">{after}</span>
+            </>
+          }
+          valueText={`Step ${current + 1} of ${steps.length}${after}`}
+        />{" "}
         <ol className="mt-3 flex flex-wrap gap-2" aria-label="Steps">
           {steps.map((s, i) => (
             <li key={s.key}>

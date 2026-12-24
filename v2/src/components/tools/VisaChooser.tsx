@@ -15,6 +15,7 @@ import {
 
 import { monthYear, shortDate } from "@convex/lib/months";
 import { quizFromOf } from "@convex/lib/quizResults";
+import { ProgressStrip } from "@/components/ui/progress-strip";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { lineSlug } from "@/lib/bulletinLines";
@@ -123,16 +124,10 @@ function FactChip({ ok, yes, no }: { ok: boolean; yes: string; no: string }) {
   );
 }
 
-/** The light progress line: which question of how many, in words and a thin ink bar. */
+/** Which question of how many, drawn as every flow draws its progress. */
 function Progress({ at, of }: { at: number; of: number }) {
-  return (
-    <div className="flex items-center gap-3">
-      <p className="shrink-0 text-sm font-semibold">{`Question ${at} of ${of}`}</p>{" "}
-      <div aria-hidden="true" className="h-2 min-w-0 flex-1 bg-tint">
-        <div className="h-full bg-foreground" style={{ width: `${Math.round((at / of) * 100)}%` }} />
-      </div>
-    </div>
-  );
+  const words = `Question ${at} of ${of}`;
+  return <ProgressStrip label="Questions" share={at / of} done={(at - 1) / of} words={words} valueText={words} />;
 }
 
 function Radios<T extends string>({
