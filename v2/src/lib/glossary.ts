@@ -226,7 +226,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     term: "In absentia order",
     slug: "in-absentia-order",
     definition:
-      "A removal order an immigration judge enters when the person doesn't come to their hearing. The government has to show by clear evidence that the person can be removed, and that written notice of the hearing, and of what missing it does, went to them or their lawyer.",
+      "A removal order an immigration judge enters when the person doesn't come to their hearing. The government has to show by clear, unequivocal and convincing evidence that the person can be removed, and that written notice of the hearing, and of what missing it does, went to them or their lawyer.",
     cite: { label: "8 CFR 1003.26", href: "https://www.ecfr.gov/current/title-8/chapter-V/subchapter-A/part-1003/subpart-C/section-1003.26" },
     see: [{ label: "Immigration court figures", href: "/immigration-courts" }],
   },

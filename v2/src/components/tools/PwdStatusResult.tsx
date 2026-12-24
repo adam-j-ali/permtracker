@@ -539,9 +539,9 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           ) : null}{" "}
           {dated ? (
             <p className="mt-2 text-base leading-relaxed text-soft">
-              Our past wage-request estimates are{" "}
+              Past ones are graded on the{" "}
               <Link href="/estimate-scorecard" className="link">
-                scored on this page
+                estimate scorecard
               </Link>
               .
             </p>

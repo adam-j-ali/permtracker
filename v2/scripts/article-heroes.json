@@ -2222,5 +2222,41 @@
     "credit": "Drawing: PERM Tracker",
     "source": "https://permtracker.app/visa-wait-times",
     "alt": "Two drawings side by side: a signpost with arrows pointing different ways, and a calendar with one day marked"
+  },
+  "guides/how-much-is-the-eb5-investment": {
+    "photo": {
+      "file": "how-much-is-the-eb5-investment.png",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Drawing: PERM Tracker",
+    "source": "https://permtracker.app/uscis-processing-times/i-526e",
+    "alt": "Two drawings side by side: stacks of gold coins growing taller, and a briefcase full of papers"
+  },
+  "guides/how-many-waivers-get-approved": {
+    "photo": {
+      "file": "how-many-waivers-get-approved.png",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Drawing: PERM Tracker",
+    "source": "https://permtracker.app/uscis-processing-times/i-601",
+    "alt": "Two drawings side by side: a signpost with arrows pointing different ways, and a stamp on an approved form"
+  },
+  "guides/how-many-u-t-and-vawa-petitions-are-approved": {
+    "photo": {
+      "file": "how-many-u-t-and-vawa-petitions-are-approved.png",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Drawing: PERM Tracker",
+    "source": "https://permtracker.app/uscis-processing-times/i-918",
+    "alt": "Two drawings side by side: a shield with a tick, and a bar chart on a stand"
   }
 }
