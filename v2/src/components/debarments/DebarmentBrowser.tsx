@@ -13,6 +13,7 @@ import { shortDate } from "@convex/lib/months";
 import { LIST_SIZE_OPTIONS, Pagination, usePagedRows, useTableAddress, writeQuery } from "@/components/ui/pagination";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { BarRows } from "@/components/data/BarRows";
 
 export type DebarmentView = Debarment & { phase: DebarmentPhase };
 
@@ -138,6 +139,25 @@ function Row({ d, off = false, phoneOff }: { d: DebarmentView; off?: boolean; /*
   );
 }
 
+/** A list this long gets its shape drawn above it: how many of the listed bars end in each year. */
+const DRAWN_FROM = 6;
+
+function EndYears({ list, label }: { list: DebarmentView[]; label: string }) {
+  const counts = new Map<string, number>();
+  for (const d of list) counts.set(d.endDate.slice(0, 4), (counts.get(d.endDate.slice(0, 4)) ?? 0) + 1);
+  if (list.length < DRAWN_FROM || counts.size < 2) return null;
+  return (
+    <div className="mt-3 max-w-xl">
+      <p className="text-sm font-bold">The year they end</p>{" "}
+      <BarRows
+        className="mt-2"
+        label={`${label}: entries by the year the bar ends`}
+        rows={[...counts.keys()].sort().map((y) => ({ key: y, label: y, value: counts.get(y)!, text: formatInt(counts.get(y)!), tone: "blue" as const }))}
+      />
+    </div>
+  );
+}
+
 /**
  * One program's entries, a page at a time: 25 on a wide screen, 10 on a phone, until the reader picks a size. The page
  * and the size live in the address under the program's name; a new search, filter or order starts it again at page 1.
@@ -150,6 +170,7 @@ function ProgramList({ program, list, label }: { program: DebarmentProgram; list
   const pg = usePagedRows(list, { place: { page: view.page, per: view.per, set: setView } });
   return (
     <div ref={top} className="scroll-mt-28">
+      <EndYears list={list} label={label} />{" "}
       <ul className="mt-3 divide-y divide-border border-y-2 border-border">
         {list.map((d, i) => (
           <Fragment key={`${d.program}-${d.entity}-${d.startDate}`}>
