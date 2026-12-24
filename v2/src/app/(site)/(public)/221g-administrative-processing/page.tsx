@@ -23,6 +23,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { getConsularIndex, getWorkPosts } from "@/lib/db/consularPosts";
 import { refusalsByCode } from "@/lib/db/visaRefusals";
 import { getVisaHolds } from "@/lib/db/visaHolds";
+import { countTrend } from "@/lib/figureTrend";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
@@ -85,7 +86,10 @@ export default async function AdministrativeProcessingPage() {
     getConsularIndex(),
     getWorkPosts(),
   ]);
-  const year = series(tracked, MISSING_DOCUMENTS).at(-1) ?? null;
+  const years = series(tracked, MISSING_DOCUMENTS);
+  const year = years.at(-1) ?? null;
+  // The fiscal year before, only when State's report holds that very year.
+  const yearBefore = years.find((r) => year && r.fy === year.fy - 1) ?? null;
   const answer = holds ? holdAnswer(holds) : null;
   const questions = faqs(answer, holds?.passport?.median ?? null);
   const posts = [...index.posts, ...work].map((p) => ({ slug: p.slug, name: p.name }));
@@ -116,6 +120,7 @@ export default async function AdministrativeProcessingPage() {
             label={`221(g) refusals of work, student and visitor visas, ${fyLabel(year.fy)}`}
             value={formatInt(year.nivFound)}
             note="Worldwide, State's count for the fiscal year"
+            trend={yearBefore && yearBefore.nivFound !== null ? countTrend(year.nivFound, yearBefore.nivFound, `in ${fyLabel(yearBefore.fy)}`, "info") : undefined}
           />{" "}
           {year.nivOvercome !== null ? (
             <Figure
@@ -124,6 +129,7 @@ export default async function AdministrativeProcessingPage() {
               label={`Later overcome, ${fyLabel(year.fy)}`}
               value={formatInt(year.nivOvercome)}
               note="221(g) refusals cleared that year, some of them from earlier years"
+              trend={yearBefore && yearBefore.nivOvercome !== null ? countTrend(year.nivOvercome, yearBefore.nivOvercome, `in ${fyLabel(yearBefore.fy)}`, "info") : undefined}
             />
           ) : null}
         </FigureRow>

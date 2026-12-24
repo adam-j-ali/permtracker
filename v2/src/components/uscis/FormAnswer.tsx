@@ -3,6 +3,7 @@ import { Spark } from "@/components/data/FigureVisual";
 import type { FigureTrend } from "@/components/data/FigureRow";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { sparkInk } from "@/lib/figureTrend";
 import { FORM_FACES } from "@/lib/uscisFormFaces";
 
 /** One wait drawn on the card's scale: from `from` (0 for "within") to `to` months. */
@@ -82,7 +83,7 @@ export function FormAnswer({
         </ul>
       ) : null}{" "}
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        {line && line.values.length > 2 ? <Spark values={line.values} tips={line.tips} label={line.label} /> : null}{" "}
+        {line && line.values.length > 2 ? <Spark values={line.values} tips={line.tips} label={line.label} className={sparkInk(trend?.tone)} /> : null}{" "}
         {trend ? <TrendChip trend={trend} /> : null}
       </div>{" "}
       <p className="mt-2 text-sm text-soft">

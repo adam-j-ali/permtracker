@@ -172,6 +172,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { isPremiumForm } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 import { Spark } from "@/components/data/FigureVisual";
+import { countTrend } from "@/lib/figureTrend";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -430,13 +431,36 @@ function backlogWords(rows: readonly { title: string; value: number | null }[]):
   return rows.map((r) => `${formatInt(r.value!)} (${part(r.title)})`).join(", ");
 }
 
+/**
+ * A month's count against the month before, and its run of months as a line. The run stops at the first month the agency
+ * gave no figure for, so no line or difference is drawn across a break.
+ */
+function monthFigure(rows: ReturnType<typeof recentMonths>, of: (p: NonNullable<ReturnType<typeof recentMonths>[number]["point"]>) => number | null, upIs: "bad" | "info", label: string, ink?: string) {
+  const run: { v: number; month: string }[] = [];
+  for (const r of rows) {
+    const v = r.point ? of(r.point) : null;
+    if (v === null) break;
+    run.push({ v, month: r.month });
+  }
+  if (run.length < 2) return {};
+  const trend = countTrend(run[0]!.v, run[1]!.v, monthWords(run[1]!.month), upIs);
+  const oldestFirst = [...run].reverse();
+  const colour = ink ?? (trend.tone === "bad" ? "text-data-bad-ink" : trend.tone === "good" ? "text-data-good-ink" : "text-data-info-ink");
+  return {
+    trend,
+    visual: <Spark values={oldestFirst.map((h) => h.v)} label={label} tips={oldestFirst.map((h) => `${monthWords(h.month)}\n${formatInt(h.v)}`)} className={colour} />,
+  };
+}
+
 /** A count over the last eight quarters held, each point reading out its quarter. */
-function quarterLine(totals: Parameters<typeof countMoved>[0], of: (t: Parameters<typeof countMoved>[0][number]) => number | null | undefined, label: string) {
+function quarterLine(totals: Parameters<typeof countMoved>[0], of: (t: Parameters<typeof countMoved>[0][number]) => number | null | undefined, label: string, tone?: "good" | "bad" | "info" | "neutral") {
   const held = totals.flatMap((t) => {
     const v = t.slot.gap ? null : of(t);
     return v == null ? [] : [{ v, tip: `${slotShort(t.slot)}\n${formatInt(v)}` }];
   }).slice(-8);
-  return <Spark values={held.map((h) => h.v)} label={label} tips={held.map((h) => h.tip)} />;
+  // The line takes its chip's colour: a count that's neither good nor bad is the info blue.
+  const colour = tone === "bad" ? "text-data-bad-ink" : tone === "good" ? "text-data-good-ink" : "text-data-info-ink";
+  return <Spark values={held.map((h) => h.v)} label={label} tips={held.map((h) => h.tip)} className={colour} />;
 }
 
 export default async function UscisFormPage({ params }: { params: Promise<{ form: string; month?: string }> }) {
@@ -546,6 +570,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ? { n: monthNow.pending, when: `End of ${monthWords(monthRows[0].month)}, the agency's figure` }
       : null;
   const monthWhat = page.form === "I-485" ? "employment-based I-485s" : `${page.form}s`;
+  // The newest month's three counts against the month before it, each with its own run of months (monthFigure).
+  const monthDecided = monthFigure(monthRows, (p) => (p.approved === null || p.denied === null ? null : p.approved + p.denied), "info", "Decided each month", "text-chart-blue");
+  const monthPending = monthFigure(monthRows, (p) => p.pending, "bad", "Pending at each month's end");
+  const monthOverSix = monthFigure(monthRows, (p) => p.pending_6mo, "bad", "Waiting over six months at each month's end");
   // The newest month against the year before: the first thing to check when decisions fall (the N-400, Nov 2026).
   const trend = month && monthly ? decisionTrend(monthly, month) : null;
   // A posting too old to stand for "now" is left out: the quarterly median carries the page on its own.
@@ -1097,7 +1125,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <KeepWhole>{`${page.form}s waiting at USCIS`}</KeepWhole>
         </p>{" "}
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-          {quarterLine(totals, (t) => t.pending, `${page.form}s waiting by quarter`)}{" "}
+          {quarterLine(totals, (t) => t.pending, `${page.form}s waiting by quarter`, countMoved(totals, newest, "pending")?.tone)}{" "}
           {pileMoved ? <TrendChip trend={pileMoved} /> : null}
         </div>{" "}
         <p className="mt-2 text-sm text-soft">{`End of ${quarterEnd(newest.slot)}, USCIS's count`}</p>
@@ -1247,16 +1275,18 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               tone="ink"
               label={`Decided in ${monthWords(monthRows[0].month)}`}
               value={formatInt(monthNow.approved + monthNow.denied)}
+              {...monthDecided}
               note={`${monthWhat}: ${formatInt(monthNow.approved)} approved and ${formatInt(monthNow.denied)} denied (${formatShareOf(monthNow.denied, monthNow.approved + monthNow.denied)}).`}
             />{" "}
             <Figure
               kind="official"
               label="Pending at the month's end"
               value={formatInt(monthNow.pending)}
+              {...monthPending}
               note={trend?.pendingYearAgo != null ? `Against ${formatInt(trend.pendingYearAgo)} a year earlier` : `End of ${monthWords(monthRows[0].month)}`}
             />{" "}
             {monthNow.pending_6mo !== null ? (
-              <Figure kind="official" label="Waiting over six months" value={formatInt(monthNow.pending_6mo)} note="Of the pending, at the month's end" />
+              <Figure kind="official" label="Waiting over six months" value={formatInt(monthNow.pending_6mo)} {...monthOverSix} note="Of the pending, at the month's end" />
             ) : null}
           </FigureRow>{" "}
           {trend?.before && trend.share !== null ? (
@@ -1295,7 +1325,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 label="Waiting at the quarter's end"
                 icon={<UsersIcon weight="bold" className="text-primary-text" />}
                 trend={countMoved(totals, newest, "pending")}
-                visual={quarterLine(totals, (t) => t.pending, "Waiting at each quarter's end")}
+                visual={quarterLine(totals, (t) => t.pending, "Waiting at each quarter's end", countMoved(totals, newest, "pending")?.tone)}
                 value={formatInt(newest.pending)}
                 note={`Every ${page.form} line, ${slotShort(newest.slot)}`}
               />
@@ -1305,7 +1335,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 label="Received in the quarter"
                 icon={<TrayIcon weight="bold" className="text-primary-text" />}
                 trend={countMoved(totals, newest, "received")}
-                visual={quarterLine(totals, (t) => t.received, "Received each quarter")}
+                visual={quarterLine(totals, (t) => t.received, "Received each quarter", countMoved(totals, newest, "received")?.tone)}
                 value={formatInt(newest.received)}
                 note={slotShort(newest.slot)}
               />

@@ -40,9 +40,12 @@ function Spark({ points, name }: { points: [string, number][]; name: string }) {
   const y = (v: number) => PAD + (H - 2 * PAD) * (1 - (v - lo) / span);
   const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
   const last = points[points.length - 1];
+  // The line's colour says which way the wait went since the first posting, as the words beside it do.
+  const moved = vals[vals.length - 1]! - vals[0]!;
+  const ink = moved > 0 ? "stroke-data-bad-ink" : moved < 0 ? "stroke-data-good-ink" : "stroke-data-info-ink";
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-10 w-full" role="group" aria-label={`${name}, posted months over time`}>
-      <polyline points={line} fill="none" className="stroke-foreground" strokeWidth={1.75} vectorEffect="non-scaling-stroke" />
+      <polyline points={line} fill="none" className={ink} strokeWidth={1.75} vectorEffect="non-scaling-stroke" />
       {last ? <circle cx={x(points.length - 1)} cy={y(last[1])} r={3} className="fill-primary stroke-foreground" strokeWidth={1} /> : null}
       {points.map((p, i) => (
         <ChartHit

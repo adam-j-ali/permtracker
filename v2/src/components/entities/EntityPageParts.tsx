@@ -9,6 +9,7 @@
 
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
+import { sparkInk } from "@/lib/figureTrend";
 import { formatApprovalRate, formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { FieldDistribution } from "@/lib/db/entities";
@@ -122,7 +123,7 @@ function DecisionSplit({ certified, denied }: { certified: number; denied: numbe
 }
 
 function FilingsLine({ years }: { years: readonly { fy: number; n: number }[] }) {
-  return <Spark values={years.map((y) => y.n)} label="Filings each fiscal year" tips={years.map((y) => `FY${y.fy}\n${formatInt(y.n)} filings`)} />;
+  return <Spark values={years.map((y) => y.n)} label="Filings each fiscal year" tips={years.map((y) => `FY${y.fy}\n${formatInt(y.n)} filings`)} className={sparkInk()} />;
 }
 
 /** Every complete fiscal year's filings, for a card's line. */

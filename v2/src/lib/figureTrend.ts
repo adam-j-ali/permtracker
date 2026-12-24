@@ -48,3 +48,27 @@ export function readTrend(t: TrendSeries): TrendReading | null {
   const good = t.goodWhen === "down" ? !up : up;
   return { text: `${up ? "Up" : "Down"} ${Math.round(Math.abs(change) * 100)}% from ${span} ago`, dir: up ? "up" : "down", tone: good ? "good" : "bad" };
 }
+
+/**
+ * A count against the reading before it, from the same source and by the same definition, in words with its direction.
+ * `upIs` says what more means: worse (a queue), better, or neither (decisions made, petitions filed).
+ */
+export function countTrend(now: number, before: number, than: string, upIs: "good" | "bad" | "info"): { text: string; dir: "up" | "down" | "level"; tone: "good" | "bad" | "info" | "neutral" } {
+  const diff = now - before;
+  if (diff === 0) return { text: `The same as ${than}`, dir: "level", tone: "neutral" };
+  const up = diff > 0;
+  const tone = upIs === "info" ? "info" : (upIs === "good") === up ? "good" : "bad";
+  return { text: `${Math.abs(diff).toLocaleString("en-US")} ${up ? "more" : "fewer"} than ${than}`, dir: up ? "up" : "down", tone };
+}
+
+/** A share against the same share before it, in percentage points, for a split that's neither good nor bad. */
+export function shareTrend(now: number, before: number, than: string): { text: string; dir: "up" | "down" | "level"; tone: "info" | "neutral" } {
+  const points = Math.round((now - before) * 100);
+  if (points === 0) return { text: `About the same as ${than}`, dir: "level", tone: "neutral" };
+  return { text: `${Math.abs(points)} ${Math.abs(points) === 1 ? "point" : "points"} ${points > 0 ? "higher" : "lower"} than ${than}`, dir: points > 0 ? "up" : "down", tone: "info" };
+}
+
+/** The colour of a figure's small line on paper: its chip's meaning, the info blue where it's neither good nor bad. */
+export function sparkInk(tone?: "good" | "bad" | "info" | "neutral"): string {
+  return tone === "bad" ? "text-data-bad-ink" : tone === "good" ? "text-data-good-ink" : "text-data-info-ink";
+}

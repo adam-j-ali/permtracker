@@ -24,6 +24,7 @@ import { getEoirAppeals } from "@/lib/db/eoirAppeals";
 import { APPEAL_KINDS, APPEALS_PATH, APPEALS_SET, appealAnswer, appealOutcomes, outcomeShare, type AppealGroup, type AppealKind } from "@/lib/eoirAppeals";
 import { COURTS_PATH } from "@/lib/eoirCourts";
 import { JUDGES_PATH } from "@/lib/eoirJudges";
+import { countTrend } from "@/lib/figureTrend";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PAGE_TITLE } from "@/lib/pageTitle";
@@ -105,6 +106,7 @@ export default async function ImmigrationAppealsPage() {
   const { person, government } = doc.removal.by;
   const { removal, bond, judge_motion: judgeMotion, board_motion: boardMotion, visa_petition: petitions } = doc.kinds;
   const newest = doc.series[doc.series.length - 1];
+  const yearBefore = doc.series.find((s) => newest && s.fy === newest.fy - 1);
   const most = Math.max(...doc.series.map((s) => Math.max(s.filed, s.decided)));
   const yearRows = (key: "filed" | "decided", tone: BarRow["tone"]): BarRow[] =>
     doc.series.map((s) => ({
@@ -190,6 +192,7 @@ export default async function ImmigrationAppealsPage() {
             icon={<FilesIcon weight="bold" className="text-primary-text" />}
             value={formatInt(newest.filed)}
             note={`and ${formatInt(newest.decided)} decided, of every kind`}
+            trend={yearBefore ? countTrend(newest.filed, yearBefore.filed, `in FY${yearBefore.fy}`, "info") : undefined}
           />
         ) : null}
       </FigureRow>{" "}

@@ -9,6 +9,7 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { classRows, nivClass, WORK_CLASSES } from "@/lib/consular/niv";
 import type { PostNiv } from "@/lib/db/nivIssuances";
+import { sparkInk } from "@/lib/figureTrend";
 import { formatInt } from "@/lib/format";
 import { monthTick, monthYear } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -83,7 +84,7 @@ export function WorkVisasView({
   // A card's line runs over the months State posted; a month with no table is left out, never drawn as none.
   const line = (classes: readonly string[], label: string) => {
     const points = data.months.filter((m) => data.held.includes(m)).map((m) => ({ m, v: sumOf(data.byMonth, [m], classes) }));
-    return <Spark values={points.map((p) => p.v)} label={label} tips={points.map((p) => `${monthName(p.m)}\n${formatInt(p.v)}`)} />;
+    return <Spark values={points.map((p) => p.v)} label={label} tips={points.map((p) => `${monthName(p.m)}\n${formatInt(p.v)}`)} className={sparkInk()} />;
   };
   const charted = columns.some((c) => c.value > 0);
   return (

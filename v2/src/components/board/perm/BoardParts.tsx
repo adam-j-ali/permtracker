@@ -6,6 +6,7 @@ import { Spark } from "@/components/data/FigureVisual";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { sparkInk } from "@/lib/figureTrend";
 import { formatInt } from "@/lib/format";
 import { change } from "@/lib/search/compare";
 import { changeWords } from "@/lib/step/summary";
@@ -139,7 +140,7 @@ export function NowStrip({ working, reading, now, waiting, wait, weekBefore, rec
           label={last.label}
           icon={<CalendarCheckIcon weight="bold" className="text-primary-text" />}
           value={last.value}
-          visual={recent && recent.length > 1 ? <Spark values={recent.map((d) => d.n)} label="Decided each working day" tips={recent.map((d) => `${monthDay(d.date)}\n${formatInt(d.n)} decided`)} /> : undefined}
+          visual={recent && recent.length > 1 ? <Spark values={recent.map((d) => d.n)} label="Decided each working day" tips={recent.map((d) => `${monthDay(d.date)}\n${formatInt(d.n)} decided`)} className={sparkInk(last.trend?.tone)} /> : undefined}
           trend={last.trend}
           note={last.note}
         />

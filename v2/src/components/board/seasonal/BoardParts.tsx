@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { Spark, SplitBar, type SplitPart } from "@/components/data/FigureVisual";
+import { sparkInk } from "@/lib/figureTrend";
 import { formatInt } from "@/lib/format";
 import { seasonalReadingText, type SeasonalReading } from "@/lib/seasonalBoard";
 import { monthDay } from "@convex/lib/months";
@@ -72,6 +73,7 @@ export function SeasonalNowStrip({ working, reading, waiting, decided, wait, fil
               <Spark
                 values={run.map((d) => d.total)}
                 label="Decided on each of the last working days"
+                className={sparkInk()}
                 tips={run.map((d) => `${monthDay(d.date) ?? d.date}\n${formatInt(d.total)} decided`)}
               />
             ) : undefined
@@ -130,7 +132,7 @@ export function SeasonalNowStrip({ working, reading, waiting, decided, wait, fil
           icon={<CalendarPlusIcon weight="bold" className={ICON} />}
           value={filed.value}
           trend={filed.trend}
-          visual={filed.spark.length > 1 ? <Spark values={filed.spark} label="Filed each month" tips={filed.sparkTips} /> : undefined}
+          visual={filed.spark.length > 1 ? <Spark values={filed.spark} label="Filed each month" tips={filed.sparkTips} className={sparkInk(filed.trend?.tone)} /> : undefined}
           note={filed.note}
         />
       ) : null}{" "}

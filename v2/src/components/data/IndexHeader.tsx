@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { sparkInk } from "@/lib/figureTrend";
 import { cn } from "@/lib/utils";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { BOX_BUTTON, BOX_FIELD, BOX_INPUT, BOX_ROW } from "@/components/search/boxStyle";
@@ -65,7 +66,7 @@ export function IndexFigures({ figures, className }: { figures: IndexFigure[]; c
           }
           visual={
             f.spark && f.spark.length > 1 ? (
-              <Spark values={f.spark} label={`${f.label}, over time`} tips={f.sparkTips} />
+              <Spark values={f.spark} label={`${f.label}, over time`} tips={f.sparkTips} className={sparkInk()} />
             ) : f.split ? (
               <SplitBar parts={f.split.parts} label={f.split.label} />
             ) : undefined

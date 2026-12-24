@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { lastFigure } from "@/components/board/perm/BoardParts";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { Spark, SplitBar, type SplitPart } from "@/components/data/FigureVisual";
+import { sparkInk } from "@/lib/figureTrend";
 import { formatInt } from "@/lib/format";
 import { lcaTodayText, type LcaDay, type LcaToday } from "@/lib/lcaBoard";
 import { dayName } from "@/lib/todaySoFar";
@@ -137,7 +138,7 @@ export function LcaNowStrip({ working, reading, waiting, wait, filed, file, week
           icon={<CalendarPlusIcon weight="bold" className={ICON} />}
           value={filed.value}
           trend={filed.trend}
-          visual={filed.spark.length > 1 ? <Spark values={filed.spark} label="Filed each month" tips={filed.sparkTips} /> : undefined}
+          visual={filed.spark.length > 1 ? <Spark values={filed.spark} label="Filed each month" tips={filed.sparkTips} className={sparkInk(filed.trend?.tone)} /> : undefined}
           note="LCAs in DOL's case-status service, by the month filed"
         />
       ) : null}{" "}

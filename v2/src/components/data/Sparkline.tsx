@@ -4,15 +4,14 @@ import { cn } from "@/lib/utils";
 import type { TrendReading } from "@/lib/figureTrend";
 
 /**
- * A figure's recent history as a small line, scaled to its own range and coloured by meaning (good, bad or the
- * same). Its meaning is always said in words beside it (a TrendChip or the trend's text), so without `tips` the line is
+ * A figure's recent history as a small line, scaled to its own range and coloured by meaning (good, bad, or the info blue for neither). Its meaning is always said in words beside it (a TrendChip or the trend's text), so without `tips` the line is
  * decoration for the eye: hidden from screen readers. With `label` and a tip for every point, each point gives its day
  * and value on hover, tap or arrow key. Inside a link, leave them out. The colours are measured for the surface the
  * line sits on: the page's paper (the -ink tokens) or an ink panel (the on-ink tokens).
  */
 const COLOUR = {
-  paper: { good: "text-data-good-ink", bad: "text-data-bad-ink", neutral: "text-muted-foreground" },
-  ink: { good: "text-primary-on-ink", bad: "text-data-bad-on-ink", neutral: "opacity-80" },
+  paper: { good: "text-data-good-ink", bad: "text-data-bad-ink", neutral: "text-data-info-ink" },
+  ink: { good: "text-primary-on-ink", bad: "text-data-bad-on-ink", neutral: "text-chart-blue" },
 } as const;
 
 /** The mark being read is outlined in --foreground (globals.css, .chart-tips), which an ink panel would swallow. */
