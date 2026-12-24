@@ -1,3 +1,4 @@
+import { formatShareOf } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
 import { Fragment } from "react";
 
@@ -68,7 +69,7 @@ export function RfiOutcomes({ funnel }: { funnel: RfiFunnel | BlendedRfiFunnel }
 
   const share = (n: number) => (everIssued > 0 ? (n / everIssued) * 100 : 0);
   const certifiedOfResolved =
-    resolved > 0 ? (certified / resolved) * 100 : null;
+    resolved > 0 ? formatShareOf(certified, resolved) : null;
 
   return (
     <div>
@@ -78,11 +79,11 @@ export function RfiOutcomes({ funnel }: { funnel: RfiFunnel | BlendedRfiFunnel }
           <div
             className="h-full border-r-2 border-border bg-chart-green"
             style={{ width: `${share(resolved)}%` }}
-            data-tip={`Reached a decision\n${resolved.toLocaleString()} of ${everIssued.toLocaleString()} RFIs issued\n${share(resolved).toFixed(1)}%`}
+            data-tip={`Reached a decision\n${resolved.toLocaleString()} of ${everIssued.toLocaleString()} RFIs issued\n${formatShareOf(resolved, everIssued)}`}
           />
           <div
             className="h-full flex-1 bg-chart-yellow"
-            data-tip={`No decision yet\n${stillOpen.toLocaleString()} of ${everIssued.toLocaleString()} RFIs issued\n${share(stillOpen).toFixed(1)}%`}
+            data-tip={`No decision yet\n${stillOpen.toLocaleString()} of ${everIssued.toLocaleString()} RFIs issued\n${formatShareOf(stillOpen, everIssued)}`}
           />
         </Row>
 
@@ -117,7 +118,7 @@ export function RfiOutcomes({ funnel }: { funnel: RfiFunnel | BlendedRfiFunnel }
             <div
               className="h-full border-r-2 border-border last:border-r-0"
               style={{ width: `${share(s.n)}%`, backgroundColor: s.fill }}
-              data-tip={`${s.label}\n${s.n.toLocaleString()} of ${everIssued.toLocaleString()} RFIs issued\n${share(s.n).toFixed(1)}%${s.key === "certified" && certifiedOfResolved !== null ? `\n${certifiedOfResolved.toFixed(0)}% of those that reached a decision` : ""}`}
+              data-tip={`${s.label}\n${s.n.toLocaleString()} of ${everIssued.toLocaleString()} RFIs issued\n${formatShareOf(s.n, everIssued)}${s.key === "certified" && certifiedOfResolved !== null ? `\n${certifiedOfResolved} of those that reached a decision` : ""}`}
             />
             </Fragment>
           ))}
@@ -141,7 +142,7 @@ export function RfiOutcomes({ funnel }: { funnel: RfiFunnel | BlendedRfiFunnel }
                 className="ml-auto font-mono text-sm tabular-nums"
                 style={{ color: s.ink }}
               >
-                {share(s.n).toFixed(1)}%
+                {formatShareOf(s.n, everIssued)}
               </span>
             </li>
             </Fragment>
@@ -161,11 +162,11 @@ export function RfiOutcomes({ funnel }: { funnel: RfiFunnel | BlendedRfiFunnel }
       {certifiedOfResolved !== null ? (
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
           <b className="font-bold text-foreground">
-            {certifiedOfResolved.toFixed(0)}% of the RFIs that reached a
+            {certifiedOfResolved} of the RFIs that reached a
             decision were certified
           </b>{" "}
           ({certified.toLocaleString()} of {resolved.toLocaleString()}). Counting every RFI ever issued
-          it&apos;s {share(certified).toFixed(0)}%, since {stillOpen.toLocaleString()} haven&apos;t been decided.
+          it&apos;s {formatShareOf(certified, everIssued)}, since {stillOpen.toLocaleString()} haven&apos;t been decided.
         </p>
       ) : null}
     </div>

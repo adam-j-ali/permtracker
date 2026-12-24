@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseStepEstimate, caseStepInputOf, rfiDayOf } from "@/lib/caseStepEstimate";
+import { caseStepEstimate, caseStepInputOf, rfiDayOf, waitsOnDol } from "@/lib/caseStepEstimate";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 
 const TODAY = "2026-10-30";
@@ -107,6 +107,26 @@ describe("caseStepEstimate", () => {
 
   it("returns nothing with no corpus", () => {
     expect(caseStepEstimate({ corpus: null, eta9089FilingDate: "2026-01-15", today: TODAY }).step).toBeNull();
+  });
+});
+
+describe("a case waiting on DOL, read without the corpus", () => {
+  const waits = (c: Parameters<typeof caseStepInputOf>[0]) => waitsOnDol(caseStepInputOf(c, null, TODAY));
+
+  it("is one with a PERM or a wage request filed and undecided", () => {
+    expect(waits({ eta9089FilingDate: "2026-01-15" })).toBe(true);
+    expect(waits({ pwdFilingDate: "2026-09-15" })).toBe(true);
+    expect(waits({ caseNumber: "G-100-26015-000001", liveStatus: "ANALYST REVIEW" })).toBe(true);
+  });
+
+  it("isn't one that's decided, closed, past DOL or not filed", () => {
+    expect(waits({})).toBe(false);
+    expect(waits({ eta9089FilingDate: "2026-01-15", caseStatus: "closed" })).toBe(false);
+    expect(waits({ eta9089FilingDate: "2026-01-15", eta9089CertificationDate: "2026-09-01" })).toBe(false);
+    expect(waits({ eta9089FilingDate: "2026-01-15", eta9089DenialDate: "2026-09-01" })).toBe(false);
+    expect(waits({ caseNumber: "G-100-26015-000001", liveStatus: "CERTIFIED" })).toBe(false);
+    expect(waits({ eta9089FilingDate: "2026-01-15", nvcReceivedDate: "2026-09-20" })).toBe(false);
+    expect(waits({ pwdFilingDate: "2025-01-02", pwdDeterminationDate: "2025-07-02" })).toBe(false);
   });
 });
 

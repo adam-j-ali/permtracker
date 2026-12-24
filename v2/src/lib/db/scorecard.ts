@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { PREDICTIONS, scorePrediction, type Prediction, type Score } from "@/lib/predictionLedger";
 import { one } from "@/lib/db/client";
+import { easternDay } from "@convex/lib/time";
 
 /**
  * Each recorded prediction against what DOL's index shows for the case now.
@@ -37,7 +38,7 @@ export const getScorecard = cache(async (): Promise<ScoredPrediction[]> => {
       [prediction.caseNumber],
     );
     const ms = ev ? Number(ev.changed_at) : NaN;
-    const decidedOn = Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : null;
+    const decidedOn = Number.isFinite(ms) ? easternDay(ms) : null;
     out.push({
       prediction,
       status: status?.current_status ?? null,

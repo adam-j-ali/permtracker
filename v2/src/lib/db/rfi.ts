@@ -24,6 +24,7 @@
  */
 import "server-only";
 
+import { easternDay } from "@convex/lib/time";
 import { wilsonInterval } from "@convex/lib/wilson";
 
 import { MS_PER_DAY } from "@/lib/time";
@@ -1049,7 +1050,7 @@ export async function getBlendedRfiFunnel(): Promise<BlendedRfiFunnel | null> {
     certified: Number(x?.certified) || 0,
     denied: Number(x?.denied) || 0,
     withdrawn: Number(x?.withdrawn) || 0,
-    from: firstAt > 0 ? new Date(firstAt).toISOString().slice(0, 10) : null,
+    from: firstAt > 0 ? easternDay(firstAt) : null,
   };
 
   return blendRfiFunnel(base, observed);

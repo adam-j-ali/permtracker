@@ -17,9 +17,8 @@ import { monthsToReach, type PaceBasis } from './priorityDate';
  *
  * From the dates a case already has, every step to the green card with the earliest,
  * typical and latest day it should start and end, the work permit and travel document
- * after the I-485, and every cost on the day it falls due (owner, Oct 27 and Oct 28
- * 2026: "you put in dates and change stuff as you like but it maps out full process and
- * full price"; "can change assumptions and numbers and rates ... any and all steps").
+ * after the I-485, and every cost on the day it falls due. The reader can change any
+ * date, assumption, length or price at any step.
  *
  * It composes the other calculators and models nothing new. Every length is a `Span`
  * passed in as `PlanFigures`: the measured figures by default, the reader's own when

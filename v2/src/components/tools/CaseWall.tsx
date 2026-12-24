@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { ChartTips } from "@/components/data/ChartTips";
 import type { Wall } from "@/lib/casePosition";
 import { cn } from "@/lib/utils";
-import { formatInt } from "@/lib/format";
+import { formatInt, formatWholeShare } from "@/lib/format";
 import { formatMonthShort } from "@/lib/dolFormat";
 import { monthYear } from "@convex/lib/months";
 
@@ -72,7 +72,7 @@ export function CaseWall({
     [
       month(s.month),
       `${n(s.pending)} still in DOL's line`,
-      `${Math.round(s.share).toFixed(0)}% of the cases drawn`,
+      `${formatWholeShare(s.share / 100)} of the cases drawn`,
       s.isSubject ? (ownCase ? "Your filing month" : "The month this number decodes to") : null,
       s.isFront ? "The oldest month still open" : null,
     ]
@@ -267,7 +267,7 @@ export function CohortNeighbours({
               <b className="font-bold text-foreground">{formatInt(x.pending)}</b>
               {` of ${formatInt(x.total)} still open`}
               {x.decidedPct !== null ? (
-                <span className="ml-2 text-muted-foreground">{`(${x.decidedPct.toFixed(0)}% decided)`}</span>
+                <span className="ml-2 text-muted-foreground">{`(${formatWholeShare(x.decidedPct / 100)} decided)`}</span>
               ) : null}
             </span>
           </li>

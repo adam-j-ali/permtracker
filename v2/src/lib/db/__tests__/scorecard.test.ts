@@ -27,6 +27,14 @@ describe("getScorecard", () => {
     expect(first!.score).not.toBeNull();
   });
 
+  it("keeps the day it was in Washington, not the next one in UTC", async () => {
+    // 9:30 PM Eastern on November 20 is already the 21st in UTC.
+    one.mockImplementation(async (sql: string) =>
+      sql.includes("perm_case_status") ? { current_status: "CERTIFIED" } : { changed_at: Date.UTC(2026, 10, 21, 2, 30) },
+    );
+    expect((await getScorecard())[0]!.decidedOn).toBe("2026-11-20");
+  });
+
   it("leaves a case pending when the record holds no decision for it", async () => {
     one.mockImplementation(async (sql: string) => (sql.includes("perm_case_status") ? { current_status: "ANALYST REVIEW" } : null));
     const all = await getScorecard();
