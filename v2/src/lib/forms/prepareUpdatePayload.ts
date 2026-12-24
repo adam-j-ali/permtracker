@@ -84,7 +84,8 @@ export function prepareUpdatePayload(
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(formData)) {
-    if (value === undefined) {
+    // A box emptied by hand arrives as '' from some sections and undefined from others: both are a clear.
+    if (value === undefined || (value === '' && NULLABLE_FIELDS.has(key))) {
       // Only convert to null for clearable text/date fields
       if (NULLABLE_FIELDS.has(key)) {
         payload[key] = null;

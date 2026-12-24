@@ -203,10 +203,10 @@ function shown(f: Pick<MyCaseField, "kind" | "value"> & { field?: string }): str
  * The value the case's own update takes: a yes or no is a boolean, a wage a number; a removed employer or job title is an empty
  * string, since every case keeps those two fields; anything else removed is null.
  */
-function forUpdate(f: Pick<MyCaseField, "kind">, saved: string | null): string | number | boolean | null {
+function forUpdate(f: Pick<MyCaseField, "field" | "kind">, saved: string | null): string | number | boolean | null {
   if (f.kind === "yesno") return saved === "yes";
   if (f.kind === "money") return saved === null ? null : Number(saved);
-  if (saved === null && f.kind === "text") return "";
+  if (saved === null && (f.field === "employerName" || f.field === "positionTitle")) return "";
   return saved;
 }
 
