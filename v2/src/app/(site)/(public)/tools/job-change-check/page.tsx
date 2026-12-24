@@ -9,6 +9,7 @@ import { PriorityDateRetentionCalculator } from "@/components/tools/PriorityDate
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { CaveatFold } from "@/components/ui/note";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { ListPages } from "@/components/ui/list-pages";
 import { longDate } from "@convex/lib/months";
 import { JOB_CHANGE_RULES } from "@/lib/perm";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -143,7 +144,7 @@ export default function JobChangeCheckPage() {
         <h2 id="sources" className="font-heading text-2xl font-bold">
           The rules, and when we read them
         </h2>{" "}
-        <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0 md:grid-cols-2">
+        <ul id="rules" className="mt-4 grid scroll-mt-24 grid-cols-1 gap-3 [&>*]:min-w-0 md:grid-cols-2">
           {RULES.map((r) => (
             <li key={r.cite} className="bg-tint p-4 text-base leading-relaxed">
               <a href={r.url} target="_blank" rel="noopener noreferrer" className="link font-bold">
@@ -159,7 +160,8 @@ export default function JobChangeCheckPage() {
               </span>
             </li>
           ))}
-        </ul>
+        </ul>{" "}
+        <ListPages listId="rules" total={RULES.length} perPage={6} phonePerPage={6} paramKey="rules" noun="rules" />
       </section>{" "}
 
       <section className="mt-12">

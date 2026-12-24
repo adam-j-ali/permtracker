@@ -61,17 +61,23 @@ export function DateTimeline({ rows, today, noun, label }: { rows: readonly Time
             </div>{" "}
             <div aria-hidden="true" className="relative h-6">
               <span className="absolute inset-x-0 top-1/2 border-t border-input" />
-              {todayLine}
               {r.from ? (
-                <span
-                  className="absolute top-1 h-4 border border-foreground bg-chart-red"
-                  style={{ left: x(r.from), width: `calc(${x(r.to)} - ${x(r.from)})` }}
-                />
+                <>
+                  {/* At least 6px wide: a bar of a few weeks on a scale of years would draw as nothing. */}
+                  <span
+                    className="absolute top-1 h-4 border border-foreground bg-chart-red"
+                    style={{ left: x(r.from), width: `max(6px, calc(${x(r.to)} - ${x(r.from)}))` }}
+                  />
+                  {todayLine}
+                </>
               ) : (
-                <span
-                  className={`absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 border-2 border-foreground ${r.to < today ? "bg-muted" : "bg-chart-orange"} ${r.court ? "outline outline-2 outline-offset-2 outline-foreground" : ""}`}
-                  style={{ left: x(r.to) }}
-                />
+                <>
+                  {todayLine}
+                  <span
+                    className={`absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 border-2 border-foreground ${r.to < today ? "bg-muted" : "bg-chart-orange"} ${r.court ? "outline outline-2 outline-offset-2 outline-foreground" : ""}`}
+                    style={{ left: x(r.to) }}
+                  />
+                </>
               )}
             </div>
           </li>
@@ -83,7 +89,11 @@ export function DateTimeline({ rows, today, noun, label }: { rows: readonly Time
           {years.map((y, i) => (
             <Fragment key={y}>
               {i % every === 0 ? (
-                <span className="absolute top-0 whitespace-nowrap border-l-2 border-input pl-1 text-sm tabular-nums text-muted-foreground" style={{ left: x(`${y}-01-01`) }}>
+                <span
+                  // On a long scale the last year sits too near the edge for its label to run right, so it runs left.
+                  className={`absolute top-0 whitespace-nowrap border-input text-sm tabular-nums text-muted-foreground ${years.length > 5 && i === years.length - 1 ? "-translate-x-full border-r-2 pr-1" : "border-l-2 pl-1"}`}
+                  style={{ left: x(`${y}-01-01`) }}
+                >
                   {y}{" "}
                 </span>
               ) : null}
