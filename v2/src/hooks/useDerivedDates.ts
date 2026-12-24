@@ -4,7 +4,8 @@
  * Provides filing window and recruitment window dates with fallback calculations.
  * Uses stored values when available, otherwise recalculates from raw recruitment dates.
  *
- * @see convex/lib/derivedCalculations.ts - Backend canonical source (NOTE: backend applies "special method" exclusion per 20 CFR 656.17(e)(1)(ii); this hook does not)
+ * Both ends of recruitment come from the central rules (getFirstRecruitmentDate, getLastRecruitmentDate), as the
+ * backend's (convex/lib/derivedCalculations.ts) and the edit form's do, so a case shows one window everywhere.
  */
 
 import { useMemo } from "react";
@@ -12,8 +13,9 @@ import { useMemo } from "react";
 import {
   FILING_WINDOW_WAIT_DAYS,
   FILING_WINDOW_CLOSE_DAYS,
-  isValidISODate,
   getFirstRecruitmentDate,
+  getLastRecruitmentDate,
+  type MethodDateFields,
   pwdFilingLimitFromCase,
 } from "@/lib/perm";
 
@@ -31,7 +33,7 @@ export interface DerivedDatesInput {
   noticeOfFilingStartDate?: string | null;
   noticeOfFilingEndDate?: string | null;
   additionalRecruitmentEndDate?: string | null;
-  additionalRecruitmentMethods?: Array<{ date?: string }>;
+  additionalRecruitmentMethods?: MethodDateFields[];
   isProfessionalOccupation?: boolean;
   pwdExpirationDate?: string | null;
   pwdDeterminationDate?: string | null;
@@ -52,41 +54,26 @@ function addDays(dateStr: string, days: number): string {
   return date.toISOString().split("T")[0]!;
 }
 
-/** Collect valid ISO dates from an array of potentially invalid values */
-function collectValidDates(dates: (string | null | undefined)[]): string[] {
-  return dates.filter(isValidISODate);
-}
-
-/** Find min or max from date strings */
-function findExtreme(dates: string[], type: "min" | "max"): string | null {
-  if (dates.length === 0) return null;
-  return dates.reduce((acc, d) => (type === "min" ? (d < acc ? d : acc) : d > acc ? d : acc));
-}
-
 function calculateRecruitmentStartDate(data: DerivedDatesInput): string | null {
   // The canonical rule, a professional occupation's additional steps included
   return getFirstRecruitmentDate(data) ?? null;
 }
 
 function calculateRecruitmentEndDate(data: DerivedDatesInput): string | null {
-  const baseDates = collectValidDates([
-    data.sundayAdSecondDate,
-    // After a professional journal ad, the Sunday ad may be the later of the two
-    data.sundayAdSecondDate ? data.sundayAdFirstDate : undefined,
-    data.jobOrderEndDate,
-    data.noticeOfFilingEndDate,
-  ]);
-
-  if (!data.isProfessionalOccupation) {
-    return findExtreme(baseDates, "max");
-  }
-
-  const professionalDates = collectValidDates([
-    data.additionalRecruitmentEndDate,
-    ...(data.additionalRecruitmentMethods?.map((m) => m.date) ?? []),
-  ]);
-
-  return findExtreme([...baseDates, ...professionalDates], "max");
+  // The canonical rule: a method's own end day, and one additional step may still run in the quiet period
+  // (20 CFR 656.17(e)(1)(ii)), so the latest one doesn't move the end
+  const last = getLastRecruitmentDate(
+    {
+      sundayAdFirstDate: data.sundayAdFirstDate || undefined,
+      sundayAdSecondDate: data.sundayAdSecondDate || undefined,
+      jobOrderEndDate: data.jobOrderEndDate || undefined,
+      noticeOfFilingEndDate: data.noticeOfFilingEndDate || undefined,
+      additionalRecruitmentEndDate: data.additionalRecruitmentEndDate || undefined,
+      additionalRecruitmentMethods: data.additionalRecruitmentMethods,
+    },
+    data.isProfessionalOccupation ?? false,
+  );
+  return last ?? null;
 }
 
 // These derive the open and close dates INDEPENDENTLY, on purpose: the form

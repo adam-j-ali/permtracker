@@ -226,12 +226,12 @@ describe("useDerivedDates", () => {
       expect(result.current.recruitmentEndDate).toBe("2025-05-15");
     });
 
-    it("includes additionalRecruitmentMethods dates when isProfessionalOccupation is true", () => {
+    it("counts every additional step but the latest, which may run in the quiet period (656.17(e)(1)(ii))", () => {
       const input: DerivedDatesInput = {
         sundayAdSecondDate: "2025-04-15",
         additionalRecruitmentMethods: [
           { date: "2025-05-01" },
-          { date: "2025-06-01" }, // Latest
+          { date: "2025-06-01" }, // Latest: left out
           { date: "2025-05-20" },
         ],
         isProfessionalOccupation: true,
@@ -239,7 +239,7 @@ describe("useDerivedDates", () => {
 
       const { result } = renderHook(() => useDerivedDates(input));
 
-      expect(result.current.recruitmentEndDate).toBe("2025-06-01");
+      expect(result.current.recruitmentEndDate).toBe("2025-05-20");
     });
 
     it("handles empty additionalRecruitmentMethods array", () => {
@@ -267,7 +267,8 @@ describe("useDerivedDates", () => {
 
       const { result } = renderHook(() => useDerivedDates(input));
 
-      expect(result.current.recruitmentEndDate).toBe("2025-05-01");
+      // The only dated step is the latest, so it is the one left out
+      expect(result.current.recruitmentEndDate).toBe("2025-04-15");
     });
   });
 
@@ -519,10 +520,10 @@ describe("useDerivedDates", () => {
 
       // Start: MIN(2025-03-02, 2025-03-01, 2025-03-03) = 2025-03-01
       expect(result.current.recruitmentStartDate).toBe("2025-03-01");
-      // End: MAX(2025-03-09, 2025-04-15, 2025-03-17, 2025-04-20, 2025-04-25) = 2025-04-25
-      expect(result.current.recruitmentEndDate).toBe("2025-04-25");
-      // Opens: 2025-04-25 + 30 = 2025-05-25
-      expect(result.current.filingWindowOpens).toBe("2025-05-25");
+      // End: MAX(2025-03-09, 2025-04-15, 2025-03-17, 2025-04-20) = 2025-04-20, the one dated method (2025-04-25) left out
+      expect(result.current.recruitmentEndDate).toBe("2025-04-20");
+      // Opens: 2025-04-20 + 30 = 2025-05-20
+      expect(result.current.filingWindowOpens).toBe("2025-05-20");
       // Closes: MIN(2025-03-01 + 180, 2025-12-31) = MIN(2025-08-28, 2025-12-31) = 2025-08-28
       expect(result.current.filingWindowCloses).toBe("2025-08-28");
     });
