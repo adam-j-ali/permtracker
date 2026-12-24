@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
 # The whole run: roles from the slots, least recently used out first, the
 # budget per role, the report on disk.
-import json as _json, os as _os, time as _time
+import json as _json, os as _os, re as _re, time as _time
 with tempfile.TemporaryDirectory() as tmp:
     app = pathlib.Path(tmp) / "app"
     for rel in ("a", "a.w2", "b", "c"):
@@ -198,10 +198,112 @@ with tempfile.TemporaryDirectory() as tmp:
     finally:
         prune.APP, prune.HEALTH, prune.groups, sys.argv = saved
 
+# A full run stands aside for a release, goes in batches, and starts over when the live slot changes (Dec 24 2026).
+class _Clock:
+    """time, with sleeps counted and never slept."""
+
+    def __init__(self, on_sleep=None):
+        self.slept: list[float] = []
+        self.on_sleep = on_sleep
+
+    def time(self) -> float:
+        return _time.time()
+
+    def sleep(self, s: float) -> None:
+        self.slept.append(s)
+        if self.on_sleep:
+            self.on_sleep(len(self.slept))
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    proc = pathlib.Path(tmp)
+    me = _os.getuid()
+    for pid, comm in (("10", "bash"), ("11", "systemd"), ("self", "sshd-session")):
+        (proc / pid).mkdir()
+        (proc / pid / "comm").write_text(comm + "\n")
+    check("no session of the release job is no release", prune.releasing(str(proc), me) is False)
+    (proc / "12").mkdir()
+    (proc / "12" / "comm").write_text("sshd-session\n")
+    check("the release job's open session is a release", prune.releasing(str(proc), me) is True)
+    check("another user's session isn't", prune.releasing(str(proc), me + 1) is False)
+    check("an unreadable process list holds nothing", prune.releasing(str(proc / "none"), me) is False)
+
+with tempfile.TemporaryDirectory() as tmp:
+    app = pathlib.Path(tmp) / "app"
+    for rel in ("one", "two"):
+        r = app / "releases" / rel
+        (r / ".next" / "server").mkdir(parents=True)
+        (r / "server.js").write_text("")
+        for i in range(6):
+            page(r / f".next/server/route-cache/APP_PAGE/h{i}/$/p{i}")
+    (app / "slots").mkdir()
+    for slot, rel in (("blue", "one"), ("green", "two")):
+        (app / "slots" / slot).symlink_to(app / "releases" / rel)
+    (app / "active").write_text("blue")
+
+    def pages_left(rel: str) -> int:
+        return len(list((app / "releases" / rel).rglob("*.meta")))
+
+    names = ("APP", "HEALTH", "BUDGET", "FREE_FLOOR", "BATCH", "disk_free", "releasing", "time")
+    saved_all = {n: getattr(prune, n) for n in names}
+    saved_argv = sys.argv
+    try:
+        sys.argv = ["permtracker-prune"]
+        prune.APP, prune.HEALTH = str(app), str(pathlib.Path(tmp) / "prune.json")
+        prune.BUDGET = {"live": 10**9, "standby": 0, "old": 0}
+        prune.FREE_FLOOR, prune.BATCH = 0, 2
+        prune.disk_free = lambda: 1000 * prune.GB
+
+        # The release builds through three checks, goes live on green, and ends: green's pages must all survive.
+        def goes_live(n: int) -> None:
+            if n == 3:
+                (app / "active").write_text("green")
+        clock = _Clock(goes_live)
+        prune.time = clock
+        prune.releasing = lambda: len(clock.slept) < 4
+        rc = prune.main()
+        check("a run waits while a release builds and goes live", clock.slept[:4] == [prune.HOLD_CHECK_S] * 4, str(clock.slept[:5]))
+        check("then prunes by the roles as they are now", rc == 0 and (pages_left("two"), pages_left("one")) == (6, 0),
+              f"{rc} {pages_left('two')} {pages_left('one')}")
+        check("and rests between batches", clock.slept.count(prune.PAUSE_S) >= 6, str(clock.slept))
+
+        # A release that goes live in the middle of the walk: the run starts over.
+        for i in range(6):
+            page(app / f"releases/one/.next/server/route-cache/APP_PAGE/n{i}/$/p{i}")
+        clock = _Clock(lambda n: (app / "active").write_text("blue") if n == 1 else None)
+        prune.time, prune.releasing = clock, lambda: False
+        rc = prune.main()
+        check("a slot that goes live mid-run keeps its pages", rc == 0 and pages_left("one") == 6 and pages_left("two") == 0,
+              f"{rc} {pages_left('one')} {pages_left('two')}")
+
+        # A session that never closes holds it only so long, and a filling disk never.
+        clock = _Clock()
+        prune.time, prune.releasing = clock, lambda: True
+        prune.main()
+        check("a release that never ends holds it for HOLD_MAX_S in all",
+              clock.slept.count(prune.HOLD_CHECK_S) * prune.HOLD_CHECK_S == prune.HOLD_MAX_S, str(len(clock.slept)))
+        clock = _Clock()
+        prune.time, prune.disk_free = clock, lambda: prune.HOLD_FLOOR - 1
+        prune.main()
+        check("a disk running low is never waited on or rested for", clock.slept == [], str(clock.slept[:3]))
+        prune.disk_free = lambda: 1000 * prune.GB
+        sys.argv = ["permtracker-prune", "--standby-only"]
+        prune.main()
+        check("the deploy's own run never waits for its own release", clock.slept == [], str(clock.slept[:3]))
+    finally:
+        sys.argv = saved_argv
+        for n, v in saved_all.items():
+            setattr(prune, n, v)
+
+_unit = (HERE / "systemd" / "permtracker-prune.service").read_text()
+check("the unit caps its reads by the kernel, which works with this disk's scheduler",
+      _re.search(r"^IOReadIOPSMax=/srv \d+$", _unit, _re.M) is not None)
+check("and the unit outlasts the longest wait by 45 minutes",
+      int(_re.search(r"^TimeoutStartSec=(\d+)min$", _unit, _re.M).group(1)) * 60 >= prune.HOLD_MAX_S + 45 * 60)
+
 # The numbers hold together: with every cache at its budget KEEP_FREE is free, the idle slot's pages add their
 # budget back, and a release's own use (5.3 GB measured Nov 13 2026, 10 allowed here) still leaves the disk above
 # the alarm's line.
-import re as _re
 _low = int(_re.search(r"^DISK_LOW_GB = (\d+)$", (HERE / "bin" / "permtracker-alarm").read_text(), _re.M).group(1))
 _after = (prune.KEEP_FREE + prune.BUDGET["standby"] * prune.COPIES) / prune.GB
 check("the idle slot holds no pages, so a release never waits on giving them back (Dec 14 2026)", prune.BUDGET["standby"] == 0)
@@ -218,6 +320,7 @@ check("the cap's floor sits above the alarm's clear line by the growth between t
 
 # Every slot runs two copies, each in its own folder with the slot's role, so
 # a folder's budget is half the slot's: two live folders must fit 60 GB.
+check("the cap stops waiting for a release before the disk reaches the alarm's line", prune.HOLD_FLOOR / prune.GB > _low)
 check("the live slot's two folders share 60 GB", prune.BUDGET["live"] * 2 == 60 * prune.GB,
       str(prune.BUDGET["live"] / prune.GB))
 check("the standby slot keeps no pages (it serves only after a rollback, which refills it)", prune.BUDGET["standby"] == 0)

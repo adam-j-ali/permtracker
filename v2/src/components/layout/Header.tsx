@@ -6,7 +6,7 @@ import { Fragment, useState, useEffect, useRef } from "react";
 import { useNavigationLoading } from "@/hooks/useNavigationLoading";
 import { useQuery } from "convex/react";
 import { useLeave } from "@/hooks/useLeave";
-import { CaretDownIcon, CircleNotchIcon, EyeSlashIcon, GearIcon as Settings, ListIcon as Menu, SignOutIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, ChatTextIcon, CircleNotchIcon, EyeSlashIcon, GearIcon as Settings, ListIcon as Menu, SignOutIcon, XIcon } from "@phosphor-icons/react";
 import { usePrivacyMask } from "@/components/security/PrivacyMask";
 import { PRIVACY_MASK_SHORTCUT, privacyMaskLabel } from "@/lib/privacyMask";
 import { api } from "@convex/_generated/api";
@@ -15,6 +15,7 @@ import { AUTHENTICATED_NAV_LINKS, ADMIN_NAV_LINK, PUBLIC_SITE_LINKS, WAITING_NAV
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { useAdminAuth } from "@/lib/admin/adminAuth";
 import { NavLink } from "@/components/ui/nav-link";
+import { FeedbackDialog } from "./FeedbackDialog";
 import { LogoMark } from "./LogoMark";
 import { NotificationBell, NotificationDropdown } from "@/components/notifications";
 import { AppSearch } from "@/components/search/AppSearch";
@@ -34,9 +35,11 @@ import { keepWhole } from "@/components/ui/keep-whole";
 
 interface UserMenuProps {
   userName: string;
+  /** Opens the feedback form, which outlives this menu. */
+  onFeedback: () => void;
 }
 
-function UserMenu({ userName }: UserMenuProps) {
+function UserMenu({ userName, onFeedback }: UserMenuProps) {
   const pathname = usePathname();
   const leave = useLeave();
   const { isNavigating: isNavigatingToSettings, navigateTo } = useNavigationLoading();
@@ -106,6 +109,14 @@ function UserMenu({ userName }: UserMenuProps) {
         </DropdownMenuCheckboxItem>
 
         <DropdownMenuItem
+          onSelect={onFeedback}
+          className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border px-4 text-sm hover:bg-muted"
+        >
+          <ChatTextIcon className="size-4" />
+          Give feedback
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
           onSelect={() => void leave("chosen")}
           className="flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-muted"
         >
@@ -153,6 +164,7 @@ export default function Header(): React.ReactElement {
   const user = useQuery(api.users.currentUser);
   const leave = useLeave();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const privacy = usePrivacyMask();
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
   // No name on file: the part of the address before the @, never a generic "User".
@@ -244,7 +256,7 @@ export default function Header(): React.ReactElement {
           {/* A fixed-width slot: the name arrives from a query after the first
               paint, and a growing trigger would shove the links left. */}
           <div className="hidden w-[148px] shrink-0 justify-end lg:flex">
-            {user && <UserMenu userName={displayName} />}
+            {user && <UserMenu userName={displayName} onFeedback={() => setFeedbackOpen(true)} />}
           </div>
 
           <button
@@ -332,6 +344,17 @@ export default function Header(): React.ReactElement {
                   {privacy.on ? <span className="ml-auto text-sm font-semibold text-foreground">On</span> : null}
                 </button>
                 <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    setFeedbackOpen(true);
+                  }}
+                  className="flex min-h-12 w-full items-center gap-3 text-left text-lg text-soft"
+                >
+                  <ChatTextIcon className="size-5" aria-hidden="true" />
+                  Give feedback
+                </button>
+                <button
                   onClick={() => {
                     setIsMobileMenuOpen(false);
                     void leave("chosen");
@@ -346,6 +369,9 @@ export default function Header(): React.ReactElement {
           </nav>
         </div>
       )}
+
+      {/* Out here, so it stays when the menu that opened it closes. */}
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </header>
   );
 }

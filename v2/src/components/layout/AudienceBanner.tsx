@@ -7,6 +7,7 @@ import { UserCheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { analytics } from "@/lib/analytics";
+import { useAskTurn } from "@/hooks/useAskTurn";
 import { handleOperationError } from "@/lib/errors";
 import { audienceOf, OWN_CASE_ROLE, ROLE_ASKED_FROM } from "@/lib/audience";
 
@@ -106,7 +107,9 @@ export default function AudienceBanner() {
     setClosed(value);
   }, [id]);
 
-  if (!profile || closed !== false || !showsAudienceBanner(profile)) return null;
+  const open = !!profile && closed === false && showsAudienceBanner(profile);
+  const { marker, mine } = useAskTurn(open);
+  if (!profile || !open) return null;
 
   const close = () => {
     setClosed(true);
@@ -129,5 +132,10 @@ export default function AudienceBanner() {
     }
   };
 
-  return <AudienceBannerView onClose={close} onOwnCase={ownCase} />;
+  return (
+    <>
+      <span ref={marker} hidden />
+      {mine ? <AudienceBannerView onClose={close} onOwnCase={ownCase} /> : null}
+    </>
+  );
 }

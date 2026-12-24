@@ -38,6 +38,7 @@ import { useRouter, usePathname } from "next/navigation";
 import type { Id } from "@convex/_generated/dataModel";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { goodNewsSeen, isGoodNews } from "@/lib/reviews/goodNews";
 import { caseOneLine, shownWorker } from "@convex/lib/caseLabel";
 
 // Type for notification from getRecentNotifications
@@ -129,6 +130,7 @@ function NotificationItem({
     if (!notification.isRead) {
       onMarkRead(notification._id);
     }
+    if (isGoodNews(notification, Date.now())) goodNewsSeen();
     // Navigate to case if exists
     onNavigate(notification.caseId);
   };

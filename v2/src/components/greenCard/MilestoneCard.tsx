@@ -10,6 +10,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
 import { milestoneFor, milestonePicture, spanWords, tookWords, waitShareLine, type Milestone, type MilestoneRoadStep, type MilestoneSeen } from "@/lib/greenCard/milestone";
 import { readerToday } from "@/lib/readerToday";
+import { goodNewsSeen } from "@/lib/reviews/goodNews";
 
 // Drawn only when asked for, as the case page's own timeline picture is, so the home doesn't carry the picture code.
 const TimelinePictures = dynamic(() => import("@/components/tools/TimelinePictures").then((m) => m.TimelinePictures), {
@@ -84,6 +85,7 @@ export function useMilestone(road: string | null, steps: readonly MilestoneRoadS
     if (!road || !steps) return;
     write(storeKey(road), { done: steps.filter((s) => s.state === "done").map((s) => s.id), open: null });
     setMilestone(null);
+    goodNewsSeen();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [road, signature]);
   return { milestone, close };
