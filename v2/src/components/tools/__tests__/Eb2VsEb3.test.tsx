@@ -21,9 +21,17 @@ function setDate(value: string) {
 beforeEach(() => window.history.replaceState(null, "", "/"));
 
 describe("Eb2VsEb3", () => {
-  it("asks for a date first", () => {
-    render(<Eb2VsEb3 snapshot={twoLines(5000, 1000)} />);
-    expect(screen.getByText(/pick a priority date/i)).toBeInTheDocument();
+  it("opens on this month's two cutoffs, and asks for a date", () => {
+    const { container } = render(<Eb2VsEb3 snapshot={twoLines(5000, 1000, { eb2: { kind: "date", iso: "2012-03-01" } })} />);
+    expect(container.textContent).toContain("EB-3 is further along for India");
+    expect(screen.getByText("Mar 1, 2012")).toBeInTheDocument();
+    expect(screen.getByText(/Type your priority date/)).toBeInTheDocument();
+  });
+
+  it("names neither line when a cutoff is unavailable", () => {
+    const { container } = render(<Eb2VsEb3 snapshot={twoLines(5000, 1000, { eb2: { kind: "unavailable" } })} />);
+    expect(container.textContent).toContain("This month's two cutoffs");
+    expect(container.textContent).not.toMatch(/further along/);
   });
 
   it("names the line with fewer people ahead, with both ranges", () => {

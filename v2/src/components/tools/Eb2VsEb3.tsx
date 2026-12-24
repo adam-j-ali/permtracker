@@ -102,27 +102,7 @@ export function Eb2VsEb3({ snapshot, defaultCountry = "india", className }: Eb2V
       </div>
 
       {!cmp ? (
-        // BEFORE A DATE, THE TWO LINES SIDE BY SIDE as they will be filled:
-        // each with its cutoff and the people ahead, hatched.
-        <div className="p-6 sm:p-8">
-          <p className="text-base text-muted-foreground">
-            <KeepWhole>
-              {"Pick a priority date and this sets EB-2 and EB-3 next to each other: what this month's bulletin " +
-                "prints for each, and how many people stand ahead of you in each line."}
-            </KeepWhole>
-          </p>{" "}
-          <div aria-hidden="true" className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-            {["EB-2", "EB-3"].map((line) => (
-              <div key={line} className="border-2 border-dashed border-foreground/40 p-4">
-                <p className="font-heading text-xl font-bold text-muted-foreground">{line}</p>{" "}
-                <p className="mt-3 text-sm text-muted-foreground">This month&apos;s cutoff</p>{" "}
-                <div className="mt-1 h-6 w-32 bg-sage" />{" "}
-                <p className="mt-3 text-sm text-muted-foreground">People ahead of you</p>{" "}
-                <div className="mt-1 h-9 w-40 text-muted-foreground bg-hatch" />
-              </div>
-            ))}
-          </div>
-        </div>
+        <ThisMonth snapshot={snapshot} country={country} />
       ) : (
         <>
           <Verdict fewer={cmp.fewer} cmp={cmp} priorityDate={priorityDate} country={country} />
@@ -187,6 +167,50 @@ export function Eb2VsEb3({ snapshot, defaultCountry = "india", className }: Eb2V
           </details>
         </>
       )}
+    </div>
+  );
+}
+
+/** Before a date is typed: this month's two cutoffs for the country picked, and which line's is later. */
+function ThisMonth({ snapshot, country }: { snapshot: LineSnapshot; country: CountryKey }) {
+  const latest = snapshot.latest;
+  const of = (line: Pair) => latest?.finalAction[line]?.[country] ?? null;
+  const [two, three] = [of("EB2"), of("EB3")];
+  const day = (c: typeof two) => (c?.kind === "date" ? c.iso : c?.kind === "current" ? "9999" : null);
+  const [a, b] = [day(two), day(three)];
+  const head =
+    a === null || b === null
+      ? "This month's two cutoffs"
+      : a === b
+        ? `EB-2 and EB-3 stand at the same place for ${LINE_COUNTRY_LABEL[country]}`
+        : `${a > b ? "EB-2" : "EB-3"} is further along for ${LINE_COUNTRY_LABEL[country]}`;
+  return (
+    <div>
+      <div className="p-6 pb-0 sm:p-8 sm:pb-0">
+        <p className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
+          <KeepWhole>{head}</KeepWhole>
+        </p>{" "}
+        <p className="mt-2 text-base text-soft">Type your priority date to see how many people stand ahead of you in each.</p>
+      </div>{" "}
+      <div className="mt-6 grid grid-cols-1 border-t-2 border-border sm:grid-cols-2 [&>*]:min-w-0">
+        {(["EB2", "EB3"] as const).map((line) => (
+          <div
+            key={line}
+            className={cn(
+              "border-border p-6 sm:p-8 sm:[&:first-child]:border-r-2 max-sm:[&:first-child]:border-b-2",
+              a !== null && b !== null && a !== b && (a > b) === (line === "EB2") && "bg-soft-good",
+            )}
+          >
+            <p className="font-heading text-xl font-bold">{LINE_NAME[line]}</p>{" "}
+            <p className="mt-2 font-heading text-3xl font-bold leading-tight tabular-nums">{cutoffLabel(of(line))}</p>{" "}
+            <p className="mt-1 text-base text-soft">Final action{latest ? `, ${formatMonth(latest.bulletinMonth)}` : ""}</p>{" "}
+            <p className="mt-3 text-base">
+              <span className="text-soft">Dates for filing</span>{" "}
+              <b className="font-bold tabular-nums">{cutoffLabel(latest?.datesForFiling[line]?.[country] ?? null)}</b>
+            </p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
