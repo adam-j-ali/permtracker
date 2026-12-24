@@ -12,7 +12,7 @@ import type { MutationCtx } from "../_generated/server";
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 import { accountEmail } from "../caseReceipts";
 import { disableForEmail } from "../emailPrefs";
-import { receiptsOfCase } from "./caseReceipts";
+import { alertedReceiptsOf, receiptsOfCase } from "./caseReceipts";
 import { stopReadingWatch } from "./uscisWatchStore";
 
 /** Where an alert a case started says it came from: the receipt card, the road's number box, setup's number box. */
@@ -23,7 +23,7 @@ type CaseNumbers = { receipts: Set<string>; dol: Set<string> };
 function numbersOf(c: Doc<"cases"> | null): CaseNumbers {
   const out: CaseNumbers = { receipts: new Set(), dol: new Set() };
   if (!c) return out;
-  for (const r of receiptsOfCase(c)) out.receipts.add(r.receipt);
+  for (const r of alertedReceiptsOf(c)) out.receipts.add(r.receipt);
   for (const raw of [c.caseNumber, c.pwdCaseNumber]) {
     const ref = typeof raw === "string" && raw.length <= 64 ? normaliseFlagCaseNumber(raw) : null;
     if (ref) out.dol.add(ref.caseNumber);
