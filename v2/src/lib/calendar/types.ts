@@ -11,6 +11,7 @@ import { STAGE_COLORS, type Stage } from "../timeline/types";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
 import type { GreenCardDates, WorkVisaDeadlineCase, shownProgress } from "@/lib/perm";
 import type { CalendarRoadDayType } from "@convex/lib/roadDayWords";
+import { LATER_DECISION_LABELS, type LaterDecisionFacts, type LaterDecisionField } from "@convex/lib/laterDecisions";
 import type { DolReviewDayField } from "@convex/lib/dolReviewSteps";
 import type { I539DateField } from "@convex/lib/i539";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
@@ -95,6 +96,16 @@ export const URGENCY_COLORS: Record<Urgency, string> = {
 // Deadline Type Enum
 // ============================================================================
 
+/** Each day of a later decision (convex/lib/laterDecisions.ts), as the calendar's own kind of event. */
+export const LATER_DECISION_EVENTS = {
+  petitionRevokedDate: "petitionRevoked",
+  eadDenialDate: "eadDenied",
+  apDenialDate: "apDenied",
+  eta9089BalcaDecisionDate: "balcaDecided",
+  h2PetitionDenialDate: "h2PetitionDenied",
+} as const satisfies Record<LaterDecisionField, string>;
+type LaterDecisionEventType = (typeof LATER_DECISION_EVENTS)[LaterDecisionField];
+
 /**
  * Deadline types for calendar events (frontend/UI context).
  * Uses camelCase naming convention per TypeScript/React conventions.
@@ -139,6 +150,8 @@ export type DeadlineType =
   | "apBiometrics"
   | "i485Interview"
   | "consularInterview"
+  // A decision after a filing was in (convex/lib/laterDecisions.ts)
+  | LaterDecisionEventType
   // Filing window (calculated)
   | "filingWindowOpens"
   | "filingWindowCloses"
@@ -237,6 +250,7 @@ export const FIELD_TO_DEADLINE_TYPE = {
   apBiometricsDate: "apBiometrics",
   i485InterviewDate: "i485Interview",
   consularInterviewDate: "consularInterview",
+  ...LATER_DECISION_EVENTS,
   readyToFile: "filingWindowOpens",
   recruitmentExpires: "filingWindowCloses",
 } as const satisfies Record<string, DeadlineType>;
@@ -323,6 +337,11 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   tpsReregistrationCloses: "TPS re-registration closes",
   tpsEnds: "TPS ends",
   asylumWorkPermitOpens: "Asylum clock day 150",
+  petitionRevoked: LATER_DECISION_LABELS.petitionRevokedDate,
+  eadDenied: LATER_DECISION_LABELS.eadDenialDate,
+  apDenied: LATER_DECISION_LABELS.apDenialDate,
+  balcaDecided: LATER_DECISION_LABELS.eta9089BalcaDecisionDate,
+  h2PetitionDenied: LATER_DECISION_LABELS.h2PetitionDenialDate,
   ownDate: "Date on the case",
 } as const;
 
@@ -357,6 +376,7 @@ export const RECORDED_EVENT_TYPES: ReadonlySet<DeadlineType> = new Set<DeadlineT
   "apBiometrics",
   "i485Interview",
   "consularInterview",
+  ...Object.values(LATER_DECISION_EVENTS),
   "ownDate",
 ]);
 
@@ -522,6 +542,8 @@ export function createCalendarEvent(input: CalendarEventInput): CalendarEvent {
  */
 export interface CalendarCaseData
   extends GreenCardDates,
+    // A decision after a filing was in, drawn as a day that happened
+    Omit<LaterDecisionFacts, "h2PetitionDenialDate">,
     WorkVisaDeadlineCase,
     // The days the person's own passport, I-94 and visa stamp end, sent only while their switch is on
     Partial<Record<PersonalDocDateField, string | null>>,

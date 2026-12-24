@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { STAGE_COLORS } from "@/lib/calendar/types";
+import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
+import { LATER_DECISION_EVENTS, STAGE_COLORS } from "@/lib/calendar/types";
 import { CalendarFilters } from "../CalendarFilters";
 
 vi.mock("convex/react", () => ({
@@ -38,6 +39,8 @@ describe("the calendar's filters and legend", () => {
     expect(group.textContent).toContain("Work permit renewal opens");
     expect(group.textContent).toContain("Work permit card expires");
     expect(group.textContent).toContain("Travel document expires");
+    // A later decision's own filter waits for its switch (convex/lib/laterDecisions.ts).
+    expect(document.querySelectorAll(Object.values(LATER_DECISION_EVENTS).map((t) => `[data-testid="filter-checkbox-${t}"]`).join())).toHaveLength(LATER_DECISIONS_OPEN ? 4 : 0);
   });
 
   it("names the green card's colour in the legend only when a case has a date past the petition", () => {

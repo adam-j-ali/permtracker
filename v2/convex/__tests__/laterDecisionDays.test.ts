@@ -177,7 +177,21 @@ describe("who sees one", () => {
     expect(held(clientCaseView(c as never))).toEqual([]);
   });
 
-  it("goes to the assistant and a firm's client page on an employer's or a family petition, and never to a calendar", () => {
+  it("reaches its owner's own timeline and calendar, without a day kept from an earlier kind of case", async () => {
+    const t = createTestContext();
+    const user = await createAuthenticatedContext(t, "User 1");
+    const id = await user.mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer" });
+    await t.run((ctx) => ctx.db.patch(id, { caseType: "h2b" as const, ...days }));
+    const [row] = await user.query(api.timeline.getCasesForTimeline, {});
+    const [cal] = await user.query(api.calendar.getCalendarEvents, {});
+    for (const r of [row!, cal!]) {
+      expect(held(r)).toEqual(["petitionRevokedDate", "h2PetitionDenialDate"]);
+      expect(r.ownDates?.map((d) => d.label)).toEqual(["Approval revoked", "Petition denied by USCIS"]);
+    }
+    await finishScheduledFunctions(t);
+  });
+
+  it("goes to the assistant and a firm's client page on an employer's or a family petition, and never to a calendar outside the app", () => {
     for (const more of [{}, { caseBasis: "family" }]) {
       const c = { ...LABELS, ...more, ...days };
       expect(held(withoutPersonalOnlyDetails(c))).toEqual([...LATER_DECISION_FIELDS]);

@@ -7,7 +7,8 @@
  * On a case whose kind is the person's own business (perm/greenCard.ts PERSONAL_ONLY_BASES) they're for the person
  * alone: no second person, connected calendar, assistant, firm's client view or public figure. On an employer's or a
  * family petition they go where a request for evidence on that form goes. The five days are never a public figure on any
- * case, and none of them is a deadline or a calendar entry.
+ * case, and none of them is a deadline: the timeline and the app's own calendar draw them as days that happened, and no
+ * calendar outside the app gets them.
  */
 import { isValidISODate } from "./dateValidation";
 import { caseBasisOf, hasNoGreenCard, isAsylum, needsLaborCertification, type CaseBasis, type EbCategory } from "./perm/greenCard";
@@ -106,6 +107,11 @@ export function laterDecisionProblems(c: LaterDecisionFacts & LaterDecisionKind,
 /** The ones a case holds, and nothing else, so a case without them reads as it did. */
 export function laterDecisionsOf(c: LaterDecisionFacts): Partial<Record<LaterDecisionField, string>> {
   return Object.fromEntries(LATER_DECISION_FIELDS.flatMap((f) => (c[f] ? [[f, c[f]]] : []))) as Partial<Record<LaterDecisionField, string>>;
+}
+
+/** The ones a case holds that its kind can have, for its timeline row and the app's own calendar: never a day kept from an earlier kind. */
+export function laterDecisionsShown(c: object): Partial<Record<LaterDecisionField, string>> {
+  return Object.fromEntries(Object.entries(laterDecisionsOf(c as LaterDecisionFacts)).filter(([f]) => fits(f as LaterDecisionField, c as LaterDecisionKind)));
 }
 
 /**
