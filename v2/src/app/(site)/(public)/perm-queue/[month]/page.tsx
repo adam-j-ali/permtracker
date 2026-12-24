@@ -87,6 +87,7 @@ import { getTodaySoFar } from "@/lib/db/todaySoFar";
 import { monthOutcomes, soFarLabel, startedOn, startedSentence, type TodaySoFar } from "@/lib/todaySoFar";
 import { MonthToday } from "@/components/queue/MonthToday";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * One filing month, split across the queues DOL actually runs.
@@ -292,6 +293,7 @@ export default async function CohortPage({
     <div className="mx-auto w-full max-w-4xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
 
       <header>
+        <PagePicture name="month" />{" "}
         <h1 className={PAGE_TITLE}>
           PERM cases filed in {label}
         </h1>{" "}
@@ -368,7 +370,7 @@ export default async function CohortPage({
       <details className="group mt-6 bg-sage">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-heading text-lg font-bold [&::-webkit-details-marker]:hidden">
           <span>{`Every status, pending and decided, and the ${label} cases themselves`}</span>{" "}
-          <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
         </summary>
         <div className="border-t-2 border-border px-4 pb-6 sm:px-5">
       <section className="mt-6">

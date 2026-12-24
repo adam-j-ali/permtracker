@@ -7,6 +7,7 @@
  * place is reported, never dropped quietly.
  */
 
+import { LATER_DECISION_FIELDS } from "@convex/lib/laterDecisions";
 import { GREEN_CARD_DATE_FIELDS, GREEN_CARD_TEXT_FIELDS, PERSONAL_ONLY_DATE_FIELDS, PERSONAL_ONLY_FIELDS } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS } from "@convex/lib/perm/workVisa";
 
@@ -82,6 +83,7 @@ const ALIASES: Record<string, readonly string[]> = {
   ...Object.fromEntries(GREEN_CARD_TEXT_FIELDS.map((f) => [f, [] as readonly string[]])),
   // Every detail of another kind of case, by the name this app's own CSV gives it
   ...Object.fromEntries(PERSONAL_ONLY_FIELDS.filter((f) => f !== "offeredWageAmount").map((f) => [f, [] as readonly string[]])),
+  ...Object.fromEntries(LATER_DECISION_FIELDS.map((f) => [f, [] as readonly string[]])),
   // A naturalization case's days, receipt and rule, in the words a person's own sheet uses for them
   n400FilingDate: ["n400filed", "n400filedon", "citizenshipfiled", "citizenshipapplicationfiled", "naturalizationfiled"],
   n400ReceiptNumber: ["n400receipt", "citizenshipreceiptnumber", "naturalizationreceiptnumber"],
@@ -117,6 +119,7 @@ export const CSV_DATE_FIELDS = new Set([
   // The I-130's and the green card's dates (convex/lib/perm/greenCard.ts)
   ...GREEN_CARD_DATE_FIELDS,
   ...PERSONAL_ONLY_DATE_FIELDS,
+  ...LATER_DECISION_FIELDS,
   ...WORK_VISA_DATE_FIELDS,
 ]);
 

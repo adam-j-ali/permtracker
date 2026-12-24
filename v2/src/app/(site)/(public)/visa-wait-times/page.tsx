@@ -33,6 +33,7 @@ import { FEATURED, WAIT_COLUMNS, cellKey, monthSlots, waitBarDays, waitWords, ty
 import { isQuickWork, postWaitMoved, quickMoved } from "@/lib/visaWaitTrends";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "Visa Interview and Appointment Wait Times";
 const DESCRIPTION =
@@ -77,6 +78,7 @@ export default async function VisaWaitTimesPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
+        <PagePicture name="plane" />{" "}
         <h1 className={PAGE_TITLE}>Visa interview wait times by consulate</h1>{" "}
         <p className="mt-4 max-w-2xl text-base text-soft">
           State&apos;s table isn&apos;t loaded yet. It&apos;s on{" "}
@@ -130,6 +132,7 @@ export default async function VisaWaitTimesPage() {
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
       <header className="max-w-3xl">
+        <PagePicture name="plane" />{" "}
         <h1 className={PAGE_TITLE}>Visa interview wait times by consulate</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed">
           How long until the next visa interview at every U.S. embassy and consulate, from the State Department&apos;s

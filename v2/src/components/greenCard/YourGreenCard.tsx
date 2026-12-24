@@ -7,11 +7,11 @@ import {
   ArrowRightIcon,
   ArrowUpIcon,
   BellIcon,
-  CaretRightIcon,
   CheckIcon,
   PlusIcon,
   SignpostIcon,
   XIcon,
+  CaretDownIcon,
 } from "@phosphor-icons/react";
 
 import { QueueBar } from "@/components/cases/detail/QueueBar";
@@ -199,7 +199,7 @@ export function YourGreenCard({
             )}{" "}
             {data.numbers.some((n) => n.kind !== "case") ? <ReceiptCadenceLine className="mt-3 text-base leading-relaxed" /> : null}{" "}
             <p className="mt-4">
-              <Link href="/dashboard#add-receipt" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
+              <Link href="/cases/new" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
                 <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a case number
               </Link>
             </p>
@@ -1075,7 +1075,7 @@ function Fold({ summary, name, children }: { summary: ReactNode; name: string; c
   return (
     <details className="group" data-fold={name}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-90" />
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
         {keepWhole(summary)}
       </summary>
       {children}

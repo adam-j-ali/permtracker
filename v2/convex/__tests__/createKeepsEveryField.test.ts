@@ -22,8 +22,12 @@ import { I539_FIELDS } from "../lib/i539";
 import { PERSONAL_ONLY_FIELDS } from "../lib/perm/greenCard";
 import { PERSONAL_DOC_DATE_FIELDS } from "../lib/personalDocDates";
 import { PREMIUM_START_FIELDS } from "../lib/premiumForms";
+import { LATER_DECISION_FIELDS } from "../lib/laterDecisions";
 import { STEM_REPORT_FIELDS } from "../lib/stemReports";
 import { createAuthenticatedContext, createTestContext } from "../../test-utils/convex";
+
+// A notice of intent among the requests, which a code switch holds (lib/laterDecisions.ts).
+vi.mock("../lib/laterDecisions", async (original) => ({ ...(await original<object>()), LATER_DECISIONS_OPEN: true }));
 
 const OPEN = ["TPS_ROAD", "DACA_ROAD", "N400_ROAD", "O1_ROAD", "OPT_ROAD", "I751_ROAD", "H4_ROAD", "K1_ROAD", "FIRM_ROADS_OPEN"];
 
@@ -119,7 +123,7 @@ const sorted = (v: unknown): unknown =>
 
 /** What an import keeps only when its own rule takes it (switchedDetailsForImport): a made-up value would be left out. */
 const HELD_TO_A_RULE = [
-  ...COURT_DETAIL_FIELDS, ...ASYLUM_COURT_FIELDS, ...CASE_OUTCOME_FIELDS, ...VISA_REFUSAL_FIELDS, ...ASYLEE_RELATIVE_FIELDS, ...STEP_DETAIL_FIELDS, ...DOL_REVIEW_FIELDS, ...PERSONAL_DOC_DATE_FIELDS, ...CITIZENSHIP_FIELDS, ...PREMIUM_START_FIELDS, ...STEM_REPORT_FIELDS, ...I539_FIELDS,
+  ...COURT_DETAIL_FIELDS, ...ASYLUM_COURT_FIELDS, ...CASE_OUTCOME_FIELDS, ...VISA_REFUSAL_FIELDS, ...ASYLEE_RELATIVE_FIELDS, ...STEP_DETAIL_FIELDS, ...DOL_REVIEW_FIELDS, ...PERSONAL_DOC_DATE_FIELDS, ...CITIZENSHIP_FIELDS, ...PREMIUM_START_FIELDS, ...STEM_REPORT_FIELDS, ...I539_FIELDS, ...LATER_DECISION_FIELDS,
 ] as string[];
 
 describe("every field a new case accepts is stored", () => {

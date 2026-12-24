@@ -88,6 +88,8 @@ const KEPT_FROM_CLIENT = [
   // The H-1B and H-2 kinds and fields (lib/perm/workVisa.ts): held from the client until WORK_VISA_CASES_OPEN goes on,
   // when whether a firm's client reads them is decided with their Privacy Policy line.
   ...WORK_VISA_TEXT_FIELDS,
+  // The day USCIS denied an H-2 petition (lib/laterDecisions.ts), with the rest of the H-2 fields.
+  "h2PetitionDenialDate",
   "h1bRecapturedDays",
   "caseType",
   "userId",

@@ -525,7 +525,7 @@ describe("a form USCIS posts a time for but gives no quarterly row", () => {
 
   it("names the posted time alone in its title, with no backlog it doesn't hold", async () => {
     const meta = await formMetadata({ params: Promise.resolve({ form: "i-212" }) });
-    expect(meta.title).toBe("I-212 Processing Time");
+    expect(meta.title).toBe("I-212 Processing Time: Return After Removal");
     expect(String(meta.description)).not.toMatch(/backlog|quarter/);
   });
 });

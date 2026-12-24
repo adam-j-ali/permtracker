@@ -23,6 +23,7 @@ import { shortDate } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { easternDay } from "@convex/lib/time";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * DOL's debarment lists, as published.
@@ -68,6 +69,7 @@ export default async function DebarmentsPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
+      <PagePicture name="gavel" />{" "}
       <h1 className={PAGE_TITLE}>
         Debarments: who DOL won&apos;t accept a filing from
       </h1>{" "}

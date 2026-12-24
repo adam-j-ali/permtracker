@@ -14,7 +14,7 @@ import { JourneyMap, type JourneyLane } from "./JourneyMap";
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
-import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { longDate } from "@convex/lib/months";
@@ -23,7 +23,12 @@ import { optClock } from "@convex/lib/optRoad";
 import { daysBetween } from "@convex/lib/time";
 import { OptCapGapNote, OptClockLines } from "@/components/cases/detail/OptNote";
 import { readerToday } from "@/lib/readerToday";
+import { CaseActions } from "@/components/cases/CaseActions";
+import AddCaseButton from "@/components/dashboard/AddCaseButton";
+import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
@@ -83,7 +88,6 @@ export function WaitingHome(): ReactNode {
             key: String(visa._id),
             title: roadNameOf(visa, "H-1B"),
             named: roadNameOf(visa, "") !== "",
-            href: `/cases/${visa._id}`,
             steps: h1bSteps(visa, today).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })),
           },
         ]
@@ -94,7 +98,6 @@ export function WaitingHome(): ReactNode {
         key: String(c._id),
         title: name.title,
         named: name.named,
-        href: `/cases/${c._id}`,
         steps: seasonalSteps(c).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })),
       };
     }),
@@ -103,10 +106,20 @@ export function WaitingHome(): ReactNode {
     <div className="space-y-12">
       {/* The title sits with the map it heads, closer than the blocks after it. */}
       <div className="space-y-6">
-        <header>
-          <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{WAITING_HOME_NAME}</h1>{" "}
-          {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div>
+            <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{WAITING_HOME_NAME}</h1>{" "}
+            {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
+          </div>{" "}
+          {lanes.length > 0 ? <AddCaseButton tour="add-receipt" /> : null}
         </header>{" "}
+        {/* With no case yet, the box itself; after the first, the button above opens the page that holds it. */}
+        {lanes.length === 0 ? (
+          <ErrorBoundary fallback={<></>}>
+            {/* The road takes the box's place once a number is on it, so what was filled in is said in a toast. */}
+            <AddToMyRoad onAdded={(message) => toast.success(message)} />
+          </ErrorBoundary>
+        ) : null}{" "}
         <div ref={setTodaySlot} className="empty:hidden" />{" "}
         <RoadAsk cases={rows as never} />{" "}
         <JourneyMap lanes={lanes} today={today} />{" "}
@@ -129,19 +142,19 @@ function familyLaneOf(c: CaseRow, today: string): JourneyLane {
   const lane = laneOf(c, today);
   const kind = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown }) ?? "case";
   const whose = c.householdRole === "spouse" ? `spouse's ${kind}` : `child's ${kind}`;
-  return { ...lane, title: roadNameOf(c, `Your ${whose}`), datesOf: whose };
+  return { ...lane, title: roadNameOf(c, `Your ${whose}`) };
 }
 
 /**
  * A case's lane: its road's steps (caseRoadView), named by the road itself: a green card road by what it rests on and
- * how it finishes ("Employment (PERM)", "Family, consular processing"), and every date of it is "your case"; a TPS,
+ * how it finishes ("Employment (PERM)", "Family, consular processing"); a TPS,
  * DACA or naturalization road, with no green card at its end, by its own short name. The person's own name wins.
  */
 function laneOf(c: CaseRow, today: string): JourneyLane {
   const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started, ended: s.ended }));
   const short = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown });
   const title = roadNameOf(c, short ? short.charAt(0).toUpperCase() + short.slice(1) : (greenCardRoadTitle(c as never) ?? "Your case"));
-  return { key: String(c._id), title, named: roadNameOf(c, "") !== "", href: `/cases/${c._id}`, steps, next: asylumNextStep(c as never, today), ...(short ? {} : { datesOf: "case" }) };
+  return { key: String(c._id), title, named: roadNameOf(c, "") !== "", steps, next: asylumNextStep(c as never, today) };
 }
 
 /**
@@ -183,11 +196,7 @@ export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): Reac
         </p>
       )}{" "}
       <OptCapGapNote caseData={c} visa={visa} className="mt-4" />{" "}
-      <p className="mt-2">
-        <Link href={`/cases/${c._id}`} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-          <KeepWhole>{"Your OPT's dates"}</KeepWhole> <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
-        </Link>
-      </p>
+      <CaseActions id={c._id} name="your OPT" className="mt-4" />
     </section>
   );
 }
@@ -311,11 +320,7 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
           </div>
         ) : null}
       </dl>{" "}
-      <p className="mt-4">
-        <Link href={`/cases/${c._id}`} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-          <KeepWhole>{"Your H-1B's dates"}</KeepWhole> <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
-        </Link>
-      </p>
+      <CaseActions id={c._id} name="your H-1B" className="mt-6" />
     </section>
   );
 }

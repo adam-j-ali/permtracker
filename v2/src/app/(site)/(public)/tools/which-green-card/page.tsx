@@ -13,6 +13,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { CaveatFold } from "@/components/ui/note";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Which employment-based green card categories could fit, from a few answers
@@ -65,6 +66,7 @@ export default async function WhichGreenCardPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
+        <PagePicture name="signpost" />{" "}
         <h1 className={PAGE_TITLE}>Which green card fits my job?</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           A few questions about the job and about you, matched against the regulation&apos;s own definitions, show which

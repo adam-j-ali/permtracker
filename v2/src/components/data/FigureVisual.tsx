@@ -1,6 +1,8 @@
 import { ChartHit, hitSpan } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
+import { MiddleHalfBar } from "@/components/community/MiddleHalfBar";
 import { cn } from "@/lib/utils";
+import { formatInt, formatWholeShare } from "@convex/lib/format";
 
 /**
  * The small picture inside a summary figure: what the number measures, drawn.
@@ -90,6 +92,24 @@ export function SplitBar({ parts, label, className }: { parts: readonly SplitPar
 }
 
 /**
+ * A wait on one scale from day zero: the middle half as a band, the median as a tick, and everyone's median as a ring
+ * where there's one to set it against. The figure's note says the same numbers in words.
+ */
+export function SpreadBar({ p25, median, p75, everyone, max }: { p25: number; median: number; p75: number; everyone?: number; max?: number }) {
+  // Cards read side by side share one `max`, so their bars compare.
+  const top = Math.max(max ?? 0, p75, everyone ?? 0, 1) * 1.1;
+  return (
+    <span className="block w-full max-w-[12rem]">
+      <MiddleHalfBar
+        s={{ p25, median, p75 }}
+        pct={(d) => `${((d / top) * 100).toFixed(1)}%`}
+        marks={everyone === undefined ? [] : [{ name: "Everyone's median", days: everyone, value: `${formatInt(everyone)} days`, kind: "measured" }]}
+      />
+    </span>
+  );
+}
+
+/**
  * How much of one filing month DOL has decided (green) and how much still waits (yellow), with the share in words
  * under it. `caption={false}` draws the bar alone, for a figure whose note already says the share. The caller
  * checks there are cases first: a figure with nothing to draw passes no picture at all.
@@ -107,7 +127,7 @@ export function DecidedShare({
 }) {
   const all = decided + pending;
   if (all <= 0) return null;
-  const pct = Math.round((decided / all) * 100);
+  const done = formatWholeShare(decided / all);
   return (
     <>
       <SplitBar
@@ -115,9 +135,9 @@ export function DecidedShare({
           { value: decided, tone: "good" },
           { value: pending, tone: "wait" },
         ]}
-        label={`${pct}% of the cases filed in ${monthName} are decided and ${100 - pct}% are still waiting`}
+        label={`${done} of the cases filed in ${monthName} are decided and ${formatWholeShare(pending / all)} are still waiting`}
       />{" "}
-      {caption ? <span className="mt-1.5 block text-sm font-semibold">{pct}% decided </span> : null}
+      {caption ? <span className="mt-1.5 block text-sm font-semibold">{done} decided </span> : null}
     </>
   );
 }

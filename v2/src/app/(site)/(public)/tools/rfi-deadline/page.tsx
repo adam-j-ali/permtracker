@@ -8,6 +8,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The RFI and audit response deadline as a calculator.
@@ -57,6 +58,7 @@ export default function RfiDeadlinePage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="email" />{" "}
         <h1 className={PAGE_TITLE}>
           RFI and audit deadline: when your response is due
         </h1>{" "}

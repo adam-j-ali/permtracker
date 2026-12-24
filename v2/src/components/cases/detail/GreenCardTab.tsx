@@ -12,7 +12,15 @@
  */
 
 import Link from "next/link";
-import { AirplaneTiltIcon, IdentificationCardIcon, CalendarCheckIcon, CaretRightIcon, PencilSimpleIcon, ShieldIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import {
+  AirplaneTiltIcon,
+  IdentificationCardIcon,
+  CalendarCheckIcon,
+  PencilSimpleIcon,
+  ShieldIcon,
+  UsersThreeIcon,
+  CaretDownIcon,
+} from "@phosphor-icons/react";
 
 import { i130Filed } from "@convex/lib/perm/filed";
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
@@ -46,7 +54,9 @@ import {
   type GreenCardReceiptField,
   type PriorityDateEstimate,
 } from "@/lib/perm";
+import { LATER_DECISION_LABELS, type LaterDecisionField } from "@convex/lib/laterDecisions";
 import { STEP_DETAIL_LABELS } from "@convex/lib/stepDetails";
+import { FilingDeniedNote } from "./FilingDeniedNote";
 import { I485DeniedNote } from "./I485DeniedNote";
 import { PetitionDeniedNote } from "./PetitionDeniedNote";
 import { InvestorConditionsNote } from "./InvestorConditionsNote";
@@ -76,7 +86,7 @@ interface GreenCardTabProps {
  * A row for one saved fact. `onlyWhenHeld`: a day most cases never have (a permit's own biometrics, the day it came),
  * shown once it's in. A client reading a firm's case never gets it, so an empty row would say the firm has none.
  */
-type Row = { field: GreenCardDateField | "i130InterviewDate"; onlyWhenHeld?: true } | { receipt: GreenCardReceiptField };
+type Row = { field: GreenCardDateField | "i130InterviewDate" | "petitionRevokedDate" | "eadDenialDate" | "apDenialDate"; onlyWhenHeld?: true } | { receipt: GreenCardReceiptField };
 
 const ADJUSTMENT_ROWS: readonly Row[] = [
   { field: "i485FilingDate" },
@@ -93,6 +103,7 @@ const WORK_PERMIT_ROWS: readonly Row[] = [
   { receipt: "eadReceiptNumber" },
   { field: "eadBiometricsDate", onlyWhenHeld: true },
   { field: "eadApprovalDate" },
+  { field: "eadDenialDate", onlyWhenHeld: true },
   { field: "eadReceivedDate", onlyWhenHeld: true },
   { field: "eadExpirationDate" },
 ];
@@ -102,6 +113,7 @@ const TRAVEL_DOCUMENT_ROWS: readonly Row[] = [
   { receipt: "apReceiptNumber" },
   { field: "apBiometricsDate", onlyWhenHeld: true },
   { field: "apApprovalDate" },
+  { field: "apDenialDate", onlyWhenHeld: true },
   { field: "apReceivedDate", onlyWhenHeld: true },
   { field: "apExpirationDate" },
 ];
@@ -117,7 +129,7 @@ function RowsFold({ title, rows, caseData, office }: { title: string; rows: read
   return (
     <details open={holds || undefined} className="group" style={{ borderTop: "1px solid var(--border)" }}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+        <CaretDownIcon className="size-4 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
         <KeepWhole>{title}</KeepWhole>
       </summary>
       <Cells rows={rows} caseData={caseData} office={office} />
@@ -144,12 +156,14 @@ const I130_ROWS: readonly Row[] = [
   { field: "i130InterviewDate", onlyWhenHeld: true },
   { field: "i130ApprovalDate" },
   { field: "i130DenialDate" },
+  { field: "petitionRevokedDate", onlyWhenHeld: true },
 ];
 
 /** Where a priority date comes from, in the words the line card uses. */
 
 /** "Work permit approved", not "Work permit (I-765) approved": the subhead already names the form. */
-const SHORT_LABELS: Partial<Record<GreenCardDateField, string>> & { i130InterviewDate: string } = {
+const SHORT_LABELS: Partial<Record<GreenCardDateField, string>> & Record<"i130InterviewDate" | LaterDecisionField, string> = {
+  ...LATER_DECISION_LABELS,
   i130InterviewDate: STEP_DETAIL_LABELS.i130InterviewDate,
   eadApprovalDate: "Work permit approved",
   apApprovalDate: "Travel document approved",
@@ -417,7 +431,9 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
               <I485DeniedNote caseData={caseData as unknown as Record<string, unknown>} className="m-4" />{" "}
               <InvestorConditionsNote caseData={caseData as unknown as Record<string, unknown>} className="m-4" />
               <RowsFold title={I485_FOLD_TITLES.ead} rows={WORK_PERMIT_ROWS} caseData={caseData} />
+              <FilingDeniedNote caseData={caseData as unknown as Record<string, unknown>} of="ead" className="m-4" />
               <RowsFold title={I485_FOLD_TITLES.ap} rows={TRAVEL_DOCUMENT_ROWS} caseData={caseData} />
+              <FilingDeniedNote caseData={caseData as unknown as Record<string, unknown>} of="ap" className="m-4" />
               <RowsFold title={I485_FOLD_TITLES.more} rows={moreRows(caseData)} caseData={caseData} office={fieldOffice} />
             </>
           ) : null}

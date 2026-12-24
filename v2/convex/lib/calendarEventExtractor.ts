@@ -12,7 +12,7 @@
 
 import { USCIS_APPOINTMENTS } from "./savedFactUses";
 import { petitionFormOf } from "./perm/greenCard";
-import { withoutOwnFilingRequests } from "./perm/rfeForms";
+import { withoutOwnFilingRequests, type RequestNotice } from "./perm/rfeForms";
 import { isFutureDate } from "./calendarHelpers";
 import { buildDeadlineInput } from "./perm/deadlines/buildDeadlineInput";
 import { extractActiveDeadlines } from "./perm/deadlines/extractActiveDeadlines";
@@ -129,7 +129,8 @@ function createEventInput(
   eventType: CalendarEventType,
   date: string,
   entryId?: string,
-  journalAd?: boolean
+  journalAd?: boolean,
+  requestNotice?: RequestNotice
 ): CalendarEventInput {
   return {
     eventType,
@@ -142,6 +143,7 @@ function createEventInput(
     internalCaseNumber: caseData.internalCaseNumber,
     entryId,
     ...(journalAd ? { journalAd } : {}),
+    ...(requestNotice ? { requestNotice } : {}),
     ...(petitionFormOf(caseData) !== "I-140" ? { petitionForm: petitionFormOf(caseData) } : {}),
   };
 }
@@ -214,7 +216,8 @@ export function extractCalendarEvents(
     eventType: CalendarEventType,
     date: string | undefined,
     entryId?: string,
-    journalAd?: boolean
+    journalAd?: boolean,
+    requestNotice?: RequestNotice
   ): boolean => {
     // Check preference
     if (!isEventTypeEnabled(eventType, preferences)) {
@@ -231,7 +234,7 @@ export function extractCalendarEvents(
     }
 
     // Add the event
-    events.push(createEventInput(caseData, eventType, date, entryId, journalAd));
+    events.push(createEventInput(caseData, eventType, date, entryId, journalAd, requestNotice));
     return true;
   };
 
@@ -260,7 +263,7 @@ export function extractCalendarEvents(
     if (added.has(d.type)) continue;
     added.add(d.type);
     const entryId = d.type === "rfi_due" || d.type === "rfe_due" ? d.entryId : undefined;
-    tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId, d.journalAd);
+    tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId, d.journalAd, d.requestNotice);
   }
 
   // The green card's appointments, while the step they belong to is open.

@@ -22,6 +22,7 @@ import { onTimeline, timelineSwitchFor } from "./lib/timelineShow";
 import { timeRangeValidator, type TimeRange } from "./lib/timelineRange";
 import { givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
 import { unnamedRowName } from "./lib/caseWhose";
+import { laterDecisionsShown, type LaterDecisionField } from "./lib/laterDecisions";
 import { ownDatesOf, type OwnDate } from "./lib/ownDates";
 import type { RoadCase } from "./lib/road/caseRoadView";
 import { easternDay } from "./lib/time";
@@ -183,7 +184,7 @@ interface TimelineRfiRfeEntry {
 /**
  * Timeline case data type
  */
-interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates, CaseI130Interview {
+interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates, CaseI130Interview, Partial<Record<LaterDecisionField, string>> {
   id: Id<"cases">;
   employerName: string;
   /** The name its owner gave the case (lib/caseLabel.ts). */
@@ -252,6 +253,7 @@ export const getCasesForTimeline = query({
       ...caseDeadlineDates(caseDoc),
       ...caseGreenCardDates(caseDoc),
       ...caseI130Interview(caseDoc),
+      ...laterDecisionsShown(caseDoc),
       ...ownDatesField(caseDoc, today),
       // RFI/RFE entries - default to empty arrays
       rfiEntries: (caseDoc.rfiEntries ?? []) as TimelineRfiRfeEntry[],

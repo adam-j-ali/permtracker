@@ -41,6 +41,7 @@ import {
 } from "@/lib/visaRefusals";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
 
@@ -137,6 +138,7 @@ export default async function VisaRefusalsPage() {
     return (
       <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
         <div className="pt-10 sm:pt-12" />
+        <PagePicture name="stamp" />{" "}
         <h1 className={PAGE_TITLE}>Why visas are refused</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           State&apos;s yearly refusal tables aren&apos;t loaded yet. They&apos;re in{" "}
@@ -168,6 +170,7 @@ export default async function VisaRefusalsPage() {
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header>
+        <PagePicture name="stamp" />{" "}
         <h1 className={PAGE_TITLE}>Why visas are refused</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
           The State Department&apos;s yearly count of visa applications found ineligible, by the ground in the law, and how

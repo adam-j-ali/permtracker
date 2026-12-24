@@ -50,6 +50,8 @@ import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { OCTOBER_HOLDS_DAY, SUSPENSION_RULE_URL, suspensionCheckpoint } from "@/lib/octoberHolds";
+import { FoldCaret } from "@/components/data/Fold";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Employers by their PERM cases outside DOL's normal queue.
@@ -280,6 +282,7 @@ export default async function EmployersUnderReviewPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
+      <PagePicture name="find" />{" "}
       <h1 className={PAGE_TITLE}>
         Employers under review: PERM cases on hold, at RFI or under appeal
       </h1>{" "}
@@ -431,9 +434,11 @@ export default async function EmployersUnderReviewPage() {
                 {shownDays.map(dayItem)}
               </ol>{" "}
               {earlierDays.length > 0 ? (
-                <details className="mt-3">
-                  <summary className="min-h-11 cursor-pointer py-2 text-base font-bold link">
+                <details className="group/fold mt-3">
+                  <summary className="min-h-11 cursor-pointer py-2 text-base font-bold link flex items-center gap-1.5">
                     {`Show the ${formatInt(earlierDays.length)} earlier days`}
+                    {" "}
+                    <FoldCaret />
                   </summary>
                   <ol className="mt-2 divide-y divide-border border-y-2 border-border">
                     {earlierDays.map(dayItem)}
@@ -443,9 +448,11 @@ export default async function EmployersUnderReviewPage() {
             </section>
           ) : null}{" "}
 
-          <details className="mt-10 bg-tint">
-            <summary className="flex min-h-12 cursor-pointer items-center px-5 py-3 font-heading text-lg font-bold">
+          <details className="group/fold mt-10 bg-tint">
+            <summary className="flex min-h-12 cursor-pointer items-center px-5 py-3 font-heading text-lg font-bold gap-1.5">
               {`Every stage outside the line: holds, RFIs and appeals (${formatInt(outside)} cases)`}
+              {" "}
+              <FoldCaret />
             </summary>
             <div className="border-t-2 border-border px-5 pb-6">
           <section className="mt-10 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
@@ -607,9 +614,11 @@ export default async function EmployersUnderReviewPage() {
             </div>
           </details>{" "}
 
-          <details className="mt-4 bg-tint">
-            <summary className="flex min-h-12 cursor-pointer items-center px-5 py-3 font-heading text-lg font-bold">
+          <details className="group/fold mt-4 bg-tint">
+            <summary className="flex min-h-12 cursor-pointer items-center px-5 py-3 font-heading text-lg font-bold gap-1.5">
               What a count here does and doesn&apos;t mean
+              {" "}
+              <FoldCaret />
             </summary>
             <div className="border-t-2 border-border px-5 pb-6">
           <section className="mt-4 max-w-3xl">

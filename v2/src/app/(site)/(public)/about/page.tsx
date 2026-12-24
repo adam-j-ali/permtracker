@@ -487,7 +487,7 @@ export default async function AboutPage() {
         <ul className="mt-10 grid grid-cols-1 gap-5 [&>*]:min-w-0 md:grid-cols-3">
           {NOT_THIS.map((n) => (
             <Fragment key={n.title}>
-              <li className="lift border-2 border-border bg-card p-5 shadow-hard-sm">
+              <li className="border-2 border-border bg-card p-5 shadow-hard-sm">
                 <n.Icon aria-hidden="true" className="size-7 text-muted-foreground" />{" "}
                 <span className="mt-4 block font-heading text-xl font-bold">{keepWhole(n.title)}</span>{" "}
                 <span className="mt-2 block text-base leading-relaxed text-soft">{n.line}</span>

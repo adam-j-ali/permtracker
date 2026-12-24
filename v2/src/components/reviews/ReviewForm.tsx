@@ -408,11 +408,11 @@ export function ReviewForm() {
                         if (error?.field === "rating") setError(null);
                       }}
                       aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
-                      className="sr-only"
+                      className="peer sr-only"
                     />
                     <StarIcon
                       weight={filled ? "fill" : "regular"}
-                      className={cn("size-12 transition-transform motion-safe:hover:scale-110", filled ? "text-primary" : "text-foreground")}
+                      className={cn("size-12 transition-colors hover:text-primary-text peer-focus-visible:ring-2 peer-focus-visible:ring-ring", filled ? "text-primary" : "text-foreground")}
                       aria-hidden="true"
                     />
                   </label>

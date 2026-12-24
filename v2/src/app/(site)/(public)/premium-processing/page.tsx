@@ -30,6 +30,7 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { longDate } from "@convex/lib/months";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * "Premium processing": what every form that has it promises, side by side. Each filing's business days, the day they
@@ -92,6 +93,7 @@ export default async function PremiumProcessingPage() {
       <CrumbData path={PATH} name={NAME} />
       <JsonLdScript schema={getFAQPageSchema(faqs)} />
       <header>
+        <PagePicture name="wait" />{" "}
         <h1 className={PAGE_TITLE}>{NAME}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {keepWhole(

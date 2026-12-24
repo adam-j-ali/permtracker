@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { WHOSE_WORDS, type CaseCard, type CaseCardTone } from "@/lib/myCase/caseCards";
@@ -18,7 +19,7 @@ export function CasesAtAGlance({ cards, today }: { cards: readonly CaseCard[]; t
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 [&>*]:min-w-0">
         {cards.map((c) => (
           <li key={c.key}>
-            <Link href={`/cases/${c.caseId}`} className="flex min-h-16 border-2 border-foreground bg-card shadow-hard-sm focus-visible:outline-2">
+            <Link href={`/cases/${c.caseId}`} className="group/row flex min-h-16 border-2 border-foreground bg-card shadow-hard-sm transition-colors hover:bg-tint focus-visible:outline-2">
               <span aria-hidden="true" className={cn("w-3 shrink-0 border-r-2 border-foreground", EDGE[c.tone])} />
               <span className="flex min-w-0 flex-1 items-start justify-between gap-3 px-3 py-2">
                 <span className="min-w-0">
@@ -35,6 +36,7 @@ export function CasesAtAGlance({ cards, today }: { cards: readonly CaseCard[]; t
                   {c.update ? <span className="block text-base text-muted-foreground">{caseUpdateWords(c, today, { dates: false })}</span> : null}
                 </span>
               </span>
+              <CaretRightIcon weight="bold" className="mr-3 size-5 shrink-0 self-center text-muted-foreground group-hover/row:text-foreground" aria-hidden="true" />
             </Link>
           </li>
         ))}

@@ -14,6 +14,7 @@ import { PremiumNote } from "./PremiumNote";
 import { ResponseEntryGrid } from "./ResponseEntryGrid";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { useEditJump } from "@/hooks/useEditJump";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
 import {
   CASE_TYPE_LABELS,
@@ -31,6 +32,7 @@ import { H2_APPEAL_FIELDS, WORK_VISA_DETAIL_FIELDS } from "@convex/lib/workVisaD
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { dolCasePageHref, receiptPageHref } from "@/lib/cases/publicLinks";
 import { LcaClosedNote } from "./LcaClosedNote";
+import { LATER_DECISION_LABELS, laterDecisionOffered, petitionRevokedOn, type LaterDecisionFacts } from "@convex/lib/laterDecisions";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { PublicNumber } from "./PublicNumber";
 import { fmtISODate } from "./case-detail-utils";
@@ -39,29 +41,29 @@ import { FactEditor, useFactEditing } from "./Fact";
 import type { Id } from "@convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 
-type Field = WorkVisaTextField | "h1bRecapturedDays" | PremiumStartField | "i907ReceiptNumber";
+type Field = "petitionRevokedDate" | "h2PetitionDenialDate" | WorkVisaTextField | "h1bRecapturedDays" | PremiumStartField | "i907ReceiptNumber";
 
 const labelOf = (field: Field, kind: CaseType): string => 
-  field === "premiumStartDate" ? PREMIUM_START_LABELS["I-129"] : field === "i907ReceiptNumber" ? STEP_DETAIL_LABELS.i907ReceiptNumber : workVisaFieldLabel(field, kind);
+  field === "petitionRevokedDate" || field === "h2PetitionDenialDate" ? LATER_DECISION_LABELS[field] : field === "premiumStartDate" ? PREMIUM_START_LABELS["I-129"] : field === "i907ReceiptNumber" ? STEP_DETAIL_LABELS.i907ReceiptNumber : workVisaFieldLabel(field, kind);
 
 const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: Field[] }[]> = {
   h1b: [
     { title: "The LCA", fields: ["lcaCaseNumber", "lcaFilingDate", "lcaCertificationDate", "lcaStartDate", "lcaEndDate"] },
-    { title: "The H-1B petition", fields: ["h1bReceiptNumber", "h1bFilingDate", "premiumStartDate", "i907ReceiptNumber", "h1bApprovalDate", "h1bDenialDate", "h1bStartDate", "h1bEndDate"] },
+    { title: "The H-1B petition", fields: ["h1bReceiptNumber", "h1bFilingDate", "premiumStartDate", "i907ReceiptNumber", "h1bApprovalDate", "h1bDenialDate", "petitionRevokedDate", "h1bStartDate", "h1bEndDate"] },
     { title: "After the approval", fields: ["h1bExtensionFilingDate", "h1bJobEndedDate"] },
     { title: "The six years", fields: ["h1bFirstStatusDate", "h1bRecapturedDays"] },
   ],
   h2a: [
     { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2JobOrderDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2DenialDate", "h2ReviewRequestDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
-    { title: "The H-2A petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2FirstStatusDate", "h2JobEndedDate"] },
+    { title: "The H-2A petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2PetitionDenialDate", "petitionRevokedDate", "h2FirstStatusDate", "h2JobEndedDate"] },
   ],
   cw1: [
     { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2DenialDate", "h2ReviewRequestDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
-    { title: "The CW-1 petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2JobEndedDate"] },
+    { title: "The CW-1 petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2PetitionDenialDate", "petitionRevokedDate", "h2JobEndedDate"] },
   ],
   h2b: [
     { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2ApplicationDate", "h2DeficiencyDate", "h2DeficiencyResponseDate", "h2DenialDate", "h2ReviewRequestDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
-    { title: "The H-2B petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "premiumStartDate", "i907ReceiptNumber", "h2PetitionApprovalDate", "h2FirstStatusDate", "h2JobEndedDate"] },
+    { title: "The H-2B petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "premiumStartDate", "i907ReceiptNumber", "h2PetitionApprovalDate", "h2PetitionDenialDate", "petitionRevokedDate", "h2FirstStatusDate", "h2JobEndedDate"] },
   ],
 };
 
@@ -72,7 +74,10 @@ const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: F
 function LcaPetition({ caseId, c }: { caseId: string; c: WorkVisaDeadlineCase }) {
   if (!c.lcaCaseNumber) return null;
   const lcaPage = dolCasePageHref(c.lcaCaseNumber);
-  const stands = h1bDeniedOn(c)
+  const revoked = petitionRevokedOn(c);
+  const stands = revoked
+    ? `approval revoked ${fmtISODate(revoked)}`
+    : h1bDeniedOn(c)
     ? `denied ${fmtISODate(h1bDeniedOn(c)!)}`
     : c.h1bApprovalDate
       ? `approved ${fmtISODate(c.h1bApprovalDate)}`
@@ -137,7 +142,7 @@ export function whenInWords(d: Pick<WorkVisaDeadline, "type" | "daysUntil">): st
 }
 
 /** What the case holds: its deadline fields, and the I-907's receipt, which sets no deadline. */
-type OverviewCase = WorkVisaDeadlineCase & { i907ReceiptNumber?: string | null };
+type OverviewCase = WorkVisaDeadlineCase & LaterDecisionFacts & { i907ReceiptNumber?: string | null };
 
 function shown(c: OverviewCase, field: Field): string | null {
   if (field === "h1bRecapturedDays") return typeof c.h1bRecapturedDays === "number" ? `${c.h1bRecapturedDays} days` : null;
@@ -186,18 +191,21 @@ export interface WorkVisaOverviewProps {
   appealOpen?: boolean;
   /** Whether it may keep the I-907's own receipt number yet (convex/lib/stepDetails.ts). */
   stepDetailsOpen?: boolean;
+  /** How often Edit was pressed on the person's own case (useEditJump). */
+  editing?: number;
   /** Shown after what's ahead: what bears on those dates (an H-1B case's ways past six years). */
   children?: ReactNode;
 }
 
-export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, children }: WorkVisaOverviewProps) {
+export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, editing = 0, children }: WorkVisaOverviewProps) {
+  const holds = useEditJump(editing);
   const visaCase = { ...caseData, caseType: kind };
   // USCIS's premium day has its own note under the list: it isn't among the days sent to a calendar and reminded ahead.
   const ahead = workVisaDeadlines(visaCase, today).filter((d) => d.type !== "premium_action_due");
   const name = CASE_TYPE_LABELS[kind];
   // A fact whose switch is off shows only on a case that already holds it.
   const offered = (f: Field) =>
-    f === "i907ReceiptNumber" ? !!caseData.i907ReceiptNumber || (stepDetailsOpen && !!caseData.premiumStartDate) : f === "premiumStartDate" ? premiumOpen || !!caseData.premiumStartDate : (WORK_VISA_DETAIL_FIELDS as readonly string[]).includes(f) ? detailsOpen || !!shown(caseData, f) : (H2_APPEAL_FIELDS as readonly string[]).includes(f) ? appealOpen || !!shown(caseData, f) : true;
+    f === "petitionRevokedDate" || f === "h2PetitionDenialDate" ? laterDecisionOffered(f, visaCase, "form") : f === "i907ReceiptNumber" ? !!caseData.i907ReceiptNumber || (stepDetailsOpen && !!caseData.premiumStartDate) : f === "premiumStartDate" ? premiumOpen || !!caseData.premiumStartDate : (WORK_VISA_DETAIL_FIELDS as readonly string[]).includes(f) ? detailsOpen || !!shown(caseData, f) : (H2_APPEAL_FIELDS as readonly string[]).includes(f) ? appealOpen || !!shown(caseData, f) : true;
   // What USCIS asked for on the petition (rfeForms.ts), once one is recorded; the case form's petition part adds them.
   const requests = rfeEntriesOn(caseData.rfeEntries, "I-129");
 
@@ -257,9 +265,10 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
       ) : null}{requests.length > 0 ? " " : null}
       {children}{children ? " " : null}
       <section aria-labelledby="work-visa-holds" className="object p-4 sm:p-6">
-        <h2 id="work-visa-holds" className="font-heading text-xl font-bold">
+        <h2 id="work-visa-holds" ref={holds} tabIndex={-1} className="scroll-mt-4 font-heading text-xl font-bold">
           What the case holds
         </h2>{" "}
+        {editing > 0 ? <p className="mt-1 text-base">Press any of them to change it, or Add to fill one in.</p> : null}{" "}
         <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 md:grid-cols-2">
           {GROUPS[kind].map((group) => (
             <div key={group.title}>

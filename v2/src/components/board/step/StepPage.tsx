@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
+import type { BoldPictureName } from "@/lib/boldPictures";
 
 /**
  * The one layout every step page uses (U1, Dec 2 2026): the wage request, PERM, the I-140,
@@ -23,6 +25,8 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 export interface StepPageProps {
   /** The page's one name, as its H1. */
   title: ReactNode;
+  /** The page's own picture, beside the title, for a page whose answer doesn't already open on one. */
+  picture?: BoldPictureName;
   /** The answer first: the sentence a search result or an AI answer quotes. */
   lead: ReactNode;
   /** What the lead's one sentence leaves out, said at the top of "Right now" (the header holds the answer alone). */
@@ -62,7 +66,7 @@ export const STEP_SECTIONS = [
 
 const h2 = "font-heading text-3xl font-bold leading-tight sm:text-4xl";
 
-export function StepPage({ title, lead, more, answer, notice, head, nowChapters = [], chapters = [], yourCase, around, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
+export function StepPage({ title, picture, lead, more, answer, notice, head, nowChapters = [], chapters = [], yourCase, around, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
   const middle = (
     <>
       <section id="right-now" aria-labelledby="right-now-h" className="mt-10 scroll-mt-24" data-step-part="right-now">
@@ -85,6 +89,7 @@ export function StepPage({ title, lead, more, answer, notice, head, nowChapters 
       <div className="pt-10 sm:pt-12" />
       {head}
       <header>
+        {picture ? <PagePicture name={picture} /> : null}{" "}
         <h1 className={PAGE_TITLE}>{title}</h1>{" "}
         {/* The lead is the page's answer in a sentence (where DOL is, what it decided): the first-screen check counts it. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">{lead}</p>

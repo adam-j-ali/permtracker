@@ -3,7 +3,7 @@
  * Header controls for the timeline: one row of plain controls.
  *
  * Features:
- * - Title "Timeline" on left
+ * - Title "Timeline" on the left, "Add a case" beside it
  * - Time range selector (3 to 48 months) using DropdownMenu
  * - Zoom control slider (50-200%)
  * - Case selector trigger button with the count it shows
@@ -14,6 +14,7 @@
 import { FunnelIcon as Filter, MagnifyingGlassMinusIcon, MagnifyingGlassPlusIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { PageHeading } from "@/app/(authenticated)/components/PageHeading";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import type { TimeRange } from "@convex/lib/timelineRange";
@@ -64,9 +65,12 @@ export function TimelineControls({
         : "0";
 
   return (
-    <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-3">
-      {/* The same heading every app page opens with: count, then the title. */}
-      <PageHeading meta={meta} title="Timeline" />
+    <div className="flex w-full flex-col gap-4">
+      {/* The same heading every app page opens with: count, then the title, and adding a case beside it. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <PageHeading meta={meta} title="Timeline" />
+        <AddCaseButton />
+      </div>
 
       {/* Controls: on a phone, zoom across the top and the range and cases side
           by side under it (two rows, not three full-width stacked boxes). */}

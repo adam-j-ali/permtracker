@@ -4,6 +4,7 @@ import { ChartTips } from "@/components/data/ChartTips";
 import type { OutcomeQuarter } from "@/lib/activityStats";
 import { PagedTable } from "@/components/ui/paged-table";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * What happened to the cases DOL decided, quarter by quarter.
@@ -97,9 +98,11 @@ export function OutcomeMix({
           ))}
         </div>
       </ChartTips>{" "}
-      <details className="mt-4 border-t-2 border-[var(--object-border)]">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">
+      <details className="group/fold mt-4 border-t-2 border-[var(--object-border)]">
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold gap-1.5">
           Every quarter&apos;s figures
+          {" "}
+          <FoldCaret />
         </summary>
         <PagedTable
           label="Every quarter's figures"

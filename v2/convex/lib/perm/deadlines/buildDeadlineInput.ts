@@ -28,6 +28,7 @@ import { personalDocFieldsOf } from "./personalDocDeadlines";
 import { i751FieldsOf } from "./i751Deadlines";
 import { n400FieldsOf } from "./n400Deadlines";
 import { optFieldsOf } from "./optDeadlines";
+import { requestsLeft } from "../../laterDecisions";
 import { dolReviewDaysOf } from "../../dolReviewSteps";
 import { premiumFieldsOf } from "../calculators/casePremium";
 import { dolReviewOf } from "../calculators/denialReview";
@@ -114,7 +115,8 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     ...(date(c.i140DenialDate) ? { i140DenialDate: date(c.i140DenialDate) } : {}),
     ...(c.i140Category ? { i140Category: c.i140Category } : {}),
     rfiEntries: c.rfiEntries || undefined,
-    rfeEntries: c.rfeEntries || undefined,
+    // Without one whose filing was denied or revoked since (../../laterDecisions.ts).
+    rfeEntries: c.rfeEntries ? requestsLeft(c, c.rfeEntries) : undefined,
     ...recruitment,
     isProfessionalOccupation,
     additionalRecruitmentMethods,

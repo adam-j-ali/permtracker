@@ -21,6 +21,11 @@ describe("safeReturnPath", () => {
       "\\\\evil.example",
       "javascript:alert(1)",
       "/%0d%0aSet-Cookie:x",
+      "/.//evil.example",
+      "/./%2e//evil.example",
+      "/%2e//evil.example/x?y#z",
+      "/x/..//evil.example",
+      "/x/%2e%2e//evil.example",
       "/admin\nx",
       " /admin",
       "admin",
@@ -66,6 +71,7 @@ describe("returnPathFrom", () => {
   it("is null with no return address, or an unsafe one", () => {
     expect(returnPathFrom("", "#reviews")).toBeNull();
     expect(returnPathFrom("?next=%2F%2Fevil.example", "")).toBeNull();
+    expect(returnPathFrom("?next=%2F.%2F%2Fevil.example", "#reviews")).toBeNull();
     expect(returnPathFrom("?expired=1", "")).toBeNull();
   });
 });

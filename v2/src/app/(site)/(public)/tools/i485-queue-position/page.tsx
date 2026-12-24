@@ -39,6 +39,7 @@ import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
 import { getUscisCharts } from "@/lib/uscisChartsFetch";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Your place in the green card line: one page for the one question three pages used to answer (Dec 13 2026). It asks
@@ -220,6 +221,7 @@ export default async function PlaceInLinePage() {
       <JsonLdScript schema={getFAQPageSchema(FAQS)} />
       <PlaceInLineProvider categories={categories}>
         <header>
+          <PagePicture name="queue" />{" "}
           <h1 className={PAGE_TITLE}>Your place in the green card line</h1>{" "}
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
             See whether your priority date is current, and who&apos;s ahead of you.

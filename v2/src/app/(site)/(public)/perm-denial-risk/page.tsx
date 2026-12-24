@@ -54,6 +54,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { longDate } from "@convex/lib/months";
 import { GuideNext } from "@/components/content/GuideNext";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -376,6 +377,7 @@ export default async function PermDenialRiskPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header className="max-w-2xl">
+        <PagePicture name="stamp" />{" "}
         <h1 className={PAGE_TITLE}>
           PERM denial rates, and what gets denied
         </h1>{" "}

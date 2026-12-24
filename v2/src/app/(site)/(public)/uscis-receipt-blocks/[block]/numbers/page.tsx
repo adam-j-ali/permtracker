@@ -35,6 +35,7 @@ import { BLOCK_NUMBERS_PER, groupCounts, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } 
 import { parseSlice } from "@convex/lib/receiptSlices";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
+import { PagePicture } from "@/components/ui/page-picture";
 
 // Rendered per request: it reads its filters, order and page from the address. Declaring static params as well failed
 // every request with DYNAMIC_SERVER_USAGE in production (query-pages-render-per-request.test.ts). Kept out of search
@@ -118,6 +119,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
         </Link>
       </p>{" "}
       <header className="mt-3">
+        <PagePicture name="queue" />{" "}
         <h1 className={PAGE_TITLE}>
           {isOne ? "Receipt numbers checked in block" : "Receipt numbers checked that start"} <span className="font-mono">{block}</span>
         </h1>{" "}

@@ -32,6 +32,7 @@ const STAGES: Record<DenialReviewStep | "audit", readonly string[]> = {
   reconsidering: [RECON],
   "request-balca": [BALCA],
   "at-balca": [BALCA],
+  "balca-decided": [],
 };
 
 const TITLE: Record<string, string> = {

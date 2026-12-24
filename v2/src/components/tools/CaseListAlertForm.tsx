@@ -15,6 +15,7 @@ import { convexSiteUrl } from "@/lib/convexSite";
 import { announceWatchChange, browserStore, rememberAsked } from "@/lib/caseWatchMemory";
 import { easternDay } from "@/lib/time";
 import { formatInt } from "@convex/lib/format";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * Watch several cases with one form: paste the numbers, get ONE confirmation email naming each with DOL's status,
@@ -266,9 +267,11 @@ function ReadSoFar({
             ))}
           </ul>{" "}
           {unread.length > UNREAD_SHOWN ? (
-            <details className="pl-6">
-              <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground">
+            <details className="group/fold pl-6">
+              <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground gap-1.5">
                 {`and ${formatInt(unread.length - UNREAD_SHOWN)} more`}
+                {" "}
+                <FoldCaret />
               </summary>{" "}
               <ul className="font-mono text-foreground">
                 {unread.slice(UNREAD_SHOWN).map((line, i) => (

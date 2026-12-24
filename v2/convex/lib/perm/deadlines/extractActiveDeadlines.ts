@@ -47,7 +47,7 @@ import { N400_DEADLINE_TYPES, N400_OPENINGS, isN400DeadlineType, n400DeadlineDat
 import { OPT_DEADLINE_TYPES, optDeadlineDate } from "./optDeadlines";
 import { DOL_REVIEW_DEADLINE_TYPES, dolReviewDeadlineDate, dolReviewLapsed } from "./dolReviewDeadlines";
 import { caseTypeOf } from "../workVisa";
-import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
+import { requestDueLabel, requestNoticeOf, rfeEntriesOn, rfeFormsFor } from "../rfeForms";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
 import { calculateStepDeadlineUnderPwd, stepDeadlineConfigFor, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
 import { NOTICE_MIN_BUSINESS_DAYS } from "../constants";
@@ -198,7 +198,14 @@ export function extractActiveDeadlines(
   for (const form of rfeFormsFor(caseData)) {
     const open = getActiveRfeEntry(rfeEntriesOn(caseData.rfeEntries ?? [], form));
     const rfeDeadline = extractSingleDeadline("rfe_due", open?.responseDueDate, caseData, resolveToday("rfe_due"), open?.id);
-    if (rfeDeadline) deadlines.push(form === "I-140" ? rfeDeadline : { ...rfeDeadline, label: `${form} ${rfeDeadline.label}`, requestForm: form });
+    if (!rfeDeadline) continue;
+    const notice = requestNoticeOf(open);
+    deadlines.push({
+      ...rfeDeadline,
+      label: requestDueLabel(notice, form === "I-140" ? null : form),
+      ...(form === "I-140" ? {} : { requestForm: form }),
+      ...(notice ? { requestNotice: notice } : {}),
+    });
   }
 
   // Per-step recruitment deadlines (computed from first recruitment + PWD)
@@ -235,6 +242,7 @@ function extractWorkVisaDeadlines(
       daysUntil,
       ...(d.entryId ? { entryId: d.entryId } : {}),
       ...(d.requestForm ? { requestForm: d.requestForm } : {}),
+      ...(d.requestNotice ? { requestNotice: d.requestNotice } : {}),
       ...(d.premiumForm ? { premiumForm: d.premiumForm } : {}),
       timezoneRule: DEADLINE_TIMEZONE_RULES[d.type],
     });

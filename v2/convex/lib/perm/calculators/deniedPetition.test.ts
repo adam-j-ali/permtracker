@@ -5,7 +5,8 @@ import { deniedPetition } from "./deniedPetition";
 describe("the last day to appeal a denied petition", () => {
   it("counts an I-140's 30 days for an appeal to USCIS's own appeals office, and three more by mail", () => {
     expect(deniedPetition({ i140DenialDate: "2026-11-02" })).toEqual({
-      form: "I-140", to: "AAO", on: "I-290B", deniedOn: "2026-11-02", due: "2026-12-02", dueIfMailed: "2026-12-07",
+      form: "I-140", to: "AAO", on: "I-290B", deniedOn: "2026-11-02", revoked: false, due: "2026-12-02", dueIfMailed: "2026-12-07",
+      motion: { due: "2026-12-02", dueIfMailed: "2026-12-07" },
     });
     expect(deniedPetition({ ebCategory: "EB-4", i140DenialDate: "2026-11-02" })).toMatchObject({ form: "I-360", to: "AAO" });
     expect(deniedPetition({ ebCategory: "EB-5", i140DenialDate: "2026-11-02" })).toMatchObject({ form: "I-526", to: "AAO" });

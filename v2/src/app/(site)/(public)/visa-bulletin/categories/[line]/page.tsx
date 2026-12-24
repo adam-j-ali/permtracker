@@ -60,6 +60,7 @@ import { placeInLineHref } from "@/lib/placeInLine";
 import { cn } from "@/lib/utils";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 // A bulletin changes once a month and USCIS's counts monthly or quarterly.
 export const revalidate = 86400;
@@ -181,6 +182,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
       <JsonLdScript schema={breadcrumb} />
 
       <header>
+        <PagePicture name="queue" />{" "}
         <h1 className={PAGE_TITLE}>
           <span translate="no">{cat}</span>, {where}
         </h1>{" "}

@@ -25,6 +25,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { sourceState, sourceStatusRows, statusVerdict, type SourceState, type VerdictTone } from "@/lib/sourceStatus";
 import { checkedLabel } from "@/lib/time";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "Site Status and Data Freshness";
 const DESCRIPTION =
@@ -97,6 +98,7 @@ export default async function StatusPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
       <header className="pt-10 sm:pt-12">
+        <PagePicture name="plug" />{" "}
         <h1 className={PAGE_TITLE}>Site status</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
           Whether the site is running and each source it reads is on schedule. This page reads our own records again

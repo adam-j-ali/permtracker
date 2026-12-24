@@ -14,12 +14,12 @@ import { validatePremiumStart } from './premium';
 import type { CasePremiumFacts } from '../calculators/casePremium';
 import { validateDates } from './dates';
 import { needsLaborCertification, petitionFormOf } from '../greenCard';
-import { RFE_ENTRY_FORMS, RFE_FIELD_PREFIX } from '../rfeForms';
+import { RFE_ENTRY_FORMS, RFE_FIELD_PREFIX, type RfeNotices } from '../rfeForms';
 
 /**
  * Validation-relevant subset of CaseData (excludes status fields).
  */
-export type ValidationCaseData = Omit<CaseData, 'case_status' | 'progress_status'> & {
+export type ValidationCaseData = Omit<CaseData, 'case_status' | 'progress_status'> & RfeNotices & {
   /** An H-1B or H-2 case's dates, by the form's own field names (validators/workVisa.ts). */
   work_visa?: WorkVisaDates | null;
   /** What judges the day premium processing started on a form other than the I-140 (validators/premium.ts). */
@@ -48,6 +48,7 @@ function validateRFEs(caseData: ValidationCaseData): ValidationResult {
         i821_filing_date: caseData.i821_filing_date || null,
         i821d_filing_date: caseData.i821d_filing_date || null,
         i730_filing_date: caseData.i730_filing_date || null,
+        notice: caseData.rfe_notices?.[form] ?? null,
         rfe_received_date: caseData[`${prefix}rfe_received_date`] || null,
         rfe_due_date: caseData[`${prefix}rfe_due_date`] || null,
         rfe_submitted_date: caseData[`${prefix}rfe_submitted_date`] || null,

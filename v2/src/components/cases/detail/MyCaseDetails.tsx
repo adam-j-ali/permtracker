@@ -1,5 +1,8 @@
 "use client";
 
+import { BALCA_DECIDED } from "@convex/lib/perm/calculators/denialReview";
+import { laterDenialOn } from "@convex/lib/laterDecisions";
+import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
@@ -61,10 +64,10 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
+import { useEditJump } from "@/hooks/useEditJump";
 import {
   ArrowRightIcon,
   BriefcaseIcon,
-  CaretRightIcon,
   HourglassMediumIcon,
   CheckIcon,
   CheckCircleIcon,
@@ -73,6 +76,7 @@ import {
   PlusIcon,
   SignpostIcon,
   XIcon,
+  CaretDownIcon,
 } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
@@ -81,7 +85,7 @@ import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "@convex/lib/caseRece
 import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
 import { longDate, shortDate } from "@convex/lib/months";
 import { ProgressStrip } from "@/components/ui/progress-strip";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
@@ -141,12 +145,15 @@ import {
   stepRfeOf,
   stepRfeOffered,
   stepRfePending,
+  stepSentChoices,
   stepRfeProblems,
   waitingStepRfe,
   type StepRfeDraft,
   type StepRfeForm,
   type StepRfeQuestion,
+  type StepSent,
 } from "@/lib/myCase/stepRfe";
+import { FoldCaret } from "@/components/data/Fold";
 
 const CONTROL =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -505,9 +512,12 @@ export function MyCaseDetails({
   caseData,
   answer = null,
   after = null,
+  editing = 0,
 }: {
   caseId: Id<"cases">;
   caseData: Record<string, unknown>;
+  /** How often Edit was pressed (useEditJump): every step then shows its dates, ready to change. */
+  editing?: number;
   /** When the step the person is at is likely decided (the case page's estimate): after the one question, before the facts. */
   answer?: ReactNode;
   /** What the case page draws under the road: the estimate after DOL, the household. */
@@ -524,6 +534,7 @@ export function MyCaseDetails({
   // The day premium processing started on an O-1 or an OPT work permit, once a case may keep it (convex/lib/premiumForms.ts),
   // and the days a STEM OPT student's reports went to the school, the same way (convex/lib/stemReports.ts).
   const road = myCaseRoad(roadData, { skip, i485j: useI485jReceiptsOpen(), citizenship, premium: usePremiumFormsOpen(), stemReports: useStemReportsOpen(), outcomes: useCaseOutcomesOpen(), refusal: useVisaRefusalOpen(), relative: useAsyleeRelativeOpen(), details: useStepDetailsOpen(), wage: useOfferedWageOpen() });
+  const roadHeading = useEditJump(editing);
   const [open, setOpen] = useState<string | null>(null);
   const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
   const nowStep = road.steps.find((s) => s.state === "now") ?? null;
@@ -588,13 +599,17 @@ export function MyCaseDetails({
         )}{" "}
         {answer}{" "}
         <div>
-          <h3 className="font-heading text-xl font-bold">Your road</h3>{" "}
+          <h3 ref={roadHeading} tabIndex={-1} className="scroll-mt-4 font-heading text-xl font-bold">
+            Your road
+          </h3>{" "}
+          {editing > 0 ? <p className="mt-1 text-base">Press any date or number to change it. One with a plus is still to add.</p> : null}{" "}
           <ol className="mt-4" aria-label="Your case, step by step">
             {road.steps.map((s, i) => (
               <RoadStep
                 key={s.key}
                 caseId={caseId}
                 caseData={roadData}
+                editing={editing}
                 // The line's card shows while the person waits on it, and once it's current until the next step starts.
                 lineCard={s.key === "line" && (s.state === "now" || (s.state === "done" && roadData.visaCurrent === true && road.steps[i + 1]?.state === "now"))}
                 step={s}
@@ -694,7 +709,7 @@ function YourDocuments({
   return (
     <details className="group" open={kept || undefined} data-fold="your-documents">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-90" />
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
         <span className="font-heading text-xl font-bold">Your documents</span>
       </summary>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -752,7 +767,7 @@ function YourI539({
   return (
     <details className="group" open={filed || fields.some((f) => f.field === open) || undefined} data-fold="your-i539">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-90" />
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
         <span className="font-heading text-xl font-bold">
           <KeepWhole>Your I-539</KeepWhole>
         </span>
@@ -923,7 +938,7 @@ function GoalAsk({ caseId, onSkip }: { caseId: Id<"cases">; onSkip: () => void }
                   const r = await setGoal({ goal: choice.goal, caseId });
                   if (!r.ok) setNote(r.message);
                   // The person's H-1B is its own case, made when its first number is added on the home.
-                  else if (choice.goal === "h1b") pushWithProgress(router, "/dashboard#add-receipt");
+                  else if (choice.goal === "h1b") pushWithProgress(router, "/cases/new");
                 } catch (e) {
                   setNote(plainError(e, "That didn't save just now. Try again in a minute."));
                 } finally {
@@ -1084,7 +1099,10 @@ function RoadStep({
   doors = null,
   window = null,
   today,
+  editing = 0,
 }: {
+  /** How often Edit was pressed: each press opens the step's dates. */
+  editing?: number;
   /** The step's likely window while the person is at it, drawn against today (src/components/data/WindowBar.tsx). */
   window?: RoadWindow | null;
   today: string;
@@ -1114,7 +1132,12 @@ function RoadStep({
   asksInquiry?: boolean;
 }) {
   const chip = STATE_CHIP[step.state];
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(editing > 0);
+  const [pressed, setPressed] = useState(editing);
+  if (pressed !== editing) {
+    setPressed(editing);
+    setExpanded(true);
+  }
   const panelId = useId();
   // Fields folded under their own heading (road.ts `folds`): kept out of the step's main tiles.
   const folded = new Set((step.folds ?? []).flatMap((f) => f.fields));
@@ -1168,7 +1191,7 @@ function RoadStep({
         return (
           <details key={fold.key} open={opened} className="group mt-3 border-2 border-border">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-base font-semibold [&::-webkit-details-marker]:hidden">
-              <CaretRightIcon className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+              <CaretDownIcon className="size-4 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
               <KeepWhole>{fold.title}</KeepWhole>
             </summary>
             <div className="grid grid-cols-1 gap-2 p-3 pt-0 min-[440px]:grid-cols-2 [&>*]:min-w-0">
@@ -1185,7 +1208,9 @@ function RoadStep({
                 <StepRfe caseId={caseId} caseData={caseData} form={form} />
               </div>
             ) : null}{" "}
-            {fold.key === "relative" && caseData ? <FilingDeniedNote caseData={caseData} className="m-3 mt-0" /> : null}
+            {fold.key === "relative" && caseData ? <FilingDeniedNote caseData={caseData} className="m-3 mt-0" /> : null}{" "}
+            {fold.key === "ead" && caseData ? <FilingDeniedNote caseData={caseData} of="ead" className="m-3 mt-0" /> : null}{" "}
+            {fold.key === "ap" && caseData ? <FilingDeniedNote caseData={caseData} of="ap" className="m-3 mt-0" /> : null}
           </details>
         );
       })}
@@ -1232,10 +1257,11 @@ function RoadStep({
               aria-expanded={expanded}
               aria-controls={panelId}
               onClick={() => setExpanded((x) => !x)}
-              className="ml-auto inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={buttonVariants({ variant: "outline", size: "sm", className: "ml-auto" })}
             >
-              <CaretRightIcon className={cn("size-4", expanded && "rotate-90")} weight="bold" aria-hidden="true" />{" "}
-              {step.state === "done" ? "Details" : "Already started? Add it"}
+              {step.state === "done" ? <PencilSimpleIcon weight="bold" aria-hidden="true" /> : <PlusIcon weight="bold" aria-hidden="true" />}
+              {step.state === "done" ? "See or change" : "Already started? Add it"}
+              <CaretDownIcon className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} weight="bold" aria-hidden="true" />
             </button>
           ) : null}
         </div>{" "}
@@ -1295,17 +1321,26 @@ const PETITION_ASKS: Partial<Record<StepRfeQuestion, { question: string; help?: 
   responseSubmittedDate: { question: "What day was the answer sent?", help: "Leave it empty if it hasn't been answered yet." },
 };
 
+/** What USCIS sent, as the step asks it, heads it and names it in a question. */
+const SENT: Record<StepSent, { choice: string; head: string; word: string }> = {
+  rfe: { choice: "A request for evidence", head: "Request for evidence", word: "request" },
+  deny: { choice: "A notice of intent to deny", head: "Notice of intent to deny", word: "notice" },
+  revoke: { choice: "A notice of intent to revoke", head: "Notice of intent to revoke", word: "notice" },
+};
+
 /**
  * A request for evidence on the petition, the I-485, the work permit or the travel document (src/lib/myCase/stepRfe.ts), saved
  * through the case's own update as an entry naming the form. Once the form is filed and undecided, "USCIS asked for
  * more evidence" adds one, a question at a
  * time: the day it came, the due date printed on the notice, and the day answered, which is optional. Once it's there,
- * each day is a tile that opens its own question, and the request can be removed.
+ * each day is a tile that opens its own question, and the request can be removed. While a notice of intent to deny or
+ * revoke can be kept (stepSentChoices), the first question is which one came, asked only when more than one can have.
  */
 function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Record<string, unknown>; form: StepRfeForm }) {
   const update = useMutation(api.cases.update);
   const entry = stepRfeOf(caseData.rfeEntries, form);
   const pending = stepRfePending(form, caseData);
+  const choices = stepSentChoices(form, caseData);
   // One step can hold three forms' requests, so each one's tiles and button carry its form.
   const RFE_TILE = (q: StepRfeQuestion) => `stepRfe-${form}-${q}`;
   const RFE_ADD = `stepRfe-${form}-add`;
@@ -1316,16 +1351,22 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
   // Nothing open; "new", the three questions in turn; or one question of the saved request.
   const [open, setOpen] = useState<"new" | StepRfeQuestion | null>(null);
   const [at, setAt] = useState(0);
+  const [picked, setPicked] = useState<StepSent | null>(null);
   const [draft, setDraft] = useState<StepRfeDraft>({ receivedDate: "", responseDueDate: "", responseSubmittedDate: null });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   // An O-1 case that keeps a request as two days of its own shows those instead (road.ts), until they're cleared.
-  if (!stepRfeOffered(form) || (!entry && (!pending || (form === "I-129" && caseData.o1RfeIssuedDate)))) return null;
+  if (!stepRfeOffered(form) || (!entry && ((!pending && choices.length === 0) || (form === "I-129" && caseData.o1RfeIssuedDate)))) return null;
 
   const question: StepRfeQuestion = open === "new" ? STEP_RFE_QUESTIONS[at]! : open ?? "receivedDate";
   // The employer or its lawyer usually answers a petition's request, so its questions don't say "you".
-  const ask = { ...RFE_ASKS[question], ...(form === "I-140" ? PETITION_ASKS[question] : {}) };
+  const sent: StepSent = open === "new" ? (picked ?? choices[0] ?? "rfe") : (entry?.notice ?? "rfe");
+  const asked = { ...RFE_ASKS[question], ...(form === "I-140" ? PETITION_ASKS[question] : {}) };
+  const ask = { ...asked, question: asked.question.replace("the request", `the ${SENT[sent].word}`) };
+  // Which one came is asked first, and only when more than one can have.
+  const asksWhich = open === "new" && picked === null && choices.length > 1;
+  const askedBefore = choices.length > 1 ? 1 : 0;
   const finish = (focus: string) => {
     setOpen(null);
     setNote(null);
@@ -1338,6 +1379,7 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
         : { receivedDate: entry.receivedDate, responseDueDate: entry.responseDueDate, responseSubmittedDate: entry.responseSubmittedDate ?? null },
     );
     setAt(0);
+    setPicked(null);
     setNote(null);
     setRemoving(false);
     setOpen(which);
@@ -1357,7 +1399,7 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
     }
   };
   const submit = async () => {
-    const problems = stepRfeProblems(form, draft, stepRfeFiledOn(form, caseData), easternDay());
+    const problems = stepRfeProblems(form, draft, stepRfeFiledOn(form, caseData), easternDay(), sent);
     // Asking in turn: a question moves on once nothing is wrong with it or the ones before it.
     const upTo = open === "new" ? at : STEP_RFE_QUESTIONS.length - 1;
     const problem = problems.find((p) => STEP_RFE_QUESTIONS.indexOf(p.question) <= upTo);
@@ -1372,41 +1414,64 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
       return;
     }
     const id = open === "new" ? null : (entry?.id ?? null);
-    await write(savingStepRfe(caseData.rfeEntries, form, id, draft), tileId(RFE_TILE(question)), "Saved.");
+    await write(savingStepRfe(caseData.rfeEntries, form, id, draft, undefined, sent), tileId(RFE_TILE(question)), "Saved.");
   };
   const value = draft[question] ?? "";
 
-  // With nothing recorded, the step offers the one way in, and no heading over an empty section.
-  if (!entry && !open) {
-    return (
-      <button
-        type="button"
-        id={tileId(RFE_ADD)}
-        onClick={() => begin("new")}
-        className="mt-4 flex min-h-11 w-full items-center gap-2 border-2 border-dashed border-input px-3 py-2 text-left text-base font-semibold transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        <PlusIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" /> USCIS asked for more evidence
-      </button>
-    );
-  }
+  // The one way in: with nothing recorded it stands alone, with no heading over an empty section, and once the last one
+  // is answered it follows it.
+  const adds = (
+    <button
+      type="button"
+      id={tileId(RFE_ADD)}
+      onClick={() => begin("new")}
+      className="mt-4 flex min-h-11 w-full items-center gap-2 border-2 border-dashed border-input px-3 py-2 text-left text-base font-semibold transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <PlusIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" />{" "}
+      {choices[0] === "revoke" ? "USCIS sent a notice about this approval" : choices.length > 1 ? "USCIS sent a request or a notice" : "USCIS asked for more evidence"}
+    </button>
+  );
+  if (!entry && !open) return adds;
 
   return (
     <div role="group" aria-labelledby={headId} className="mt-4">
       <h5 id={headId} className="font-heading text-lg font-bold">
-        Request for evidence
+        {asksWhich ? "From USCIS" : SENT[sent].head}
       </h5>{" "}
-      {open ? (
+      {asksWhich ? (
+        <div
+          className="mt-2 border-2 border-foreground bg-card p-4"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") finish(tileId(RFE_ADD));
+          }}
+        >
+          <p className="text-sm font-semibold text-muted-foreground">{`Question 1 of ${STEP_RFE_QUESTIONS.length + 1}`}</p>{" "}
+          <p id={helpId} className="mt-1 text-lg font-semibold">
+            What did USCIS send?
+          </p>{" "}
+          <div role="group" aria-labelledby={helpId} className="mt-2 flex flex-wrap gap-2">
+            {choices.map((s, i) => (
+              <Button key={s} type="button" variant="outline" className="min-h-11" autoFocus={i === 0} onClick={() => setPicked(s)}>
+                {SENT[s].choice}
+              </Button>
+            ))}{" "}
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => finish(tileId(RFE_ADD))}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : open ? (
         <form
           className="mt-2 border-2 border-foreground bg-card p-4"
           onKeyDown={(e) => {
-            if (e.key === "Escape") finish(entry ? tileId(RFE_TILE(question)) : tileId(RFE_ADD));
+            if (e.key === "Escape") finish(entry && open !== "new" ? tileId(RFE_TILE(question)) : tileId(RFE_ADD));
           }}
           onSubmit={(e) => {
             e.preventDefault();
             void submit();
           }}
         >
-          {open === "new" ? <p className="text-sm font-semibold text-muted-foreground">{`Question ${at + 1} of ${STEP_RFE_QUESTIONS.length}`}</p> : null}{" "}
+          {open === "new" ? <p className="text-sm font-semibold text-muted-foreground">{`Question ${at + 1 + askedBefore} of ${STEP_RFE_QUESTIONS.length + askedBefore}`}</p> : null}{" "}
           <label htmlFor={inputId} className="mt-1 block text-lg font-semibold">
             {ask.question}
             {ask.optional ? <span className="font-normal text-muted-foreground"> (optional)</span> : null}
@@ -1449,7 +1514,7 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
                 Back
               </Button>
             ) : null}{" "}
-            <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={busy} onClick={() => finish(entry ? tileId(RFE_TILE(question)) : tileId(RFE_ADD))}>
+            <Button type="button" variant="ghost" size="sm" className="min-h-11" disabled={busy} onClick={() => finish(entry && open !== "new" ? tileId(RFE_TILE(question)) : tileId(RFE_ADD))}>
               Cancel
             </Button>
           </div>
@@ -1463,7 +1528,7 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
           </div>{" "}
           {removing ? (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <p className="w-full text-base font-semibold">Remove this request for evidence?</p>{" "}
+              <p className="w-full text-base font-semibold">{`Remove this ${SENT[sent].head.toLowerCase()}?`}</p>{" "}
               <Button
                 type="button"
                 variant="destructive"
@@ -1482,12 +1547,14 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
             </div>
           ) : (
             <button type="button" onClick={() => setRemoving(true)} className="mt-2 inline-flex min-h-11 items-center text-base font-semibold text-data-bad-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              Remove this request
+              {`Remove this ${SENT[sent].word}`}
             </button>
           )}{" "}
           <p role="status" className={cn("text-sm font-semibold text-data-warn-ink", note ? "mt-2" : "sr-only")}>
             {note ? <KeepWhole>{note}</KeepWhole> : ""}
           </p>
+          {/* Another, once this one is answered, only while notices can be kept: the older flow holds one a form. */}
+          {LATER_DECISIONS_OPEN && choices.length > 0 ? adds : null}
         </>
       ) : null}
     </div>
@@ -1688,6 +1755,10 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "consulate" && caseData && typeof caseData.consularPost === "string") {
     return <PostStatusNote slug={caseData.consularPost} forCase className="mt-3" />;
   }
+  // A TPS or DACA road's denied work permit: its own way on, while the main decision goes on.
+  if ((step.key === "tpsWorkPermit" || step.key === "dacaWorkPermit") && caseData && laterDenialOn("eadDenialDate", caseData)) {
+    return <FilingDeniedNote caseData={caseData} of="ead" className="mt-3" />;
+  }
   // A denial comes first: a denied step has no clock or posted time left to show.
   if (step.state === "stopped" && caseData) {
     if (step.key === "petition") return <PetitionDeniedNote caseData={caseData} className="mt-3" />;
@@ -1748,6 +1819,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     const denial = standing === "over" || standing === "certified" ? null : standing;
     return (
       <div className="mt-3 empty:hidden">
+        {denial === "balca-decided" ? <p>{`${BALCA_DECIDED}.`}</p> : null}
         <DolStepNow
           step={denial ?? (openAudit(caseData as never, easternDay()) ? "audit" : null)}
           status={dolStepStatus(caseData)}
@@ -1784,9 +1856,11 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
         {denied && caseData ? <I485DeniedNote caseData={caseData} /> : null}{" "}
         {pending ? <RoadStepEstimate caseData={caseData} step="i485" /> : null}{" "}
         {pending ? (
-          <details className="border-2 border-border">
-            <summary className="flex min-h-11 cursor-pointer items-center px-3 text-base font-semibold">
+          <details className="group/fold border-2 border-border">
+            <summary className="flex min-h-11 cursor-pointer items-center px-3 text-base font-semibold gap-1.5">
               Where this comes from: USCIS, our count and people&apos;s reports
+              {" "}
+              <FoldCaret />
             </summary>
             <div className="p-3">
               <StepEstimatesCard caseData={caseData as never} />
@@ -1829,6 +1903,7 @@ export function Tile({ f, onOpen, mono = false, short = false, waiting = false }
         {value || waiting ? null : <PlusIcon className="size-3.5" weight="bold" aria-hidden="true" />}
         <span className="sr-only">{value ? "Change " : "Add "}</span>
         <KeepWhole>{f.label}</KeepWhole>
+        {value ? <PencilSimpleIcon className="ml-auto size-3.5 shrink-0" weight="bold" aria-hidden="true" /> : null}
       </span>{" "}
       {value ? (
         <span

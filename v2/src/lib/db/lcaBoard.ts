@@ -28,6 +28,8 @@ import { rows } from "./client";
 export const DECIDED_MONTHS = 13;
 /** Days of certifications the wait reads: the four weeks the day charts show, and a week's room. */
 export const WAIT_DAYS = 35;
+/** Days of moves the newest finished day is found in: past the longest run of weekend and holidays, with room. */
+export const NEWEST_DAYS = 10;
 
 export interface LcaBoardReads {
   /** LCAs filed each day from `from`, `[day, count]`, oldest first. */
@@ -53,6 +55,18 @@ export function decidedSince(now: number): number {
 const pairs = (r: { d: string; n: number }[]): [string, number][] =>
   r.filter((x) => typeof x.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.d)).map((x) => [x.d, Number(x.n) || 0]);
 
+/** The moves out of IN PROCESS since an instant. The status-and-time index, one range per status: on the time index
+ *  alone the planner chose to scan it whole. */
+async function lcaMovesSince(since: number): Promise<LcaMoveRow[]> {
+  const moves = await rows<{ t: number; s: string; n: number }>(
+    `SELECT e.changed_at AS t, e.to_status AS s, COUNT(*) AS n FROM lca_case_events e
+      WHERE e.to_status IN ('CERTIFIED', 'DENIED', 'WITHDRAWN') AND e.changed_at >= ? AND e.from_status = 'IN PROCESS'
+      GROUP BY e.changed_at, e.to_status`,
+    [since],
+  );
+  return moves.map((r) => ({ t: Number(r.t), to: String(r.s ?? ""), n: Number(r.n) || 0 }));
+}
+
 /** `from` is the first filing day the record holds whole ("YYYY-MM-DD"), or null to skip the filing days. */
 export const getLcaBoardReads = cache(async (from: string | null, now: number = Date.now()): Promise<LcaBoardReads> => {
   const [filed, inProcess, moves, waits, freshness] = await Promise.all([
@@ -65,13 +79,7 @@ export const getLcaBoardReads = cache(async (from: string | null, now: number = 
     rows<{ d: string; n: number }>(
       "SELECT filing_date AS d, COUNT(*) AS n FROM lca_case_status WHERE is_final = 0 GROUP BY filing_date ORDER BY filing_date",
     ),
-    // The status-and-time index, one range per status: on the time index alone the planner chose to scan it whole.
-    rows<{ t: number; s: string; n: number }>(
-      `SELECT e.changed_at AS t, e.to_status AS s, COUNT(*) AS n FROM lca_case_events e
-        WHERE e.to_status IN ('CERTIFIED', 'DENIED', 'WITHDRAWN') AND e.changed_at >= ? AND e.from_status = 'IN PROCESS'
-        GROUP BY e.changed_at, e.to_status`,
-      [decidedSince(now)],
-    ),
+    lcaMovesSince(decidedSince(now)),
     rows<{ t: number; f: string; n: number }>(
       `SELECT e.changed_at AS t, s.filing_date AS f, COUNT(*) AS n FROM lca_case_events e
          JOIN lca_case_status s ON s.case_number = e.case_number
@@ -86,12 +94,25 @@ export const getLcaBoardReads = cache(async (from: string | null, now: number = 
   return {
     filedByDay: pairs(filed),
     inProcessByDay: pairs(inProcess),
-    moves: moves.map((r) => ({ t: Number(r.t), to: String(r.s ?? ""), n: Number(r.n) || 0 })),
+    moves,
     waits: waits.map((r) => ({ t: Number(r.t), f: String(r.f ?? ""), n: Number(r.n) || 0 })),
     asOf: Number.isFinite(fetched) && fetched > 0 ? fetched : null,
     now,
   };
 });
+
+/**
+ * What the newest finished day needs of the board's reads, for a page that shows only that day: the moves of the last
+ * NEWEST_DAYS and when the check last read DOL. The whole board's reads held both database readers for 20 seconds
+ * while the disk was busy (Dec 24 2026), and every page behind them failed.
+ */
+export const getLcaNewestReads = cache(
+  async (now: number = Date.now()): Promise<Pick<LcaBoardReads, "moves" | "asOf" | "now">> => {
+    const [moves, freshness] = await Promise.all([lcaMovesSince(now - NEWEST_DAYS * MS_PER_DAY), getFreshness()]);
+    const fetched = Number(freshness["lca-status"]?.fetchedAt);
+    return { moves, asOf: Number.isFinite(fetched) && fetched > 0 ? fetched : null, now };
+  },
+);
 
 /** DOL's files' decided LCAs by month: certified, denied and withdrawn, through the files' newest decision. */
 export interface LcaDecidedMonths {

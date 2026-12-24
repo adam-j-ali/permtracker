@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The parts of /uscis-decisions that draw before its data: the frame, the heading, and the skeleton the page shows
@@ -16,6 +17,7 @@ export function DecisionsHead({ loading = false }: { loading?: boolean } = {}) {
   const Title = loading ? "p" : "h1";
   return (
     <header className="max-w-3xl">
+      <PagePicture name="date" />{" "}
       <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">USCIS decisions by day</Title>{" "}
       <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
         Every decision our sample read on USCIS&apos;s own Case Status page, on the day USCIS&apos;s notice gives.

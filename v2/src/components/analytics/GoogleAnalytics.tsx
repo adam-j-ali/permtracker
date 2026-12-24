@@ -101,7 +101,7 @@ export function GoogleAnalytics() {
     setState(answer === "yes" ? "on" : "off");
   };
   return (
-    <section
+    <section data-notice
       aria-label="Analytics cookies"
       className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-foreground bg-card px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
     >

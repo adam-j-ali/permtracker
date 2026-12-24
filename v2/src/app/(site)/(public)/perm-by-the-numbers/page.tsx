@@ -71,6 +71,7 @@ import { softFail } from "@/lib/softRead";
 import { FilingMonthsPick } from "@/components/numbers/FilingMonthsPick";
 import { packFilingMonths } from "@/lib/filingMonthsPack";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-case-status", "live-recent", "review-stages", "decisions-observed", "pwd-status", "processing-times", "visa-bulletin"] as const;
@@ -300,6 +301,7 @@ export default async function PermByTheNumbersPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-10 sm:px-6 sm:pt-12">
       <JsonLdScript schema={datasetSchema} />
       <header className="max-w-3xl">
+        <PagePicture name="bars" />{" "}
         <h1 className="font-heading text-4xl font-bold leading-tight">{H1}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-soft">
           Totals DOL doesn&rsquo;t publish, added up from its own case records up to four times a day.

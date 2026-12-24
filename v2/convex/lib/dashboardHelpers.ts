@@ -7,6 +7,7 @@
  * Uses centralized deadline supersession logic from perm/deadlines module.
  */
 
+import type { RequestNotice } from "./perm/rfeForms";
 import type {
   UrgencyGroup,
   PwdBreakdown,
@@ -147,6 +148,8 @@ export interface ExtractedDeadline {
   daysUntil: number;
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
   journalAd?: true;
+  /** What's to answer is a notice of intent to deny or revoke (perm/rfeForms.ts). */
+  requestNotice?: RequestNotice;
 }
 
 /**
@@ -188,6 +191,7 @@ export function extractDeadlines(
     date: d.date,
     daysUntil: d.daysUntil,
     ...(d.journalAd ? { journalAd: d.journalAd } : {}),
+    ...(d.requestNotice ? { requestNotice: d.requestNotice } : {}),
   }));
 }
 

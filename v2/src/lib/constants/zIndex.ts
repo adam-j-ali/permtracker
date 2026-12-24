@@ -27,10 +27,7 @@ export const Z_INDEX = {
   /** Modal dialogs and sheets */
   modal: 200,
 
-  /** Timeout warning modal (above regular modals) */
-  timeoutWarning: 250,
-
-  /** Full-screen overlays (sign-out, loading) */
+  /** Full-screen overlays (the session box, loading) */
   overlay: 300,
 
   /** Tooltips and hover cards */

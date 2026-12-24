@@ -49,7 +49,7 @@ export function ChapterFold({
         <CaretDownIcon
           aria-hidden="true"
           weight="bold"
-          className="size-5 shrink-0 text-muted-foreground transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+          className="size-5 shrink-0 text-muted-foreground group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
         />
       </summary>{" "}
       <div className="mt-4">{children}</div>{" "}

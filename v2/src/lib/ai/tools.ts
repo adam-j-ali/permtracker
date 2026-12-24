@@ -21,6 +21,7 @@ import {
   isCountryCode,
 } from '@convex/lib/perm/greenCard';
 import { ASSISTANT_RFE_FORMS } from '@convex/lib/perm/rfeForms';
+import { LATER_DECISION_FIELDS, LATER_DECISIONS_OPEN, type LaterDecisionField } from '@convex/lib/laterDecisions';
 import { DOCUMENT_CATEGORIES } from '@convex/lib/documents';
 import { RECRUITMENT_STEPS } from '@convex/lib/perm/recruitment/steps';
 import { isSocCode } from '@convex/lib/socCode';
@@ -191,6 +192,9 @@ export const RefreshPageInputSchema = z.object({
 
 export type RefreshPageInput = z.infer<typeof RefreshPageInputSchema>;
 
+/** The kinds of case the assistant can start, and filter by. A CW-1 case has its own switch (convex/lib/cw1Cases.ts), so it's added by hand. */
+const ASSISTANT_CASE_TYPES = ['green-card', 'h1b', 'h2a', 'h2b'] as const satisfies readonly CaseType[];
+
 /**
  * Schema for queryCases tool input
  */
@@ -208,6 +212,8 @@ export const QueryCasesInputSchema = z.object({
     .describe(
       'Filter by progress status. Options: working (Active work), waiting_intake (Awaiting client docs), waiting_period (Recruitment done, in the 30 days before the ETA 9089 may be filed), filed (Submitted to DOL/USCIS), approved (Approved), under_review (Government review), rfi_rfe (RFI or RFE issued, or a DOL audit waiting for its answer: underAudit is true on those)'
     ),
+
+  caseType: z.enum(ASSISTANT_CASE_TYPES).optional().describe('Filter by kind: green-card, h1b, h2a or h2b. An H-1B or H-2 case has no PERM stage, so never pair it with caseStatus or progressStatus'),
 
   hasRfi: z
     .boolean()
@@ -257,7 +263,7 @@ export const QueryCasesInputSchema = z.object({
     .array(z.string())
     .optional()
     .describe(
-      'Specific fields to return. If omitted, returns common fields. Common fields: employerName, foreignWorkerId, positionTitle, caseStatus, progressStatus, pwdExpirationDate, eta9089FilingDate'
+      'Specific fields to return. If omitted, returns common fields. The deadlines always come. Ask by name for: beneficiaryIdentifier (the foreign worker), pwdCaseNumber (what estimateDecision takes for a waiting wage request), recruitment (jobOrderStartDate, jobOrderEndDate, sundayAdFirstDate, sundayAdSecondDate, noticeOfFilingStartDate, noticeOfFilingEndDate, additionalRecruitmentMethods, isProfessionalOccupation), requests (rfiEntries, rfeEntries, eta9089AuditDate, eta9089DenialDate), an H-1B (lcaCertificationDate, h1bFilingDate, h1bApprovalDate, h1bStartDate, h1bEndDate, h1bFirstStatusDate, h1bRecapturedDays), an H-2 (h2DateOfNeed, h2ApplicationDate, h2CertificationDate)'
     ),
 
   returnAllFields: z
@@ -281,10 +287,10 @@ export const QueryCasesInputSchema = z.object({
     .describe('Maximum number of cases to return. Default: 100. Use smaller values for overview questions'),
 
   sortBy: z
-    .enum(['updated', 'created'])
+    .enum(['updated', 'created', 'deadline'])
     .optional()
     .describe(
-      'Order of the cases returned: "updated" = most recently changed first (each case carries updatedAt), "created" = newest case first. Use "updated" with a small limit for "which case changed most recently?"'
+      'Order of the cases returned: "updated" = most recently changed first (each case carries updatedAt), "created" = newest case first, "deadline" = nearest deadline first with overdue ones at the top (use it for what needs attention). Use "updated" with a small limit for "which case changed most recently?"'
     ),
 
   idsOnly: z
@@ -723,9 +729,6 @@ const DocumentSchema = z.object({
 // Export schemas for use in chat route
 export { RfiEntrySchema, RfeEntrySchema, NoteSchema, DocumentSchema };
 
-/** The kinds of case the assistant can start. A CW-1 case has its own switch (convex/lib/cw1Cases.ts), so it's added by hand. */
-const ASSISTANT_CASE_TYPES = ['green-card', 'h1b', 'h2a', 'h2b'] as const satisfies readonly CaseType[];
-
 /** An H-1B or H-2 case's own fields, without the ones its Privacy Policy line keeps for the person alone. */
 export const ASSISTANT_WORK_VISA_FIELDS = WORK_VISA_TEXT_FIELDS.filter(
   (f) => !(PERSONAL_ONLY_FIELDS as readonly string[]).includes(f),
@@ -891,6 +894,16 @@ export const CreateCaseInputSchema = z.object({
 
 export type CreateCaseInput = z.infer<typeof CreateCaseInputSchema>;
 
+/** The days decided after a filing was in (convex/lib/laterDecisions.ts), offered to the model only while they can be kept. */
+const LATER_DECISION_INPUTS = {
+  petitionRevokedDate: ISODateString.optional().describe("When USCIS revoked the approval of the case's own petition (the date on the notice)"),
+  eadDenialDate: ISODateString.optional().describe('When the work permit (I-765) was denied (the date on the denial notice)'),
+  apDenialDate: ISODateString.optional().describe('When the travel document (I-131) was denied (the date on the denial notice)'),
+  eta9089BalcaDecisionDate: ISODateString.optional().describe("The date on BALCA's decision, whichever way it went"),
+  h2PetitionDenialDate: ISODateString.optional().describe("When USCIS denied an H-2 case's I-129 petition"),
+} satisfies Record<LaterDecisionField, unknown>;
+const laterDecisionInputs = LATER_DECISIONS_OPEN ? LATER_DECISION_INPUTS : ({} as typeof LATER_DECISION_INPUTS);
+
 /** Text fields updateCase can clear (set to nothing). */
 export const CLEARABLE_CASE_FIELDS = [
   'caseNumber',
@@ -943,6 +956,7 @@ export const CLEARABLE_CASE_FIELDS = [
   'greenCardPath',
   'ebCategory',
   'familyCategory',
+  ...(LATER_DECISIONS_OPEN ? LATER_DECISION_FIELDS : []),
 ] as const;
 
 /**
@@ -1084,6 +1098,9 @@ export const UpdateCaseInputSchema = z.object({
   i485ReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the I-485'),
   eadReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the work permit'),
   apReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the travel document'),
+
+  // Decided after a filing was in
+  ...laterDecisionInputs,
 
   // Job description and position
   jobDescription: z.string().max(JOB_DESCRIPTION_MAX).optional(),
@@ -1470,6 +1487,22 @@ export const UscisFiguresInputSchema = z.object({
   visa: z.string().max(20).optional().describe('For the I-129 alone: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for its months too. Every visa when left out.'),
   family: z.enum(QUARTERLY_FAMILIES).optional().describe("USCIS's quarterly figures instead: people with DACA or DACA requests, TPS, U visa, T visa, VAWA or juvenile (SIJ) petitions, waivers, or EB-5 petitions (I-526, I-526E). A withheld count is null, never zero."),
 });
+const planned = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
+/** Recruitment dates to check before anyone saves them (recruitmentCheck.ts). */
+export const RecruitmentDatesInputSchema = z.object({
+  caseId: z.string().optional().describe("A saved case: its own dates are checked with the ones sent here"),
+  pwdDeterminationDate: planned,
+  pwdExpirationDate: planned,
+  jobOrderStartDate: planned,
+  jobOrderEndDate: planned,
+  sundayAdFirstDate: planned,
+  sundayAdSecondDate: planned,
+  noticeOfFilingStartDate: planned,
+  noticeOfFilingEndDate: planned,
+  isProfessionalOccupation: z.boolean().optional(),
+  sundayAdSecondInJournal: z.boolean().optional().describe("True only when they said the second ad runs in a professional journal"),
+});
+export type RecruitmentDates = Omit<z.infer<typeof RecruitmentDatesInputSchema>, 'caseId'>;
 export const H1bSixYearLimitInputSchema = z.object({
   start: z.string().max(10).describe('First day in H-1B status, or in L-1 status when that came first, YYYY-MM-DD.'),
   daysOutside: z.number().int().min(0).max(DAYS_OUTSIDE_MAX).optional().describe('Whole days spent outside the U.S. in that status, if they said.'),

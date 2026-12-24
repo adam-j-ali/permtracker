@@ -32,6 +32,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { longDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 export const dynamicParams = false;
 
@@ -122,6 +123,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
                 {keepWhole(homes[0]!.name)}
               </Link>
             </p>{" "}
+            <PagePicture name="scales" />{" "}
             <h1 className={PAGE_TITLE}>{t.name} alternative</h1>{" "}
             <p className="mt-4 text-lg leading-relaxed">{keepWhole(alternativeAnswer(t))}</p>
           </div>{" "}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BriefcaseIcon, BuildingOfficeIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { Spark } from "@/components/data/FigureVisual";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -79,6 +80,11 @@ export function WorkVisasView({
   const newestOf = (cls: string) => data.byMonth.get(newest)?.[cls] ?? 0;
   const workNewest = WORK_CLASSES.reduce((a, c) => a + newestOf(c), 0);
   const columns = chartColumns(data, name);
+  // A card's line runs over the months State posted; a month with no table is left out, never drawn as none.
+  const line = (classes: readonly string[], label: string) => {
+    const points = data.months.filter((m) => data.held.includes(m)).map((m) => ({ m, v: sumOf(data.byMonth, [m], classes) }));
+    return <Spark values={points.map((p) => p.v)} label={label} tips={points.map((p) => `${monthName(p.m)}\n${formatInt(p.v)}`)} />;
+  };
   const charted = columns.some((c) => c.value > 0);
   return (
     <section aria-labelledby="work-visas" className={className}>
@@ -93,18 +99,21 @@ export function WorkVisasView({
           label={`H-1B, ${monthName(newest)}`}
           icon={<BriefcaseIcon weight="bold" className="text-primary-text" />}
           value={formatInt(newestOf("H1B"))}
+          visual={line(["H1B"], "H-1B visas by month")}
           note={`${formatInt(sumOf(data.byMonth, data.held, ["H1B"]))} in ${span} to ${monthName(newest)}`}
         />{" "}
         <Figure kind="official"
           label={`L-1, ${monthName(newest)}`}
           icon={<BuildingOfficeIcon weight="bold" className="text-primary-text" />}
           value={formatInt(newestOf("L1"))}
+          visual={line(["L1"], "L-1 visas by month")}
           note={`${formatInt(sumOf(data.byMonth, data.held, ["L1"]))} in ${span}`}
         />{" "}
         <Figure kind="official"
           label={`Every work visa, ${monthName(newest)}`}
           icon={<UsersThreeIcon weight="bold" className="text-primary-text" />}
           value={formatInt(workNewest)}
+          visual={line(WORK_CLASSES, "Work visas by month")}
           note="H, L, E, O, P, Q, R, TN, CW and media visas, with the families who come with them"
         />
       </FigureRow>

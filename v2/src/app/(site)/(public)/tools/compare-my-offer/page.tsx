@@ -13,6 +13,7 @@ import { getLcaWageFilterOptions } from "@/lib/db/lcaWages";
 import { MIN_FOR_MEDIAN } from "@/lib/wageStats";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Compare my offer.
@@ -71,6 +72,7 @@ export default async function CompareMyOfferPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="coins" />{" "}
         <h1 className={PAGE_TITLE}>
           Compare my offer
         </h1>{" "}

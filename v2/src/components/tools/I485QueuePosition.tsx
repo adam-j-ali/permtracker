@@ -31,7 +31,7 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { UsersIcon, PlusIcon } from "@phosphor-icons/react";
+import { UsersIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { pairKey,
   certaintySplit,
@@ -747,7 +747,7 @@ export function I485QueuePosition({
             <details className="group mt-3">
               <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 font-bold [&::-webkit-details-marker]:hidden">
                 {LIMITS.length - 1} more limits{" "}
-                <PlusIcon aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+                <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
               </summary>{" "}
               <ul className="mt-2 space-y-2">
                 {LIMITS.slice(1).map((c) => (

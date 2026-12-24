@@ -13,7 +13,7 @@
  */
 
 // Relative, as convex/ reads this file too and has no @convex alias.
-import type { RfeEntryForm } from "../../../convex/lib/perm/rfeForms";
+import type { RequestNotice, RfeEntryForm } from "../../../convex/lib/perm/rfeForms";
 
 // ============================================================================
 // RFI Entry Types
@@ -73,6 +73,8 @@ export interface RfeEntry {
   createdAt: number;
   /** The form the request is on (convex/lib/perm/rfeForms.ts); none is the I-140's */
   form?: RfeEntryForm;
+  /** A notice of intent to deny or revoke instead of a request (convex/lib/perm/rfeForms.ts) */
+  notice?: RequestNotice;
 }
 
 /**

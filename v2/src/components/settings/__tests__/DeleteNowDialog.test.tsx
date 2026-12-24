@@ -22,6 +22,7 @@ vi.mock("@convex-dev/auth/react", () => ({
   useAuthActions: () => ({
     signOut: mockSignOut,
   }),
+  useAuthToken: () => null,
 }));
 
 const mockImmediateDelete = vi.fn();

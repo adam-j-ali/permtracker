@@ -341,6 +341,11 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     fields: CERTIFICATION_FIELDS,
   },
 
+  "Add what BALCA decided": {
+    type: "editable",
+    fields: CERTIFICATION_FIELDS,
+  },
+
   // ========== I-140 Stage ==========
   "File I-140": {
     type: "editable",
@@ -450,6 +455,12 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
   "Respond to RFE": {
     type: "complex",
     complexMessage: "RFE response requires detailed entry. Use the full edit form to record your response.",
+    linkToFullForm: true,
+  },
+
+  "Answer USCIS's notice": {
+    type: "complex",
+    complexMessage: "The full edit form keeps the day the answer was sent.",
     linkToFullForm: true,
   },
 };

@@ -3,6 +3,7 @@
  * O-1, OPT, H-4, K-1 or I-751 case (its road's own days, as its case page lists them), and an H-1B, H-2 or CW-1 case
  * (its own fields). Null for a PERM or family case, whose dates both read field by field.
  */
+import { LATER_DECISION_LABELS, laterDecisionsShown, type LaterDecisionField } from "./laterDecisions";
 import { roadDays } from "./roadDays";
 import { ROAD_DAY_LABELS } from "./roadDayWords";
 import { ownRoadDates, type RoadCase } from "./road/caseRoadView";
@@ -22,11 +23,12 @@ const ASKED_FOR: ReadonlySet<string> = new Set(["h1bStartDate", "h1bEndDate"]);
 export function ownDatesOf(c: RoadCase & { caseType?: CaseType | null }, today: string): OwnDate[] | null {
   if (c.caseType && c.caseType !== "green-card") {
     const denied = c.caseType === "h1b" && h1bDeniedOn(c as { h1bDenialDate?: unknown }) !== null;
-    return sorted(WORK_VISA_DATE_FIELDS.flatMap((field) => {
+    const later = Object.entries(laterDecisionsShown(c)).map(([field, date]) => ({ field, label: LATER_DECISION_LABELS[field as LaterDecisionField], date }));
+    return sorted([...later, ...WORK_VISA_DATE_FIELDS.flatMap((field) => {
       const date = c[field];
       if (typeof date !== "string" || !date || (denied && ASKED_FOR.has(field))) return [];
       return [{ field, label: workVisaFieldLabel(field, c.caseType), date }];
-    }));
+    })]);
   }
   const own = ownRoadDates(c);
   if (!own) return null;

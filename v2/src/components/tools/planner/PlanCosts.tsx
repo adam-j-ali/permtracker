@@ -140,7 +140,7 @@ export function PlanCosts({
       <details className="group mt-8 border-y-2 border-border" open={changedFees || Object.keys(own).length > 0 || undefined}>
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 font-semibold [&::-webkit-details-marker]:hidden">
           Your family, and your own costs{" "}
-          <CaretDownIcon aria-hidden="true" className="ml-auto size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" weight="bold" />
+          <CaretDownIcon aria-hidden="true" className="ml-auto size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" />
         </summary>{" "}
         <div className="grid grid-cols-1 gap-8 pb-6 lg:grid-cols-2 [&>*]:min-w-0">
           <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">

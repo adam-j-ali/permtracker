@@ -7,11 +7,10 @@ import { SeasonalCard } from "@/components/greenCard/SeasonalCard";
 import { isOwnSeasonal } from "@/lib/myCase/seasonalSteps";
 import { RoadStations } from "@/components/greenCard/JourneyMap";
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { ArrowRightIcon, ListBulletsIcon } from "@phosphor-icons/react";
+import { ListBulletsIcon } from "@phosphor-icons/react";
 
 import { shortDate } from "@convex/lib/months";
-import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
+import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { WindowBar } from "@/components/data/WindowBar";
 import { myCaseRoad } from "@/lib/myCase/road";
@@ -23,6 +22,7 @@ import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { useRoadWindow } from "./useRoadWindow";
 import { cn } from "@/lib/utils";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
+import { CaseActions } from "./CaseActions";
 import { CasesAtAGlance } from "./CasesAtAGlance";
 import { DeleteBar, PickBox, SelectToDeleteProvider, SelectToggle, useSelectToDelete } from "./SelectToDelete";
 import { lowerFirst } from "@convex/lib/format";
@@ -37,8 +37,8 @@ export interface MyCaseCard {
  * The waiting side's "Your cases": a card per road the person keeps, theirs first and full width, then a spouse's or
  * child's smaller beside each other. Each card answers where the road is (the step, and how long since it began),
  * draws the road as the journey map does (RoadStations), and lists what's dated around it and the road's numbers,
- * then opens the road's own page. Below them, the box that adds any number to the road; the case manager's full list
- * is one link away.
+ * with the buttons that open the case and change its dates. Adding one is the button beside the title; the case
+ * manager's full list is one link away.
  */
 export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: { cases: MyCaseCard[]; onShowAll: () => void; today?: string }): ReactNode {
   // The visa bulletin read for each case's line: a road's visa step ticks only once its priority date is current.
@@ -54,15 +54,17 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
   return (
     <SelectToDeleteProvider value={picking}>
     <div className="space-y-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your cases</h1>{" "}
-          <p className="mt-1 text-base text-muted-foreground">Where each of your cases stands.</p>
+          <AddCaseButton />
         </div>{" "}
-        <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
-          <ListBulletsIcon className="size-5" weight="bold" aria-hidden="true" /> Every case in a list
-        </button>{" "}
-        <SelectToggle on={picking.on} start={picking.start} stop={picking.stop} />
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+            <ListBulletsIcon className="size-5" weight="bold" aria-hidden="true" /> Every case in a list
+          </button>{" "}
+          <SelectToggle on={picking.on} start={picking.start} stop={picking.stop} />
+        </div>
       </div>{" "}
       {cards.length > 0 ? (
         <div className="space-y-5">
@@ -102,8 +104,6 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
         })}
       </ul>{" "}
       <DeleteBar picked={picking.picked} done={picking.stop} />
-      {/* Quieter than on an empty home: here the person's own cards lead and adding one more is secondary. */}
-      <AddToMyRoad quiet />
     </div>
     </SelectToDeleteProvider>
   );
@@ -294,21 +294,7 @@ function RoadCard({ c, today, compact, kind, name }: { c: MyCaseCard; today: str
           ))}
         </dl>
       ) : null}{" "}
-      <p className={cn("px-4 py-1", !compact && "sm:px-6")}>
-        <Link href={`/cases/${c._id}`} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
-          {ownName ? (
-            <span>
-              {"Open "}
-              <span data-private>
-                <KeepWhole>{whose}</KeepWhole>
-              </span>
-            </span>
-          ) : (
-            <KeepWhole>{`Open ${lowerFirst(whose)}`}</KeepWhole>
-          )}{" "}
-          <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-        </Link>
-      </p>
+      <CaseActions id={c._id} name={ownName ? whose : lowerFirst(whose)} className={cn("p-4", !compact && "sm:px-6")} />
     </article>
   );
 }

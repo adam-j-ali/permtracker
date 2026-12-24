@@ -29,6 +29,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@convex/lib/time";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * "How long does an H-4 EAD take?" The first screen is USCIS's posted times for the H-4 spouse's work permit (both ways
@@ -102,6 +103,7 @@ export default async function H4VisaPage() {
       <JsonLdScript schema={getFAQPageSchema(faqs)} />
 
       <header>
+        <PagePicture name="family" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{NAME}</KeepWhole>
         </h1>{" "}

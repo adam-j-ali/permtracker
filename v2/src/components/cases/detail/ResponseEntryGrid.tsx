@@ -4,9 +4,12 @@ import { WarningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ShowAll } from "@/components/ui/show-all";
+import { requestNoun } from "@convex/lib/perm/rfeForms";
 import { fmtISODate } from "./case-detail-utils";
 
 interface ResponseEntry {
+  /** A notice of intent to deny or revoke instead of an RFE (convex/lib/perm/rfeForms.ts). */
+  notice?: string | null;
   receivedDate?: string;
   responseDueDate?: string;
   responseSubmittedDate?: string;
@@ -60,7 +63,7 @@ export function ResponseEntryGrid({
             <div className="space-y-4">
             {entries.map((entry, i) => (
               <div key={i} className="bg-tint p-3 border-2 border-border">
-                <div className="mb-1 text-sm font-semibold">{keepWhole(`${named} ${i + 1}`)}</div>
+                <div className="mb-1 text-sm font-semibold">{keepWhole(`${entry.notice ? requestNoun(entry.notice, form) : named} ${i + 1}`)}</div>
                 <div className="field-grid">
                   <div className="field-cell">
                     <div className="fc-label">Received</div>

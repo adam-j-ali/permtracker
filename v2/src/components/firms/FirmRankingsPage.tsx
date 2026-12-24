@@ -51,6 +51,7 @@ import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PendingLink } from "@/components/ui/pending-link";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "lca-disclosure"] as const;
@@ -377,6 +378,7 @@ export async function FirmRankingsPage({ state }: { state: string }) {
           <JsonLdScript key={i} schema={s} />
         ))}
         <header className="max-w-3xl">
+          <PagePicture name="podium" />{" "}
           <h1 className={PAGE_TITLE}>{keepWhole(heading)}</h1>{" "}
           {answer ? <p className="mt-4 text-lg font-semibold leading-relaxed text-foreground" data-answer="">{answer}</p> : null}{" "}
           {/* 25 words with a three-word place, so it holds the page shape even when the answer above can't be read and

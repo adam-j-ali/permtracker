@@ -68,6 +68,7 @@ import { longDate, shiftMonth, shortDate } from "@convex/lib/months";
 import { IssuedByCategory } from "@/components/consular/IssuedByCategory";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PostStatusNote } from "@/components/consular/PostStatusNote";
+import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
 
@@ -240,6 +241,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       <CrumbData path={path} name={post.name} />
       <div className="pt-10 sm:pt-12" />
       <header>
+        <PagePicture name="globe" />{" "}
         <h1 className={PAGE_TITLE}>{post.name} immigrant visa interview wait</h1>{" "}
         {now?.employment.month && asOf ? (
           <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground" data-answer="">

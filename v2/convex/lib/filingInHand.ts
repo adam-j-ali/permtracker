@@ -31,7 +31,7 @@ export function filingInHand(caseData: object, today: string): FilingInHand | nu
     return on && !ends.some((e) => dayIn(c, e, today)) ? { what, filed: on } : null;
   };
   if (kind === "h1b") return pending("the H-1B petition", "h1bFilingDate", ["h1bApprovalDate", "h1bDenialDate"]);
-  if (kind !== "green-card") return pending("the petition", "h2PetitionFilingDate", ["h2PetitionApprovalDate", "h2DenialDate"]);
+  if (kind !== "green-card") return pending("the petition", "h2PetitionFilingDate", ["h2PetitionApprovalDate", "h2PetitionDenialDate", "h2DenialDate"]);
   const made = withoutPlannedFilings(c, today) as FiledInput;
   const i485 = pending("the I-485", "i485FilingDate", ["i485ApprovalDate", "i485DenialDate"], "i485ReceiptDate");
   if (i485 || (i485Filed(made) && !dayIn(c, "i485DenialDate", today))) return i485;

@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { useAction } from "convex/react";
-import { useRouter } from "next/navigation";
 import { api } from "@convex/_generated/api";
-import { useAuthActions } from "@convex-dev/auth/react";
+import { useLeave } from "@/hooks/useLeave";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +19,6 @@ import {
 import { LightningIcon as Zap, WarningIcon as AlertTriangle } from "@phosphor-icons/react";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
-import { pushWithProgress } from "@/lib/navigationProgress";
 import { plainError } from "@/lib/caseWriteErrors";
 
 const DELETE_CONFIRMATION_TEXT = "DELETE";
@@ -39,9 +37,8 @@ export default function DeleteNowDialog({
   const [isDeleting, setIsDeleting] = useState(false);
 
   const immediateDelete = useAction(api.users.immediateAccountDeletion);
-  const { signOut } = useAuthActions();
+  const leave = useLeave();
   const { beginSignOut, cancelSignOut } = useAuthContext();
-  const router = useRouter();
 
   const isConfirmed = confirmation === DELETE_CONFIRMATION_TEXT && acknowledged;
 
@@ -50,15 +47,10 @@ export default function DeleteNowDialog({
 
     setIsDeleting(true);
     try {
-      beginSignOut();
+      // The page's reads stop first, so none of them fails on an account that's gone.
+      beginSignOut("deleted");
       await immediateDelete({});
-      toast.success("Your account has been permanently deleted.");
-      try {
-        await signOut();
-      } catch {
-        // Sign out may fail since account is deleted
-      }
-      pushWithProgress(router, "/login");
+      await leave("deleted");
     } catch (error) {
       cancelSignOut();
       console.error("Failed to delete account immediately:", error);

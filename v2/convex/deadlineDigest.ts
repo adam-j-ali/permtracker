@@ -152,6 +152,7 @@ export const runDeadlineReminders = internalAction({
       roadName?: string;
       deadlineType: string;
       requestForm?: string;
+      requestNotice?: string;
       journalAd?: boolean;
       deadlineDate: string;
       daysUntil: number;
@@ -164,6 +165,7 @@ export const runDeadlineReminders = internalAction({
       const plainTitle = generateNotificationTitle(notificationType, {
         deadlineType: reminder.deadlineType,
         requestForm: reminder.requestForm,
+        requestNotice: reminder.requestNotice,
         journalAd: reminder.journalAd,
         daysUntilDeadline: reminder.daysUntilDeadline,
         caseLabel,
@@ -172,6 +174,7 @@ export const runDeadlineReminders = internalAction({
       const message = generateNotificationMessage(notificationType, {
         deadlineType: reminder.deadlineType,
         requestForm: reminder.requestForm,
+        requestNotice: reminder.requestNotice,
         journalAd: reminder.journalAd,
         daysUntilDeadline: reminder.daysUntilDeadline,
         caseLabel,
@@ -207,6 +210,7 @@ export const runDeadlineReminders = internalAction({
           ...givenNameOf(reminder),
           deadlineType: reminder.deadlineType,
           requestForm: reminder.requestForm,
+          requestNotice: reminder.requestNotice,
           journalAd: reminder.journalAd,
           deadlineDate: reminder.deadlineDate,
           daysUntil: reminder.daysUntilDeadline,
@@ -221,7 +225,7 @@ export const runDeadlineReminders = internalAction({
           title,
           body: message,
           url: `/cases/${reminder.caseId}`,
-          tag: ["deadline", reminder.caseId, reminder.deadlineType, reminder.requestForm].filter(Boolean).join("-"),
+          tag: ["deadline", reminder.caseId, reminder.deadlineType, reminder.requestForm, reminder.requestNotice].filter(Boolean).join("-"),
         });
       }
     }
@@ -245,6 +249,7 @@ export const runDeadlineReminders = internalAction({
         ...givenNameOf(e),
         deadlineType: e.deadlineType,
         requestForm: e.requestForm,
+        requestNotice: e.requestNotice,
         journalAd: e.journalAd,
         deadlineDate: e.deadlineDate,
         daysUntil: e.daysUntil,
@@ -282,6 +287,7 @@ export const runDeadlineReminders = internalAction({
         caseId: r.caseId,
         deadlineType: r.deadlineType,
         requestForm: r.requestForm,
+        requestNotice: r.requestNotice,
         ownFiling: r.ownFiling,
         journalAd: r.journalAd,
         deadlineDate: r.deadlineDate,

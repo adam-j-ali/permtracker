@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LATER_DECISION_LABELS, laterDecisionOffered } from "@convex/lib/laterDecisions";
 import { FormField } from "@/components/forms/FormField";
 import { easternDay } from "@/lib/time";
 import { DateInput } from "@/components/forms/DateInput";
@@ -411,6 +412,28 @@ export function I140Section({ detailsOpen = false, ...props }: I140SectionProps)
               disabled={denialDisabled?.disabled}
             />
           </FormField>
+
+          {laterDecisionOffered("petitionRevokedDate", values, "form") ? (
+            <FormField
+              label={LATER_DECISION_LABELS.petitionRevokedDate}
+              name="petitionRevokedDate"
+              error={errors?.petitionRevokedDate}
+              hint="Only if USCIS took the approval back: the date on the revocation notice"
+              validationState={validationStates?.petitionRevokedDate}
+            >
+              <DateInput
+                id="petitionRevokedDate"
+                name="petitionRevokedDate"
+                value={values.petitionRevokedDate || ""}
+                onChange={handleDateChange("petitionRevokedDate")}
+                onBlur={handleDateBlur("petitionRevokedDate")}
+                minDate={dateConstraints?.petitionRevokedDate?.min}
+                maxDate={dateConstraints?.petitionRevokedDate?.max}
+                error={!!errors?.petitionRevokedDate}
+                validationState={validationStates?.petitionRevokedDate}
+              />
+            </FormField>
+          ) : null}
 
           {/* A priority date kept from an earlier approved I-140 (8 CFR 204.5(e)): the case's own when it's earlier. */}
           <FormField

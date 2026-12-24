@@ -13,7 +13,7 @@ import type { CaseStatus, ProgressStatus } from "../statusTypes";
 import type { FilingNumbers } from "../filed";
 import type { CaseBasis, EbCategory } from "../greenCard";
 import type { CaseType, WorkVisaTextField } from "../workVisa";
-import type { RfeEntryForm } from "../rfeForms";
+import type { RequestNotice, RfeEntryForm } from "../rfeForms";
 import { premiumDeadlineLabel, type PremiumFormDates } from "../calculators/casePremium";
 import type { PremiumForm } from "../calculators/premiumClock";
 import type { DolReviewStanding } from "../calculators/denialReview";
@@ -288,6 +288,9 @@ export interface ExtractedDeadline {
    * deadline carries it, so requests on two forms due the same day read as two.
    */
   requestForm?: RfeEntryForm;
+
+  /** What's to answer is a notice of intent to deny or revoke (rfeForms.ts), which every name for the deadline says. */
+  requestNotice?: RequestNotice;
 
   /** The form USCIS's premium day is on, when it isn't the I-140's (calculators/casePremium.ts). */
   premiumForm?: PremiumForm;

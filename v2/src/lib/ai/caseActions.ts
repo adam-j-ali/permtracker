@@ -42,6 +42,7 @@ import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { calculateRFIDueDate, RFI_DUE_DAYS, firstStageOf, petitionFormOf } from '@/lib/perm';
 import { GREEN_CARD_RFE_FORMS, rfeEntriesOn, rfeFormsFor, rfeFormWords, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
+import { LATER_DECISION_DAYS_CLOSED, LATER_DECISION_FIELDS, LATER_DECISION_LABELS, LATER_DECISIONS_OPEN, laterDecisionsRefused, type LaterDecisionKind } from '@convex/lib/laterDecisions';
 import { isValidISODate } from '@convex/lib/dateValidation';
 import { captureError } from '@/lib/sentry';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
@@ -223,6 +224,7 @@ export const FIELD_LABELS: Record<string, string> = {
   i140ServiceCenter: 'Service center',
   // Past the I-140: the names the case form uses (convex/lib/perm/greenCard.ts)
   ...GREEN_CARD_FIELD_LABELS,
+  ...LATER_DECISION_LABELS,
   jobDescription: 'Job description',
   jobDescriptionPositionTitle: 'Job description title',
   employerFein: 'Employer FEIN',
@@ -407,6 +409,7 @@ const SCALAR_UPDATE_FIELDS = [
   'greenCardPath',
   'ebCategory',
   'familyCategory',
+  ...LATER_DECISION_FIELDS,
 ] as const;
 
 function newEntryId(prefix: string): string {
@@ -434,6 +437,23 @@ const lateNote = (received: string, due: string) =>
   due > calculateRFIDueDate(received) ? ` (more than ${RFI_DUE_DAYS} days after it was received: check it against DOL's letter)` : '';
 
 /**
+ * Said of a day the assistant never reads or writes: it's kept for the person alone on a case whose kind is their own
+ * business. It names no kind of case and never says whether a day is already there.
+ */
+export const ENTERED_ON_THE_CASE_PAGE =
+  "Days like that one can't be read or saved from here on this case, and nothing here says whether one is saved. The person can enter it on the case's own page, in the step it belongs to. Nothing was changed.";
+
+/** Why a later decision (convex/lib/laterDecisions.ts) can't be set or emptied from the chat, or null. */
+function laterDecisionRefusal(params: UpdateCaseInput, current: CaseDoc): string | null {
+  const cleared: readonly string[] = params.clearFields ?? [];
+  if (!LATER_DECISION_FIELDS.some((f) => params[f] !== undefined || cleared.includes(f))) return null;
+  if (!LATER_DECISIONS_OPEN) return LATER_DECISION_DAYS_CLOSED;
+  if (PERSONAL_ONLY_BASES.has(caseBasisOf(current))) return ENTERED_ON_THE_CASE_PAGE;
+  const kind: LaterDecisionKind = { caseType: current.caseType, caseBasis: current.caseBasis, ebCategory: params.ebCategory ?? current.ebCategory };
+  return laterDecisionsRefused(params, true, kind, current);
+}
+
+/**
  * The mutation arguments and plain-words changes for an update, before the
  * stage and rule checks. Exported for tests; `prepareUpdateCase` is the entry.
  */
@@ -448,6 +468,9 @@ export function buildCaseUpdate(
   const p = params as unknown as Args;
 
   const ask = (message: string): Answer => ({ kind: 'answer', response: { needsInfo: true, message, changed: false } });
+
+  const refused = laterDecisionRefusal(params, current);
+  if (refused) return ask(refused);
 
   for (const field of SCALAR_UPDATE_FIELDS) {
     const value = p[field];
@@ -684,6 +707,10 @@ export async function prepareUpdateCase(params: UpdateCaseInput, token: string):
     };
   }
 
+  // A day it can't read is never described, not even by the rule it breaks (laterDecisionRefusal).
+  if (!preview.valid && PERSONAL_ONLY_BASES.has(caseBasisOf(current)) && preview.errors.some((e) => e.startsWith('[V-LDC-'))) {
+    return { kind: 'answer', response: { changed: false, error: "This date doesn't fit with what's on the case, so it wasn't saved. The case's own page says why when it's entered there." } };
+  }
   if (!preview.valid) {
     return {
       kind: 'answer',

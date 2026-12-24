@@ -33,11 +33,11 @@ describe("a waiting person's own case is edited in their own editor", () => {
     (useRouter as ReturnType<typeof vi.fn>).mockReturnValue({ push: vi.fn(), back: vi.fn(), replace });
   });
 
-  it("opens the case page instead of the case manager's form", () => {
+  it("opens the case page, at what it holds, instead of the case manager's form", () => {
     side.value = "waiting";
     (useQuery as ReturnType<typeof vi.fn>).mockReturnValue(caseRow);
     render(<EditCasePage />);
-    expect(replace).toHaveBeenCalledWith("/cases/case-1");
+    expect(replace).toHaveBeenCalledWith("/cases/case-1?edit=1");
     expect(screen.queryByTestId("case-form")).toBeNull();
   });
 

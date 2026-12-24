@@ -21,6 +21,7 @@ import { formatInt } from "@/lib/format";
 import { BrowseIndexGrid, BrowseList, BrowseStrip } from "./EntityBrowse";
 import { ListPages } from "@/components/ui/list-pages";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The A-Z browse pages, written once and mounted by all three kinds.
@@ -46,6 +47,9 @@ function pct(part: number, whole: number): string {
   if (whole <= 0) return "0";
   return (Math.round((part / whole) * 1000) / 10).toFixed(1);
 }
+
+/** Each list's own picture, the one its search page wears. */
+const BROWSE_PICTURE = { employer: "employer", attorney: "practice", occupation: "books" } as const satisfies Record<EntityKind, string>;
 
 // ---------------------------------------------------------------------------
 // Metadata
@@ -193,6 +197,7 @@ export async function BrowseIndexBody({ kind }: { kind: EntityKind }) {
       <div className="pt-10 sm:pt-12" />
 
       <header className="max-w-2xl">
+        <PagePicture name={BROWSE_PICTURE[kind]} />{" "}
         <h1 className={PAGE_TITLE}>
           Browse {cfg.plural} A to Z
         </h1>{" "}
@@ -322,6 +327,7 @@ export async function BrowseLetterBody({
       <div className="pt-10 sm:pt-12" />
 
       <header className="max-w-3xl">
+        <PagePicture name={BROWSE_PICTURE[kind]} />{" "}
         <h1 className={PAGE_TITLE}>
           {cfg.plural.charAt(0).toUpperCase() + cfg.plural.slice(1)} beginning
           with {phrase}

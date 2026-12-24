@@ -23,6 +23,7 @@ import { CalendarView, type CaseDataMap, CalendarFilters } from "@/components/ca
 import type { CaseForSelection } from "@/components/timeline";
 import { PageHeading } from "../components/PageHeading";
 import { MyCalendar } from "@/components/calendar/MyCalendar";
+import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { readerToday } from "@/lib/readerToday";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
@@ -329,6 +330,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
           meta={`${openDeadlines} deadline${openDeadlines !== 1 ? "s" : ""} across ${calendarCases.length} case${calendarCases.length !== 1 ? "s" : ""}`}
           title="Calendar"
         />
+        <div className="flex flex-wrap items-center gap-3">
         {userProfile !== undefined && !isGoogleConnected ? (
           <Link
             href="/settings?tab=calendar-sync"
@@ -348,6 +350,8 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
             {syncOn ? "Synced to Google Calendar" : "Google Calendar sync is off"}
           </Link>
         ) : null}
+        <AddCaseButton />
+        </div>
       </div>
 
       {/* Filters */}

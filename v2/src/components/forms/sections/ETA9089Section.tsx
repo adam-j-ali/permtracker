@@ -1,5 +1,7 @@
 "use client";
 
+import { LATER_DECISION_LABELS, laterDecisionOffered } from "@convex/lib/laterDecisions";
+import { BALCA_DECIDED } from "@convex/lib/perm/calculators/denialReview";
 import { AUDIT_ANSWER_FIELDS, AUDIT_ANSWER_LABELS, type AuditAnswerField } from "@convex/lib/perm/deadlines/auditAnswer";
 import { WarningIcon } from "@phosphor-icons/react";
 import * as React from "react";
@@ -131,6 +133,7 @@ function denialStatusLine(values: Partial<CaseFormData>): { text: string; late: 
     return { text: "DOL kept the denial. Add the date on its notice: BALCA review is due 30 days after it.", late: false };
   }
   if (step === "over") return { text: "The appeals board's decision is the last step at DOL, and the denial stands.", late: false };
+  if (step === "balca-decided") return { text: `${BALCA_DECIDED}.`, late: false };
   return { text: "Waiting on BALCA's decision.", late: false };
 }
 
@@ -524,6 +527,20 @@ export function ETA9089Section(props: ETA9089SectionProps) {
                   onChange={handleDateChange}
                   onBlur={handleDateBlur}
                 />
+                {laterDecisionOffered("eta9089BalcaDecisionDate", values, "form") ? (
+                  <FollowUpDateField
+                    field="eta9089BalcaDecisionDate"
+                    label={LATER_DECISION_LABELS.eta9089BalcaDecisionDate}
+                    fallbackHint="The date on BALCA's decision"
+                    values={values}
+                    errors={errors}
+                    dateConstraints={dateConstraints}
+                    validationStates={validationStates}
+                    fieldDisabledStates={fieldDisabledStates}
+                    onChange={handleDateChange}
+                    onBlur={handleDateBlur}
+                  />
+                ) : null}
               </>
             ) : null}
           </div>
@@ -572,7 +589,8 @@ type FollowUpField =
   | "eta9089DenialDate"
   | "eta9089ReconsiderationDate"
   | "eta9089ReconsiderationDeniedDate"
-  | "eta9089BalcaRequestDate";
+  | "eta9089BalcaRequestDate"
+  | "eta9089BalcaDecisionDate";
 
 interface FollowUpDateFieldProps {
   field: FollowUpField;

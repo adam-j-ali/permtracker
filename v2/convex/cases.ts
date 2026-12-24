@@ -73,6 +73,7 @@ import { CASE_OUTCOME_FIELDS, caseOutcomeProblems, caseOutcomesOf, caseOutcomesO
 import { ASYLEE_RELATIVE_FIELDS, asyleeRelativeOf, asyleeRelativeOpen, asyleeRelativeProblems, asyleeRelativeRefused, holdsAsyleeRelative } from "./lib/asyleeRelative";
 import { STEP_DETAIL_FIELDS, stepDetailsOf, stepDetailsOpen, stepDetailsProblems, stepDetailsRefused, type StepDetailField } from "./lib/stepDetails";
 import { DOL_REVIEW_FIELDS, dolReviewFieldsOf, dolReviewProblems, dolReviewRefused, dolReviewStepsOpen } from "./lib/dolReviewSteps";
+import { LATER_DECISION_CHECKED_WITH, LATER_DECISION_FIELDS, LATER_DECISIONS_OPEN, laterDecisionProblems, laterDecisionsOf, laterDecisionsRefused, type LaterDecisionField, type LaterDecisionKind } from "./lib/laterDecisions";
 import { VISA_REFUSAL_FIELDS, visaRefusalOf, visaRefusalOpen, visaRefusalProblems, visaRefusalRefused } from "./lib/visaRefusal";
 import { CITIZENSHIP_FIELDS, citizenshipOf, citizenshipOpen, citizenshipRefused } from "./lib/citizenship";
 import { offeredWageOf, offeredWageOpen, offeredWageRefused } from "./lib/offeredWage";
@@ -84,7 +85,7 @@ import { workVisaDetailsOpen, workVisaDetailsRefused } from "./lib/workVisaDetai
 import { validateStemReports } from "./lib/perm/validators/stemReports";
 import { isStemOpt } from "./lib/optRoad";
 import { STEM_REPORT_FIELDS, stemReportsKept, stemReportsOpen, stemReportsRefused } from "./lib/stemReports";
-import { requestEntryProblems } from "./lib/perm/validators/requestEntries";
+import { importableRequests, requestEntryProblems } from "./lib/perm/validators/requestEntries";
 import { AUDIT_ANSWER_FIELDS, auditAnswerProblems, auditFieldsOf, type AuditFacts } from "./lib/perm/deadlines/auditAnswer";
 import { PWD_RFI_FIELDS, pwdRfiProblems, type PwdRfiFacts } from "./lib/perm/deadlines/pwdRfi";
 import { holdsI539, I539_FIELDS, i539Of, i539Open, i539Refused, type I539Facts } from "./lib/i539";
@@ -117,7 +118,7 @@ import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey 
 import { unnamedRowName } from "./lib/caseWhose";
 import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused, hasNoGreenCard, petitionFormOf } from "./lib/perm/greenCard";
-import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
+import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, matchesStage, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { COURT_DETAIL_FIELDS, HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 import { sideOf } from "./lib/audience";
 import { FIRM_ROADS_CLOSED, firmRoadRefused, firmRoadsOpen } from "./lib/firmRoads";
@@ -427,6 +428,9 @@ const caseDetailClearables = Object.fromEntries(PERSONAL_ONLY_FIELDS.map((f) => 
   typeof clearableText
 >;
 
+/** The days USCIS or DOL's appeals board decided later (lib/laterDecisions.ts), each clearable on update. */
+const laterDecisionClearables = Object.fromEntries(LATER_DECISION_FIELDS.map((f) => [f, clearableText])) as Record<LaterDecisionField, typeof clearableText>;
+
 /** The H-1B and H-2 fields (lib/perm/workVisa.ts), each clearable on update; the kind clears back to the green card. */
 const workVisaClearables = {
   ...(Object.fromEntries(WORK_VISA_TEXT_FIELDS.map((f) => [f, clearableText])) as Record<WorkVisaTextField, typeof clearableText>),
@@ -493,6 +497,7 @@ const caseUpdateArgs = {
   jobDescriptionPositionTitle: clearableText,
   ...greenCardClearables,
   ...caseDetailClearables,
+  ...laterDecisionClearables,
   pwdWageAmount: v.optional(v.union(v.number(), v.null())),
   offeredWageAmount: v.optional(v.union(v.number(), v.null())),
   ...workVisaClearables,
@@ -645,6 +650,7 @@ function switchedDetailsForImport(c: Infer<typeof importedCase>, today: string):
   take("V-VR-01", visaRefusalRefused(c, visaRefusalOpen(), !hasNoGreenCard(c)) ?? visaRefusalProblems(c, today)[0]?.message, visaRefusalOf(c));
   take("V-I730-01", asyleeRelativeRefused(c, asyleeRelativeOpen(), holdsAsyleeRelative(c)) ?? asyleeRelativeProblems(c, today)[0]?.message, asyleeRelativeOf(c));
   take("V-STD-01", stepDetailsRefused(c, stepDetailsOpen(), stepDetailFits(c)) ?? stepDetailsProblems(c)[0]?.message, stepDetailsOf(c));
+  take("V-LDC-01", laterDecisionsRefused(c, LATER_DECISIONS_OPEN, c) ?? laterDecisionProblems(c, today)[0]?.message, laterDecisionsOf(c));
   take("V-DRS-01", dolReviewRefused(c, dolReviewStepsOpen(), hasPermRoad(c)) ?? dolReviewProblems(c, today)[0]?.message, dolReviewFieldsOf(c));
   take("V-DOC-01", personalDocDatesRefused(c, personalDocDatesOpen()), personalDocDatesOf(c));
   take("V-CIT-01", citizenshipRefused(c, citizenshipOpen()), citizenshipOf(c));
@@ -721,6 +727,7 @@ function stageFromDates(args: Omit<CaseCreateArgs, "notes">) {
     additionalRecruitmentEndDate: args.additionalRecruitmentEndDate,
     // Past the I-140
     ...greenCardFieldsForCreate(args),
+    ...laterDecisionsOf(args),
     // The person's own kind of case
     ...ownKindFieldsForCreate(args),
   });
@@ -820,6 +827,10 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const reviewRefusal = dolReviewRefused(args, dolReviewStepsOpen(), hasPermRoad(args));
   if (reviewRefusal) validationErrors.push(`[V-DRS-01] dol_review: ${reviewRefusal}`);
   else for (const e of dolReviewProblems(args, easternDay())) validationErrors.push(`[V-DRS-02] ${e.field}: ${e.message}`);
+  // And a revoked approval, a denied permit or H-2 petition and BALCA's decision (LATER_DECISIONS_OPEN: lib/laterDecisions.ts).
+  const laterRefusal = laterDecisionsRefused(args, LATER_DECISIONS_OPEN, args);
+  if (laterRefusal) validationErrors.push(`[V-LDC-01] later_decisions: ${laterRefusal}`);
+  else for (const e of laterDecisionProblems(args, easternDay())) validationErrors.push(`[V-LDC-02] ${e.field}: ${e.message}`);
   // And the days a STEM OPT student's reports went to the school (STEM_REPORTS_OPEN: lib/stemReports.ts).
   const stemRefusal = stemReportsRefused(args, stemReportsOpen(), args.caseBasis === "opt" && isStemOpt(args));
   if (stemRefusal) validationErrors.push(`[V-STEM-01] stem_reports: ${stemRefusal}`);
@@ -1024,6 +1035,8 @@ export async function insertCaseByCreateRules(
     ...stepDetailsOf(args),
     // A wage review and supervised recruitment, the same.
     ...dolReviewFieldsOf(args),
+    // A revoked approval and the other later decisions, the same.
+    ...laterDecisionsOf(args),
     // The days a STEM OPT student's reports went to the school (planCaseCreate refused them while their switch is off).
     ...stemReportsKept(args),
     // The person's own I-539 (planCaseCreate refused it while its switch is off).
@@ -1413,6 +1426,14 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     const facts = Object.fromEntries(DOL_REVIEW_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])]));
     for (const e of dolReviewProblems(facts, easternDay())) validationErrors.push(`[V-DRS-02] ${e.field}: ${e.message}`);
   }
+  // And the days decided later (lib/laterDecisions.ts), each judged with the day it comes after as this save leaves it.
+  const kindNow: LaterDecisionKind = { caseType: args.caseType === undefined ? caseDoc.caseType : args.caseType, caseBasis: caseDoc.caseBasis, ebCategory: args.ebCategory === undefined ? caseDoc.ebCategory : args.ebCategory };
+  const laterRefusal = laterDecisionsRefused(args, LATER_DECISIONS_OPEN, kindNow, caseDoc);
+  if (laterRefusal) validationErrors.push(`[V-LDC-01] later_decisions: ${laterRefusal}`);
+  else if (!isMetadataOnlyUpdate) {
+    const facts = Object.fromEntries(([...LATER_DECISION_FIELDS, ...LATER_DECISION_CHECKED_WITH] as const).map((f) => [f, resolve(args[f], caseDoc[f])]));
+    for (const e of laterDecisionProblems({ ...facts, ...kindNow }, easternDay())) validationErrors.push(`[V-LDC-02] ${e.field}: ${e.message}`);
+  }
   // And the days a STEM OPT student's reports went to the school (lib/stemReports.ts), judged with the extension's first
   // day as this save leaves it.
   const stemFacts = Object.fromEntries([...STEM_REPORT_FIELDS, "optStartDate" as const, "optCategory" as const].map((f) => [f, resolve(args[f], caseDoc[f])]));
@@ -1422,7 +1443,7 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     for (const e of validateStemReports(stemFacts, easternDay()).errors) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   }
   // One open RFI, and one open RFE a form, only when this save sends the entries.
-  for (const e of requestEntryProblems(args)) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
+  for (const e of requestEntryProblems(args, caseDoc)) validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
   // The audit's days as this save leaves them (lib/perm/deadlines/auditAnswer.ts).
   const mergedAudit: AuditFacts = Object.fromEntries((["eta9089AuditDate", ...AUDIT_ANSWER_FIELDS] as const).map((f) => [f, resolve(args[f], caseDoc[f])]));
   // A wage request's RFI days (lib/perm/deadlines/pwdRfi.ts), judged together as this save leaves them.
@@ -1509,6 +1530,7 @@ export function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     additionalRecruitmentEndDate: fullCaseData.additionalRecruitmentEndDate,
     // Past the I-140 (merged)
     ...greenCard,
+    ...Object.fromEntries(LATER_DECISION_FIELDS.map((f) => [f, resolve(args[f], caseDoc[f])])),
   });
 
   return {
@@ -2915,7 +2937,10 @@ const importedRequestEntry = v.object({
   createdAt: v.optional(v.number()),
 });
 /** An RFE entry as an import file carries it: an RFI's fields and the form the request is on (the table's own). */
-const importedRfeEntry = importedRequestEntry.extend({ form: caseTable.fields.rfeEntries.element.fields.form });
+const importedRfeEntry = importedRequestEntry.extend({
+  form: caseTable.fields.rfeEntries.element.fields.form,
+  notice: caseTable.fields.rfeEntries.element.fields.notice,
+});
 
 /** A note as an import file carries it: the table's own, its status optional. */
 const caseNoteFields = caseTable.fields.notes.element.fields;
@@ -3051,6 +3076,7 @@ export const importedCase = v.object({
       // A TPS, DACA, asylum, citizenship, O-1, OPT, I-751, H-4 or K-1 case's own details, and the other facts kept for
       // the person alone: each switched one is held to create's rule (switchedDetailsForImport)
       ...PERSONAL_ONLY_FIELDS,
+      ...LATER_DECISION_FIELDS,
       ...COURT_DETAIL_FIELDS,
     )
     .partial().fields,
@@ -3300,7 +3326,8 @@ export const importCases = mutation({
         ...e,
         createdAt: e.createdAt ?? now,
       }));
-      const transformedRfeEntries = (caseData.rfeEntries ?? []).map((e) => ({
+      const requests = importableRequests(caseData.rfeEntries);
+      const transformedRfeEntries = requests.kept.map((e) => ({
         ...e,
         createdAt: e.createdAt ?? now,
       }));
@@ -3316,7 +3343,7 @@ export const importCases = mutation({
       const validationResult = validateCase(validationInput, { today: easternDay() });
       // A detail that can't be kept is left out of the case and named, never a reason to refuse the file.
       const details = switchedDetailsForImport(caseData, easternDay());
-      const issues = [...(validationResult.valid ? [] : validationResult.errors), ...details.leftOut];
+      const issues = [...(validationResult.valid ? [] : validationResult.errors), ...details.leftOut, ...requests.leftOut];
       if (issues.length > 0) {
         // Collect validation warnings to return to user
         validationWarnings.push({
@@ -3376,7 +3403,7 @@ export const importCases = mutation({
           responseSubmittedDate: e.responseSubmittedDate,
           createdAt: e.createdAt ?? now,
         })),
-        rfeEntries: (caseData.rfeEntries ?? []).map((e) => ({
+        rfeEntries: requests.kept.map((e) => ({
           id: e.id,
           title: e.title,
           description: e.description,
@@ -3387,6 +3414,7 @@ export const importCases = mutation({
           createdAt: e.createdAt ?? now,
           // The form the request is on; an entry naming none is the I-140's (lib/perm/rfeForms.ts)
           ...(e.form ? { form: e.form } : {}),
+          ...(e.notice ? { notice: e.notice } : {}),
         })),
         calendarSyncEnabled: caseData.calendarSyncEnabled ?? true,
         showOnTimeline: timelineSwitchForNewCase(caseData.showOnTimeline),
@@ -3492,15 +3520,6 @@ const caseListFilterArgs = {
   duplicatesOnly: v.optional(v.boolean()),
   activeOnly: v.optional(v.boolean()),
 };
-
-/**
- * Whether a case is at a stage: a green card case by its stage; an H-1B or H-2 case only when the stage is "closed",
- * since it has no PERM stage of its own.
- */
-function matchesStage(c: Doc<"cases">, status: string): boolean {
-  if (c.caseStatus !== status) return false;
-  return status === "closed" || caseTypeOf(c) === "green-card";
-}
 
 /**
  * The case list's filters other than search: stage, progress, favourites,

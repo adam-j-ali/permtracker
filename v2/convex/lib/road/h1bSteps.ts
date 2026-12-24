@@ -5,7 +5,8 @@
  * petition stops there, and the dates it asked for never put the person in status.
  */
 import { longDate } from "../months";
-import { rfeEntriesOn } from "../perm/rfeForms";
+import { REQUEST_NOTICE_NAMES, requestNoticeOf, rfeEntriesOn, type RequestNotice } from "../perm/rfeForms";
+import { petitionRevokedOn } from "../laterDecisions";
 import { h1bDeniedOn } from "../perm/workVisa";
 
 export type H1bStepState = "done" | "now" | "ahead";
@@ -23,12 +24,12 @@ const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !
 const sentence = (s: string) => (s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s);
 
 /** An H-1B's requests for evidence on its petition (I-129), oldest first. */
-export function h1bRequests(c: Record<string, unknown>): { received: string; due: string | null; answered: string | null }[] {
-  const entries = Array.isArray(c.rfeEntries) ? (c.rfeEntries as { form?: string; receivedDate?: string; responseDueDate?: string; responseSubmittedDate?: string }[]) : [];
+export function h1bRequests(c: Record<string, unknown>): { received: string; due: string | null; answered: string | null; notice: RequestNotice | null }[] {
+  const entries = Array.isArray(c.rfeEntries) ? (c.rfeEntries as { form?: string; notice?: string; receivedDate?: string; responseDueDate?: string; responseSubmittedDate?: string }[]) : [];
   return rfeEntriesOn(entries, "I-129")
     .flatMap((e) => {
       const received = text(e.receivedDate);
-      return received ? [{ received, due: text(e.responseDueDate), answered: text(e.responseSubmittedDate) }] : [];
+      return received ? [{ received, due: text(e.responseDueDate), answered: text(e.responseSubmittedDate), notice: requestNoticeOf(e) }] : [];
     })
     .sort((a, b) => a.received.localeCompare(b.received));
 }
@@ -38,8 +39,8 @@ function requestNote(c: Record<string, unknown>): string | null {
   const all = h1bRequests(c);
   const one = all.find((r) => !r.answered) ?? all[all.length - 1];
   if (!one) return null;
-  if (one.answered) return `Request for evidence answered ${longDate(one.answered)}`;
-  return one.due ? `Answer to USCIS due ${longDate(one.due)}` : "USCIS asked for evidence";
+  if (one.answered) return `${one.notice ? `N${REQUEST_NOTICE_NAMES[one.notice].slice(1)}` : "Request for evidence"} answered ${longDate(one.answered)}`;
+  return one.due ? `Answer to USCIS due ${longDate(one.due)}` : one.notice ? `USCIS sent a ${REQUEST_NOTICE_NAMES[one.notice]}` : "USCIS asked for evidence";
 }
 
 export function h1bSteps(c: Record<string, unknown>, today: string): H1bStep[] {
@@ -48,7 +49,8 @@ export function h1bSteps(c: Record<string, unknown>, today: string): H1bStep[] {
   const certified = text(c.lcaCertificationDate);
   const filed = text(c.h1bFilingDate);
   const denied = h1bDeniedOn(c);
-  const approved = denied ? null : text(c.h1bApprovalDate);
+  const revoked = petitionRevokedOn(c);
+  const approved = denied || revoked ? null : text(c.h1bApprovalDate);
   const start = text(c.h1bStartDate);
   const end = text(c.h1bEndDate);
   const lcaStatus = text(c.liveStatus);
@@ -56,10 +58,10 @@ export function h1bSteps(c: Record<string, unknown>, today: string): H1bStep[] {
   const raw = [
     { key: "lca" as const, name: "LCA", done: lcaDone, open: !!lca && !lcaDone, started: text(c.lcaFilingDate),
       note: certified ? `Certified ${longDate(certified)}` : lcaStatus ? sentence(lcaStatus) : lca ? "Filed" : "Its number starts it" },
-    { key: "petition" as const, name: "I-129 petition", done: !!approved, open: !approved && (!!receipt || !!filed || !!denied), started: denied ? null : filed,
-      note: denied ? `Denied ${longDate(denied)}` : approved ? `Approved ${longDate(approved)}` : (requestNote(c) ?? (filed ? `Filed ${longDate(filed)}` : receipt ? "Filed" : "Ahead")) },
-    { key: "status" as const, name: "In H-1B status", done: !denied && !!end && end < today, open: !denied && !!start && start <= today && (!end || end >= today), started: start,
-      note: denied ? "Ahead" : end ? `Through ${longDate(end)}` : start ? `From ${longDate(start)}` : "Ahead" },
+    { key: "petition" as const, name: "I-129 petition", done: !!approved, open: !approved && (!!receipt || !!filed || !!denied || !!revoked), started: denied || revoked ? null : filed,
+      note: revoked ? `Approval revoked ${longDate(revoked)}` : denied ? `Denied ${longDate(denied)}` : approved ? `Approved ${longDate(approved)}` : (requestNote(c) ?? (filed ? `Filed ${longDate(filed)}` : receipt ? "Filed" : "Ahead")) },
+    { key: "status" as const, name: "In H-1B status", done: !denied && ((!!end && end < today) || (!!revoked && !!start && start <= revoked)), open: !denied && !revoked && !!start && start <= today && (!end || end >= today), started: start,
+      note: denied ? "Ahead" : revoked ? (start && start <= revoked ? `From ${longDate(start)}` : "Ahead") : end ? `Through ${longDate(end)}` : start ? `From ${longDate(start)}` : "Ahead" },
   ];
   const anyOpen = raw.some((s) => s.open);
   const firstLeft = raw.findIndex((s) => !s.done);

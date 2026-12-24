@@ -6,10 +6,11 @@
  * by the person and never worked out. Every other entry on the case is kept exactly as it was.
  */
 import { newEntryId } from "@convex/lib/ids";
+import { LATER_DECISIONS_OPEN, petitionRevokedOn } from "@convex/lib/laterDecisions";
 import { longDate } from "@convex/lib/months";
 import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { RFE_FILED_FIELD } from "@convex/lib/perm/validators/rfe";
-import { RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormFiledOn, rfeFormOf, validateRFE, type RfeEntryForm } from "@/lib/perm";
+import { requestNoticeOf, REVOCABLE_FORMS, RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormFiledOn, rfeFormOf, validateRFE, type RequestNotice, type RfeEntryForm } from "@/lib/perm";
 
 /** An RFE entry as the case stores it and its update takes it. */
 export interface StoredRfeEntry {
@@ -22,6 +23,7 @@ export interface StoredRfeEntry {
   responseSubmittedDate?: string;
   createdAt: number;
   form?: RfeEntryForm;
+  notice?: RequestNotice;
 }
 
 /** What the person types: the day it came, the due day on the notice, and the day they answered (optional). */
@@ -51,6 +53,8 @@ export function storedRfeEntries(entries: unknown): StoredRfeEntry[] {
       if (value !== undefined) entry[key] = value;
     }
     if (form) entry.form = form;
+    const notice = requestNoticeOf({ notice: text(e.notice) });
+    if (notice) entry.notice = notice;
     out.push(entry);
   }
   return out;
@@ -71,9 +75,9 @@ const STANDING: Record<StepRfeForm, { filed: readonly string[]; decided: readonl
   // An OPT or an H-4 case's own I-765 is the same form under its own fields (convex/lib/perm/rfeForms.ts).
   "I-765": {
     filed: ["eadFilingDate", "eadReceiptNumber", "optFilingDate", "optReceiptNumber", "h4FilingDate", "h4ReceiptNumber"],
-    decided: ["eadApprovalDate", "eadReceivedDate", "optApprovalDate", "optDenialDate", "optCardReceivedDate", "h4ApprovalDate", "h4DenialDate", "h4CardReceivedDate", "h4CardEndDate"],
+    decided: ["eadApprovalDate", "eadDenialDate", "eadReceivedDate", "optApprovalDate", "optDenialDate", "optCardReceivedDate", "h4ApprovalDate", "h4DenialDate", "h4CardReceivedDate", "h4CardEndDate"],
   },
-  "I-131": { filed: ["apFilingDate", "apReceiptNumber"], decided: ["apApprovalDate", "apReceivedDate"] },
+  "I-131": { filed: ["apFilingDate", "apReceiptNumber"], decided: ["apApprovalDate", "apDenialDate", "apReceivedDate"] },
   // What can't come without an approval says it was decided, as the road's own rule has it (caseRoadView.ts).
   "I-129": { filed: ["o1FilingDate", "o1ReceiptNumber"], decided: ["o1ApprovalDate", "o1DenialDate", "o1VisaIssuedDate", "o1ValidUntilDate"] },
   "N-400": { filed: ["n400FilingDate", "n400ReceiptNumber"], decided: ["n400ApprovalDate", "n400DenialDate", "n400OathDate"] },
@@ -114,6 +118,29 @@ export function waitingStepRfe(step: string, steps: readonly { key: string; stat
 export function stepRfePending(form: StepRfeForm, c: Record<string, unknown>): boolean {
   const { filed, decided } = STANDING[form];
   return filed.some((f) => !!c[f]) && !decided.some((f) => !!c[f]);
+}
+
+/** What USCIS can have sent: a request for evidence, or a notice that it means to deny or to revoke. */
+export type StepSent = "rfe" | RequestNotice;
+
+/** The fields that say a petition was approved, and those that say the approval no longer stands. */
+const APPROVED: Partial<Record<StepRfeForm, { on: string; ended: string }>> = {
+  "I-140": { on: "i140ApprovalDate", ended: "i140DenialDate" },
+  "I-130": { on: "i130ApprovalDate", ended: "i130DenialDate" },
+  "I-129": { on: "o1ApprovalDate", ended: "o1DenialDate" },
+};
+
+/**
+ * What the step can take now, in the order it's asked: a request or a notice of intent to deny on a filing with USCIS,
+ * a notice of intent to revoke on a petition it approved, and the two notices only while they can be kept
+ * (convex/lib/laterDecisions.ts). None while the form's last one is unanswered: a form has one open at a time.
+ */
+export function stepSentChoices(form: StepRfeForm, c: Record<string, unknown>): StepSent[] {
+  const open = rfeEntriesOn(storedRfeEntries(c.rfeEntries), form).some((e) => !e.responseSubmittedDate);
+  if (open) return [];
+  if (stepRfePending(form, c)) return LATER_DECISIONS_OPEN ? ["rfe", "deny"] : ["rfe"];
+  const approved = APPROVED[form];
+  return LATER_DECISIONS_OPEN && approved && REVOCABLE_FORMS.includes(form) && c[approved.on] && !c[approved.ended] && !petitionRevokedOn(c) ? ["revoke"] : [];
 }
 
 /** The form's own filing day, which a request on it comes after; null when the case doesn't hold it. */
@@ -158,16 +185,18 @@ export interface StepRfeProblem {
  * it can be saved. The central RFE rules (V-RFE-01 against the form's own filing, V-RFE-02, V-RFE-03), both required
  * days, and no day after today for the request or the answer.
  */
-export function stepRfeProblems(form: StepRfeForm, draft: StepRfeDraft, filedOn: string | null, today: string): StepRfeProblem[] {
+export function stepRfeProblems(form: StepRfeForm, draft: StepRfeDraft, filedOn: string | null, today: string, sent: StepSent = "rfe"): StepRfeProblem[] {
   const out: StepRfeProblem[] = [];
-  if (!draft.receivedDate) out.push({ question: "receivedDate", message: "Add the day the request came." });
-  else if (draft.receivedDate > today) out.push({ question: "receivedDate", message: "The day the request came can't be after today." });
+  const came = sent === "rfe" ? "request" : "notice";
+  if (!draft.receivedDate) out.push({ question: "receivedDate", message: `Add the day the ${came} came.` });
+  else if (draft.receivedDate > today) out.push({ question: "receivedDate", message: `The day the ${came} came can't be after today.` });
   if (!draft.responseDueDate) out.push({ question: "responseDueDate", message: "Add the due date printed on the notice." });
   if (draft.responseSubmittedDate && draft.responseSubmittedDate > today) {
     out.push({ question: "responseSubmittedDate", message: "The day you answered can't be after today." });
   }
   const result = validateRFE({
     form,
+    notice: sent === "rfe" ? null : sent,
     i140_filing_date: null,
     // A K-1's is judged here only once a request on a filing of the person's own can be kept; the server judges it always.
     [RFE_FILED_FIELD[form]]: form === "I-129F" && !OWN_FILING_RFE_OPEN ? null : filedOn,
@@ -178,17 +207,17 @@ export function stepRfeProblems(form: StepRfeForm, draft: StepRfeDraft, filedOn:
   for (const { ruleId } of result.errors) {
     if (ruleId === "V-RFE-01") {
       const filed = longDate(filedOn) ?? filedOn;
-      out.push({ question: "receivedDate", message: `Your ${FILING_WORDS[form]} was filed on ${filed}. A request for evidence comes after that day, so check the date on the notice.` });
+      out.push({ question: "receivedDate", message: `Your ${FILING_WORDS[form]} was filed on ${filed}. A ${sent === "rfe" ? "request for evidence" : "notice about it"} comes after that day, so check the date on the notice.` });
     }
-    if (ruleId === "V-RFE-02") out.push({ question: "responseDueDate", message: "The due date has to come after the day the request came." });
-    if (ruleId === "V-RFE-03") out.push({ question: "responseSubmittedDate", message: "The day you answered can't be before the day the request came." });
+    if (ruleId === "V-RFE-02") out.push({ question: "responseDueDate", message: `The due date has to come after the day the ${came} came.` });
+    if (ruleId === "V-RFE-03") out.push({ question: "responseSubmittedDate", message: `The day you answered can't be before the day the ${came} came.` });
   }
   return out.sort((a, b) => STEP_RFE_QUESTIONS.indexOf(a.question) - STEP_RFE_QUESTIONS.indexOf(b.question));
 }
 
 /**
  * The case's whole list with one of the form's requests saved: its entry `id` changed in place, or, with no such entry,
- * a new one added naming the form, with a new id and the time now unless given. Every other entry is kept as it was.
+ * a new one added naming the form and what USCIS `sent`, with a new id and the time now unless given. Every other entry is kept as it was.
  */
 export function savingStepRfe(
   entries: unknown,
@@ -196,6 +225,7 @@ export function savingStepRfe(
   id: string | null,
   draft: StepRfeDraft,
   made: { newId: string; now: number } = { newId: newEntryId("rfe"), now: Date.now() },
+  sent: StepSent = "rfe",
 ): StoredRfeEntry[] {
   const list = storedRfeEntries(entries);
   const dates = (e: StoredRfeEntry): StoredRfeEntry => {
@@ -210,7 +240,7 @@ export function savingStepRfe(
   };
   const mine = (e: StoredRfeEntry) => e.id === id && rfeFormOf(e) === form;
   if (list.some(mine)) return list.map((e) => (mine(e) ? dates(e) : e));
-  return [...list, dates({ id: made.newId, receivedDate: "", responseDueDate: "", createdAt: made.now })];
+  return [...list, dates({ id: made.newId, receivedDate: "", responseDueDate: "", createdAt: made.now, ...(sent === "rfe" ? {} : { notice: sent }) })];
 }
 
 /** The case's whole list without the form's request `id`; a request on any other form is never removed here. */

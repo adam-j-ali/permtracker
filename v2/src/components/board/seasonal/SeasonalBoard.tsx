@@ -535,6 +535,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
 
   return (
     <StepPage
+      picture="crate"
       head={<JsonLdScript schema={datasetSchema} />}
       title={
         <>

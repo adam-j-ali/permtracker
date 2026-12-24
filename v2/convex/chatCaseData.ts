@@ -21,11 +21,14 @@ import { withoutCourtDetails } from "./lib/courtHearings";
 import { filedWithoutDay } from "./lib/perm/filed";
 import { shownProgress } from "./lib/perm/statusCalculation";
 import { dayInZone } from "./lib/time";
-import { buildDeadlineInput, extractActiveDeadlines, isDolReviewDeadlineType, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
+import { buildDeadlineInput, DEADLINE_LABELS, extractActiveDeadlines, isDolReviewDeadlineType, isI751DeadlineType, isN400DeadlineType, isOptDeadlineType, isPersonalDocDeadlineType, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
+import { LATER_DECISION_FIELDS } from "./lib/laterDecisions";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutOwnFilingRequests } from "./lib/perm/rfeForms";
 import { withoutPersonalDocDates } from "./lib/personalDocDates";
+import { CASE_TYPES, caseTypeOf, matchesStage } from "./lib/perm/workVisa";
+import { weekdayName } from "./lib/months";
 
 /**
  * Type for case document from database
@@ -47,6 +50,25 @@ function assistantDeadlines(caseData: CaseDoc, todayISO: string) {
     (d) => !isPersonalDocDeadlineType(d.type) && !isI751DeadlineType(d.type) && !isN400DeadlineType(d.type) && !isOptDeadlineType(d.type) && !isDolReviewDeadlineType(d.type) && !isWorkVisaDetailDeadline(d.type) && !d.premiumForm,
   );
 }
+
+const isPersonalKind = (c: CaseDoc) => isCaseBasis(c.caseBasis) && PERSONAL_ONLY_BASES.has(c.caseBasis);
+
+/**
+ * Those deadlines as the answer carries them, soonest first (an overdue one leads): what each is, its day with the
+ * weekday, and the days left. A case that only matched a filter left the assistant to guess which date had, and the
+ * dates it was handed don't hold an RFI's, an audit's, a denial's or an H-1B's. On a case whose kind is the person's
+ * own business the name is the plain one: a request's form would name the kind (greenCard.ts requestsInDates).
+ */
+function deadlinesInWords(c: CaseDoc, todayISO: string, withinDays?: number) {
+  const plain = isPersonalKind(c);
+  return assistantDeadlines(c, todayISO)
+    .filter((d) => withinDays === undefined || d.daysUntil <= withinDays)
+    .sort((a, b) => a.daysUntil - b.daysUntil)
+    .map((d) => ({ what: plain ? DEADLINE_LABELS[d.type] : d.label, date: d.date, weekday: weekdayName(d.date), daysLeft: d.daysUntil }));
+}
+
+/** The days to a case's nearest deadline, an overdue one below zero; a case with none sorts last. */
+const nearestDeadline = (c: CaseDoc, todayISO: string) => Math.min(Infinity, ...assistantDeadlines(c, todayISO).map((d) => d.daysUntil));
 
 /**
  * Check if a case has any overdue deadlines.
@@ -191,8 +213,10 @@ function projectFields(
     return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(rest)), documents: filesInWords(caseData.documents) };
   }
 
-  // Return only requested fields
+  // Return only requested fields, a later decision never on a case whose kind is the person's own business
+  const personal = isPersonalKind(caseData);
   for (const field of fields) {
+    if (personal && (LATER_DECISION_FIELDS as readonly string[]).includes(field)) continue;
     if (field in caseData && !HIDDEN_FIELDS.has(field)) {
       result[field] = field === "documents" ? filesInWords(caseData.documents) : (caseData as Record<string, unknown>)[field];
     }
@@ -253,6 +277,8 @@ export const queryCases = query({
       casesTable.validator.fields.caseStatus
     ),
     progressStatus: v.optional(casesTable.validator.fields.progressStatus),
+    // The kind of case: a green card, an H-1B or an H-2 one
+    caseType: v.optional(v.union(...CASE_TYPES.map((kind) => v.literal(kind)))),
 
     // RFI/RFE filters
     hasRfi: v.optional(v.boolean()),
@@ -277,7 +303,8 @@ export const queryCases = query({
     limit: v.optional(v.number()),
     // "updated": most recently changed first; "created": newest case first (the default order). Asked for on
     // Oct 31 2026: asking which case changed most recently got "my tools don't track that" while every case carries it.
-    sortBy: v.optional(v.union(v.literal("updated"), v.literal("created"))),
+    // "deadline": the nearest deadline first, overdue ones at the top, cases with none last.
+    sortBy: v.optional(v.union(v.literal("updated"), v.literal("created"), v.literal("deadline"))),
 
     // Bulk operation mode - returns minimal data for bulk operations
     // When true, returns only _id, employerName, beneficiaryIdentifier, calendarSyncEnabled
@@ -315,15 +342,19 @@ export const queryCases = query({
 
     // Apply caseStatus filter
     if (args.caseStatus !== undefined) {
-      filteredCases = filteredCases.filter(
-        (c) => c.caseStatus === args.caseStatus
-      );
+      const stage = args.caseStatus;
+      filteredCases = filteredCases.filter((c) => matchesStage(c, stage));
     }
 
-    // Apply progressStatus filter: the progress the case's card shows (shownProgress), never a second rule
+    if (args.caseType !== undefined) {
+      filteredCases = filteredCases.filter((c) => caseTypeOf(c) === args.caseType);
+    }
+
+    // Apply progressStatus filter: the progress the case's card shows (shownProgress), never a second rule. It's a
+    // green card case's, as the stage is.
     if (args.progressStatus !== undefined) {
       filteredCases = filteredCases.filter(
-        (c) => shownProgress(c, todayISO).progressStatus === args.progressStatus
+        (c) => caseTypeOf(c) === "green-card" && shownProgress(c, todayISO).progressStatus === args.progressStatus
       );
     }
 
@@ -405,6 +436,13 @@ export const queryCases = query({
       filteredCases = [...filteredCases].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
     } else if (args.sortBy === "created") {
       filteredCases = [...filteredCases].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+    } else if (args.sortBy === "deadline" || args.hasOverdueDeadline === true || args.deadlineWithinDays !== undefined) {
+      // Asked by deadline, the nearest leads, so a list cut at its limit never drops the most urgent case.
+      const nearest = new Map(filteredCases.map((c) => [c._id, nearestDeadline(c, todayISO)]));
+      filteredCases = [...filteredCases].sort((a, b) => {
+        const [x, y] = [nearest.get(a._id)!, nearest.get(b._id)!];
+        return x === y ? 0 : x - y;
+      });
     }
 
     // Apply limit for regular queries (not idsOnly)
@@ -424,6 +462,7 @@ export const queryCases = query({
         "positionTitle",
         "internalCaseNumber",
         "eta9089CaseNumber",
+        "caseType",
         "caseStatus",
         "progressStatus",
         "progressStatusOverride",
@@ -436,6 +475,7 @@ export const queryCases = query({
         "pwdExpirationDate",
         "eta9089FilingDate",
         "eta9089CertificationDate",
+        "eta9089ExpirationDate",
         "filingWindowOpens",
         "filingWindowCloses",
         "i140FilingDate",
@@ -460,7 +500,16 @@ export const queryCases = query({
       const out = workerAsShown(projectFields(c, fieldsToProject, returnAllFields));
       // A filing the case knows by its number alone, so the assistant doesn't read a missing day as a missing filing.
       const undated = filedWithoutDay(withoutPersonalOnlyDetails(c));
-      const filed = undated.length > 0 ? { filedWithoutDay: undated } : {};
+      const filed = {
+        deadlines: deadlinesInWords(c, todayISO, args.deadlineWithinDays),
+        ...(undated.length > 0 ? { filedWithoutDay: undated } : {}),
+      };
+      // An H-1B or H-2 case has no PERM stage: the one its row keeps would read as waiting on a prevailing wage.
+      if (caseTypeOf(c) !== "green-card" && c.caseStatus !== "closed") {
+        delete out.caseStatus;
+        delete out.progressStatus;
+        delete out.progressStatusOverride;
+      }
       if (!("progressStatus" in out)) return { ...out, ...filed };
       const { progressStatus, underAudit } = shownProgress(c, todayISO);
       return { ...out, progressStatus, ...(underAudit ? { underAudit } : {}), ...filed };

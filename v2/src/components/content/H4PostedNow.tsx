@@ -14,7 +14,7 @@ export async function H4PostedNow() {
   const rows = h4StayRows(doc, easternDay());
   const alone = rows.find((r) => r.key === "139B-H");
   const withPermit = rows.find((r) => r.key === "139BC-H");
-  if (!doc || !alone) return <p>USCIS has no current posted time for an H-4 extension.</p>;
+  if (!doc || !alone) return <p>USCIS has no current posted time for an <KeepWhole>H-4</KeepWhole> extension.</p>;
   const posted = formatAsOf(doc.published) ?? doc.published;
   return (
     <p>

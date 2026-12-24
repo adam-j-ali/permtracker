@@ -71,7 +71,7 @@ export default function DeletionBanner() {
   );
 
   return (
-    <div
+    <div data-notice
       className="relative z-10 bg-data-warn/15 border-b-2 border-data-warn px-4 py-3 sm:px-6"
       role="alert"
       aria-label="Account deletion warning"

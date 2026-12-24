@@ -28,10 +28,13 @@ export interface MotionDeadline {
   dueIfMailed: string;
 }
 
-/** Both last days for a decision's date; null for no date or one that isn't real. The count is a notice's own. */
-export function motionDeadline(decidedOn: string | null | undefined): MotionDeadline | null {
+/**
+ * Both last days for a decision's date; null for no date or one that isn't real. The count is a notice's own: a motion's
+ * 30 days, unless the paper has another (an appeal of a revoked immigrant petition, deniedPetition.ts).
+ */
+export function motionDeadline(decidedOn: string | null | undefined, days: number = MOTION_DAYS): MotionDeadline | null {
   if (!isValidISODate(decidedOn)) return null;
-  const last = (mailed: boolean) => rfeResponseDeadline({ noticeDate: decidedOn, responseDays: MOTION_DAYS, mailed }).due;
+  const last = (mailed: boolean) => rfeResponseDeadline({ noticeDate: decidedOn, responseDays: days, mailed }).due;
   return { due: last(false), dueIfMailed: last(true) };
 }
 

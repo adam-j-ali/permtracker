@@ -38,6 +38,7 @@ import { formName, reachedLine, shownStatus, type ReceiptFigures } from "@/lib/m
 import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
 import { PagedList } from "@/components/ui/paged-list";
 import { PendingLink } from "@/components/ui/pending-link";
+import { FoldCaret } from "@/components/data/Fold";
 
 const caseHref = (r: AppReceipt) => `/cases/${r.caseId}?tab=greenCard`;
 
@@ -132,9 +133,11 @@ export function MyReceiptRow({
       </div>{" "}
       {road && road.visits.length > 1 ? (
         // The receipt's history, the way its public page draws it: closed by default, so the list stays short.
-        <details className="sm:col-span-3">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+        <details className="group/fold sm:col-span-3">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold gap-1.5">
             {`Its road so far: ${road.visits.length} statuses since ${formatAsOf(road.visits[0]!.firstSeen) ?? road.visits[0]!.firstSeen}`}
+            {" "}
+            <FoldCaret />
           </summary>
           <ReceiptRoad
             road={receiptRoad(road.visits)}

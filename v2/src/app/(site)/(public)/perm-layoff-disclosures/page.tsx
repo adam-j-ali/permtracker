@@ -34,6 +34,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -153,6 +154,7 @@ export default async function Page() {
         <JsonLdScript key={i} schema={s} />
       ))}
       <header className="max-w-3xl">
+        <PagePicture name="belongings" />{" "}
         <h1 className={PAGE_TITLE}>Layoffs reported on PERM applications</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Every PERM application asks whether the employer laid off workers in the job&apos;s occupation, in the area, in the

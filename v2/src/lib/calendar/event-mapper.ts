@@ -25,6 +25,8 @@ import {
   extractActiveDeadlines,
   pickGreenCardDates,
   namedRfeForm,
+  requestDueLabel,
+  requestNoun,
   shownProgress,
   type ExtractedDeadline,
   type LooseDeadlineCaseData,
@@ -33,6 +35,7 @@ import { extractMilestones } from "../timeline/milestones";
 import type { CaseWithDates, Milestone } from "../timeline/types";
 import {
   FIELD_TO_DEADLINE_TYPE,
+  LATER_DECISION_EVENTS,
   DEADLINE_TYPE_LABELS,
   RECORDED_EVENT_TYPES,
   calculateUrgency,
@@ -42,6 +45,7 @@ import {
   type DeadlineType,
 } from "./types";
 import { CALENDAR_ROAD_DAY_NOTES, type CalendarRoadDayType } from "@convex/lib/roadDayWords";
+import { laterDecisionsShown, petitionApprovalField, type LaterDecisionField, type LaterDecisionKind } from "@convex/lib/laterDecisions";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { captureError } from "@/lib/sentry";
 import { localDay } from "@/lib/readerToday";
@@ -199,7 +203,7 @@ export function caseToCalendarEvents(
     if (event) events.push(event);
   }
 
-  const pushDay = (deadlineType: DeadlineType, date: string, title: string, id = generateEventId(caseId as string, deadlineType, date)) => {
+  const pushDay = (deadlineType: DeadlineType, date: string, title: string, id = generateEventId(caseId as string, deadlineType, date), stage: CalendarEvent["stage"] = "i485") => {
     const at = parseISO(date);
     if (isNaN(at.getTime())) return;
     events.push(
@@ -211,7 +215,7 @@ export function caseToCalendarEvents(
         allDay: true,
         caseId: caseId as CalendarEvent["caseId"],
         deadlineType,
-        stage: caseData.caseType && caseData.caseType !== "green-card" ? "workVisa" : "i485",
+        stage: caseData.caseType && caseData.caseType !== "green-card" ? "workVisa" : stage,
         isFilingWindow: false,
         daysUntil: daysBetween(easternDay(), date),
         employerName: caseData.employerName,
@@ -224,6 +228,10 @@ export function caseToCalendarEvents(
   for (const { type, date } of caseData.roadDays ?? []) {
     const deadlineType = ROAD_DAY_TO_CALENDAR[type];
     if (deadlineType) pushDay(deadlineType, date, formatEventTitle(deadlineType, employerLabel));
+  }
+  for (const [field, date] of Object.entries(laterDecisionsShown(caseData))) {
+    const deadlineType = LATER_DECISION_EVENTS[field as LaterDecisionField];
+    pushDay(deadlineType, date, formatEventTitle(deadlineType, employerLabel), undefined, laterDecisionStage(field as LaterDecisionField, caseData));
   }
   // The other kinds' saved dates: one a deadline above already marks that day, or drawn by its own field, isn't repeated.
   const marked = new Set(events.filter((e) => !RECORDED_EVENT_TYPES.has(e.deadlineType)).map((e) => localDay(e.start)));
@@ -238,6 +246,14 @@ export function caseToCalendarEvents(
   if (caseData.caseStatus === "closed") return named;
   const progress = shownProgress(caseData as unknown as Parameters<typeof shownProgress>[0]);
   return named.map((event) => ({ ...event, progress }));
+}
+
+/** The stage a later decision takes on a green card case: the PERM's, its petition's, or the I-485's with the permits. */
+function laterDecisionStage(field: LaterDecisionField, c: CalendarCaseData): CalendarEvent["stage"] {
+  if (field === "eta9089BalcaDecisionDate") return "eta9089";
+  if (field !== "petitionRevokedDate") return "i485";
+  const approval = petitionApprovalField(c as LaterDecisionKind);
+  return approval === "i130ApprovalDate" ? "i130" : approval === "i140ApprovalDate" ? "i140" : "i485";
 }
 
 /** A milestone that records a date that happened, not a deadline. */
@@ -352,7 +368,10 @@ function deadlineToCalendarEvent(
   const named = type === "rfeDue" ? namedRfeForm(entry as { form?: string } | undefined) : null;
   // A petition's request is kept as the I-140's, whichever form the petition is.
   const rfeForm = named === "I-140" ? petitionFormOf(caseData) : named;
-  const label = rfeForm
+  const notice = type === "rfeDue" ? deadline.requestNotice : undefined;
+  const label = notice
+    ? entryTitle ? `${entryTitle} (${requestNoun(notice, rfeForm)})` : requestDueLabel(notice, rfeForm)
+    : rfeForm
     ? entryTitle ? `${entryTitle} (${rfeForm} RFE)` : `${rfeForm} ${DEADLINE_TYPE_LABELS[type]}`
     : deadline.journalAd ? deadline.label : entryTitle || DEADLINE_TYPE_LABELS[type];
 

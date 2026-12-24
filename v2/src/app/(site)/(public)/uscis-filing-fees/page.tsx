@@ -15,6 +15,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { FEE_SCHEDULE } from "@/lib/perm";
 import { withSocialCard } from "@/lib/socialCard";
 import { feeWords, type FeeLine } from "@/lib/uscisFormFacts";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * "USCIS filing fees": every form's fee in one table, paper beside online. The green card fees page adds up one
@@ -112,6 +113,7 @@ export default function UscisFilingFeesPage() {
       <div className="pt-10 sm:pt-12" />
       <CrumbData path={PATH} name={NAME} />
       <header>
+        <PagePicture name="coins" />{" "}
         <h1 className={PAGE_TITLE}>{NAME}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
           {keepWhole(

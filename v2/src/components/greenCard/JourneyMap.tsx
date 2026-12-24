@@ -1,14 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { ArrowRightIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
+import { CheckIcon, XIcon } from "@phosphor-icons/react";
 
 import { daysBetween } from "@convex/lib/time";
 import { stepAt } from "@convex/lib/road/caseRoadView";
+import { CaseActions } from "@/components/cases/CaseActions";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
-import { lowerFirst } from "@convex/lib/format";
 
 export type LaneState = "done" | "now" | "ahead" | "stopped";
 export interface JourneyLane {
@@ -16,19 +15,10 @@ export interface JourneyLane {
   title: string;
   /** The title is the name the person gave the road: theirs, so it's masked when the screen-sharing mask is on. */
   named?: boolean;
-  /** What the link to its page calls the road after "Every date of your" ("case"); the title when left out. */
-  datesOf?: string;
-  href: string;
   /** `ended`: the step's last date once it's done or stopped (caseRoadView), so a stopped step's days stop with it. */
   steps: { key: string; name: string; state: LaneState; started: string | null; ended?: string | null }[];
   /** What comes next inside the step the road is at, when that's sooner than the step after it (an asylum interview). */
   next?: string | null;
-}
-
-/** A lane's title as it reads after "your": no second "Your", lower case unless it opens with a form or program name. */
-function datesName(title: string): string {
-  const bare = title.replace(/^Your /, "");
-  return lowerFirst(bare);
 }
 
 const WORD: Record<LaneState, string> = { done: "done", now: "where you are", ahead: "ahead", stopped: "stopped here" };
@@ -36,7 +26,8 @@ const WORD: Record<LaneState, string> = { done: "done", now: "where you are", ah
 /**
  * The top of the waiting side's home: every road the person is on (their green card, their H-1B, a green card case of
  * its own), one lane each, read at a glance. Done stations are green, the person's own is lime and marked, a stop is
- * red; beside each lane, the days at the step they're on and what's next. The details sit in each road's section below.
+ * red; beside each lane, the days at the step they're on, what's next, and the buttons that open the case and change its
+ * dates. The details sit in each road's section below.
  */
 export function JourneyMap({ lanes, today }: { lanes: JourneyLane[]; today: string }): ReactNode {
   if (lanes.length === 0) return null;
@@ -188,7 +179,7 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
               <span className="mt-1 text-sm text-muted-foreground">days, start to finish</span>
             </p>
           ) : null}{" "}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-4">
             {here?.state === "stopped" ? (
               <span className="inline-flex w-fit items-center border-2 border-foreground bg-data-bad px-2 py-0.5 text-sm font-semibold text-black">
                 <KeepWhole>{`Stopped at ${here.name}`}</KeepWhole>
@@ -198,20 +189,7 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
                 <KeepWhole>{`Next: ${nextName}`}</KeepWhole>
               </span>
             ) : null}{" "}
-            <Link href={lane.href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-              {lane.named ? (
-                // The person's own name for the road, as they wrote it.
-                <span>
-                  {"Every date of "}
-                  <span data-private>
-                    <KeepWhole>{lane.title}</KeepWhole>
-                  </span>
-                </span>
-              ) : (
-                <KeepWhole>{`Every date of your ${lane.datesOf ?? datesName(lane.title)}`}</KeepWhole>
-              )}{" "}
-              <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
-            </Link>
+            <CaseActions id={lane.key} name={lane.title} />
           </div>
         </div>
       </div>

@@ -2365,8 +2365,8 @@ export default defineSchema({
      */
     raterKey: v.optional(v.string()),
     /**
-     * The rating behind an alert review, so the admin page can say who rated and for which case (owner, Oct 31
-     * 2026: "it doesn't say who at all?"). Read only by the admin list; never by a public query.
+     * The rating behind an alert review, so the admin page can say who rated and for which case (the owner's call, Oct 31
+     * 2026). Read only by the admin list; never by a public query.
      */
     ratingId: v.optional(v.id("alertRatings")),
     /** Senja's id for a copied review: the copy is made once. */

@@ -33,6 +33,8 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { OPEN_DATA_CREDIT } from "@/lib/openData";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
+import { FoldCaret } from "@/components/data/Fold";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "PERM Tracker API and MCP Server";
 const DESCRIPTION =
@@ -159,6 +161,7 @@ export default function DevelopersPage() {
     <>
     <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
       <header className="pt-10 sm:pt-12">
+        <PagePicture name="plug" />{" "}
         <h1 className={PAGE_TITLE}>API and AI assistants</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
           The federal records behind this site and the figures we build from them, as JSON and as tools for Claude,
@@ -315,8 +318,8 @@ export default function DevelopersPage() {
             </div>
           );
         })}{" "}
-        <details className="mt-4 bg-tint px-4 py-3 border-2 border-border">
-          <summary className="cursor-pointer py-2.5 font-bold">The shape of every answer</summary>
+        <details className="group/fold mt-4 bg-tint px-4 py-3 border-2 border-border">
+          <summary className="cursor-pointer py-2.5 font-bold flex items-center gap-1.5">The shape of every answer{" "}<FoldCaret /></summary>
           <Code>{`{
   "data": { ... },
   "meta": {
@@ -482,8 +485,8 @@ export default function DevelopersPage() {
             </Fragment>
           ))}
         </ul>{" "}
-        <details className="mt-4 bg-tint px-4 py-3 border-2 border-border">
-          <summary className="cursor-pointer py-2.5 font-bold">A delivery, and how to check its signature</summary>
+        <details className="group/fold mt-4 bg-tint px-4 py-3 border-2 border-border">
+          <summary className="cursor-pointer py-2.5 font-bold flex items-center gap-1.5">A delivery, and how to check its signature{" "}<FoldCaret /></summary>
           <Code>{WEBHOOK_EXAMPLE}</Code>{" "}
           <p className="mt-3 text-sm leading-relaxed text-soft">
             The body&rsquo;s version is 2. Version 1 had no version field, and every field it sent is still there by
@@ -518,8 +521,8 @@ export default function DevelopersPage() {
             </li>
           ))}
         </ul>{" "}
-        <details className="mt-4 bg-tint px-4 py-3 border-2 border-border">
-          <summary className="cursor-pointer py-2.5 font-bold">Older tool names</summary>
+        <details className="group/fold mt-4 bg-tint px-4 py-3 border-2 border-border">
+          <summary className="cursor-pointer py-2.5 font-bold flex items-center gap-1.5">Older tool names{" "}<FoldCaret /></summary>
           <p className="mt-3 text-sm leading-relaxed text-soft">
             Tools that answer the same kind of question were joined in version 1.12, so an assistant reads a shorter list.
             A call under an old name is still answered. The list an assistant sees shows the new names only.

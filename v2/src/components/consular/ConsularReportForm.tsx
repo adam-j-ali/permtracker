@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
-import { CaretRightIcon, CheckIcon, WarningIcon } from "@phosphor-icons/react";
+import { CheckIcon, WarningIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { DateInput } from "@/components/forms/DateInput";
 import { Button } from "@/components/ui/button";
@@ -349,8 +349,8 @@ export function ConsularReportForm({
         onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
       >
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-lg font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-          <CaretRightIcon
-            className="size-4 shrink-0 transition-transform group-open:rotate-90"
+          <CaretDownIcon
+            className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
             weight="bold"
             aria-hidden="true"
           />{" "}

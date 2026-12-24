@@ -44,6 +44,7 @@ import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { FormPicture } from "@/components/board/step/FormPicture";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
 import { longDate } from "@convex/lib/months";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * The wage request board (U1 stage 4, Dec 2026): one page for where DOL is in the PERM wage request line, what it
@@ -167,6 +168,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
 
   return (
     <StepPage
+      picture="coins"
       head={<JsonLdScript schema={datasetSchema} />}
       title="Where wage requests stand at DOL"
       answer={<StepAnswer step="pwd" h={heads.pwd} />}
@@ -265,8 +267,8 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
           />{" "}
 
           {summary && summary.byMonth.length > 0 ? (
-            <details className="mt-4">
-              <summary className="link inline-flex min-h-11 cursor-pointer items-center font-bold">Open a filing month&apos;s own page</summary>
+            <details className="group/fold mt-4">
+              <summary className="link inline-flex min-h-11 cursor-pointer items-center font-bold gap-1.5">Open a filing month&apos;s own page{" "}<FoldCaret /></summary>
               <ul className="flex flex-wrap gap-x-5">
                 {summary.byMonth.map((m) => (
                   <li key={m.month}>

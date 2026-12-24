@@ -42,6 +42,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "PERM Trackers Compared: PERM Update, PERM Timeline and More";
 const DESCRIPTION =
@@ -177,6 +178,7 @@ export default async function ComparePage() {
       <FinderDock>
       <header className="grid grid-cols-1 gap-6 lg:gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end [&>*]:min-w-0">
         <div>
+          <PagePicture name="scales" />{" "}
           <h1 className={PAGE_TITLE}>PERM trackers compared</h1>{" "}
           {/* The answer first (Google: say which suits which use; Ahrefs: never crown yourself). */}
           <p className="mt-4 text-lg leading-relaxed">
@@ -340,7 +342,7 @@ export default async function ComparePage() {
                 <h3 className="font-heading text-lg font-bold">
                   {keepWhole(g.label)} ({rivals.length})
                 </h3>{" "}
-                <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 text-muted-foreground group-open/group:rotate-180" />
+                <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 text-muted-foreground group-open/group:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
               </summary>{" "}
               {list}
             </details>
@@ -377,9 +379,11 @@ export default async function ComparePage() {
         </div>{" "}
         <UniversalCaseBox source="compare" flatFinder />
       </section>{" "}
-      <details className="mt-14 border-t-2 border-border pt-6">
-        <summary className="cursor-pointer py-2">
+      <details className="group/fold mt-14 border-t-2 border-border pt-6">
+        <summary className="cursor-pointer py-2 flex items-center gap-1.5">
           <h2 className="inline font-heading text-xl font-bold">What each mark rests on</h2>
+          {" "}
+          <FoldCaret />
         </summary>{" "}
         <RivalEvidence rows={ROW_LABELS} rivals={packed.filter((t) => t.slug !== PERM_TRACKER.slug)} urls={urls} />
       </details>{" "}

@@ -97,6 +97,7 @@ import { getOfficeFamilySummary, getOfficeSummary } from "@/lib/db/reportedSumma
 import { stepTrend, windowText, type PlaceSummary, type StepFigure } from "@/lib/reportedSummary";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const INDEX = "/i485-by-field-office";
 /** The page's datasets, for its source line and its Dataset node alike. */
@@ -608,6 +609,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         <CrumbData path={path} name={`I-485s at ${theOffice(office)}`} />{" "}
         <JsonLdScript schema={faqSchema} />
         <header>
+          <PagePicture name="map" />{" "}
           <h1 className={PAGE_TITLE}>
             <KeepWhole>{"I-485s at "}</KeepWhole>{theOffice(office)}
           </h1>{" "}

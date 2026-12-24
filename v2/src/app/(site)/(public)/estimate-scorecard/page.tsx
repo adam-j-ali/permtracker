@@ -11,8 +11,8 @@ import {
   GaugeIcon,
   HourglassHighIcon,
   NotePencilIcon,
-  PlusIcon,
   TargetIcon,
+  CaretDownIcon,
 } from "@phosphor-icons/react/ssr";
 
 import { BarRows } from "@/components/data/BarRows";
@@ -43,6 +43,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The estimate scorecard, in three layers, strongest evidence first.
@@ -220,6 +221,7 @@ export default async function EstimateScorecardPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header>
+        <PagePicture name="date" />{" "}
         <h1 className={PAGE_TITLE}>Estimate scorecard</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {backtest && cur && cur.typicalMissDays !== null
@@ -240,7 +242,7 @@ export default async function EstimateScorecardPage() {
             <details className="group mt-4 bg-tint">
               <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 font-heading text-base font-bold [&::-webkit-details-marker]:hidden">
                 {shortAnswer.length - LEAD_READINGS} more {shortAnswer.length - LEAD_READINGS === 1 ? "reading" : "readings"}{" "}
-                <PlusIcon aria-hidden="true" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+                <CaretDownIcon aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
               </summary>{" "}
               <ul className="list-disc space-y-2 px-4 pb-4 pl-9 text-base leading-relaxed text-soft">
                 {shortAnswer.slice(LEAD_READINGS).map((line) => (

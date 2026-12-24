@@ -231,7 +231,7 @@ const FIRST_SECTION: Record<CaseRoad, SectionName> = {
 const I130_FORM_FIELDS: ReadonlySet<string> = new Set([...I130_DATE_FIELDS, "i130InterviewDate", "i130ReceiptNumber", "familyCategory"]);
 
 /** The green card section's fields, so an error on one opens it. */
-const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_FIELDS, "greenCardPath", "citizenshipCountry", ...ASYLUM_COURT_FIELDS, ...CASE_OUTCOME_FIELDS, ...VISA_REFUSAL_FIELDS]);
+const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_FIELDS, "greenCardPath", "citizenshipCountry", ...ASYLUM_COURT_FIELDS, ...CASE_OUTCOME_FIELDS, ...VISA_REFUSAL_FIELDS, "eadDenialDate", "apDenialDate"]);
 
 export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initialField, initialSection }: CaseFormProps) {
   const router = useRouter();
@@ -683,6 +683,11 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     if (GREEN_CARD_FORM_FIELDS.has(fieldName)) return "greenCard";
     // An immigration court case's court and hearings sit in the green card section (CourtHearingsField).
     if (fieldName === "immigrationCourt" || fieldName.startsWith("courtHearings")) return "greenCard";
+    // A revoked approval sits with its petition; a work visa's section is always open.
+    if (fieldName === "petitionRevokedDate") {
+      const { caseType, caseBasis } = getValues();
+      return caseType && caseType !== "green-card" ? null : caseBasis === "family" ? "i130" : "i140";
+    }
     if (fieldName.startsWith("notes")) return "notes";
     return null;
   }, [getValues]);

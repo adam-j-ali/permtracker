@@ -13,6 +13,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The Labor Department's Wage and Hour cases under the three visa programs, as DOL publishes them.
@@ -129,6 +130,7 @@ export default async function WageViolationsPage() {
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header>
+        <PagePicture name="scales" />{" "}
         <h1 className={PAGE_TITLE}><KeepWhole>{"Visa wage violations: H-1B, H-2A and H-2B"}</KeepWhole></h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Every Wage and Hour case DOL concluded under the three visa programs, from its own file: the findings and the

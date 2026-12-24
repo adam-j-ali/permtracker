@@ -6,8 +6,8 @@
  * One case in the cases grid: its stage, employer and role, the next deadline
  * as one line, the chips that need saying, and its dates in a fold. The
  * employer's name is the card's link (it covers the card), so the whole card
- * opens the case; the bookmark and the menu sit above it. In selection mode the
- * card selects instead.
+ * opens the case; the bookmark, the menu and the Open and Edit buttons sit above it.
+ * In selection mode the card selects instead.
  */
 
 import { memo } from "react";
@@ -21,6 +21,7 @@ import { caseStageVisual } from "@/components/status/stage-visuals";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { countShownDates, formatClosureReasonLabel, formatDeadlineDate } from "./case-card.utils";
 import { useCardMutations } from "./useCardMutations";
+import { CaseActions } from "./CaseActions";
 import { CaseBadges, CaseDates } from "./CaseCardParts";
 import { CaseMenu } from "./CaseMenu";
 import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
@@ -184,13 +185,14 @@ export const CaseCard = memo(function CaseCard({
         >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-5 text-sm font-semibold hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             {dateCount > 0 ? `Dates (${dateCount})${c.notes ? " and notes" : ""}` : "Notes"}
-            <CaretDownIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+            <CaretDownIcon className="size-4 text-muted-foreground group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" aria-hidden="true" />
           </summary>
           <div className="px-5 pb-5">
             <CaseDates dates={c.dates} notes={c.notes} petitionForm={c.petitionForm} />
           </div>
         </details>
       ) : null}
+      {selectionMode ? null : <CaseActions id={c._id} name={caseName} editHref={`/cases/${c._id}/edit`} className="relative z-10 border-t border-border px-5 py-3" />}
     </article>
   );
 });

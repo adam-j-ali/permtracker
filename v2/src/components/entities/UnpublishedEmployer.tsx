@@ -10,6 +10,7 @@ import { longDate } from "@convex/lib/months";
 import { FilingRows } from "@/components/entities/FilingRows";
 import { PastFilingsNote } from "@/components/entities/PastFilingsNote";
 import { shareMark } from "@/components/ui/share-mark";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * An employer's page when DOL has never published a thing about them.
@@ -90,6 +91,7 @@ export function UnpublishedEmployer({
       <div className="pt-10 sm:pt-12" />
 
       <header className="max-w-3xl">
+        <PagePicture name="employer" />{" "}
         <h1 translate="no" className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
           {name}
         </h1>{" "}

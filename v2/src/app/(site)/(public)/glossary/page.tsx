@@ -32,6 +32,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The glossary: every term the site uses, defined once, each pointing at the
@@ -93,6 +94,7 @@ export default function GlossaryPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={termSet} />
       <header>
+        <PagePicture name="books" />{" "}
         <h1 className={PAGE_TITLE}>
           Glossary
         </h1>{" "}
@@ -124,7 +126,7 @@ export default function GlossaryPage() {
             {" "}
             <a
               href={`#letter-${l}`}
-              className="flex size-11 items-center justify-center border-input bg-card font-heading text-base font-bold hover:bg-tint motion-safe:hover:-translate-y-[1px] border transition-[color,background-color,border-color,box-shadow,transform]"
+              className="flex size-11 items-center justify-center border-input bg-card font-heading text-base font-bold hover:bg-tint hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring border transition-[color,background-color,border-color,box-shadow,transform]"
             >
               {l}
             </a>
@@ -174,7 +176,7 @@ export default function GlossaryPage() {
                       {keepWhole(lead)}
                     </span>{" "}
                     <CaretDownIcon
-                      className="col-start-2 row-start-1 mt-1 h-5 w-5 shrink-0 justify-self-end text-primary sm:col-start-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+                      className="col-start-2 row-start-1 mt-1 h-5 w-5 shrink-0 justify-self-end text-primary sm:col-start-3 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
                       aria-hidden="true"
                     />
                   </summary>{" "}

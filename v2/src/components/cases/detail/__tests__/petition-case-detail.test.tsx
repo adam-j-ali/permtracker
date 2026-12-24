@@ -109,3 +109,10 @@ describe("a no-PERM case's green card tab", () => {
     expect(whole("The priority date is the I-140's filing day. Add it to read the line.")).toBeInTheDocument();
   });
 });
+
+it("reads a revoked I-140 as revoked, never approved, and says what can follow", () => {
+  render(<I140Tab caseData={niw({ i140ApprovalDate: "2026-06-01", petitionRevokedDate: "2026-12-01" } as Partial<CaseDetailData>)} />);
+  expect(screen.getAllByText("Revoked")).toHaveLength(2);
+  expect(screen.queryByText("Approved")).toBeNull();
+  expect(screen.getByRole("region", { name: "What can come after a revoked I-140" })).toBeInTheDocument();
+});

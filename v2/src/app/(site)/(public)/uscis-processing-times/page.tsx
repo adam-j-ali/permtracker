@@ -53,25 +53,27 @@ import {
   type UscisFormHistoryPoint,
   type UscisFormRow,
 } from "@/lib/db/uscisQuarterly";
-import { monthsLabel, pickFormRow, quarterLabel } from "@/lib/uscisQuarterlyShape";
+import { monthsLabel, monthsPhrase, pickFormRow, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { i140Figures, i140Series, isCurrent } from "@/lib/uscisPosted";
 import { easternDay } from "@/lib/time";
 import { CenterPostedTimes } from "@/components/uscis/CenterPostedTimes";
-import { postedAtCenters } from "@/lib/postedOffices";
+import { FormIndex, type FormIndexFigure } from "@/components/uscis/FormIndex";
+import { postedAtCenters, postedAtOffices, postedSpan } from "@/lib/postedOffices";
 import { PostedHistory } from "@/components/uscis/PostedHistory";
 import { formatAsOf } from "@/lib/dolFormat";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { FORM_PAGES, slotNamed } from "@/lib/uscisForms";
+import { FORM_PAGES, slotNamed, type FormPage } from "@/lib/uscisForms";
 import { monthsVs, pointBefore } from "@/lib/uscisTrends";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { FoldCaret } from "@/components/data/Fold";
 
 const TITLE = "USCIS Processing Times by Form (Median)";
 const DESCRIPTION =
@@ -301,6 +303,17 @@ export default async function UscisProcessingTimesPage() {
   const egovSubtypes = egov.subtypes;
   const postedSeries = i140Series(posted);
 
+  // Each form's one figure: its lead line's median, else the time USCIS posts for it, else how many are waiting.
+  const fresh = posted && isCurrent(posted, easternDay()) ? posted : null;
+  const figureOf = (page: FormPage): FormIndexFigure | null => {
+    const line = page.lines[0];
+    const row = line ? forms.find((f) => line.titles.includes(f.title)) : undefined;
+    if (row?.medianMonths != null) return { text: monthsPhrase(row.medianMonths), says: "half take less" };
+    const span = postedSpan(postedAtOffices(fresh, [page.form, ...(page.alsoPosted ?? [])]).filter((r) => r.form === page.form));
+    if (span) return { text: span.text, says: "8 in 10 take less" };
+    return row?.pending != null ? { text: row.pending.toLocaleString("en-US"), says: "waiting" } : null;
+  };
+
   const categories = [...new Set(forms.map((r) => r.category))].filter(Boolean);
   const factsheetSeries = historical
     ? FACTSHEET_SERIES.map((s) => {
@@ -323,9 +336,6 @@ export default async function UscisProcessingTimesPage() {
           How long USCIS took to decide a typical case of each form
           {quarter ? ` in ${quarterLabel(quarter.fy, quarter.quarter)}` : " last quarter"}, from its own figures.
         </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          Beside each form is the different figure on USCIS&apos;s processing-times page.
-        </p>{" "}
         <p className="mt-1">
           <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center font-bold">
             Waiting on one? Get an email when your case changes
@@ -337,7 +347,15 @@ export default async function UscisProcessingTimesPage() {
         <QuarterlyEmpty file="quarterly_all_forms" />
       ) : (
         <>
-          <section id="green-card-forms" className="mt-8 scroll-mt-24">
+          <section id="pick-a-form" aria-label="Pick your form" className="mt-6 scroll-mt-24">
+            <FormIndex forms={FORM_PAGES.map((f) => ({ form: f.form, slug: f.slug, figure: figureOf(f) }))} />{" "}
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              <KeepWhole>
+                {`Half take less: USCIS's median, for cases decided in ${quarterLabel(quarter.fy, quarter.quarter)}. 8 in 10 take less: the longer time it posts${fresh ? `, ${formatAsOf(fresh.published)}` : ""}, shown where it prints no median.`}
+              </KeepWhole>
+            </p>
+          </section>{" "}
+          <section id="green-card-forms" className="mt-12 scroll-mt-24">
             <FigurePlate
               title="Median months to a decision"
               subject={`The employment green card's forms, ${quarterLabel(quarter.fy, quarter.quarter)}`}
@@ -353,51 +371,7 @@ export default async function UscisProcessingTimesPage() {
               source={<>USCIS, {quarter.sourceFile}, received to completion, cases decided in the quarter.</>}
             >
               <BarRows label="Median months to a decision, by form" rows={barRows} />
-            </FigurePlate>{" "}
-            {/* A phone keeps the wall of form buttons under one handle. */}
-            <PhoneFold
-              phoneOnly
-              anchored
-              className="mt-6"
-              title={<span className="py-2 font-heading text-lg font-bold">Pick a form</span>}
-            >
-            {/* Each form's own page draws its quarters one by one, and its history. */}
-            <nav aria-label="Each form, quarter by quarter" className="mt-2 sm:mt-6">
-              <p className="text-sm font-bold">Each form, quarter by quarter</p>{" "}
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {FORM_PAGES.filter((f) => !f.postedOnly).map((f) => (
-                  <Fragment key={f.slug}>
-                    <li>
-                      <Link
-                        href={`/uscis-processing-times/${f.slug}`}
-                        className="inline-flex min-h-[44px] items-center border-2 border-border px-3 text-sm font-semibold hover:border-foreground"
-                      >
-                        {f.form}
-                      </Link>{" "}
-                    </li>
-                  </Fragment>
-                ))}
-              </ul>
-            </nav>{" "}
-            {/* The forms USCIS posts a time for but gives no quarterly row: their pages hold that time alone. */}
-            <nav aria-label="Forms with a posted time only" className="mt-4">
-              <p className="text-sm font-bold">Forms with a posted time only</p>{" "}
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {FORM_PAGES.filter((f) => f.postedOnly).map((f) => (
-                  <Fragment key={f.slug}>
-                    <li>
-                      <Link
-                        href={`/uscis-processing-times/${f.slug}`}
-                        className="inline-flex min-h-[44px] items-center border-2 border-border px-3 text-sm font-semibold hover:border-foreground"
-                      >
-                        {f.form}
-                      </Link>{" "}
-                    </li>
-                  </Fragment>
-                ))}
-              </ul>
-            </nav>
-            </PhoneFold>
+            </FigurePlate>
           </section>{" "}
           <RecordStrip record={ledger} label="USCIS's medians and backlog" />
 
@@ -581,10 +555,12 @@ export default async function UscisProcessingTimesPage() {
                   const rowsIn = forms.filter((r) => r.category === cat);
                   return (
                     <Fragment key={cat}>{" "}
-                    <details className="group bg-sage">
+                    <details className="group/fold group bg-sage">
                       <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 font-heading text-lg font-bold [&::-webkit-details-marker]:hidden">
                         <span>{cat}</span>{" "}
                         <span className="font-mono text-sm font-bold text-muted-foreground">{rowsIn.length} lines</span>
+                        {" "}
+                        <FoldCaret />
                       </summary>{" "}
                       <ScrollBox cue label="Every form USCIS reports" className="@container border-t border-border">
                         <table className="min-w-[760px] w-full text-sm">

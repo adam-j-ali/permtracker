@@ -19,6 +19,7 @@ import { binWidth, clampBins, MIN_FOR_MEDIAN } from "@/lib/wageStats";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * H-1B salary explorer.
@@ -94,6 +95,7 @@ export default async function LcaWagesPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="coins" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"H-1B salaries by job, state and year"}</KeepWhole>
         </h1>{" "}

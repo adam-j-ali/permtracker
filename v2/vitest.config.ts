@@ -46,10 +46,16 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The assistant and the days decided later, their switch and Convex mocked (Dec 24 2026).
+  "src/lib/ai/__tests__/laterDecisionActions.test.ts",
+  // The assistant and a request it can't see, its switch and the home page's reads mocked (Dec 24 2026).
+  "src/lib/ai/__tests__/ownRequests.test.ts",
   // The assistant's follows, exports and invitations, Convex mocked; Google's sign-in window, Convex Auth mocked (Dec 23 2026).
   "src/lib/ai/__tests__/reachActions.test.ts",
   "src/hooks/__tests__/useCaseDeletedToast.test.tsx",
   "src/hooks/__tests__/useNotificationActions.test.ts",
+  // The sign-in library as patched, Convex mocked under it (Dec 24 2026).
+  "src/lib/auth/__tests__/renewal-errors-keep-the-session.test.ts",
   "src/hooks/__tests__/useGoogleSignIn.test.tsx",
   // The assistant's newest actions, Convex and DOL's record mocked (Dec 23 2026).
   "src/lib/ai/__tests__/moreActions.test.ts",
@@ -85,6 +91,7 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/db/__tests__/statusSince.test.ts",
   // The newest day of each program, read through mocked boards (Dec 22 2026).
   "src/lib/db/__tests__/newestDays.test.ts",
+  "src/lib/db/__tests__/newestReads.test.ts",
   // The extension's background read with the notices switch pinned off (Dec 14 2026; caseAddresses covers the notices).
   "extension/__tests__/keepReading.test.ts",
   // The extension's service worker run against a stand-in Chrome, with its reading switch mocked (Dec 9 2026).
@@ -438,6 +445,8 @@ export default defineConfig({
           globals: true,
           setupFiles: "./vitest.setup.ts",
           testTimeout: 5000,
+          // Imported through Vite, so its own "next/server" resolves and its Convex calls are the mock's.
+          server: { deps: { inline: ["@convex-dev/auth"] } },
           isolate: true,
         },
       },

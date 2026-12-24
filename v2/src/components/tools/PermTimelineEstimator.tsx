@@ -72,6 +72,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { CaveatFold } from "@/components/ui/note";
 import { ISO_MONTH_RE, longDate, monthDay } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 export interface PermTimelineEstimatorProps {
   frontier: DolFrontier | null;
@@ -994,17 +995,15 @@ export function PermTimelineEstimator({
           the reader to pick. The headline above is
           the answer; this is how it was reached, for anyone who wants it. */}
       {hasDate && estimate.models.length > 0 && !passed ? (
-        <details className="group border-t-2 border-border">
+        <details className="group/fold border-t-2 border-border">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-6 sm:p-8">
             <span className="font-heading text-base font-bold">
               How this was worked out
             </span>{" "}
             <span className="text-sm text-muted-foreground">
               {estimate.models.length}{" "}
-              {estimate.models.length === 1 ? "model" : "models"}
-              <span className="ml-2 inline-block transition-transform group-open:rotate-90">
-                &rsaquo;
-              </span>
+              {estimate.models.length === 1 ? "model" : "models"}{" "}
+              <FoldCaret className="ml-2 inline-block align-middle" />
             </span>
           </summary>
           <div className="divide-y divide-border border-t-2 border-border">

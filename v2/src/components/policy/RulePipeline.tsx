@@ -27,6 +27,7 @@ import type { CommentCount } from "@/lib/db/policyComments";
 
 import { dayLabel } from "./format";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** "RIN 1615-AD27", or both numbers of a rule two agencies issued together. */
 const rinWords = (rule: RuleRecord): string => `RIN ${[rule.rin, ...(rule.alsoRins ?? [])].join(" and ")}`;
@@ -205,7 +206,7 @@ function Fold({ id, title, note, children }: { id: string; title: string; note: 
           <span className="mt-1 block text-base leading-relaxed text-soft">{note}</span>
         </span>{" "}
         <CaretDownIcon
-          className="mt-1.5 h-5 w-5 shrink-0 text-primary transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+          className="mt-1.5 h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
           aria-hidden="true"
         />
       </summary>{" "}
@@ -230,9 +231,11 @@ function AgendaRow({ rule }: { rule: RuleRecord }) {
       <p className="mt-2 font-heading text-lg font-bold leading-snug">{ruleTitle(rule)}</p>{" "}
       <p className="mt-1 text-base leading-relaxed">{agendaNote(rule)}.</p>{" "}
       {rule.aAbstract ? (
-        <details className="mt-2">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+        <details className="group/fold mt-2">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold gap-1.5">
             The agency&apos;s description
+            {" "}
+            <FoldCaret />
           </summary>{" "}
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-soft">{rule.aAbstract}</p>
         </details>

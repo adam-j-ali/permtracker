@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
+import { CaseActions } from "@/components/cases/CaseActions";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { seasonalSteps } from "@/lib/myCase/seasonalSteps";
@@ -50,11 +50,7 @@ export function SeasonalCard({ c, title }: { c: Record<string, unknown> & { _id:
           </div>
         ) : null}
       </dl>{" "}
-      <p className="mt-4">
-        <Link href={`/cases/${c._id}`} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-          <KeepWhole>{"This case's dates"}</KeepWhole> <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
-        </Link>
-      </p>
+      <CaseActions id={c._id} name={title} className="mt-6" />
     </section>
   );
 }

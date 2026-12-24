@@ -14,6 +14,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * I-140 outcomes by category, quarter by quarter.
@@ -89,6 +90,7 @@ export default async function I140TrendsPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
+        <PagePicture name="bars" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"I-140 trends by category"}</KeepWhole>
         </h1>{" "}

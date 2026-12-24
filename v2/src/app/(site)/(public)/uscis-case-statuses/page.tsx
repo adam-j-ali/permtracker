@@ -26,6 +26,8 @@ import { askingLines, ownNext, statusAnchor, USCIS_STATUS_GROUPS } from "@/lib/u
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { FoldCaret } from "@/components/data/Fold";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * What each USCIS case status means (Batch 8, Nov 25 2026): the statuses USCIS's case status page shows, in ten
@@ -100,6 +102,7 @@ export default async function UscisCaseStatusesPage() {
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={termSet} />
       <header className="pt-10 sm:pt-12">
+        <PagePicture name="signpost" />{" "}
         <h1 className={PAGE_TITLE}>{TITLE}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg text-soft">
           <KeepWhole>
@@ -124,7 +127,7 @@ export default async function UscisCaseStatusesPage() {
         <ul className="flex flex-wrap gap-2">
           {USCIS_STATUS_GROUPS.map((g) => (
             <li key={g.key}>
-              <a href={`#${g.key}`} className="inline-flex min-h-11 items-center border-2 border-border bg-card px-3 text-base font-bold">
+              <a href={`#${g.key}`} className="inline-flex min-h-11 items-center hover:border-foreground hover:bg-tint border-2 border-border bg-card px-3 text-base font-bold">
                 {keepWhole(g.name)}
               </a>{" "}
             </li>
@@ -173,9 +176,11 @@ export default async function UscisCaseStatusesPage() {
             ) : null}{" "}
             <StatusKindNext doc={nextDoc} kind={g.key} name={g.name} titles={g.titles} />{" "}
             {rest.length > 0 ? (
-              <details className="mt-3">
-                <summary className="flex min-h-11 cursor-pointer items-center text-base font-bold">
+              <details className="group/fold mt-3">
+                <summary className="flex min-h-11 cursor-pointer items-center text-base font-bold gap-1.5">
                   {`USCIS's ${asking.length > 0 ? "other " : ""}${rest.length === 1 ? "wording" : `${rest.length} wordings`}`}
+                  {" "}
+                  <FoldCaret />
                 </summary>
                 <ul id={`${g.key}-wordings`} className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2 [&>*]:min-w-0">
                   {rest.map((t) => (

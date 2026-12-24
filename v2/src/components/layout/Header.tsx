@@ -5,18 +5,17 @@ import { usePathname } from "next/navigation";
 import { Fragment, useState, useEffect, useRef } from "react";
 import { useNavigationLoading } from "@/hooks/useNavigationLoading";
 import { useQuery } from "convex/react";
-import { useAuthActions } from "@convex-dev/auth/react";
-import { handleOperationError } from "@/lib/errors";
-import { CaretDownIcon, CircleNotchIcon, EyeSlashIcon, GearIcon as Settings, ListIcon as Menu, SignOutIcon, XIcon } from "@phosphor-icons/react";
+import { useLeave } from "@/hooks/useLeave";
+import { CaretDownIcon, ChatTextIcon, CircleNotchIcon, EyeSlashIcon, GearIcon as Settings, ListIcon as Menu, SignOutIcon, XIcon } from "@phosphor-icons/react";
 import { usePrivacyMask } from "@/components/security/PrivacyMask";
 import { PRIVACY_MASK_SHORTCUT, privacyMaskLabel } from "@/lib/privacyMask";
 import { api } from "@convex/_generated/api";
 import { cn } from "@/lib/utils";
 import { AUTHENTICATED_NAV_LINKS, ADMIN_NAV_LINK, PUBLIC_SITE_LINKS, WAITING_NAV_LINKS } from "@/lib/constants/navigation";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { useAdminAuth } from "@/lib/admin/adminAuth";
 import { NavLink } from "@/components/ui/nav-link";
+import { FeedbackDialog } from "./FeedbackDialog";
 import { LogoMark } from "./LogoMark";
 import { NotificationBell, NotificationDropdown } from "@/components/notifications";
 import { AppSearch } from "@/components/search/AppSearch";
@@ -36,12 +35,13 @@ import { keepWhole } from "@/components/ui/keep-whole";
 
 interface UserMenuProps {
   userName: string;
+  /** Opens the feedback form, which outlives this menu. */
+  onFeedback: () => void;
 }
 
-function UserMenu({ userName }: UserMenuProps) {
+function UserMenu({ userName, onFeedback }: UserMenuProps) {
   const pathname = usePathname();
-  const { signOut } = useAuthActions();
-  const { isSigningOut, beginSignOut, cancelSignOut } = useAuthContext();
+  const leave = useLeave();
   const { isNavigating: isNavigatingToSettings, navigateTo } = useNavigationLoading();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const privacy = usePrivacyMask();
@@ -58,23 +58,6 @@ function UserMenu({ userName }: UserMenuProps) {
     if (isOnSettingsPage) return;
     e.preventDefault(); // Prevent Radix from closing the dropdown
     navigateTo("/settings");
-  }
-
-  async function handleSignOut(): Promise<void> {
-    if (isSigningOut) return;
-
-    beginSignOut();
-    try {
-      await signOut();
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load clears every signed-in query and cache
-      window.location.href = "/login";
-    } catch (error) {
-      handleOperationError(error, {
-        userMessage: "Couldn’t sign out. Try again.",
-        context: { operation: "signOut" },
-      });
-      cancelSignOut();
-    }
   }
 
   function getSettingsLabel(): string {
@@ -126,16 +109,19 @@ function UserMenu({ userName }: UserMenuProps) {
         </DropdownMenuCheckboxItem>
 
         <DropdownMenuItem
-          onSelect={handleSignOut}
-          disabled={isSigningOut}
+          onSelect={onFeedback}
+          className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border px-4 text-sm hover:bg-muted"
+        >
+          <ChatTextIcon className="size-4" />
+          Give feedback
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          onSelect={() => void leave("chosen")}
           className="flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-muted"
         >
-          {isSigningOut ? (
-            <CircleNotchIcon className="size-4 animate-spin" />
-          ) : (
-            <SignOutIcon className="size-4" />
-          )}
-          {isSigningOut ? "Signing out..." : "Sign out"}
+          <SignOutIcon className="size-4" />
+          Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -176,9 +162,9 @@ function PublicSiteMenu() {
 export default function Header(): React.ReactElement {
   const pathname = usePathname();
   const user = useQuery(api.users.currentUser);
-  const { signOut } = useAuthActions();
-  const { isSigningOut, beginSignOut, cancelSignOut } = useAuthContext();
+  const leave = useLeave();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const privacy = usePrivacyMask();
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
   // No name on file: the part of the address before the @, never a generic "User".
@@ -201,24 +187,6 @@ export default function Header(): React.ReactElement {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [isMobileMenuOpen]);
-
-  // Handle mobile sign out
-  async function handleMobileSignOut(): Promise<void> {
-    if (isSigningOut) return;
-    setIsMobileMenuOpen(false);
-    beginSignOut();
-    try {
-      await signOut();
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load clears every signed-in query and cache
-      window.location.href = "/login";
-    } catch (error) {
-      handleOperationError(error, {
-        userMessage: "Couldn’t sign out. Try again.",
-        context: { operation: "mobileSignOut" },
-      });
-      cancelSignOut();
-    }
-  }
 
   // Enable toast notifications for new notifications
   useNotificationToasts();
@@ -288,7 +256,7 @@ export default function Header(): React.ReactElement {
           {/* A fixed-width slot: the name arrives from a query after the first
               paint, and a growing trigger would shove the links left. */}
           <div className="hidden w-[148px] shrink-0 justify-end lg:flex">
-            {user && <UserMenu userName={displayName} />}
+            {user && <UserMenu userName={displayName} onFeedback={() => setFeedbackOpen(true)} />}
           </div>
 
           <button
@@ -376,22 +344,34 @@ export default function Header(): React.ReactElement {
                   {privacy.on ? <span className="ml-auto text-sm font-semibold text-foreground">On</span> : null}
                 </button>
                 <button
-                  onClick={handleMobileSignOut}
-                  disabled={isSigningOut}
-                  className="flex min-h-12 w-full items-center gap-3 text-left text-lg text-soft disabled:text-muted-foreground"
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    setFeedbackOpen(true);
+                  }}
+                  className="flex min-h-12 w-full items-center gap-3 text-left text-lg text-soft"
                 >
-                  {isSigningOut ? (
-                    <CircleNotchIcon className="size-5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <SignOutIcon className="size-5" aria-hidden="true" />
-                  )}
-                  {isSigningOut ? "Signing out..." : "Sign out"}
+                  <ChatTextIcon className="size-5" aria-hidden="true" />
+                  Give feedback
+                </button>
+                <button
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    void leave("chosen");
+                  }}
+                  className="flex min-h-12 w-full items-center gap-3 text-left text-lg text-soft"
+                >
+                  <SignOutIcon className="size-5" aria-hidden="true" />
+                  Sign out
                 </button>
               </div>
             )}
           </nav>
         </div>
       )}
+
+      {/* Out here, so it stays when the menu that opened it closes. */}
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </header>
   );
 }

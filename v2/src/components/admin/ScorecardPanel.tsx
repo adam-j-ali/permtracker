@@ -24,6 +24,7 @@ import {
   type RivalReading,
 } from "@/lib/scorecard/verdict";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * The private competitor scorecard: our daily sample against the same cases
@@ -341,8 +342,8 @@ export function ScorecardPanel() {
         </section>
       ) : null}{" "}
 
-      <details className="border-border bg-card border">
-        <summary className="flex min-h-[44px] cursor-pointer items-center px-5 font-bold">Every figure</summary>
+      <details className="group/fold border-border bg-card border">
+        <summary className="flex min-h-[44px] cursor-pointer items-center px-5 font-bold gap-1.5">Every figure{" "}<FoldCaret /></summary>
         <div className="space-y-6 border-t-2 border-border p-5">
           <ScrollBox label="Every figure, all sources" className="border border-border">
             <table className="pin-first w-full min-w-[760px] text-sm">

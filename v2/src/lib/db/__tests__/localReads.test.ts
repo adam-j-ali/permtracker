@@ -137,6 +137,25 @@ describe("localRead", () => {
     );
   });
 
+  it("names what the readers were busy with once for a burst of refusals, and never an argument", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { localRead } = await import("../localReads");
+    const forever = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n WHERE ? <> ''";
+    const upTo = "WITH RECURSIVE upto(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM upto WHERE i < 40000000) SELECT COUNT(*), ? FROM upto";
+    // A slow read that ends on its own leaves no error; then both readers are held and three reads are refused.
+    await localRead(file, upTo, ["held-secret"], 20_000);
+    const slow = [localRead(file, forever, ["running-secret"], 1500), localRead(file, forever, ["running-secret"], 1500)];
+    const behind = [1, 2, 3].map(() => localRead(file, "SELECT b FROM t WHERE b = ?", ["waiting-secret"], 300));
+    expect((await Promise.allSettled(behind)).every((r) => r.status === "rejected")).toBe(true);
+    await Promise.allSettled(slow);
+    const lines = warn.mock.calls.map((c) => c.join(" "));
+    warn.mockRestore();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^\[db\] reads refused unstarted, 2 waiting; running 0\.\d s: WITH RECURSIVE n\(i\).* \| running 0\.\d s: WITH RECURSIVE n\(i\)/);
+    expect(lines[0]).toMatch(/ran \d+\.\d s, ended \d+\.\d s ago: WITH RECURSIVE upto/);
+    expect(lines[0]).not.toMatch(/secret/);
+  }, 30_000);
+
   it("stops a read at its deadline and keeps serving after", async () => {
     const { LocalDeadlineError, localRead, objectsOf } = await import("../localReads");
     const forever = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n";

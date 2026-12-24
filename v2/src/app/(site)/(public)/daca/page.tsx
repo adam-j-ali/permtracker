@@ -23,6 +23,7 @@ import { easternDay } from "@/lib/time";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { DACA_PAGE, INITIAL_REQUESTS_WORDS, RENEWAL_EARLIEST_DAYS, RENEWAL_LATEST_DAYS } from "@convex/lib/daca";
 import { longDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * "When do I file my DACA renewal, and how long will it take?" The window USCIS recommends, worked out from the
@@ -110,6 +111,7 @@ export default async function DacaPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={getFAQPageSchema(faqs)} />
       <header>
+        <PagePicture name="shield" />{" "}
         <h1 className={PAGE_TITLE}>DACA renewal: when to file and how long it takes</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>{renewalLead ? `${windowLine} ${renewalLead}` : windowLine}</KeepWhole>

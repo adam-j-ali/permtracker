@@ -12,6 +12,8 @@ import { formatInt } from "@/lib/format";
 import { checkedLabel } from "@/lib/time";
 import { weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { certifiedShareOfOutcomes } from "@convex/lib/approval";
+import { formatWholeShare } from "@convex/lib/format";
 
 /**
  * PERM decisions, day by day: DOL's last working day under our check (a
@@ -129,7 +131,7 @@ export function PermPulse({ days, checkedAt, showLink = true, variant = "band", 
         <div className="p-5 border-2 shadow-hard-sm bg-card border-border">
           <p className="text-sm text-muted-foreground">Certified</p>{" "}
           <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{formatInt(day.certified)}</p>{" "}
-          {share !== null ? <p className="mt-2 text-sm text-muted-foreground">{share}% of the day</p> : null}
+          {share !== null ? <p className="mt-2 text-sm text-muted-foreground">{formatWholeShare(certifiedShareOfOutcomes(day.certified, day.total) ?? 0)} of the day</p> : null}
         </div>{" "}
         {/* Two labelled numbers, never "62 · 21": a reader should not have to
             guess which figure is which. */}

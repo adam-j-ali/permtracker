@@ -81,7 +81,7 @@ describe("waitingChecklist: each road's own steps", () => {
   it("starts someone with no road yet from any number or the dates they know, never a PERM case", () => {
     const items = listFor(null);
     expect(items.map((i) => i.label)).toEqual(["Add your case", "Turn on alerts"]);
-    expect(byId(items, "add_case")).toMatchObject({ href: "/dashboard#add-receipt", done: false });
+    expect(byId(items, "add_case")).toMatchObject({ href: "/cases/new", done: false });
     for (const item of items) expect(words(item)).not.toMatch(/\bPERM\b|wage request/i);
   });
 
@@ -91,11 +91,11 @@ describe("waitingChecklist: each road's own steps", () => {
     expect(items.map((i) => i.label)).toEqual(["Add your I-130", "Turn on alerts"]);
   });
 
-  it("links each step to a real page: the road's own page, the box on the home, or Settings", () => {
+  it("links each step to a real page: the road's own page, the page that adds a case, or Settings", () => {
     const app = path.resolve(__dirname, "../../../app/(authenticated)");
     for (const c of [...Object.values(ROADS), null]) {
       for (const item of listFor(c)) {
-        expect(item.href).toMatch(/^\/(cases\/road|dashboard#add-receipt|settings\?tab=notifications)$/);
+        expect(item.href).toMatch(/^\/(cases\/road|cases\/new|settings\?tab=notifications)$/);
         expect(existsSync(path.join(app, item.href.slice(1).split(/[/#?]/)[0]!))).toBe(true);
       }
     }

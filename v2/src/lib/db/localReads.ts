@@ -117,6 +117,8 @@ interface Slot {
 interface Pool {
   slots: Slot[];
   queue: Job[];
+  /** Reads that held a reader for HELD_MS or more, kept for HELD_FOR_MS after they ended. */
+  held: { sql: string; ranMs: number; endedAt: number }[];
 }
 
 /** Readers per database file. */
@@ -127,7 +129,7 @@ let nextId = 1;
 function poolFor(path: string): Pool {
   let pool = pools.get(path);
   if (!pool) {
-    pool = { slots: [], queue: [] };
+    pool = { slots: [], queue: [], held: [] };
     for (let i = 0; i < WORKERS; i++) pool.slots.push(spawn(pool));
     pools.set(path, pool);
   }
@@ -145,7 +147,7 @@ function spawn(pool: Pool): Slot {
   worker.on("message", (m: { id: number; columns?: string[]; rows?: unknown[][]; error?: string }) => {
     const job = slot.job;
     if (!job || job.id !== m.id) return;
-    finish(slot);
+    finish(pool, slot);
     if (m.error !== undefined) job.reject(new Error(`local read failed: ${m.error}`));
     else job.resolve({ columns: m.columns ?? [], rows: m.rows ?? [] });
     pump(pool);
@@ -153,7 +155,7 @@ function spawn(pool: Pool): Slot {
   // A worker that dies takes only its own read with it; the read goes through sqld and a new worker takes the slot.
   const lost = (why: string) => {
     const job = slot.job;
-    finish(slot);
+    finish(pool, slot);
     replace(pool, slot);
     job?.reject(new Error(`local read worker stopped: ${why}`));
     pump(pool);
@@ -165,7 +167,13 @@ function spawn(pool: Pool): Slot {
   return slot;
 }
 
-function finish(slot: Slot): void {
+function finish(pool: Pool, slot: Slot): void {
+  const now = Date.now();
+  const ranMs = slot.job?.startedAt === undefined ? 0 : now - slot.job.startedAt;
+  if (slot.job && ranMs >= HELD_MS) {
+    pool.held = pool.held.filter((h) => now - h.endedAt < HELD_FOR_MS);
+    pool.held.push({ sql: slot.job.sql, ranMs, endedAt: now });
+  }
   if (slot.timer) clearTimeout(slot.timer);
   slot.timer = null;
   slot.job = null;
@@ -192,6 +200,36 @@ function deadlineError(job: Job, waiting: number): LocalDeadlineError {
   return new LocalDeadlineError(`database query deadline (${job.deadlineMs}ms, local read ${how}): ${job.sql.slice(0, 80)}`);
 }
 
+/** A read that kept its reader this long is worth naming when others were refused behind it. */
+const HELD_MS = 1000;
+/** As long as a refused read can have waited: whatever ended inside it may be what it waited for. */
+const HELD_FOR_MS = 20_000;
+/** At most one line in this time, so a burst of refusals writes one. */
+const REFUSAL_LOG_MS = 1000;
+let refusalLoggedAt = 0;
+
+/** A statement for the log: its first 80 characters on one line, its arguments never. */
+const named = (sql: string) => sql.replace(/\s+/g, " ").trim().slice(0, 80);
+
+/**
+ * Names what the readers were busy with when a read was refused unstarted. A slow read that ends inside its own
+ * deadline leaves no error, so without this line nothing says what the refused ones waited for.
+ */
+function logRefusal(pool: Pool): void {
+  const now = Date.now();
+  if (now - refusalLoggedAt < REFUSAL_LOG_MS) return;
+  refusalLoggedAt = now;
+  const running = pool.slots.flatMap(({ job }) =>
+    job?.startedAt === undefined ? [] : [`running ${seconds(now - job.startedAt)} s: ${named(job.sql)}`],
+  );
+  const ended = pool.held
+    .filter((h) => now - h.endedAt < HELD_FOR_MS)
+    .sort((a, b) => b.ranMs - a.ranMs)
+    .slice(0, 4)
+    .map((h) => `ran ${seconds(h.ranMs)} s, ended ${seconds(now - h.endedAt)} s ago: ${named(h.sql)}`);
+  console.warn(`[db] reads refused unstarted, ${pool.queue.length} waiting; ${[...running, ...ended].join(" | ") || "no reader busy"}`);
+}
+
 /** A queued read whose deadline passed while it waited is refused, never started. */
 function expireWaiting(pool: Pool, now: number): void {
   const { queue } = pool;
@@ -199,6 +237,7 @@ function expireWaiting(pool: Pool, now: number): void {
     const job = queue[i] as Job;
     if (now - job.askedAt >= job.deadlineMs) {
       queue.splice(i, 1);
+      logRefusal(pool);
       job.reject(deadlineError(job, queue.length));
     }
   }
@@ -215,7 +254,7 @@ function pump(pool: Pool): void {
     const left = Math.max(1, job.deadlineMs - (job.startedAt - job.askedAt));
     slot.timer = setTimeout(() => {
       if (slot.job !== job) return;
-      finish(slot);
+      finish(pool, slot);
       replace(pool, slot);
       slot.worker.kill("SIGKILL");
       job.reject(deadlineError(job, pool.queue.length));
@@ -245,6 +284,7 @@ export function localRead(path: string, sql: string, args: unknown[], deadlineMs
         const i = queue.indexOf(job);
         if (i < 0) return;
         queue.splice(i, 1);
+        logRefusal(pool);
         job.reject(deadlineError(job, queue.length));
       }, deadlineMs);
       t.unref?.();

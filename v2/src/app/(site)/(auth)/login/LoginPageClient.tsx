@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuthActions } from "@convex-dev/auth/react";
+import { useAuthActions, useAuthToken } from "@convex-dev/auth/react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useMutation, useConvex } from "convex/react";
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +40,8 @@ import {
 import { authRateLimitText, REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
+import { SignedOutNote } from "@/components/auth/SignedOutNote";
+import { signedOutReason } from "@/lib/auth/signedOut";
 import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
 import { takeHandedEmail } from "@/lib/auth/handedEmail";
 import { loginHrefWithReturn } from "@/lib/auth/signInFrom";
@@ -70,7 +72,7 @@ export function LoginPageClient() {
   const [isLoading, setIsLoading] = useState(false);
   const google = useGoogleSignIn("login");
   const { connecting: isGoogleLoading, setConnecting: setIsGoogleLoading } = google;
-  const [showExpiredBanner, setShowExpiredBanner] = useState(false);
+  const [signedOutWhy] = useState(() => signedOutReason(searchParams.toString()));
   // Google opened nothing because the account is locked (src/lib/auth/lockedGoogle.ts).
   const lockedOut = searchParams.get("locked") === "1";
   const resetHref = useAuthPageHref("/reset-password");
@@ -111,14 +113,16 @@ export function LoginPageClient() {
     completeSignOut();
   }, [completeSignOut]);
 
-  // Show session-expired banner when redirected from auth error
+  // The reason is read once: it leaves the address, and the page to come back to (and its #section) stays.
   useEffect(() => {
-    if (searchParams.get("expired") === "1") {
-      setShowExpiredBanner(true);
-      // Drop the banner flag and keep the page to come back to (and its #section).
-      window.history.replaceState({}, "", authPageHref("/login", window.location.search, window.location.hash));
-    }
-  }, [searchParams]);
+    if (signedOutWhy) window.history.replaceState({}, "", authPageHref("/login", window.location.search, window.location.hash));
+  }, [signedOutWhy]);
+
+  // Signed in again from another tab: this one goes back to its page too, unless a sign-in is under way here.
+  const signedInElsewhere = useAuthToken() !== null && step === "login" && password === "" && !isLoading && !isGoogleLoading && !google.waiting;
+  useEffect(() => {
+    if (signedInElsewhere) window.location.assign(afterSignIn("login"));
+  }, [signedInElsewhere]);
 
   const refusalReported = useRef(false);
   // Refusals in a row for one address on this visit (REFUSED_BEFORE_WAIT).
@@ -396,15 +400,7 @@ export function LoginPageClient() {
             {ACCOUNT_LOCKED_TEXT}
           </p>
         )}
-        {showExpiredBanner && (
-          <div className="flex items-center gap-2 border-2 border-data-warn/50 bg-data-warn/15 px-3 py-2.5 text-sm text-data-warn-ink">
-            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-            You&apos;re signed out. Sign in to go on.
-          </div>
-        )}
+        {signedOutWhy && !lockedOut && <SignedOutNote reason={signedOutWhy} />}
         <form ref={credentialsFormRef} onSubmit={handleSubmit} className="space-y-5" noValidate>
           <AuthField
             id="email"

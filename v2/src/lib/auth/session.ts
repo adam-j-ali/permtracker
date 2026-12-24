@@ -10,3 +10,6 @@ export const IDLE_SIGN_OUT_MINUTES = 30;
 
 /** The warning shows this many minutes before the sign-out. */
 export const IDLE_WARNING_LEAD_MINUTES = 2;
+
+/** An account asked to be deleted is kept this many days, in case its owner changes their mind. */
+export const ACCOUNT_DELETION_DAYS = 30;

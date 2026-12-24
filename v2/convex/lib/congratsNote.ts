@@ -11,6 +11,7 @@
  * is exactly "the alert we sent was the decision": `recordAlert` writes both in one patch.
  */
 
+import { petitionApprovalField, petitionRevokedOn, type LaterDecisionKind } from "./laterDecisions";
 import type { Doc } from "../_generated/dataModel";
 import { addBusinessDays } from "./perm/dates/businessDays";
 import { dayNumber, easternDay } from "./time";
@@ -18,7 +19,10 @@ import { isApproval } from "../../src/lib/caseStatusVocabulary";
 import { isProgramApproval, programOf } from "../../src/lib/flagCaseNumber";
 import { isPermWageRequest } from "./alertNextSteps";
 import { formOfReceiptField, receiptFormOn, type CaseReceiptField } from "./caseReceipts";
+import { isReceiptApproval } from "./receiptApproval";
 import { watchableReceipt } from "./uscisWatch";
+
+export { isReceiptApproval };
 
 /**
  * The notes, one per kind of good news: DOL's three programs, and a USCIS receipt that reached a good status (Dec 1 2026):
@@ -172,6 +176,8 @@ export function recordedApprovals(before: CaseFields | null, after: CaseFields, 
   for (const { approval, receipt: field } of RECORDED_APPROVAL_FIELDS) {
     const day = after[approval];
     if (!isDay(day) || day > today || day < earliest) continue;
+    // Never for an approval USCIS has taken back since (laterDecisions.ts).
+    if (petitionRevokedOn(after) && petitionApprovalField(after as LaterDecisionKind) === approval) continue;
     const was = before?.[approval];
     if (typeof was === "string" && was.trim() !== "") continue;
     const raw = after[field];
@@ -222,11 +228,6 @@ export interface NoteCase {
 }
 
 const PROGRAM_ORDER: Array<Exclude<NoteProgram, "receipt">> = ["perm", "lca", "pwd"];
-
-/** A receipt status that says USCIS approved the case ("Case Was Approved", "Case Approved", "... Approved And ..."). */
-export function isReceiptApproval(status: string | undefined): boolean {
-  return /\bapproved\b/i.test(status ?? "") && !/\b(reinstated|reversed|affirmed)\b/i.test(status ?? "");
-}
 
 /**
  * A status in USCIS's approved group that's still good news. USCIS files a card that went wrong under approved too

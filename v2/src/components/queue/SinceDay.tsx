@@ -9,6 +9,7 @@ import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { prettyStatus } from "./stages";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** Statuses shown as tiles; the rest open under them, never dropped. */
 export const SINCE_SHOWN = 6;
@@ -93,9 +94,11 @@ export function SinceDay({
         </ul>
       ) : null}{" "}
       {rest.length > 0 ? (
-        <details className="mt-2">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-soft">
+        <details className="group/fold mt-2">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-soft gap-1.5">
             {`${formatInt(rest.length)} more ${rest.length === 1 ? "status" : "statuses"} moved by fewer`}
+            {" "}
+            <FoldCaret />
           </summary>{" "}
           <ul className="mt-2 flex flex-wrap gap-2">
             {rest.map((s) => (

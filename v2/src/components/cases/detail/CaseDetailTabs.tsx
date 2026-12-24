@@ -85,10 +85,16 @@ export function CaseDetailTabs({
     [hidden, petitionForm],
   );
 
-  // On a phone the bar scrolls sideways; keep the open section's tab in view.
+  // On a phone the bar scrolls sideways; keep the open section's tab in view. The bar alone is moved: scrollIntoView
+  // would bring the page back up to it too, whenever a new list of tabs arrives.
   useEffect(() => {
-    const i = TABS.findIndex((t) => t.id === activeTab);
-    tabRefs.current[i]?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const tab = tabRefs.current[TABS.findIndex((t) => t.id === activeTab)];
+    const bar = tab?.parentElement;
+    if (!tab || !bar) return;
+    const from = tab.getBoundingClientRect();
+    const room = bar.getBoundingClientRect();
+    if (from.left < room.left) bar.scrollLeft -= room.left - from.left;
+    else if (from.right > room.right) bar.scrollLeft += from.right - room.right;
   }, [activeTab, TABS]);
 
   const handleKeyDown = useCallback(

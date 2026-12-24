@@ -12,6 +12,7 @@
 
 import * as React from "react";
 
+import { laterDecisionOffered } from "@convex/lib/laterDecisions";
 import { FormField } from "@/components/forms/FormField";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useI140Section } from "@/components/forms/useCaseFormSection";
@@ -85,6 +86,7 @@ export function I130Section({ detailsOpen = false, ...props }: I130SectionProps)
         {detailsOpen || values.i130InterviewDate ? dateField("i130InterviewDate", "Only if USCIS set one: the day on the interview notice") : null}
         {dateField("i130ApprovalDate", "The date on the approval notice")}
         {dateField("i130DenialDate", "Only if USCIS denied it: the date on the denial notice")}
+        {laterDecisionOffered("petitionRevokedDate", values, "form") ? dateField("petitionRevokedDate", "Only if USCIS took the approval back: the date on the revocation notice") : null}
       </div>
 
       <FormRfes form="I-130" filed={values.i130FilingDate} />

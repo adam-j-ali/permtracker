@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const mockSignOut = vi.fn();
-vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signOut: mockSignOut }) }));
+vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signOut: mockSignOut }), useAuthToken: () => null }));
 
 const mockRequestDeletion = vi.fn();
 const mockCancelDeletion = vi.fn();

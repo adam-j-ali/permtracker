@@ -9,6 +9,7 @@
  */
 
 import { UNDER_AUDIT } from "./perm/deadlines/auditAnswer";
+import { requestDueLabel } from "./perm/rfeForms";
 import type { Id } from "../_generated/dataModel";
 import { givenNameOf } from "./caseLabel";
 import { formatCaseStatus } from "./notificationHelpers";
@@ -138,6 +139,8 @@ export interface RawDeadlineData {
   deadlineType: string;
   /** The form a request for evidence is on, when it isn't the petition's (perm/rfeForms.ts). */
   requestForm?: string;
+  /** It's a notice of intent to deny or revoke instead (perm/rfeForms.ts). */
+  requestNotice?: string;
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
   journalAd?: boolean;
   deadlineDate: string;
@@ -204,9 +207,10 @@ export function getDeadlineUrgency(
 
 /**
  * Format deadline type for human-readable display (a central type key). A request for evidence on another form than the
- * petition's carries that form ("I-485 RFE response due"), as the dashboard's label does.
+ * petition's carries that form ("I-485 RFE response due"), and a notice of intent its own name, as the dashboard's label does.
  */
-export function formatDeadlineType(deadlineType: string, requestForm?: string, journalAd?: boolean): string {
+export function formatDeadlineType(deadlineType: string, requestForm?: string, journalAd?: boolean, requestNotice?: string): string {
+  if (requestNotice) return requestDueLabel(requestNotice, requestForm);
   if (journalAd) return JOURNAL_AD_DEADLINE_LABEL;
   // A court hearing isn't a PERM deadline: it has its own name (lib/courtHearings.ts).
   if (deadlineType === HEARING_REMINDER_TYPE) return HEARING_REMINDER_LABEL;
@@ -301,7 +305,7 @@ export function transformDeadline(raw: RawDeadlineData): DigestDeadline {
     employerName: raw.employerName,
     beneficiaryIdentifier: raw.beneficiaryIdentifier,
     ...givenNameOf(raw),
-    deadlineType: formatDeadlineType(raw.deadlineType, raw.requestForm, raw.journalAd),
+    deadlineType: formatDeadlineType(raw.deadlineType, raw.requestForm, raw.journalAd, raw.requestNotice),
     deadlineDate: raw.deadlineDate,
     daysUntil: raw.daysUntil,
     urgency: getDeadlineUrgency(raw.daysUntil),
