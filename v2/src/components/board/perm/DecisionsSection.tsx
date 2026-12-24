@@ -104,8 +104,9 @@ export function newestDaySaid(days: readonly ActivityDay[], today: string): stri
   const before = whole.find((d) => d.date === dayFromNumber(dayNumber(newest.date) - 7));
   if (!before) return `${said}.`;
   const change = newest.total - before.total;
-  if (change === 0) return `${said}, the same as the ${weekday} before.`;
-  return `${said}, ${formatInt(Math.abs(change))} ${change > 0 ? "more" : "fewer"} than the ${weekday} before.`;
+  // A second sentence: the date and the difference side by side read as one number.
+  if (change === 0) return `${said}. That's the same as the ${weekday} before.`;
+  return `${said}. That's ${formatInt(Math.abs(change))} ${change > 0 ? "more" : "fewer"} than the ${weekday} before.`;
 }
 
 export async function DecisionsSection({ part = "board" }: { part?: "board" | "record" } = {}) {
