@@ -17,6 +17,8 @@ const ASKS: readonly (readonly [words: RegExp, tools: readonly string[]])[] = [
     ["listJobDescriptionTemplates", "createJobDescriptionTemplate", "updateJobDescriptionTemplate", "deleteJobDescriptionTemplate"],
   ],
   [/\b(refresh|reload)\b/i, ["refreshPage"]],
+  // A recruitment date being planned, before there's anything to save.
+  [/\b(recruit\w*|sundays?|ads?|advert\w*|newspapers?|journal|job orders?|notice of filing|post(?:ed|ing)|pwd|wage determinations?|9089|file|filed|filing)\b/i, ["checkRecruitmentDates"]],
   [/\b(blur\w*|mask\w*|screen.?shar\w*|shar\w* my screen)\b/i, ["updateSettings", "getSettings"]],
   // A DOL number as it's pasted, dashes or not.
   [/\b[cghip][\s-]?\d{3}[\s-]?\d{5}[\s-]?\d{4,}|\bby number\b/i, ["addCasesByNumber"]],

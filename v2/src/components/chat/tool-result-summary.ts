@@ -99,6 +99,12 @@ export function summarizeToolResult(tool: string, result?: string): string {
         return parsed.asOf ? `From ${parsed.source ? String(parsed.source).split(',')[0] : 'the record'}, ${parsed.asOf}` : 'Read';
       }
 
+      case 'checkRecruitmentDates': {
+        if (typeof parsed.error === 'string') return truncate(parsed.error, 60);
+        const n = Array.isArray(parsed.problems) ? parsed.problems.length : 0;
+        return n === 0 ? 'Dates checked' : `${n} problem${n === 1 ? '' : 's'} found`;
+      }
+
       case 'searchWeb': {
         const resultCount = parsed.results?.length ?? 0;
         if (resultCount === 0) return 'No results found';

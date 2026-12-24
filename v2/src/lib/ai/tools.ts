@@ -1487,6 +1487,22 @@ export const UscisFiguresInputSchema = z.object({
   visa: z.string().max(20).optional().describe('For the I-129 alone: h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for its months too. Every visa when left out.'),
   family: z.enum(QUARTERLY_FAMILIES).optional().describe("USCIS's quarterly figures instead: people with DACA or DACA requests, TPS, U visa, T visa, VAWA or juvenile (SIJ) petitions, waivers, or EB-5 petitions (I-526, I-526E). A withheld count is null, never zero."),
 });
+const planned = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
+/** Recruitment dates to check before anyone saves them (recruitmentCheck.ts). */
+export const RecruitmentDatesInputSchema = z.object({
+  caseId: z.string().optional().describe("A saved case: its own dates are checked with the ones sent here"),
+  pwdDeterminationDate: planned,
+  pwdExpirationDate: planned,
+  jobOrderStartDate: planned,
+  jobOrderEndDate: planned,
+  sundayAdFirstDate: planned,
+  sundayAdSecondDate: planned,
+  noticeOfFilingStartDate: planned,
+  noticeOfFilingEndDate: planned,
+  isProfessionalOccupation: z.boolean().optional(),
+  sundayAdSecondInJournal: z.boolean().optional().describe("True only when they said the second ad runs in a professional journal"),
+});
+export type RecruitmentDates = Omit<z.infer<typeof RecruitmentDatesInputSchema>, 'caseId'>;
 export const H1bSixYearLimitInputSchema = z.object({
   start: z.string().max(10).describe('First day in H-1B status, or in L-1 status when that came first, YYYY-MM-DD.'),
   daysOutside: z.number().int().min(0).max(DAYS_OUTSIDE_MAX).optional().describe('Whole days spent outside the U.S. in that status, if they said.'),
