@@ -663,4 +663,31 @@ try:
 finally:
     alarm.ROUTES = _real_routes
 
+# A failed job is started once more by itself, then once for each release that goes live after that try.
+def job(start: float, end: float, state: str = "failed", **over) -> dict:
+    return {"type": "oneshot", "state": state, "start": str(int(start * 1e6)), "end": str(int(end * 1e6)), **over}
+
+
+_noon = 1_791_561_600.0  # 12:00 PM EDT
+_night = _noon - 10 * 3600  # 2:00 AM EDT
+_short, _long = job(1000, 1100), job(1000, 1000 + 25 * 60)
+_up = 1100 + alarm.RETRY_AFTER_S
+check("a failed job is due a second try ten minutes after it ended", alarm.retries_due({JOB: _short}, None, "r1", _noon, _up) == [JOB])
+check("...and not sooner", alarm.retries_due({JOB: _short}, None, "r1", _noon, _up - 1) == [])
+_tried = {JOB: {"start": _short["start"], "release": "r1"}}
+check("...and once only while the same release is live", alarm.retries_due({JOB: job(2000, 2100)}, _tried, "r1", _noon, 9000) == [])
+check("...then again once another release is", alarm.retries_due({JOB: job(2000, 2100)}, _tried, "r2", _noon, 9000) == [JOB])
+check("an unreadable release never counts as another one", alarm.retries_due({JOB: job(2000, 2100)}, _tried, None, _noon, 9000) == [])
+check("a long job waits for the night", alarm.retries_due({JOB: _long}, None, "r1", _noon, 9000) == []
+      and alarm.retries_due({JOB: _long}, None, "r1", _night, 9000) == [JOB])
+check("a job that ran well, a service, and a job that only starts others are left alone", alarm.retries_due(
+    {JOB: job(1000, 1100, "inactive"), "permtracker-uscis@x.service": job(1000, 1100, type="notify"),
+     "permtracker-cron@dispatch-convex-backup.service": _short, "permtracker-backup.service": _short}, None, "r1", _noon, 9000) == [])
+check("a job that has run well since is forgotten", alarm.keep_tries(_tried, {JOB: job(3000, 3100, "inactive")}) == {}
+      and alarm.keep_tries(_tried, {JOB: job(3000, 3100, "activating")}) == _tried)
+_first = alarm.job_runs(None, {JOB: _short}, T0)
+_again = alarm.job_runs(_first, {JOB: job(2000, 2100)}, T0 + 900, _tried)
+check("the try it started adds nothing to the count that pages", _again[JOB]["fails"] == 1, str(_again))
+check("...and the next run of its own does", alarm.job_runs(_again, {JOB: job(4000, 4100)}, T0 + 90000, _tried)[JOB]["fails"] == 2)
+
 sys.exit(1 if failures else 0)

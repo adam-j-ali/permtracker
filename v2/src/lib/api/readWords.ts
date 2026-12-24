@@ -38,7 +38,7 @@ export const READ_WORDS = {
   getUscisRfeRates: "evidence requests on I-129 petitions",
   getUscisQuarterlyFigures: "DACA, TPS, U, T, VAWA, juvenile, waiver or EB-5 figures",
   consulates:
-    "State's immigrant visa interview lines: every consulate, or with slug one, its history and the visas it issued each month (K-1 too). interviewPause: the worldwide pause. The list also has the National Visa Center (nationalVisaCenter), each CEAC status's meaning (visaStatuses) and the travel ban's countries (entryProclamation).",
+    "State's immigrant visa interview lines: every consulate, or with slug one, its history and visas issued by month (K-1 too). interviewPause: the worldwide pause. The list has the National Visa Center (nationalVisaCenter), CEAC status meanings (visaStatuses) and travel ban countries (entryProclamation).",
   getCourt: "cases waiting, decisions, median days and how they ended",
   getJudge: "decisions and shares by year, shares only from 10 decisions; they follow the cases assigned and predict nothing",
   getTimelines:

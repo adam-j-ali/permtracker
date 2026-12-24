@@ -468,7 +468,9 @@ def main():
     repairs = []
     try:
         day_ago = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 86_400))
-        repairs = [ln for ln in (HERE / "repairs.log").read_text().splitlines() if ln[:20] >= day_ago]
+        # A failed job the alarm started again (permtracker-alarm `retry_jobs`) is in the report as that job's failure.
+        repairs = [ln for ln in (HERE / "repairs.log").read_text().splitlines()
+                   if ln[:20] >= day_ago and ": started again after its run failed" not in ln]
     except OSError:
         pass
 

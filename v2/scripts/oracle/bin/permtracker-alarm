@@ -92,7 +92,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 for _lib in ("/usr/local/lib/permtracker", str(pathlib.Path(__file__).resolve().parent.parent / "lib")):
@@ -186,6 +186,16 @@ JOB_FAILS_TO_PUSH = 2
 # and two jobs that run every 5 and 15 minutes each failed two runs in a row inside it, so each pushed a start and a
 # clear for an outage that ended on its own. A job that runs hourly or less often reaches this with its second run.
 JOB_FAIL_MIN_S = 30 * 60
+# A job that failed is started once more by itself, this long after its run ended ...
+RETRY_AFTER_S = 10 * 60
+# ... and once more for each release that goes live after that try, since the fix may be in it. Dec 24 2026: a fix
+# went live at 4:10 PM EST and the two jobs it mended stayed red until someone started them.
+RETRY_UNITS = ("permtracker-uscis@", "permtracker-sweep@")
+# A run longer than this is a load the live server only takes at night, 1 to 5 AM Eastern.
+RETRY_LIGHT_S = 10 * 60
+RETRY_NIGHT = range(1, 5)
+RETRY_MIN_MEM_MB = 1024
+REPAIRS = "health/repairs.log"
 # A copy of this job's memory on disk, read only when /run is empty after a restart. Dec 13 2026, 1:30 AM EST: the
 # Sunday restart emptied /run, and the disk alarm on since Dec 11 emailed and pushed as new at 1:33 AM. Writing the
 # copy is best effort: a full disk leaves the copy old and changes nothing else.
@@ -445,20 +455,49 @@ def count_email(state: dict, now: float) -> dict:
 
 def unit_info(show: str) -> dict[str, dict]:
     """Each unit's state, result, type and last start, from `systemctl show` with
-    -p Id -p ActiveState -p Result -p Type -p ExecMainStartTimestampMonotonic."""
+    -p Id -p ActiveState -p Result -p Type -p ExecMainStartTimestampMonotonic -p ExecMainExitTimestampMonotonic."""
     out = {}
     for block in show.split("\n\n"):
         f = dict(ln.split("=", 1) for ln in block.splitlines() if "=" in ln)
         if f.get("Id"):
             out[f["Id"]] = {"state": f.get("ActiveState"), "result": f.get("Result"),
-                            "type": f.get("Type"), "start": f.get("ExecMainStartTimestampMonotonic")}
+                            "type": f.get("Type"), "start": f.get("ExecMainStartTimestampMonotonic"),
+                            "end": f.get("ExecMainExitTimestampMonotonic")}
     return out
 
 
-def job_runs(prev: dict | None, info: dict[str, dict], now: float | None = None) -> dict[str, dict]:
+def retries_due(info: dict[str, dict], tried: dict | None, release: str | None, now: float, uptime: float) -> list[str]:
+    """The failed jobs to start once more now. `uptime` is the clock systemd's own times are on. A job is tried once
+    after its failed run, then again only when another release has gone live since the last try. A long one waits for
+    the night."""
+    night = datetime.fromtimestamp(now, ET).hour in RETRY_NIGHT
+    due = []
+    for unit, i in sorted(info.items()):
+        if i.get("type") != "oneshot" or i.get("state") != "failed" or not unit.startswith(RETRY_UNITS):
+            continue
+        try:
+            start, end = int(i["start"]) / 1e6, int(i["end"]) / 1e6
+        except (KeyError, TypeError, ValueError):
+            continue
+        if end < start or uptime - end < RETRY_AFTER_S or (end - start > RETRY_LIGHT_S and not night):
+            continue
+        last = (tried or {}).get(unit)
+        if last and (release is None or last.get("release") == release):
+            continue
+        due.append(unit)
+    return due
+
+
+def keep_tries(tried: dict | None, info: dict[str, dict]) -> dict[str, dict]:
+    """The tries still worth remembering: a job that has since run well is forgotten, so its next failure is tried."""
+    return {u: t for u, t in (tried or {}).items() if info.get(u, {}).get("state") in ("failed", "activating")}
+
+
+def job_runs(prev: dict | None, info: dict[str, dict], now: float | None = None, tried: dict | None = None) -> dict[str, dict]:
     """How many runs in a row each failed timed job has failed, and since when (`first`, the check that first saw
     the streak's first failed run). A run that ends well drops the job, so a failure, a success and a failure count
-    as one; a job running now keeps its count."""
+    as one; a job running now keeps its count. A run this alarm started itself (`tried`) is part of the failure it
+    was trying to mend, so it adds nothing to the count."""
     out = {}
     for unit, i in info.items():
         if i.get("type") != "oneshot":
@@ -468,7 +507,8 @@ def job_runs(prev: dict | None, info: dict[str, dict], now: float | None = None)
             if before and before.get("start") == i.get("start"):
                 out[unit] = before
             elif before:
-                out[unit] = {**before, "start": i.get("start"), "fails": before.get("fails", 0) + 1}
+                again = 0 if (tried or {}).get(unit, {}).get("start") == before.get("start") else 1
+                out[unit] = {**before, "start": i.get("start"), "fails": before.get("fails", 0) + again}
             else:
                 out[unit] = {"start": i.get("start"), "fails": 1, "first": now}
         elif i.get("state") == "activating" and before:
@@ -662,7 +702,7 @@ def snapshot(now: float) -> dict:
     names = [ln.split()[0] for ln in ours if ln.strip()]
     show = subprocess.run(
         ["systemctl", "show", "-p", "Id", "-p", "ActiveState", "-p", "Result", "-p", "UnitFileState",
-         "-p", "Type", "-p", "ExecMainStartTimestampMonotonic", *names],
+         "-p", "Type", "-p", "ExecMainStartTimestampMonotonic", "-p", "ExecMainExitTimestampMonotonic", *names],
         capture_output=True, text=True).stdout if names else ""
     stopped = stopped_after_error(show)
     prune_age = None
@@ -739,6 +779,35 @@ def start_prune() -> None:
     if not DRY_RUN:
         subprocess.run(["systemctl", "start", "--no-block", "permtracker-prune.service"],
                        capture_output=True)
+
+
+def deploying(now: float) -> bool:
+    """A release is going live (permtracker-deploy's marker); one older than 20 minutes is a deploy that died."""
+    age = age_of(APP / "health" / "deploying", now)
+    return age is not None and age < 20 * 60
+
+
+def retry_jobs(state: dict, snap: dict, now: float) -> list[str]:
+    """Start each failed job that is due another try, remember it, and log it with the other repairs."""
+    info = snap.get("unit_info") or {}
+    tried = state["retried"] = keep_tries(state.get("retried"), info)
+    if deploying(now) or snap["mem_available_mb"] < RETRY_MIN_MEM_MB:
+        return []
+    live = APP / "app" / "live"
+    release = os.path.basename(os.path.realpath(live)) if live.exists() else None
+    # Linux's monotonic clock is the one systemd stamps its times with.
+    due = retries_due(info, tried, release, now, time.monotonic()) if info else []
+    for unit in due:
+        tried[unit] = {"start": info[unit].get("start"), "release": release, "at": now}
+        if DRY_RUN:
+            continue
+        subprocess.run(["systemctl", "start", "--no-block", unit], capture_output=True)
+        try:
+            with open(APP / REPAIRS, "a") as log:
+                log.write(f"{datetime.fromtimestamp(now, timezone.utc):%FT%TZ} {unit}: started again after its run failed\n")
+        except OSError:
+            pass
+    return due
 
 
 def heal(on: dict[str, str]) -> list[str]:
@@ -999,7 +1068,7 @@ def main() -> int:
     actions = heal(on)
     on, state["pending"] = confirmed(on, state)
     info = snap.get("unit_info") or {}
-    state["job_runs"] = job_runs(state.get("job_runs"), info, now)
+    state["job_runs"] = job_runs(state.get("job_runs"), info, now, state.get("retried"))
     levels = {k: push_level(k, info, state["job_runs"], now) for k in on}
     runs = {unit_key(u): r.get("start") for u, r in state["job_runs"].items()}
     # Each alarm's kind in the routing list decides whether the email deals with it and how often it reminds.
@@ -1027,6 +1096,11 @@ def main() -> int:
         capped = True
     # The phone, after the email: a push never holds the email up.
     state, pushed = send_pushes(state, on, levels, now)
+    # Last, and never able to stop the rest: the warnings matter more than the mending.
+    try:
+        again = retry_jobs(state, snap, now)
+    except Exception as e:  # noqa: BLE001
+        again = [f"nothing: {type(e).__name__}: {e}"]
     # Every start, sent or not, for the morning report (the health sampler copies it into the server's report).
     state["events"] = record_events(state.get("events"), on, routes, runs, now)
     kept = None
@@ -1040,6 +1114,7 @@ def main() -> int:
              if capped else "")
           + (", an email was due and could NOT be sent" if undelivered else "")
           + (f", pushed {pushed}" if pushed else "")
+          + (f", started again {again}" if again else "")
           + (f", held for a second reading: {state['pending']}" if state.get("pending") else "")
           + (f", {kept}" if kept else ""))
     return 1 if undelivered else 0
