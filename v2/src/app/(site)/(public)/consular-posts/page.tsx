@@ -332,7 +332,14 @@ export default async function ConsularPostsPage() {
         </div>
       </PhonePart>
 
-      <WorkPostList posts={workPosts} className="mt-12" />
+      {/* A second long list of links: behind its own handle on a phone, as the list above it is. */}
+      {workPosts.length ? (
+        <PhonePart title="Work, student and visitor visa consulates" row>
+          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <WorkPostList posts={workPosts} className="mt-12" />
+          </div>
+        </PhonePart>
+      ) : null}
 
       <FinePrint summary="How to read State's table" className="mt-8">
         <p className="max-w-3xl text-base leading-relaxed">

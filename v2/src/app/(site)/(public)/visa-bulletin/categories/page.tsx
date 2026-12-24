@@ -25,6 +25,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PhonePart } from "@/components/ui/phone-part";
 
 export const revalidate = 86400;
 
@@ -179,10 +180,11 @@ export default async function BulletinCategoriesPage() {
         <h2 className="font-heading text-2xl font-bold">One category&apos;s history</h2>{" "}
         {/* A category's block names it the way people search it ("eb3 visa bulletin" names no country: Search
             Console, Nov 30 2026), with an anchor and each country's final action date in words beside its link. */}
-        <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-0 sm:gap-6 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((cat) => (
-            <div key={cat} id={CATEGORY_SLUG[cat]} className="scroll-mt-28">
-              <h3 className="font-heading text-lg font-bold" translate="no">
+            <PhonePart key={cat} title={`${LINE_CATEGORY_SHORT[cat]} visa bulletin`} row className="max-sm:!mt-0">
+            <div id={CATEGORY_SLUG[cat]} className="scroll-mt-28 max-sm:pb-3">
+              <h3 className="font-heading text-lg font-bold max-sm:sr-only" translate="no">
                 {keepWhole(`${LINE_CATEGORY_SHORT[cat]} visa bulletin`)}
               </h3>{" "}
               {board ? (
@@ -196,7 +198,7 @@ export default async function BulletinCategoriesPage() {
                   return (
                     <Fragment key={country}>
                       {" "}
-                      <li className="flex flex-wrap items-center gap-x-2">
+                      <li className="flex flex-wrap items-center justify-between gap-x-2 border-b border-border">
                         <Link
                           href={`/visa-bulletin/categories/${lineSlug(cat, country)}`}
                           className="link inline-flex min-h-[44px] items-center"
@@ -210,6 +212,7 @@ export default async function BulletinCategoriesPage() {
                 })}
               </ul>
             </div>
+            </PhonePart>
           ))}
         </div>
       </section>
@@ -223,10 +226,11 @@ export default async function BulletinCategoriesPage() {
               Every family cutoff, side by side
             </Link>
           </p>{" "}
-          <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-0 sm:gap-6 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
             {family.categories.map((cat) => (
-              <div key={cat}>
-                <h3 className="font-heading text-lg font-bold" translate="no">{`${LINE_CATEGORY_SHORT[cat] ?? cat} visa bulletin`}</h3>{" "}
+              <PhonePart key={cat} title={`${LINE_CATEGORY_SHORT[cat] ?? cat} visa bulletin`} row className="max-sm:!mt-0">
+              <div className="max-sm:pb-3">
+                <h3 className="font-heading text-lg font-bold max-sm:sr-only" translate="no">{`${LINE_CATEGORY_SHORT[cat] ?? cat} visa bulletin`}</h3>{" "}
                 <p className="mt-1 text-sm text-muted-foreground">{upperFirst(FAMILY_WHO[cat] ?? "")}</p>{" "}
                 <ul className="mt-2 space-y-1">
                   {LINE_PAGE_COUNTRIES.map((country) => {
@@ -234,7 +238,7 @@ export default async function BulletinCategoriesPage() {
                     return fa ? (
                       <Fragment key={country}>
                         {" "}
-                        <li className="flex flex-wrap items-center gap-x-2">
+                        <li className="flex flex-wrap items-center justify-between gap-x-2 border-b border-border">
                           <Link href={`/visa-bulletin/categories/${lineSlug(cat, country)}`} className="link inline-flex min-h-[44px] items-center">
                             {`${LINE_CATEGORY_SHORT[cat] ?? cat} ${LINE_COUNTRY_SHORT[country]}`}
                           </Link>{" "}
@@ -245,6 +249,7 @@ export default async function BulletinCategoriesPage() {
                   })}
                 </ul>
               </div>
+              </PhonePart>
             ))}
           </div>
         </section>

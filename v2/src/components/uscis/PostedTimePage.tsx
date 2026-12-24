@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { HourglassMediumIcon, LightningIcon, QuestionIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowsClockwiseIcon,
+  EnvelopeSimpleIcon,
+  HourglassMediumIcon,
+  LightningIcon,
+  QuestionIcon,
+  StampIcon,
+} from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -206,11 +213,19 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
       <PageSection id="premium" title="Premium processing" lede={`What USCIS promises for ${subject.one} when you pay for premium processing, in its own words.`}>
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">
           <p>{keepWhole(`USCIS's premium processing page lists ${premium.lists}, with “${premium.quote}”.`)}</p>{" "}
-          <p>
-            {keepWhole(
-              `The clock starts when USCIS receives Form I-907, the premium processing request. Within it, USCIS approves or denies the petition, or sends a request for evidence or a notice of intent to deny. A request for evidence stops the clock, and a new ${premium.businessDays} business days starts when USCIS receives your answer.`,
-            )}
-          </p>{" "}
+          {/* The clock's three turns, in order, a drawing each. */}
+          <ol className="grid grid-cols-1 gap-3 md:grid-cols-3 [&>*]:min-w-0">
+            {[
+              { Icon: EnvelopeSimpleIcon, words: "The clock starts when USCIS receives Form I-907, the premium processing request." },
+              { Icon: StampIcon, words: "Within it, USCIS approves or denies the petition, or sends a request for evidence or a notice of intent to deny." },
+              { Icon: ArrowsClockwiseIcon, words: `A request for evidence stops the clock, and a new ${premium.businessDays} business days starts when USCIS receives your answer.` },
+            ].map(({ Icon, words }) => (
+              <li key={words} className="border-2 border-border bg-tint p-4">
+                <Icon className="size-10" weight="duotone" aria-hidden="true" />{" "}
+                <p className="mt-2">{keepWhole(words)}</p>
+              </li>
+            ))}
+          </ol>{" "}
           <p className="text-sm text-soft">
             From USCIS&apos;s{" "}
             <a href={premium.source.href} {...outside} className="link">
@@ -227,6 +242,18 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
 
       <PageSection id="meaning" title="What the posted time means">
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">
+          {times?.now.length ? (
+            <div>
+              <div role="img" aria-label="Ten petitions: 8 decided within the posted time, 2 took longer" className="grid grid-cols-10 gap-1">
+                {Array.from({ length: 10 }, (_, i) => (
+                  <span key={i} className={`h-14 border-2 border-border ${i < 8 ? "bg-chart-green" : "bg-chart-yellow"}`} />
+                ))}
+              </div>{" "}
+              <p aria-hidden="true" className="mt-1 flex justify-between text-sm font-semibold">
+                <span>8 in 10, within it</span> <span>2 longer</span>
+              </p>
+            </div>
+          ) : null}{" "}
           <p>
             {keepWhole(
               `USCIS's processing-times page prints one time for ${subject.printsOne}: the time within which it finished 80% of the ${plural} it decided over the past six months.${
