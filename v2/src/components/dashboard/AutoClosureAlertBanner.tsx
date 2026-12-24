@@ -147,7 +147,7 @@ export default function AutoClosureAlertBanner() {
   const visibleAlerts = isExpanded ? alerts : alerts.slice(0, 1);
 
   return (
-    <div
+    <div data-notice
       className="mb-6 bg-data-warn/15 border-2 border-data-warn p-4 relative"
       role="alert"
       aria-live="polite"

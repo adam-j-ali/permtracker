@@ -8,7 +8,6 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
-import { PageUseful } from "@/components/greenCard/PageUseful";
 import { TodayCard } from "@/components/greenCard/TodayCard";
 import { YourGreenCard } from "@/components/greenCard/YourGreenCard";
 import { useHomeFigures } from "@/components/greenCard/HomeFiguresProvider";
@@ -212,8 +211,7 @@ function Tracked({
         onTour={onTour}
         mapAbove={mapAbove}
         roadKey={roadKey}
-      />{" "}
-      {home.sample === true ? null : <PageUseful />}
+      />
     </section>
   );
 }

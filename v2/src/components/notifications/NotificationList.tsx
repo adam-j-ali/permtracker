@@ -43,6 +43,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import type { NotificationTabType } from "./NotificationTabs";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { goodNewsSeen, isGoodNews } from "@/lib/reviews/goodNews";
 import { caseOneLine, shownWorker } from "@convex/lib/caseLabel";
 
 // Types
@@ -190,6 +191,7 @@ function NotificationListItem({
     if (!notification.isRead) {
       onMarkRead(notification._id);
     }
+    if (isGoodNews(notification, Date.now())) goodNewsSeen();
     onNavigate(notification.caseId);
   };
 

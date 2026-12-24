@@ -26,6 +26,7 @@ import { LoginTracker } from "@/components/auth/LoginTracker";
 import { ReplayWindow } from "@/components/analytics/ReplayWindow";
 import { WarmAppQueries } from "@/components/app/WarmAppQueries";
 import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
+import { AppReviewAsk } from "@/components/reviews/AppReviewAsk";
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
 import { OnboardingTourWrapper } from "@/components/onboarding/OnboardingTourWrapper";
 import { SentryUserContext } from "@/components/layout/SentryUserContext";
@@ -119,6 +120,9 @@ export default function AuthenticatedLayout({
 
         {/* Footer */}
         <Footer audience="app" />
+
+        {/* "How would you rate PERM Tracker?", bottom right, after good news or a third day of use (lib/reviews/whenToAsk) */}
+        <AppReviewAsk />
 
         {/* Chat Widget */}
         <ChatWidgetConnected />

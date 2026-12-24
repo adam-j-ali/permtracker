@@ -491,6 +491,31 @@ export const tapFromApp = mutation({
 });
 
 /**
+ * What the app needs before it asks for a rating (src/lib/reviews/whenToAsk.ts): when the account was made, and
+ * whether its address has already rated or reviewed, by the form, an email's boxes or the app's. A rating tapped in
+ * Telegram is kept with no person on it, as the Privacy Policy says, so it can't be counted here. Null when nobody is
+ * signed in, there's no address to count a rating by, or the account is being deleted.
+ */
+export const askState = query({
+  args: {},
+  returns: v.union(v.null(), v.object({ since: v.number(), rated: v.boolean() })),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (userId === null) return null;
+    const user = await ctx.db.get(userId);
+    if (!user?.email) return null;
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", userId))
+      .unique();
+    if (profile?.deletedAt !== undefined) return null;
+    const raterKey = await raterKeyFor(user.email);
+    const row = await ctx.db.query("siteReviews").withIndex("by_rater_key", (q) => q.eq("raterKey", raterKey)).first();
+    return { since: user._creationTime, rated: row !== null };
+  },
+});
+
+/**
  * A rating that a scanner's burst voided takes back the waiting review its first open queued. Only a review still
  * pending for that very rating goes: one the owner already decided, or one a newer rating took over, stays.
  */

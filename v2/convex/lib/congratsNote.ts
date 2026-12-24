@@ -19,7 +19,10 @@ import { isApproval } from "../../src/lib/caseStatusVocabulary";
 import { isProgramApproval, programOf } from "../../src/lib/flagCaseNumber";
 import { isPermWageRequest } from "./alertNextSteps";
 import { formOfReceiptField, receiptFormOn, type CaseReceiptField } from "./caseReceipts";
+import { isReceiptApproval } from "./receiptApproval";
 import { watchableReceipt } from "./uscisWatch";
+
+export { isReceiptApproval };
 
 /**
  * The notes, one per kind of good news: DOL's three programs, and a USCIS receipt that reached a good status (Dec 1 2026):
@@ -225,11 +228,6 @@ export interface NoteCase {
 }
 
 const PROGRAM_ORDER: Array<Exclude<NoteProgram, "receipt">> = ["perm", "lca", "pwd"];
-
-/** A receipt status that says USCIS approved the case ("Case Was Approved", "Case Approved", "... Approved And ..."). */
-export function isReceiptApproval(status: string | undefined): boolean {
-  return /\bapproved\b/i.test(status ?? "") && !/\b(reinstated|reversed|affirmed)\b/i.test(status ?? "");
-}
 
 /**
  * A status in USCIS's approved group that's still good news. USCIS files a card that went wrong under approved too
