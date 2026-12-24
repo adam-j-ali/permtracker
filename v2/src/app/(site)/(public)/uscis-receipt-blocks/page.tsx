@@ -291,28 +291,28 @@ export default async function UscisReceiptBlocksPage() {
                 Where the sample sees approvals, {formatAsOf(meta.as_of)}
               </h3>{" "}
               {/* Two to a row on a phone, so the four counts fit one screen. */}
-              <div className={`mt-4 grid grid-cols-2 gap-3 sm:gap-4 [&>*]:min-w-0 [&>*]:p-3 sm:[&>*]:p-5 ${issued ? "lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+              <div className={`mt-4 grid grid-cols-2 gap-3 sm:gap-4 [&>*]:min-w-0 [&>*]:p-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:[&>*]:p-5 ${issued ? "lg:grid-cols-4" : "sm:grid-cols-3"}`}>
                 <div className="border-2 border-border bg-card p-5">
                   <p className="text-sm font-bold text-muted-foreground">
                     <KeepWhole>{"I-485 approvals seen up to block"}</KeepWhole>
                   </p>{" "}
-                  <p className="mt-2 font-mono text-4xl font-bold leading-none">{i485?.stopAfter ?? "none yet"}</p>{" "}
+                  <p className="mt-2 font-mono text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl">{i485?.stopAfter ?? "none yet"}</p>{" "}
                   <p className="mt-2 text-base">The newest block where the sample saw an approved green card application.</p>
                 </div>{" "}
                 <div className="border-2 border-border bg-card p-5">
                   <p className="text-sm font-bold text-muted-foreground">Cases in the sample</p>{" "}
-                  <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{formatInt(meta.cases)}</p>{" "}
+                  <p className="mt-2 font-heading text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl tabular-nums">{formatInt(meta.cases)}</p>{" "}
                   <p className="mt-2 text-base">Every form, online and paper filings.</p>
                 </div>{" "}
                 <div className="border-2 border-border bg-card p-5">
                   <p className="text-sm font-bold text-muted-foreground">Online blocks with cases</p>{" "}
-                  <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{formatInt(held.length)}</p>{" "}
+                  <p className="mt-2 font-heading text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl tabular-nums">{formatInt(held.length)}</p>{" "}
                   <p className="mt-2 text-base">Each block is 100,000 online (IOE) receipt numbers.</p>
                 </div>
                 {issued ? (
                   <div className="border-2 border-border bg-card p-5">
                     <p className="text-sm font-bold text-muted-foreground">Online receipts issued a day</p>{" "}
-                    <p className="mt-2 font-heading text-4xl font-bold leading-none tabular-nums">{formatInt(issued.perDay)}</p>{" "}
+                    <p className="mt-2 font-heading text-lg font-bold leading-none min-[380px]:text-2xl sm:text-4xl tabular-nums">{formatInt(issued.perDay)}</p>{" "}
                     <p className="mt-2 text-base">
                       <KeepWhole>
                         {`New online (IOE) receipt numbers USCIS issued in the week to ${formatMonthDay(issued.to)}${
