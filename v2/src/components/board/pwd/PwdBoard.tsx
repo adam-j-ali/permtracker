@@ -13,6 +13,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
 import ShareButtons from "@/components/content/ShareButtons";
 import { StepPage } from "@/components/board/step/StepPage";
+import { PhonePart } from "@/components/ui/phone-part";
 import { StepPickPanel, StepPicturesBoundary } from "@/components/board/step/StepPick";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -239,13 +240,16 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
         </section>
       }
       pick={
-        <SearchParamsBoundary>
-          <StepPickPanel
-            scheme={PWD_STEP}
-            records={records}
-            today={stepToday}
-          />
-        </SearchParamsBoundary>
+        // A phone keeps the date controls and their figures under one handle; the charts below stay open.
+        <PhonePart title="Choose your own dates" className="mt-12">
+          <SearchParamsBoundary>
+            <StepPickPanel
+              scheme={PWD_STEP}
+              records={records}
+              today={stepToday}
+            />
+          </SearchParamsBoundary>
+        </PhonePart>
       }
       pictures={
         <>
@@ -288,8 +292,11 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
             ]}
           />{" "}
 
-          <PwdTodaySection reading={reading} queue={nowDocs.queue} />{" "}
+          <PhonePart title="What DOL did today and each day" className="mt-8">
+            <PwdTodaySection reading={reading} queue={nowDocs.queue} />
+          </PhonePart>{" "}
 
+          <PhonePart title="How long requests wait" className="mt-4">
           <PwdWaitSection
             line={line}
             dayData={dayData}
@@ -305,7 +312,8 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
                 asOf={nowDocs.queue?.asOf ?? null}
               />
             }
-          />{" "}
+          />
+          </PhonePart>{" "}
 
           <section className="mt-12 max-w-3xl" aria-labelledby="your-wage-h">
             <h2 id="your-wage-h" className="font-heading text-xl font-bold">
