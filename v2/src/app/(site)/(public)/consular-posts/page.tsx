@@ -156,7 +156,7 @@ export default async function ConsularPostsPage() {
       <header>
         <h1 className={PAGE_TITLE}>US consulates and immigrant visas</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-          Pick your consulate to see the month the National Visa Center (NVC) is scheduling.
+          Waits differ by consulate, so pick yours to see the month the National Visa Center (NVC) is scheduling.
         </p>
         {pauseActive(CONSULAR_PAUSE) ? (
           <p className="mt-2 max-w-3xl text-lg leading-relaxed text-muted-foreground">
