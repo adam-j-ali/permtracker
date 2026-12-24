@@ -1201,10 +1201,10 @@ export const ReopenCaseInputSchema = z.object({
 export type ReopenCaseInput = z.infer<typeof ReopenCaseInputSchema>;
 
 /**
- * Schema for deleteCase tool input (permanent delete)
+ * Schema for deleteCase tool input
  */
 export const DeleteCaseInputSchema = z.object({
-  caseId: z.string().describe('The Convex ID of the case to permanently delete (required)'),
+  caseId: z.string().describe('The Convex ID of the case to delete (required)'),
   confirmationPhrase: z
     .string()
     .optional()
@@ -1309,7 +1309,7 @@ pwdWageAmount is annual US dollars (137000 = $137,000).`,
 export const archiveCaseTool = tool({
   description: `Close (archive) a PERM case. The case and all its data stay, and reopenCase opens it again.
 
-Use it when the person says close, archive, withdraw, or the case is finished. Use deleteCase only when they explicitly want it removed for good.
+Use it when the person says close, archive, withdraw, or the case is finished. Use deleteCase only when they explicitly want it deleted, not closed.
 Needs the case's _id (queryCases). If it's already closed, the tool says so.
 reason: withdrawn, denied or other, only if the person said why.`,
 
@@ -1331,7 +1331,7 @@ export const reopenCaseTool = tool({
 
 ## WHEN NOT TO USE:
 - Case is not closed (already active)
-- The case was deleted: the owner restores a deleted case from Settings (Support, Recently deleted) for 30 days, never from the chat
+- The case was deleted: the owner restores a deleted case from Settings (Support, Recently deleted) for 30 days, or you do with restoreCase
 - You don't have the caseId
 
 ## BEHAVIOR:
@@ -1365,14 +1365,14 @@ export const deleteCaseTool = tool({
 
 ## WHEN NOT TO USE:
 - User just wants to "delete" a case (use archiveCase for soft delete)
-- User hasn't confirmed they want permanent deletion
+- User hasn't confirmed they want it deleted
 - You're unsure of user's intent
 
 ## BEHAVIOR:
 - Case leaves the account; a copy is kept 30 days so the owner can restore it from Settings, then erased
 - Its uploaded documents and recruitment log are erased at once
 - Calendar events are deleted
-- CAN'T BE UNDONE FROM THE CHAT
+- For 30 days restoreCase brings the case back from the chat too, without its documents and recruitment log
 
 ## EXAMPLES:
 - "Permanently delete": { caseId: "abc123" }
