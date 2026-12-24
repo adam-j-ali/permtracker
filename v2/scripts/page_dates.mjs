@@ -1,51 +1,55 @@
 #!/usr/bin/env node
 /**
- * Writes src/lib/sitemap/page-dates.json: for every page in the app, the last
- * date (the commit's own day, YYYY-MM-DD) anything the page renders from
- * changed in git. The sitemap reads it for each page's lastmod.
+ * Writes src/lib/sitemap/page-dates.json: for every page in the app, the day (the commit's own, YYYY-MM-DD) what a
+ * reader gets from it last changed: its words, the figures typed among them, its links or its structured data. The
+ * sitemap's lastmod, the page's "Updated" line and its dateModified all read it (src/lib/pageDates.ts).
  *
- * Why: those dates were typed by hand, 88 of them, and nobody retyped them.
- * /terms said June 15 after it changed on Oct 2. Google uses lastmod only when
- * it is "consistently and verifiably accurate", so a date that never moves
- * teaches it to ignore every date we send.
+ * Why not the last commit to touch it: Google uses lastmod only when it's "consistently and verifiably accurate", and
+ * says a significant change is one to the main text, the structured data or the links. A class name, a layout, an
+ * import, a comment or a refactor isn't one, and dating a page by them made 193 of 212 pages say the same day.
  *
- * "Renders from" is the page's own folder (files directly in it, tests left
- * out) plus what those files import from components, copy constants and the
- * page's own neighbours, two imports deep. Shared chrome (components/ui,
- * components/layout) is left out: a button restyle is not news about /faq.
- * Data is not here at all; pages that print live figures also take DOL's
- * as-of date in the sitemap, whichever is newer.
+ * Which files a page renders from: lib_page_inputs.mjs. What counts as a reader's words: lib_page_words.mjs. How the
+ * history is walked: lib_page_days.mjs. Data isn't here at all: a page that prints live figures also takes its data's
+ * day, whichever is newer.
  *
- * Needs the history. The deploy checks out with fetch-depth 0; in a shallow
- * clone every page would look changed on the newest commit's day, so this
- * leaves the committed file alone and says so instead.
+ * Needs the history, and reads old versions of the files. The deploy's clone has every commit without contents, so the
+ * versions are fetched in one request. In a shallow clone, or if that fetch fails, the committed file is left alone and
+ * the run says so.
  *
- *   node scripts/page_dates.mjs           # run from v2/
+ *   node scripts/page_dates.mjs                 # run from v2/
+ *   node scripts/page_dates.mjs --why /about    # the commit that dated a page, and the words that changed; writes nothing
  */
 import { writeFileSync } from "node:fs";
 
-import { APP, git, inputsOf, pageFiles, routeOf } from "./lib_page_inputs.mjs";
+import { git } from "./lib_page_inputs.mjs";
+import { pageDays } from "./lib_page_days.mjs";
 
 const OUT = "src/lib/sitemap/page-dates.json";
+const asked = process.argv.indexOf("--why");
 
 if (git(["rev-parse", "--is-shallow-repository"]).trim() === "true") {
   console.log(`::warning::shallow clone: ${OUT} left as committed (fetch with depth 0 to refresh it)`);
   process.exit(0);
 }
 
-// Newest change per file, from one pass over the history (newest first).
-const lastChange = new Map();
-let day = null;
-for (const line of git(["log", "--format=%x00%cs", "--name-only", "--no-renames", "--relative", "--", "src"]).split("\n")) {
-  if (line.startsWith("\0")) day = line.slice(1);
-  else if (line && day && !lastChange.has(line)) lastChange.set(line, day);
+let days;
+try {
+  days = pageDays({ why: asked > 0 });
+} catch (e) {
+  if (asked > 0) throw e;
+  console.log(`::warning::${OUT} left as committed: ${String(e?.message ?? e).split("\n")[0]}`);
+  process.exit(0);
 }
 
-const dates = {};
-for (const file of pageFiles(APP)) {
-  const known = inputsOf(file).map((f) => lastChange.get(f)).filter(Boolean);
-  if (known.length) dates[routeOf(file)] = known.sort().at(-1);
+if (asked > 0) {
+  const routes = process.argv.slice(asked + 1);
+  for (const [route, { day, commit, gained, lost }] of days) {
+    if (routes.length && !routes.includes(route)) continue;
+    console.log(`${route}  ${day}  ${git(["log", "-1", "--format=%h %s", commit]).trim()}`);
+    console.log(`    + ${gained.slice(0, 40).join(" ")}\n    - ${lost.slice(0, 40).join(" ")}`);
+  }
+} else {
+  const sorted = Object.fromEntries([...days].map(([route, d]) => [route, d.day]).sort(([a], [b]) => a.localeCompare(b)));
+  writeFileSync(OUT, JSON.stringify(sorted, null, 2) + "\n");
+  console.log(`${OUT}: ${days.size} pages dated`);
 }
-const sorted = Object.fromEntries(Object.entries(dates).sort(([a], [b]) => a.localeCompare(b)));
-writeFileSync(OUT, JSON.stringify(sorted, null, 2) + "\n");
-console.log(`${OUT}: ${Object.keys(sorted).length} pages dated`);

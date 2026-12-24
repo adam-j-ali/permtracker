@@ -9,10 +9,11 @@ import PAGE_DATES from "@/lib/sitemap/page-dates.json";
  * accurate", and shows a date beside a result only when the page shows one
  * and its structured data says the same.
  *
- * The date is the later of two days: the day the page's code last changed and,
- * for a page that prints figures, the day those figures last moved (its source
- * below). A single page's code day is its git day (page-dates.json, written at
- * deploy by scripts/page_dates.mjs); a template's is set by hand in
+ * The date is the later of two days: the day the page's own words, links or
+ * structured data last changed and, for a page that prints figures, the day
+ * those figures last moved (its source below). A single page's own day is read
+ * from git (page-dates.json, written at deploy by scripts/page_dates.mjs,
+ * which passes over styling and refactors); a template's is set by hand in
  * TEMPLATE_DAY.
  *
  * A plain module: the breadcrumb bar is a client component and reads it too.
@@ -56,8 +57,8 @@ const FALLBACK = "2026-08-24";
  * The day each template last changed what its pages say, set by hand.
  *
  * A `[param]` route serves thousands of pages (the employer template alone
- * about 78,000 sitemap URLs), and git dates it by any commit to its files or
- * their imports, so a spacing fix would tell Google every one of them changed.
+ * about 78,000 sitemap URLs), and git dates it by any word its files change,
+ * so one reworded label would tell Google every one of them changed.
  * Google then asks for them all at once, faster than two CPUs build cold pages:
  * from Oct 13 2026 it was turned away 15 to 19% of the time on its busiest days,
  * and Search Console listed employer pages as "Server error (5xx)".
@@ -116,7 +117,7 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/visa-bulletin/categories/[line]": "2026-10-16",
 };
 
-/** The day this route's code last changed: a template's hand-set day, else its git day. */
+/** The day this route's own words last changed: a template's hand-set day, else its git day. */
 export function changed(route: string): string {
   if (route.includes("[")) return TEMPLATE_DAY[route] ?? FALLBACK;
   return (PAGE_DATES as Record<string, string>)[route] ?? FALLBACK;
