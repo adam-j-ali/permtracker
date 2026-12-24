@@ -2,6 +2,7 @@ import { Fragment } from "react";
 
 import { Tile } from "@/components/numbers/Tile";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { ListPages } from "@/components/ui/list-pages";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import type { GlanceGroups } from "@/lib/db/programGlance";
 import { glanceScale, type GlanceTile } from "@/lib/programGlance";
@@ -59,7 +60,7 @@ export function ProgramGlance({ groups }: { groups: GlanceGroups }) {
           </h3>
         );
         const tiles = (
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 [&>*]:min-w-0">
+          <div id={`${p.id}-tiles`} className="mt-4 grid scroll-mt-24 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 [&>*]:min-w-0">
             {p.tiles.map((t) => (
               <Fragment key={t.id}>
                 {" "}
@@ -78,7 +79,9 @@ export function ProgramGlance({ groups }: { groups: GlanceGroups }) {
               </PhoneFold>
             ) : (
               <div className="mt-8">
-                {heading} {tiles}
+                {heading} {tiles}{" "}
+                {/* A phone takes the steps six at a time; a wider screen shows them all. */}
+                <ListPages listId={`${p.id}-tiles`} total={p.tiles.length} phonePerPage={6} paramKey="steps" noun="steps" />
               </div>
             )}
           </Fragment>
