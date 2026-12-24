@@ -63,7 +63,7 @@ const OTHER_ROADS = [
 /** A kind's heading band, by the status colour code; a kind with no colour of its own takes ink. */
 function headingBand(kind: string): string {
   const tint = SAMPLE_GROUP_TINT[kind] ?? "flat";
-  return tint === "flat" ? "bg-foreground text-background" : CASE_STATUS_FILL[tint];
+  return tint === "flat" ? "bg-foreground text-background dark:bg-muted dark:text-foreground" : CASE_STATUS_FILL[tint];
 }
 
 export default async function UscisCaseStatusesPage() {
