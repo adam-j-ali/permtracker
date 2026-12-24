@@ -2,26 +2,22 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 
-import { AppWindow } from "@/components/marketing/AppWindow";
-import type { WindowShots } from "@/components/marketing/AppWindow";
-import { CALCULATOR_SHOTS } from "@/components/tools/calculatorShots";
-import { DATA_SHOTS } from "@/components/tools/dataShots";
+import { BoldPicture } from "@/components/ui/bold-picture";
+import type { BoldPictureName } from "@/lib/boldPictures";
 import { GROUPS, SECTIONS, type DataGroup, type DataNavSection } from "@/lib/siteMap";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
  * The calculators page's list, and the only one on it: one fold for each question a person has, its calculators read
- * from the site map (the same list the menu, the rail and /today draw, so none can drift), beside one of them answered,
- * captured from the site itself with sample inputs. The first is open; every link is in the served HTML.
+ * from the site map (the same list the menu, the rail and /today draw, so none can drift), beside one small drawing
+ * of the step. The first is open; every link is in the served HTML.
  */
 
 interface BandLook {
   /** The fold's heading: what a person with these calculators' question would ask. */
   question: string;
   lead: string;
-  picture: { shots: WindowShots; alt: string };
-  url: string;
-  caption: string;
+  picture: BoldPictureName;
 }
 
 /**
@@ -32,93 +28,67 @@ export const LOOK: Partial<Record<DataGroup, BandLook>> = {
   "Your case": {
     question: "Which green card fits me, and what will it cost?",
     lead: "Where your case is and its dates in, every step to the green card out, with the fees, and which category fits.",
-    picture: CALCULATOR_SHOTS.plan,
-    url: "permtracker.app/tools/green-card-timeline",
-    caption: "Captured December 22, 2026, for a sample PERM filed January 15, 2026.",
+    picture: "signpost",
   },
   "Wage request": {
     question: "How long is the wage request, and what wage comes back?",
     lead: "Before recruitment, DOL sets the wage the job must pay. These count the queue for it and read the levels.",
-    picture: CALCULATOR_SHOTS.pwd,
-    url: "permtracker.app/tools/pwd-calculator",
-    caption: "Captured December 22, 2026, for the newest month DOL has received.",
+    picture: "coins",
   },
   Recruitment: {
     question: "What are my recruitment and filing deadlines?",
     lead: "Enter the determination date and the recruitment dates. Every deadline under 20 CFR 656 is worked out and drawn to scale.",
-    picture: CALCULATOR_SHOTS.deadlines,
-    url: "permtracker.app/tools/perm-deadline-calculator",
-    caption: "Captured December 22, 2026. Sample dates: a determination on August 3, 2026 and recruitment from August 23 to September 20.",
+    picture: "month",
   },
   PERM: {
     question: "When will DOL decide, and when is a reply due?",
     lead: "Once the ETA 9089 is filed, DOL works its queue in order. These say when it's likely to reach yours.",
-    picture: CALCULATOR_SHOTS.decision,
-    url: "permtracker.app/tools/perm-timeline-calculator",
-    caption: "Captured December 22, 2026, for a sample case DOL received on January 15, 2026.",
+    picture: "date",
   },
   "I-140": {
     question: "What happens at the I-140, and can I change jobs?",
     lead: "After certification the employer has 180 days to file with USCIS. These cover its queue and what keeps the priority date.",
-    picture: CALCULATOR_SHOTS.i140,
-    url: "permtracker.app/uscis-processing-times/i-140",
-    caption: "Captured December 22, 2026, from USCIS's own quarterly counts.",
+    picture: "stamp",
   },
   "Visa availability": {
     question: "When will my priority date be current?",
     lead: "The visa bulletin decides when a priority date can move to a green card. These show who's ahead of yours and how the cutoff has moved.",
-    picture: CALCULATOR_SHOTS.line,
-    url: "permtracker.app/tools/i485-queue-position",
-    caption: "Captured December 22, 2026, for a sample EB-2 India priority date of June 15, 2019.",
+    picture: "queue",
   },
   "I-485": {
     question: "Can I keep working while my I-485 waits?",
     lead: "Once the bulletin reaches a priority date, the I-485 waits at USCIS. This shows how many applications are pending ahead of yours.",
-    picture: CALCULATOR_SHOTS.i485,
-    url: "permtracker.app/tools/i485-queue-position",
-    caption: "Captured December 22, 2026, for a sample India EB-2 priority date of January 2013.",
+    picture: "wait",
   },
   Consulate: {
     question: "When is my consulate interview?",
     lead: "Abroad, NVC schedules the interview once the documents are accepted. Each consulate's page says when it should reach yours, from that consulate's own pace.",
-    picture: DATA_SHOTS.consular,
-    url: "permtracker.app/consular-posts",
-    caption: "Captured December 22, 2026: the consulates page, where each consulate's estimate starts.",
+    picture: "passport",
   },
   "After the green card": {
     question: "When can I renew, or apply for citizenship?",
     lead: "A two-year card's conditions come off in a 90-day window, and citizenship can be asked for 90 days early. Each date comes from the card, with its rule.",
-    picture: CALCULATOR_SHOTS.citizenship,
-    url: "permtracker.app/tools/n400-early-filing",
-    caption: "Captured December 22, 2026, for a green card holder resident since March 15, 2022.",
+    picture: "certificate",
   },
   Wages: {
     question: "Is my job offer's pay ordinary?",
     lead: "What certified jobs pay, and where an offer sits among them.",
-    picture: DATA_SHOTS.wages,
-    url: "permtracker.app/perm-wages",
-    caption: "Captured December 22, 2026.",
+    picture: "bars",
   },
   "Students and OPT": {
     question: "How long does OPT carry me, and will I win the H-1B draw?",
     lead: "An F-1 student's status between OPT and the H-1B, the unemployment days OPT allows, each from its regulation, and an offer's chance in the H-1B draw.",
-    picture: CALCULATOR_SHOTS.capgap,
-    url: "permtracker.app/tools/cap-gap-calculator",
-    caption: "Captured December 22, 2026. Sample dates: OPT ending June 10, 2026, an H-1B start of October 1, filed April 1.",
+    picture: "books",
   },
   "Other visas": {
     question: "How much H-1B time do I have left?",
     lead: "A green card case runs alongside the H-1B clock. This counts its six years and the days a pending case adds.",
-    picture: CALCULATOR_SHOTS.h1b,
-    url: "permtracker.app/tools/h1b-six-year-limit",
-    caption: "Captured December 22, 2026. Sample dates: status from October 1, 2021, and a PERM filed March 2, 2026.",
+    picture: "plane",
   },
   "Asylum, TPS and DACA": {
     question: "When can I work while my asylum case waits?",
     lead: "An asylum applicant's days to a work permit: the day the I-765 can go in and the day USCIS can issue the card.",
-    picture: CALCULATOR_SHOTS.asylum,
-    url: "permtracker.app/tools/asylum-clock",
-    caption: "Captured December 22, 2026. Sample date: an asylum application filed September 15, 2026.",
+    picture: "shield",
   },
 };
 
@@ -170,14 +140,14 @@ export function CalculatorTour() {
                 className="size-5 shrink-0 text-muted-foreground sm:ml-auto group-open/step:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
               />
             </summary>{" "}
-            <div className="grid grid-cols-1 gap-6 pb-6 lg:grid-cols-2 [&>*]:min-w-0">
+            <div className="grid grid-cols-1 gap-6 pb-6 lg:grid-cols-[minmax(0,1fr)_14rem] [&>*]:min-w-0">
               <div>
                 <p className="text-base leading-relaxed text-muted-foreground">{keepWhole(look.lead)}</p>{" "}
                 <ToolLinks tools={b.tools} />
               </div>{" "}
               {/* Beside the list where there's room; under it on a phone it only pushed the next question a screen down. */}
               <div className="hidden lg:block">
-                <AppWindow url={look.url} shots={look.picture.shots} alt={look.picture.alt} caption={look.caption} />
+                <BoldPicture name={look.picture} framed />
               </div>
             </div>
           </details>
