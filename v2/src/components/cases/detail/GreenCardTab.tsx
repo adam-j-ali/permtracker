@@ -70,6 +70,7 @@ import { bulletinSentence, i485FilingSentence } from "@/lib/visaAvailability";
 import { PlaceStepsForCase } from "./PlaceStepsForCase";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
+import { VisaStatusCard } from "./VisaStatusCard";
 import { CaseReceiptsCard } from "./CaseReceiptsCard";
 import { ClientTravelBanNote } from "./TravelBanNote";
 import { CaseTimelineShare } from "./CaseTimelineShare";
@@ -492,6 +493,11 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
 
       {/* The case's own interview estimate: its consulate's scheduling month against its documentarily complete month. */}
       {path === "consular" ? <ConsularInterviewEstimateCard caseData={caseData} /> : null}
+      {path === "consular" ? (
+        <ErrorBoundary fallback={<></>}>
+          <VisaStatusCard caseId={caseData._id} caseData={caseData as unknown as Record<string, unknown>} kind="iv" />
+        </ErrorBoundary>
+      ) : null}
       {path === "consular" ? <ClientTravelBanNote caseData={caseData as unknown as Record<string, unknown>} /> : null}
 
       <BulletinLineCard caseData={caseData} />

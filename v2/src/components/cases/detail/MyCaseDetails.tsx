@@ -46,6 +46,7 @@ import { CardMailNote } from "./CardMailNote";
 import { DolStepNow, dolStepStatus } from "./DolStepNow";
 import { PwdReviewNote } from "./PwdReviewNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
+import { VisaStatusCard } from "./VisaStatusCard";
 import { AsylumCourtClockNote } from "./AsylumCourtClockNote";
 import { OwnCourt } from "./OwnCourt";
 import { SavedFactAsk } from "./SavedFactAsk";
@@ -80,6 +81,7 @@ import {
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "@convex/lib/caseReceipts";
 import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
 import { longDate, shortDate } from "@convex/lib/months";
@@ -1476,6 +1478,11 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
       <div className="mt-3 space-y-3">
         {/* A consulate State says isn't holding immigrant visa interviews: where its cases go, and NVC's transfer form. */}
         <PostStatusNote slug={typeof caseData.consularPost === "string" ? caseData.consularPost : null} forCase />
+        {typeof caseData._id === "string" ? (
+          <ErrorBoundary fallback={<></>}>
+            <VisaStatusCard caseId={caseData._id as Id<"cases">} caseData={caseData} kind="iv" />
+          </ErrorBoundary>
+        ) : null}
         <ConsularInterviewEstimateCard caseData={caseData as never} />
         <PlaceStepsForCase caseData={caseData} />
       </div>
