@@ -39,6 +39,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PhonePart } from "@/components/ui/phone-part";
 
 const TITLE = "H-1B Lottery Odds by Year";
 const DESCRIPTION =
@@ -404,10 +405,12 @@ export default function H1bLotteryOddsPage() {
           Not selected?
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-muted-foreground"><KeepWhole>{"The lottery only decides cap-subject H-1Bs. None of these go through it."}</KeepWhole></p>{" "}
-        <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+        <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 sm:gap-3 [&>*]:min-w-0">
           {ROADS.map((r) => (
-            <li key={r.name} className="object p-4">
-              <h3 className="font-bold"><KeepWhole>{r.name}</KeepWhole></h3>{" "}
+            <li key={r.name} className="sm:border-2 sm:border-[var(--object-border)] sm:bg-card sm:p-4 sm:shadow-hard">
+              <PhonePart title={r.name} row className="max-sm:!mt-0">
+              <div className="max-sm:pb-3">
+              <h3 className="font-bold max-sm:sr-only"><KeepWhole>{r.name}</KeepWhole></h3>{" "}
               <dl className="mt-2 space-y-2 text-base">
                 {(
                   [
@@ -435,6 +438,8 @@ export default function H1bLotteryOddsPage() {
                   </li>
                 ))}
               </ul>
+              </div>
+              </PhonePart>
             </li>
           ))}
         </ul>{" "}
