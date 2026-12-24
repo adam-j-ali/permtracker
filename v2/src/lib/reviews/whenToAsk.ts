@@ -3,6 +3,13 @@
  * a count of days, never sent. The account's own part (its age, whether it has already rated) is siteReviews.askState.
  */
 
+/**
+ * Whether the browser may keep the count of days used and the ask's showings (AskRecord). Off until the Privacy Policy's
+ * "Local Storage" names them (policy-covers-switches.test.ts holds this to that text). While off, nothing new is kept: the
+ * ask comes only after good news, and one showing sends it quiet with the key the box has always used.
+ */
+export const ASK_DAYS_KEPT = false as boolean;
+
 /** Hidden for this long after a rating, a close, or a second showing left alone. */
 export const QUIET_MS = 120 * 24 * 60 * 60 * 1000;
 /** An account younger than this hasn't used the app yet. */
@@ -36,8 +43,8 @@ export function withDay(r: AskRecord, today: string): AskRecord {
 }
 
 /** One showing. `quiet` when it's the last one before the ask goes quiet. */
-export function withShowing(r: AskRecord, today: string): { record: AskRecord; quiet: boolean } {
-  const quiet = r.shown + 1 >= SHOWINGS;
+export function withShowing(r: AskRecord, today: string, daysKept: boolean = ASK_DAYS_KEPT): { record: AskRecord; quiet: boolean } {
+  const quiet = !daysKept || r.shown + 1 >= SHOWINGS;
   return { record: { ...r, shown: quiet ? 0 : r.shown + 1, shownOn: today }, quiet };
 }
 
@@ -103,9 +110,9 @@ export function isBusy(doc: Document, own: Element | null): boolean {
 
 // Storage. Where the browser refuses it nothing can be remembered, so nothing is asked: null from readAsk.
 
-export function readAsk(): { quietUntil: number; record: AskRecord } | null {
+export function readAsk(daysKept: boolean = ASK_DAYS_KEPT): { quietUntil: number; record: AskRecord } | null {
   try {
-    const raw = window.localStorage.getItem(RECORD_KEY);
+    const raw = daysKept ? window.localStorage.getItem(RECORD_KEY) : null;
     let kept: Partial<AskRecord> = {};
     try {
       kept = raw ? ((JSON.parse(raw) as Partial<AskRecord> | null) ?? {}) : {};
@@ -119,7 +126,8 @@ export function readAsk(): { quietUntil: number; record: AskRecord } | null {
 }
 
 /** Keeps the record; false when the browser wouldn't. */
-export function keepAsk(record: AskRecord): boolean {
+export function keepAsk(record: AskRecord, daysKept: boolean = ASK_DAYS_KEPT): boolean {
+  if (!daysKept) return true;
   try {
     window.localStorage.setItem(RECORD_KEY, JSON.stringify(record));
     return true;

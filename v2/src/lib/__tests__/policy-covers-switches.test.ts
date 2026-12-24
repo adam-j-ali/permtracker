@@ -21,6 +21,7 @@ import { CLIENT_LINK_OPEN } from "@convex/lib/clientCaseLinks";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "@convex/lib/calendarTypes";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { DOL_RECHECK_OPEN } from "@/lib/dolRecheck";
+import { ASK_DAYS_KEPT } from "@/lib/reviews/whenToAsk";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
 import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
@@ -50,6 +51,12 @@ function passage(first: string, second: string, gap = 1200): RegExp {
 }
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
+  {
+    name: "ASK_DAYS_KEPT (the days the app was used and the rating box's showings, kept in the browser)",
+    on: ASK_DAYS_KEPT,
+    heading: "Local Storage",
+    says: phrase("How many days you've used the app, counted up to three, and when we last asked you for a rating."),
+  },
   {
     name: "OWN_FILING_RFE_OPEN (a request for evidence on a filing of the person's own)",
     on: OWN_FILING_RFE_OPEN,

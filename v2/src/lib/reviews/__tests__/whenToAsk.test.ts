@@ -50,10 +50,11 @@ describe("when the rating box may come up", () => {
     expect(isTheMoment(at({ record: { ...FRESH, shownOn: "2027-01-05" }, newsAt }))).toBe(false);
   });
 
-  it("goes quiet at the second showing left alone", () => {
-    const first = withShowing(FRESH, "2027-01-05");
+  it("goes quiet at the second showing left alone, or at the first while no count may be kept", () => {
+    const first = withShowing(FRESH, "2027-01-05", true);
     expect(first.quiet).toBe(false);
-    expect(withShowing(first.record, "2027-01-06").quiet).toBe(true);
+    expect(withShowing(first.record, "2027-01-06", true).quiet).toBe(true);
+    expect(withShowing(FRESH, "2027-01-05", false).quiet).toBe(true);
   });
 
   it("never asks an account under a day old, or one that has rated", () => {
@@ -74,10 +75,17 @@ describe("what this browser remembers", () => {
   });
 
   it("keeps the record, and starts again on one it can't read", () => {
-    keepAsk({ ...FRESH, days: 2 });
-    expect(readAsk()?.record.days).toBe(2);
+    keepAsk({ ...FRESH, days: 2 }, true);
+    expect(readAsk(true)?.record.days).toBe(2);
     window.localStorage.setItem("pt-review-ask", "{");
-    expect(readAsk()?.record.days).toBe(0);
+    expect(readAsk(true)?.record.days).toBe(0);
+  });
+
+  it("writes and reads no count while none may be kept", () => {
+    expect(keepAsk({ ...FRESH, days: 2 }, false)).toBe(true);
+    expect(window.localStorage.getItem("pt-review-ask")).toBeNull();
+    window.localStorage.setItem("pt-review-ask", JSON.stringify({ ...FRESH, days: 3 }));
+    expect(readAsk(false)?.record.days).toBe(0);
   });
 });
 
