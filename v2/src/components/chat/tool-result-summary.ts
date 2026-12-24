@@ -132,6 +132,7 @@ export function summarizeToolResult(tool: string, result?: string): string {
       case 'inviteClient':
       case 'restoreCase':
       case 'setBulletinAlert':
+      case 'linkFamilyCase':
       case 'changeClientLink':
         // The result's own sentence: what was sent or stopped, or why it wasn't.
         return truncate(String(parsed.message ?? parsed.error ?? 'Done'), 90);
@@ -320,6 +321,8 @@ function getToolPriorityKeys(tool: string): string[] {
       return ['name'];
     case 'setBulletinAlert':
       return ['on'];
+    case 'linkFamilyCase':
+      return ['role'];
     case 'changeClientLink':
       return ['change', 'email'];
     case 'reopenCase':

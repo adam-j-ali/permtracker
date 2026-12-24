@@ -63,6 +63,7 @@ export const TOOL_ICONS: Record<string, PhosphorIcon> = {
   inviteClient: UserPlusIcon,
   restoreCase: RotateCcw,
   setBulletinAlert: BellIcon,
+  linkFamilyCase: UsersThreeIcon,
   changeClientLink: UserMinusIcon,
 
   // Other action tools
@@ -132,6 +133,7 @@ export const TOOL_COLORS: Record<string, string> = {
   inviteClient: 'text-primary ',
   restoreCase: 'text-primary ',
   setBulletinAlert: 'text-primary ',
+  linkFamilyCase: 'text-primary ',
   changeClientLink: 'text-primary ',
 
   // Other action tools
@@ -217,6 +219,7 @@ export const TOOL_DISPLAY_NAMES: Record<string, string> = {
   inviteClient: 'Invite to a case',
   restoreCase: 'Restore a case',
   setBulletinAlert: 'Visa bulletin alert',
+  linkFamilyCase: 'Link a family case',
   changeClientLink: 'Change who sees a case',
 
   // Other action tools
@@ -302,6 +305,7 @@ export const TOOL_LOADING_MESSAGES: Record<string, string> = {
   inviteClient: 'Sending the invitation...',
   restoreCase: 'Bringing it back...',
   setBulletinAlert: 'Changing the alert...',
+  linkFamilyCase: 'Linking the cases...',
   changeClientLink: 'Changing who sees it...',
 
   // Other action tools

@@ -50,6 +50,7 @@ export const CHAT_TOOL_NAMES = [
   "inviteClient",
   "restoreCase",
   "setBulletinAlert",
+  "linkFamilyCase",
   "changeClientLink",
   "syncToCalendar",
   "unsyncFromCalendar",

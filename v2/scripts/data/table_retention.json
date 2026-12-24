@@ -489,6 +489,12 @@
    "by": "scripts/lib_policy_feed.py",
    "fresh": "dataset:policy-notices"
   },
+  "main:supreme_court_cases": {
+   "kind": "record",
+   "rule": "kept: one row per immigration case the Supreme Court took since October 2007; about ten a year",
+   "by": "scripts/build_supreme_court_cases.py",
+   "fresh": "run:build_supreme_court_cases.py:45"
+  },
   "main:ppp_loans": {
    "kind": "mirror",
    "rule": "holds exactly what its source publishes, synced each load",

@@ -1627,7 +1627,7 @@ Bulk Delete Workflow (Use with Caution):
 
 Step 1: Select Cases to Delete
 - Enter selection mode
-- Select cases to permanently delete
+- Select the cases to delete
 - Double-check your selection
 
 Step 2: Delete
@@ -1637,8 +1637,8 @@ Step 2: Delete
 - Click "Confirm Delete"
 
 Step 3: Acknowledgment
-- Cases are permanently removed
-- Cannot be undone
+- The cases leave your list, and you can restore them for 30 days from Settings, Support, Recently deleted
+- Their documents and recruitment logs are erased at once and don't come back
 - Consider exporting before deletion as backup
 
 Best Practices:

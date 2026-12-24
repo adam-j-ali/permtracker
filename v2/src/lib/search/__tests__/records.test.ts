@@ -715,6 +715,18 @@ describe("policy", () => {
   });
 });
 
+describe("the Supreme Court's immigration cases", () => {
+  it("lists them newest first, opens the opinion or else the docket, and finds one by its question", async () => {
+    const all = await page(ask("supreme-court"));
+    expect(all.rows.map((r) => [r.values.name, r.sourceUrl])).toEqual([
+      ["Mullin v. O.L.", "https://www.supremecourt.gov/opinions/25pdf/25-5_test.pdf"],
+      ["N. v. Holder", "https://www.supremecourt.gov/d/08-681"],
+    ]);
+    expect((await page(ask("supreme-court"), "stopped at the border")).rows).toHaveLength(1);
+    expect((await page(ask("supreme-court", { filters: { outcome: ["Vacated"] } }))).rows).toHaveLength(1);
+  });
+});
+
 describe("DOL's own figures", () => {
   const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
 

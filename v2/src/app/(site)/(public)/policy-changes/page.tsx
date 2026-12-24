@@ -14,6 +14,7 @@ import { OflcArchive } from "@/components/policy/OflcArchive";
 import { PolicyStrip, StripLegend } from "@/components/policy/PolicyStrip";
 import { docExplainers, ruleExplainers } from "@/lib/policy/ruleExplainers";
 import { RulePipeline } from "@/components/policy/RulePipeline";
+import { SupremeCourtCases } from "@/components/policy/SupremeCourtCases";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { buildFeed, buildStrip, feedLedger } from "@/lib/policyFeed";
@@ -24,6 +25,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getCommentCounts } from "@/lib/db/policyComments";
 import { listPolicyNotices } from "@/lib/db/policyNotices";
 import { getRulePipeline } from "@/lib/db/rulePipeline";
+import { listSupremeCourtCases } from "@/lib/db/supremeCourt";
 import { easternDay } from "@/lib/time";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
@@ -81,10 +83,11 @@ const LINK =
 
 export default async function PolicyChangesPage() {
   const today = easternDay();
-  const [rows, pipeline, comments] = await Promise.all([
+  const [rows, pipeline, comments, courtCases] = await Promise.all([
     listPolicyNotices(),
     getRulePipeline(today),
     getCommentCounts(),
+    listSupremeCourtCases(),
   ]);
   const feed = buildFeed(rows, today);
   const ledger = feedLedger(feed, today);
@@ -241,6 +244,14 @@ export default async function PolicyChangesPage() {
             </section>
           ) : null}{" "}
 
+          {courtCases.length > 0 ? (
+            <section className="mt-12" id="supreme-court">
+              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Immigration at the Supreme Court</h2>}>
+              <SupremeCourtCases cases={courtCases} today={today} />
+              </PhoneFold>
+            </section>
+          ) : null}{" "}
+
           {feed.refugee.length > 0 ? (
             <section className="mt-12" id="refugee-asylum-rulings">
               <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Refugee and asylum rulings</h2>}>
@@ -308,7 +319,9 @@ export default async function PolicyChangesPage() {
                     "visa bulletin, from federal courts only. Refugee and asylum rulings come from a second " +
                     "CourtListener search, for opinions that name refugees or asylum beside a class or an " +
                     "Administrative Procedure Act claim, and are listed in their own section. Criminal cases and " +
-                    "petitions for review of removal orders are left out of both. BALCA's decisions are OALJ's " +
+                    "petitions for review of removal orders are left out of both. A Supreme Court case is listed when the " +
+                    "question the Court took, or its summary of the ruling, is about immigration; the names of the " +
+                    "parties don't decide it. BALCA's decisions are OALJ's " +
                     "own lists: every en banc PERM decision, and " +
                     "prevailing wage, H-2A and H-2B appeals decided since October 2024. A person named in a case " +
                     "is shown by initials. The comment count beside an open proposed rule is regulations.gov's " +

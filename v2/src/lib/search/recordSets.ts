@@ -2253,6 +2253,35 @@ const POLICY_NOTICES: RecordSet = {
     "From the Federal Register's immigration documents and the agencies', courts' and Congress's own pages, as the policy changes page lists them: each notice, rule, announcement, decision or bill with its day, its kind and, for a Register document, the day it takes effect and its comment deadline.",
 };
 
+/** The Supreme Court's immigration cases since October 2007 (scripts/build_supreme_court_cases.py writes the table). */
+const SUPREME_COURT: RecordSet = {
+  key: "supreme-court",
+  label: "Supreme Court immigration cases",
+  one: "case",
+  many: "cases",
+  shelf: POLICY,
+  table: "supreme_court_cases",
+  fields: [
+    { key: "name", label: "Case", kind: "text", sql: "name", words: true },
+    { key: "docket", label: "Docket number", kind: "text", sql: "docket", words: true },
+    { key: "term", label: "October term", kind: "text", sql: "CAST(term AS TEXT)", group: true },
+    { key: "outcome", label: "Outcome", kind: "text", sql: "outcome", group: true },
+    { key: "decided", label: "Decided", kind: "date", sql: "decided_on" },
+    { key: "argued", label: "Argued", kind: "date", sql: "argued_on" },
+    { key: "granted", label: "Taken by the Court", kind: "date", sql: "granted_on" },
+    { key: "question", label: "The question", kind: "text", sql: "question", words: true, column: false },
+    { key: "summary", label: "The Court's summary", kind: "text", sql: "summary", words: true, column: false },
+  ],
+  title: "name",
+  rowLink: { path: "/policy-changes" },
+  sourceUrl: "COALESCE(opinion_url, docket_url)",
+  tie: ["docket"],
+  sort: { key: "decided", dir: "desc" },
+  lead: ["outcome", "decided", "argued"],
+  source:
+    "From the Supreme Court's own lists of the cases it granted since October 2007, its questions presented and its opinions: each case whose question or ruling is about immigration, with the days it was taken, argued and decided, and how it came out. A person named in a case is shown by initials.",
+};
+
 /**
  * Each immigration rule the policy feed follows through its stages: the agenda's plan, the White House's review, the
  * Register's proposed and final rules (scripts/ingest_rule_pipeline.py writes `rule_pipeline`).
@@ -3225,6 +3254,7 @@ export const RECORD_SETS: readonly RecordSet[] = [
   SPONSOR_JOBS,
   JOB_ORDERS,
   POLICY_NOTICES,
+  SUPREME_COURT,
   RULE_PIPELINE,
   DAILY_DECISIONS,
   RECRUITMENT_MONTHS,

@@ -59,7 +59,7 @@ describe("the tools a message brings", () => {
   });
 
   it("brings following, an export and an invitation once asked, and never while actions are off", () => {
-    const reach = ["followCase", "followReceipt", "exportCases", "addReminderRecipient", "removeReminderRecipient", "inviteClient", "restoreCase", "setBulletinAlert", "changeClientLink"];
+    const reach = ["followCase", "followReceipt", "exportCases", "addReminderRecipient", "removeReminderRecipient", "inviteClient", "restoreCase", "setBulletinAlert", "linkFamilyCase", "changeClientLink"];
     for (const t of reach) expect(onDashboard("How long is the PERM queue?"), t).not.toContain(t);
     expect(onDashboard("Follow this case at DOL")).toEqual(expect.arrayContaining(["followCase", "followReceipt"]));
     expect(onDashboard("Download my closed cases as CSV")).toContain("exportCases");
@@ -67,6 +67,7 @@ describe("the tools a message brings", () => {
     expect(onDashboard("Invite my client to this case")).toContain("inviteClient");
     expect(onDashboard("Stop sharing this case with my client")).toContain("changeClientLink");
     for (const undo of ["Undo that", "I deleted Acme by mistake", "Can you bring it back?"]) expect(onDashboard(undo), undo).toContain("restoreCase");
+    expect(onDashboard("Link my wife's case to mine")).toContain("linkFamilyCase");
     expect(onDashboard("Turn off the visa bulletin emails")).toContain("setBulletinAlert");
     for (const t of reach) expect(onDashboard("follow, export, invite, undo the delete, bulletin alert and remind sam@example.com", "off"), t).not.toContain(t);
   });
