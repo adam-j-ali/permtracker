@@ -189,6 +189,14 @@ describe("a window for the step the person is at and every step ahead", () => {
     expect(consulateAsk(consular)).toEqual({ post: "mumbai", month: "2026-07", kind: "employment" });
   });
 
+  it("dates a case at the National Visa Center from State's weekly page", () => {
+    const atNvc: HomeCaseInput = { ...I140_CASE, caseStatus: "consular", greenCardPath: "consular", i140ApprovalDate: "2025-06-12", ds260SubmittedDate: "2026-11-01" };
+    const nvc = [{ asOf: "2026-12-07", createdThrough: "2026-12-01", reviewedThrough: "2026-09-24", creationLagDays: 6, reviewLagDays: 74 }];
+    const h = home({ cases: [atNvc], plan: PLAN, nvc });
+    expect(h.nowLine).toBe("NVC should reach documents sent November 1, 2026 about January 14, 2027.");
+    expect(h.nowWindow).toMatchObject({ started: "2026-11-01", likely: "2027-01-14" });
+  });
+
   it("gives the sample case no estimate: its dates aren't the person's", () => {
     const sample = { ...I140_CASE, _id: "s", isSample: true };
     const h = buildGreenCardHome({ cases: [sample], receipts: [], figures: {}, alerts: [], plan: PLAN, corpus: CORPUS, today: TODAY })!;

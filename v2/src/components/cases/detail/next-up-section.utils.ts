@@ -43,6 +43,7 @@ import { getUrgencyLevelExtended, type UrgencyLevelExtended } from "@/lib/status
 import type { AdditionalRecruitmentMethod } from "@/lib/shared/types";
 import type { SectionName } from "@/hooks/useSectionState";
 import { afterVisa } from "@/lib/afterVisa";
+import type { NvcOwnDay } from "@/lib/nvcOwnDay";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { readerToday } from "@/lib/readerToday";
 import { daysBetween, easternDay } from "@/lib/time";
@@ -125,7 +126,7 @@ export type NextActionName =
   | "Wait for certification" | "File I-140" | "Wait for I-140 decision"
   | "File I-130" | "Wait for I-130 decision"
   | "Choose the green card path" | "File I-485" | "Wait for I-485 decision" | "Plan the next step"
-  | "Pay the NVC fees" | "Submit DS-260" | "Wait for documentarily complete" | "Wait for the interview" | "Pay the immigrant fee and enter the US" | "Wait for the card"
+  | "Wait for the NVC case number" | "Pay the NVC fees" | "Submit DS-260" | "Wait for documentarily complete" | "Wait for the interview" | "Pay the immigrant fee and enter the US" | "Wait for the card"
   | "Case complete" | "Respond to RFI" | "Respond to RFE" | "Answer USCIS's notice"
   | "Answer the audit" | "Respond to denial" | "Wait for reconsideration" | "Request BALCA review"
   | "Wait for BALCA decision" | "Add what BALCA decided"
@@ -316,6 +317,26 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
     `${petition} approved. Next is the I-485 in the US or an immigrant visa at a consulate.`,
     createElement(CheckCircle2, { className: "h-5 w-5" }),
   );
+}
+
+/**
+ * The next step with the National Visa Center's day in it (src/lib/nvcOwnDay.ts): the review of the documents, or the
+ * case NVC hasn't opened yet, whose DS-260 can't be sent before its welcome letter. Every other step is as it was.
+ */
+export function withNvcDay(action: NextAction | null, own: NvcOwnDay | null): NextAction | null {
+  if (!action || !own) return action;
+  if (own.key === "documents" && action.action === "Wait for documentarily complete") {
+    return { ...action, description: own.reach.reached ? `${own.line} ${own.more}` : `${own.line} Then it says by email that the case is documentarily complete, or what's missing` };
+  }
+  if (own.key === "cases" && !own.reach.reached && action.action === "Submit DS-260") {
+    return {
+      action: "Wait for the NVC case number",
+      description: `${own.line} Its welcome letter has the number, and the DS-260 opens after that`,
+      icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
+      urgency: "normal",
+    };
+  }
+  return action;
 }
 
 /**

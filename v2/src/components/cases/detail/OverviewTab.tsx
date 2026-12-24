@@ -7,7 +7,7 @@ import { offeredWageWarning } from "@convex/lib/offeredWage";
 import { useRouter } from "next/navigation";
 import { ArrowRightIcon, CaretDownIcon, FlagIcon } from "@phosphor-icons/react";
 import type { Id } from "@convex/_generated/dataModel";
-import { calculateNextAction, calculateNextDeadline, nextUpSection } from "./next-up-section.utils";
+import { calculateNextAction, calculateNextDeadline, nextUpSection, withNvcDay } from "./next-up-section.utils";
 import { QuickEditFields, isEditableAction, isComplexAction } from "./quick-edit";
 import { InlineCaseTimeline } from "./InlineCaseTimeline";
 import { CaseEstimateSection, useCaseStepEstimate } from "./CaseEstimateSection";
@@ -20,6 +20,7 @@ import { useAccountNotices } from "@/components/cases/useAccountNotices";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { useCaseInquiries } from "@/hooks/useCaseInquiries";
+import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { ROAD_VIEW_STEP, waitsToAsk } from "@/lib/caseInquiry";
 import { StepInquiryLines } from "./StepInquiryLines";
 import { shortDate } from "@convex/lib/months";
@@ -85,6 +86,8 @@ export function OverviewTab({
   // Whether each pending USCIS step can be asked about yet, under the step it belongs to, after that step's estimate.
   // The client's office and the dates from their receipt are marked for the privacy mask.
   const inquiries = useCaseInquiries(caseData as unknown as Record<string, unknown>);
+  // When the National Visa Center should reach the case's own day, in the next step.
+  const nvc = useNvcOwnDay(caseData, easternDay());
   const roadExtra: Partial<Record<string, ReactNode>> = { ...lines };
   // One question about the inquiry email, under the first step whose day to ask is still ahead.
   const waiting = caseData.isSample === true ? undefined : inquiries.find(waitsToAsk);
@@ -107,7 +110,7 @@ export function OverviewTab({
     <div className="space-y-8">
       {/* Next Up — expandable with quick-edit */}
       {caseData.caseStatus !== "closed" && (() => {
-        const nextAction = calculateNextAction(caseData);
+        const nextAction = withNvcDay(calculateNextAction(caseData), nvc.own);
         const nextDeadline = calculateNextDeadline(caseData);
         if (!nextAction) return null;
         const canExpand = isEditableAction(nextAction.action);

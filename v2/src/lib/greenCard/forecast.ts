@@ -9,8 +9,10 @@ import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { familyReach, reachWords, type FamilyLinePace } from "@/lib/familyReach";
 import { lineName } from "@/lib/bulletinLines";
 import { linePath } from "@convex/lib/bulletinLineNames";
+import type { NvcReading } from "@/lib/db/planFigures";
 import { formatInt } from "@/lib/format";
 import { roundPeople } from "@/lib/greenCardLine";
+import { nvcOwnDay } from "@/lib/nvcOwnDay";
 import { percentBehind } from "@/lib/queueAhead";
 import {
   buildPlan,
@@ -327,6 +329,8 @@ export interface ForecastInput {
   stepFigures: StepFiguresPayload | null;
   line?: PlanAnswer["line"] | null;
   consulate?: HomeConsulate | null;
+  /** The National Visa Center's weekly dates, when the case is waiting on it (src/lib/nvcOwnDay.ts). */
+  nvc?: readonly NvcReading[] | null;
   today: string;
 }
 
@@ -369,6 +373,11 @@ export function homeForecast(input: ForecastInput): Forecast {
     }
   }
   else if (nowId === "consular" && consulate && ask) nowLine = consulateLine(consulate, ask.month);
+  else if (nowId === "consular" && input.nvc) {
+    const own = nvcOwnDay(main, input.nvc, today);
+    if (own) nowLine = own.line;
+    if (own && !own.reach.reached) nowWindow = { started: own.sent, from: own.reach.from, to: own.reach.to, likely: own.reach.on };
+  }
   // A step the case page's estimate couldn't date (an RFI, an appeal) gets no window of the planner's either.
   let lineCurrent = false;
   if (!nowLine && nowId && dol.step !== nowId) {

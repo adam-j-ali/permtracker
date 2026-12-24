@@ -14,6 +14,7 @@ import { REQUEST_NOTICE_NAMES, requestNoticeOf, rfeFormOf, rfeFormWords, type Rf
 import { GET as bulletinLine } from "@/app/api/bulletin-line/route";
 import { GET as consularScheduling } from "@/app/api/consular-scheduling/route";
 import { GET as myReceipts } from "@/app/api/my-receipts/route";
+import { GET as nvcTimes } from "@/app/api/nvc-times/route";
 import { GET as planLine } from "@/app/api/plan/route";
 import { GET as stepEstimates } from "@/app/api/step-estimates/route";
 import { GET as uscisInquiry } from "@/app/api/uscis-inquiry/route";
@@ -23,6 +24,8 @@ import type { PostScheduling } from "@/hooks/useConsularScheduling";
 import { inquiryAsks, stepInquiry, type PostedCutoffs, type StepInquiry } from "@/lib/caseInquiry";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { readHomeFigures } from "@/lib/db/homeFigures";
+import type { NvcReading } from "@/lib/db/planFigures";
+import { nvcWaitOf } from "@/lib/nvcOwnDay";
 import { unseenRequestLine } from "@/lib/ai/ownRequests";
 import { bulletinsOf } from "@/lib/bulletinLineHistory";
 import { inquiryHref } from "@/lib/inquiryHref";
@@ -244,12 +247,13 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
   const [visaSet, visaCategory, visaCountry] = visaKey ? visaKey.split("|") : [];
   const asked = stepFiguresQuery(null, main?.caseBasis);
   const inquiry = main ? inquiryAsks(main as unknown as Parameters<typeof inquiryAsks>[0], today) : [];
-  const [server, figures, steps, lineAhead, scheduling, visa, inquiries] = await Promise.all([
+  const [server, figures, steps, lineAhead, scheduling, nvc, visa, inquiries] = await Promise.all([
     readHomeFigures(),
     held.length + followed.length > 0 ? ask<MyReceiptsPayload>("the receipts' last statuses", myReceipts, "/api/my-receipts", unread) : null,
     ask<StepFiguresPayload>("USCIS's posted times", stepEstimates, `/api/step-estimates${asked.basis ? `?basis=${asked.basis}` : ""}`, unread),
     lineHref ? ask<PlanAnswer>("the green card line", planLine, lineHref, unread) : null,
     post ? ask<PostScheduling>("the consulate's scheduling", consularScheduling, `/api/consular-scheduling?post=${encodeURIComponent(post.post)}`, unread) : null,
+    main && nvcWaitOf(main, today) ? ask<{ readings: NvcReading[] }>("the National Visa Center's dates", nvcTimes, "/api/nvc-times", unread) : null,
     visaKey ? ask<LineReading>("the visa bulletin", bulletinLine, `/api/bulletin-line?set=${visaSet}&category=${visaCategory}&country=${visaCountry}`, unread) : null,
     Promise.all(
       inquiry.map(async (a): Promise<StepInquiry | null> => {
@@ -275,6 +279,7 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
     plan: planOf(server),
     line: lineAhead?.line ?? null,
     consulate: post && scheduling ? { name: scheduling.name, readings: scheduling.readings[post.kind] ?? [], pausedSince: scheduling.pausedSince } : null,
+    nvc: nvc?.readings ?? null,
     inquiries: inquiries.filter((s): s is StepInquiry => s !== null),
     today,
   });
