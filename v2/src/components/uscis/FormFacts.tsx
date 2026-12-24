@@ -17,14 +17,17 @@ export function FormFacts({ form }: { form: string }) {
   if (!f) return null;
   const read = [f.edition?.read, f.fee?.read, f.whereToFile?.read, f.page.read].filter((d): d is string => !!d).sort();
   const newest = read[read.length - 1] ?? null;
+  // Five cells don't fill four columns: three then two on a wide screen, the last one full width on a tablet.
+  const five = [f.fee, f.edition, f.whereToFile, f.checklist].every(Boolean);
+  const cell = (wide = "lg:col-span-2") => `bg-tint px-4 py-3${five ? ` ${wide}` : ""}`;
   return (
     <section aria-labelledby="form-facts-h" className="mt-8">
       <h3 id="form-facts-h" className="font-heading text-xl font-bold">
         <KeepWhole>{`Filing the ${form}`}</KeepWhole>
       </h3>{" "}
-      <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+      <dl className={`mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 ${five ? "lg:grid-cols-6" : "lg:grid-cols-4"} [&>*]:min-w-0`}>
         {f.fee ? (
-          <div className="bg-tint px-4 py-3">
+          <div className={cell()}>
             <dt className="text-sm font-bold text-muted-foreground">Filing fee{" "}</dt>{" "}
             {f.fee.lines.map((l) => (
               <dd key={l.what ?? "general"} className="mt-1 text-base leading-snug">
@@ -46,7 +49,7 @@ export function FormFacts({ form }: { form: string }) {
           </div>
         ) : null}{" "}
         {f.edition ? (
-          <div className="bg-tint px-4 py-3">
+          <div className={cell()}>
             <dt className="text-sm font-bold text-muted-foreground">Edition date{" "}</dt>{" "}
             <dd className="mt-1 font-mono text-xl font-bold tabular-nums">{f.edition.printed}{" "}</dd>{" "}
             <dd className="mt-1 text-sm leading-snug text-muted-foreground">
@@ -55,7 +58,7 @@ export function FormFacts({ form }: { form: string }) {
           </div>
         ) : null}{" "}
         {f.whereToFile ? (
-          <div className="bg-tint px-4 py-3">
+          <div className={cell()}>
             <dt className="text-sm font-bold text-muted-foreground">Where to file{" "}</dt>{" "}
             <dd className="mt-1">
               <NewTabLink href={f.whereToFile.href} className="min-h-11 text-base font-bold">
@@ -64,7 +67,18 @@ export function FormFacts({ form }: { form: string }) {
             </dd>
           </div>
         ) : null}{" "}
-        <div className="bg-tint px-4 py-3">
+        {f.checklist ? (
+          <div className={cell("lg:col-span-3")}>
+            <dt className="text-sm font-bold text-muted-foreground">What to send{" "}</dt>{" "}
+            <dd className="mt-1">
+              <NewTabLink href={f.checklist.href} className="min-h-11 text-base font-bold">
+                <KeepWhole>{`USCIS's checklist for the ${form}${f.checklist.pdf ? " (PDF)" : ""}`}</KeepWhole>
+              </NewTabLink>
+            </dd>{" "}
+            <dd className="text-sm leading-snug text-muted-foreground">Optional, and the form&apos;s instructions decide.</dd>
+          </div>
+        ) : null}{" "}
+        <div className={cell("sm:col-span-2 lg:col-span-3")}>
           <dt className="text-sm font-bold text-muted-foreground">The form{" "}</dt>{" "}
           <dd className="mt-1">
             <NewTabLink href={f.page.href} className="min-h-11 text-base font-bold">

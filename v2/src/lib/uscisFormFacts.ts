@@ -14,6 +14,8 @@ import { FEE_SCHEDULE } from "@/lib/perm";
 const USCIS = "https://www.uscis.gov";
 /** The Eastern day the form pages below were read. */
 const READ = "2026-12-14";
+/** The Eastern day the checklist links were read. */
+const CHECKLIST_READ = "2026-12-24";
 
 /** One fee a form shows: on paper and online where USCIS's schedule prints both. */
 export interface FeeLine {
@@ -42,6 +44,8 @@ export interface FormFacts {
   change?: { words: string; source: string; label: string; read: string };
   /** USCIS's own page saying where to file, as the form's page links it. */
   whereToFile?: { href: string; label: string; source: string; read: string };
+  /** USCIS's own checklist of what to send, where the form's page links one. Linked, never copied. */
+  checklist?: { href: string; read: string; pdf?: boolean };
 }
 
 const fee = (topic: number, lines: readonly FeeLine[], plus?: string): FormFacts["fee"] => ({
@@ -68,6 +72,15 @@ const filing = (slug: string, href: string, label: string): FormFacts["whereToFi
 
 const page = (slug: string): FormFacts["page"] => ({ href: `${USCIS}/${slug}`, read: READ });
 
+const checklist = (href: string, pdf?: boolean): FormFacts["checklist"] => ({
+  href: `${USCIS}${href}`,
+  read: CHECKLIST_READ,
+  ...(pdf ? { pdf } : {}),
+});
+
+/** USCIS's checklist pages sit under this path, one per form. */
+const guidance = (form: string) => checklist(`/forms/filing-guidance/checklist-of-required-initial-evidence-for-form-${form}-for-informational-purposes-only`);
+
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 const S = FEE_SCHEDULE;
@@ -81,6 +94,7 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
     edition: edition("i-140", "06/07/24"),
     fee: fee(97275, [{ paper: S.i140Paper, online: S.i140Online }], ASYLUM_FEE),
     whereToFile: filing("i-140", "/forms/all-forms/direct-filing-addresses-for-form-i-140-immigrant-petition-for-alien-worker", "USCIS's filing addresses for the I-140"),
+    checklist: guidance("i-140"),
   },
   "I-485": {
     page: page("i-485"),
@@ -94,6 +108,7 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
       "/forms/all-forms/direct-filing-addresses-for-form-i-485-application-to-register-permanent-residence-or-adjust-status",
       "USCIS's filing addresses for the I-485",
     ),
+    checklist: guidance("i-485"),
   },
   "I-765": {
     page: page("i-765"),
@@ -103,6 +118,7 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
       { what: "With a pending I-485 you paid for, filed on or after April 1, 2024", paper: S.i765WithPendingI485, online: S.i765WithPendingI485 },
     ]),
     whereToFile: filing("i-765", "/i-765-addresses", "USCIS's filing addresses for the I-765"),
+    checklist: guidance("i-765"),
   },
   "I-131": {
     page: page("i-131"),
@@ -119,12 +135,14 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
       "Other classifications have their own fees, and most employers add the Asylum Program Fee.",
     ),
     whereToFile: filing("i-129", "/i-129-addresses", "USCIS's filing addresses for the I-129"),
+    checklist: checklist("/i-129Checklist"),
   },
   "I-539": {
     page: page("i-539"),
     edition: edition("i-539", "08/28/24"),
     fee: fee(97292, [{ paper: S.i539Paper, online: S.i539Online }]),
     whereToFile: filing("i-539", "/i-539-addresses", "USCIS's filing addresses for the I-539"),
+    checklist: checklist("/i-539Checklist"),
   },
   "I-130": {
     page: page("i-130"),
@@ -141,6 +159,7 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
       "/forms/all-forms/direct-filing-addresses-for-form-i-360-immigrant-petition-for-amerasian-widower-or-special-immigrant",
       "USCIS's filing addresses for the I-360",
     ),
+    checklist: guidance("i-360"),
   },
   "I-526": {
     page: page("i-526"),
@@ -335,6 +354,7 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
     fee: fee(97302, [{ paper: S.i601aPaper }], "VAWA self-petitioners and special immigrant juveniles pay none."),
     // USCIS prints the I-601A's address on the form's own page, under Where to File.
     whereToFile: filing("i-601a", "/i-601a", "Where to File, on USCIS's I-601A page"),
+    checklist: checklist("/sites/default/files/document/forms/i-601achecklist_english.pdf", true),
   },
   "I-730": {
     page: page("i-730"),
