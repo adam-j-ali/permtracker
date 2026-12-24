@@ -1,0 +1,21 @@
+{
+  "set": "December 2026",
+  "day": "December 24, 2026",
+  "cards": [
+    { "file": "1-wage-request", "picture": "coins", "step": "Wage request", "figure": "98 days",
+      "line": "What a prevailing wage request takes now.", "source": "Our daily check of DOL, Dec 24, 2026",
+      "from": "/tools/pwd-calculator: A prevailing wage request takes about 98 days now." },
+    { "file": "2-perm", "picture": "queue", "step": "PERM", "figure": "May 2026",
+      "line": "The filing month DOL is deciding.", "source": "Our daily check of DOL, Dec 24, 2026",
+      "from": "/perm-queue: DOL is deciding PERM cases filed in May 2026, by our daily check of December 24, 2026." },
+    { "file": "3-i140", "picture": "stamp", "step": "I-140", "figure": "3.3 months",
+      "line": "Half of I-140s were decided sooner.", "source": "USCIS, median, Jul to Sep 2026",
+      "from": "/uscis-processing-times/i-140: USCIS decided half its I-140s within 3.3 months in FY2026 Q4 (Jul to Sep 2026), its median." },
+    { "file": "4-visa-bulletin", "picture": "date", "step": "Visa bulletin", "figure": "Mar 1, 2014",
+      "line": "EB-2 India, final action date.", "source": "State Department, January 2027 bulletin",
+      "from": "/visa-bulletin/categories: EB-2 India, final action Mar 1, 2014 (the January 2027 bulletin)." },
+    { "file": "5-i485", "picture": "card", "step": "I-485", "figure": "11 months",
+      "line": "Posted for an employment-based I-485 at field offices.", "source": "USCIS posted time, Dec 15, 2026",
+      "from": "/i485-by-field-office: USCIS posts 11 months for an employment-based I-485 at every field office, as of December 15, 2026." }
+  ]
+}
