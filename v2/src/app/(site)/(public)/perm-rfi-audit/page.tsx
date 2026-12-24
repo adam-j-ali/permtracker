@@ -384,6 +384,8 @@ export default async function PermRfiAuditPage() {
         {firstCountedDay ? (
           <Section
             id="over-time"
+            foldOnPhone
+            foldLine="Audit, deficiency and reconsideration counts, reading by reading."
             title="Audit, deficiency and reconsideration counts over time"
             lede={`PERM cases at each of these statuses at the end of every day since ${longDate(firstCountedDay) ?? firstCountedDay}, counted by us from DOL's own case status. Each chart has its own scale.`}
           >
@@ -394,6 +396,8 @@ export default async function PermRfiAuditPage() {
         {/* 4. THE CONVEYOR ------------------------------------------------ */}
         <Section
           id="cohorts"
+          foldOnPhone
+          foldLine="Cases at each stage, by the month they were filed."
           title="Which filing months hold which stage"
           lede={
             <>
@@ -466,6 +470,8 @@ export default async function PermRfiAuditPage() {
         {/* 6. CONCENTRATION ----------------------------------------------- */}
         <Section
           id="concentration"
+          foldOnPhone
+          foldLine="Whether each stage sits with a few employers or with many."
           title="One of these stages is spread out, and the others aren&rsquo;t"
         >
           <Concentration stages={stages} smallMax={SMALL_STAGE_MAX} />
@@ -549,7 +555,7 @@ export default async function PermRfiAuditPage() {
               .
             </p>
           </FinePrint>{" "}
-          <StepBothSources here="/perm-rfi-audit" groups={["perm"]} />{" "}
+          <StepBothSources here="/perm-rfi-audit" groups={["perm"]} foldOnPhone />{" "}
           <PageBasics page="perm-rfi-audit" />{" "}
           <DataProvenance
             datasets={["perm-case-status", "rfi-funnel", "processing-times"]}
@@ -585,6 +591,7 @@ function Section({
   more,
   children,
   foldOnPhone = false,
+  foldLine,
 }: {
   id: string;
   title: string;
@@ -594,8 +601,17 @@ function Section({
   children: React.ReactNode;
   /** On a phone the heading opens the part, shut until then. */
   foldOnPhone?: boolean;
+  /** With `foldOnPhone`: what's inside, under the closed heading. */
+  foldLine?: string;
 }) {
-  const heading = <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">{title}</h2>;
+  const heading = (
+    <h2 className="min-w-0 font-heading text-2xl font-bold leading-tight sm:text-3xl">
+      {title}
+      {foldOnPhone && foldLine ? (
+        <span data-line={foldLine} className="mt-1 block font-sans text-base font-normal leading-snug opacity-80 after:content-[attr(data-line)] sm:hidden" />
+      ) : null}
+    </h2>
+  );
   const body = (
     <>
       {lede ? (
