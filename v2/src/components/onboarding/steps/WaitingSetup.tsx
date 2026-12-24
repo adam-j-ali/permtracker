@@ -1,24 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 import {
   ArrowLeftIcon,
-  BriefcaseIcon,
-  CalendarCheckIcon,
   CaretDownIcon,
-  CertificateIcon,
-  FlagIcon,
-  HeartIcon,
-  GraduationCapIcon,
-  IdentificationBadgeIcon,
-  IdentificationCardIcon,
-  LightbulbIcon,
-  MedalIcon,
-  ShieldCheckIcon,
-  StarIcon,
-  UmbrellaIcon,
-  UsersThreeIcon,
 } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
@@ -44,28 +30,15 @@ import type { MyRoadAsk } from "@/lib/myCase/road";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { setupAsks, setupProgress, setupStart, type ManagingStage, type SetupStage } from "@/lib/onboarding/waitingSetup";
 import { readerToday } from "@/lib/readerToday";
+import type { BoldPictureName } from "@/lib/boldPictures";
+import { kindPicture } from "@/lib/dayPictures";
 import { cn } from "@/lib/utils";
 
 type Row = Record<string, unknown> & { _id: string; _creationTime: number };
 type Screen = "goal" | "number" | "answer" | "line";
 
-/** Each goal's picture beside its words, so the choices read at a glance. */
-const GOAL_ICON: Record<Goal, ComponentType<{ className?: string; weight?: "bold" | "regular" }>> = {
-  perm: BriefcaseIcon,
-  niw: LightbulbIcon,
-  eb1a: MedalIcon,
-  family: UsersThreeIcon,
-  asylum: ShieldCheckIcon,
-  tps: UmbrellaIcon,
-  daca: CertificateIcon,
-  n400: FlagIcon,
-  o1: StarIcon,
-  opt: GraduationCapIcon,
-  i751: CalendarCheckIcon,
-  h4: IdentificationBadgeIcon,
-  k1: HeartIcon,
-  h1b: IdentificationCardIcon,
-};
+/** Each goal's picture beside its words, so the choices read at a glance: the picture its case wears in every list. */
+const goalPicture = (goal: Goal): BoldPictureName => (goal === "perm" ? "queue" : goal === "niw" ? "books" : goal === "eb1a" ? "podium" : kindPicture(goal));
 
 /**
  * Setup for someone waiting on their own green card, one question a screen under a bar that starts part full
@@ -335,7 +308,7 @@ function GoalChoice({
 }) {
   return (
     <ChoiceCard
-      icon={GOAL_ICON[goal]}
+      picture={goalPicture(goal)}
       label={saving === goal ? "Saving" : label}
       on={on}
       busy={saving === goal}

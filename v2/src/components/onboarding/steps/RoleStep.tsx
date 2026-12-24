@@ -7,20 +7,17 @@ import { Button } from "@/components/ui/button";
 import { SignupSidePicker } from "@/components/auth/SignupSidePicker";
 import { ONBOARDING_ROLES } from "@/lib/onboarding/constants";
 import type { UserRole } from "@/lib/onboarding/types";
-import { BriefcaseIcon, BuildingIcon as Building2, CaretRightIcon, QuestionIcon as HelpCircle, ScalesIcon as Scale, UserCheckIcon } from "@phosphor-icons/react";
+import { BoldPicture } from "@/components/ui/bold-picture";
+import type { BoldPictureName } from "@/lib/boldPictures";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { handleOperationError } from "@/lib/errors";
 import { retryBriefly } from "@/lib/onboarding/retryBriefly";
 import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, type Side } from "@/lib/audience";
 import { WaitingSetup } from "./WaitingSetup";
 
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Scale,
-  Briefcase: BriefcaseIcon,
-  Building2,
-  UserCheck: UserCheckIcon,
-  HelpCircle,
-};
+/** Each job as a picture, by its key in ONBOARDING_ROLES. */
+const ROLE_PICTURE: Record<string, BoldPictureName> = { Scale: "scales", Briefcase: "folder", Building2: "employer", UserCheck: "practice" };
 
 /** The jobs on the managing side, asked once the side is known. */
 const PRACTICE_CHOICES = ONBOARDING_ROLES.filter(({ role }) => role !== OWN_CASE_ROLE && role !== "Other");
@@ -108,7 +105,6 @@ export function RoleStep({ onNext }: RoleStepProps) {
       <p className="mt-2 text-base text-muted-foreground">It words the app for your work.</p>{" "}
       <div className="mt-6 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         {PRACTICE_CHOICES.map(({ role, description, icon }) => {
-          const Icon = ICON_MAP[icon] ?? HelpCircle;
           const isSelected = (selectedRole ?? profile?.jobTitle) === role;
           return (
             <button
@@ -127,9 +123,7 @@ export function RoleStep({ onNext }: RoleStepProps) {
                 isSelected ? "bg-primary text-primary-foreground shadow-hard-sm" : "bg-card hover:bg-accent",
               )}
             >
-              <span aria-hidden="true" className={cn("flex size-10 shrink-0 items-center justify-center", isSelected ? "bg-card" : "bg-tint")}>
-                <Icon className="size-6" />
-              </span>{" "}
+              <BoldPicture name={ROLE_PICTURE[icon] ?? "compass"} framed eager className="w-16 shrink-0 p-1" />{" "}
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold leading-snug">{isSaving && selectedRole === role ? "Saving" : role}</span>{" "}
                 <span className={cn("block text-sm leading-snug", isSelected ? "text-primary-foreground" : "text-muted-foreground")}>{description}</span>

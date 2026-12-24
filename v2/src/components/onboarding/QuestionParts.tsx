@@ -1,9 +1,10 @@
 "use client";
 
-import type { ComponentType } from "react";
 import { CaretRightIcon, CheckIcon, PlusIcon } from "@phosphor-icons/react";
 
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import type { BoldPictureName } from "@/lib/boldPictures";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,14 +13,12 @@ import { cn } from "@/lib/utils";
  * the two ask the same way. Kept free of the app's data hooks, so a public page can carry them.
  */
 
-export type ChoiceIcon = ComponentType<{ className?: string; weight?: "bold" | "regular" }>;
-
 /**
  * One answer to tap, its picture beside its words; lime once it's picked. `toggle` marks one of several that can be on
  * together (a tick or a plus at its end); otherwise it's a pick that moves on (an arrow).
  */
 export function ChoiceCard({
-  icon: Icon,
+  picture,
   label,
   note,
   on,
@@ -28,7 +27,7 @@ export function ChoiceCard({
   toggle = false,
   onPick,
 }: {
-  icon?: ChoiceIcon;
+  picture?: BoldPictureName;
   label: string;
   /** A short second line under the label. */
   note?: string;
@@ -52,11 +51,9 @@ export function ChoiceCard({
         on ? "bg-primary text-primary-foreground shadow-hard-sm" : "bg-card hover:bg-accent",
       )}
     >
-      {Icon ? (
+      {picture ? (
         <>
-          <span aria-hidden="true" className={cn("flex size-10 shrink-0 items-center justify-center", on ? "bg-card" : "bg-tint")}>
-            <Icon className="size-6" weight="bold" />
-          </span>{" "}
+          <BoldPicture name={picture} framed eager className="w-16 shrink-0 p-1" />{" "}
         </>
       ) : null}
       {note ? (
