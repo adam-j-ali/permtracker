@@ -12,7 +12,8 @@ import { addDaysToISO } from "../lib/dateValidation";
 import { deleteCaseVisaStatuses, purgeAllUserData } from "../lib/deletion";
 import { copiesByCase } from "../lib/reminderRecipients";
 import { easternDay } from "../lib/time";
-import { VISA_LOOK_REMINDER_TYPE, VISA_READING_CONSENT_VERSION } from "../lib/visaLooks";
+import { VISA_LOOK_REMINDER_TYPE } from "../lib/visaLooks";
+import { VISA_READING_CONSENT_VERSION } from "../lib/visaReadingConsent";
 
 setupSchedulerTests();
 beforeEach(() => vi.stubEnv("VISA_STATUS_OPEN", "on"));

@@ -23,9 +23,9 @@ import { sessionNow } from "./lib/extensionSession";
 import { isNvcCaseNumber } from "./lib/perm/greenCard";
 import { easternDay } from "./lib/time";
 import { readUserCases } from "./lib/userCases";
+import { VISA_READING_CONSENT_VERSION } from "./lib/visaReadingConsent";
 import { visaStatus } from "./lib/visaStatus";
 import {
-  VISA_READING_CONSENT_VERSION,
   lookRefusal,
   tightNumber,
   visaLookSource,

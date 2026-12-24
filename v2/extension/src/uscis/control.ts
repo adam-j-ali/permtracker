@@ -23,6 +23,8 @@ import {
   needsSignIn,
   type KeepOps,
 } from "./keepReading";
+import { VISA_STATUS_READING } from "../visa/flags";
+import { loadPending, visaBadge } from "../visa/control";
 import { OFF, forgetReading, loadState, nudgeDue, saveState, type ReadingState, type Store } from "./reading";
 
 export const SCRIPT_IDS = ["pt-uscis-main", "pt-uscis-relay"];
@@ -171,4 +173,6 @@ export async function updateBadge(s: ReadingState, now: number): Promise<void> {
 export async function clearBadge(): Promise<void> {
   await chrome.action.setBadgeText({ text: "" }).catch(() => undefined);
   await chrome.action.setTitle({ title: "PERM Tracker" }).catch(() => undefined);
+  // A visa status still waiting for its case keeps its own mark (visa/control.ts).
+  if (VISA_STATUS_READING) await visaBadge(await loadPending(chrome.storage.session));
 }

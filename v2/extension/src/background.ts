@@ -18,6 +18,9 @@ import { EXTENSION_VERSION } from "./manifest";
 import { ALARM, KEEP_MESSAGE, keepOps, openAccountFromNotice, updateBadge } from "./uscis/control";
 import { USCIS_ACCOUNT_ORIGIN, USCIS_BACKGROUND_READING, USCIS_READING_ENABLED } from "./uscis/flags";
 import { KEEP_ALARM, keepActive, needsSignIn, probe, setConsent, setSwitch, signedIn, syncSchedule, tick } from "./uscis/keepReading";
+import { VISA_READ_MESSAGE, VISA_STATUS_READING } from "./visa/flags";
+import { fromVisaPage, saveVisaRead, visaBadge } from "./visa/control";
+import { asVisaRead } from "./visa/page";
 import { VISIT_SETTLE, loadState, markVisit, onCapture, refresh, saveState, type Deps } from "./uscis/reading";
 
 const lookup = createLookup({
@@ -81,6 +84,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (m?.type === "pt-lookup" && typeof m.name === "string" && m.name.length <= 200) {
     void lookup(m.name).then(sendResponse);
     return true;
+  }
+  if (VISA_STATUS_READING && m?.type === VISA_READ_MESSAGE && fromVisaPage(sender)) {
+    const read = asVisaRead((message as { read?: unknown }).read);
+    if (!read) return;
+    void serial(async () => {
+      const token = await reading.token();
+      if (token) await visaBadge(await saveVisaRead({ store: chrome.storage.session, fetch: reading.fetch, version: reading.version }, token, read));
+    });
+    return;
   }
   if (!USCIS_READING_ENABLED) return;
   if (m?.type === "pt-uscis-capture" && typeof m.url === "string" && fromAccount(sender)) {

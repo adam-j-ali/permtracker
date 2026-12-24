@@ -29,6 +29,8 @@ import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
 import { GA4_COUNTS_OPEN } from "@/lib/ga4";
 import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
+import { VISA_STATUS_READING } from "../../../extension/src/visa/flags";
+import { VISA_READING_PRIVACY_LINE } from "../../../extension/src/visa/policy";
 import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
 
 /**
@@ -614,6 +616,12 @@ describe("the Chrome extension's lines, printed from one place", () => {
     expect(part).toContain("{EXTENSION_TOKEN_PRIVACY_LINE}");
     expect(part).toContain("{USCIS_READING_PRIVACY_LINE}");
     expect(part).toContain('href="/extension#privacy"');
+  });
+
+  it("VISA_STATUS_READING is on only while the policy and /extension#privacy carry its line", () => {
+    if (!VISA_STATUS_READING) return;
+    expect(/VISA_READING_PRIVACY_LINE/.test(POLICY) || phrase(VISA_READING_PRIVACY_LINE).test(POLICY)).toBe(true);
+    expect(EXTENSION_PAGE).toContain("VISA_READING_PRIVACY_LINE");
   });
 
   it("USCIS_READING_ENABLED is on only while the policy and /extension#privacy carry the reading line", () => {

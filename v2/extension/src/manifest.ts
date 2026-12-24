@@ -13,6 +13,7 @@
  */
 import { SITES } from "./extract";
 import { USCIS_BACKGROUND_READING, USCIS_MATCH, USCIS_READING_ENABLED } from "./uscis/flags";
+import { VISA_HOST, VISA_STATUS_READING } from "./visa/flags";
 
 export const EXTENSION_VERSION = "2.3.0";
 export const EXTENSION_NAME = "PERM Tracker: Case Status and Visa Sponsor Check";
@@ -30,7 +31,11 @@ export const PERMISSIONS = ["storage", "activeTab", "scripting", "identity", "co
  * permission, asked for when the person turns reading on and never at install.
  */
 export const USCIS_PERMISSIONS = USCIS_READING_ENABLED ? (["alarms"] as const) : ([] as const);
-export const OPTIONAL_HOSTS = USCIS_READING_ENABLED ? [USCIS_MATCH] : [];
+export const OPTIONAL_HOSTS = [
+  ...(USCIS_READING_ENABLED ? [USCIS_MATCH] : []),
+  // State's visa status page, the same way: asked for when the person turns that reading on (visa/flags.ts).
+  ...(VISA_STATUS_READING ? [VISA_HOST] : []),
+];
 /**
  * Reading while the tab is closed, only in a build that carries it: `notifications`, for the one notice that USCIS
  * signed the person out. OPTIONAL, asked for in the click that ticks its consent line: as a required permission it
@@ -40,7 +45,7 @@ export const OPTIONAL_HOSTS = USCIS_READING_ENABLED ? [USCIS_MATCH] : [];
 export const OPTIONAL_PERMISSIONS = USCIS_READING_ENABLED && USCIS_BACKGROUND_READING ? ["notifications"] : [];
 
 /** The scripts the build bundles, by entry name; the account-page pair only when reading is switched on. */
-export const BUNDLES = ["background", "content", "popup", ...(USCIS_READING_ENABLED ? ["uscis-main", "uscis-relay"] : [])];
+export const BUNDLES = ["background", "content", "popup", ...(USCIS_READING_ENABLED ? ["uscis-main", "uscis-relay"] : []), ...(VISA_STATUS_READING ? ["visa-page"] : [])];
 
 export function buildManifest(): Record<string, unknown> {
   const icons = Object.fromEntries(ICON_SIZES.map((n) => [String(n), `icons/icon-${n}.png`]));

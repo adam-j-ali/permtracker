@@ -24,6 +24,7 @@ import { asTint, cutoffLabel, monthWords, parseBulletin, type BulletinData, type
 import { getJson, isNum, isObj, isStr, ours, sendJson, strOrNull, type Fetch, type Reply } from "./client";
 import { parseBlocks } from "./blocks";
 import type { UscisReading } from "./uscis/view";
+import type { VisaReading } from "./visa/view";
 
 export const TOKEN_KEY = "pt-session";
 const TOKEN_RE = /^pt_ext_[0-9A-Za-z]{40}$/;
@@ -108,6 +109,7 @@ export interface Account {
   alerts: AlertRow[] | null;
   /** Reading the person's own USCIS account; null from a site that doesn't send it yet. */
   uscisReading: UscisReading | null;
+  visaReading: VisaReading | null;
 }
 
 /** The account's USCIS reading state, as convex/uscisAccountReads.ts `readingFor` sends it. */
@@ -210,6 +212,7 @@ export function parseAccount(d: unknown): Account | null {
     bulletin,
     alerts: d.alerts === null ? null : parseAlerts(d.alerts),
     uscisReading: parseUscisReading(d.uscisReading),
+    visaReading: isObj(d.visaReading) && typeof d.visaReading.open === "boolean" && typeof d.visaReading.on === "boolean" ? { open: d.visaReading.open, on: d.visaReading.on } : null,
   };
 }
 

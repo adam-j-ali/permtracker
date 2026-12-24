@@ -24,10 +24,13 @@ import { readSaved, removeNumber, saveNumber, type SavedNumber } from "./saved";
 import { blocksEl } from "./blocks";
 import type { Answer } from "./lookups";
 import { accountEl, el, errorEl, signedOutEl, viewEl, watchInto, watchLabel, type WatchHandler } from "./view";
-import { forgetOnSignOut, keepConsent, keepSwitch, turnOff, turnOn } from "./uscis/control";
+import { clearBadge, forgetOnSignOut, keepConsent, keepSwitch, turnOff, turnOn } from "./uscis/control";
 import { USCIS_ACCOUNT_HOME, USCIS_READING_ENABLED } from "./uscis/flags";
 import { loadState, nudgeDue, saveState } from "./uscis/reading";
 import { uscisCardEl, type UscisReading } from "./uscis/view";
+import { loadPending, saveVisaRead, turnOffVisa, turnOnVisa, visaScriptOn } from "./visa/control";
+import { VISA_STATUS_PAGE, VISA_STATUS_READING } from "./visa/flags";
+import { visaCardEl, type VisaReading } from "./visa/view";
 
 const doc = document;
 const $ = <T extends HTMLElement>(id: string) => doc.getElementById(id) as T;
@@ -214,6 +217,7 @@ async function signedOut(message?: string): Promise<void> {
   token = null;
   await chrome.storage.local.remove(TOKEN_KEY).catch(() => undefined);
   if (wasSignedIn && USCIS_READING_ENABLED) await forgetOnSignOut({ store: chrome.storage.local, fetch: deps.fetch, version: EXTENSION_VERSION }).catch(() => undefined);
+  if (wasSignedIn && VISA_STATUS_READING) await turnOffVisa(visaDeps(), null, false).catch(() => undefined);
   $("who").textContent = "";
   show($("account-out"), signedOutEl(doc, () => void signIn(), message));
 }
@@ -258,6 +262,48 @@ async function showAccount(): Promise<void> {
   );
   const reading = r.data.uscisReading;
   if (USCIS_READING_ENABLED && reading?.open) await showUscis(out, reading);
+  if (VISA_STATUS_READING && r.data.visaReading?.open) await showVisa(out, r.data.visaReading);
+}
+
+const visaDeps = () => ({ store: chrome.storage.session, fetch: deps.fetch, version: EXTENSION_VERSION });
+
+/** The visa status card, under the cases: only while its switch is on here and in Convex. */
+async function showVisa(out: HTMLElement, reading: VisaReading): Promise<void> {
+  const here = await visaScriptOn();
+  // Turned off in Settings: this browser's side is undone too.
+  if (!reading.on && here) await turnOffVisa(visaDeps(), null, false);
+  const pending = await loadPending(chrome.storage.session);
+  const card = visaCardEl(doc, reading.on && here, pending, {
+    onTurnOn: (button, status) => {
+      if (!token) return;
+      button.disabled = true;
+      void turnOnVisa(visaDeps(), token).then((res) => {
+        status.textContent = res.message;
+        button.disabled = false;
+        if (res.ok) void showAccount();
+      });
+    },
+    onTurnOff: (deleteSaved, status) => {
+      void turnOffVisa(visaDeps(), token, deleteSaved).then((res) => {
+        status.textContent = res.message;
+        if (res.ok) void clearBadge().then(showAccount);
+      });
+    },
+    onOpenPage: () => void chrome.tabs.create({ url: VISA_STATUS_PAGE }),
+    onPick: (caseId, status) => {
+      const t = token;
+      if (!t || !pending?.read) return;
+      status.textContent = "Saving…";
+      void saveVisaRead(visaDeps(), t, pending.read, caseId).then((res) => {
+        status.textContent = res.message;
+        if (!res.read) void clearBadge().then(showAccount);
+      });
+    },
+  });
+  const wrap = out.firstElementChild;
+  const alerts = wrap?.querySelector('[aria-labelledby="alerts-h"]');
+  if (alerts) alerts.before(card);
+  else wrap?.append(card);
 }
 
 /** The USCIS account card, under the cases: only while its switch is on here and in Convex. */

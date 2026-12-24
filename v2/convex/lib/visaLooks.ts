@@ -141,14 +141,3 @@ export const visaStatusLabel = (key: string): string => visaStatus(key)?.label ?
 
 /** An NVC case number as cases hold it: capitals, no spaces or marks. */
 export const tightNumber = (s: string | undefined): string => (s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-
-// ============================================================================
-// The extension's reading: the consent, and what it says
-// ============================================================================
-
-/** The consent's version: a new wording is a new version. */
-export const VISA_READING_CONSENT_VERSION = "2026-12-24";
-
-/** The consent line, word for word as the extension shows it. */
-export const VISA_READING_CONSENT_TEXT =
-  "When I check my visa status on State's page (ceac.state.gov) in this browser, read the result I'm looking at and save it to my case.";

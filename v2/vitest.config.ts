@@ -98,6 +98,7 @@ const ISOLATED_UNIT_FILES = [
   "extension/__tests__/keepReading.test.ts",
   // The extension's service worker run against a stand-in Chrome, with its reading switch mocked (Dec 9 2026).
   "extension/__tests__/serviceWorker.test.ts",
+  "extension/__tests__/visaReading.test.ts",
   // The case index's last update, read through a mocked database client (Dec 2 2026).
   "src/lib/search/__tests__/freshness.test.ts",
   // One posted row at every office, read through a mocked database client (Dec 9 2026).
