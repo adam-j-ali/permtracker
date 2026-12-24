@@ -21,6 +21,9 @@ import { WARN_STATE_COUNT } from "@/lib/warnStates";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { monthYear } from "@convex/lib/months";
+import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { SplitBar } from "@/components/data/FigureVisual";
+import { formatWholeShare } from "@convex/lib/format";
 
 /**
  * WARN layoff notices against the sponsor record. Every row is a filing as
@@ -83,19 +86,32 @@ export default async function LayoffsPage() {
         </MoreText>
       </header>
 
-      <section className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0" data-answer="">
-        <div className="bg-tint p-5 border-2 shadow-hard border-border">
-          <p className="text-sm text-muted-foreground">Notices held{asOf ? `, to ${formatAsOf(asOf)}` : ""}</p>{" "}
-          <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{totals.notices.toLocaleString("en-US")}</p>
-        </div>{" "}
-        <div className="bg-tint p-5 border-2 shadow-hard border-border">
-          <p className="text-sm text-muted-foreground">Filed by a PERM sponsor</p>{" "}
-          <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{totals.matched.toLocaleString("en-US")}</p>
-        </div>{" "}
-        <div className="bg-tint p-5 border-2 shadow-hard border-border">
-          <p className="text-sm text-muted-foreground">Employees in those notices</p>{" "}
-          <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{totals.employees.toLocaleString("en-US")}</p>
-        </div>
+      <section className="mt-8" data-answer="" aria-label="The notices held">
+        <FigureRow>
+          <Figure
+            kind="official"
+            label={`Notices held${asOf ? `, to ${formatAsOf(asOf)}` : ""}`}
+            value={formatInt(totals.notices)}
+          />{" "}
+          <Figure
+            kind="measured"
+            label="Filed by a PERM sponsor"
+            value={formatInt(totals.matched)}
+            visual={
+              totals.notices > 0 ? (
+                <SplitBar
+                  parts={[
+                    { value: totals.matched, tone: "info" },
+                    { value: totals.notices - totals.matched, tone: "none" },
+                  ]}
+                  label={`${formatWholeShare(totals.matched / totals.notices)} of the notices held were filed by a PERM sponsor`}
+                />
+              ) : undefined
+            }
+            note={totals.notices > 0 ? `${formatWholeShare(totals.matched / totals.notices)} of the notices held` : undefined}
+          />{" "}
+          <Figure kind="official" label="Employees in those notices" value={formatInt(totals.employees)} />
+        </FigureRow>
       </section>
 
       {matched.length > 0 ? (
