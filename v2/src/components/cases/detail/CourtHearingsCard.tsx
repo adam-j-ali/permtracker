@@ -101,6 +101,11 @@ export function CourtHearingsCard({ caseData, onEdit }: { caseData: CaseDetailDa
             <span className="text-soft">Not set</span>
           )}
         </p>{" "}
+        {caseData.noticeToAppearDate ? (
+          <p data-private>
+            <span className="font-semibold">Notice to Appear:</span> {fmtISODate(caseData.noticeToAppearDate)}
+          </p>
+        ) : null}{" "}
         {courtRef ? <CourtContact address={courtRef.address} phone={courtRef.phone} /> : null}{" "}
         {courtRef ? <CourtFigures court={courtRef} /> : null}{" "}
         {courtRef ? (

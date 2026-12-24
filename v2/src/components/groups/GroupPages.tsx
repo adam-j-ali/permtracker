@@ -178,7 +178,7 @@ export async function GroupIndexPage({ kind }: { kind: GroupKind }) {
       {rows.length === 0 ? (
         <EmptyState
           title={`The ${c.noun} will list here`}
-          spot="topic-data-notes"
+          picture="bars"
           action={{ href: "/case-search", label: "Search DOL's case files" }}
           className="mt-10"
         >

@@ -4,7 +4,7 @@ import { IntentLink } from "./intent-link";
 import { OpenAtEnd } from "./open-at-end";
 import { LinkPending, PendingLink } from "./pending-link";
 import { SiteImage } from "./site-image";
-import { SpotPicture } from "./spot-picture";
+import { BoldPicture } from "./bold-picture";
 
 /** The links that pre-load on intent and show a page on its way, the site's pictures, a wide box that opens at its
  *  newest end, and the part a shared link lands on. */
@@ -59,7 +59,7 @@ export const Photo: Story = {
 export const DrawnPicture: Story = {
   render: () => (
     <div className="flex max-w-lg items-center gap-5">
-      <SpotPicture name="topic-queue" alt="" className="w-28 shrink-0" />{" "}
+      <BoldPicture name="queue" framed className="w-36 shrink-0" />{" "}
       <p className="text-base">A drawn picture beside the words it illustrates, hidden from screen readers.</p>
     </div>
   ),

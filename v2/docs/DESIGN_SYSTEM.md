@@ -243,11 +243,13 @@ drawings go and where they don't is `.planning/anatomy-figures-plan.md`. Every p
 - has alt text saying what it shows and what it means, and any text inside it readable on a phone at 4.5:1;
 - is looked at full size before it ships, and taken again when the page it shows changes.
 
-A still drawing is a file loaded as an image, below the fold: `SpotPicture` (`src/components/ui/spot-picture.tsx`)
-with a light and a dark file, lazy, so a page fetches only its theme's; all are drawn by `scripts/spot-pictures/build.mjs`
-into `public/images/spots/` and `src/lib/spotPictures.ts`, grey with lime and nothing else (wood drawn grey). With a mouse,
-one part of each answers the pointer (`SpotMotion`, `src/components/ui/spot-motion.tsx`): the root's `data-spot-act` says
-how (`near`, `show-near`, `toward`, `show-toward`, `lift`) and the build marks the parts (`data-spot-item`, `data-spot-lift`).
+A small picture is one of the site's own colour drawings: `BoldPicture` (`src/components/ui/bold-picture.tsx`), one clear
+object seen from above one corner, a dark ink edge, three flat tones a face, one lime part, on a soft tint the page sets
+for each theme. All are drawn by `scripts/bold-pictures/build.mjs` into `public/images/bold/` and `src/lib/boldPictures.ts`,
+one shape for all, readable at 112 pixels, a few KB each. Use one where a page or a tile needs to say what it is at a
+glance and there's no chart or capture of the real thing; never two for one idea, never as filler. With a mouse, one part
+of each answers the pointer (`PictureMotion`, `src/components/ui/picture-motion.tsx`): the root's `data-spot-act` says how
+(`show-near`, `lift`, `aim`, `slide`, `follow`) and the build marks the part.
 Never the whole picture moving; the still file on a phone, a pen or reduced motion. A moving one
 is a client component that renders its first pose on the server (`src/components/figures/`, the kit in
 `src/components/iso/`, the one lime part classed `iso-accent`), its dates from the central rules or the readers the site's

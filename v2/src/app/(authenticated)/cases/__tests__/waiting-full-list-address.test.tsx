@@ -67,4 +67,15 @@ describe("the waiting side's full list of cases", () => {
     expect(push).toHaveBeenCalledWith("/cases", { scroll: false });
     expect(window.sessionStorage.getItem("pt:cases-view")).toBe("all");
   });
+
+  it("opens the full list for an address that asks for its export, and stays there once the panel's word is gone", () => {
+    state.query = "open=export";
+    const replace = vi.spyOn(window.history, "replaceState");
+    window.history.pushState(null, "", "/cases?open=export");
+    renderWithProviders(<CasesPageClient />);
+    expect(screen.queryByRole("button", { name: "See every case" })).toBeNull();
+    expect(replace.mock.calls.map((c) => c[2])).toContain("/cases?all=1");
+    replace.mockRestore();
+    window.history.pushState(null, "", "/");
+  });
 });

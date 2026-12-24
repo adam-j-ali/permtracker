@@ -48,6 +48,7 @@ import { api } from "@convex/_generated/api";
 import { followChoices } from "@convex/lib/postedAlerts";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import ShareButtons from "@/components/content/ShareButtons";
+import { Neighbours } from "@/components/content/Neighbours";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { QuarterlyEmpty } from "@/components/data/BarRows";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -1308,6 +1309,12 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
 
         <section className="mt-12 border-2 border-border bg-card p-6 shadow-hard sm:p-8">
           <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
+          <Neighbours
+            label={center ? "The service centers before and after this one" : "The field offices before and after this one"}
+            list={USCIS_OFFICES.filter((o) => isCenter(o) === center).map((o) => ({ href: `${INDEX}/${o.slug}`, name: `${o.name}, ${o.state}` }))}
+            href={`${INDEX}/${office.slug}`}
+            className="mt-2"
+          />{" "}
           <ul className="mt-4 space-y-2">
             <li>
               <Link href={INDEX} className="link inline-flex min-h-11 items-center">

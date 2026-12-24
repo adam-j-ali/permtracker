@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { buttonVariants } from "@/components/ui/button";
-import { SpotPicture } from "@/components/ui/spot-picture";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { topicsFor, type Topic } from "@/lib/content/topics";
 import type { ContentType, PostSummary } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
@@ -82,17 +82,13 @@ function Card({ data, index, type }: { data: TopicCardData; index: number; type:
       )}
     >
       {/* On a phone the topic's drawing leads the row: a screenshot shrunk to a thumbnail says nothing. */}
-      <span aria-hidden="true" className="order-first hidden items-center justify-center border-r-2 border-border bg-tint p-2 max-sm:flex">
-        <SpotPicture name={topic.picture} alt="" className="w-full" />
+      <span aria-hidden="true" className="order-first hidden border-r-2 border-border max-sm:flex">
+        <BoldPicture name={topic.picture} className="flex w-full items-center p-2" />
       </span>{" "}
       {/* The words. */}
       <div className="flex min-w-0 flex-col p-4 sm:p-6 lg:motion-safe:p-8">
         <div className="flex items-center gap-4">
-          <SpotPicture
-            name={topic.picture}
-            alt=""
-            className="w-20 shrink-0 max-sm:hidden lg:motion-safe:w-24"
-          />{" "}
+          <BoldPicture name={topic.picture} framed className="w-28 shrink-0 max-sm:hidden lg:motion-safe:w-32" />{" "}
           <div className="min-w-0">
             <p className="font-heading text-xl font-bold leading-tight sm:text-2xl lg:motion-safe:text-3xl">
               {keepWhole(topic.label)}

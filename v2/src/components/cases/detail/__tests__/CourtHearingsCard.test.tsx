@@ -67,6 +67,11 @@ describe("the immigration court card", () => {
     );
   });
 
+  it("says a saved Notice to Appear day, the one fact that can be all a case holds", () => {
+    render(<CourtHearingsCard caseData={caseOf({ noticeToAppearDate: "2026-05-04" })} />);
+    expect(screen.getByText("Notice to Appear:").parentElement).toHaveTextContent("Notice to Appear: May 4, 2026");
+  });
+
   it("shows nothing for a case with no court and no hearing", () => {
     const { container } = render(<CourtHearingsCard caseData={caseOf({ courtHearings: [] })} />);
     expect(container).toBeEmptyDOMElement();

@@ -61,9 +61,8 @@ export default function RfiDeadlinePage() {
           RFI and audit deadline: when your response is due
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Thirty calendar days from the date on DOL&apos;s letter, counted the
-          way the regulation counts it. Enter the letter&apos;s date, and if the
-          letter prints its own due day, that day too.
+          Thirty calendar days from the date on DOL&apos;s letter. If the
+          letter prints its own due day, enter that too.
         </p>
       </header>
       <section data-embed="rfi-deadline" className="mt-10">

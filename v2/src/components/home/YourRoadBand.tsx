@@ -7,7 +7,7 @@ import { HOME_WIDTH } from "@/components/home/homeWidth";
 import { ExplainerFilm } from "@/components/home/ExplainerFilm";
 import { PhonePart } from "@/components/ui/phone-part";
 import { DoesList } from "@/components/home/WhatItDoes";
-import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole } from "@/components/ui/keep-whole";
 import { ABOUT_TWO_HALVES } from "@/lib/constants/about";
 import { FILM_WAITING } from "@/lib/constants/films";
 import { cn } from "@/lib/utils";
