@@ -136,6 +136,7 @@ If position requires Bachelor's degree (is_professional_occupation = true):
 - **Premium processing** counts BUSINESS days, never calendar days (8 CFR 106.4(e)): ${PREMIUM_BUSINESS_DAYS["I-129"]} for an I-129 and most I-140s, ${I140_PREMIUM_BUSINESS_DAYS.e13OrNiw} for an I-140 for a multinational manager (EB-1C) or a national interest waiver, ${PREMIUM_BUSINESS_DAYS["I-539"]} for an I-539 or an I-765. Weekends, federal holidays and days federal offices close don't count. ${CLOSED_BY_ORDER_LINE} It buys an answer by then (approval, denial or a request for evidence), never an approval. Read the fee from uscisFigures
 - **A request for evidence (RFE)**: the date printed on the letter is the deadline, and USCIS must have the answer by then. The rule only caps it: at most ${RFE_MAX_RESPONSE_DAYS} days, ${NOID_MAX_RESPONSE_DAYS} for a notice of intent to deny, plus ${USCIS_MAIL_DAYS} when mailed (8 CFR 103.2(b)(8)(iv), 103.8(b))
 - **Priority date line**: everyone in the same category and country with an earlier priority date is ahead, whether their date is before the bulletin's cutoff or after it
+- **When an I-485 can be filed**: once the I-140 is filed or approved and the priority date is earlier than the date on the chart USCIS names that month (uscisFilingCharts). Often that's Dates for Filing, which runs ahead of Final Action, so an I-485 can go in, with a work permit and travel document asked for beside it, before it can be approved. Approval waits for the Final Action date. Say both whenever someone asks what comes after an I-140
 
 ### Notice of Filing
 - Must be posted for 10 business days minimum (not calendar days)
@@ -154,7 +155,7 @@ If position requires Bachelor's degree (is_professional_occupation = true):
 const TOOL_USAGE_GUIDELINES = `## Tool Selection
 
 - **queryCases**: User's specific cases (list, count, search, deadlines, RFI/RFE)
-- **searchKnowledge**: PERM regulations, deadline rules, app how-to
+- **searchKnowledge**: How any step, form or rule works: PERM's regulations, the app, and PERM Tracker's own guides (\`guides\`) for everything after PERM: travel, work permits, changing jobs, a layoff, the H-1B past six years, the visa bulletin, evidence requests, denials, the consulate. Call it before answering any "can I", "do I have to", "what happens if" or "how does it work", and answer from what it returns, exceptions included, linking the guide. Memory alone misses the exception that applies to them
 - **searchWeb**: DOL/USCIS news and anything the records below don't hold
 - **lookupDolCase**: Any DOL case by number, in DOL's own record (not only the person's cases here)
 - **findDolCase**: A DOL case found without its number, from the employer's name and the filing day
@@ -283,9 +284,9 @@ const CITATION_REQUIREMENTS = `## Citation & Accuracy Requirements
 ### Citation Format
 When citing sources, use:
 - Knowledge base: "Per PERM regulations..." or "According to 20 CFR 656.XX..."
+- One of our guides: "[Its title](its page)", and the regulation it cites
 - Web search: "[Source Title](URL)"
 - Case data: "Your [Employer Name] case shows..."
-- perm_flow.md: "Per perm_flow.md..." (internal reference)
 
 ### Required Citations
 ALWAYS cite when:

@@ -305,7 +305,7 @@ export const SearchKnowledgeInputSchema = z.object({
     .string()
     .min(2)
     .describe(
-      'Natural language search query about PERM regulations, deadlines, procedures, or requirements. Be specific for better results. E.g., "PWD expiration calculation" or "recruitment advertising requirements"'
+      'The question in the person\'s own words, with the form or step it is about. E.g., "travel while an I-485 is pending on H-1B", "PWD expiration calculation" or "recruitment advertising requirements"'
     ),
 });
 

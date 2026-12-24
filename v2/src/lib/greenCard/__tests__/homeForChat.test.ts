@@ -90,6 +90,8 @@ describe("the priority date it reads", () => {
       currentForFiling: false,
     });
     expect(w.whoIsAhead).toBe("Everyone in EB-2 India whose priority date is earlier than August 12, 2026, those after the cutoff included.");
+    const counted = priorityDateWords(india, reading("01MAR14", "15JAN15"), "2026-12-23", { peopleAhead: { low: 891733, mid: 907432, high: 923131 }, perYear: 3916, fy: 2024 })!;
+    expect(counted.whoIsAhead).toContain("included. That's 892,000 to 923,000 people, families counted,");
   });
 
   it("names nobody ahead once the line is current", () => {
