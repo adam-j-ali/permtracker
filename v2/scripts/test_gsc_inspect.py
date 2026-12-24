@@ -100,14 +100,48 @@ def tokens() -> None:
           "a token is reused inside its time and renewed before the hour it lives runs out")
 
 
+def asks() -> None:
+    """Which pages the Search Console round is handed: Google's gaps first, a page it read since its change never."""
+    page = lambda path, day: f"<url><loc>https://permtracker.app{path}</loc><lastmod>{day}</lastmod></url>"  # noqa: E731
+    codes = [page(f"/soc-codes/{i}", "2026-12-01") for i in range(g.BIG_FAMILY + 1)]
+    xml = "<urlset>" + "".join([*codes, page("/tps", "2026-12-24"), page("/daca", "2026-12-24"), page("/h-4-visa", "2026-12-20"),
+                                page("/ice-detention", "2026-12-24"), page("/visa-bulletin", "2026-12-24")]) + "</urlset>"
+    listed = g.sitemap_list(lambda: xml)
+    o = g.ORIGIN
+    check(list(listed)[:2] == [o + "/tps", o + "/daca"] and len(listed) == g.BIG_FAMILY + 6, "every page, the big families last")
+
+    def broken() -> str:
+        raise urllib.error.URLError("down")
+    check(g.sitemap_list(broken) == {}, "a sitemap that can't be read leaves the other two lists, and the run goes on")
+
+    row = lambda path, verdict, crawl, coverage=None: {  # noqa: E731
+        "url": o + path, "day": "2026-12-24", "verdict": verdict, "last_crawl": crawl, "coverage": coverage}
+    got = g.to_request([
+        row("/tps", "PASS", "2026-12-10T08:00:00Z"),            # changed after an old crawl
+        row("/daca", "PASS", "2026-12-23T08:00:00Z"),           # changed, but Google comes back by itself
+        row("/h-4-visa", "PASS", "2026-12-21T03:30:00Z"),       # read on its last day of change, Eastern
+        row("/ice-detention", "NEUTRAL", None, "URL is unknown to Google"),
+        row("/visa-bulletin", "NEUTRAL", "2026-12-20T08:00:00Z", "Crawled - currently not indexed"),
+        row("/soc-codes/1", "NEUTRAL", None, "URL is unknown to Google"),
+        row("/perm-employers/acme", "NEUTRAL", None, "URL is unknown to Google"),
+    ], listed)
+    check([d["url"][len(o):] for d in got] == ["/ice-detention", "/visa-bulletin", "/tps"],
+          f"unknown pages first, then ones left out, then ones behind their change; no big family, nothing off the list: {got}")
+
+
 def main() -> int:
     runs()
     tokens()
+    asks()
     home = "https://permtracker.app/"
     queue = "https://permtracker.app/perm-queue"
     emp = "https://permtracker.app/perm-employers/acme"
     got = g.candidates(["/", "/perm-queue"], [queue, emp, "https://elsewhere.example/x"])
     check(got == [home, queue, emp], f"our own pages first, then Google's busiest, each once, nothing off the site: {got}")
+
+    office = "https://permtracker.app/i485-by-field-office/newark"
+    got = g.candidates(["/"], [queue + "#who-goes-first", queue], [home, office])
+    check(got == [home, office, queue], f"the sitemap's pages before the busiest, and a link into a page is that page: {got}")
 
     last = {home: "2026-12-20", queue: "2026-12-10"}
     check(g.due([home, queue, emp], last, "2026-12-21", budget=5) == [emp, queue],
