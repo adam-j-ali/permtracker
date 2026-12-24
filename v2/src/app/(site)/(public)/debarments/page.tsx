@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ScalesIcon } from "@phosphor-icons/react/ssr";
 import { FinePrint } from "@/components/data/FinePrint";
+import { DateTimeline } from "@/components/data/DateTimeline";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
@@ -67,6 +68,17 @@ export default async function DebarmentsPage() {
   // neither in force nor ended, and must never be described as ended.
   const upcoming = all.filter((d) => phase(d, today) === "upcoming").length;
   const totals = enforcementTotals();
+  // The bars in force on the line under the list, the soonest to end first. Names come from the same read as the list's.
+  const bars = all
+    .filter((d) => isActive(d, today))
+    .sort((a, b) => a.endDate.localeCompare(b.endDate) || a.entity.localeCompare(b.entity))
+    .map((d) => ({
+      key: `${d.program}-${d.entity}-${d.startDate}`,
+      label: d.entity,
+      from: d.startDate,
+      to: d.endDate,
+      text: `${PROGRAM_LABEL[d.program].split(" (")[0]}, ${day(d.startDate)} to ${day(d.endDate)}`,
+    }));
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
@@ -141,7 +153,17 @@ export default async function DebarmentsPage() {
                   ? "Shows after our next read of the Wage and Hour page."
                   : "No entries on DOL's list.",
             }))}
-          />
+          />{" "}
+          {bars.length > 0 ? (
+            <section className="mt-12" aria-labelledby="bars-title">
+              <h2 id="bars-title" className="font-heading text-xl font-bold sm:text-2xl">
+                Bars in force, start to end
+              </h2>{" "}
+              <div className="mt-4">
+                <DateTimeline rows={bars} today={today} noun="bars" label="Bars in force, soonest to end first" />
+              </div>
+            </section>
+          ) : null}
         </>
       )}{" "}
 
