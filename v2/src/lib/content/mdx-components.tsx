@@ -28,6 +28,8 @@ import { QuarterName, QuarterNow } from "@/components/content/QuarterNow";
 import { UscisMonthNow } from "@/components/content/UscisMonthNow";
 import { TravelBanList } from "@/components/content/TravelBanList";
 import { UscisSampleNow } from "@/components/content/UscisSampleNow";
+import { HumanitarianNow, WaiverNow } from "@/components/content/UscisCountsNow";
+import { Eb5Investment } from "@/components/uscis/Eb5Investment";
 import { OnHoldNow } from "@/components/content/OnHoldNow";
 import { AppealStepsNow } from "@/components/content/AppealStepsNow";
 import { AppealWaitingNow } from "@/components/content/AppealWaitingNow";
@@ -272,6 +274,11 @@ export const mdxComponents: MDXComponents = {
   // A month of USCIS's report to Congress, every figure from the report (async server component).
   UscisMonthNow,
   UscisSampleNow,
+  // Approvals and denials from USCIS's reports (async server components).
+  WaiverNow,
+  HumanitarianNow,
+  // The EB-5 amounts by filing day, from the one list (src/lib/eb5Investment.ts).
+  Eb5Investment,
   TravelBanList,
 
   // Headings

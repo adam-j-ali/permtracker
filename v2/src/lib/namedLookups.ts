@@ -16,7 +16,8 @@ import { postNiv, type PostNiv } from "@/lib/db/nivIssuances";
 import { storedWageLevels, wageAreas } from "@/lib/db/reference";
 import { getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { findSoc } from "@/lib/db/socTitles";
-import { getI130OfficeQuarters, getI485OfficeQuarters, getN400OfficeQuarters } from "@/lib/db/uscisQuarterly";
+import { getTpsApplications } from "@/lib/db/uscisFigures";
+import { getI130OfficeQuarters, getI485OfficeQuarters, getN400OfficeQuarters, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { getTwoWeeks } from "@/lib/db/uscisDecisions";
 import { getPostedHistory, getPostedPair, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getSampleMonths, getSamplePremium } from "@/lib/db/uscisSample";
@@ -32,13 +33,14 @@ import { easternDay } from "@/lib/time";
 import { softFail } from "@/lib/softRead";
 import { lookUpWages, premiumAnswer } from "@/lib/telegramFigures";
 import { recordsAnswer } from "@/lib/telegramRecords";
-import { filingMonthAnswer, formAsked, formLately, formTimeAnswer, inSeventyFive, lookUpConsulate, lookUpOffice, type ConsulateExtras, type ConsulateRow, type OfficeReadings } from "@/lib/telegramLookup";
+import { filingMonthAnswer, refusalsAnswer, tpsAnswer, formAsked, formLately, formTimeAnswer, inSeventyFive, lookUpConsulate, lookUpOffice, type ConsulateExtras, type ConsulateRow, type OfficeReadings } from "@/lib/telegramLookup";
 import type { PlaceSummary, ReportedSummary } from "@/lib/reportedSummary";
 import type { OfficeFormRows } from "@/lib/officeFormCounts";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
 import { seriesYearFor } from "@/lib/wageLevels";
 import { holdsAt, postHoldWords, type VisaHolds } from "@/lib/visaHolds";
 import { topGrounds } from "@/lib/visaRefusals";
+import { pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { nextInterviews } from "@/lib/visaWaits";
 
 /** One office's readings: USCIS's posted times and quarterly file are the answer and throw; the rest it does without. */
@@ -120,6 +122,27 @@ export async function court(asked: string) {
 export async function records(asked: RecordsAsk) {
   const today = easternDay();
   return recordsAnswer(asked, today, { detention: getIceDetention, border: getCbpEncounters, layoffs: (month) => warnMonth(month, today), courts: getEoirCourts });
+}
+
+/** "/tps": no figure at all is a failed read; the median's own file can be done without. */
+export async function tps() {
+  const [applications, quarter] = await Promise.all([
+    getTpsApplications(),
+    getUscisFormQuarter().catch(softFail("telegram-lookup.tpsMedian", null)),
+  ]);
+  const row = quarter ? pickFormRow(quarter.forms, { form: "I-821" }) : null;
+  const answer = tpsAnswer(applications, row?.medianMonths ? { quarterEnd: quarter!.quarterEnd, medianMonths: row.medianMonths } : null);
+  if (!answer) throw new Error("no TPS application figures could be read");
+  return answer;
+}
+
+/** "/refusals": no table is a failed read, never "no refusals". */
+export async function refusals() {
+  const summary = await refusalSummary();
+  const fy = summary?.newest ?? null;
+  const answer = fy === null ? null : refusalsAnswer(fy, await refusalsYear(fy));
+  if (!answer) throw new Error("no visa refusal figures could be read");
+  return answer;
 }
 
 /** What /wages reads: the areas of DOL's newest wage file, the job's code, and that code's levels there. */

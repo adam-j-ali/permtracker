@@ -3,7 +3,7 @@
  * Center is this week), /consulate (where NVC is scheduling at one consulate), /wages (DOL's four wage levels for a job
  * in a place), /premium (a form's premium processing clock), /approvals (how many of a form's cases USCIS approved, and
  * the months they were filed: convex/lib/telegramApprovals.ts) /court (an immigration court's cases waiting) and /h1b
- * (the H-1B six-year limit from the chat's dates) and /records (a month of ICE detention, border encounters or layoff
+ * (the H-1B six-year limit from the chat's dates), /tps (TPS applications waiting), /refusals (the grounds State refuses visas on) and /records (a month of ICE detention, border encounters or layoff
  * notices, or a year of the immigration courts). A form
  * and a filing month sent with no command ("I-485 November 2025") ask "month": where that month's cases stand. One list for both sides, as the day's figures are
  * (convex/lib/telegramDailyParts.ts): the site matches the name and words the answer from the same readings its
@@ -21,7 +21,7 @@ import { escapeHtml, partHtml } from "./telegramDailyParts";
 import { readRecordsAsk } from "./telegramRecords";
 import { easternDay } from "./time";
 
-export const LOOKUP_KINDS = ["office", "nvc", "consulate", "wages", "premium", "approvals", "court", "month", "h1b", "records"] as const;
+export const LOOKUP_KINDS = ["office", "nvc", "consulate", "wages", "premium", "approvals", "court", "month", "h1b", "records", "tps", "refusals"] as const;
 export type LookupKind = (typeof LOOKUP_KINDS)[number];
 
 /** The longest place name a chat may ask for: the longest office or consulate name is under 30 letters. */
@@ -71,11 +71,13 @@ export const LOOKUP_HOW: Record<LookupKind, string> = {
   court: "Send /court and an immigration court's city or state, such as /court Miami or /court San Francisco.",
   month: "Send a USCIS form and the month you filed it, such as I-485 November 2025.",
   h1b: "Send /h1b and your first day in H-1B status, such as /h1b 2023-03-01. Add your days outside the U.S. and the day the PERM was filed if you have them: /h1b 2023-03-01 45 2028-01-15.",
+  tps: "Send /tps for how many TPS applications are waiting.",
+  refusals: "Send /refusals for the grounds State refused visas on.",
   records: "Send /records and one list: detention, border, layoffs or courts. Add a month for another time, such as /records layoffs October 2026, or a fiscal year for the courts: /records courts 2025.",
 };
 
 /** What a chat asked about, in a sentence. */
-const NOUN: Record<LookupKind, string> = { office: "USCIS office", nvc: "place", consulate: "consulate", wages: "wage area", premium: "form", approvals: "form", court: "immigration court", month: "filing month", h1b: "date", records: "list" };
+const NOUN: Record<LookupKind, string> = { office: "USCIS office", nvc: "place", consulate: "consulate", wages: "wage area", premium: "form", approvals: "form", court: "immigration court", month: "filing month", h1b: "date", records: "list", tps: "TPS figure", refusals: "refusal figure" };
 
 export const LOOKUP_UNREAD_REPLY = "That couldn't be read just now. Ask again in a few minutes.";
 export const LOOKUP_PAUSED_REPLY = "Lookups are paused for today. Try again tomorrow.";
@@ -92,12 +94,15 @@ export function readMonthWords(words: string): { form: string; month: string } |
   return form && month && rest.length === 0 && isMonthForm(form) && ISO_MONTH_RE.test(month) ? { form, month } : null;
 }
 
+/** /nvc, /tps and /refusals answer for the whole country: there's nothing to name. */
+export const takesNoWords = (kind: LookupKind): boolean => kind === "nvc" || kind === "tps" || kind === "refusals";
+
 /**
  * The words after the command, tidied, or null when they can't name a place: none, too long, or no letter in them
- * (a case number sent to /office). /nvc names no place, so its words are never needed.
+ * (a case number sent to /office). /nvc, /tps and /refusals name no place, so their words are never needed.
  */
 export function readLookupWords(kind: LookupKind, text: string): string | null {
-  if (kind === "nvc") return "";
+  if (takesNoWords(kind)) return "";
   const words = text.replace(/\s+/g, " ").trim();
   // Dates, which may have no letter in them; the site reads them (src/lib/h1bSixYear.ts).
   if (kind === "h1b") return words.length <= lookupWordsMax(kind) && /\d/.test(words) ? words : null;
