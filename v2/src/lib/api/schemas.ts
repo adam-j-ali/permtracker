@@ -35,7 +35,7 @@ const program = z
 export const MetaSchema = z
   .object({
     source: z.string().describe("Who published the underlying records, in words."),
-    asOf: day("The date the data is true for").nullable().describe("The date the data is true for, as YYYY-MM-DD, or null when no single date applies."),
+    asOf: day("The date the data is true for").nullable().describe("The date the data is true for, as YYYY-MM-DD (an Eastern day when it's the day we last asked DOL), or null when no single date applies."),
     url: z.string().describe("The page on permtracker.app that shows the same thing. Cite it."),
   })
   .describe("Where the answer came from: the publisher, the date it's true for, and the page that shows it.");
@@ -60,7 +60,7 @@ export const CaseSchema = z
     filingDate: day("The day the case was filed").nullable(),
     employer: z.string().nullable().describe("The employer's name as DOL holds it."),
     jobTitle: z.string().nullable().describe("The job title on the case."),
-    statusCheckedOn: day("The day PERM Tracker last asked DOL about this case").nullable(),
+    statusCheckedOn: day("The day PERM Tracker last asked DOL about this case, Eastern time").nullable(),
     decision: z
       .record(z.string(), z.unknown())
       .nullable()
