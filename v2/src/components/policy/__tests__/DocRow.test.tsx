@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { billNumber } from "@convex/lib/billNumber";
 import type { CommentCount } from "@/lib/db/policyComments";
 import type { PolicyNotice } from "@/lib/db/policyNotices";
-import { BALCA_TYPE, BILL_TYPE, COURT_TYPE, type PolicyFeed } from "@/lib/policyFeed";
+import { BALCA_TYPE, BILL_TYPE, COURT_TYPE, FILING_TYPE, type PolicyFeed } from "@/lib/policyFeed";
 
 import { DocRow } from "../DocRow";
 import { commentsLine, dateLine, typeLabel } from "../docText";
@@ -49,6 +49,17 @@ describe("a bill's row", () => {
     };
     expect(Object.keys(fx.cases).length).toBeGreaterThanOrEqual(5);
     for (const [doc, printed] of Object.entries(fx.cases)) expect(billNumber(doc), doc).toBe(printed);
+  });
+});
+
+describe("a court filing's row", () => {
+  it("is headed by its case name and docket number, so one name on two dockets reads as two cases", () => {
+    const row = (citation: string) =>
+      renderToStaticMarkup(<DocRow doc={{ ...base, type: FILING_TYPE, title: "Smith v. National Alliance", citation, commentsCloseOn: null }} today="2026-12-24" />);
+    const heading = (html: string) => /<h3[^>]*>(.*?)<\/h3>/.exec(html)![1]!.replace(/<[^>]*>/g, "");
+    expect(heading(row("No. 26A841"))).toBe("Smith v. National Alliance, No. 26A841");
+    // A reporter's citation isn't a docket.
+    expect(heading(row("146 S. Ct. 2079"))).toBe("Smith v. National Alliance");
   });
 });
 
