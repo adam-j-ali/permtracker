@@ -97,7 +97,8 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > table `uscis_chart_months`, read from USCIS's notice once a day since October 2026
 > (`scripts/ingest_uscis_charts.py`). Older months are pictures on USCIS's page and aren't held.
 >
-> **The last day to file the I-140 (1.23.0).** `/v1/cases/{caseNumber}` gives `i140FileBy` on a certified PERM, from
+> **The last day to file the I-140 (1.23.0).** `/v1/cases` and `/v1/cases/{caseNumber}` give `i140FileBy` on a
+> certified PERM, and the cases export ends with `i140_file_by`, from
 > the decision day in DOL's file alone (`src/lib/i140LastDay.ts`, over `calculateI140FilingDeadline`). A certification
 > only our daily check has seen gets null: its own day can be earlier, so a deadline counted from ours could be late.
 >
@@ -128,7 +129,7 @@ webhook modules send are, under [Webhook events](#webhook-events).
 >
 > **Two decision days (1.8.0).** `/v1/cases` answers `decisionDate` (DOL's own, from its files) apart from
 > `firstSeenDecided` (the day our daily check first saw the decision, for a case no file dates yet), and the cases
-> export ends with `decision_first_seen`. The case index keeps both in `decided_on`, told apart by `decided_seen`.
+> export has it as `decision_first_seen`. The case index keeps both in `decided_on`, told apart by `decided_seen`.
 
 > **Seasonal estimates (1.10.0).** `/v1/estimate?case=H-300-...` (or `H-400-`, `C-500-`) answers with the date and range
 > the application's own page shows, only while the weekly backtest holds at least 40% of later decisions in the middle

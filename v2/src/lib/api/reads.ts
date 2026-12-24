@@ -900,6 +900,7 @@ export async function findCases(args: {
         filedOn: c.filedOn || null,
         decisionDate: c.decided ?? null,
         firstSeenDecided: c.seenDecided ?? null,
+        ...(kind === "perm" ? { i140FileBy: i140LastDay(c.status, c.decided) } : {}),
         worksiteState: c.state ?? null,
         wageRequest: c.wageRequest ?? null,
         lawFirm: c.firm ?? null,
