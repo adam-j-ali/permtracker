@@ -599,7 +599,7 @@ export function DocumentsTab({
                   <div className="detail-empty-state-desc">
                     {onUpload
                       ? "Upload documents using the button above or drag files below."
-                      : "Documents for this case will appear here."}
+                      : "No documents have been added to this case."}
                   </div>
                 </div>
               ) : null}

@@ -73,34 +73,34 @@ describe("TimeoutWarningModal", () => {
   // --------------------------------------------------------------------------
 
   describe("Button interactions", () => {
-    it("calls onExtend when Stay Logged In is clicked", () => {
+    it("calls onExtend when Stay signed in is clicked", () => {
       const onExtend = vi.fn();
       renderWithProviders(
         <TimeoutWarningModal {...defaultProps} onExtend={onExtend} />
       );
 
-      const stayButton = screen.getByRole("button", { name: /stay logged in/i });
+      const stayButton = screen.getByRole("button", { name: /stay signed in/i });
       fireEvent.click(stayButton);
 
       expect(onExtend).toHaveBeenCalledTimes(1);
     });
 
-    it("calls onLogout when Log Out Now is clicked", () => {
+    it("calls onLogout when Sign out now is clicked", () => {
       const onLogout = vi.fn();
       renderWithProviders(
         <TimeoutWarningModal {...defaultProps} onLogout={onLogout} />
       );
 
-      const logoutButton = screen.getByRole("button", { name: /log out now/i });
+      const logoutButton = screen.getByRole("button", { name: /sign out now/i });
       fireEvent.click(logoutButton);
 
       expect(onLogout).toHaveBeenCalledTimes(1);
     });
 
-    it("Stay Logged In button is the primary action", () => {
+    it("Stay signed in button is the primary action", () => {
       renderWithProviders(<TimeoutWarningModal {...defaultProps} />);
 
-      const stayButton = screen.getByRole("button", { name: /stay logged in/i });
+      const stayButton = screen.getByRole("button", { name: /stay signed in/i });
       // Primary button should have primary styling
       expect(stayButton).toHaveClass("bg-primary");
     });
@@ -201,7 +201,7 @@ describe("TimeoutWarningModal", () => {
       expect(modal).toHaveAttribute("aria-labelledby", "timeout-title");
 
       // Verify the title exists with correct id
-      const title = screen.getByText("Session timeout warning");
+      const title = screen.getByText("You’re about to be signed out");
       expect(title).toHaveAttribute("id", "timeout-title");
     });
 
@@ -218,7 +218,7 @@ describe("TimeoutWarningModal", () => {
       // Find the kbd element containing "Esc"
       expect(screen.getByText("Esc")).toBeInTheDocument();
       // Verify the hint text is present (in the paragraph containing the kbd)
-      expect(screen.getByText(/to stay logged in/i)).toBeInTheDocument();
+      expect(screen.getByText(/to stay signed in/i)).toBeInTheDocument();
     });
   });
 
@@ -230,14 +230,14 @@ describe("TimeoutWarningModal", () => {
     it("shows session timeout warning title", () => {
       renderWithProviders(<TimeoutWarningModal {...defaultProps} />);
 
-      expect(screen.getByText("Session timeout warning")).toBeInTheDocument();
+      expect(screen.getByText("You’re about to be signed out")).toBeInTheDocument();
     });
 
     it("shows inactivity message", () => {
       renderWithProviders(<TimeoutWarningModal {...defaultProps} />);
 
       expect(
-        screen.getByText(/you've been inactive for a while/i)
+        screen.getByText(/you haven't used the page for a while/i)
       ).toBeInTheDocument();
     });
 
@@ -261,8 +261,8 @@ describe("TimeoutWarningModal", () => {
     it("keeps Tab inside the dialog", () => {
       // Arrange
       renderWithProviders(<TimeoutWarningModal {...defaultProps} />);
-      const stay = screen.getByRole("button", { name: /Stay logged in/ });
-      const out = screen.getByRole("button", { name: /Log out now/ });
+      const stay = screen.getByRole("button", { name: /Stay signed in/ });
+      const out = screen.getByRole("button", { name: /Sign out now/ });
       stay.focus();
       // Act: Tab from the last button
       fireEvent.keyDown(document, { key: "Tab" });

@@ -92,7 +92,7 @@ export function I140Tab({ caseData }: I140TabProps) {
           subtitle="USCIS"
           entries={rfeEntries}
           emptyIcon={<ShieldIcon className="h-8 w-8" />}
-          emptyDescription={`Entries will appear here if USCIS issues a request during ${form} review.`}
+          emptyDescription={`If USCIS asks for evidence during ${form} review, add it and it shows here.`}
         />
       </CardEditLink>
     </div>

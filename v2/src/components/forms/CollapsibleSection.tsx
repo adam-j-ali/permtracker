@@ -92,7 +92,7 @@ export function CollapsibleSection({
           {!isEnabled && (
             <p className="flex items-center gap-2 text-sm text-data-warn-ink">
               <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-              {disabledReason || "Complete earlier sections first for accurate validation."}
+              {disabledReason || "Fill in the earlier sections first, so this one can be checked."}
             </p>
           )}
           {children}

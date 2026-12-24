@@ -452,7 +452,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
               subtitle="USCIS"
               entries={entries}
               emptyIcon={<ShieldIcon className="h-8 w-8" />}
-              emptyDescription={`Entries will appear here if USCIS issues a request during ${form} review.`}
+              emptyDescription={`If USCIS asks for evidence during ${form} review, add it and it shows here.`}
             />
           </CardEditLink>
         ) : null;

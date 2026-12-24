@@ -230,7 +230,7 @@ export function EditCasePageClient() {
           console.error("Failed to check for duplicates:", error);
           captureError(error);
           // On error, warn but allow update to proceed
-          toast.warning("Couldn’t verify duplicates, proceeding with update");
+          toast.warning("Couldn’t check for duplicates, so we’re saving your changes anyway.");
         }
       }
 

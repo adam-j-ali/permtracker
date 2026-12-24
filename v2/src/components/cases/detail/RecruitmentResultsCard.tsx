@@ -253,7 +253,7 @@ export function RecruitmentResultsCard({
                     onClick={() => setShowRevertDialog(true)}
                     disabled={isSaving}
                     className="icon-btn"
-                    title="Revert to auto-generated"
+                    title="Use the automatic text"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                   </button>
@@ -423,7 +423,7 @@ export function RecruitmentResultsCard({
       <Dialog open={showRevertDialog} onOpenChange={setShowRevertDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Revert to Auto-Generated Text?</DialogTitle>
+            <DialogTitle>Go back to the automatic text?</DialogTitle>
             <DialogDescription>
               This will discard your custom recruitment results text and replace
               it with the automatically generated version. This action can’t be

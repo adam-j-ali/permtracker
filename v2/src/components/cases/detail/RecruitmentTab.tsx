@@ -259,7 +259,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                 ) : (
                   <div className="detail-empty-state">
                     <div className="detail-empty-state-title">Not started</div>
-                    <div className="detail-empty-state-desc">Job order dates will appear here.</div>
+                    <div className="detail-empty-state-desc">Add the job order dates and they show here.</div>
                   </div>
                 )}
                 <FactButtons
@@ -315,7 +315,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                 ) : (
                   <div className="detail-empty-state">
                     <div className="detail-empty-state-title">Not started</div>
-                    <div className="detail-empty-state-desc">Sunday ad dates will appear here.</div>
+                    <div className="detail-empty-state-desc">Add the Sunday ad dates and they show here.</div>
                   </div>
                 )}
                 <FactButtons
@@ -365,7 +365,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                 ) : (
                   <div className="detail-empty-state">
                     <div className="detail-empty-state-title">Not started</div>
-                    <div className="detail-empty-state-desc">Notice of Filing dates will appear here.</div>
+                    <div className="detail-empty-state-desc">Add the notice of filing dates and they show here.</div>
                   </div>
                 )}
                 <FactButtons

@@ -175,9 +175,9 @@ describe("I140Section - Filing Deadline", () => {
 
     renderI140Section(values);
 
-    // Updated in Phase 5: FilingWindowIndicator shows "Complete prerequisites to see window"
+    // Updated in Phase 5: FilingWindowIndicator shows "Fill in the earlier dates to see the window"
     expect(
-      screen.getByText(/Complete prerequisites to see window/i)
+      screen.getByText(/Fill in the earlier dates to see the window/i)
     ).toBeInTheDocument();
   });
 });

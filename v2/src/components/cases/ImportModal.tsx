@@ -446,7 +446,7 @@ export function ImportModal({
           </DialogTitle>
           <DialogDescription>
             {showSuccessStep
-              ? "Your cases have been imported. Review any validation warnings below."
+              ? "Your cases are imported. Check anything listed below."
               : showDuplicateStep
                 ? "Choose how to handle duplicate cases found in your import."
                 : "Upload a JSON file, or a spreadsheet saved as CSV, to import cases."}
@@ -488,7 +488,7 @@ export function ImportModal({
                   <div className="py-4">
                     <CircleNotchIcon className="mx-auto h-12 w-12 mb-4 text-primary animate-spin" />
                     <p className="text-lg font-medium mb-2">Parsing file...</p>{" "}
-                    <p className="text-sm text-muted-foreground">Validating case data</p>
+                    <p className="text-sm text-muted-foreground">Checking your cases</p>
                   </div>
                 ) : (
                   <>
@@ -516,7 +516,7 @@ export function ImportModal({
                     {getFormatBadge()}
                     {parseResult.isLegacyFormat && (
                       <span className="text-sm text-data-warn-ink">
-                        (auto-converted to v2)
+                        (updated to the new format)
                       </span>
                     )}
                   </div>
@@ -527,11 +527,11 @@ export function ImportModal({
                       <InfoIcon className="h-5 w-5 text-data-warn-ink flex-shrink-0 mt-0.5" />
                       <div>
                         <p className="font-medium text-data-warn-ink">
-                          Legacy format detected
+                          This file is in an older format
                         </p>{" "}
                         <p className="text-sm text-data-warn-ink mt-1">
-                          This file appears to be from an older version. Field names will be
-                          automatically converted to the new format.
+                          It came from an older version of the app. We’ll rename its fields for
+                          you.
                         </p>
                       </div>
                     </div>
@@ -547,12 +547,12 @@ export function ImportModal({
                           {parseResult.casesNeedingBeneficiary !== 1 ? "s need" : " needs"} foreign worker info
                         </p>{" "}
                         <p className="text-sm text-data-warn-ink mt-1">
-                          These cases were imported from a legacy format without foreign worker IDs. They&apos;ve
-                          been marked with{" "}
+                          These cases came from an older file with no foreign worker ID. We’ve
+                          marked them{" "}
                           <code className="bg-data-warn/8 px-1 font-mono text-sm">
                             {shownWorker(BENEFICIARY_PLACEHOLDER)}
                           </code>{" "}
-                          and will need manual updates after import.
+                          so add each ID after the import.
                         </p>
                       </div>
                     </div>
@@ -1129,7 +1129,7 @@ export function ImportModal({
                     {duplicates.length} Duplicate{duplicates.length !== 1 ? "s" : ""} Found
                   </p>{" "}
                   <p className="text-sm text-data-warn-ink mt-1">
-                    These cases already exist in your database. Choose to skip them or replace the existing ones.
+                    You already have these cases. Choose to skip them or replace the existing ones.
                   </p>
                 </div>
               </div>

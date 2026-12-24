@@ -320,11 +320,11 @@ export function QuickEditFields({
         triggerCalculation(fieldName as keyof CaseFormData, value);
       } catch (e) {
         handleOperationError(e, {
-          userMessage: "Calculation error. Use the full form.",
+          userMessage: "Couldn’t work out that date. Open the full edit form.",
           context: { operation: "quickEditCalculation" },
           silent: true,
         });
-        setFieldErrors(prev => ({ ...prev, [fieldName]: "Calculation error. Use the full form." }));
+        setFieldErrors(prev => ({ ...prev, [fieldName]: "Couldn’t work out that date. Open the full edit form." }));
       }
     }
 
@@ -389,7 +389,7 @@ export function QuickEditFields({
         onComplete?.();
       }, 500);
     } catch (error) {
-      const message = caseWriteErrorMessage(error, "Save failed. Try again.");
+      const message = caseWriteErrorMessage(error, "Couldn’t save. Try again.");
       handleOperationError(error, {
         userMessage: message,
         context: { operation: "quickEditSave" },

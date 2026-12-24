@@ -154,7 +154,7 @@ export function TimelineGrid({
             No cases to display
           </p>{" "}
           <p className="text-sm text-muted-foreground mt-1">
-            Select cases using the filter to view their timeline
+            Choose cases with the filter to see them on the timeline
           </p>
         </div>
       </div>

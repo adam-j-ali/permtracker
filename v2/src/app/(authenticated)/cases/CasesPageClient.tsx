@@ -820,7 +820,7 @@ function CaseManagerCases() {
       setConfirmDialog({ open: false, type: null, count: 0 });
     } catch (error) {
       handleOperationError(error, {
-        userMessage: "Bulk operation failed",
+        userMessage: "Couldn’t change the selected cases. Try again.",
       });
     } finally {
       setBulkOperationLoading(false);
@@ -877,8 +877,8 @@ function CaseManagerCases() {
       captureError(error);
       toast.error(
         singleCaseConfirm.type === "delete"
-          ? "Failed to delete case. Please try again."
-          : "Failed to close case. Please try again."
+          ? "Couldn’t delete the case. Try again."
+          : "Couldn’t close the case. Try again."
       );
     } finally {
       setSingleCaseLoading(false);
@@ -1100,7 +1100,7 @@ function CaseManagerCases() {
             className="h-11 max-md:h-12"
             aria-pressed={selectionMode}
             onClick={handleToggleSelectionMode}
-            aria-label={selectionMode ? "Exit selection mode" : "Enter selection mode"}
+            aria-label={selectionMode ? "Done selecting" : "Select cases"}
           >
             <CheckSquareIcon className="max-sm:hidden" />
             {selectionMode ? "Done selecting" : "Select"}

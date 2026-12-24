@@ -84,7 +84,7 @@ export function MyReceiptRow({
         ? "Reading the status…"
         : item.watch.state === "on"
           ? NEXT_CHECK
-          : "Not checked by our sample yet";
+          : "We haven’t checked this one yet";
   const unread = !shown && state === "ready" && !sampleUnreadable;
   return (
     <li className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] sm:items-center [&>*]:min-w-0">
