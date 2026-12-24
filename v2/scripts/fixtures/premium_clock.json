@@ -1,5 +1,5 @@
 {
-  "about": "Shared answers for the one premium processing clock (8 CFR 106.4, read Dec 14 2026). convex/lib/perm/calculators/premiumClock.ts and scripts/lib_premium_clock.py both test against this file: each form's period in business days, the period's last day (day 1 is the first business day after the start; weekends and federal holidays skipped, counted by hand on a calendar), what each USCIS status is to a clock, and, for the TypeScript, where a clock stands on a day.",
+  "about": "Shared answers for the one premium processing clock (8 CFR 106.4, read Dec 14 2026). convex/lib/perm/calculators/premiumClock.ts and scripts/lib_premium_clock.py both test against this file: each form's period in business days, the period's last day (day 1 is the first business day after the start; weekends, federal holidays and the days an executive order closes federal offices skipped, counted by hand on a calendar), what each USCIS status is to a clock, and, for the TypeScript, where a clock stands on a day.",
   "days": {"I-129": 15, "I-140": 15, "I-539": 30, "I-765": 30},
   "i140_longer": 45,
   "deadlines": [
@@ -7,9 +7,13 @@
     {"start": "2026-11-20", "days": 15, "deadline": "2026-12-14", "why": "a Friday start: day 1 is Mon Nov 23"},
     {"start": "2026-11-21", "days": 15, "deadline": "2026-12-14", "why": "a Saturday start counts like the Friday"},
     {"start": "2026-12-01", "days": 15, "deadline": "2026-12-22", "why": "three plain weeks"},
-    {"start": "2026-12-14", "days": 15, "deadline": "2027-01-06", "why": "Christmas and New Year's Day, both Fridays, skipped"},
-    {"start": "2026-12-01", "days": 30, "deadline": "2027-01-14", "why": "the I-539 and I-765 period over the holidays"},
-    {"start": "2026-11-23", "days": 45, "deadline": "2027-01-29", "why": "EB-1C or a waiver, over Christmas, New Year and Martin Luther King Day (Jan 18 2027)"}
+    {"start": "2026-12-14", "days": 15, "deadline": "2027-01-07", "why": "Thu Dec 24 (closed by Executive Order 14444), Christmas and New Year's Day skipped"},
+    {"start": "2026-12-01", "days": 30, "deadline": "2027-01-15", "why": "the I-539 and I-765 period over the holidays"},
+    {"start": "2026-11-23", "days": 45, "deadline": "2027-02-01", "why": "EB-1C or a waiver, over Dec 24 (Executive Order 14444), Christmas, New Year and Martin Luther King Day (Jan 18 2027)"},
+    {"start": "2026-12-03", "days": 15, "deadline": "2026-12-28", "why": "day 15 would be Thu Dec 24, closed by Executive Order 14444, so it's Mon Dec 28"},
+    {"start": "2025-12-04", "days": 15, "deadline": "2025-12-30", "why": "Dec 24 and Dec 26 2025 closed by Executive Order 14371, Christmas between them"},
+    {"start": "2024-12-23", "days": 15, "deadline": "2025-01-17", "why": "Dec 24 2024 (Order 14129), Christmas, New Year's Day and Jan 9 2025 (Order 14133) skipped"},
+    {"start": "2015-12-23", "days": 2, "deadline": "2015-12-28", "why": "a half-day closing (Dec 24 2015, Order 13713) still counts: day 1 is Dec 24"}
   ],
   "kinds": [
     {"form": "I-129", "status": "Case Was Changed To A Premium Processing Case", "grp": "waiting", "kind": "start"},
@@ -31,35 +35,17 @@
     {"form": "I-129", "status": "Withdrawal Acknowledgement Notice Was Sent", "grp": "withdrawn", "kind": null}
   ],
   "clocks": [
-    {"why": "running, six business days left", "days": 15, "today": "2026-12-14",
-     "events": [{"kind": "start", "on": "2026-12-01"}],
-     "phase": "running", "deadline": "2026-12-22", "daysLeft": 6, "late": false, "restarts": 0},
-    {"why": "the last day itself still runs", "days": 15, "today": "2026-12-15",
-     "events": [{"kind": "start", "on": "2026-11-23"}],
-     "phase": "running", "deadline": "2026-12-15", "daysLeft": 0, "late": false, "restarts": 0},
-    {"why": "past the last day with nothing: the fee is owed back", "days": 15, "today": "2026-12-16",
-     "events": [{"kind": "start", "on": "2026-11-23"}],
-     "phase": "owed", "deadline": "2026-12-15", "daysLeft": null, "late": true, "restarts": 0},
-    {"why": "stopped for evidence on day 9: no clock runs, nothing owed", "days": 15, "today": "2027-01-10",
-     "events": [{"kind": "start", "on": "2026-11-23"}, {"kind": "stop", "on": "2026-12-04"}],
-     "phase": "stopped", "deadline": "2026-12-15", "daysLeft": null, "late": false, "restarts": 0},
-    {"why": "the answer starts a new whole period", "days": 15, "today": "2026-12-20",
-     "events": [{"kind": "stop", "on": "2026-12-04"}, {"kind": "start", "on": "2026-11-23"}, {"kind": "restart", "on": "2026-12-14"}],
-     "phase": "running", "deadline": "2027-01-06", "daysLeft": 11, "late": false, "restarts": 1},
-    {"why": "decided on the last day: met", "days": 15, "today": "2027-02-01",
-     "events": [{"kind": "start", "on": "2026-11-23"}, {"kind": "decided", "on": "2026-12-15"}],
-     "phase": "decided", "deadline": "2026-12-15", "daysLeft": null, "late": false, "restarts": 0},
-    {"why": "decided a day late: the fee was owed back", "days": 15, "today": "2027-02-01",
-     "events": [{"kind": "start", "on": "2026-11-23"}, {"kind": "decided", "on": "2026-12-16"}],
-     "phase": "decided", "deadline": "2026-12-15", "daysLeft": null, "late": true, "restarts": 0},
-    {"why": "USCIS said it refunds the fee", "days": 15, "today": "2027-02-01",
-     "events": [{"kind": "start", "on": "2026-11-23"}, {"kind": "refund", "on": "2026-12-17"}],
-     "phase": "refunded", "deadline": "2026-12-15", "daysLeft": null, "late": true, "restarts": 0},
-    {"why": "a second start word keeps the first day", "days": 30, "today": "2026-12-14",
-     "events": [{"kind": "start", "on": "2026-12-01"}, {"kind": "start", "on": "2026-12-03"}],
-     "phase": "running", "deadline": "2027-01-14", "daysLeft": 21, "late": false, "restarts": 0},
-    {"why": "nothing starts it", "days": 15, "today": "2026-12-14",
-     "events": [],
-     "phase": "none", "deadline": null, "daysLeft": null, "late": false, "restarts": 0}
+    {"why": "running, six business days left", "days": 15, "today": "2026-12-14", "events": [{"kind": "start", "on": "2026-12-01"}], "phase": "running", "deadline": "2026-12-22", "daysLeft": 6, "late": false, "restarts": 0},
+    {"why": "the last day itself still runs", "days": 15, "today": "2026-12-15", "events": [{"kind": "start", "on": "2026-11-23"}], "phase": "running", "deadline": "2026-12-15", "daysLeft": 0, "late": false, "restarts": 0},
+    {"why": "past the last day with nothing: the fee is owed back", "days": 15, "today": "2026-12-16", "events": [{"kind": "start", "on": "2026-11-23"}], "phase": "owed", "deadline": "2026-12-15", "daysLeft": null, "late": true, "restarts": 0},
+    {"why": "stopped for evidence on day 9: no clock runs, nothing owed", "days": 15, "today": "2027-01-10", "events": [{"kind": "start", "on": "2026-11-23"}, {"kind": "stop", "on": "2026-12-04"}], "phase": "stopped", "deadline": "2026-12-15", "daysLeft": null, "late": false, "restarts": 0},
+    {"why": "the answer starts a new whole period", "days": 15, "today": "2026-12-20", "events": [{"kind": "stop", "on": "2026-12-04"}, {"kind": "start", "on": "2026-11-23"}, {"kind": "restart", "on": "2026-12-14"}], "phase": "running", "deadline": "2027-01-07", "daysLeft": 11, "late": false, "restarts": 1},
+    {"why": "decided on the last day: met", "days": 15, "today": "2027-02-01", "events": [{"kind": "start", "on": "2026-11-23"}, {"kind": "decided", "on": "2026-12-15"}], "phase": "decided", "deadline": "2026-12-15", "daysLeft": null, "late": false, "restarts": 0},
+    {"why": "decided a day late: the fee was owed back", "days": 15, "today": "2027-02-01", "events": [{"kind": "start", "on": "2026-11-23"}, {"kind": "decided", "on": "2026-12-16"}], "phase": "decided", "deadline": "2026-12-15", "daysLeft": null, "late": true, "restarts": 0},
+    {"why": "the day after a day the government was closed by order: still running, nothing owed", "days": 15, "today": "2026-12-25", "events": [{"kind": "start", "on": "2026-12-03"}], "phase": "running", "deadline": "2026-12-28", "daysLeft": 1, "late": false, "restarts": 0},
+    {"why": "owed only once the moved day has passed", "days": 15, "today": "2026-12-29", "events": [{"kind": "start", "on": "2026-12-03"}], "phase": "owed", "deadline": "2026-12-28", "daysLeft": null, "late": true, "restarts": 0},
+    {"why": "USCIS said it refunds the fee", "days": 15, "today": "2027-02-01", "events": [{"kind": "start", "on": "2026-11-23"}, {"kind": "refund", "on": "2026-12-17"}], "phase": "refunded", "deadline": "2026-12-15", "daysLeft": null, "late": true, "restarts": 0},
+    {"why": "a second start word keeps the first day", "days": 30, "today": "2026-12-14", "events": [{"kind": "start", "on": "2026-12-01"}, {"kind": "start", "on": "2026-12-03"}], "phase": "running", "deadline": "2027-01-15", "daysLeft": 21, "late": false, "restarts": 0},
+    {"why": "nothing starts it", "days": 15, "today": "2026-12-14", "events": [], "phase": "none", "deadline": null, "daysLeft": null, "late": false, "restarts": 0}
   ]
 }

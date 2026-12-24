@@ -57,11 +57,11 @@ describe('the clock each form counts', () => {
 
   it("an O-1 from its filing, or from the I-907 when premium was asked for later", () => {
     expect(casePremium(o1(), '2026-12-01')).toMatchObject({ kind: 'o1', form: 'I-129', from: 'filing', clock: { deadline: '2026-12-15' } });
-    expect(casePremium(o1({ premiumStartDate: '2026-12-14' }), '2026-12-20')).toMatchObject({ from: 'i907', clock: { deadline: '2027-01-06' } });
+    expect(casePremium(o1({ premiumStartDate: '2026-12-14' }), '2026-12-20')).toMatchObject({ from: 'i907', clock: { deadline: '2027-01-07' } });
   });
 
   it("an OPT work permit: 30 business days from the day USCIS's clock started, across the year's end", () => {
-    expect(casePremium(opt(), '2026-12-16')).toMatchObject({ kind: 'opt', form: 'I-765', from: 'clock', clock: { phase: 'running', days: 30, deadline: '2027-01-07' } });
+    expect(casePremium(opt(), '2026-12-16')).toMatchObject({ kind: 'opt', form: 'I-765', from: 'clock', clock: { phase: 'running', days: 30, deadline: '2027-01-08' } });
   });
 
   it("the I-140's as it was", () => {
@@ -106,13 +106,13 @@ describe('what stops it, starts it again and ends it', () => {
     const asked = { form: 'I-129', receivedDate: '2026-12-07' };
     expect(casePremium(h1b({ rfeEntries: [asked] }), '2026-12-20')?.clock).toMatchObject({ phase: 'stopped', stoppedOn: '2026-12-07' });
     expect(casePremium(h1b({ rfeEntries: [{ ...asked, responseSubmittedDate: '2026-12-14' }] }), '2026-12-20')).toMatchObject({
-      from: 'answer', clock: { phase: 'running', deadline: '2027-01-06', restarts: 1 },
+      from: 'answer', clock: { phase: 'running', deadline: '2027-01-07', restarts: 1 },
     });
   });
 
   it("the O-1's own request does the same", () => {
     expect(casePremium(o1({ o1RfeIssuedDate: '2026-12-07' }), '2026-12-20')?.clock.phase).toBe('stopped');
-    expect(casePremium(o1({ o1RfeIssuedDate: '2026-12-07', o1RfeResponseDate: '2026-12-14' }), '2026-12-20')).toMatchObject({ from: 'answer', clock: { deadline: '2027-01-06' } });
+    expect(casePremium(o1({ o1RfeIssuedDate: '2026-12-07', o1RfeResponseDate: '2026-12-14' }), '2026-12-20')).toMatchObject({ from: 'answer', clock: { deadline: '2027-01-07' } });
   });
 
   it("a request on another form never touches it", () => {
@@ -126,7 +126,7 @@ describe('what stops it, starts it again and ends it', () => {
     expect(casePremium(h1b({ rfeEntries: [{ ...before, responseSubmittedDate: '2026-11-20' }] }), '2026-12-01')?.clock).toMatchObject({ phase: 'running', deadline: '2026-12-15', restarts: 0 });
     expect(casePremium(h1b({ rfeEntries: [before] }), '2026-12-01')?.clock.phase).toBe('stopped');
     expect(casePremium(o1({ premiumStartDate: '2026-12-14', o1RfeIssuedDate: '2026-12-01', o1RfeResponseDate: '2026-12-10' }), '2026-12-20')).toMatchObject({
-      from: 'i907', clock: { deadline: '2027-01-06', restarts: 0 },
+      from: 'i907', clock: { deadline: '2027-01-07', restarts: 0 },
     });
   });
 

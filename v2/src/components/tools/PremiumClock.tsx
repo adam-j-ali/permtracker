@@ -8,7 +8,7 @@ import { RuleNotes } from "@/components/tools/RuleNotes";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
-import { I140_PREMIUM_BUSINESS_DAYS, PREMIUM_BUSINESS_DAYS, premiumDeadline, type I140PremiumClass } from "@/lib/perm";
+import { CLOSED_BY_ORDER_LINE, I140_PREMIUM_BUSINESS_DAYS, PREMIUM_BUSINESS_DAYS, premiumDeadline, type I140PremiumClass } from "@/lib/perm";
 import { readerToday } from "@/lib/readerToday";
 import { longDate, weekdayName } from "@convex/lib/months";
 
@@ -118,7 +118,9 @@ export function PremiumClock({ everyForm = false }: { everyForm?: boolean }) {
           items={[
             "USCIS, How Do I Request Premium Processing? (last reviewed November 10, 2026): 15 business days for most I-140 classifications, 45 for E13 multinational executives and managers and E21 national interest waivers, from the day USCIS receives a properly completed I-907.",
             "A request for evidence or a notice of intent to deny stops the count. A new period begins the day USCIS receives the response.",
-            "Business days leave out weekends and federal holidays. A day federal offices close for weather doesn't count either, and no calculator can know one in advance.",
+            "Business days leave out weekends and federal holidays. " +
+              CLOSED_BY_ORDER_LINE +
+              " Neither does a day federal offices close for weather, and no calculator can know one in advance.",
             "Proposed, not in force: on December 15, 2026, DHS proposed 30 business days for E11 and E12 petitions, a clock that starts only once every prerequisite is in, and a biometrics or interview notice counting as USCIS acting (Federal Register document 2026-25482; comments until February 13, 2027). This clock follows today's rule.",
           ]}
         />

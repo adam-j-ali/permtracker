@@ -69,8 +69,9 @@ describe("the day premium processing started", () => {
 
 /**
  * USCIS's last day on each kind, through the queries the pages and the runs use. From Mon Nov 30 2026, 15 business days
- * are Dec 1-4, 7-11, 14-18 and Mon Dec 21; from Mon Dec 7, Dec 8-11, 14-18, 21-24, then Dec 28 and Tue Dec 29. From Mon
- * Nov 16 2026, 30 are Nov 17-20, 23-25, 27, 30, Dec 1-4, 7-11, 14-18, 21-24, 28-30 and Wed Dec 30 is the 30th.
+ * are Dec 1-4, 7-11, 14-18 and Mon Dec 21; from Mon Dec 7, Dec 8-11, 14-18, 21-23, then Dec 28, 29 and Wed Dec 30 (Dec 24 is
+ * closed by Executive Order 14444). From Mon Nov 16 2026, 30 are Nov 17-20, 23-25, 27, 30, Dec 1-4, 7-11, 14-18, 21-23, 28-31
+ * and Thu Dec 31 is the 30th.
  */
 describe("USCIS's premium day in the lists", () => {
   const H1B_PREMIUM = { caseType: "h1b", h1bFilingDate: "2026-11-02", premiumStartDate: "2026-12-07" };
@@ -78,9 +79,9 @@ describe("USCIS's premium day in the lists", () => {
   const OPT_PREMIUM = { caseBasis: "opt", optFilingDate: "2026-11-02", premiumStartDate: "2026-11-16" };
 
   it.each([
-    ["an H-1B petition", H1B_PREMIUM, "2026-12-29", "I-129", "workVisa"],
-    ["an O-1 petition", O1_PREMIUM, "2026-12-29", "I-129", "i485"],
-    ["an OPT work permit", OPT_PREMIUM, "2026-12-30", "I-765", "i485"],
+    ["an H-1B petition", H1B_PREMIUM, "2026-12-30", "I-129", "workVisa"],
+    ["an O-1 petition", O1_PREMIUM, "2026-12-30", "I-129", "i485"],
+    ["an OPT work permit", OPT_PREMIUM, "2026-12-31", "I-765", "i485"],
   ] as const)("%s: on the dashboard and the app's calendar, never on a reminder, an outside calendar or the assistant", async (_, fields, day, form, stage) => {
     open(true);
     const { t, me } = await setup();

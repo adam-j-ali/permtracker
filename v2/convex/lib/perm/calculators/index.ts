@@ -276,6 +276,8 @@ export {
   premiumBusinessDays,
   premiumClock,
   premiumDeadline,
+  isPremiumBusinessDay,
+  CLOSED_BY_ORDER_LINE,
   premiumEventKind,
   premiumEventsFromCase,
   premiumEventsFromStatuses,

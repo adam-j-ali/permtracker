@@ -32,7 +32,7 @@ describe("the premium processing clock", () => {
     render(<PremiumClock />);
     fill("2026-11-23");
     fireEvent.click(screen.getByRole("button", { name: /national interest waiver/ }));
-    expect(screen.getByText(/Friday, January 29, 2027/)).toBeTruthy();
+    expect(screen.getByText(/Monday, February 1, 2027/)).toBeTruthy();
   });
 
   it("cites USCIS's page and says the count restarts after a request for evidence", () => {

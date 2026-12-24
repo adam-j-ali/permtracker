@@ -39,7 +39,7 @@ describe("PremiumStatusCard", () => {
       />,
     );
     expect(para(/^If it's a 15-day I-140, USCIS's 15 business days ended on Tuesday, December 15, 2026 with/)).toBeInTheDocument();
-    expect(para(/45 business days, to Friday, January 29, 2027/)).toBeInTheDocument();
+    expect(para(/45 business days, to Monday, February 1, 2027/)).toBeInTheDocument();
   });
 
   it("draws nothing for a receipt that never showed a premium status", () => {

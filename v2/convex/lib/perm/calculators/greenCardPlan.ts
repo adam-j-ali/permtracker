@@ -8,7 +8,7 @@ import {
   JOB_ORDER_MIN_DAYS,
   PREMIUM_I140_BUSINESS_DAYS,
 } from '../constants';
-import { addBusinessDays } from '../dates/businessDays';
+import { premiumActionDeadline } from './premiumClock';
 import { calculateGreenCardFees, type FeeInput, type FeeLine, type FeeResult, type GreenCardRoute } from './greenCardFees';
 import { monthsToReach, type PaceBasis } from './priorityDate';
 
@@ -630,9 +630,9 @@ export function buildPlan(input: PlanInput, figures: PlanFigures): Plan {
     else if (at.i140Filed && input.premium) {
       const f = at.i140Filed;
       at.i140Approved = {
-        low: addBusinessDays(f.low, PREMIUM_I140_BUSINESS_DAYS),
-        mid: addBusinessDays(f.mid, PREMIUM_I140_BUSINESS_DAYS),
-        high: addBusinessDays(f.high, PREMIUM_I140_BUSINESS_DAYS),
+        low: premiumActionDeadline(f.low, 'standard'),
+        mid: premiumActionDeadline(f.mid, 'standard'),
+        high: premiumActionDeadline(f.high, 'standard'),
       };
     } else if (at.i140Filed && figures.spans.i140[input.category]) {
       at.i140Approved = shift(at.i140Filed, orderedSpan(figures.spans.i140[input.category]!));

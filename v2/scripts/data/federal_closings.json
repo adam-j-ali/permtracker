@@ -1,0 +1,15 @@
+{
+  "about": "The whole days an executive order closed every federal department and agency, each read in its order's own text at federalregister.gov (Dec 24 2026). USCIS's premium processing clock leaves them out (8 CFR 106.4(e)(22): a business day isn't one 'on which Federal Government offices are closed'); no other count here does, since a day federal employees are excused isn't a federal holiday (5 U.S.C. 6103(a)). A half-day closing isn't listed: the offices opened. From 2018 on, the years a premium case here can reach. scripts/daily_monitor.py warns when the Federal Register holds an order this list doesn't.",
+  "from": "2018-01-01",
+  "closings": [
+    {"day": "2018-12-05", "order": "13852", "citation": "83 FR 62687"},
+    {"day": "2018-12-24", "order": "13854", "citation": "83 FR 65481"},
+    {"day": "2019-12-24", "order": "13900", "citation": "84 FR 69983"},
+    {"day": "2020-12-24", "order": "13965", "citation": "85 FR 81337"},
+    {"day": "2024-12-24", "order": "14129", "citation": "89 FR 104857"},
+    {"day": "2025-01-09", "order": "14133", "citation": "90 FR 187"},
+    {"day": "2025-12-24", "order": "14371", "citation": "90 FR 60545"},
+    {"day": "2025-12-26", "order": "14371", "citation": "90 FR 60545"},
+    {"day": "2026-12-24", "order": "14444", "citation": "91 FR 83711"}
+  ]
+}
