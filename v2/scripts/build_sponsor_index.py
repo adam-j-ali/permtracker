@@ -329,7 +329,7 @@ def read(db: Database, today: dt.date) -> dict:
     today_s = today.isoformat()
     try:
         for slug, program, start, end in rows_of(db.execute(
-                "SELECT entity_slug, program, start_date, end_date FROM debarments WHERE end_date >= ?", [today_s])):
+                "SELECT entity_slug, program, start_date, end_date FROM debarments WHERE end_date >= ? AND off_list_since IS NULL", [today_s])):
             s = sponsors.get(page_of.get(str(slug), str(slug)))
             if s is not None and str(start or "") <= today_s:
                 s["debarred"].append({"program": str(program or ""), "until": str(end)[:10]})

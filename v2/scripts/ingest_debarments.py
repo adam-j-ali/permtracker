@@ -283,6 +283,10 @@ def ensure_first_seen(db: Database) -> None:
     if "first_seen_at" not in cols:
         db.execute("ALTER TABLE debarments ADD COLUMN first_seen_at INTEGER")
         db.execute("UPDATE debarments SET first_seen_at = 0 WHERE first_seen_at IS NULL")
+    # The first day DOL's lists no longer carried a debarment still in force; NULL while they do. The site shows no
+    # row that has one (src/lib/db/debarments.ts).
+    if "off_list_since" not in cols:
+        db.execute("ALTER TABLE debarments ADD COLUMN off_list_since TEXT")
 
 
 def write(db: Database, rows: list[dict]) -> int:
@@ -300,7 +304,7 @@ def write(db: Database, rows: list[dict]) -> int:
             "ON CONFLICT (program, entity, start_date) DO UPDATE SET entity_slug = excluded.entity_slug, "
             "entity_type = excluded.entity_type, location = excluded.location, end_date = excluded.end_date, "
             "violation = excluded.violation, citation = excluded.citation, source_url = excluded.source_url, "
-            "fetched_at = excluded.fetched_at",
+            "fetched_at = excluded.fetched_at, off_list_since = NULL",
             [r["program"], r["entity"], slugify(r["entity"]), r["entity_type"], r["location"],
              r["start_date"], r["end_date"], r["violation"], r["citation"], r["source_url"], now, now])
         n += 1
@@ -328,7 +332,8 @@ def held_rows(db: Database) -> dict[tuple[str, str, str], dict]:
     """The rows the table holds now, by key, before this run writes: what the change is measured against."""
     if not db.scalar("SELECT name FROM sqlite_master WHERE type='table' AND name='debarments'"):
         return {}
-    cols = ", ".join(("program", "entity", "start_date", *SHOWN))
+    ensure_first_seen(db)
+    cols = ", ".join(("program", "entity", "start_date", "off_list_since", *SHOWN))
     return {(r["program"], r["entity"], r["start_date"]): r
             for r in query_dicts(db, f"SELECT {cols} FROM debarments", [])}
 
@@ -340,7 +345,7 @@ def moved_entities(held: dict[tuple[str, str, str], dict], rows: list[dict], tod
     for r in rows:
         row = {**r, "entity_slug": slugify(r["entity"])}
         old = held.get((r["program"], r["entity"], r["start_date"]))
-        if old is None or any(str(old.get(k) or "") != str(row.get(k) or "") for k in SHOWN):
+        if old is None or old.get("off_list_since") or any(str(old.get(k) or "") != str(row.get(k) or "") for k in SHOWN):
             out.add(row["entity_slug"])
             if old is not None:
                 out.add(str(old["entity_slug"]))
@@ -363,10 +368,27 @@ def moved_entities(held: dict[tuple[str, str, str], dict], rows: list[dict], tod
 
 def gone_rows(held: dict[tuple[str, str, str], dict], rows: list[dict], today: dt.date) -> list[tuple[str, str, str]]:
     """The held debarments still in force, or yet to start, that DOL's lists no longer carry, by key. DOL lifted or
-    corrected them, or our reading of the list lost one: the site goes on naming the entity as debarred either way, so a
-    person looks at the list. One whose end date has passed is history, and DOL drops those itself."""
+    corrected them, or our reading of the list lost one. One already taken down isn't counted again, and one whose end
+    date has passed is history, which DOL drops itself."""
     now = {(r["program"], r["entity"], r["start_date"]) for r in rows}
-    return sorted(k for k, r in held.items() if k not in now and str(r.get("end_date") or "") >= today.isoformat())
+    return sorted(k for k, r in held.items()
+                  if k not in now and not r.get("off_list_since") and str(r.get("end_date") or "") >= today.isoformat())
+
+
+# The most debarments DOL takes back between two reads. More than this gone at once is a reading that lost part of a
+# list, so nothing is taken down and a person looks.
+MOST_LIFTED = 3
+
+
+def take_down(db: Database, gone: list[tuple[str, str, str]], today: dt.date) -> bool:
+    """Marks the debarments DOL no longer lists, so no page names someone DOL doesn't. The row stays, and comes back
+    by itself the day a list carries it again (write). False when too many are gone to believe."""
+    if len(gone) > MOST_LIFTED:
+        return False
+    for key in gone:
+        db.execute("UPDATE debarments SET off_list_since = ? WHERE program = ? AND entity = ? AND start_date = ? "
+                   "AND off_list_since IS NULL", [today.isoformat(), *key])
+    return True
 
 
 def shows(page_slug: str, entity_slug: str) -> bool:
@@ -406,8 +428,6 @@ def main() -> int:
     ap.add_argument("--pdf", help="parse a saved OFLC PDF instead of fetching")
     ap.add_argument("--html", help="parse a saved WHD page instead of fetching")
     ap.add_argument("--dry-run", action="store_true", help="parse and report, write nothing")
-    ap.add_argument("--drop-gone", action="store_true",
-                    help="delete the debarments in force that DOL's lists no longer carry, once a person has read the lists")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -440,15 +460,13 @@ def main() -> int:
     today = today_et()
     gone = gone_rows(held, rows, today)
     for program, _, start in gone:
-        log(f"::warning::a {program} debarment from {start} is still in force on this site and is no longer on DOL's list")
-    if args.drop_gone:
-        for key in gone:
-            db.execute("DELETE FROM debarments WHERE program = ? AND entity = ? AND start_date = ?", list(key))
+        log(f"a {program} debarment from {start} hasn't ended and is no longer on DOL's list")
+    down = take_down(db, gone, today)
     after = int(db.scalar("SELECT COUNT(*) FROM debarments") or 0)
     as_of = today.isoformat()
     # The employer and law firm pages that print a debarment that's new, changed, or started or ended this week.
     moved = moved_entities(held, rows, today)
-    if args.drop_gone:
+    if down:
         moved = sorted({*moved, *(str(held[k]["entity_slug"]) for k in gone)})
     employers, attorneys = debarment_pages(db, moved)
     refreshed = dol.refresh_pages(employers, "debarments", attorneys=attorneys)
@@ -465,12 +483,11 @@ def main() -> int:
                     max_age_days=10)
     note = (f"{len(oflc)} OFLC + {len(whd)} H-1B rows; table {before} -> {after}; {len(moved)} moved or turned "
             f"({len(employers)} employer, {len(attorneys)} attorney pages); {refreshed}; {time.time() - t0:.0f}s")
-    left = 0 if args.drop_gone else len(gone)
     if gone:
         note = (f"{len(gone)} in force here and no longer on DOL's list "
-                + ("deleted" if args.drop_gone else "(read the lists, then run with --drop-gone)") + f"; {note}")
+                + ("taken off the site" if down else "at once: read the lists, the parser may have lost a part") + f"; {note}")
     # Stored but not shown, or shown and no longer on the list, is a run someone hears about: partial, with the reason.
-    record_run(db, SCRIPT, status="partial" if left or dol.refresh_refused(refreshed) else "ok", rows_written=n, note=note)
+    record_run(db, SCRIPT, status="partial" if (gone and not down) or dol.refresh_refused(refreshed) else "ok", rows_written=n, note=note)
     log(f"wrote {n} rows; table {before} -> {after}; freshness {as_of}; {refreshed}")
     return 0
 

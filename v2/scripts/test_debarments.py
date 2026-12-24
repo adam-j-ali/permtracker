@@ -220,6 +220,22 @@ def main() -> int:
           len(again) == 1 and again[0]["end_date"] == "2029-12-31" and again[0]["first_seen_at"] == first["New Co"]
           and int(again[0]["fetched_at"]) > int(first["New Co"]), str(again))
 
+    # --- one DOL takes back comes off the site, stays in the table, and returns when a list carries it again ---
+    day = deb.dt.date(2026, 12, 24)
+    key = ("PERM", "New Co", "2026-10-20")
+    off = lambda: {r["entity"]: r["off_list_since"] for r in query_dicts(db, "SELECT entity, off_list_since FROM debarments", [])}
+    gone = deb.gone_rows(deb.held_rows(db), [{"program": "PERM", "entity": "Old Co", "start_date": "2024-01-01"}], day)
+    check("the one missing from the lists is the one found", gone == [key], str(gone))
+    check("it's marked with the day and nothing is deleted", deb.take_down(db, gone, day) and off() == {"Old Co": None, "New Co": "2026-12-24"}, str(off()))
+    check("the next day doesn't count it again",
+          deb.gone_rows(deb.held_rows(db), [{"program": "PERM", "entity": "Old Co", "start_date": "2024-01-01"}], day) == [], "")
+    check("a page that printed it is rebuilt when it returns", "new-co" in deb.moved_entities(deb.held_rows(db), [dict(row, end_date="2029-12-31")], deb.dt.date(2027, 6, 1)), "")
+    deb.write(db, [dict(row, end_date="2029-12-31")])
+    check("back on a list, it's back on the site", off()["New Co"] is None, str(off()))
+    check("more than three at once is a bad reading: nothing comes down",
+          deb.take_down(db, [("PERM", "Old Co", "2024-01-01")] + [("PERM", f"Co {i}", "2025-01-01") for i in range(3)], day) is False
+          and off()["Old Co"] is None, str(off()))
+
     pages_that_print_a_debarment_are_found()
     print(f"\n{'ALL PASS' if not failures else f'{len(failures)} FAILED'}")
     return 1 if failures else 0
