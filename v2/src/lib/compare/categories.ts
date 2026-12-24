@@ -4,7 +4,7 @@
  * `apps` on its own record (rivals.ts); it's listed first on /compare when it covers PERM or another DOL program.
  * Nothing here is a second list: every word comes from the marks and the store record.
  */
-import type { AppRow } from "./appFilters";
+import { APP_PICKS, type FinderRow, type PickKey, SITE_PICKS } from "./finder";
 import { HOME_SHOTS, OWN_SHOT } from "./homeShots";
 import { phoneKind, storesOf } from "./phones";
 import { PLANS, planWords } from "./plans";
@@ -43,6 +43,35 @@ function worksOn(slug: string): string {
   return "Browser";
 }
 
+/** One app on the USCIS comparison, in words. */
+export interface AppRow {
+  slug: string;
+  name: string;
+  /** Who it suits, in one line. */
+  bestFor: string;
+  worksOn: string;
+  /** What it costs, in its own terms, and the same in a few words for a card. */
+  cost: string;
+  price: string;
+  reads: string;
+  alerts: string;
+  languages: string;
+  account: string;
+  ads: string;
+  shot: { src: string; alt: string } | null;
+  /** What each pick keeps. */
+  iphone: boolean;
+  android: boolean;
+  browser: boolean;
+  phoneAlerts: boolean;
+  emailAlerts: boolean;
+  free: boolean;
+  noAccount: boolean;
+  noAds: boolean;
+  spanish: boolean;
+  readsAccount: boolean;
+}
+
 export function appRow(t: Tracker): AppRow {
   const ours = t.slug === PERM_TRACKER.slug;
   const facts = ours ? { reads: "receipt" as const, spanish: false } : t.apps!;
@@ -79,6 +108,56 @@ export const APP_TRACKERS: readonly Tracker[] = RIVALS.filter((t) => t.apps);
 
 /** This site first, then every tracker that follows a receipt. */
 export const appRows = (): AppRow[] => [PERM_TRACKER, ...APP_TRACKERS].map(appRow);
+
+const APP_FIELD: Record<(typeof APP_PICKS)[number], keyof AppRow> = {
+  iphone: "iphone",
+  android: "android",
+  browser: "browser",
+  phonealerts: "phoneAlerts",
+  emailalerts: "emailAlerts",
+  free: "free",
+  noaccount: "noAccount",
+  noads: "noAds",
+  spanish: "spanish",
+  account: "readsAccount",
+};
+
+const card = (t: Tracker, ownHref: string, has: readonly PickKey[]): FinderRow => {
+  const ours = t.slug === PERM_TRACKER.slug;
+  return {
+    slug: t.slug,
+    name: t.name,
+    bestFor: t.bestFor,
+    price: PLANS[t.slug] ? planWords(t.slug) : t.price,
+    shot: (ours ? OWN_SHOT : HOME_SHOTS[t.slug])?.src ?? null,
+    href: ours ? ownHref : `/compare/${t.slug}`,
+    ours,
+    has,
+  };
+};
+
+/** The app comparison's cards. */
+export const appCards = (ownHref: string): FinderRow[] =>
+  [PERM_TRACKER, ...APP_TRACKERS].map((t) => {
+    const r = appRow(t);
+    return card(t, ownHref, APP_PICKS.filter((k) => r[APP_FIELD[k]]));
+  });
+
+const SITE_HAS: Record<(typeof SITE_PICKS)[number], (t: Tracker) => boolean> = {
+  perm: (t) => t.group === "perm",
+  lookup: (t) => t.cells.lookup.mark === "yes",
+  pending: (t) => t.cells.pending.mark === "yes",
+  uscis: (t) => t.cells.uscis.mark === "yes",
+  wage: (t) => t.cells.wage.mark === "yes",
+  employers: (t) => t.cells.employers.mark === "yes",
+  emailalerts: (t) => t.cells.alerts.mark === "yes",
+  phonealerts: (t) => t.cells.push.mark === "yes",
+  free: (t) => t.cells.free.mark === "yes",
+  noads: (t) => t.cells.noAds.mark === "yes",
+};
+
+/** Every site's card for /compare, the ones for DOL's cases first. */
+export const siteCards = (ownHref: string): FinderRow[] => dolFirst([PERM_TRACKER, ...RIVALS]).map((t) => card(t, ownHref, SITE_PICKS.filter((k) => SITE_HAS[k](t))));
 
 /** The four to look at first, each by the need it answers. Never a winner: which one fits turns on the reader. */
 export const PICKS: readonly { slug: string; need: string; why: string }[] = [

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { SiteImage } from "@/components/ui/site-image";
 import { keepWhole } from "@/components/ui/keep-whole";
-import type { AppRow } from "@/lib/compare/appFilters";
+import type { AppRow } from "@/lib/compare/categories";
 import { cn } from "@/lib/utils";
 
 /** The apps to look at first, each under the need it answers, with the first screen of its own site. */

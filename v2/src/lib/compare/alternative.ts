@@ -36,6 +36,9 @@ export function alternativeDescription(t: Tracker): string {
   return `${alternativeAnswer(t).split(". ")[0]}. What it costs, what it does that we don't, and what PERM Tracker does free.`;
 }
 
+/** A site's strengths, less any its "does that we don't" list already says (it opens with the same words). */
+export const ownStrengths = (t: Pick<Tracker, "strengths" | "beatsUs">): string[] => t.strengths.filter((s) => !t.beatsUs.some((b) => b.startsWith(s.slice(0, 25))));
+
 /** What this site does that the other doesn't: rows we answer yes and it answers no. An unread mark is never a no. */
 export const oursAlone = (rows: readonly PairRow[]): PairRow[] => rows.filter((r) => r.ours.mark === "yes" && r.theirs.mark === "no");
 
@@ -48,15 +51,15 @@ export function alternativeTitle(t: Tracker): string {
   return `${t.name} Alternative: Free, on Any Phone`;
 }
 
-/** The answer under the heading: where it works, then where this one does. */
+/** The answer under the heading, 25 words at most: where it works, then where this one does. The questions below say more. */
 export function alternativeAnswer(t: Tracker): string {
   const kind = phoneKind(t.slug);
-  if (kind === "iphoneOnly") return `${t.name} is on iPhone only. ${OUR_PHONE_LINE}.`;
-  if (kind === "androidNamed") return `${t.name} has an iPhone app. Its privacy policy names an Android app too, which we didn't find on Google Play. ${OUR_PHONE_LINE}.`;
-  if (kind === "both") return `${t.name} has iPhone and Android apps. ${OUR_PHONE_LINE}.`;
-  // A site that installs from the browser, or has something short of an app, says so in its own mark's words.
-  const app = t.cells.app;
-  return `${t.name} is a website${app.mark === "partial" && app.note ? `. ${app.note}` : " with no phone app we could find"}. ${OUR_PHONE_LINE}.`;
+  const ours = "PERM Tracker is free in any browser, on a phone or a computer.";
+  if (kind === "iphoneOnly") return `${t.name} is on iPhone only. ${ours}`;
+  if (kind === "androidNamed") return `${t.name} has an iPhone app, and an Android app we couldn't find. ${ours}`;
+  if (kind === "both") return `${t.name} has iPhone and Android apps. ${ours}`;
+  // A site that installs from the browser, or has something short of an app, says so in its own question below.
+  return t.cells.app.mark === "partial" ? `${t.name} is a website. ${ours}` : `${t.name} is a website with no phone app we found. ${ours}`;
 }
 
 export function alternativeFaq(t: Tracker): { q: string; a: string }[] {
