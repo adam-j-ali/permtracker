@@ -182,7 +182,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **uscisProcessingTimes**: How long any USCIS form takes: \`howLong\`, USCIS's newest medians (half were decided sooner), and its posted times (8 in 10), by office with their history. A work permit is the I-765, advance parole the I-131
 - **lcaWages**: What employers offered for a job in certified H-1B LCAs, by SOC code, state and year; with levels, DOL's four prevailing wage levels in a state
 - **uscisFilingCharts**: Which visa bulletin chart USCIS accepts I-485 filings by this month (and next, once posted)
-- **consulates**: A consulate's interview line and visas issued
+- **consulates**: A consulate's interview line and visas issued. With no consulate named: the days the National Visa Center (NVC) is working through this week, and what each status on State's visa status page (CEAC) means and what comes next
 - **immigrationCourts**: An immigration court's or judge's waiting cases and past decisions
 - **timesAtPlace**: How long at one named USCIS office, service center or consulate, for a form or every step, each source apart
 - **reportedTimelines**: How long each step took for people who reported their cases (self-reported), everywhere together
