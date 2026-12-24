@@ -622,12 +622,14 @@ def main() -> int:
     a = ap.parse_args()
     db = Database()
     wrote, notes, failed = 0, [], False
+    unmeasured = False
     for key, build in (("perm_wait_trend", perm_trend), ("pwd_wait_trend", pwd_trend)):
         if a.only and not key.startswith(a.only):
             continue
         doc = build(db)
         if doc is None:
-            notes.append(f"{key}: nothing to measure")
+            unmeasured = True  # both are built from tables that always hold months, so none is a read that failed
+            notes.append(f"{key}: read nothing to measure, the stored one stays")
             continue
         print(json.dumps(doc, indent=1))
         if not a.dry_run:
@@ -644,9 +646,9 @@ def main() -> int:
             failed = True
             notes.append(f"{ENTITY_DOC} FAILED: {str(exc)[:200]}")
     if not a.dry_run:
-        record_run(db, SCRIPT, status="partial" if failed else "ok", rows_written=wrote, note="; ".join(notes))
+        record_run(db, SCRIPT, status="partial" if failed or unmeasured else "ok", rows_written=wrote, note="; ".join(notes))
     print("; ".join(notes))
-    return 1 if failed else 0
+    return 1 if failed or unmeasured else 0
 
 
 if __name__ == "__main__":

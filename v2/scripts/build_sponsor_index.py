@@ -75,7 +75,7 @@ from build_entity_detail import RECENT_WINDOW_DAYS, city_key  # noqa: E402
 from ingest_perm_disclosure import percentile as value_at  # noqa: E402
 from lca_history_rollups import WILLFUL as LCA_HISTORY_WILLFUL  # noqa: E402
 from lib_kept_reads import kept_rows  # noqa: E402
-from lib_db import Database, add_missing_columns, record_run, rows_of  # noqa: E402
+from lib_db import Database, add_missing_columns, nothing_read, record_run, rows_of  # noqa: E402
 from lib_naics import sector_of  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
@@ -661,6 +661,9 @@ def main() -> int:
             r = by.get(slug)
             log(f"  {slug}: {dict(zip(COLS, r)) if r else 'not a sponsor page'}")
         return 0
+    if nothing_read(db, "build_sponsor_index.py", min(len(rows), len(jobs)),
+                    f"{len(rows):,} sponsors and {len(jobs):,} job rows", started_at=started):
+        return 1
     for ddl in DDL + JOB_DDL + CITY_DDL:
         db.execute(ddl)
     if add_missing_columns(db, TABLE, ADDED_COLS):

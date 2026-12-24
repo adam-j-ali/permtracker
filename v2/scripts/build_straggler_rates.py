@@ -135,8 +135,9 @@ def main() -> int:
     if a.dry_run:
         return 0
     if doc is None:
-        record_run(db, SCRIPT, status="ok", note="no DOL Analyst Review month to measure behind; nothing written")
-        return 0
+        record_run(db, SCRIPT, status="partial", rows_written=0,
+                   note="read nothing: no DOL Analyst Review month to measure behind; the stored rate stays")
+        return 1
     write_doc(db, DOC, doc)
     record_run(db, SCRIPT, status="ok", rows_written=1,
                note=f"{doc['decided']} of {doc['pool']} stragglers decided in {WINDOW_DAYS} days, "

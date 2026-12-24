@@ -1660,12 +1660,13 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
       const after = await readCaseOrUnreadable(String(args.id), token);
       if (after === UNREADABLE) {
         // The delete ran (it throws when it fails); only the check that it's gone couldn't be made.
-        return outcome(true, `The delete ran, ${NOT_CONFIRMED}`, { caseId: args.id, action: 'permanently_deleted' });
+        return outcome(true, `The delete ran, ${NOT_CONFIRMED}`, { caseId: args.id, action: 'permanently_deleted', deletedIds: [args.id] });
       }
       const gone = after === null;
       return outcome(gone, gone ? `Deleted ${before ? caseLabel(before) : 'the case'}. ${caseRestoreLine(1)}` : "The case wasn't deleted.", {
         caseId: args.id,
         action: 'permanently_deleted',
+        ...(gone ? { deletedIds: [args.id] } : {}),
       });
     }
     case 'syncToCalendar':
@@ -1720,6 +1721,8 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
       const restorable = r.successCount > 0 ? ` ${caseRestoreLine(r.successCount)}` : '';
       return outcome(r.failedCount === 0, `${bulkMessage('Deleted', r, ids.length)}${restorable}`, {
         action: 'bulk_permanently_deleted',
+        // The ones that went, for the Undo message (some of a bulk delete can fail).
+        deletedIds: r.answers.flatMap((a) => a.deletedIds ?? []),
         successCount: r.successCount,
         failedCount: r.failedCount,
       });

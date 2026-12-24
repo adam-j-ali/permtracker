@@ -328,6 +328,9 @@ def main() -> int:
             return 0
         log(f"discover: {note}")
         if not limits_bytes and not table_v_bytes:
+            if not a.dry_run:
+                record_run(db0, "ingest_visa_limits.py", status="ok", rows_written=0, note=f"nothing new: {note}"[:300],
+                           started_at=started)
             return 0
     limits = parse_limits(limits_bytes) if limits_bytes else None
     table_v = parse_table_v(table_v_bytes) if table_v_bytes else None

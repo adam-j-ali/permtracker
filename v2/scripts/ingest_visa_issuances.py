@@ -50,7 +50,7 @@ from collections.abc import Iterable, Iterator
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_gov_data import POLITE_PAUSE_S, STATE_CLOSED, fetch, log, state_refused  # noqa: E402
 from lib_reference import sha256, sheet_rows, sync_rows  # noqa: E402
-from lib_db import Database, read_doc, record_run, restamp_note, stamp_freshness, write_doc  # noqa: E402
+from lib_db import Database, nothing_read, read_doc, record_run, restamp_note, stamp_freshness, write_doc  # noqa: E402
 
 SCRIPT = "ingest_visa_issuances.py"
 # What the site prints as the source line: a readable name, never a bare URL (a URL has no
@@ -310,6 +310,12 @@ def main() -> int:
             restamp_note(db, "visa-issuances", note)
             record_run(db, SCRIPT, status="ok", rows_written=0, note=note, started_at=started)
         return 0
+    if not files:
+        # The page answered with none of its files: it changed shape, and "no new month" would hide it.
+        log("::error::State's page links no month files")
+        if not args.dry_run:
+            nothing_read(Database(), SCRIPT, 0, "State's page links no month files", started_at=started)
+        return 1
     if args.since:
         files = {k: v for k, v in files.items() if k[0] >= args.since}
     log(f"{len(files)} month files linked, {min(files)[0] if files else '-'} to {max(files)[0] if files else '-'}")

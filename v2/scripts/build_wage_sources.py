@@ -31,7 +31,7 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_kept_reads import kept_build, remember_build  # noqa: E402
-from lib_db import Database, record_run, rows_of, write_doc  # noqa: E402
+from lib_db import Database, nothing_read, record_run, rows_of, write_doc  # noqa: E402
 
 DOC_KEY = "lca_wage_sources"
 KINDS = ("OES", "Survey", "CBA", "SCA", "DBA", "Other")
@@ -199,6 +199,8 @@ def main() -> int:
     if args.dry_run:
         print(json.dumps(doc, indent=1)[:3000])
         return 0
+    if nothing_read(db, "build_wage_sources.py", doc["rows"], "no LCA with a prevailing wage source", started_at=started):
+        return 1
     write_doc(db, DOC_KEY, json.dumps(doc, separators=(",", ":"), ensure_ascii=False))
     record_run(db, "build_wage_sources.py", status="ok", rows_written=1,
                note=f"{doc['rows']:,} LCAs with a prevailing wage source", started_at=started)

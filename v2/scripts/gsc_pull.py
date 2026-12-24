@@ -28,7 +28,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib_gsc  # noqa: E402
-from lib_db import Database, et_today, query_dicts, record_run, write_doc  # noqa: E402
+from lib_db import Database, et_today, nothing_read, query_dicts, record_run, write_doc  # noqa: E402
 from lib_reference import sync_rows  # noqa: E402
 
 SCRIPT = "gsc_pull.py"
@@ -244,6 +244,12 @@ def main(argv: list[str] | None = None, db=None, fetch=None) -> int:
               f"{sum(r[2] for r in p):,} clicks")
     if args.dry_run:
         return 0
+    # These days are settled, so one with no page at all is an answer that failed. Written, it would empty that day.
+    empty = [day for day, (p, _q, _s) in read.items() if not p]
+    if len(empty) == len(read):
+        nothing_read(db or Database(), SCRIPT, 0, f"no page on any of {len(empty)} settled days", started_at=started)
+        return 1
+    read = {day: got for day, got in read.items() if day not in empty}
     db = db or Database()
     db.script(DDL)
     written = 0
@@ -271,9 +277,11 @@ def main(argv: list[str] | None = None, db=None, fetch=None) -> int:
         note += f", {len(doc['queriesLost'])} queries lost"
     if doc["lowClickThrough"]:
         note += f", {len(doc['lowClickThrough'])} first-page pages with few clicks"
+    if empty:
+        note += f"; read nothing for {', '.join(empty)}, left as stored"
     print(note)
-    record_run(db, SCRIPT, status="ok", rows_written=written, note=note, started_at=started)
-    return 0
+    record_run(db, SCRIPT, status="partial" if empty else "ok", rows_written=written, note=note, started_at=started)
+    return 1 if empty else 0
 
 
 if __name__ == "__main__":

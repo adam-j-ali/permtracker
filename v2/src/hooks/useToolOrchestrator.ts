@@ -95,6 +95,8 @@ export interface UseToolOrchestratorOptions {
   onToolComplete?: (toolCallId: string, result: unknown) => void;
   /** Callback when tool execution fails */
   onToolError?: (toolCallId: string, error: string) => void;
+  /** Called with the cases an approved change deleted */
+  onCasesDeleted?: (caseIds: string[]) => void;
   /** Tells the server a card was cancelled */
   onCancel?: (toolCallId: string) => Promise<void>;
   /** Callback to persist tool result to database (for page refresh resilience) */
@@ -155,6 +157,7 @@ export function useToolOrchestrator(
     onToolError,
     onPersistResult,
     onCancel,
+    onCasesDeleted,
   } = options;
 
   // Track which tool calls have been processed to prevent duplicates
@@ -203,6 +206,7 @@ export function useToolOrchestrator(
     // Persist results to database for page refresh resilience
     onPersistResult,
     onCancel,
+    onCasesDeleted,
   });
 
   /**

@@ -30,6 +30,8 @@ interface UseToolConfirmationsOptions {
   onExecutionComplete?: (toolCallId: string, result: unknown) => void;
   /** Called when a tool execution fails */
   onExecutionError?: (toolCallId: string, error: string) => void;
+  /** Called with the cases an approved change deleted, even when some of a bulk delete failed. */
+  onCasesDeleted?: (caseIds: string[]) => void;
   /** Tells the server the card was cancelled, so it can't be approved later. */
   onCancel?: (toolCallId: string) => Promise<void>;
   /** Called to persist tool result to database (for page refresh resilience) */
@@ -120,7 +122,7 @@ const APPROVAL_TO_EXECUTING_DELAY_MS = 100;
 export function useToolConfirmations(
   options: UseToolConfirmationsOptions = {}
 ): UseToolConfirmationsReturn {
-  const { onExecutionComplete, onExecutionError, onPersistResult, onCancel } = options;
+  const { onExecutionComplete, onExecutionError, onPersistResult, onCancel, onCasesDeleted } = options;
 
   // State: Map of toolCallId -> ToolConfirmationState
   const [confirmations, setConfirmations] = useState<Map<string, ToolConfirmationState>>(
@@ -285,7 +287,11 @@ export function useToolConfirmations(
           success?: boolean;
           refused?: string;
           previousResult?: string;
+          deletedIds?: string[];
         };
+
+        // Before anything else, so the Undo is offered however the rest of the answer reads.
+        if (response.ok && result.deletedIds?.length) onCasesDeleted?.(result.deletedIds);
 
         if (response.status === 409 && result.refused === 'already_done') {
           // Made already (another tab, an identical card): the card says so.
@@ -361,7 +367,7 @@ export function useToolConfirmations(
         executingRef.current.delete(toolCallId);
       }
     },
-    [confirmations, updateStatus, onExecutionComplete, onExecutionError, onPersistResult]
+    [confirmations, updateStatus, onExecutionComplete, onExecutionError, onPersistResult, onCasesDeleted]
   );
 
   /**

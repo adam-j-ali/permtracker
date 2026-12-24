@@ -449,6 +449,12 @@ describe('deleting cases from the chat', () => {
     fetchQuery.mockResolvedValueOnce(caseDoc()).mockResolvedValueOnce(null);
     const out = await runAction('deleteCase', { id: ID }, 't');
     expect(String(out.result.message)).toMatch(/^Deleted .*You can restore it for 30 days/);
+    expect(out.result.deletedIds).toEqual([ID]);
+
+    // Still there when read back: nothing to undo.
+    fetchQuery.mockReset();
+    fetchQuery.mockResolvedValue(caseDoc());
+    expect((await runAction('deleteCase', { id: ID }, 't')).result.deletedIds).toBeUndefined();
   });
 
   it('says the same for a bulk delete, and nothing about restoring when none were deleted', async () => {
@@ -458,7 +464,11 @@ describe('deleting cases from the chat', () => {
     expect(JSON.stringify(plan)).toMatch(/restore it for 30 days/);
     expect(JSON.stringify(plan)).not.toMatch(/undone|for good/);
 
-    fetchMutation.mockResolvedValue({ successCount: 1, failedCount: 0 });
+    // One went and one failed: the Undo is for the one that went.
+    fetchMutation.mockResolvedValue({ successCount: 1, failedCount: 1, deletedIds: [ID] });
+    expect((await runAction('bulkDeleteCases', { ids: [ID, 'other'] }, 't')).result.deletedIds).toEqual([ID]);
+
+    fetchMutation.mockResolvedValue({ successCount: 1, failedCount: 0, deletedIds: [ID] });
     const out = await runAction('bulkDeleteCases', { ids: [ID] }, 't');
     expect(String(out.result.message)).toMatch(/You can restore it for 30 days/);
     fetchMutation.mockResolvedValue({ successCount: 0, failedCount: 1 });

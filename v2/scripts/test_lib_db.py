@@ -17,8 +17,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_sqlite_shim import SqliteTurso  # noqa: E402
 from lib_db import (  # noqa: E402
     canon, canon_hash, case_update, cell, counted_slices, day_slices, dicts_of, et_date, insert_rows, insert_stmts,
-    lit, month_thirds, months_between, next_month, query_dicts, query_rows, restamp_note, rows_of, run_stmts,
-    stamp_freshness, stmt, typed_cell,
+    lit, month_thirds, months_between, next_month, nothing_read, query_dicts, query_rows, record_run, restamp_note,
+    rows_of, run_stmts, stamp_freshness, stmt, typed_cell,
 )
 
 FAILURES: list[str] = []
@@ -228,6 +228,36 @@ def main() -> int:
            "SEARCH h USING COVERING INDEX h_decided (decision_date=?)"])
     check("an empty range has no slices", list(counted_slices(big, "h", "decision_date", "2018-01-01", "2018-02-01",
                                                                budget=10)), [])
+
+    # The run record says when a clean run wrote nothing where its recent clean runs all wrote.
+    runs = SqliteTurso()
+    last = lambda script: query_rows(  # noqa: E731
+        runs, "SELECT status, rows_written, note FROM ingest_runs WHERE script = ? ORDER BY id DESC LIMIT 1", [script])[0]
+    said = "wrote nothing, where each of its last 10 clean runs wrote rows"
+    for _ in range(9):
+        record_run(runs, "steady.py", status="ok", rows_written=5, note="read 5")
+    record_run(runs, "steady.py", status="ok", rows_written=0, note="read 5")
+    check("nine clean runs are too few to say it", last("steady.py"), ["ok", "0", "read 5"])
+    for _ in range(10):
+        record_run(runs, "steady.py", status="ok", rows_written=5)
+    record_run(runs, "steady.py", status="failed", rows_written=0, note="refused")
+    check("a failed run's note is its own", last("steady.py"), ["failed", "0", "refused"])
+    record_run(runs, "steady.py", status="ok", rows_written=0, note="read 5")
+    check("a clean run that wrote nothing after ten that wrote says so", last("steady.py"), ["ok", "0", f"read 5; {said}"])
+    record_run(runs, "steady.py", status="ok", rows_written=0)
+    check("the next one doesn't: writing nothing is no longer unusual", last("steady.py"), ["ok", "0", ""])
+    for _ in range(10):
+        record_run(runs, "loud.py", status="ok", rows_written=3)
+    record_run(runs, "quiet.py", status="ok", rows_written=0, note="nothing new")
+    check("another script's runs don't count", last("quiet.py"), ["ok", "0", "nothing new"])
+    record_run(runs, "loud.py", status="ok", rows_written=None, note="no count")
+    check("a run that gave no count is left alone", last("loud.py"), ["ok", None, "no count"])
+
+    check("a rebuild with rows to write from carries on", nothing_read(runs, "rebuild.py", 3, "no rows"), False)
+    check("and records nothing", query_rows(runs, "SELECT 1 FROM ingest_runs WHERE script = 'rebuild.py'"), [])
+    check("a rebuild with none is told to stop", nothing_read(runs, "rebuild.py", 0, "no rows"), True)
+    check("and its run is recorded failed, with why", last("rebuild.py"),
+          ["failed", "0", "read nothing: no rows; what was stored stays"])
 
     print(f"\n{len(FAILURES)} failure(s)")
     return 1 if FAILURES else 0

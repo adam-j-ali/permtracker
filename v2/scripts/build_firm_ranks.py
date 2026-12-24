@@ -44,7 +44,7 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lca_history_rollups import FIRMS as LCA_HISTORY_FIRMS  # noqa: E402
-from lib_db import Database, counted_slices, dicts_of, record_run, rows_of, write_doc  # noqa: E402
+from lib_db import Database, counted_slices, dicts_of, nothing_read, record_run, rows_of, write_doc  # noqa: E402
 from lib_withheld import Matcher, matcher_for  # noqa: E402
 
 TABLE = "firm_ranks"
@@ -425,6 +425,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         log(f"dry run: {len(all_rows):,} rows, nothing written")
         return 0
+    if nothing_read(db, "build_firm_ranks.py", len(all_rows), "no firm ranked in any year", started_at=started):
+        return 1
     changed, gone = write_diff(db, all_rows)
     write_doc(db, DOC_KEY, summary)
     note = f"{len(all_rows):,} rows held, {changed:,} written, {gone:,} removed"
