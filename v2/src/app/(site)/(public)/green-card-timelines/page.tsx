@@ -254,7 +254,9 @@ export default async function GreenCardTimelinesPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {summary
             ? `How long each step from PERM to the green card took, from ${formatInt(summary.headline.cases)} employment-based cases people reported themselves, each person once.`
-            : "How long each step from PERM to the green card took, as the people who went through it reported it."}{" "}
+            : "How long each step from PERM to the green card took, as the people who went through it reported it."}
+        </p>{" "}
+        <p className="mt-1 max-w-2xl text-lg leading-relaxed text-muted-foreground">
             To date your own case, use the{" "}
             <Link href="/tools/green-card-timeline" className="link">
               timeline calculator

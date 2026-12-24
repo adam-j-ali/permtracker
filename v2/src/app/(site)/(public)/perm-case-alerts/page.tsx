@@ -117,7 +117,7 @@ export default function Page() {
         <p className="mt-4 text-lg leading-relaxed text-soft">Pick what to follow. It&apos;s free, with no account.</p>
       </header>{" "}
       {/* Two across on a phone, so all eight and the case box under them share the first two screens. */}
-      <nav aria-label="Alerts on this page" className="mt-6">
+      <nav aria-label="Alerts on this page" className="mt-6" data-answer="">
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 [&>*]:min-w-0">
           {KINDS.map(({ id, picture, title, note }) => (
             <li key={id}>

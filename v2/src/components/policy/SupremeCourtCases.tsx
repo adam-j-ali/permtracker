@@ -41,7 +41,7 @@ function CaseRow({ c, today }: { c: CourtCase; today: string }) {
           <h3 className="pol-title">
             <cite className="not-italic">{c.name}</cite>
           </h3>{" "}
-          {about ? <span className="mt-1.5 block text-base group-open/fold:hidden">{keepWhole(about)}</span> : null}{" "}
+          {about ? <q className="mt-1.5 block text-base group-open/fold:hidden before:content-none after:content-none">{keepWhole(about)}</q> : null}{" "}
           <span className="mt-1.5 block text-base text-soft">{days(c, today)}</span>
         </span>{" "}
         <FoldCaret />
