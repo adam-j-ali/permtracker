@@ -21,6 +21,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { POSTED_PROJECT } from "@/lib/uscisPosted";
 import { monthsLabel, monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { shortDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * A page that answers "How long does it take?" from one row of USCIS's posted processing times and premium processing:
@@ -105,6 +106,7 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
       <JsonLdScript schema={getFAQPageSchema([...faqs])} />
 
       <header>
+        <PagePicture name="wait" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{name}</KeepWhole>
         </h1>{" "}

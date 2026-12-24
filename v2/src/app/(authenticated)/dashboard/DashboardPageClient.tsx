@@ -22,7 +22,6 @@ import { PastedReadsSaver } from "@/components/cases/PastedReadsSaver";
 import { CarriedNumberCard } from "@/components/dashboard/CarriedNumberCard";
 import { CountCasesAsk } from "@/components/dashboard/CountCasesAsk";
 import { YourGreenCardHome } from "@/components/greenCard/YourGreenCardHome";
-import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { sideOf } from "@/lib/audience";
@@ -40,11 +39,6 @@ const PARTS: Record<DashboardPart, ReactNode> = {
   home: (
     <ErrorBoundary fallback={<></>}>
       <YourGreenCardHome />
-    </ErrorBoundary>
-  ),
-  addReceipt: (
-    <ErrorBoundary fallback={<></>}>
-      <AddToMyRoad />
     </ErrorBoundary>
   ),
   deadlines: <DeadlineHeroWidget />,
@@ -140,8 +134,7 @@ export function DashboardPageClient() {
   const isNewAccount =
     currentUser !== undefined && mountedAt - currentUser._creationTime < NEW_ACCOUNT_MS;
 
-  // Someone waiting on their own case has one heading, "Your green card" (the home's own), and adds a number in the
-  // box under it, never with the case manager's "Add case" button.
+  // Someone waiting on their own case has one heading (the home's own), with the same "Add a case" button beside it.
   return (
     <div className="space-y-8">
       {profile === undefined ? <DashboardSkeleton /> : waitingSide ? null : <DashboardHeading firstName={firstName} isNewAccount={isNewAccount} />}

@@ -31,8 +31,7 @@ import { MIN_DECIDED_FOR_MEDIAN } from "@/lib/entityPayload";
 import { shownWait, sizeOf, type SizeWait, type WaitLine } from "@/lib/entityTimes";
 import { shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { MiddleHalfBar } from "@/components/community/MiddleHalfBar";
-import { SplitBar } from "@/components/data/FigureVisual";
+import { Spark, SplitBar, SpreadBar } from "@/components/data/FigureVisual";
 
 
 // ============================================================================
@@ -95,6 +94,8 @@ export interface StatCard {
   split?: { certified: number; denied: number };
   /** A wait drawn on one scale: the middle half, the median, and everyone's median. */
   span?: { p25: number; median: number; p75: number; everyone: number };
+  /** A count by complete fiscal year, oldest first. */
+  years?: readonly { fy: number; n: number }[];
 }
 
 /** One icon per kind of figure, the same on every entity page. */
@@ -120,18 +121,13 @@ function DecisionSplit({ certified, denied }: { certified: number; denied: numbe
   );
 }
 
-/** The middle half as a band, the median as a tick and everyone's median as a ring, from day zero. */
-function WaitSpan({ p25, median, p75, everyone }: NonNullable<StatCard["span"]>) {
-  const top = Math.max(p75, everyone) * 1.1;
-  return (
-    <span className="block w-full max-w-[12rem]">
-      <MiddleHalfBar
-        s={{ p25, median, p75 }}
-        pct={(d) => `${((d / top) * 100).toFixed(1)}%`}
-        marks={[{ name: "Everyone's median", days: everyone, value: `${formatInt(everyone)} days`, kind: "measured" }]}
-      />
-    </span>
-  );
+function FilingsLine({ years }: { years: readonly { fy: number; n: number }[] }) {
+  return <Spark values={years.map((y) => y.n)} label="Filings each fiscal year" tips={years.map((y) => `FY${y.fy}\n${formatInt(y.n)} filings`)} />;
+}
+
+/** Every complete fiscal year's filings, for a card's line. */
+export function filingYears(years: readonly { fy: number; certified: number; denied: number; withdrawn: number }[], partialFy: number | null) {
+  return years.filter((y) => y.fy !== partialFy).map((y) => ({ fy: y.fy, n: y.certified + y.denied + y.withdrawn })).sort((a, b) => a.fy - b.fy);
 }
 
 export function EntityStatCards({ cards: given }: { cards: (StatCard | null)[] }) {
@@ -149,7 +145,7 @@ export function EntityStatCards({ cards: given }: { cards: (StatCard | null)[] }
               note={d.sub || undefined}
               icon={Icon ? <Icon weight="bold" className="text-primary-text" /> : undefined}
               trend={d.trend}
-              visual={d.split ? <DecisionSplit {...d.split} /> : d.span ? <WaitSpan {...d.span} /> : undefined}
+              visual={d.split ? <DecisionSplit {...d.split} /> : d.span ? <SpreadBar {...d.span} /> : d.years ? <FilingsLine years={d.years} /> : undefined}
             />
           </Fragment>
         );

@@ -58,6 +58,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatInt } from "@/lib/format";
 import { GuideNext } from "@/components/content/GuideNext";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "USCIS RFE Rates: H-1B, L-1, O-1 and More";
 const DESCRIPTION =
@@ -215,6 +216,7 @@ export default async function UscisRfeRatesPage() {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
         <div className="pt-10 sm:pt-12" />
+        <PagePicture name="email" />{" "}
         <h1 className={PAGE_TITLE}>USCIS RFE rates for work visa petitions</h1>{" "}
         <QuarterlyEmpty file="i129_quarterly_request_for_evidence" />
       </div>
@@ -247,6 +249,7 @@ export default async function UscisRfeRatesPage() {
       <JsonLdScript schema={datasetSchema} />
 
       <header>
+        <PagePicture name="email" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"USCIS RFE rates for H-1B, L-1, O-1 and other work visas"}</KeepWhole>
         </h1>{" "}

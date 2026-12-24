@@ -8,6 +8,7 @@ import { UscisRfeDeadlineCalculator } from "@/components/tools/UscisRfeDeadlineC
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The day USCIS must receive the answer to a request for evidence or a notice of intent to deny, as a calculator.
@@ -66,6 +67,7 @@ export default function RfeResponseDeadlinePage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="email" />{" "}
         <h1 className={PAGE_TITLE}>
           USCIS RFE response deadline: the day your answer must arrive
         </h1>{" "}

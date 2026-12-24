@@ -39,6 +39,7 @@ import { changed } from "@/lib/pageDates";
 import { getLongReadSchema } from "@/lib/structuredData";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "How PERM Tracker's Estimates Work";
 const DESCRIPTION =
@@ -294,6 +295,7 @@ export default async function MethodologyPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={article} />
       <header className="pt-10 sm:pt-12">
+        <PagePicture name="calculator" />{" "}
         <h1 className={PAGE_TITLE}>
           Methodology: how these numbers are computed
         </h1>{" "}

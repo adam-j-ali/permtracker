@@ -53,6 +53,7 @@ import {
   paperBlockWords,
   type BlockMix,
 } from "@/lib/uscisSample";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /** A share as the site prints one, an exact none as "0%". */
 const share = (n: number, total: number) => (n <= 0 || total <= 0 ? "0%" : formatShareOf(n, total));
@@ -163,6 +164,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
         </ol>
       </nav>{" "}
       <header className="mt-3">
+        <PagePicture name="queue" />{" "}
         <h1 className={PAGE_TITLE}>
           USCIS receipts starting <span className="font-mono">{prefix}</span>
         </h1>{" "}

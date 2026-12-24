@@ -10,6 +10,8 @@ import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow
 import { Spark, SplitBar, type SplitPart } from "@/components/data/FigureVisual";
 import type { FigureKind } from "@/lib/sourceKind";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PagePicture } from "@/components/ui/page-picture";
+import type { BoldPictureName } from "@/lib/boldPictures";
 
 /**
  * The top of a list page: what the list is, its headline figures, and the
@@ -84,8 +86,11 @@ export function IndexHeader({
   aside,
   className,
   ledeAnswers = false,
+  picture,
 }: {
   title: string;
+  /** The page's own picture, beside the title. */
+  picture?: BoldPictureName;
   lede: ReactNode;
   figures?: IndexFigure[];
   aside?: ReactNode;
@@ -103,6 +108,7 @@ export function IndexHeader({
           then the figures in one even row. Side by side, the title's column and the box's column never ended on the
           same line: one of them always stood over empty space, and the figures broke two and one. */}
       <div className="[&>*]:min-w-0">
+        {picture ? <PagePicture name={picture} /> : null}{" "}
         <h1 className="text-balance font-heading text-4xl font-bold leading-tight sm:text-5xl"><KeepWhole>{title}</KeepWhole></h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft" data-answer={ledeAnswers ? "" : undefined}>
           {keepWhole(lede)}

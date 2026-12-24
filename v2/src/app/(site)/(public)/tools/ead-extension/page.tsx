@@ -22,6 +22,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { easternDay } from "@convex/lib/time";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Was a work permit automatically extended by its renewal? Since October 30,
@@ -85,6 +86,7 @@ export default async function EadExtensionPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header className="max-w-3xl">
+        <PagePicture name="card" />{" "}
         <h1 className={PAGE_TITLE}>Was my work permit extended?</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           A renewal received on or after October 30, 2025 no longer extends an expiring EAD.

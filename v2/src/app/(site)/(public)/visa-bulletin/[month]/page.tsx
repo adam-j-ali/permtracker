@@ -52,6 +52,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { ISO_MONTH_RE } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 // A bulletin changes once a month; a day bounds any re-parse far below that.
 export const revalidate = 86400;
@@ -344,6 +345,7 @@ export default async function BulletinMonthPage({
     <SiteBreadcrumbs date={updated} />
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
 
+      <PagePicture name="month" />{" "}
       <h1 className={PAGE_TITLE}>
         The {label} visa bulletin
       </h1>{" "}

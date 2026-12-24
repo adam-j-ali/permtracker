@@ -36,7 +36,7 @@ const NOTE: Record<Row["state"], string> = {
   held: "Already in your cases",
   unlisted: "DOL hasn't listed this number yet",
   failed: "DOL's record couldn't be read just now",
-  refused: "Couldn't be added: open Add case with this number to see why",
+  refused: "Couldn't be added: open Add a case with this number to see why",
   found: "",
   added: "Added",
 };

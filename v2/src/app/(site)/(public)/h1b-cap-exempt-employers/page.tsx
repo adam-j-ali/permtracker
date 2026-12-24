@@ -30,6 +30,7 @@ import { softFail } from "@/lib/softRead";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["pw-disclosure", "lca-disclosure", "uscis-h1b-hub"] as const;
@@ -110,6 +111,7 @@ export default async function Page() {
           <JsonLdScript key={i} schema={s} />
         ))}
         <header className="max-w-3xl">
+          <PagePicture name="cap" />{" "}
           <h1 className={PAGE_TITLE}><KeepWhole>{"H-1B cap-exempt employers"}</KeepWhole></h1>{" "}
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
             <KeepWhole>

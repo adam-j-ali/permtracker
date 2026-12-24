@@ -104,7 +104,7 @@ describe("DeadlineHeroWidget", () => {
       expect(kinds).toHaveTextContent(/recruitment/i);
       expect(kinds).toHaveTextContent(/ETA-9089/);
       expect(kinds).toHaveTextContent(/I-140/);
-      expect(screen.getByRole("link", { name: /add case/i })).toHaveAttribute("href", "/cases/new");
+      expect(screen.getByRole("link", { name: "Add a case" })).toHaveAttribute("href", "/cases/new");
     });
 
     it("says nothing about cases while the summary loads", () => {

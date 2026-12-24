@@ -154,6 +154,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
 
   return (
     <StepPage
+      picture="employer"
       head={<JsonLdScript schema={datasetSchema} />}
       title={
         <>

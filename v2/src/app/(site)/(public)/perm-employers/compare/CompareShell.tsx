@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The parts of /perm-employers/compare that draw before the employers are read: the frame, the heading and its
@@ -12,6 +13,7 @@ export function CompareHead({ loading = false }: { loading?: boolean } = {}) {
   const Title = loading ? "p" : "h1";
   return (
     <>
+      <PagePicture name="scales" />{" "}
       <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Compare employers</Title>{" "}
       <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
         Two to four PERM sponsors next to each other, every figure from DOL&apos;s own files. No score: which one is the

@@ -24,7 +24,7 @@ import { BarRows, QuarterlyEmpty, type BarRow } from "@/components/data/BarRows"
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { MonthlyDecisionBars } from "@/components/data/MonthlyDecisionBars";
-import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { Figure, FigureRow, TrendChip } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -111,7 +111,9 @@ import { SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { LONG_WAIT_DAYS, OPT_SUBTYPE, optLede, optPostedLine, packOpt, packPendingDays, pendingTotals } from "@/lib/uscisLoads";
 import { STEP_FORMS } from "@/lib/uscisSteps";
 import { waitAnswers, waitFaqs, waitSection } from "@/lib/uscisWaits";
-import { monthsLabel, monthsPhrase, quarterLabel } from "@/lib/uscisQuarterlyShape";
+import { monthsLabel, monthsPhrase, quarterLabel, quarterMonths } from "@/lib/uscisQuarterlyShape";
+import { FORM_FACES } from "@/lib/uscisFormFaces";
+import { FormAnswer, type AnswerBar } from "@/components/uscis/FormAnswer";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
@@ -178,12 +180,15 @@ export async function generateStaticParams() {
 // A form USCIS gives no quarterly row has no backlog count: its page holds the posted time alone.
 // The I-765 is searched as the EAD, so its title says both.
 // Two forms are searched by other words than their number: an I-129 by H-1B, an I-90 by its case status.
+// Every form few people know by number says in its title what it's for (FORM_FACES).
 const OWN_TITLES: Partial<Record<string, { title: string; h1: string }>> = {
   "I-90": { title: "I-90 Processing Time and Case Status", h1: "I-90 processing time and case status" },
   "I-129": { title: "H-1B (I-129) Processing Time and Case Status", h1: "H-1B (I-129) processing time and case status" },
 };
 const titleOf = (p: FormPage) =>
-  OWN_TITLES[p.form]
+  FORM_FACES[p.form]?.title
+    ? `${p.form} Processing Time: ${FORM_FACES[p.form]!.title}`
+    : OWN_TITLES[p.form]
     ? OWN_TITLES[p.form]!.title
     : p.form === "I-765"
     ? "I-765 (EAD) Processing Time and Backlog"
@@ -221,16 +226,28 @@ const descriptionOf = (p: FormPage) =>
       ? `How long the ${p.form} takes: the time USCIS posts for it, office by office, within which it decided 8 cases in 10, and the day it posted it.`
       : `How long USCIS took to decide the ${p.form} each quarter (its median), with forms received, decided and waiting (the backlog), from USCIS's quarterly data.`);
 
+/** The description a search result shows: the page's own figure where there is one, else what the page holds. */
+async function describe(p: FormPage): Promise<string> {
+  if (REPORT_DESCRIPTIONS[p.form] || p.postedOnly || p.noTime || !p.lines[0]) return descriptionOf(p);
+  const rows = await getUscisFormRows(p.form).catch(softFail("uscis-processing-times/[form]/page.describe", []));
+  const now = [...lineSeries(rows, p.lines[0], quarterSlots(rows))].reverse().find((x) => x.row?.medianMonths != null)?.row;
+  if (!now || now.medianMonths === null) return descriptionOf(p);
+  const said = `USCIS decided half its ${p.lines[0].inSentence} within ${monthsPhrase(now.medianMonths)} (${quarterMonths(now.fy, now.quarter)})${now.pending === null ? "" : `, with ${formatInt(now.pending)} waiting`}.`;
+  const more = [" Every quarter, each office's posted time, and a check of your own receipt.", " Every quarter, and a check of your own receipt."];
+  return said + (more.find((m) => said.length + m.length <= 155) ?? "");
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ form: string }> }): Promise<Metadata> {
   const page = formPage((await params).form);
   if (!page) notFound();
+  const description = await describe(page);
   const path = `/uscis-processing-times/${page.slug}`;
   // Its own picture is the opengraph-image beside this page.
   return {
     title: titleOf(page),
-    description: descriptionOf(page),
+    description,
     alternates: { canonical: path },
-    openGraph: { ...openGraphBaseNoImage, title: `${titleOf(page)} | PERM Tracker`, description: descriptionOf(page), url: path },
+    openGraph: { ...openGraphBaseNoImage, title: `${titleOf(page)} | PERM Tracker`, description, url: path },
   };
 }
 
@@ -378,6 +395,11 @@ function factsheetColumns(h: HistoricalMedians, basis: string): Column[] | null 
   }));
 }
 
+const monthsOf = (slot: Slot) => quarterMonths(slot.fy, slot.quarter);
+
+/** The month a fiscal quarter ends in: FY2026 Q4 is "September 2026". */
+const quarterEnd = (slot: Slot) => `${MONTH_NAMES[[11, 2, 5, 8][slot.quarter - 1]!]} ${slot.quarter === 1 ? slot.fy - 1 : slot.fy}`;
+
 const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const monthCount = (n: number | null) => (n === null ? "Not given" : formatInt(n));
 
@@ -387,6 +409,9 @@ const monthCount = (n: number | null) => (n === null ? "Not given" : formatInt(n
  */
 /** The forms whose step has a headline answer (src/lib/db/officialHeadlines.ts), drawn under the lead. */
 const ANSWER_STEP: Partial<Record<string, StepGroup>> = { "I-140": "i140", "I-485": "i485", "I-129": "h1b" };
+
+/** Where the median a page leads with is one kind of case, the posted times of that kind alone sit beside it (USCIS's own names). */
+const POSTED_BESIDE: Partial<Record<string, RegExp>> = { "I-130": /^U\.S\. citizen filing for a spouse/, "I-485": /^Employment-based/ };
 
 /** The forms whose receipt box starts below a phone's first screen, so a button above the figures jumps to it. */
 const RECEIPT_JUMP = new Set(["I-140", "I-485", "I-129", "I-90"]);
@@ -981,10 +1006,84 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ? medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter))
       : (postedFirst ?? pileWords);
 
+  // The answer as a picture: the median beside the longer time USCIS posts, on one scale; the posted time alone for a
+  // form with no median; the pile for a form with neither.
+  const eachPosted = fresh && !i140Read ? postedForms.flatMap((f) => postedByCategory(fresh, f)).filter((c) => c.min !== null && c.max !== null && (POSTED_BESIDE[page.form]?.test(c.label) ?? true)) : [];
+  const byWhat = [eachPosted.length > 1 || i140Read ? "kind of case" : null, eachPosted.some((c) => c.min !== c.max) ? "office" : null].filter(Boolean).join(" and ");
+  const postedLow = i140Read ? Math.min(...categories.map((c) => c.value ?? Infinity)) : Math.min(...eachPosted.map((c) => c.min!));
+  const postedHigh = i140Read ? Math.max(...categories.map((c) => c.value ?? 0)) : Math.max(...eachPosted.map((c) => c.max!));
+  const postedDay = formatAsOf(i140Read ? PROCESSING_TIMES_AS_OF : (fresh?.published ?? null));
+  const postedBar: AnswerBar | null =
+    key && fresh
+      ? { label: "8 in 10 within", text: monthsPhrase(key.time.months), from: 0, to: key.time.months, tone: "posted" }
+      : Number.isFinite(postedLow) && postedHigh > 0
+        ? postedLow === postedHigh
+          ? { label: "8 in 10 within", text: monthsPhrase(postedHigh), from: 0, to: postedHigh, tone: "posted" }
+          : { label: `8 in 10 within, by ${byWhat}`, text: `${monthsLabel(postedLow)} to ${monthsPhrase(postedHigh)}`, from: postedLow, to: postedHigh, tone: "posted" }
+        : null;
+  const heldMedians = (lead?.points ?? []).filter((p) => p.row?.medianMonths != null).slice(-8);
+  const onlySpan = page.postedOnly ? postedSpan(atOffices.filter((r) => r.form === page.form)) : null;
+  const pileMoved = countMoved(totals, newest, "pending", monthsOf);
+  const formAnswer =
+    lead && leadNow?.row?.medianMonths != null ? (
+      <FormAnswer
+        form={page.form}
+        value={monthsLabel(leadNow.row.medianMonths)}
+        unit={leadNow.row.medianMonths === 1 ? "month" : "months"}
+        says={`Half of ${lead.line.inSentence} were decided sooner${isI140 ? ", premium included" : ""}`}
+        when={`USCIS's median for ${quarterMonths(leadNow.slot.fy, leadNow.slot.quarter)}${postedBar && postedDay ? `, and its times posted ${postedDay}` : ""}`}
+        bars={postedBar ? [{ label: "Half within", text: monthsPhrase(leadNow.row.medianMonths), from: 0, to: leadNow.row.medianMonths, tone: "now" }, postedBar] : []}
+        trend={medianMoved(lead.points, monthsOf)}
+        line={{
+          values: heldMedians.map((p) => p.row!.medianMonths!),
+          tips: heldMedians.map((p) => `${slotShort(p.slot)}\nMedian ${monthsPhrase(p.row!.medianMonths!)}`),
+          label: `${page.form} median by quarter`,
+        }}
+      />
+    ) : onlySpan && fresh ? (
+      <FormAnswer
+        form={page.form}
+        value={onlySpan.text.replace(/ (months?|weeks?|days?)$/, "")}
+        unit={/ (months?|weeks?|days?)$/.exec(onlySpan.text)?.[1]}
+        says={`8 in 10 were decided in this time or less${onlySpan.range && byWhat ? `, depending on the ${byWhat}` : ""}`}
+        when={`USCIS's posted time, ${formatAsOf(fresh.published) ?? fresh.published}`}
+      />
+    ) : pileWords && newest?.pending != null ? (
+      <FormAnswer
+        form={page.form}
+        value={formatInt(newest.pending)}
+        says={`Waiting at USCIS at the end of ${quarterEnd(newest.slot)}`}
+        when="USCIS's own count. It posts no processing time for this form."
+        trend={pileMoved}
+        line={{
+          values: totals.filter((t) => !t.slot.gap && t.pending !== null).slice(-8).map((t) => t.pending!),
+          tips: totals.filter((t) => !t.slot.gap && t.pending !== null).slice(-8).map((t) => `${slotShort(t.slot)}\n${formatInt(t.pending!)} waiting`),
+          label: `${page.form}s waiting by quarter`,
+        }}
+      />
+    ) : null;
+
+  const medianStep = answerStep !== undefined && page.form !== "I-485";
+  // How many are waiting, for a form whose newer count isn't already beside the answer: the quarter's pile and its history.
+  const pile =
+    !page.noTime && (medianStep || (!answerStep && !waitingNow)) && newest?.pending != null ? (
+      <div className="object p-4 sm:p-5">
+        <p className="font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">{formatInt(newest.pending)}</p>{" "}
+        <p className="mt-2 text-base leading-snug">
+          <KeepWhole>{`${page.form}s waiting at USCIS`}</KeepWhole>
+        </p>{" "}
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {quarterLine(totals, (t) => t.pending, `${page.form}s waiting by quarter`)}{" "}
+          {pileMoved ? <TrendChip trend={pileMoved} /> : null}
+        </div>{" "}
+        <p className="mt-2 text-sm text-soft">{`End of ${quarterEnd(newest.slot)}, USCIS's count`}</p>
+      </div>
+    ) : null;
+
   return (
     <StepPage
       answer={
-        answerStep || RECEIPT_JUMP.has(page.form) || byMonth || waitingNow || markedLine ? (
+        formAnswer || answerStep || RECEIPT_JUMP.has(page.form) || byMonth || waitingNow || markedLine ? (
           <>
             {markedLine && marked ? (
               <div className="border-l-4 border-primary bg-tint pl-3 pr-4 pt-2 text-lg leading-relaxed lg:col-span-2">
@@ -1001,10 +1100,25 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 Check my receipt
               </a>
             ) : null}{" "}
-            {answerStep ? (
-              <StepAnswer step={answerStep} h={heads[answerStep]} also={page.form === "I-140" ? "Premium included" : null}>
+            {formAnswer}{" "}
+            {answerStep || waitingNow || pile || byMonth ? (
+              <div className="grid grid-cols-1 content-start gap-4 [&>*]:mt-0 [&>*]:min-w-0 [&>*]:max-w-none">
+                {/* The I-140's and the I-129's headline is the median the card beside it holds, so its place goes to the pile. */}
+                {answerStep && !medianStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : null}{" "}
+                {waitingNow && !medianStep ? (
+                  // The figure first, set as StepAnswer sets the other forms' own.
+                  <div className="object p-4 sm:p-5">
+                    <p className="font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">{formatInt(waitingNow.n)}</p>{" "}
+                    <p className="mt-2 text-base leading-snug">
+                      <KeepWhole>{`${page.form}s pending at USCIS`}</KeepWhole>
+                    </p>{" "}
+                    <p className="mt-1 text-sm text-soft">{waitingNow.when}</p>
+                  </div>
+                ) : (
+                  pile
+                )}{" "}
                 {soonLine ? (
-                  <div className="border-t-2 border-border px-5 pt-3 text-base leading-relaxed @lg:px-6">
+                  <div className="object p-4 text-base leading-relaxed sm:p-5">
                     <p>
                       <KeepWhole>{soonLine}</KeepWhole>
                     </p>{" "}
@@ -1012,27 +1126,17 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                       See how soon
                     </a>
                   </div>
+                ) : null}{" "}
+                {byMonth && sample ? (
+                  <div className="object p-4 sm:p-5">
+                    <p className="text-base leading-relaxed">
+                      <KeepWhole>{`By filing month: USCIS has decided at least half the online ${page.form}s filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}.${page.form === "I-140" ? " Premium cases are counted too." : ""}`}</KeepWhole>
+                    </p>{" "}
+                    <a href="#sample" className="link inline-flex min-h-11 items-center font-bold">
+                      Every filing month
+                    </a>
+                  </div>
                 ) : null}
-              </StepAnswer>
-            ) : null}{" "}
-            {waitingNow ? (
-              // The figure first, set as StepAnswer sets the other forms' own.
-              <div className="object p-4 sm:p-5">
-                <p className="font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">{formatInt(waitingNow.n)}</p>{" "}
-                <p className="mt-2 text-base leading-snug">
-                  <KeepWhole>{`${page.form}s pending at USCIS`}</KeepWhole>
-                </p>{" "}
-                <p className="mt-1 text-sm text-soft">{waitingNow.when}</p>
-              </div>
-            ) : null}{" "}
-            {byMonth && sample ? (
-              <div className="object p-4 sm:p-5">
-                <p className="text-base leading-relaxed">
-                  <KeepWhole>{`By filing month: USCIS has decided at least half the online ${page.form}s filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}.${page.form === "I-140" ? " Premium cases are counted too." : ""}`}</KeepWhole>
-                </p>{" "}
-                <a href="#sample" className="link inline-flex min-h-11 items-center font-bold">
-                  Every filing month
-                </a>
               </div>
             ) : null}
           </>

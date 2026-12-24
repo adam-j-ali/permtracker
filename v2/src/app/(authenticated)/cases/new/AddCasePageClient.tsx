@@ -57,7 +57,7 @@ function WaitingAddCase() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <NewCaseHeading waiting />{" "}
-      <AddToMyRoad initialNumber={dolRecord?.caseNumber ?? ""} />
+      <AddToMyRoad initialNumber={dolRecord?.caseNumber ?? ""} offerOpen />
     </div>
   );
 }

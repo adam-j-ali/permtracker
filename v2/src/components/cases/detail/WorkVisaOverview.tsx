@@ -14,6 +14,7 @@ import { PremiumNote } from "./PremiumNote";
 import { ResponseEntryGrid } from "./ResponseEntryGrid";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { useEditJump } from "@/hooks/useEditJump";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
 import {
   CASE_TYPE_LABELS,
@@ -190,11 +191,14 @@ export interface WorkVisaOverviewProps {
   appealOpen?: boolean;
   /** Whether it may keep the I-907's own receipt number yet (convex/lib/stepDetails.ts). */
   stepDetailsOpen?: boolean;
+  /** How often Edit was pressed on the person's own case (useEditJump). */
+  editing?: number;
   /** Shown after what's ahead: what bears on those dates (an H-1B case's ways past six years). */
   children?: ReactNode;
 }
 
-export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, children }: WorkVisaOverviewProps) {
+export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, editing = 0, children }: WorkVisaOverviewProps) {
+  const holds = useEditJump(editing);
   const visaCase = { ...caseData, caseType: kind };
   // USCIS's premium day has its own note under the list: it isn't among the days sent to a calendar and reminded ahead.
   const ahead = workVisaDeadlines(visaCase, today).filter((d) => d.type !== "premium_action_due");
@@ -261,9 +265,10 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
       ) : null}{requests.length > 0 ? " " : null}
       {children}{children ? " " : null}
       <section aria-labelledby="work-visa-holds" className="object p-4 sm:p-6">
-        <h2 id="work-visa-holds" className="font-heading text-xl font-bold">
+        <h2 id="work-visa-holds" ref={holds} tabIndex={-1} className="scroll-mt-4 font-heading text-xl font-bold">
           What the case holds
         </h2>{" "}
+        {editing > 0 ? <p className="mt-1 text-base">Press any of them to change it, or Add to fill one in.</p> : null}{" "}
         <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 md:grid-cols-2">
           {GROUPS[kind].map((group) => (
             <div key={group.title}>

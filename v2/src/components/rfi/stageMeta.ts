@@ -1,3 +1,4 @@
+import type { BoldPictureName } from "@/lib/boldPictures";
 import { fitTitle, type FittedTitle } from "@/lib/pageTitle";
 import { statusAnchor } from "@/lib/statusDictionary";
 import { lowerFirst } from "@convex/lib/format";
@@ -40,6 +41,8 @@ export interface StageMeta {
    */
   phrase: string;
   group: StageGroup;
+  /** The colour picture its own page opens on. */
+  picture?: BoldPictureName;
 }
 
 const STAGES: Record<string, StageMeta> = {
@@ -58,34 +61,40 @@ const STAGES: Record<string, StageMeta> = {
     label: "Application on hold",
     phrase: "applications on hold",
     group: "review",
+    picture: "wait",
   },
-  "RFI ISSUED": { label: "RFI issued", phrase: "open RFIs", group: "review" },
-  "NORD ISSUED": { label: "NORD issued", phrase: "open NORDs", group: "appeal" },
+  "RFI ISSUED": { label: "RFI issued", phrase: "open RFIs", group: "review", picture: "email" },
+  "NORD ISSUED": { label: "NORD issued", phrase: "open NORDs", group: "appeal", picture: "date" },
   "SUPERVISED RECRUITMENT": {
     label: "Supervised recruitment",
     phrase: "cases in supervised recruitment",
     group: "review",
+    picture: "news",
   },
   "PENDING AUDIT RESPONSE": {
     label: "Pending audit response",
     phrase: "cases awaiting an audit response",
     group: "review",
+    picture: "folder",
   },
   "RECONSIDERATION APPEALS": {
     label: "Reconsideration appeals",
     phrase: "reconsideration requests",
     group: "appeal",
+    picture: "scales",
   },
-  "BALCA APPEALS": { label: "BALCA appeals", phrase: "BALCA appeals", group: "appeal" },
+  "BALCA APPEALS": { label: "BALCA appeals", phrase: "BALCA appeals", group: "appeal", picture: "gavel" },
   "REQUEST FOR REVIEW": {
     label: "Request for review",
     phrase: "requests for review",
     group: "appeal",
+    picture: "scales",
   },
   "DENIED - BALCA DISMISSED": {
     label: "Denied, BALCA dismissed",
     phrase: "cases dismissed by BALCA",
     group: "appeal",
+    picture: "stamp",
   },
 };
 

@@ -29,6 +29,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { longDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 // EOIR posts its case file once a month; the page is built from the stored figures and read again daily.
 export const revalidate = 86400;
@@ -58,6 +59,7 @@ export default async function ImmigrationJudgesPage() {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
         <div className="pt-10 sm:pt-12" />
+        <PagePicture name="gavel" />{" "}
         <h1 className={PAGE_TITLE}>Immigration judges</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The judges&apos; figures load from EOIR&apos;s case file overnight.</p>
       </div>
@@ -95,6 +97,7 @@ export default async function ImmigrationJudgesPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={dataset} />
       <header className="max-w-3xl">
+        <PagePicture name="gavel" />{" "}
         <h1 className={PAGE_TITLE}>Immigration judges</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {`${formatInt(judges.length)} immigration judges decided removal cases in FY${fy}, ${formatInt(decisions)} decisions in all. Each judge's page has how those decisions ended.`}

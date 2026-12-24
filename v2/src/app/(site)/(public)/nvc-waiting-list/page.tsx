@@ -38,6 +38,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { NvcNow } from "@/components/consular/NvcNow";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
 
@@ -158,6 +159,7 @@ export default async function NvcWaitingListPage() {
       <div className="pt-10 sm:pt-12" />
 
       <header>
+        <PagePicture name="queue" />{" "}
         <h1 className={PAGE_TITLE}>The NVC waiting list for immigrant visas</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>{"The State Department's yearly count of people waiting at the National Visa Center. It isn't a wait time: for interview scheduling months, pick your consulate."}</KeepWhole>

@@ -37,6 +37,7 @@ import { softFail } from "@/lib/softRead";
 import { formPage } from "@/lib/uscisForms";
 import { monthPace, officialMonth, paceSentence, turnSentence, whoseTurn } from "@/lib/uscisMonthPace";
 import { formMonthRow } from "@/lib/uscisMonthShare";
+import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
 export const dynamicParams = false;
@@ -100,6 +101,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
         />
       ) : null}
       <header className="max-w-3xl">
+        <PagePicture name="date" />{" "}
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
           <KeepWhole>{`${form} approvals this month`}</KeepWhole>
         </h1>{" "}

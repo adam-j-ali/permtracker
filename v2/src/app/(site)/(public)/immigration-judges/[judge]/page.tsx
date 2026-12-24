@@ -34,6 +34,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { courtYearHref } from "@/lib/search/periodLinks";
 import { longDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
 
@@ -126,6 +127,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
       <JsonLdScript schema={dataset} />
       <CrumbData path={judgeHref(j)} name={name} />{" "}
       <header className="max-w-3xl">
+        <PagePicture name="gavel" />{" "}
         <h1 className={PAGE_TITLE}>{name}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {/* The answer in 25 words at most (the page shape's rule): the court sits in the figure below. */}

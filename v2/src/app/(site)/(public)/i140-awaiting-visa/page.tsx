@@ -61,6 +61,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { formatShareOf } from "@convex/lib/format";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "Approved I-140s Waiting for a Visa Number";
 const DESCRIPTION =
@@ -175,6 +176,7 @@ export default async function I140AwaitingVisaPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
+        <PagePicture name="queue" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"Approved I-140s awaiting a visa number"}</KeepWhole>
         </h1>{" "}

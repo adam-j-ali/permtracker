@@ -168,6 +168,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
 
   return (
     <StepPage
+      picture="coins"
       head={<JsonLdScript schema={datasetSchema} />}
       title="Where wage requests stand at DOL"
       answer={<StepAnswer step="pwd" h={heads.pwd} />}

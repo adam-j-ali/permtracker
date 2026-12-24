@@ -31,6 +31,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "SOC Code Lookup: Find a Job's Occupation Code";
 const DESCRIPTION =
@@ -85,6 +86,7 @@ export default async function SocCodesPage() {
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-12">
       <JsonLdScript schema={faqSchema} />
       <header className="max-w-3xl">
+        <PagePicture name="books" />{" "}
         <h1 className={PAGE_TITLE}>Find a SOC code for a job</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-soft">
           Type a job title to see the codes employers filed it under with DOL, and how often. Or type a code to see the

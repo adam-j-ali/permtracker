@@ -10,6 +10,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The F-1 clocks, as calculators: how far the cap-gap carries status and OPT to an H-1B start, the OPT unemployment
@@ -77,6 +78,7 @@ export default function CapGapCalculatorPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="cap" />{" "}
         <h1 className={PAGE_TITLE}>Cap-gap and OPT days</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>

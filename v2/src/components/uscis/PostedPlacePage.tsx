@@ -14,6 +14,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { officeKey, POSTED_PLACES, type UscisOffice } from "@/lib/uscisOffices";
 import { followChoices } from "@convex/lib/postedAlerts";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const INDEX = "/i485-by-field-office";
 
@@ -57,6 +58,7 @@ export async function PostedPlacePage({ place }: { place: UscisOffice }) {
     <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pb-16">
       <CrumbData path={path} name={place.name} />
       <header>
+        <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>{place.name}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {posted && rows.length > 0

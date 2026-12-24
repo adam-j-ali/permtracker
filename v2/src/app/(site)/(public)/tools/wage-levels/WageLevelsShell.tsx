@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The parts of /tools/wage-levels that draw before the page: the frame, the heading and its two lines, and the
@@ -12,6 +13,7 @@ export function WageLevelsHead({ loading = false }: { loading?: boolean } = {}) 
   const Title = loading ? "p" : "h1";
   return (
     <header>
+      <PagePicture name="bars" />{" "}
       <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Prevailing wage levels</Title>{" "}
       <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
         DOL&apos;s four wage levels for an occupation in a metro or non-metro area, and the level your job will likely get

@@ -289,6 +289,71 @@ function plug() {
   return s + box(5, 46, 9, 34, 26, 30, LIME) + faceY(72, 12, 32, 20, 28, WHITE, 1.3) + "</g>";
 }
 
+/** A parent, a child and a parent on one plate; the one nearest the pointer is the lime one. */
+function family() {
+  const s = shadow(-10, -2, 96, 44) + box(-8, 0, 0, 90, 38, 6, STONE);
+  const person = (x, y, r, h, colour) => {
+    const [a, b] = at([x, y, 6]);
+    const head = b - h - r * 1.05;
+    reach([x, y, 6 + h + r * 2.4]);
+    const body = `M${num(a - r * 1.45)} ${num(b)}C${num(a - r * 1.5)} ${num(b - h * 0.72)} ${num(a - r * 0.9)} ${num(b - h)} ${num(a)} ${num(b - h)}S${num(a + r * 1.5)} ${num(b - h * 0.72)} ${num(a + r * 1.45)} ${num(b)}C${num(a + r * 1.2)} ${num(b + r * 0.8)} ${num(a - r * 1.2)} ${num(b + r * 0.8)} ${num(a - r * 1.45)} ${num(b)}Z`;
+    const side = `M${num(a + r * 0.35)} ${num(b - h + r * 0.1)}C${num(a + r * 1.35)} ${num(b - h * 0.82)} ${num(a + r * 1.5)} ${num(b - h * 0.5)} ${num(a + r * 1.45)} ${num(b)}C${num(a + r * 1.3)} ${num(b + r * 0.45)} ${num(a + r * 0.8)} ${num(b + r * 0.6)} ${num(a + r * 0.55)} ${num(b + r * 0.6)}C${num(a + r * 0.8)} ${num(b - h * 0.4)} ${num(a + r * 0.75)} ${num(b - h * 0.75)} ${num(a + r * 0.35)} ${num(b - h + r * 0.1)}Z`;
+    const skin = "#F2C79B";
+    return (
+      `<path d="${body}" fill="${mix(colour, WHITE, 0.12)}"/><path d="${side}" fill="${mix(colour, INK, 0.24)}"/><path d="${body}" fill="none" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>` +
+      `<circle cx="${num(a)}" cy="${num(head)}" r="${num(r)}" fill="${skin}" stroke="${INK}" stroke-width="1.7"/><path d="M${num(a + r * 0.35)} ${num(head - r * 0.9)}A${num(r)} ${num(r)} 0 0 1 ${num(a + r * 0.35)} ${num(head + r * 0.9)}A${num(r * 1.5)} ${num(r * 1.5)} 0 0 0 ${num(a + r * 0.35)} ${num(head - r * 0.9)}Z" fill="${mix(skin, INK, 0.2)}"/>`
+    );
+  };
+  const people = [
+    [6, 18, 9.5, 34, BLUE],
+    [66, 18, 9.5, 31, AMBER],
+    [37, 24, 7.4, 20, TEAL],
+  ];
+  return s + people.map(([x, y, r, h, c], i) => person(x, y, r, h, c) + place(person(x, y, r, h, LIME), i === 2)).join("");
+}
+
+/** A passport on a stand; a boarding pass rises from it as the pointer comes near. */
+function passport() {
+  let s = shadow(-6, -2, 82, 52) + box(-4, 0, 0, 74, 46, 5, STONE);
+  s += box(4, 8, 5, 56, 4, 62, mix(BLUE, INK, 0.3));
+  s += `<g data-spot-lift="0 -9">${box(16, 14, 18, 26, 2.6, 62, PAPER)}${faceY(16.6, 16, 42, 68, 80, LIME, 1.4)}${line([[21, 16.6, 62], [37, 16.6, 62]], 2)}${line([[21, 16.6, 56], [32, 16.6, 56]], 2, "#9AA39A")}</g>`;
+  s += box(4, 22, 5, 56, 6, 54, BLUE);
+  s += onFace([32, 28, 37], `<circle r="11.5" fill="${YELLOW}" stroke="${INK}" stroke-width="1.6"/><path d="M-11.5 0H11.5M0 -11.5V11.5M0 -11.5C-7.5 -6 -7.5 6 0 11.5M0 -11.5C7.5 -6 7.5 6 0 11.5" fill="none" stroke="${INK}" stroke-width="1.3"/>`);
+  return s + line([[16, 28, 18], [48, 28, 18]], 3, YELLOW) + line([[22, 28, 12], [42, 28, 12]], 2.4, YELLOW);
+}
+
+/** A framed certificate with its seal; the seal lifts toward the pointer. */
+function certificate() {
+  let s = shadow(-8, 0, 96, 34) + box(-6, 4, 0, 90, 24, 6, STONE) + box(0, 10, 6, 78, 5, 58, AMBER) + faceY(15, 5, 73, 11, 59, WHITE, 1.5);
+  s += faceY(15, 10, 68, 47, 54, mix(BLUE, WHITE, 0.15), 1.3) + line([[18, 15, 40], [60, 15, 40]], 2.6) + line([[14, 15, 33], [64, 15, 33]], 2, "#9AA39A") + line([[14, 15, 27], [44, 15, 27]], 2, "#9AA39A") + line([[14, 15, 18], [32, 15, 18]], 2);
+  const seal = `<path d="M-5.5 7L-8.5 23L-3.4 19.5L0 24L3.4 19.5L8.5 23L5.5 7Z" fill="${mix(LIME, INK, 0.25)}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><circle r="10.5" fill="${LIME}" stroke="${INK}" stroke-width="1.7"/><circle r="6" fill="none" stroke="${INK}" stroke-width="1.3"/>`;
+  return s + `<g data-spot-follow="3 3">${onFace([57, 18, 27], seal)}</g>`;
+}
+
+/** A shield on its stand; it rises as the pointer comes near. */
+function shield() {
+  const face = (y, grow = 0) => {
+    const half = [[0, 66], [12, 62], [25, 60], [25.5, 40], [21, 24], [12, 13], [0, 7]].map(([x, z]) => [x ? x - grow : 0, z > 40 ? z - grow : z + grow]);
+    return [...half.map(([x, z]) => [30 + x, y, z]), ...half.slice(1, -1).reverse().map(([x, z]) => [30 - x, y, z])];
+  };
+  let s = shadow(-2, 0, 66, 34) + box(0, 4, 0, 60, 26, 6, STONE);
+  s += `<g data-spot-lift="0 -7"><path d="M${outline([...face(12), ...face(20)]).map((p) => p.map(num).join(" ")).join("L")}Z" fill="${mix(BLUE, INK, 0.35)}" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>${poly(face(20), BLUE, 1.7)}`;
+  s += `${poly(face(20, 5.5), mix(BLUE, WHITE, 0.72), 1.3)}${line([[19, 20, 37], [27, 20, 28], [42, 20, 48]], 9.5)}${line([[19, 20, 37], [27, 20, 28], [42, 20, 48]], 5.6, LIME)}</g>`;
+  return s + box(10, 22, 6, 40, 4, 9, STONE);
+}
+
+/** Scales; the pan nearest the pointer is the lime one. */
+function scales() {
+  let s = shadow(-14, 6, 92, 34) + drum(34, 22, 0, 20, 6, STONE) + drum(34, 22, 6, 3.4, 58, mix(LEATHER, WHITE, 0.15)) + drum(34, 22, 64, 5.5, 6, AMBER);
+  const pan = (x, colour) => {
+    const top = [x, 22, 58];
+    const [a, b] = at([x, 22, 28]);
+    return line([top, [x - 15, 22, 28]], 1.5) + line([top, [x + 15, 22, 28]], 1.5) + `<path d="M${num(a - 16)} ${num(b)}C${num(a - 13)} ${num(b + 15)} ${num(a + 13)} ${num(b + 15)} ${num(a + 16)} ${num(b)}Z" fill="${mix(colour, INK, 0.18)}" stroke="${INK}" stroke-width="1.7"/><ellipse cx="${num(a)}" cy="${num(b)}" rx="16" ry="6.4" fill="${mix(colour, WHITE, 0.35)}" stroke="${INK}" stroke-width="1.7"/>`;
+  };
+  s += line([[-6, 22, 58], [74, 22, 58]], 7) + line([[-6, 22, 58], [74, 22, 58]], 3.6, AMBER);
+  return s + [-6, 74].map((x, i) => pan(x, BLUE) + place(pan(x, LIME), i === 0)).join("");
+}
+
 /** `ground`: the tint the page puts behind a picture, light theme then dark. */
 const AMBER_GROUND = ["#FCEBCB", "#3A2E17"];
 const YELLOW_GROUND = ["#FFF3CC", "#38321A"];
@@ -297,6 +362,113 @@ const BLUE_GROUND = ["#D9E6FF", "#1A2744"];
 const GREEN_GROUND = ["#DDF2E8", "#17322A"];
 
 /** `act` and `pivot`: how the marked part answers the mouse (PictureMotion). */
+
+
+/** A globe on its stand, a lime pin on it. */
+function globe() {
+  const s = shadow(2, 6, 58, 52) + drum(30, 34, 0, 21, 6, AMBER) + drum(30, 34, 6, 4, 8, mix(AMBER, INK, 0.2));
+  const [cx, cy] = at([30, 34, 44]);
+  reach([30, 34, 76]);
+  reach([48.5, 15.5, 44]);
+  reach([11.5, 52.5, 44]);
+  const land = mix(GREEN, WHITE, 0.25);
+  const ball =
+    `<g transform="translate(${num(cx)} ${num(cy)})"><circle r="31" fill="${BLUE}" stroke="${INK}" stroke-width="1.9"/>` +
+    `<path d="M-24 -13C-17 -24 -7 -28 1 -27C5 -22 -1 -19 -4 -14C-1 -9 -8 -6 -12 -2C-16 3 -20 -3 -26 -4C-27 -8 -26 -10 -24 -13Z" fill="${land}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>` +
+    `<path d="M-8 4C-1 1 8 4 10 9C8 15 3 19 0 26C-5 24 -6 17 -9 13C-12 9 -11 6 -8 4Z" fill="${land}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>` +
+    `<path d="M12 -20C18 -20 24 -13 27 -6C25 0 20 -1 17 -4C12 -5 11 -9 13 -12C10 -15 10 -18 12 -20Z" fill="${land}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>` +
+    `<path d="M9 -29.6A31 31 0 0 1 9 29.6A40 40 0 0 0 9 -29.6Z" fill="${INK}" opacity=".16"/></g>`;
+  const pin = `<path d="M${num(cx + 17)} ${num(cy - 9)}c-12-13-10-25 0-25s12 12 0 25z" fill="${LIME}" stroke="${INK}" stroke-width="1.9"/><circle cx="${num(cx + 17)}" cy="${num(cy - 25)}" r="4.2" fill="${WHITE}" stroke="${INK}" stroke-width="1.4"/>`;
+  return s + ball + `<g data-spot-lift="0 -8">${pin}</g>`;
+}
+
+/** A folded map with a road on it and a lime pin. */
+function map() {
+  const fold = [0, 11, 0, 11];
+  const panel = (i, y0, y1, c) => poly([[i * 27, y0, fold[i]], [i * 27 + 27, y0, fold[i + 1]], [i * 27 + 27, y1, fold[i + 1]], [i * 27, y1, fold[i]]], c);
+  let s = shadow(-3, 0, 88, 62);
+  const tints = [mix(LIME, WHITE, 0.62), mix(LIME, WHITE, 0.78), mix(LIME, WHITE, 0.55)];
+  for (let i = 0; i < 3; i++) s += panel(i, 0, 58, tints[i]);
+  s += poly([[0, 36, 0], [27, 28, 11], [27, 46, 11], [0, 58, 0]], mix(BLUE, WHITE, 0.45), 1.2);
+  const road = [[2, 12, 1], [27, 18, 11], [44, 38, 4], [54, 40, 0], [79, 46, 10.5]];
+  s += line(road, 6.4) + line(road, 3.6, YELLOW);
+  const [a, b] = at([54, 22, 0]);
+  reach([54, 22, 44]);
+  return s + `<ellipse cx="${num(a)}" cy="${num(b)}" rx="6" ry="3" fill="${INK}" opacity=".3"/><g data-spot-lift="0 -7"><path d="M${num(a)} ${num(b)}c-19-20-16-38 0-38s19 18 0 38z" fill="${LIME}" stroke="${INK}" stroke-width="2"/><circle cx="${num(a)}" cy="${num(b - 24)}" r="6.4" fill="${WHITE}" stroke="${INK}" stroke-width="1.7"/></g>`;
+}
+
+/** A desk calculator; the key nearest the pointer is lime. */
+function calculator() {
+  let s = shadow(-5, -4, 70, 92) + box(0, 0, 0, 58, 82, 11, BLUE);
+  s += poly([[6, 6, 11], [52, 6, 11], [52, 24, 11], [6, 24, 11]], mix(TEAL, WHITE, 0.72), 1.5) + line([[34, 20, 11], [46, 20, 11]], 2.6) + line([[27, 20, 11], [30, 20, 11]], 2.6);
+  for (let r = 0; r < 4; r++)
+    for (let c = 0; c < 3; c++) {
+      const key = (fill) => box(6 + c * 16, 30 + r * 12.5, 11, 13, 9.5, 5, fill, 1.3);
+      s += key(c === 2 ? AMBER : PAPER) + place(key(LIME), r === 3 && c === 2);
+    }
+  return s;
+}
+
+/** A winners' stand: first, second, third. */
+function podium() {
+  const s = shadow(-8, 2, 100, 40) + box(-5, 5, 0, 92, 34, 5, STONE);
+  const digits = { 1: [[-3, 4], [0, 7], [0, -7]], 2: [[-4, 4], [0, 7], [4, 4], [-4, -7], [4, -7]], 3: [[-4, 6], [4, 6], [0, 1], [4, -3], [0, -7], [-4, -5]] };
+  const step = (x, h, n, c) => box(x, 10, 5, 26, 24, h, c) + line(digits[n].map(([a, z]) => [x + 13 + a, 34, h - 7 + z]), 3, n === 1 ? INK : WHITE);
+  const steps = [[1, 28, 2, BLUE], [27, 46, 1, YELLOW], [53, 18, 3, TEAL]];
+  return s + steps.map(([x, h, n, c], i) => step(x, h, n, c) + place(step(x, h, n, LIME), i === 1)).join("");
+}
+
+/** Two newspapers, the top one with a lime picture. */
+function news() {
+  const paper = (z) => box(0, 0, z, 76, 58, 6, PAPER) + faceY(58, 2, 74, z + 2.6, z + 2.8, INK, 0.7);
+  let top = paper(6) + line([[7, 9, 12], [69, 9, 12]], 5) + line([[7, 16, 12], [69, 16, 12]], 1.4);
+  top += poly([[7, 23, 12], [35, 23, 12], [35, 50, 12], [7, 50, 12]], LIME, 1.5) + poly([[10, 47, 12], [18, 34, 12], [24, 42, 12], [28, 38, 12], [32, 47, 12]], mix(GREEN, INK, 0.1), 1.2);
+  for (const y of [25, 32, 39, 46]) top += line([[42, y, 12], [y === 46 ? 58 : 69, y, 12]], 2.2, "#8b948a");
+  return shadow(-6, -4, 90, 70) + paper(0) + `<g data-spot-lift="0 -7">${top}</g>`;
+}
+
+/** A judge's gavel over its block. */
+function gavel() {
+  const s = shadow(-2, 2, 84, 52) + drum(24, 30, 0, 22, 9, mix(LEATHER, INK, 0.1)) + disc(24, 30, 9, 15, mix(LEATHER, WHITE, 0.35), 1.3);
+  const wood = mix(LEATHER, WHITE, 0.12);
+  const hammer = box(9, 8, 17, 30, 6, 26, YELLOW) + box(12, 14, 20, 24, 10, 20, wood) + box(10, 24, 18, 28, 9, 24, LIME) + box(36, 25, 27, 50, 7, 7, AMBER) + box(12, 33, 20, 24, 10, 20, wood) + box(9, 43, 17, 30, 6, 26, YELLOW);
+  return s + `<g data-spot-lift="0 -8">${hammer}</g>`;
+}
+
+/** A graduation cap with a lime tassel. */
+function cap() {
+  const navy = { top: mix(BLUE, INK, 0.35), left: mix(BLUE, INK, 0.55), right: mix(BLUE, INK, 0.68) };
+  const s = shadow(-2, 0, 78, 72) + drum(36, 36, 0, 23, 20, { top: navy.left, left: navy.left, right: navy.right });
+  const board = box(0, 0, 22, 72, 72, 5, navy) + disc(36, 36, 27, 4, LIME, 1.5);
+  const cord = [[36, 36, 27.5], [66, 50, 27.5], [73, 53, 26], [73, 53, 8]];
+  return s + `<g data-spot-lift="0 -7">${board}${line(cord, 5)}${line(cord, 2.6, LIME)}${box(70, 50, -4, 6, 6, 13, LIME, 1.4)}</g>`;
+}
+
+/** A plane seen from above one corner, its shadow under it. */
+function plane() {
+  const shape = [[88, 40], [82, 35], [58, 34], [38, 4], [28, 4], [38, 34], [16, 35], [8, 22], [1, 22], [6, 40], [1, 58], [8, 58], [16, 45], [38, 46], [28, 76], [38, 76], [58, 46], [82, 45]];
+  const layer = (z, fill, width) => poly(shape.map(([x, y]) => [x, y, z]), fill, width);
+  const flatShadow = `<path d="M${shape.map(([x, y]) => at([x + 4, y + 4, 0]).map(num).join(" ")).join("L")}Z" fill="${INK}" opacity=".16"/>`;
+  let body = layer(22, mix(BLUE, INK, 0.25), 3);
+  for (let z = 23; z < 29; z++) body += layer(z, mix(BLUE, INK, 0.1), 0);
+  body += layer(29, WHITE, 1.7) + poly([[82, 35, 29], [88, 40, 29], [82, 45, 29], [76, 45, 29], [76, 35, 29]], LIME, 1.4) + line([[20, 40, 29], [70, 40, 29]], 2, "#9AA39A");
+  body += poly([[4, 40, 29], [18, 40, 29], [6, 40, 46], [0, 40, 46]], BLUE, 1.6);
+  return flatShadow + `<g data-spot-follow="5 4">${body}</g>`;
+}
+
+/** An office box packed with someone's things: a plant, a folder, a frame. */
+function belongings() {
+  const carton = mix(LEATHER, WHITE, 0.3);
+  let s = shadow(-6, -2, 86, 62) + poly([[0, 0, 0], [70, 0, 0], [70, 0, 34], [0, 0, 34]], mix(carton, INK, 0.35)) + poly([[0, 0, 0], [0, 48, 0], [0, 48, 34], [0, 0, 34]], mix(carton, INK, 0.28));
+  s += box(38, 6, 6, 26, 3, 50, BLUE) + faceY(9, 43, 59, 40, 51, WHITE, 1.2) + box(34, 18, 6, 30, 3, 40, YELLOW);
+  const [a, b] = at([18, 24, 34]);
+  reach([18, 24, 66]);
+  const leaf = (r) => `<path transform="rotate(${r} ${num(a)} ${num(b)})" d="M${num(a)} ${num(b)}c-9-10-8-24 0-32c8 8 9 22 0 32z" fill="${LIME}" stroke="${INK}" stroke-width="1.6"/>`;
+  s += `<g data-spot-lift="0 -7">${leaf(-38)}${leaf(38)}${leaf(0)}${drum(18, 24, 14, 11, 18, RED)}</g>`;
+  s += poly([[0, 48, 0], [70, 48, 0], [70, 48, 34], [0, 48, 34]], carton) + poly([[70, 0, 0], [70, 48, 0], [70, 48, 34], [70, 0, 34]], mix(carton, INK, 0.2));
+  return s + faceY(48, 25, 45, 20, 26, INK, 1.2) + line([[8, 48, 9], [30, 48, 9]], 2.2, mix(carton, INK, 0.45));
+}
+
 const PICTURES = [
   { name: "month", act: "show-near", body: month, ground: AMBER_GROUND },
   { name: "wait", act: "aim", body: wait, ground: YELLOW_GROUND },
@@ -318,6 +490,20 @@ const PICTURES = [
   { name: "find", act: "show-near", body: find, ground: SKY_GROUND },
   { name: "bell", act: "follow", body: bell, ground: YELLOW_GROUND },
   { name: "signpost", act: "show-near", body: signpost, ground: GREEN_GROUND },
+  { name: "family", act: "show-near", body: family, ground: YELLOW_GROUND },
+  { name: "passport", act: "lift", body: passport, ground: SKY_GROUND },
+  { name: "certificate", act: "follow", body: certificate, ground: BLUE_GROUND },
+  { name: "shield", act: "lift", body: shield, ground: GREEN_GROUND },
+  { name: "scales", act: "show-near", body: scales, ground: AMBER_GROUND },
+  { name: "globe", act: "lift", body: globe, ground: SKY_GROUND },
+  { name: "map", act: "lift", body: map, ground: BLUE_GROUND },
+  { name: "calculator", act: "show-near", body: calculator, ground: YELLOW_GROUND },
+  { name: "podium", act: "show-near", body: podium, ground: SKY_GROUND },
+  { name: "news", act: "lift", body: news, ground: BLUE_GROUND },
+  { name: "gavel", act: "lift", body: gavel, ground: SKY_GROUND },
+  { name: "cap", act: "lift", body: cap, ground: AMBER_GROUND },
+  { name: "plane", act: "follow", body: plane, ground: SKY_GROUND },
+  { name: "belongings", act: "lift", body: belongings, ground: YELLOW_GROUND },
   { name: "plug", act: "slide", pivot: at([22, 59, 24]), body: plug, ground: BLUE_GROUND },
 ];
 

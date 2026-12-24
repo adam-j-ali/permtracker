@@ -13,6 +13,7 @@ import { getLineSnapshot } from "@/lib/db/greenCardLine";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * EB-2 and EB-3 for one priority date, side by side. The counts are the green
@@ -69,6 +70,7 @@ export default async function Eb2VsEb3Page() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
+        <PagePicture name="scales" />{" "}
         <h1 className={PAGE_TITLE}><KeepWhole>{"EB-2 or EB-3, for your date"}</KeepWhole></h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           The two lines side by side for one country and priority date: what this month&apos;s bulletin prints, and how

@@ -14,6 +14,7 @@ import { COURT_DECISIONS } from "@/lib/search/presets";
 import { searchOn } from "@/lib/search/switch";
 import { softFail } from "@/lib/softRead";
 import { longDate } from "@convex/lib/months";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * "How did immigration court cases end, by any mix of court, judge, year, nationality, representation, custody and case
@@ -59,6 +60,7 @@ export default async function CourtDecisionsPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <header className="max-w-3xl pt-8 sm:pt-10">
+        <PagePicture name="gavel" />{" "}
         <h1 className={PAGE_TITLE}>Immigration court decisions</h1>{" "}
         {answer ? (
           <p className="mt-4 text-lg leading-relaxed" data-answer="">

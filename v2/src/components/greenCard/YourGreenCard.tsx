@@ -199,7 +199,7 @@ export function YourGreenCard({
             )}{" "}
             {data.numbers.some((n) => n.kind !== "case") ? <ReceiptCadenceLine className="mt-3 text-base leading-relaxed" /> : null}{" "}
             <p className="mt-4">
-              <Link href="/dashboard#add-receipt" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
+              <Link href="/cases/new" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
                 <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a case number
               </Link>
             </p>

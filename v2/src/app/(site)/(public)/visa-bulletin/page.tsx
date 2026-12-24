@@ -71,6 +71,7 @@ import { pdHref } from "@/lib/priorityDateCohorts";
 import ShareButtons from "@/components/content/ShareButtons";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "The Next Visa Bulletin, From Every Past One";
 const DESCRIPTION =
@@ -200,6 +201,7 @@ export default async function VisaBulletinPage() {
   if (series.length === 0 || !board) {
     return (
       <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
+        <PagePicture name="month" />{" "}
         <h1 className={PAGE_TITLE}>The next visa bulletin</h1>{" "}
         <p className="mt-4 text-base text-soft">
           The bulletin archive isn&apos;t available right now. The State Department publishes the current bulletin at{" "}
@@ -267,6 +269,7 @@ export default async function VisaBulletinPage() {
       <JsonLdScript schema={faqSchema} />
 
       {/* Two lines at most on a phone: the searched words alone, the past bulletins said in the lead under it. */}
+      <PagePicture name="month" />{" "}
       <h1 className={PAGE_TITLE}>{`${monthLabel(last.bulletinMonth)} visa bulletin`}</h1>{" "}
       {/* The reader's own line first: their category and country, with its cutoff in big type. */}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed">

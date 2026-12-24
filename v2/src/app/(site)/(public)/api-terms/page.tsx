@@ -8,7 +8,6 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PlusIcon } from "@phosphor-icons/react/ssr";
 
 import { API_PLANS } from "@convex/lib/apiPlans";
 import { SplitColumns } from "@/components/data/SplitColumns";
@@ -18,6 +17,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { OPEN_DATA_CREDIT } from "@/lib/openData";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { FoldCaret } from "@/components/data/Fold";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const DESCRIPTION =
   "The terms for the PERM Tracker API and MCP server: keys, limits, attribution, what you may build and what you may not do with the data.";
@@ -58,12 +59,12 @@ const SECTIONS: readonly LegalSection[] = [
  */
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <details className="legal-section group border-b-2 border-border">
+    <details className="legal-section group group/fold border-b-2 border-border">
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
         <h2 id={id} className="m-0 font-heading text-2xl font-bold">
           {title}
         </h2>{" "}
-        <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+        <FoldCaret />
       </summary>{" "}
       <div className="space-y-3 pb-6 leading-relaxed text-soft">{children}</div>
     </details>
@@ -75,6 +76,7 @@ export default function ApiTermsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
       <div>
+        <PagePicture name="plug" />{" "}
         <h1 className={PAGE_TITLE}>API terms</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
           Effective Date: November 5, 2026

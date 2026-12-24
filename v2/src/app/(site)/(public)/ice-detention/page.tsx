@@ -32,6 +32,7 @@ import { stateName } from "@/lib/usStateNames";
 import { withSocialCard } from "@/lib/socialCard";
 import { longDate, monthYear } from "@convex/lib/months";
 import { PendingLink } from "@/components/ui/pending-link";
+import { PagePicture } from "@/components/ui/page-picture";
 
 // ICE posts a new workbook every few weeks to months; the stored figures are read again daily.
 export const revalidate = 86400;
@@ -80,6 +81,7 @@ export default async function IceDetentionPage() {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
         <div className="pt-10 sm:pt-12" />
+        <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>ICE detention</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The detention figures load from ICE&apos;s workbooks overnight.</p>
       </div>
@@ -125,6 +127,7 @@ export default async function IceDetentionPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={dataset} />
       <header className="max-w-3xl">
+        <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>ICE detention</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {`ICE held ${formatInt(last.adp)} people in immigration detention on an average day in ${monthName(last.month)}${

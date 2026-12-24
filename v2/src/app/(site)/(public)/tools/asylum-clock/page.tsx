@@ -15,6 +15,7 @@ import { ANNUAL_FEE, FEE_PENALTIES_ON_HOLD } from "@/lib/asylumClock";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 import { Fold, FoldList } from "@/components/data/Fold";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The asylum work permit clock, as a calculator: when an asylum applicant may file Form I-765 and when a card can be
@@ -84,6 +85,7 @@ export default function AsylumClockPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="wait" />{" "}
         <h1 className={PAGE_TITLE}>Asylum work permit clock</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>

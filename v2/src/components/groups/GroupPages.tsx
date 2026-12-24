@@ -41,6 +41,7 @@ import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { lowerFirst, formatWholeShare } from "@convex/lib/format";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The shared body of the six browse routes (an index and a detail page per
@@ -158,6 +159,7 @@ export async function GroupIndexPage({ kind }: { kind: GroupKind }) {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <IndexHeader
+        picture={({ city: "map", industry: "employer", country: "globe" } as const)[kind]}
         title={c.indexH1}
         lede={c.indexLede}
         figures={
@@ -322,6 +324,7 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
         <div className="pt-10 sm:pt-12" />
         <CrumbData path={`${GROUP_PATH.city}/${slug}`} name={city.label} />
         <header>
+          <PagePicture name="map" />{" "}
           <h1 className={PAGE_TITLE}><KeepWhole>{"H-1B jobs in "}</KeepWhole>{keepWhole(city.label)}</h1>{" "}
           <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
             Fewer than 20 PERM green card cases name {keepWhole(city.label)}<KeepWhole>{" as the worksite, so this city has no PERM page. Its H-1B record is below."}</KeepWhole>

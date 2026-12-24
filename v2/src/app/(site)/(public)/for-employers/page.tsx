@@ -32,6 +32,7 @@ import { softFail } from "@/lib/softRead";
 import { CASE_CHECKS } from "@/lib/sweepSchedule";
 import { longDate, weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /** The three figures move once a day at most. */
 export const revalidate = 86400;
@@ -97,6 +98,8 @@ export default async function ForEmployersPage() {
             straight after the search and the steps follow it, so the way in and what it leads to share a screen. */}
         <header className="grid grid-cols-1 gap-x-14 gap-y-8 pt-10 [&>*]:min-w-0 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:grid-rows-[auto_1fr]">
           <div className="lg:pt-6">
+            {/* Wide, the picture beside the words is the employer page itself. */}
+            <PagePicture name="employer" className="lg:hidden" />{" "}
             <h1 className="text-balance font-heading text-4xl font-bold leading-tight sm:text-5xl">
               Track your company&apos;s PERM cases
             </h1>{" "}

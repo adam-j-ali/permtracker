@@ -13,6 +13,7 @@ import { SOC_TITLES_BASE, titleBucketCounts, titleLetterDescription, titlesByBuc
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * The job title A to Z: /soc-codes/browse and a page per letter, every title page a crawlable link
@@ -89,6 +90,7 @@ export async function TitleIndexBody() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
+        <PagePicture name="books" />{" "}
         <h1 className={PAGE_TITLE}>Browse job titles A to Z</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           All {formatInt(total)} job titles with a page of their own, grouped by first letter.
@@ -136,6 +138,7 @@ export async function TitleLetterBody({ letter }: { letter: string }) {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
+        <PagePicture name="books" />{" "}
         <h1 className={PAGE_TITLE}>Job titles beginning with {phrase}</h1>{" "}
         {busiest ? (
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">

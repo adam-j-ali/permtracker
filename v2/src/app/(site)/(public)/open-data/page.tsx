@@ -48,6 +48,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
+import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "Open Data: Visa Bulletin and DOL History";
 const DESCRIPTION =
@@ -176,6 +177,7 @@ export default async function OpenDataPage() {
         <JsonLdScript key={s.name} schema={s} />
       ))}
       <header className="pt-10 sm:pt-12">
+        <PagePicture name="crate" />{" "}
         <h1 className={PAGE_TITLE}>Open data</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
           Histories the agencies don&rsquo;t keep in one place: files to reuse with credit, copies with a DOI to cite, and

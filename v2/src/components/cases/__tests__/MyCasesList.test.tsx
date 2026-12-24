@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
 vi.mock("@/components/share/ShareMyCasesButton", () => ({ useCaseCards: () => [], ShareMyCasesButton: () => null }));
-vi.mock("@/components/dashboard/AddToMyRoad", () => ({ AddToMyRoad: () => <p>add box</p> }));
 const windows = vi.hoisted(() => ({ value: null as null | { step: string; from: string; to: string; source: string } }));
 vi.mock("../useRoadWindow", () => ({ useRoadWindow: (_c: unknown, enabled = true) => (enabled ? windows.value : null) }));
 
@@ -11,7 +10,7 @@ import { MyCasesList } from "../MyCasesList";
 const TODAY = "2026-12-13";
 
 describe("the waiting side's cases", () => {
-  it("shows each road with the step it's at, its number and a way in, the person's own first", () => {
+  it("shows each road with the step it's at, its number and buttons to open and edit it, the person's own first", () => {
     render(
       <MyCasesList
         today={TODAY}
@@ -31,7 +30,9 @@ describe("the waiting side's cases", () => {
       ["Open your case", "/cases/own"],
       ["Open your child's case", "/cases/kid"],
     ]);
-    expect(screen.getByText("add box")).toBeInTheDocument();
+    const edits = screen.getAllByRole("link", { name: /^Edit your/ }).map((a) => a.getAttribute("href"));
+    expect(edits).toEqual(["/cases/own?edit=1", "/cases/kid?edit=1"]);
+    expect(screen.getByRole("link", { name: "Add a case" })).toHaveAttribute("href", "/cases/new");
   });
 
   it("answers where a road is and how long it's been there, and what's dated around it", () => {

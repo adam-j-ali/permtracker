@@ -30,6 +30,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { GuideNext } from "@/components/content/GuideNext";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Family-sponsored cutoff history from the bulletin archive.
@@ -227,6 +228,7 @@ export default async function FamilyBulletinPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={dataset} />
       <header>
+        <PagePicture name="family" />{" "}
         <h1 className={PAGE_TITLE}>Family-sponsored cutoffs, month by month</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {board

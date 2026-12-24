@@ -33,6 +33,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { shiftMonth } from "@convex/lib/months";
 import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * "How long does an EB-1 take, and who qualifies?" The first screen is USCIS's posted I-140 time for each of the three
@@ -130,6 +131,7 @@ export default async function Eb1Page() {
       <JsonLdScript schema={getFAQPageSchema(faqs)} />
 
       <header>
+        <PagePicture name="podium" />{" "}
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{NAME}</KeepWhole>
         </h1>{" "}

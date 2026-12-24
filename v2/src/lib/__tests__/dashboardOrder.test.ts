@@ -8,9 +8,9 @@ import { dashboardOrder } from "@/lib/dashboardOrder";
  * and what they follow; the person managing opens on the deadlines. Every part shows for both.
  */
 describe("dashboardOrder", () => {
-  it("opens the waiting side on the green card home and its case-number box, with nothing that repeats the home", () => {
+  it("opens the waiting side on the green card home, which holds the button that adds a case, with nothing that repeats it", () => {
     const order = dashboardOrder("waiting");
-    expect(order.slice(0, 2)).toEqual(["home", "addReceipt"]);
+    expect(order[0]).toBe("home");
     // The home lists the person's numbers and alerts itself.
     expect(order).not.toContain("receipts");
     expect(order).not.toContain("watches");
@@ -20,17 +20,16 @@ describe("dashboardOrder", () => {
     expect(dashboardOrder("managing")[0]).toBe("deadlines");
   });
 
-  it("gives each side its own parts once: the home and the add box to the waiting side, the stage counts, recent activity and Getting started to the managing side", () => {
+  it("gives each side its own parts once: the home to the waiting side, the stage counts, recent activity and Getting started to the managing side", () => {
     const waiting = dashboardOrder("waiting");
     const managing = dashboardOrder("managing");
     expect(waiting).not.toContain("summary");
     expect(waiting).not.toContain("activity");
     expect(managing).toEqual(expect.arrayContaining(["summary", "activity"]));
-    expect(managing).not.toContain("addReceipt");
     expect(managing).not.toContain("home");
     // The waiting side has no Getting started list: its home starts with adding a case number.
     expect(waiting).not.toContain("onboarding");
-    expect([...waiting].filter((p) => p !== "addReceipt" && p !== "home").sort()).toEqual(
+    expect([...waiting].filter((p) => p !== "home").sort()).toEqual(
       [...managing].filter((p) => !["summary", "activity", "onboarding", "receipts", "watches"].includes(p)).sort(),
     );
     expect(new Set(waiting).size).toBe(waiting.length);

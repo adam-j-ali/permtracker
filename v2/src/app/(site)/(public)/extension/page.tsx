@@ -31,6 +31,7 @@ import { ExtensionTour } from "@/components/marketing/ExtensionTour";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /** The employer the example panel shows. */
 const EXAMPLE = "Google";
@@ -162,6 +163,7 @@ export default async function ExtensionPage() {
     <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
       <header className="grid grid-cols-1 items-center gap-10 pt-10 [&>*]:min-w-0 sm:pt-12 lg:grid-cols-[1.2fr_1fr]">
         <div>
+          <PagePicture name="plug" />{" "}
           <h1 className={PAGE_TITLE}>PERM Tracker for Chrome</h1>{" "}
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-soft">
             <KeepWhole>

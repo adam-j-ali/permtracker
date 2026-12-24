@@ -8,6 +8,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * When a prevailing wage determination expires, as a calculator.
@@ -57,6 +58,7 @@ export default function PwdValidityPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="wait" />{" "}
         <h1 className={PAGE_TITLE}>
           Prevailing wage determination validity
         </h1>{" "}

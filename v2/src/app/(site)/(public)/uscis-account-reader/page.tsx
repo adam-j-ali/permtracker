@@ -102,6 +102,7 @@ export default function UscisAccountReaderPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={getFAQPageSchema(FAQS.map((f) => ({ question: f.q, answer: f.a })))} />
       <IndexHeader
+        picture="plug"
         title="Read your USCIS account updates"
         lede="Paste what your USCIS account shows, or choose its files, and see every update, your office and USCIS's own estimate."
         aside={

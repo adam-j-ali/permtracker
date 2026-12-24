@@ -59,10 +59,10 @@ describe("OnboardingChecklist", () => {
     state.answers.set("emailPrefs:mine", { ...NO_ALERTS });
   });
 
-  it("starts someone with no road yet from the box on their home, with no PERM case asked for", () => {
+  it("starts someone with no road yet from the page that adds a case, with no PERM case asked for", () => {
     render(<OnboardingChecklist />);
     const list = shownList();
-    expect(list.getByRole("link", { name: /Add your case/ })).toHaveAttribute("href", "/dashboard#add-receipt");
+    expect(list.getByRole("link", { name: /Add your case/ })).toHaveAttribute("href", "/cases/new");
     expect(list.getByRole("link", { name: /Turn on alerts/ })).toHaveAttribute("href", "/settings?tab=notifications");
     expect(list.getByText("1/3 complete")).toBeInTheDocument();
     expect(shownWords()).not.toMatch(/\bPERM\b|wage request|deadline calendar|Create your first case/i);

@@ -42,7 +42,7 @@ export function DashboardHeading({
  * The dashboard while the account loads, before it's known which side the person is on: a heading bar and the page's
  * first blocks, with no label or button of either side's. dashboard/loading.tsx renders it, and the page keeps it until
  * the profile lands, so the route's loading state and the page's first paint are one picture. It named the case
- * manager's "Deadlines" and showed "Add case" to people waiting on their own case (Dec 20 2026).
+ * manager's "Deadlines" and showed its button to people waiting on their own case.
  */
 export function DashboardSkeleton() {
   return (

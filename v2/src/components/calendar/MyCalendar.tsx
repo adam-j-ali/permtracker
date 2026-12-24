@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { CalendarBlankIcon, CalendarPlusIcon } from "@phosphor-icons/react";
+import Link from "next/link";
+import { CalendarBlankIcon, CalendarPlusIcon, FolderOpenIcon } from "@phosphor-icons/react";
 
+import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
@@ -57,6 +59,15 @@ function CaseLine({ of, className }: { of: CaseName | null; className?: string }
   ) : null;
 }
 
+/** The way from a day to the case it's on, on every card. The day follows it for a screen reader. */
+function OpenCase({ id, about }: { id: string; about: string }) {
+  return (
+    <Link href={`/cases/${id}`} className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold">
+      <FolderOpenIcon className="size-4" weight="bold" aria-hidden="true" /> Open the case<span className="sr-only">{`: ${about}`}</span>
+    </Link>
+  );
+}
+
 /** An estimate, said as one: a window, hatched like the timeline's, never a day on the calendar. */
 function EstimateCard({ w, first, today }: { w: CaseWindow; first: boolean; today: string }) {
   return (
@@ -72,6 +83,9 @@ function EstimateCard({ w, first, today }: { w: CaseWindow; first: boolean; toda
       <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
         <span aria-hidden="true" className="bg-hatch inline-block h-3 w-8 border-2 border-input text-input" />
         {w.basis === "premium" ? "The day USCIS must act by, unless it asks for evidence" : w.source === "posted" ? "A time for most cases, not a set day" : "An estimate, not a set day"}
+      </p>{" "}
+      <p className="mt-2">
+        <OpenCase id={w.caseId} about={w.stepName} />
       </p>
     </li>
   );
@@ -88,12 +102,15 @@ function DayCard({ d, first, today }: { d: CalendarDay; first: boolean; today: s
         <KeepWhole>{d.words}</KeepWhole>
       </p>{" "}
       <CaseLine of={d.of} />{" "}
-      {d.exportable ? (
-        <a href={googleCalendarHref(d)} target="_blank" rel="noopener noreferrer" className="link mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
-          <CalendarPlusIcon className="size-4" weight="bold" aria-hidden="true" /> Add to Google Calendar
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
-      ) : null}
+      <p className="mt-2 flex flex-wrap gap-x-5">
+        <OpenCase id={d.caseId} about={d.words} />{" "}
+        {d.exportable ? (
+          <a href={googleCalendarHref(d)} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center gap-2 text-base font-semibold">
+            <CalendarPlusIcon className="size-4" weight="bold" aria-hidden="true" /> Add to Google Calendar
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        ) : null}
+      </p>
     </li>
   );
 }
@@ -138,10 +155,10 @@ export function MyCalendar({
       {shown.map((c) => (
         <EstimateOf key={String(c.row._id)} c={c} today={today} onRead={onRead} />
       ))}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your calendar</h1>{" "}
-          <p className="mt-1 text-base text-muted-foreground">Your appointments and milestones, by date.</p>
+          <AddCaseButton />
         </div>{" "}
         <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
           <CalendarBlankIcon className="size-5" weight="bold" aria-hidden="true" /> Every deadline on the calendar

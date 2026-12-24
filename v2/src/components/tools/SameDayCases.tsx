@@ -103,7 +103,7 @@ export function SameDayCases({ data, className }: { data: SameDay; className?: s
                   rel="nofollow"
                   title={`${c.caseNumber}: ${c.status ? prettyStatus(c.status) : "no status"}`}
                   className={cn(
-                    "flex size-11 items-center justify-center border-input font-mono text-sm font-semibold tabular-nums transition-[color,background-color,border-color,box-shadow,transform] hover:border-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:hover:-translate-y-0.5 border",
+                    "flex size-11 items-center justify-center border-input font-mono text-sm font-semibold tabular-nums transition-[color,background-color,border-color,box-shadow,transform] hover:border-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring border",
                     TONE[c.group],
                     c.isThis && "outline outline-2 outline-offset-2 outline-primary-text",
                   )}

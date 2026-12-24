@@ -16,6 +16,7 @@ import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * A USCIS case on its own calendar: from the form, the office and the receipt date, the day half of such cases
@@ -116,6 +117,7 @@ export default async function UscisCaseInquiryPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
+        <PagePicture name="find" />{" "}
         <h1 className={PAGE_TITLE}>When will USCIS decide my case, and when can I ask?</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           You can ask USCIS about a case once your receipt date is earlier than the one it posts for your form and office.

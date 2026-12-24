@@ -1,15 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  BellRingingIcon,
-  BuildingsIcon,
-  CalendarCheckIcon,
-  CurrencyDollarIcon,
-  EnvelopeSimpleIcon,
-  GridFourIcon,
-  IdentificationCardIcon,
-  NewspaperIcon,
-} from "@phosphor-icons/react/ssr";
 
 import { PageSection } from "@/components/data/PageSection";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -30,6 +20,8 @@ import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PendingLink } from "@/components/ui/pending-link";
+import { BoldPicture } from "@/components/ui/bold-picture";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * Every free email alert on one page: a case (or a pasted list of them), a USCIS receipt (the tracking beta,
@@ -104,14 +96,14 @@ const FAQS = [
 ];
 
 const KINDS = [
-  { id: "case", icon: BellRingingIcon, title: "Your case", note: "DOL changes its status" },
-  { id: "uscis", icon: IdentificationCardIcon, title: "Your USCIS receipt", note: "USCIS changes its status" },
-  { id: "block", icon: GridFourIcon, title: "A receipt block", note: "its cases move" },
-  { id: "month", icon: CalendarCheckIcon, title: "Your filing month", note: "DOL reaches it" },
-  { id: "wage", icon: CurrencyDollarIcon, title: "Your wage request", note: "DOL reaches its month" },
-  { id: "bulletin", icon: EnvelopeSimpleIcon, title: "The visa bulletin", note: "your line's cutoff moves" },
-  { id: "employer", icon: BuildingsIcon, title: "An employer", note: "its cases change status" },
-  { id: "digest", icon: NewspaperIcon, title: "The weekly digest", note: "one email on Tuesdays" },
+  { id: "case", picture: "folder", title: "Your case", note: "DOL changes its status" },
+  { id: "uscis", picture: "card", title: "USCIS receipt", note: "USCIS changes its status" },
+  { id: "block", picture: "queue", title: "Receipt block", note: "its cases move" },
+  { id: "month", picture: "month", title: "Filing month", note: "DOL reaches it" },
+  { id: "wage", picture: "coins", title: "Wage request", note: "DOL reaches its month" },
+  { id: "bulletin", picture: "date", title: "Visa bulletin", note: "your line's cutoff moves" },
+  { id: "employer", picture: "employer", title: "An employer", note: "its cases change status" },
+  { id: "digest", picture: "news", title: "Weekly digest", note: "one email on Tuesdays" },
 ] as const;
 
 export default function Page() {
@@ -120,24 +112,36 @@ export default function Page() {
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pt-12">
       <JsonLdScript schema={faqSchema} />
       <header className="max-w-3xl">
+        <PagePicture name="bell" />{" "}
         <h1 className={PAGE_TITLE}>Email alerts when your PERM case changes</h1>{" "}
-        {/* The kinds as links: with the case box right under them, a phone's first screen reaches every alert. */}
-        <p className="mt-4 text-lg leading-relaxed text-soft">
-          Free alerts for your <a href="#case" className="link">case</a>,{" "}
-          <a href="#uscis" className="link">USCIS receipt</a> and its <a href="#block" className="link">block</a>,{" "}
-          <a href="#month" className="link">filing month</a>, <a href="#wage" className="link">wage request</a>, the{" "}
-          <a href="#bulletin" className="link">visa bulletin</a> and any <a href="#employer" className="link">employer</a>.
-          No account needed.
-        </p>{" "}
-        <p className="mt-3 text-base text-soft">
-          There&apos;s a <a href="#digest" className="link">weekly digest</a> too, and every email has a link that stops it. Already
-          signed up?{" "}
+        <p className="mt-4 text-lg leading-relaxed text-soft">Pick what to follow. It&apos;s free, with no account.</p>
+      </header>{" "}
+      {/* Two across on a phone, so all eight and the case box under them share the first two screens. */}
+      <nav aria-label="Alerts on this page" className="mt-6">
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 [&>*]:min-w-0">
+          {KINDS.map(({ id, picture, title, note }) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                className="flex h-full min-h-[44px] items-center gap-2 border-2 border-border bg-card p-2 hover:bg-sage md:block md:p-0"
+              >
+                <BoldPicture name={picture} eager className="w-14 shrink-0 max-[359px]:w-10 md:w-full" />{" "}
+                <span className="min-w-0 md:block md:border-t-2 md:border-border md:p-3">
+                  <span className="block font-heading text-base font-bold leading-tight md:text-lg">{title}</span>{" "}
+                  <span className="hidden text-sm leading-snug text-soft md:block">{note}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>{" "}
+        <p className="mt-4 text-base text-soft">
+          Every email has a link that stops it. Already signed up?{" "}
           <Link href="/email-preferences" className="link">
             See and change everything your address gets
           </Link>
           .
         </p>
-      </header>{" "}
+      </nav>{" "}
       <PageSection id="case" title="Your case" lede="Enter its number. On the next page, add your email under the answer.">
         <div className="max-w-2xl">
           <CaseLookupForm action="/perm-case-status#watch" label="Your case number" source="alerts-page" buttonLabel="Next" />{" "}
@@ -174,21 +178,6 @@ export default function Page() {
           <CaseListAlertForm source="alerts-page" className="mt-5" />
         </div>
       </PageSection>{" "}
-      <nav aria-label="Alerts on this page" className="mt-12">
-        <ul className="grid grid-cols-1 gap-[2px] border-2 border-border bg-border shadow-hard-sm sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-          {KINDS.map(({ id, icon: Icon, title, note }) => (
-            <li key={id} className="bg-card">
-              <a href={`#${id}`} className="flex min-h-[44px] items-start gap-3 p-4 hover:bg-sage">
-                <Icon className="mt-0.5 size-6 shrink-0 text-primary-text" weight="duotone" aria-hidden="true" />{" "}
-                <span>
-                  <span className="block font-heading text-lg font-bold">{title}</span>{" "}
-                  <span className="block text-sm text-muted-foreground">{note}</span>
-                </span>
-              </a>{" "}
-            </li>
-          ))}
-        </ul>
-      </nav>{" "}
       <PageSection
         id="uscis"
         title="Your USCIS receipt"

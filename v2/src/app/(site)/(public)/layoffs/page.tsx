@@ -19,6 +19,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { MoreText } from "@/components/data/MoreText";
 import { WARN_STATE_COUNT } from "@/lib/warnStates";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * WARN layoff notices against the sponsor record. Every row is a filing as
@@ -51,6 +52,7 @@ export default async function LayoffsPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header>
+        <PagePicture name="belongings" />{" "}
         <h1 className={PAGE_TITLE}>Layoff notices against sponsors</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           The WARN Act makes an employer file 60 days&apos; notice of a mass layoff or closing with the state, and some

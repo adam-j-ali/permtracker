@@ -32,6 +32,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
 import { easternDay } from "@convex/lib/time";
+import { PagePicture } from "@/components/ui/page-picture";
 /**
  * PERM decision-date calculator.
  *
@@ -127,6 +128,7 @@ export default async function PermTimelineCalculatorPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
+        <PagePicture name="date" />{" "}
         <h1 className={PAGE_TITLE}>
           PERM timeline calculator
         </h1>{" "}

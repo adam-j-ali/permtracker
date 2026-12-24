@@ -27,6 +27,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { FoldCaret } from "@/components/data/Fold";
+import { PagePicture } from "@/components/ui/page-picture";
 
 /**
  * What each USCIS case status means (Batch 8, Nov 25 2026): the statuses USCIS's case status page shows, in ten
@@ -101,6 +102,7 @@ export default async function UscisCaseStatusesPage() {
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={termSet} />
       <header className="pt-10 sm:pt-12">
+        <PagePicture name="signpost" />{" "}
         <h1 className={PAGE_TITLE}>{TITLE}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg text-soft">
           <KeepWhole>
@@ -125,7 +127,7 @@ export default async function UscisCaseStatusesPage() {
         <ul className="flex flex-wrap gap-2">
           {USCIS_STATUS_GROUPS.map((g) => (
             <li key={g.key}>
-              <a href={`#${g.key}`} className="inline-flex min-h-11 items-center border-2 border-border bg-card px-3 text-base font-bold">
+              <a href={`#${g.key}`} className="inline-flex min-h-11 items-center hover:border-foreground hover:bg-tint border-2 border-border bg-card px-3 text-base font-bold">
                 {keepWhole(g.name)}
               </a>{" "}
             </li>

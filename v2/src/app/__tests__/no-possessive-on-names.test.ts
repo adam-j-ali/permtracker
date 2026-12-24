@@ -18,6 +18,7 @@ const NOT_A_NAME: Record<string, Record<string, string>> = {
   "src/app/(site)/(public)/perm-queue/[month]/page.tsx": { "${label}": "a month" },
   "src/app/(site)/(public)/visa-bulletin/family/page.tsx": { "${formatMonth(shiftMonth(lastMonth, -12))}": "a month" },
   "src/app/(site)/(public)/visa-bulletin/page.tsx": { "{monthLabel(last.bulletinMonth)}": "a month" },
+  "convex/lib/perm/validators/rfe.ts": { "${REQUEST_NOTICE_NAMES[notice]}": "a kind of USCIS notice" },
   "src/components/community/OfficeTimelines.tsx": { "${office.name}": "a USCIS office, as USCIS names it" },
   "src/components/figures/bulletin-cutoff/model.ts": { "${run.label}": "a visa bulletin line" },
   "src/components/figures/dol-queue/model.ts": { "${monthYear(front)}": "a month" },

@@ -12,13 +12,13 @@ import { ArrowLeftIcon, BugIcon, ChatTextIcon, EnvelopeIcon as Mail } from "@pho
 import Link from "next/link";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { ContactForm } from "./ContactForm";
-import { RoutingFigure } from "@/components/marketing/PageFigures";
 import { PATH as SPONSOR_FINDER_PATH } from "@/lib/sponsorFinder";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import {
   BUG_REPORT_URL,
   FEATURE_REQUEST_URL,
 } from "@/lib/constants/externalLinks";
+import { PagePicture } from "@/components/ui/page-picture";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
@@ -45,6 +45,7 @@ export default function ContactPage() {
     // the form on the right, staying in view. Below `lg` it stacks in source
     // order, routes first and the catch-all form last.
     <div className="mx-auto w-full max-w-[1400px] px-4 py-12 sm:px-8 sm:py-16">
+      <PagePicture name="email" />{" "}
       <h1 className={PAGE_TITLE}>Contact us</h1>{" "}
       <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
         Questions, feature requests and bug reports all land in the same inbox.
@@ -55,17 +56,7 @@ export default function ContactPage() {
         {/* The routes come before the form: several answer faster than a
             message does (a case question is usually answered by the case
             lookup), and the form catches the rest. */}
-        {/* The figure before the routes, because its point is the thing the
-            headings below cannot say at a glance: these are three doors into
-            one inbox, not three different teams. */}
-        <figure className="bg-tint p-6 border-2 shadow-hard-sm border-border">
-          <RoutingFigure className="h-auto w-full text-foreground" />{" "}
-          <figcaption className="mt-4 border-t-2 border-border pt-3 text-sm font-bold text-muted-foreground">
-            Three ways in, one inbox
-          </figcaption>
-        </figure>
-
-        <h2 className="mt-10 font-heading text-2xl font-bold">Where to send it</h2>
+        <h2 className="font-heading text-2xl font-bold">Where to send it</h2>
         <div className="mt-6 space-y-8">
           {/* Email */}
           <div className="flex items-start gap-4">
