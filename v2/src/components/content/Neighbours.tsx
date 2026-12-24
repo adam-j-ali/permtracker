@@ -1,4 +1,4 @@
-/** The page before and the page after this one in its own list, in name order; the list comes round at both ends. */
+/** The page before and the page after this one in its own list; the list comes round at both ends. */
 
 import Link from "next/link";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
@@ -8,16 +8,28 @@ export interface Neighbour {
   name: string;
 }
 
-/** The entries either side of `href` once the list is in name order; none for a list too short to have two. */
-export function neighboursOf(list: readonly Neighbour[], href: string): Neighbour[] {
-  const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name));
+/**
+ * The entries either side of `href`: in name order, or with `keepOrder` in the order the list arrives in. None for a list
+ * too short to have two.
+ */
+export function neighboursOf(list: readonly Neighbour[], href: string, keepOrder = false): Neighbour[] {
+  const sorted = keepOrder ? list : [...list].sort((a, b) => a.name.localeCompare(b.name));
   const at = sorted.findIndex((x) => x.href === href);
   if (at < 0 || sorted.length < 3) return [];
   return [sorted.at(at - 1)!, sorted[(at + 1) % sorted.length]!];
 }
 
-export function Neighbours({ label, list, href, className }: { label: string; list: readonly Neighbour[]; href: string; className?: string }) {
-  const [before, after] = neighboursOf(list, href);
+interface NeighboursProps {
+  label: string;
+  list: readonly Neighbour[];
+  href: string;
+  /** The list is already in the order its index page shows. */
+  keepOrder?: boolean;
+  className?: string;
+}
+
+export function Neighbours({ label, list, href, keepOrder, className }: NeighboursProps) {
+  const [before, after] = neighboursOf(list, href, keepOrder);
   if (!before || !after) return null;
   return (
     <nav aria-label={label} className={`flex flex-wrap justify-between gap-x-6 gap-y-2 ${className ?? ""}`}>
