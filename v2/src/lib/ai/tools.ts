@@ -21,6 +21,7 @@ import {
   isCountryCode,
 } from '@convex/lib/perm/greenCard';
 import { ASSISTANT_RFE_FORMS } from '@convex/lib/perm/rfeForms';
+import { LATER_DECISION_FIELDS, LATER_DECISIONS_OPEN, type LaterDecisionField } from '@convex/lib/laterDecisions';
 import { DOCUMENT_CATEGORIES } from '@convex/lib/documents';
 import { RECRUITMENT_STEPS } from '@convex/lib/perm/recruitment/steps';
 import { isSocCode } from '@convex/lib/socCode';
@@ -891,6 +892,16 @@ export const CreateCaseInputSchema = z.object({
 
 export type CreateCaseInput = z.infer<typeof CreateCaseInputSchema>;
 
+/** The days decided after a filing was in (convex/lib/laterDecisions.ts), offered to the model only while they can be kept. */
+const LATER_DECISION_INPUTS = {
+  petitionRevokedDate: ISODateString.optional().describe("When USCIS revoked the approval of the case's own petition (the date on the notice)"),
+  eadDenialDate: ISODateString.optional().describe('When the work permit (I-765) was denied (the date on the denial notice)'),
+  apDenialDate: ISODateString.optional().describe('When the travel document (I-131) was denied (the date on the denial notice)'),
+  eta9089BalcaDecisionDate: ISODateString.optional().describe("The date on BALCA's decision, whichever way it went"),
+  h2PetitionDenialDate: ISODateString.optional().describe("When USCIS denied an H-2 case's I-129 petition"),
+} satisfies Record<LaterDecisionField, unknown>;
+const laterDecisionInputs = LATER_DECISIONS_OPEN ? LATER_DECISION_INPUTS : ({} as typeof LATER_DECISION_INPUTS);
+
 /** Text fields updateCase can clear (set to nothing). */
 export const CLEARABLE_CASE_FIELDS = [
   'caseNumber',
@@ -943,6 +954,7 @@ export const CLEARABLE_CASE_FIELDS = [
   'greenCardPath',
   'ebCategory',
   'familyCategory',
+  ...(LATER_DECISIONS_OPEN ? LATER_DECISION_FIELDS : []),
 ] as const;
 
 /**
@@ -1084,6 +1096,9 @@ export const UpdateCaseInputSchema = z.object({
   i485ReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the I-485'),
   eadReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the work permit'),
   apReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the travel document'),
+
+  // Decided after a filing was in
+  ...laterDecisionInputs,
 
   // Job description and position
   jobDescription: z.string().max(JOB_DESCRIPTION_MAX).optional(),

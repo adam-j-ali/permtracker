@@ -15,6 +15,9 @@ import {
   RFE_MAX_RESPONSE_DAYS,
   USCIS_MAIL_DAYS,
 } from '@/lib/perm';
+import { LATER_DECISIONS_OPEN } from '@convex/lib/laterDecisions';
+import { REVOKED_APPEAL_DAYS } from '@convex/lib/perm/calculators/deniedPetition';
+import { MOTION_DAYS } from '@convex/lib/perm/calculators/motionDeadline';
 import { RECRUITMENT_STEPS, stepInSentence } from '@convex/lib/perm/recruitment/steps';
 
 import { unseenRequestLine } from './ownRequests';
@@ -143,6 +146,12 @@ If position requires Bachelor's degree (is_professional_occupation = true):
 ### Notice of Filing
 - Must be posted for 10 business days minimum (not calendar days)
 - Business days exclude weekends and federal holidays`;
+
+/** The days decided after a filing was in (convex/lib/laterDecisions.ts), while they can be kept on a case. */
+const LATER_DECISION_RULES = `### Decided After a Filing Is In
+- The date on USCIS's or BALCA's notice, on the case it belongs to: the petition's approval revoked (\`petitionRevokedDate\`), the work permit denied (\`eadDenialDate\`), the travel document denied (\`apDenialDate\`), an H-2 case's I-129 denied (\`h2PetitionDenialDate\`; DOL's own denial of the H-2 application is \`h2DenialDate\`), and BALCA's decision (\`eta9089BalcaDecisionDate\`)
+- BALCA's decision day doesn't say which way it went. If DOL then certified the PERM, that's \`eta9089CertificationDate\`; never read a win or a loss from the day alone
+- **After a revoked I-140 or I-130**: ${REVOKED_APPEAL_DAYS} days to appeal, ${REVOKED_APPEAL_DAYS + USCIS_MAIL_DAYS} when the notice came by mail (8 CFR 205.2(d)); a motion to reopen or reconsider, ${MOTION_DAYS} and ${MOTION_DAYS + USCIS_MAIL_DAYS} (8 CFR 103.5(a)). A denied work permit or travel document has no appeal, only the motion`;
 
 // =============================================================================
 // APP FEATURES
@@ -329,6 +338,7 @@ export function buildSystemPrompt(side?: 'waiting' | 'managing'): string {
     '---',
     '',
     PERM_DOMAIN_KNOWLEDGE,
+    ...(LATER_DECISIONS_OPEN ? ['', LATER_DECISION_RULES] : []),
     '',
     '---',
     '',
