@@ -18,7 +18,16 @@ function days(c: CourtCase, today: string): string {
     .replace(/^./, (m) => m.toUpperCase());
 }
 
+/** What a case is about, in the Court's own words and short enough for its row: a name in initials doesn't say. */
+export function courtAbout(c: Pick<CourtCase, "question" | "summary">, max = 180): string | null {
+  const said = (c.question ?? c.summary ?? "").replace(/^(?:\(1\)|1\.)\s*/, "").replace(/^The question presented is\s+/i, "").trim();
+  if (!said) return null;
+  const line = said.replace(/^./, (m) => m.toUpperCase());
+  return line.length <= max ? line : `${line.slice(0, line.lastIndexOf(" ", max)).replace(/[\s,;:(.-]+$/, "")}…`;
+}
+
 function CaseRow({ c, today }: { c: CourtCase; today: string }) {
+  const about = courtAbout(c);
   return (
     <details id={`court-${c.docket}`} className="group/fold pol-row group">
       <summary className="doc-sum">
@@ -32,9 +41,10 @@ function CaseRow({ c, today }: { c: CourtCase; today: string }) {
           <h3 className="pol-title">
             <cite className="not-italic">{c.name}</cite>
           </h3>{" "}
+          {about ? <span className="mt-1.5 block text-base group-open/fold:hidden">{keepWhole(about)}</span> : null}{" "}
           <span className="mt-1.5 block text-base text-soft">{days(c, today)}</span>
         </span>{" "}
-        <span className="doc-caret mt-1" aria-hidden="true" /> <FoldCaret />
+        <FoldCaret />
       </summary>{" "}
       <div className="pol-body">
         {c.question ? (
