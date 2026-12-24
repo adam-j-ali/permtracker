@@ -49,7 +49,7 @@ export const metadata: Metadata = withSocialCard(
     alternates: { canonical: APPEALS_PATH },
     openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: APPEALS_PATH },
   },
-  "immigration-courts",
+  "immigration-appeals",
 );
 
 const H2 = "font-heading text-2xl font-bold sm:text-3xl";
