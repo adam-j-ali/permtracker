@@ -3,10 +3,10 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
+import { stepAfter } from "../src/lib/stepAfter";
 import { MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 import { isPushServiceUrl } from "./lib/pushHosts";
-import { CASE_LIFETIME, decisionEnds, keepsLookingForPerm } from "./lib/caseWatchRules";
-import { isPermWageRequest } from "./lib/alertNextSteps";
+import { CASE_LIFETIME, decisionEnds, keepsLookingForNext } from "./lib/caseWatchRules";
 import { MATCH_CAP } from "./lib/pipelineMatch";
 
 /**
@@ -47,10 +47,11 @@ const ENDPOINT_READ = 2 * CASES_PER_BROWSER;
 
 const result = v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()) });
 
-/** What a browser hears once it's on: a wage request's follow also brings the PERM that may follow it. */
+/** What a browser hears once it's on: a wage request's or job order's follow also brings the filing that may follow it. */
 export function subscribedReply(caseNumber: string): string {
-  return isPermWageRequest(caseNumber)
-    ? "This browser will be notified when DOL's status for that wage request changes, and once DOL issues the wage, about a PERM case that may follow it."
+  const step = stepAfter(caseNumber);
+  return step
+    ? `This browser will be notified when DOL's status for that ${step.first} changes, and once ${step.done}, about ${step.next} that may follow it.`
     : "This browser will be notified when DOL's status for that case changes.";
 }
 
@@ -312,7 +313,7 @@ export const matchRows = internalQuery({
       .paginate({ numItems: SWEEP_READ, cursor: args.cursor });
     return {
       rows: page.page
-        .filter((r) => keepsLookingForPerm(r.caseNumber, r.lastSeenStatus))
+        .filter((r) => keepsLookingForNext(r.caseNumber, r.lastSeenStatus))
         .map((r) => ({ _id: r._id, caseNumber: r.caseNumber, subscription: r.subscription, toldPerms: r.toldPerms ?? [] })),
       cursor: page.continueCursor,
       isDone: page.isDone,

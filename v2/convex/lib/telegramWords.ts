@@ -21,9 +21,10 @@ import { formMonthPage, formMonthWords, isMonthForm, MONTH_FORMS, monthTarget } 
 import { isProgramApproval, programNoun, programOf } from "../../src/lib/flagCaseNumber";
 import { reviewUrlWithRating } from "../../src/lib/constants/externalLinks";
 import { CASE_LIFETIME, decisionEnds } from "./caseWatchRules";
-import { isPermWageRequest, nextStepsFor, receiptNextSteps, type NextSteps } from "./alertNextSteps";
+import { nextStepsFor, receiptNextSteps, type NextSteps } from "./alertNextSteps";
 import { congratsLine, isReceiptApproval, noteProgram, receiptGoodNews } from "./congratsNote";
-import { MATCH_CAVEAT, MATCH_TITLE, matchCaseUrl, matchFacts, type MatchTold } from "./matchWords";
+import { matchCaseUrl, matchCaveat, matchFacts, matchLead, matchTitle, type MatchTold } from "./matchWords";
+import { stepAfter, stepOf } from "../../src/lib/stepAfter";
 import { type DolQueue, isDolQueue, queueLabel } from "./mailKinds";
 import { QUEUE_PAGE_URL, queueReachedLines, type QueueReached, type QueueSource } from "./queueReachedWords";
 import { formatMonth } from "../../src/lib/dolFormat";
@@ -270,6 +271,16 @@ export interface CaseRecord {
   jobTitle?: string | null;
 }
 
+/** The last word on a filing whose next step the chat still waits for, and until when. */
+function afterIssueLine(caseNumber: string): string {
+  const step = stepOf(caseNumber);
+  if (step?.id === "h2a") {
+    return `DOL has approved this job order, so this is the last message about its status. For ${step.windowDays} days, we'll tell you here about an H-2A application that may follow it.`;
+  }
+  const until = step?.windowDays ? "For a year, the longest a wage determination lasts" : "Until the wage determination expires";
+  return `DOL has issued this wage, so this is the last message about its status. ${until}, we'll tell you here about ${step?.application ?? "a PERM application"} that may follow it.`;
+}
+
 /**
  * A DOL case's move. A decision is level with the email: good news (the congratulations note's own rule,
  * `noteProgram`) opens with congratulations, every decision carries the email's next steps (`nextStepsFor`, the same
@@ -299,7 +310,7 @@ export function caseMessage(a: { caseNumber: string; from: string; to: string; i
   const after = !a.isFinal
     ? "We'll tell you here if it moves again."
     : CASE_LIFETIME.telegram === "decision" && !decisionEnds(CASE_LIFETIME.telegram, a.caseNumber, a.to, a.isFinal)
-      ? "DOL has issued this wage, so this is the last message about its status. Until the wage determination expires, we'll tell you here about a PERM application that may follow it."
+      ? afterIssueLine(a.caseNumber)
       : CASE_LIFETIME.telegram === "decision"
         ? "DOL has decided this case, so this is the last message about it."
         : "DOL has decided this case. We'll keep watching it for a year in case it's appealed or reopened, and tell you here only if it moves.";
@@ -345,28 +356,28 @@ export function employerMessage(a: { employerName: string; url: string; rows: re
   };
 }
 
-/** A PERM case that may follow a wage request the chat follows: the match email's words, one PERM a message. */
+/** A filing that may follow a wage request or job order the chat follows: the match email's words, one filing a message. */
 export function matchMessage(m: MatchTold): TelegramMessage {
   const f = matchFacts(m);
   const perm = m.candidate.caseNumber;
   return {
     text: compose(
       [
-        MATCH_TITLE,
+        matchTitle(m.pwdCaseNumber, { named: m.candidate.named }),
         "",
-        `DOL issued the prevailing wage for ${m.pwdCaseNumber} on ${f.issuedOn}. Since then, ${f.employerName} has filed a PERM application for the same job title:`,
+        `${matchLead({ pwdCaseNumber: m.pwdCaseNumber, issuedOn: f.issuedOn, employerName: f.employerName, named: m.candidate.named })}:`,
         "",
         `${perm}, filed ${f.filedOn}`,
         `${f.permEmployer}, ${f.permTitle}`,
         "",
-        MATCH_CAVEAT,
+        matchCaveat(m.pwdCaseNumber, { named: m.candidate.named }),
         "",
         `To follow that case too, send its number here: ${perm}`,
       ],
       STOP_LINE,
     ),
     url: matchCaseUrl(perm),
-    button: "Open the PERM case",
+    button: `Open the ${stepOf(m.pwdCaseNumber)?.nextNoun ?? "PERM case"}`,
   };
 }
 
@@ -429,8 +440,8 @@ export function linkedReply(t: TelegramTarget): string {
   switch (t.kind) {
     case "case":
       what =
-        t.caseNumber && isPermWageRequest(t.caseNumber)
-          ? `when DOL's status for ${t.caseNumber} changes, and once DOL issues the wage, about a PERM application that may follow it.`
+        t.caseNumber && stepAfter(t.caseNumber)
+          ? `when DOL's status for ${t.caseNumber} changes, and once ${stepAfter(t.caseNumber)!.done}, about ${stepAfter(t.caseNumber)!.application} that may follow it.`
           : `when DOL's status for ${t.caseNumber} changes.`;
       break;
     case "receipt":

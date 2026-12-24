@@ -1,7 +1,6 @@
 "use client";
 
-import { longDate } from "@convex/lib/months";
-import { isPermWageRequest } from "@/lib/flagCaseNumber";
+import { lookFor, stepAfter } from "@/lib/stepAfter";
 
 import { BrowserPushAlert } from "./BrowserPushAlert";
 
@@ -16,13 +15,12 @@ export function CasePushAlert({
   className,
 }: {
   caseNumber: string;
-  /** DOL has issued this PERM job's wage: what's left to tell is the PERM that may follow it. */
+  /** DOL has finished with this filing (src/lib/stepAfter.ts): what's left to tell is the next one that may follow it. */
   afterIssue?: boolean;
   expires?: string | null;
   className?: string;
 }) {
-  const wage = isPermWageRequest(caseNumber);
-  const until = expires ? `until the wage expires on ${longDate(expires) ?? expires}` : "until the wage expires";
+  const step = stepAfter(caseNumber);
   return (
     <BrowserPushAlert
       subscribePath="/case-alert/push"
@@ -30,17 +28,17 @@ export function CasePushAlert({
       fields={{ caseNumber }}
       summary="Or a browser notification"
       explanation={
-        afterIssue
-          ? `No email and no account. The browser gives this site an address for the browser alone. One notification for each PERM case that may follow this wage request, ${until}. Turn it off here or in the browser's settings.`
-          : wage
-          ? "No email and no account. The browser gives this site an address for the browser alone. One notification goes out minutes after the status changes, and once DOL issues the wage, one for each PERM case that may follow it. Turn it off here or in the browser's settings."
+        afterIssue && step
+          ? `No email and no account. The browser gives this site an address for the browser alone. One notification for each ${step.nextNoun} that may follow this ${step.first}, ${lookFor(step, expires)}. Turn it off here or in the browser's settings.`
+          : step
+          ? `No email and no account. The browser gives this site an address for the browser alone. One notification goes out minutes after the status changes, and once ${step.done}, one for each ${step.nextNoun} that may follow it. Turn it off here or in the browser's settings.`
           : "No email and no account. The browser gives this site an address for the browser alone. One notification goes out minutes after the status changes. Turn it off here or in the browser's settings."
       }
       onMessage={
-        afterIssue
-          ? "This browser will be notified about a PERM case that may follow this wage request."
-          : wage
-          ? "This browser will be notified when DOL's status changes, and once DOL issues the wage, about a PERM case that may follow it."
+        afterIssue && step
+          ? `This browser will be notified about ${step.next} that may follow this ${step.first}.`
+          : step
+          ? `This browser will be notified when DOL's status changes, and once ${step.done}, about ${step.next} that may follow it.`
           : "This browser will be notified when DOL's status changes."
       }
       className={className}

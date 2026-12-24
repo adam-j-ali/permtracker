@@ -206,7 +206,7 @@ export const sweepMatches = internalAction({
       // Not in the mirror yet, or past this run's share: the next run.
       if (!request) continue;
       out.looked++;
-      if (!matchWindowOpen(request.issuedOn, today)) {
+      if (!matchWindowOpen(request.issuedOn, today, r.caseNumber)) {
         await ctx.runMutation(internal.casePushAlerts.close, { id: r._id });
         out.ended++;
         continue;

@@ -48,7 +48,7 @@ import { addWatcher, betaFull, receiptRow } from "./lib/uscisWatchStore";
 import { FULL_REPLY } from "./uscisAlerts";
 import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON } from "../src/lib/alertChannels";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
-import { keepsLookingForPerm } from "./lib/caseWatchRules";
+import { keepsLookingForNext } from "./lib/caseWatchRules";
 import { MATCH_CAP } from "./lib/pipelineMatch";
 import { SLUG_RE } from "./employerAlerts";
 import { frontierFor, isPlausibleFilingMonth } from "./queueAlerts";
@@ -1027,7 +1027,7 @@ export const matchFollows = internalQuery({
       .paginate({ numItems: 2000, cursor: a.cursor });
     return {
       rows: page.page.flatMap((r) =>
-        r.caseNumber && keepsLookingForPerm(r.caseNumber, r.lastSeenStatus)
+        r.caseNumber && keepsLookingForNext(r.caseNumber, r.lastSeenStatus)
           ? [{ id: r._id, chatId: r.chatId, caseNumber: r.caseNumber, toldPerms: r.toldPerms ?? [] }]
           : [],
       ),

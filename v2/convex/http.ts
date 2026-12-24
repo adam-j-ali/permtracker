@@ -38,7 +38,7 @@ import { REVIEW_EDIT_OPEN } from "./lib/reviewEdit";
 import { reviewLinkFor, THANKS as SITE_REVIEW_THANKS } from "./siteReviews";
 import { programOf } from "../src/lib/flagCaseNumber";
 import { LIST_ENTRIES_MAX } from "../src/lib/caseList";
-import { bulletinAlertUrl, confirmOffers, isPermWageRequest, PWD_MATCH_SENTENCE } from "./lib/alertNextSteps";
+import { bulletinAlertUrl, confirmOffers, matchPromises } from "./lib/alertNextSteps";
 import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, blockFollowName, isFollowable, isWalkBlock, parseBlockDayMoves, parseBlockUpdate } from "./lib/blockUpdate";
 import { parseBlockQueue } from "./lib/blockQueue";
 import { yearNotStarted } from "./lib/receiptBlocks";
@@ -688,7 +688,7 @@ http.route({
     // The next alert in the chain for these cases' programs, and for a PERM
     // job's wage request the PERM it watches for (convex/lib/alertNextSteps.ts).
     const offers = confirmOffers("case", result.caseNumbers, programOf);
-    const matchNote = result.caseNumbers.some(isPermWageRequest) ? ` ${PWD_MATCH_SENTENCE}` : "";
+    const matchNote = matchPromises(result.caseNumbers);
     if (result.already) {
       return messagePage(
         "You're already on the list",

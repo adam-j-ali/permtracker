@@ -8,7 +8,8 @@
  * filed since the wage was issued, and tells the subscriber about any with the
  * same job title: once per PERM, three at most, and nothing at all when the
  * employer has filed more than three for that title (convex/lib/pipelineMatch.ts
- * has the rules and the measurement behind them).
+ * has the rules and the measurement behind them). An H-2B or CW-1 wage request and an H-2A job order are looked
+ * after the same way, for the application that follows each (src/lib/stepAfter.ts), while SEASONAL_MATCHES_OPEN.
  *
  * ## Where the data comes from
  *
@@ -41,18 +42,17 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
-import { isPermWageRequest } from "./lib/alertNextSteps";
 import { createLogger } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
 import { longDate } from "./lib/months";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
-import { MATCH_CAP, type PermCandidate } from "./lib/pipelineMatch";
-import { MATCH_CAVEAT, MATCH_TITLE, matchCaseUrl } from "./lib/matchWords";
+import { MATCH_CAP, type NextFiling } from "./lib/pipelineMatch";
+import { matchCaseUrl, matchCaveat, matchLead, matchTitle } from "./lib/matchWords";
 import { REQUESTS_PER_RUN, matchesToTell, wageRequests, type WageRequest } from "./lib/pipelineMatchReads";
 import { MAX_CASES_PER_ADDRESS } from "./caseAlerts";
-import { isProgramApproval } from "../src/lib/flagCaseNumber";
+import { awaitsNextStep, stepOf } from "../src/lib/stepAfter";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 
 const log = createLogger("PipelineMatches");
@@ -69,7 +69,7 @@ function unsubscribeSecret(): string {
 /** The case page, and the same page at its alert form: one link for every channel (convex/lib/matchWords.ts). */
 export const casePageUrl = matchCaseUrl;
 
-/** Confirmed, live subscriptions to a PERM job's wage request whose wage DOL has issued. */
+/** Confirmed, live subscriptions to a filing DOL has finished with whose next step may follow (src/lib/stepAfter.ts). */
 export const issuedWageWatches = internalQuery({
   args: { limit: v.number() },
   returns: v.array(
@@ -82,8 +82,7 @@ export const issuedWageWatches = internalQuery({
       .query("caseStatusAlerts")
       .withIndex("by_alert_sweep", (q) => q.eq("unsubscribedAt", undefined).eq("caseClosedAt", undefined))) {
       if (++read > SUBSCRIPTIONS_READ) break;
-      if (!row.confirmedAt || !isPermWageRequest(row.caseNumber)) continue;
-      if (!row.lastSeenStatus || !isProgramApproval("pwd", row.lastSeenStatus)) continue;
+      if (!row.confirmedAt || !row.lastSeenStatus || !awaitsNextStep(row.caseNumber, row.lastSeenStatus)) continue;
       out.push({ _id: row._id, email: row.email, caseNumber: row.caseNumber });
       if (out.length >= args.limit) break;
     }
@@ -255,7 +254,7 @@ export const sweep = internalAction({
     const due: {
       watch: (typeof watches)[number];
       request: WageRequest;
-      send: PermCandidate[];
+      send: NextFiling[];
     }[] = [];
     for (const watch of watches) {
       const request = requests.get(watch.caseNumber);
@@ -316,6 +315,8 @@ export const sweep = internalAction({
           caseUrl: casePageUrl(c.caseNumber),
           watchUrl: `${casePageUrl(c.caseNumber)}#watch`,
         }));
+        // DOL's feed names the number on all of them or none (pickCandidates).
+        const named = send.every((c) => c.named === true);
         const html = await renderHtml(async () => {
           const { PossiblePermMatch } = await import("../src/emails/PossiblePermMatch");
           return PossiblePermMatch({
@@ -324,28 +325,29 @@ export const sweep = internalAction({
             jobTitle,
             issuedOn,
             candidates,
+            named,
             unsubscribeUrl,
             prefsUrl,
           });
         });
         const one = candidates.length === 1;
+        const { first, was, application, applicationNoun } = stepOf(watch.caseNumber)!;
+        const how = { named, count: candidates.length };
         const result = await deliverAlert(ctx, {
           email: watch.email,
           kind: "match",
           ref: `match:${watch._id}`,
-          subject: one ? MATCH_TITLE : "PERM applications that may be yours",
+          subject: matchTitle(watch.caseNumber, how),
           html,
           listUnsubscribe: unsubscribeUrl,
           summary: {
             title: candidates.map((c) => c.caseNumber).join(", "),
-            line: `${employerName} filed ${one ? "a PERM" : `${candidates.length} PERMs`} for ${jobTitle} after your wage was issued`,
+            line: `${employerName} filed ${one ? application : `${candidates.length} ${applicationNoun}s`} for ${jobTitle} after your ${was}`,
             url: candidates[0]!.caseUrl,
             tone: "neutral",
           },
           text: [
-            `DOL issued the prevailing wage for ${watch.caseNumber} on ${issuedOn}. Since then, ${employerName} has filed ${
-              one ? "a PERM application" : `${candidates.length} PERM applications`
-            } for the same job title:`,
+            `${matchLead({ pwdCaseNumber: watch.caseNumber, issuedOn, employerName, ...how })}:`,
             "",
             ...candidates.flatMap((c) => [
               `  ${c.caseNumber}, filed ${c.filedOn}`,
@@ -354,9 +356,9 @@ export const sweep = internalAction({
               `  Watch it: ${c.watchUrl}`,
               "",
             ]),
-            MATCH_CAVEAT,
+            matchCaveat(watch.caseNumber, { named }),
             "",
-            `Stop emails about this wage request: ${unsubscribeUrl}`,
+            `Stop emails about this ${first}: ${unsubscribeUrl}`,
             "",
             "PERM Tracker",
             TEXT_LEGAL_LINE,

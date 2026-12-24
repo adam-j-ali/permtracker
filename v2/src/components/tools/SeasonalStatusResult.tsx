@@ -33,6 +33,8 @@ import { SEASONAL_STATUSES, statusAnchor } from "@/lib/statusDictionary";
 import { seasonalForm, isSeasonalWageRequest } from "@/lib/seasonalForms";
 import { awaitingFirstDecision, estimateDay, timingView } from "@/lib/seasonalTiming";
 import { easternDay } from "@convex/lib/time";
+import { matchWindowOpen } from "@convex/lib/pipelineMatch";
+import { awaitsNextStep } from "@/lib/stepAfter";
 import { jobOrderView } from "@/lib/jobOrderTiming";
 import { getJobOrderTiming, getSeasonalCheck, getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { getH2bGroupTiming, h2bGroupOf } from "@/lib/db/h2bGroups";
@@ -448,6 +450,15 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
     : null;
   const filed = formatDay(filedDay);
   // DOL's day dates the status its file records, never one the application moved to since.
+  // DOL has finished with it and nothing on record uses it yet: what's left to watch for is the application.
+  const actedOn = detail?.determinedOn ?? seen?.day ?? filedDay;
+  const matchWatch =
+    actedOn !== null &&
+    done &&
+    awaitsNextStep(row.caseNumber, row.status) &&
+    citing.length === 0 &&
+    !match &&
+    matchWindowOpen(actedOn, easternDay(), row.caseNumber);
   const dated = { ...row, decidedOn: sameDecision(row.status, record?.status) ? record?.decisionDate : null };
   const share = dolShareWhen(dated, fileDecided ? record?.decisionDate : dated.decidedOn);
   const span = done ? decidedSpan(filedDay, fileDecided ? record?.decisionDate : dated.decidedOn, seen?.day) : null;
@@ -470,7 +481,11 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         picture={span ? <DecidedPath span={span} status={endWord ?? row.status} word={endWord ?? undefined} /> : undefined}
         pictureFirst
         actions={
-          done ? undefined : (
+          matchWatch ? (
+            <div className="-mx-5 border-l-4 border-primary bg-tint px-5 py-5 sm:mx-0">
+              <WatchThisNumber caseNumber={row.caseNumber} program="seasonal" variant="inline" afterIssue />
+            </div>
+          ) : done ? undefined : (
             <div className="mt-6 border-t border-foreground/10 pt-6">
               <WatchThisNumber caseNumber={row.caseNumber} program="seasonal" variant="inline" />
             </div>

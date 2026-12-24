@@ -29,7 +29,7 @@ export function WatchThisNumber({
   caseNumber: string;
   program: FlagProgram;
   variant?: "inline" | "card";
-  /** A PERM job's wage request DOL has issued: each channel watches for the PERM case that may follow it. */
+  /** DOL has finished with this filing (src/lib/stepAfter.ts): each channel watches for the next one that may follow it. */
   afterIssue?: boolean;
   /** The wage determination's last day, when known. */
   expires?: string | null;

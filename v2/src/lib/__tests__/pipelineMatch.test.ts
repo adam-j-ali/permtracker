@@ -8,7 +8,7 @@ import {
   normaliseTitle,
   pickCandidates,
   titlesMatch,
-  type PermCandidate,
+  type NextFiling,
 } from "@convex/lib/pipelineMatch";
 import { calculatePWDExpiration } from "@convex/lib/perm";
 
@@ -29,7 +29,7 @@ describe("how long a browser or Telegram follow looks for the PERM", () => {
 
 /** The wage request to PERM match's rules (convex/lib/pipelineMatch.ts). */
 
-const perm = (caseNumber: string, filingDate: string, jobTitle: string): PermCandidate => ({
+const perm = (caseNumber: string, filingDate: string, jobTitle: string): NextFiling => ({
   caseNumber,
   filingDate,
   employerName: "Example Systems, Inc.",
@@ -63,7 +63,7 @@ describe("job titles", () => {
 
 describe("which PERMs to tell", () => {
   const since = "2026-09-02";
-  const opts = (rows: PermCandidate[], extra: Partial<Parameters<typeof pickCandidates>[0]> = {}) =>
+  const opts = (rows: NextFiling[], extra: Partial<Parameters<typeof pickCandidates>[0]> = {}) =>
     pickCandidates({ pwdTitle: "Software Engineer", since, rows, told: new Set(), watched: new Set(), toldCount: 0, ...extra });
 
   it("takes only PERMs filed on or after the wage was issued, newest first", () => {
@@ -104,5 +104,35 @@ describe("which PERMs to tell", () => {
     expect(pick.send).toEqual([]);
     // Other titles at the same employer don't count against it.
     expect(opts([...rows.slice(0, 2), perm("G-100-26300-1", "2026-10-20", "Accountant")]).send).toHaveLength(2);
+  });
+});
+
+describe("the seasonal programs' next step", () => {
+  const since = "2026-10-05";
+  const none = { told: new Set<string>(), watched: new Set<string>(), toldCount: 0 };
+
+  it("looks for a year after a seasonal wage, 90 days after a job order, and never changes a PERM's rule", () => {
+    // 20 CFR 655.10(h) and 655.410(g): 365 days at most.
+    expect(matchWindowEnds(since, "P-400-26240-000101")).toBe("2027-10-05");
+    expect(matchWindowEnds(since, "P-500-26240-000101")).toBe("2027-10-05");
+    expect(matchWindowEnds(since, "JO-A-300-26240-000101")).toBe("2027-01-03");
+    expect(matchWindowEnds(since, "P-100-26240-000101")).toBe(calculatePWDExpiration(since));
+    expect(matchWindowOpen(since, "2027-01-03", "JO-A-300-26240-000101")).toBe(true);
+    expect(matchWindowOpen(since, "2027-01-04", "JO-A-300-26240-000101")).toBe(false);
+  });
+
+  it("takes the filing DOL names over any number of title matches, whatever its title", () => {
+    const rows = [1, 2, 3, 4].map((n) => perm(`H-400-27001-00000${n}`, "2027-01-01", "Laborer"));
+    const named = { ...perm("H-400-27001-000009", "2027-01-01", "Landscape Worker"), named: true };
+    const pick = pickCandidates({ pwdTitle: "Laborer", since, rows: [...rows, named], ...none });
+    expect(pick.ambiguous).toBe(false);
+    expect(pick.send.map((r) => r.caseNumber)).toEqual(["H-400-27001-000009"]);
+    // Four title matches and nothing named: nobody is pointed at.
+    expect(pickCandidates({ pwdTitle: "Laborer", since, rows, ...none }).send).toEqual([]);
+  });
+
+  it("tells a named filing once", () => {
+    const named = { ...perm("H-400-27001-000009", "2027-01-01", "Laborer"), named: true };
+    expect(pickCandidates({ pwdTitle: "Laborer", since, rows: [named], ...none, told: new Set([named.caseNumber]) }).send).toEqual([]);
   });
 });

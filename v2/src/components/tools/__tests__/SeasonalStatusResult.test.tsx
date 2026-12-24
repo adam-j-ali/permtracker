@@ -1,3 +1,4 @@
+import { easternDay } from "@convex/lib/time";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
@@ -18,6 +19,7 @@ const reads = vi.hoisted(() => ({
   detailAsked: [] as string[],
   citing: [] as Record<string, unknown>[],
   citingAsked: [] as string[],
+  matchesOpen: false,
 }));
 
 const RECORD = {
@@ -86,6 +88,10 @@ vi.mock("@/lib/db/pwdDetail", () => ({
     return reads.detail;
   }),
 }));
+vi.mock("@/lib/alertChannels", async (original) => {
+  const real = await original<object>();
+  return Object.defineProperty({ ...real }, "SEASONAL_MATCHES_OPEN", { enumerable: true, get: () => reads.matchesOpen });
+});
 vi.mock("@/lib/db/caseLinks", () => ({
   casesCitingPwd: vi.fn(async (n: string) => {
     reads.citingAsked.push(n);
@@ -116,6 +122,7 @@ beforeEach(() => {
   reads.detailAsked = [];
   reads.citing = [];
   reads.citingAsked = [];
+  reads.matchesOpen = false;
 });
 
 async function page(caseNumber = "H-400-25301-000123") {
@@ -228,6 +235,34 @@ describe("an H-2B or CW-1 wage request", () => {
     expect(reads.citingAsked).toEqual(["P-400-25200-000555"]);
     expect(screen.getByRole("link", { name: "H-400-25301-000123" })).toHaveAttribute("href", "/perm-case-status?case=H-400-25301-000123");
     expect(container.textContent).toMatch(/H-2B application, Acme Landscaping/);
+  });
+
+  it("offers to watch for the application once DOL issues the wage, only while the switch is on and nothing uses it yet", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example.convex.cloud");
+    reads.record = null;
+    reads.posting = null;
+    reads.row = {
+      caseNumber: "P-400-26240-000101",
+      status: "DETERMINATION ISSUED",
+      isFinal: true,
+      filingDate: easternDay(),
+      submittedDate: null,
+      employerName: "ACME LANDSCAPING, L.L.C.",
+      employerSlug: "acme-landscaping-llc",
+      jobTitle: "Laborer",
+    };
+    const offer = /Email me when an H.2B application may follow this wage request/;
+    const off = await page("P-400-26240-000101");
+    expect(off.container.textContent).not.toMatch(offer);
+    off.unmount();
+    reads.matchesOpen = true;
+    const on = await page("P-400-26240-000101");
+    expect(on.container.textContent).toMatch(offer);
+    expect(on.container.textContent).not.toMatch(/PERM case may follow/);
+    on.unmount();
+    reads.citing = [{ caseNumber: "H-400-26306-000001", kind: "seasonal", program: "H-2B", employerName: null, status: null, day: null }];
+    expect((await page("P-400-26240-000101")).container.textContent).not.toMatch(offer);
+    vi.unstubAllEnvs();
   });
 
   it("never asks the prevailing wage file about an application", async () => {

@@ -7,7 +7,7 @@ import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
 import { QUESTION_OPENED_ON, SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
-import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
+import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, SEASONAL_MATCHES_OPEN, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
@@ -515,6 +515,24 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
       "For a wage request it follows, it also tells you about a PERM case that may follow it.",
       "A case's alerts stop when DOL decides the case, except a wage request's, which keeps looking for the PERM case that may follow it until the wage determination expires.",
     ),
+  },
+  {
+    name: "SEASONAL_MATCHES_OPEN (the application that may follow an H-2B or CW-1 wage request or an H-2A job order)",
+    on: SEASONAL_MATCHES_OPEN,
+    heading: "Email Alerts Without an Account",
+    says: passage("If you follow an H-2B or CW-1 wage request or an H-2A job order,", "so you aren't told twice", 400),
+  },
+  {
+    name: "SEASONAL_MATCHES_OPEN (how long a browser notification looks for it)",
+    on: SEASONAL_MATCHES_OPEN,
+    heading: "Without an Account",
+    says: phrase("An H-2B or CW-1 wage request's keeps looking for the application that may follow it for up to a year, and a job order's for 90 days"),
+  },
+  {
+    name: "SEASONAL_MATCHES_OPEN (how long a Telegram follow looks for it)",
+    on: SEASONAL_MATCHES_OPEN,
+    heading: "Telegram Messages",
+    says: phrase("An H-2B or CW-1 wage request's keeps looking for the application that may follow it for up to a year, and a job order's for 90 days"),
   },
   {
     name: "QUEUE_CHANNELS_ON (a browser notification when DOL's queue reaches a month)",

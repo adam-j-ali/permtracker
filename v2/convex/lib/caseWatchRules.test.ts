@@ -1,7 +1,7 @@
 /** The one rule every DOL case watch follows (convex/lib/caseWatchRules.ts). */
 import { describe, expect, it } from "vitest";
 
-import { WATCH_AFTER_DECISION_MS, caseWatchStep, decisionEnds, isLapse, keepsLookingForPerm } from "./caseWatchRules";
+import { WATCH_AFTER_DECISION_MS, caseWatchStep, decisionEnds, isLapse, keepsLookingForNext } from "./caseWatchRules";
 
 const PERM = "G-100-26100-111111";
 const WAGE = "P-100-26118-846661";
@@ -60,13 +60,13 @@ describe("how long each channel watches a decided case", () => {
 
 describe("a wage request DOL has issued, on a channel that stops at the decision", () => {
   it("is a PERM job's wage request whose status is an issued wage", () => {
-    expect(keepsLookingForPerm(WAGE, "DETERMINATION ISSUED")).toBe(true);
-    expect(keepsLookingForPerm(WAGE, "REDETERMINATION MODIFIED")).toBe(true);
-    expect(keepsLookingForPerm(WAGE, "WITHDRAWN")).toBe(false);
-    expect(keepsLookingForPerm(WAGE, "IN PROCESS")).toBe(false);
-    expect(keepsLookingForPerm(PERM, "CERTIFIED")).toBe(false);
-    expect(keepsLookingForPerm(undefined, "DETERMINATION ISSUED")).toBe(false);
-    expect(keepsLookingForPerm(WAGE, undefined)).toBe(false);
+    expect(keepsLookingForNext(WAGE, "DETERMINATION ISSUED")).toBe(true);
+    expect(keepsLookingForNext(WAGE, "REDETERMINATION MODIFIED")).toBe(true);
+    expect(keepsLookingForNext(WAGE, "WITHDRAWN")).toBe(false);
+    expect(keepsLookingForNext(WAGE, "IN PROCESS")).toBe(false);
+    expect(keepsLookingForNext(PERM, "CERTIFIED")).toBe(false);
+    expect(keepsLookingForNext(undefined, "DETERMINATION ISSUED")).toBe(false);
+    expect(keepsLookingForNext(WAGE, undefined)).toBe(false);
   });
 
   it("stays open after its decision is told, to look for the PERM that may follow it; anything else decided ends", () => {

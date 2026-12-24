@@ -6,7 +6,8 @@
  * DOL's live record of a pending PERM names neither the worker nor which wage
  * request it uses (the wage request appears only in DOL's file of decided
  * cases), so this is worded as a possibility from the subject line down, and it says
- * what was compared. Never "your PERM was filed". The match rules are in
+ * what was compared. Never "your PERM was filed". The same email tells an H-2B or CW-1 wage request's application and
+ * an H-2A job order's (src/lib/stepAfter.ts), in the words convex/lib/matchWords.ts gives each. The match rules are in
  * convex/lib/pipelineMatch.ts; the sender is convex/pipelineMatches.ts.
  *
  * @module
@@ -15,9 +16,11 @@
 import { Link, Section, Text } from "react-email";
 import { EmailButton, EmailLayout } from "./components";
 import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
+import { matchCaveat, matchFooter, matchLead, matchTitle } from "../../convex/lib/matchWords";
+import { stepOf } from "../lib/stepAfter";
 
 export interface PossiblePermMatchProps {
-  /** The wage request being watched, "P-100-...". */
+  /** The wage request or job order being watched, "P-100-...". */
   pwdCaseNumber: string;
   employerName: string;
   jobTitle: string;
@@ -34,6 +37,8 @@ export interface PossiblePermMatchProps {
     /** The same page, at its alert form. */
     watchUrl: string;
   }[];
+  /** DOL's feed prints the watched number on these filings, so they aren't a guess. */
+  named?: boolean;
   unsubscribeUrl: string;
   prefsUrl?: string;
 }
@@ -44,33 +49,34 @@ export function PossiblePermMatch({
   jobTitle,
   issuedOn,
   candidates,
+  named = false,
   unsubscribeUrl,
   prefsUrl,
 }: PossiblePermMatchProps) {
-  const one = candidates.length === 1;
+  const step = stepOf(pwdCaseNumber);
+  const how = { named, count: candidates.length };
+  const what = candidates.length === 1 ? step?.application : `${candidates.length} ${step?.applicationNoun}s`;
   return (
     <EmailLayout
-      previewText={`${employerName} filed ${one ? "a PERM application" : `${candidates.length} PERM applications`} for ${jobTitle} after your wage was issued.`}
+      previewText={`${employerName} filed ${what} for ${jobTitle} after your ${step?.was}.`}
       hideSettingsLink={!prefsUrl}
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
-      footerText={`You're watching ${pwdCaseNumber}. After DOL issues a PERM job's wage, we look for the PERM application that follows it. We tell you about three at most, and we stop if the employer files more than three for this job title.`}
+      footerText={matchFooter(pwdCaseNumber)}
       footerExtra={
         <Text className="em-text-secondary" style={styles.footerExtra}>
           <Link href={unsubscribeUrl} className="em-link" style={styles.footerLink}>
-            Stop emails about this wage request
+            {`Stop emails about this ${step?.first}`}
           </Link>
         </Text>
       }
     >
       <Section style={styles.identity}>
         <Text className="em-text-secondary" style={styles.eyebrow}>
-          {one ? "A PERM application that may be yours" : "PERM applications that may be yours"}
+          {matchTitle(pwdCaseNumber, how)}
         </Text>
         <Text className="em-text-body" style={styles.lead}>
-          {`DOL issued the prevailing wage (the wage DOL sets for the job) for ${pwdCaseNumber} on ${issuedOn}. Since then, ${employerName} has filed ${
-            one ? "a PERM application" : `${candidates.length} PERM applications`
-          } for the same job title.`}
+          {`${matchLead({ pwdCaseNumber, issuedOn, employerName, ...how }, { explain: true })}.`}
         </Text>
       </Section>
 
@@ -99,9 +105,7 @@ export function PossiblePermMatch({
       ))}
 
       <Text className="em-text-body" style={styles.body}>
-        {`While a PERM is pending, DOL's record doesn't name the worker or say which wage request it uses. DOL names the wage request only once it decides the case, so for now we can't tell whether ${
-          one ? "this one is" : "one of these is"
-        } yours. The employer, the job title (${jobTitle}) and a filing date after your wage all match. Your employer or attorney can confirm the case number.`}
+        {matchCaveat(pwdCaseNumber, { ...how, jobTitle })}
       </Text>
       <Text className="em-text-secondary" style={styles.caveat}>
         Watching a case starts its own alerts, and asks you to confirm by email first.
