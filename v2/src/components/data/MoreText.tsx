@@ -13,6 +13,7 @@
 import { isValidElement, type ReactNode } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** The plain text of a React node: strings and numbers, through children. */
 export function plainText(node: ReactNode): string {
@@ -63,13 +64,14 @@ export function MoreText({
   size?: "sm" | "base";
 }) {
   return (
-    <details className={`group max-w-3xl ${className}`}>
+    <details className={`group group/fold max-w-3xl ${className}`}>
       <summary className={`flex min-h-[44px] cursor-pointer list-none items-baseline gap-x-2 py-1 leading-relaxed text-soft [&::-webkit-details-marker]:hidden ${size === "sm" ? "text-sm" : "text-base"}`}>
         <span>
           {keepWhole(gist)}{" "}
           <span className="whitespace-nowrap font-bold link group-open:hidden">
             More
-          </span>
+          </span>{" "}
+          <FoldCaret className="inline size-4 align-text-bottom" />
         </span>
       </summary>{" "}
       <div className="mt-1 [&>*+*]:mt-2">{children}</div>

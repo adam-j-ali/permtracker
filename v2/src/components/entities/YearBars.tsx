@@ -6,6 +6,7 @@ import { ChartTips } from "@/components/data/ChartTips";
 import { MoreText, firstSentence, plainText, wordCount } from "@/components/data/MoreText";
 import { formatInt } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * PERM decisions by fiscal year as stacked bars, with a legend, a note and
@@ -151,8 +152,8 @@ export function YearBars({
           <p className="mt-4 border-t border-border/40 pt-3 text-sm leading-relaxed text-muted-foreground">{note}</p>
         )
       ) : null}{" "}
-      <details className="mt-3 text-sm">
-        <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold">Every year as a table</summary>
+      <details className="group/fold mt-3 text-sm">
+        <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold gap-1.5">Every year as a table{" "}<FoldCaret /></summary>
         <ScrollBox label="Every year as a table" className="mt-3">
           <table className="w-full min-w-[360px] border-collapse text-left tabular-nums">
             <thead>

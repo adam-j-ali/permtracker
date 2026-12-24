@@ -6,9 +6,8 @@ import { join, relative, resolve } from "node:path";
  * The middle ground (Oct 15 2026, evening), held in place.
  *
  * The calm pass (Oct 14) went too far: the owner, after seeing it live, asked
- * for the original's structure, colour and movement back ("no strucutre or
- * lines or dividers or compartments or containers or anything? shadows?",
- * "animations movement transisitons"). So ink edges, hard shadows, boxes and
+ * for the original's structure, lines, containers, shadows, colour and
+ * movement back. So ink edges, hard shadows, boxes and
  * small hover lifts are allowed again; the rules below keep only what he still
  * holds: no pale lime wash, sentence case (no all-caps labels), square
  * corners, no texture, no looping animation but the skeleton sweep and a

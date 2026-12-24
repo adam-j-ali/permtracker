@@ -32,6 +32,7 @@ import {
 import { convexSiteUrl } from "@/lib/convexSite";
 import { buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 type Status = "idle" | "sending" | "done" | "error";
 type FieldErrors = Partial<Record<ProfileField | "email" | "role", string>>;
@@ -288,14 +289,12 @@ function FirmBadge({ slug, firmName }: { slug: string; firmName: string }) {
 export function FirmClaimPanel({ slug, firmName, claimed }: { slug: string; firmName: string; claimed: boolean }) {
   return (
     <section aria-labelledby="claim-this-page" className="mt-10 bg-sage">
-      <details className="group">
+      <details className="group/fold">
         <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 [&::-webkit-details-marker]:hidden">
           <h2 id="claim-this-page" className="font-heading text-lg font-bold">
             {claimed ? `Work at ${firmName}? Edit or claim this page` : `Work at ${firmName}? Claim this page`}
           </h2>{" "}
-          <span aria-hidden className="text-2xl font-bold transition-transform group-open:rotate-45 motion-reduce:transition-none">
-            +
-          </span>
+          <FoldCaret />
         </summary>
         <div className="border-t-2 border-border px-6 pb-6 pt-4">
           <p className="max-w-3xl text-base leading-relaxed text-soft">

@@ -4,6 +4,7 @@ import { ChartTips } from "@/components/data/ChartTips";
 import { plainText } from "@/components/data/MoreText";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** The boxed, ranked lists a group page draws, shared by the whole record and one fiscal year of it. */
 
@@ -97,9 +98,11 @@ export function Ranked({
     <>
       <RankedRows items={items.slice(0, cut)} from={0} of={items.length} top={top} label={label} />{" "}
       {rest.length > 0 ? (
-        <details className="group mt-4">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold underline underline-offset-4 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <details className="group/fold group mt-4">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold underline underline-offset-4 decoration-1 hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden gap-1.5">
             {`The other ${formatInt(rest.length)}`}
+            {" "}
+            <FoldCaret />
           </summary>{" "}
           <RankedRows items={rest} from={cut} of={items.length} top={top} label={`${label}, after the first ${cut}`} />
         </details>

@@ -11,6 +11,7 @@ import { formatInt } from "@/lib/format";
 import { searchRows } from "@/lib/search/rowsHref";
 import type { BacklogSeries } from "@/lib/uscisLoads";
 import { longDate } from "@convex/lib/months";
+import { FoldCaret } from "@/components/data/Fold";
 
 const CELL = "px-3 py-2 text-right tabular-nums";
 const shown = (n: number | null) => (n === null ? "Not tracked" : formatInt(n));
@@ -56,9 +57,11 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
               </tr>
             ))}
           </QuarterTable>{" "}
-          <details className="mt-4">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4">
+          <details className="group/fold mt-4">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4 gap-1.5">
               {`By form on ${longDate(last.end)}`}
+              {" "}
+              <FoldCaret />
             </summary>{" "}
             <QuarterTable textColumns={2} label={`Net backlog by form on ${longDate(last.end)}`} head={["Form", "Line", "Net backlog"]}>
               {byForm.map((r) => (

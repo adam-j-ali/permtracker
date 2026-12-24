@@ -59,6 +59,7 @@ import { moveLabel, movesFrom, reconsiderationOutcome, standingNow, type Move } 
 import { exitAges, knownWaitSummary, waitBuckets, weeklyExits, type StageExit } from "@/lib/stageWait";
 import { easternDay } from "@convex/lib/time";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** Same window as the audit page this is a leaf of: the record moves daily. */
 export const revalidate = 86400;
@@ -372,9 +373,11 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                       {/* Every case number in the page's own HTML, compactly, so a person who searches their number
                           finds this page. The lookup URLs themselves are kept out of crawlers (each is a live
                           render), so this list is the only place a pending number is indexable. */}
-                      <details className="mt-6 border-t-2 border-border pt-4">
-                        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">
+                      <details className="group/fold mt-6 border-t-2 border-border pt-4">
+                        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold gap-1.5">
                           All {formatInt(history.cases.length)} case numbers at this stage, as text
+                          {" "}
+                          <FoldCaret />
                         </summary>{" "}
                         <p className="mt-3 font-mono text-sm leading-relaxed text-soft">
                           {history.cases.map((c, i) => (

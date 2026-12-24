@@ -34,6 +34,7 @@ import { choiceVariants } from "@/components/ui/choice";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { useListSize, writeQuery } from "@/components/ui/pagination";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * Everything DOL moved on a day, searchable, filterable and sortable.
@@ -840,8 +841,8 @@ export function ChangeFeedBrowser({
           do these dates hold" is one of four short facts; the detail behind it
           stays a click away, in the DOM for search either way. */}
       {/* With nothing held for the dates there's no list to read instead, so the reason opens by itself. */}
-      <details className="mt-6 bg-tint" open={!hasDecided && !hasObserved ? true : undefined}>
-        <summary className="flex min-h-[44px] cursor-pointer items-center px-4 py-2 text-base font-bold">
+      <details className="group/fold mt-6 bg-tint" open={!hasDecided && !hasObserved ? true : undefined}>
+        <summary className="flex min-h-[44px] cursor-pointer items-center px-4 py-2 text-base font-bold gap-1.5">
           {hasDecided && hasObserved
             ? "These dates cross DOL's published files and our own daily check"
             : hasDecided
@@ -849,6 +850,8 @@ export function ChangeFeedBrowser({
               : hasObserved
                 ? "Newer than DOL's last file: what our daily check saw change"
                 : "We hold nothing for these dates"}
+          {" "}
+          <FoldCaret />
         </summary>{" "}
         <div className="border-t-2 border-border px-4 py-3">
         {hasDecided || hasObserved ? (
@@ -918,12 +921,14 @@ export function ChangeFeedBrowser({
           `open` prop alone would stick at its first value. */}
       <details
         key={hasDecided ? "filters-live" : "filters-off"}
-        className="mt-4 border-border bg-card border"
+        className="group/fold mt-4 border-border bg-card border"
       >
-        <summary className="cursor-pointer px-4 py-3 text-sm font-bold hover:bg-tint">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-bold hover:bg-tint flex items-center gap-1.5">
           {hasDecided
             ? "Wage, law firm, worksite and occupation: available for these dates"
             : "Why wage, law firm, worksite and occupation are off for these dates"}
+          {" "}
+          <FoldCaret />
         </summary>{" "}
         <div className="border-t-2 border-border px-4 py-3">
           <p className="text-base leading-relaxed text-soft">

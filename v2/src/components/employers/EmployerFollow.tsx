@@ -10,6 +10,7 @@ import { formatInt } from "@/lib/format";
 import { monthDay } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * Follow an employer: what its pending cases look like today, what DOL has
@@ -141,9 +142,11 @@ export function EmployerFollow({
             </ol>
           )}{" "}
           {!docMissing && moves.length > RAIL_SHOWN ? (
-            <details className="mt-2">
-              <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold link">
+            <details className="group/fold mt-2">
+              <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold link flex items-center gap-1.5">
                 {`Show the ${formatInt(moves.length - RAIL_SHOWN)} earlier ${moves.length - RAIL_SHOWN === 1 ? "move" : "moves"}`}
+                {" "}
+                <FoldCaret />
               </summary>
               <ol className="mt-1 border-l-2 border-border">
                 {moves.slice(RAIL_SHOWN).map((m) => (

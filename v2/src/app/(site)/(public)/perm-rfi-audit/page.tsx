@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
-import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { FinePrint } from "@/components/data/FinePrint";
 
@@ -785,7 +785,7 @@ function Limit({ head, children }: { head: string; children: React.ReactNode }) 
     <li className="border-l-4 border-border pl-4">
       <details className="group">
         <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-          <CaretRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />{" "}
+          <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />{" "}
           <h3 className="font-heading text-base font-bold">{head}</h3>
         </summary>{" "}
         <p className="mt-1 pl-6 text-sm leading-relaxed text-muted-foreground">

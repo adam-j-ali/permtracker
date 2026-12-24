@@ -179,7 +179,7 @@ export function StepState({ status, shift, facts = [] }: { status: StepStatus | 
     <details className="group text-sm">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-1 [&::-webkit-details-marker]:hidden">
         {row}{" "}
-        <CaretDownIcon aria-hidden="true" weight="bold" className="ml-auto size-4 shrink-0 text-soft transition-transform group-open:rotate-180" />
+        <CaretDownIcon aria-hidden="true" weight="bold" className="ml-auto size-4 shrink-0 text-soft group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
       </summary>{" "}
       <ul className="space-y-1 pb-1 pl-12 text-soft">
         {more.map((m) => (

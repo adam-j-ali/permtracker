@@ -11,6 +11,7 @@ import { changeText, type BoardBar, type BoardCompare, type BoardGrain, type Boa
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { monthDay } from "@convex/lib/months";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * A board's period bars: every filing month (or quarter, or fiscal year) and how its cases stand now, or what the
@@ -224,9 +225,11 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
             ) : null}{" "}
             {lens === "decided" && scheme.decidedNote ? <p className="text-sm text-soft">{scheme.decidedNote}</p> : null}
           </div>{" "}
-          <details className="group mt-4">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold underline decoration-2 underline-offset-4">
+          <details className="group/fold group mt-4">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold underline decoration-2 underline-offset-4 gap-1.5">
               {`Every ${GRAIN_WORD[grain]} in a table`}
+              {" "}
+              <FoldCaret />
             </summary>{" "}
             <ScrollBox cue label={`${scheme.nouns} by ${GRAIN_WORD[grain]}`} className="mt-3">
               <table className="w-full border-collapse text-left text-sm sm:min-w-[36rem]">

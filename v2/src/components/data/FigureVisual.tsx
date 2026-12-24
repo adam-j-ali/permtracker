@@ -1,6 +1,7 @@
 import { ChartHit, hitSpan } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
 import { cn } from "@/lib/utils";
+import { formatWholeShare } from "@convex/lib/format";
 
 /**
  * The small picture inside a summary figure: what the number measures, drawn.
@@ -107,7 +108,7 @@ export function DecidedShare({
 }) {
   const all = decided + pending;
   if (all <= 0) return null;
-  const pct = Math.round((decided / all) * 100);
+  const done = formatWholeShare(decided / all);
   return (
     <>
       <SplitBar
@@ -115,9 +116,9 @@ export function DecidedShare({
           { value: decided, tone: "good" },
           { value: pending, tone: "wait" },
         ]}
-        label={`${pct}% of the cases filed in ${monthName} are decided and ${100 - pct}% are still waiting`}
+        label={`${done} of the cases filed in ${monthName} are decided and ${formatWholeShare(pending / all)} are still waiting`}
       />{" "}
-      {caption ? <span className="mt-1.5 block text-sm font-semibold">{pct}% decided </span> : null}
+      {caption ? <span className="mt-1.5 block text-sm font-semibold">{done} decided </span> : null}
     </>
   );
 }

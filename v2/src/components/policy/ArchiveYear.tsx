@@ -7,6 +7,7 @@ import { fetchOnce } from "@/lib/fetchOnce";
 import type { ArchiveBook, ArchiveLine, ArchiveList } from "@/lib/policyArchive";
 
 import { ArchiveLines } from "./ArchiveLines";
+import { FoldCaret } from "@/components/data/Fold";
 
 const isBook = (v: unknown): v is ArchiveBook =>
   typeof v === "object" && v !== null && typeof (v as ArchiveBook).agencies === "object" && typeof (v as ArchiveBook).decisions === "object";
@@ -60,7 +61,7 @@ export function ArchiveYear({
   }, [open, got.lines, got.failed, load, list, year]);
 
   return (
-    <details ref={fold} className="group border-b-2 border-border last:border-b-0" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details ref={fold} className="group/fold group border-b-2 border-border last:border-b-0" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-heading text-base font-bold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-6 [&::-webkit-details-marker]:hidden">
         <span className="flex flex-wrap items-baseline gap-x-3">
           <span>{year}</span>{" "}
@@ -69,6 +70,8 @@ export function ArchiveYear({
           </span>
         </span>{" "}
         <span className="doc-caret" aria-hidden="true" />
+        {" "}
+        <FoldCaret />
       </summary>{" "}
       {open ? (
         got.lines ? (

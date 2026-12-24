@@ -5,8 +5,8 @@ import { useEffect, useEffectEvent } from "react";
 import { clampPage, Pagination, usePageParam, usePerPage } from "@/components/ui/pagination";
 
 /**
- * Pages for a long server-rendered list (`<ul id>` of `<li>`), keeping every item in the HTML. Owner, Oct 21 2026:
- * "pagination not endless scroll". Used where the list is the page's crawlable index (the A to Z pages exist so
+ * Pages for a long server-rendered list (`<ul id>` of `<li>`), keeping every item in the HTML. Pages, never endless
+ * scroll (the owner's call, Oct 21 2026). Used where the list is the page's crawlable index (the A to Z pages exist so
  * every entity page is one link from an index) or plain server markup (the policy feed): crawlers and the
  * no-script reader get every item. What pages is the view: a style rule shows one page's
  * names (`nth-child`) and hides the rest, drawn on the server for page 1 so nothing moves on load, then for the

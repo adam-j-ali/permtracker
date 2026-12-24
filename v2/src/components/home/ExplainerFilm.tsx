@@ -2,6 +2,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import type { Film } from "@/lib/constants/films";
 import { FilmPlayer } from "./FilmPlayer";
 import { SITE_URL } from "@/lib/constants/site";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** schema.org VideoObject, so search engines can list the film with its thumbnail. */
 function videoSchema(film: Film) {
@@ -42,9 +43,11 @@ export function ExplainerFilm({ film, className = "" }: { film: Film; className?
         <FilmPlayer src={film.src} poster={film.poster} title={film.title} duration={film.duration} />
       </div>{" "}
       <figcaption className="mt-2 text-sm text-soft">
-        <details>
-          <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold text-foreground underline decoration-2 underline-offset-4">
+        <details className="group/fold">
+          <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold text-foreground underline decoration-2 underline-offset-4 gap-1.5">
             Read the transcript
+            {" "}
+            <FoldCaret />
           </summary>{" "}
           <div data-nosnippet className="mt-2 space-y-2 border-l-3 border-border pl-4 text-base leading-relaxed text-soft">
             {film.transcript.map((line) => (

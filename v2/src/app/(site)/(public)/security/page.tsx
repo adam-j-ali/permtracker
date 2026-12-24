@@ -22,8 +22,8 @@ import {
   EnvelopeSimpleIcon,
   KeyIcon,
   LockKeyIcon,
-  PlusIcon,
   ShieldIcon,
+  CaretDownIcon,
 } from "@phosphor-icons/react/ssr";
 import { buttonVariants } from "@/components/ui/button";
 import { ToneBadge } from "@/components/ui/badge";
@@ -206,7 +206,7 @@ export default function SecurityPage() {
             <details className="group mt-4 bg-tint">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 px-4 font-heading text-base font-bold [&::-webkit-details-marker]:hidden">
                 The full account{" "}
-                <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+                <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
               </summary>
               <div className="space-y-4 border-t-2 border-border p-4 text-base leading-relaxed text-soft">
                 <p>

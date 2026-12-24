@@ -51,6 +51,7 @@ import { pageRecords, recordSet } from "@/lib/search/records";
 import { dolAsked, keepSortFitting, PAGE_MAX, type SearchQuery, type Sort, type StatusGroup } from "@/lib/search/query";
 import type { Period } from "@/lib/search/periods";
 import { dayFromNumber, dayNumber, easternDay } from "@/lib/time";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * The master search (U1, Dec 2026): every DOL case we hold, any filter alone or together, any sort, as a list or as
@@ -649,9 +650,11 @@ export function MasterSearch({
             </p>
           ) : null}{" "}
           {oneEmployer ? (
-            <details className="mt-6 border-l-4 border-primary bg-tint p-4 sm:p-6">
-              <summary className="flex min-h-11 cursor-pointer items-center font-heading text-lg font-bold">
+            <details className="group/fold mt-6 border-l-4 border-primary bg-tint p-4 sm:p-6">
+              <summary className="flex min-h-11 cursor-pointer items-center font-heading text-lg font-bold gap-1.5">
                 Get an email when cases at {names.employers[oneEmployer] ?? "this employer"} move
+                {" "}
+                <FoldCaret />
               </summary>{" "}
               <div className="mt-4 max-w-xl">
                 <EmployerFollowForm slug={oneEmployer} source="case-search" />

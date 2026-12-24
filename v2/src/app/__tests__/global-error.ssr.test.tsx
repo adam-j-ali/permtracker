@@ -5,7 +5,7 @@ import GlobalError from "../global-error";
 
 // The last-resort page replaces the whole document, so it draws the site's own
 // look itself, and it names what failed so a screenshot says what to fix
-// (owner, Oct 31 2026: a plain grey page that "looks like vercel").
+// (the owner's call, Oct 31 2026: a plain grey page reads as the host's, not ours).
 
 function render(error: Error & { digest?: string }): string {
   return renderToStaticMarkup(<GlobalError error={error} reset={() => {}} />);

@@ -368,7 +368,7 @@ export default async function CohortPage({
       <details className="group mt-6 bg-sage">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-heading text-lg font-bold [&::-webkit-details-marker]:hidden">
           <span>{`Every status, pending and decided, and the ${label} cases themselves`}</span>{" "}
-          <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
         </summary>
         <div className="border-t-2 border-border px-4 pb-6 sm:px-5">
       <section className="mt-6">

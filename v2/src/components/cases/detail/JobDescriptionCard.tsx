@@ -20,6 +20,7 @@ import { PublicNumber } from "./PublicNumber";
 import { socWagePageHref } from "@/lib/cases/publicLinks";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ShowAll } from "@/components/ui/show-all";
+import { FoldCaret } from "@/components/data/Fold";
 
 // Asked for by few, so its questions load only when opened.
 const LevelEstimator = dynamic(() => import("@/components/tools/LevelEstimator").then((m) => m.LevelEstimator));
@@ -146,9 +147,11 @@ export function JobDescriptionCard({ caseData, jobDescProps }: { caseData: CaseD
           <SocCodeCard code={caseData.socCode} />{" "}
           {caseData.jobOrderState ? <JobStateWages soc={caseData.socCode} state={caseData.jobOrderState} /> : null}{" "}
           {caseData.pwdWageLevel ? null : (
-            <details className="mt-3" onToggle={(e) => e.currentTarget.open && setEstimating(true)}>
-              <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base font-bold">
+            <details className="group/fold mt-3" onToggle={(e) => e.currentTarget.open && setEstimating(true)}>
+              <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base font-bold gap-1.5">
                 Which wage level will DOL likely give this job?
+                {" "}
+                <FoldCaret />
               </summary>{" "}
               {estimating ? <LevelEstimator soc={caseData.socCode} /> : null}
             </details>

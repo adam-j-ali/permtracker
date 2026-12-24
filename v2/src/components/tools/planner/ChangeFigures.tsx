@@ -69,7 +69,7 @@ export function ChangeFigures({
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
         <span className="font-heading text-2xl font-bold">Change the figures</span>{" "}
         {changes ? <span className="bg-soft-info px-2 text-sm">{changes} changed</span> : null}{" "}
-        <CaretDownIcon aria-hidden="true" className="ml-auto size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" weight="bold" />
+        <CaretDownIcon aria-hidden="true" className="ml-auto size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" />
       </summary>{" "}
       <div className="pb-8">
         <p className="max-w-3xl text-base leading-relaxed text-soft">

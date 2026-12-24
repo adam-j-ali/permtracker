@@ -26,6 +26,7 @@ import { askingLines, ownNext, statusAnchor, USCIS_STATUS_GROUPS } from "@/lib/u
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * What each USCIS case status means (Batch 8, Nov 25 2026): the statuses USCIS's case status page shows, in ten
@@ -173,9 +174,11 @@ export default async function UscisCaseStatusesPage() {
             ) : null}{" "}
             <StatusKindNext doc={nextDoc} kind={g.key} name={g.name} titles={g.titles} />{" "}
             {rest.length > 0 ? (
-              <details className="mt-3">
-                <summary className="flex min-h-11 cursor-pointer items-center text-base font-bold">
+              <details className="group/fold mt-3">
+                <summary className="flex min-h-11 cursor-pointer items-center text-base font-bold gap-1.5">
                   {`USCIS's ${asking.length > 0 ? "other " : ""}${rest.length === 1 ? "wording" : `${rest.length} wordings`}`}
+                  {" "}
+                  <FoldCaret />
                 </summary>
                 <ul id={`${g.key}-wordings`} className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2 [&>*]:min-w-0">
                   {rest.map((t) => (

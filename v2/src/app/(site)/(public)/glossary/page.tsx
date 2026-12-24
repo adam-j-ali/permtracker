@@ -174,7 +174,7 @@ export default function GlossaryPage() {
                       {keepWhole(lead)}
                     </span>{" "}
                     <CaretDownIcon
-                      className="col-start-2 row-start-1 mt-1 h-5 w-5 shrink-0 justify-self-end text-primary sm:col-start-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+                      className="col-start-2 row-start-1 mt-1 h-5 w-5 shrink-0 justify-self-end text-primary sm:col-start-3 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
                       aria-hidden="true"
                     />
                   </summary>{" "}

@@ -19,9 +19,8 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
- * The employment-based green card for one case, every step dated (owner, Oct 27 2026:
- * "you put in dates and change stuff as you like but it maps out full process and full
- * price"). The lengths are what the site measures today (`getPlanReading`); the reader
+ * The employment-based green card for one case, every step dated (the owner's call, Oct 27
+ * 2026: the reader enters and changes dates, and the whole process is drawn with its full price). The lengths are what the site measures today (`getPlanReading`); the reader
  * can change any of them. The case's inputs live in the address, so a plan can be
  * shared and other pages link to one already filled in.
  *

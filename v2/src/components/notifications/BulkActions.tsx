@@ -36,6 +36,7 @@ import { toast } from "@/lib/toast";
 import { handleOperationError } from "@/lib/errors";
 import { ChecksIcon as CheckCheck, TrashIcon as Trash2, WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
 import { cn } from "@/lib/utils";
+import { FoldCaret } from "@/components/data/Fold";
 
 interface BulkActionsProps {
   /** Optional className for styling */
@@ -130,9 +131,11 @@ export default function BulkActions({ className }: BulkActionsProps) {
           )}
         </Button>
 
-        <details className="group relative">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center border-2 border-border px-3 text-sm font-semibold text-soft hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+        <details className="group/fold group relative">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center border-2 border-border px-3 text-sm font-semibold text-soft hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden gap-1.5">
             More
+            {" "}
+            <FoldCaret />
           </summary>
           <div className="absolute right-0 z-20 mt-1 min-w-56 border-2 border-border bg-background p-1 shadow-hard">
         <Button

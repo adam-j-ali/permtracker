@@ -1,4 +1,4 @@
-import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import {
   MIN_DECIDED_FOR_BAND_RATE,
@@ -159,8 +159,8 @@ export function DenialByWageBand({
       {earlier.length > 0 ? (
         <details data-earlier-years className="group mt-8">
           <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-base font-bold transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-            <CaretRightIcon
-              className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+            <CaretDownIcon
+              className="h-4 w-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
               weight="bold"
               aria-hidden="true"
             />{" "}

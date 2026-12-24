@@ -28,6 +28,7 @@ import { splitForRows } from "@/lib/reviews/rows";
 import { newestReviewDay } from "@/lib/reviews/senjaParse";
 import { withSocialCard } from "@/lib/socialCard";
 import { cardDay } from "@/lib/reviews/cardDay";
+import { FoldCaret } from "@/components/data/Fold";
 
 const TITLE = "PERM Tracker Reviews";
 const DESCRIPTION =
@@ -141,8 +142,8 @@ export default async function ReviewsPage() {
             )}
           </div>{" "}
           {rest.length > 0 || older ? (
-            <details className="mx-auto mt-10 max-w-3xl">
-              <summary className="cursor-pointer py-2.5 text-center font-heading text-lg font-bold">{moreLabel}</summary>{" "}
+            <details className="group/fold mx-auto mt-10 max-w-3xl">
+              <summary className="cursor-pointer py-2.5 text-center font-heading text-lg font-bold flex items-center justify-center gap-1.5">{moreLabel}{" "}<FoldCaret /></summary>{" "}
               <ul id="review-list" className="mt-6 grid scroll-mt-24 grid-cols-1 gap-5 sm:grid-cols-2 [&>*]:min-w-0">
                 {rest.map((r) => (
                   <li key={r.id} className="flex">

@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { CaveatFold } from "@/components/ui/note";
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { SplitBar } from "@/components/data/FigureVisual";
 
 export interface PwdQueueEstimatorProps {
   frontier: { oewsMonth: string | null; nonOewsMonth: string | null } | null;
@@ -69,8 +70,8 @@ export function PwdQueueEstimator({
   // A month picked before the page's script has loaded stays in the box, but
   // React doesn't read a select's value back when it takes the page over, so
   // the answer kept describing the first month while the box showed another,
-  // and picking that month again changed nothing (the owner, Oct 15 2026:
-  // "won't let me change month", then it worked). When the box first mounts,
+  // and picking that month again changed nothing (the month
+  // couldn't be changed at first, then it could). When the box first mounts,
   // take the month it already shows.
   const adoptShownMonth = useCallback((node: HTMLSelectElement | null) => {
     const shown = node ? node.value : "";
@@ -162,6 +163,14 @@ export function PwdQueueEstimator({
         <p className="mt-2 font-heading text-4xl font-bold leading-none sm:text-5xl">
           {estimate.requestsAhead.toLocaleString("en-US")}
         </p>{" "}
+        <SplitBar
+          className="mt-3"
+          parts={[
+            { value: estimate.requestsAhead, tone: "wait" },
+            { value: estimate.totalPending - estimate.requestsAhead, tone: "none" },
+          ]}
+          label={`${estimate.requestsAhead.toLocaleString("en-US")} of ${estimate.totalPending.toLocaleString("en-US")} pending requests are ahead of yours`}
+        />{" "}
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
           Still pending from months before {formatMonth(month)}, out of{" "}
           {estimate.totalPending.toLocaleString("en-US")} pending in total.

@@ -59,7 +59,7 @@ function DisclosureShell({
               {item.hint ? <span className="text-sm font-normal text-muted-foreground">{keepWhole(item.hint)}</span> : null}
             </span>{" "}
             <CaretDownIcon
-              className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
+              className="size-5 shrink-0 text-muted-foreground group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
               aria-hidden="true"
             />
           </summary>{" "}

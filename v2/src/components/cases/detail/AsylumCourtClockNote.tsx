@@ -7,6 +7,7 @@ import { ASYLUM_RULES } from "@/lib/asylumClock";
 import type { CourtClock } from "@/lib/asylumCourtClock";
 import { longDate, weekdayName } from "@convex/lib/months";
 import { formatDays } from "@/lib/format";
+import { FoldCaret } from "@/components/data/Fold";
 
 const dated = (iso: string) => `${weekdayName(iso)}, ${longDate(iso) ?? iso}`;
 
@@ -80,9 +81,11 @@ export function AsylumCourtClockNote({
         <KeepWhole>{detail}</KeepWhole>
       </p>{" "}
       {rest?.length ? (
-        <details>
-          <summary className="link inline-flex min-h-11 cursor-pointer items-center font-semibold">
+        <details className="group/fold">
+          <summary className="link inline-flex min-h-11 cursor-pointer items-center font-semibold gap-1.5">
             {rest.length === 1 ? "Show the other hearing" : `Show the other ${rest.length} hearings`}
+            {" "}
+            <FoldCaret />
           </summary>{" "}
           <ul className="mb-2 list-disc pl-5 text-base">
             {rest.map((d) => (

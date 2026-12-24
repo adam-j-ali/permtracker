@@ -69,7 +69,7 @@ describe("the agenda on the policy page", () => {
     expect(out).toContain("USCIS&#x27;s 2026 agenda lists the proposal for August 2026.");
     expect(out).toContain("USCIS&#x27;s 2026 agenda lists the proposal, with the date to be determined.");
     // The agency's own description, in the page for search and folded for a reader.
-    expect(out).toMatch(/<details[^>]*><summary[^>]*>The agency&#x27;s description<\/summary>/);
+    expect(out).toMatch(/<details[^>]*><summary[^>]*>The agency&#x27;s description <svg.*?<\/svg><\/summary>/);
     expect(out).toContain("Economically significant");
     // An agenda-only rule never gets a card of its own.
     expect(out.match(/In review at OIRA/g)).toHaveLength(1);

@@ -15,7 +15,7 @@
  */
 
 import { useId, useState } from "react";
-import { CaretRightIcon } from "@phosphor-icons/react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { MONTH_NAMES } from "@convex/lib/months";
 import type { DolQueue } from "@convex/lib/mailKinds";
@@ -249,7 +249,7 @@ export function QueueAlertForm({
           next, so it's asked, but folded: it decides nothing about the email. */}
       <details className="group mt-3">
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-soft hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-          <CaretRightIcon className="size-3.5 shrink-0 transition-transform group-open:rotate-90" weight="bold" aria-hidden="true" />{" "}
+          <CaretDownIcon className="size-3.5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
           More options
         </summary>{" "}
         <div className="space-y-4 pb-1 pl-5">

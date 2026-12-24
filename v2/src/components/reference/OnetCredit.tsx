@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * The credit O*NET's licence asks for, wherever its words are shown (CC BY 4.0: attribution, the licence, and
@@ -20,9 +21,10 @@ export function OnetCredit({
 }) {
   if (compact) {
     return (
-      <details className={cn("max-w-3xl text-sm leading-relaxed text-muted-foreground", className)}>
-        <summary className="inline-flex min-h-11 cursor-pointer items-center">
-          From O*NET{version ? ` ${version}` : ""} by USDOL/ETA, under CC BY 4.0, modified ({note}).
+      <details className={cn("group/fold max-w-3xl text-sm leading-relaxed text-muted-foreground", className)}>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5">
+          From O*NET{version ? ` ${version}` : ""} by USDOL/ETA, under CC BY 4.0, modified ({note}).{" "}
+          <FoldCaret />
         </summary>
         <FullCredit version={version} note={note} />
       </details>
