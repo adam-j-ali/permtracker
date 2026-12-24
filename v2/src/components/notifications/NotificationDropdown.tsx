@@ -226,15 +226,16 @@ function NotificationItem({
           {safeFormatDistanceToNow(notification.createdAt)}
         </span>
 
-        {/* Delete button - appears on hover */}
+        {/* Delete button: appears on hover, and stays shown where there is no hover, so a touch never deletes unseen.
+            A 44px target in the 20px of room the icon had. */}
         <button
           type="button"
           onClick={handleDelete}
           className={cn(
-            "flex h-5 w-5 items-center justify-center",
+            "-m-3 flex size-11 items-center justify-center",
             "border border-transparent",
             "text-muted-foreground",
-            "opacity-0 group-hover:opacity-100",
+            "opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
             "hover:bg-destructive/10 hover:text-destructive-text hover:border-destructive/20",
             "transition-colors duration-150",
             "focus:opacity-100 focus:outline-none focus:ring-1 focus:ring-destructive"

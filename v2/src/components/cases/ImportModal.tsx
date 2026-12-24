@@ -904,7 +904,7 @@ export function ImportModal({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8"
+                          className="-my-1.5 -mr-1.5 size-11 md:size-11"
                           onClick={handleCancelEdit}
                           disabled={isSavingEdit}
                           aria-label="Stop editing this row"
