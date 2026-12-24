@@ -34,6 +34,7 @@ import { CsvLink } from "@/components/ui/csv-link";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
 import { workPermitLine } from "@convex/lib/tps";
+import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -183,6 +184,18 @@ export default async function TpsPage() {
           <KeepWhole>{`${answer} ${windowAnswer}`}</KeepWhole>
         </p>
       </header>{" "}
+      {/* The drawing leads: every country on one time line, then each in words. */}
+      {dated.length > 0 ? (
+        <section id="timeline" className="mt-10 max-w-4xl scroll-mt-24" aria-labelledby="timeline-title">
+          <h2 id="timeline-title" className="font-heading text-2xl font-bold">
+            <KeepWhole>When each TPS ends</KeepWhole>
+          </h2>{" "}
+          <div className="mt-4">
+            <DateTimeline rows={dated} today={today} noun="countries" label="Countries by the day TPS ends" />
+          </div>{" "}
+          {undated.length > 0 ? <p className="mt-2 text-base text-soft">{`No end day, so not drawn: ${listed(undated)}.`}</p> : null}
+        </section>
+      ) : null}{" "}
       <section id="now" className="mt-10 scroll-mt-24" aria-labelledby="now-title">
         <h2 id="now-title" className="font-heading text-2xl font-bold">
           Countries with TPS now
@@ -252,17 +265,6 @@ export default async function TpsPage() {
       </section>{" "}
       {/* The countries with TPS now first: theirs are the notices still to come. */}
       {followOpen ? <TpsFollowForm countries={[...now, ...ended].map((r) => ({ value: r.d.country, label: r.d.name }))} className="mt-10 max-w-4xl" /> : null}{" "}
-      {dated.length > 0 ? (
-        <section id="timeline" className="mt-12 max-w-4xl scroll-mt-24" aria-labelledby="timeline-title">
-          <h2 id="timeline-title" className="font-heading text-2xl font-bold">
-            <KeepWhole>When each TPS ends</KeepWhole>
-          </h2>{" "}
-          <div className="mt-4">
-            <DateTimeline rows={dated} today={today} noun="countries" label="Countries by the day TPS ends" />
-          </div>{" "}
-          {undated.length > 0 ? <p className="mt-2 text-base text-soft">{`No end day, so not drawn: ${listed(undated)}.`}</p> : null}
-        </section>
-      ) : null}{" "}
       <section id="ended" className="mt-12 scroll-mt-24" aria-labelledby="ended-title">
         <h2 id="ended-title" className="font-heading text-2xl font-bold">
           Countries whose TPS ended
@@ -270,7 +272,7 @@ export default async function TpsPage() {
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           <KeepWhole>{`Each was designated at some time since January 2025. The latest end first.`}</KeepWhole>
         </p>{" "}
-        <ul className="mt-4 divide-y divide-border border-y-2 border-border">
+        <ul id="ended-list" className="mt-4 divide-y divide-border border-y-2 border-border">
           {ended.map((r) => {
             const moved = r.d.noticeEndsOn && r.d.noticeEndsOn !== r.until;
             const cited = r.d.courts?.[r.d.courts.length - 1]?.cites;
@@ -308,6 +310,8 @@ export default async function TpsPage() {
             );
           })}
         </ul>{" "}
+        {/* A phone takes them six at a time; every country stays in the page. */}
+        <ListPages listId="ended-list" total={ended.length} perPage={Math.max(1, ended.length)} phonePerPage={6} paramKey="ended" noun="countries" />{" "}
         <CsvLink className="mt-4" csv={tpsCsv()} filename="tps-countries.csv" />
       </section>{" "}
       {orders.length > 0 ? (
@@ -318,7 +322,7 @@ export default async function TpsPage() {
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
             The newest first, each as the court&apos;s docket or USCIS&apos;s country page words it.
           </p>{" "}
-          <ol className="mt-4 space-y-4">
+          <ol id="court-list" className="mt-4 space-y-4">
             {orders.map((o) => (
               <Fragment key={`${o.day}|${o.cites}`}>
                 {" "}
@@ -355,7 +359,8 @@ export default async function TpsPage() {
                 </li>
               </Fragment>
             ))}
-          </ol>
+          </ol>{" "}
+          <ListPages listId="court-list" total={orders.length} perPage={Math.max(1, orders.length)} phonePerPage={3} paramKey="orders" noun="orders" />
         </section>
       ) : null}{" "}
       {news.length > 0 ? (
