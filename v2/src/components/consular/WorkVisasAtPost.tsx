@@ -34,7 +34,7 @@ export async function WorkVisasAtPost({
     </SearchParamsBoundary>
   );
   return foldOnPhone ? (
-    <PhonePart title="Work visas issued here, H-1B and L-1 first" className="max-sm:mt-6">
+    <PhonePart title="Work visas issued here, H-1B and L-1 first" className="max-sm:mt-3 max-sm:border-t-0">
       {view}
     </PhonePart>
   ) : (

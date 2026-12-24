@@ -131,12 +131,12 @@ export default async function UscisCaseStatusesPage() {
           ))}
         </ul>
       </nav>{" "}
-      <div className="mt-10 grid grid-cols-1 gap-8">
+      <div className="mt-10 grid grid-cols-1 gap-8 max-sm:gap-3">
         {USCIS_STATUS_GROUPS.map((g) => {
           const asking = askingLines(g.titles);
           const rest = g.titles.filter((t) => !ownNext(t));
           return (
-          <section key={g.key} id={g.key} aria-labelledby={`${g.key}-title`} className="scroll-mt-24 border-t-2 border-border pt-6">
+          <section key={g.key} id={g.key} aria-labelledby={`${g.key}-title`} className="scroll-mt-24 border-t-2 border-border pt-6 max-sm:border-t-0 max-sm:pt-0">
             {/* The kind's colour is the one a status wears everywhere (approved green, denied red, waiting yellow,
                 withdrawn purple), an ink band for the rest; the words name it, so colour never says it alone. */}
             <PhoneFold
