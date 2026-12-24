@@ -20,7 +20,8 @@
  * @module
  */
 
-import { caseBasisOf, PERSONAL_ONLY_BASES, petitionFormOf } from "./lib/perm/greenCard";
+import { petitionFormOf } from "./lib/perm/greenCard";
+import { isOwnFilingRequest } from "./lib/perm/rfeForms";
 import { DEFAULT_REMINDER_DAYS } from "./lib/userDefaults";
 import { internalAction, internalQuery, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
@@ -110,8 +111,8 @@ interface DeadlineReminder {
   deadlineType: DeadlineNotificationType;
   /** The form a request for evidence is on, when it isn't the petition's (lib/perm/rfeForms.ts). */
   requestForm?: string;
-  /** The case's kind is the person's own business (lib/perm/greenCard.ts PERSONAL_ONLY_BASES). */
-  personalKind?: boolean;
+  /** The request is on a filing of the person's own (lib/perm/rfeForms.ts isOwnFilingRequest). */
+  ownFiling?: boolean;
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
   journalAd?: boolean;
   deadlineDate: string; // ISO date string
@@ -272,7 +273,7 @@ export const getCasesNeedingReminders = internalQuery({
               caseId: caseDoc._id,
               deadlineType,
               ...(requestForm ? { requestForm } : {}),
-              ...(PERSONAL_ONLY_BASES.has(caseBasisOf(caseDoc)) ? { personalKind: true } : {}),
+              ...(requestForm && isOwnFilingRequest(caseDoc.caseBasis, { form: requestForm }) ? { ownFiling: true } : {}),
               ...(journalAd ? { journalAd } : {}),
               deadlineDate,
               daysUntilDeadline: daysUntil,

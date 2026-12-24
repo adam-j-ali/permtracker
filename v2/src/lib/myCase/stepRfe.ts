@@ -7,6 +7,7 @@
  */
 import { newEntryId } from "@convex/lib/ids";
 import { longDate } from "@convex/lib/months";
+import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { RFE_FILED_FIELD } from "@convex/lib/perm/validators/rfe";
 import { RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormFiledOn, rfeFormOf, validateRFE, type RfeEntryForm } from "@/lib/perm";
 
@@ -81,6 +82,14 @@ const STANDING: Record<StepRfeForm, { filed: readonly string[]; decided: readonl
   "I-821D": { filed: ["i821dFilingDate", "i821dReceiptNumber"], decided: ["i821dApprovalDate", "i821dDenialDate"] },
   "I-730": { filed: ["i730FilingDate", "i730ReceiptNumber"], decided: ["i730ApprovalDate", "i730DenialDate"] },
 };
+
+/** The forms a step offers only while a request on a filing of the person's own can be kept (convex/lib/ownFilingRfe.ts). */
+const OWN_FILING_FORMS: ReadonlySet<StepRfeForm> = new Set(["I-129", "N-400", "I-751", "I-821", "I-821D", "I-730"]);
+
+/** Whether the road shows and takes a request on this form. */
+export function stepRfeOffered(form: StepRfeForm): boolean {
+  return OWN_FILING_RFE_OPEN || !OWN_FILING_FORMS.has(form);
+}
 
 /** The steps between a filing and its decision, on a road that has some: the request is offered at the one it's at. */
 const WAITING_STEPS: readonly { form: StepRfeForm; steps: readonly string[] }[] = [
@@ -160,7 +169,8 @@ export function stepRfeProblems(form: StepRfeForm, draft: StepRfeDraft, filedOn:
   const result = validateRFE({
     form,
     i140_filing_date: null,
-    [RFE_FILED_FIELD[form]]: filedOn,
+    // A K-1's is judged here only once a request on a filing of the person's own can be kept; the server judges it always.
+    [RFE_FILED_FIELD[form]]: form === "I-129F" && !OWN_FILING_RFE_OPEN ? null : filedOn,
     rfe_received_date: draft.receivedDate || null,
     rfe_due_date: draft.responseDueDate || null,
     rfe_submitted_date: draft.responseSubmittedDate,

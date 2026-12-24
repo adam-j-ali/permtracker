@@ -282,7 +282,7 @@ export const runDeadlineReminders = internalAction({
         caseId: r.caseId,
         deadlineType: r.deadlineType,
         requestForm: r.requestForm,
-        personalKind: r.personalKind,
+        ownFiling: r.ownFiling,
         journalAd: r.journalAd,
         deadlineDate: r.deadlineDate,
         daysUntilDeadline: r.daysUntilDeadline,

@@ -136,6 +136,7 @@ import {
   savingStepRfe,
   stepRfeFiledOn,
   stepRfeOf,
+  stepRfeOffered,
   stepRfePending,
   stepRfeProblems,
   waitingStepRfe,
@@ -1321,7 +1322,7 @@ function StepRfe({ caseId, caseData, form }: { caseId: Id<"cases">; caseData: Re
   const [note, setNote] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   // An O-1 case that keeps a request as two days of its own shows those instead (road.ts), until they're cleared.
-  if (!entry && (!pending || (form === "I-129" && caseData.o1RfeIssuedDate))) return null;
+  if (!stepRfeOffered(form) || (!entry && (!pending || (form === "I-129" && caseData.o1RfeIssuedDate)))) return null;
 
   const question: StepRfeQuestion = open === "new" ? STEP_RFE_QUESTIONS[at]! : open ?? "receivedDate";
   // The employer or its lawyer usually answers a petition's request, so its questions don't say "you".

@@ -12,6 +12,7 @@
 
 import { USCIS_APPOINTMENTS } from "./savedFactUses";
 import { petitionFormOf } from "./perm/greenCard";
+import { withoutOwnFilingRequests } from "./perm/rfeForms";
 import { isFutureDate } from "./calendarHelpers";
 import { buildDeadlineInput } from "./perm/deadlines/buildDeadlineInput";
 import { extractActiveDeadlines } from "./perm/deadlines/extractActiveDeadlines";
@@ -247,7 +248,8 @@ export function extractCalendarEvents(
     caseStatus: caseData.caseStatus as CaseStatus,
     progressStatus: caseData.progressStatus as ProgressStatus,
     rfiEntries: caseData.rfiEntries?.map((e) => ({ ...e, createdAt: 0 })),
-    rfeEntries: caseData.rfeEntries?.map((e) => ({ ...e, createdAt: 0 })),
+    // A request on a filing of the person's own never leaves for a connected calendar (perm/rfeForms.ts).
+    rfeEntries: caseData.rfeEntries && withoutOwnFilingRequests(caseData.caseBasis, caseData.rfeEntries).map((e) => ({ ...e, createdAt: 0 })),
   });
   // The synced calendar keeps one event per kind (calendarEventIds), so with an open RFE on two or more forms it
   // carries the one due first; the rules list them most urgent first.

@@ -1,3 +1,5 @@
+import { OWN_FILING_RFE_OPEN } from "../ownFilingRfe";
+
 /**
  * The form a request for evidence (a case's rfeEntries) is on: the I-140 petition, the I-485, or one of the two
  * applications usually filed with it, the work permit's I-765 and the travel document's I-131; on an H-1B or H-2 case,
@@ -48,8 +50,23 @@ export const WORK_VISA_RFE_FORMS = ["I-129"] as const satisfies readonly RfeEntr
 export function rfeFormsFor(c: { caseType?: string | null; caseBasis?: string | null }): readonly RfeEntryForm[] {
   if (c.caseType && c.caseType !== "green-card") return WORK_VISA_RFE_FORMS;
   if (c.caseBasis === "family") return FAMILY_RFE_FORMS;
-  const own = OWN_FILING_RFE_FORM[c.caseBasis ?? ""];
+  const own = OWN_FILING_RFE_OPEN ? OWN_FILING_RFE_FORM[c.caseBasis ?? ""] : undefined;
   return own ? [own, ...GREEN_CARD_RFE_FORMS] : GREEN_CARD_RFE_FORMS;
+}
+
+/**
+ * Whether a request is on the filing a case of the person's own is about: the Privacy Policy keeps it for them alone, so
+ * it goes to no second person, connected calendar or assistant. One on the work permit's or the green card's form of
+ * such a case isn't. A K-1's was kept before that paragraph, and is read as it was until the paragraph is live.
+ */
+export function isOwnFilingRequest(basis: unknown, entry: Named): boolean {
+  if (typeof basis !== "string" || (basis === "k1" && !OWN_FILING_RFE_OPEN)) return false;
+  return OWN_FILING_RFE_FORM[basis] === rfeFormOf(entry);
+}
+
+/** A case's requests without those on its own filing. */
+export function withoutOwnFilingRequests<T extends { form?: string | null }>(basis: unknown, entries: readonly T[] | null | undefined): T[] {
+  return (entries ?? []).filter((e) => !isOwnFilingRequest(basis, e));
 }
 
 /**

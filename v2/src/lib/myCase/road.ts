@@ -34,6 +34,7 @@ import type { MyCaseField, MyCaseFieldKind } from "./fields";
 import { isDerivative } from "@convex/lib/derivative";
 import { CASE_OUTCOME_LABELS } from "@convex/lib/caseOutcomes";
 import { ASYLEE_RELATIVE_LABELS, asyleeRelativeFiled, asyleeRelativeWindow, holdsAsyleeRelative } from "@convex/lib/asyleeRelative";
+import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { STEP_DETAIL_LABELS } from "@convex/lib/stepDetails";
 import { VISA_REFUSAL_LABELS } from "@convex/lib/visaRefusal";
 import { STEM_REPORT_FIELDS, STEM_REPORT_LABELS, type StemReportField } from "@convex/lib/stemReports";
@@ -493,7 +494,7 @@ export function myCaseRoad(
   return { about, steps: placed, ask, filled: known.filter((f) => f.value).length, total: known.length };
 }
 
-/** Two days an O-1 case kept for a request before one was an entry with its due date: shown while the case holds them. */
+/** Two days an O-1 case kept for a request before one was an entry with its due date: shown while the case holds them, and always while no entry can be kept (ownFilingRfe.ts). */
 const SHOWN_WHILE_HELD: ReadonlySet<string> = new Set(["o1RfeIssuedDate", "o1RfeResponseDate"]);
 
 type StepFields = { numbers: [string, MyCaseFieldKind, string][]; dates: [string, string][]; folds?: MyRoadStep["folds"] };
@@ -845,7 +846,7 @@ function ownCaseRoad(
       title: name,
       state: state === "stopped" ? "done" : state,
       numbers: [...f.numbers.map(([field, kind, label]) => one(field, kind, label)), ...premiumReceipt],
-      dates: [...f.dates.filter(([field]) => !SHOWN_WHILE_HELD.has(field) || val(field)).map(([field, label]) => one(field, "date", label)), ...premiumDay, ...reports.map((r) => one(r, "date", STEM_REPORT_LABELS[r]))],
+      dates: [...f.dates.filter(([field]) => !OWN_FILING_RFE_OPEN || !SHOWN_WHILE_HELD.has(field) || val(field)).map(([field, label]) => one(field, "date", label)), ...premiumDay, ...reports.map((r) => one(r, "date", STEM_REPORT_LABELS[r]))],
       ...(id === "optPeriod" && reports.length > 0 ? { folds: [{ key: "stem-reports", title: "Reports you gave your school", fields: reports }] } : f.folds ? { folds: f.folds } : {}),
     };
   });
