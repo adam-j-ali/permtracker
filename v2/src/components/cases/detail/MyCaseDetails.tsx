@@ -23,6 +23,7 @@ import type { CaseBasis, GreenCardFields } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { H4RenewalNote } from "./H4Note";
 import { I485DeniedNote } from "./I485DeniedNote";
+import { PetitionDeniedNote } from "./PetitionDeniedNote";
 import { I751WindowNote } from "./I751Note";
 import { K1MarryNote } from "./K1Note";
 import { N400EligibilityNote } from "./N400Note";
@@ -1742,6 +1743,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "petition" && step.state === "now" && caseData) {
     return <RoadStepEstimate caseData={caseData} step={caseData.caseBasis === "family" ? "i130" : "i140"} className="mt-3" />;
   }
+  if (step.key === "petition" && step.state === "stopped" && caseData) return <PetitionDeniedNote caseData={caseData} className="mt-3" />;
   // No path picked yet: which one it is stays the person's to say, beside their other facts.
   if (step.key === "undecided" && step.state === "now") {
     return (

@@ -316,7 +316,7 @@ describe("calculateNextAction", () => {
     expect(result!.action).toBe("Wait for I-140 decision");
   });
 
-  it("returns null for I-140 denied (case falls through to null)", () => {
+  it("plans the next step for a denied I-140 whose time to appeal has passed", () => {
     const result = calculateNextAction({
       ...baseCaseData,
       ...recruitmentDone,
@@ -326,7 +326,8 @@ describe("calculateNextAction", () => {
       i140FilingDate: "2025-05-15",
       i140DenialDate: "2025-05-30",
     });
-    expect(result).toBeNull();
+    expect(result?.action).toBe("Plan the next step");
+    expect(result?.description).toMatch(/I-140 was denied/);
   });
 
   // Recruitment sub-stages

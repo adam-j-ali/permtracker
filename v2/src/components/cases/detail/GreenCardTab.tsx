@@ -48,6 +48,7 @@ import {
 } from "@/lib/perm";
 import { STEP_DETAIL_LABELS } from "@convex/lib/stepDetails";
 import { I485DeniedNote } from "./I485DeniedNote";
+import { PetitionDeniedNote } from "./PetitionDeniedNote";
 import { InvestorConditionsNote } from "./InvestorConditionsNote";
 import type { CaseDetailData } from "./case-detail-types";
 import { fmtISODate } from "./case-detail-utils";
@@ -341,7 +342,8 @@ export function I130Card({ caseData }: { caseData: CaseDetailData }) {
           </div>
         </div>
       </div>
-      <Cells rows={I130_ROWS} caseData={caseData} />
+      <Cells rows={I130_ROWS} caseData={caseData} />{" "}
+      <PetitionDeniedNote caseData={caseData as unknown as Record<string, unknown>} className="m-4" />
     </div>
   );
 }

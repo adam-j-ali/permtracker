@@ -10,6 +10,8 @@ import { createElement, type ReactNode } from "react";
 import { BriefcaseIcon, CertificateIcon as Award, CheckCircleIcon as CheckCircle2, ClockIcon, FileArrowUpIcon as FileCheck, FileTextIcon, GraduationCapIcon, HourglassIcon as HourglassIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
 import { ADJUSTMENT_DATE_FIELDS } from "@convex/lib/perm/greenCard";
 import { stepsBegun } from "@convex/lib/perm/statusCalculation";
+import { deniedPetition } from "@convex/lib/perm/calculators/deniedPetition";
+import { longDate } from "@convex/lib/months";
 import {
   greenCardPathOf,
   hasGreenCardDates,
@@ -35,6 +37,7 @@ import {
 } from "@/lib/perm";
 import { getUrgencyLevelExtended, type UrgencyLevelExtended } from "@/lib/status/urgency";
 import type { AdditionalRecruitmentMethod } from "@/lib/shared/types";
+import type { SectionName } from "@/hooks/useSectionState";
 import { afterVisa } from "@/lib/afterVisa";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { readerToday } from "@/lib/readerToday";
@@ -496,6 +499,20 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   // A case already past the I-140 (an I-485 filed, the consulate under way) is walked from there, so a case
   // entered from the green card's steps isn't sent back to file a PWD.
   const begun = stepsBegun(caseData);
+  // A denied petition comes before whatever rests on it, unless the green card was approved all the same.
+  const denied = caseData.i485ApprovalDate || caseData.cardReceivedDate ? null : deniedPetition(caseData);
+  if (denied) {
+    const daysUntil = calculateDaysUntil(denied.due);
+    const over = calculateDaysUntil(denied.dueIfMailed) < 0;
+    return {
+      action: "Plan the next step",
+      description: over
+        ? `The ${denied.form} was denied, and the time to appeal or file a motion has passed. Ask an immigration attorney about a new petition.`
+        : `The ${denied.form} was denied. USCIS has to receive an appeal or a motion by ${longDate(denied.due)}${denied.dueIfMailed === denied.due ? "" : `, or ${longDate(denied.dueIfMailed)} if it mailed the decision`}.`,
+      icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
+      urgency: over ? "normal" : getUrgencyLevel(daysUntil),
+    };
+  }
   if (hasGreenCardDates(caseData) || begun.i485) {
     const next = greenCardNextAction(caseData);
     if (next) return next;
@@ -633,6 +650,20 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   }
 
   return null;
+}
+
+/** The part of the edit form a next step is kept in, for the steps the card opens the form for. */
+export function nextUpSection(action: NextActionName, caseData: NextUpCaseData): SectionName {
+  const petition = isFamilyBased(caseData) ? "i130" : "i140";
+  if (action === "Respond to RFI") return "eta9089";
+  if (action === "Choose the green card path") return "greenCard";
+  if (action === "Plan the next step") return deniedPetition(caseData) ? petition : "greenCard";
+  if (action === "Respond to RFE") {
+    const entry = findActiveEntry(caseData.rfeEntries);
+    const form = entry ? namedRfeForm(entry) : null;
+    return !form ? petition : form === "I-130" || form === "I-129F" ? "i130" : form === "I-140" ? "i140" : "greenCard";
+  }
+  return "recruitment";
 }
 
 /**

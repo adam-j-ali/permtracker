@@ -393,7 +393,7 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
 
   "Plan the next step": {
     type: "complex",
-    complexMessage: "Record a new I-485 filing, or choose the consulate, in the full edit form.",
+    complexMessage: "Record what you decide in the full edit form.",
     linkToFullForm: true,
   },
 
