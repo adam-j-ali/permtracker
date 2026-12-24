@@ -687,7 +687,7 @@
    "entryId": "<undefined>",
    "formatted": {
     "summary": "Ready to file ETA 9089: Acme",
-    "description": "Ready to file ETA 9089\nDon't file before this day: the 30-day quiet period after the last recruitment step has to pass first (20 CFR 656.17(e)).\n\nEmployer: Acme\nBeneficiary: J. Doe\n\nOpen the case in PERM Tracker: https://permtracker.app/cases/case-1",
+    "description": "Ready to file ETA 9089\nDon't file before this day: every recruitment step has to be over and the 30-day quiet period passed first (20 CFR 656.17(e)).\n\nEmployer: Acme\nBeneficiary: J. Doe\n\nOpen the case in PERM Tracker: https://permtracker.app/cases/case-1",
     "start": {
      "date": "2025-01-29"
     },
