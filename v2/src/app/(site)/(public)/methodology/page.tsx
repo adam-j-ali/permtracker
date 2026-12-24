@@ -8,6 +8,7 @@
  */
 
 import type { Metadata } from "next";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { BarRows } from "@/components/data/BarRows";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
@@ -456,8 +457,8 @@ export default async function MethodologyPage() {
         />
       </section>
 
-      <section className="mt-12" id="reference-sources">
-        <h2 className="font-heading text-2xl font-bold">The sources beside the PERM record</h2>{" "}
+      <section className="mt-12 max-sm:mt-3" id="reference-sources">
+        <PhoneFold row title={<h2 className="font-heading text-2xl font-bold">The sources beside the PERM record</h2>}>
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Occupation and city pages also draw on six other federal sources. Each is loaded from the agency&apos;s own
           file, checked against that file&apos;s own totals or shape before it&apos;s used, and dated on the page.
@@ -530,6 +531,7 @@ export default async function MethodologyPage() {
             </FinePrint>
           </li>
         </ul>
+      </PhoneFold>{" "}
       </section>
 
       <section className="mt-12 scroll-mt-24" id="uscis-sample" aria-labelledby="uscis-sample-title">
