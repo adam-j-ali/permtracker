@@ -11,6 +11,7 @@ import { longDate, shortDate } from "@convex/lib/months";
 import { Button } from "@/components/ui/button";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * The firm's dates on a case beside what the client's own USCIS account shows for the same receipts, each side labelled
@@ -44,8 +45,8 @@ function Updates({ rows }: { rows: AccountBeside["account"]["updates"] }) {
         {rows.slice(0, FIRST).map(line)}
       </ul>{" "}
       {rows.length > FIRST ? (
-        <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">{`${rows.length - FIRST} earlier`}</summary>{" "}
+        <details className="group/fold">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold gap-1.5">{`${rows.length - FIRST} earlier`}{" "}<FoldCaret /></summary>{" "}
           <ul className="space-y-1">{rows.slice(FIRST).map(line)}</ul>
         </details>
       ) : null}

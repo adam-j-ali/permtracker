@@ -12,7 +12,15 @@
  */
 
 import Link from "next/link";
-import { AirplaneTiltIcon, IdentificationCardIcon, CalendarCheckIcon, CaretRightIcon, PencilSimpleIcon, ShieldIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import {
+  AirplaneTiltIcon,
+  IdentificationCardIcon,
+  CalendarCheckIcon,
+  PencilSimpleIcon,
+  ShieldIcon,
+  UsersThreeIcon,
+  CaretDownIcon,
+} from "@phosphor-icons/react";
 
 import { i130Filed } from "@convex/lib/perm/filed";
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
@@ -116,7 +124,7 @@ function RowsFold({ title, rows, caseData, office }: { title: string; rows: read
   return (
     <details open={holds || undefined} className="group" style={{ borderTop: "1px solid var(--border)" }}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-base font-semibold [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+        <CaretDownIcon className="size-4 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
         <KeepWhole>{title}</KeepWhole>
       </summary>
       <Cells rows={rows} caseData={caseData} office={office} />

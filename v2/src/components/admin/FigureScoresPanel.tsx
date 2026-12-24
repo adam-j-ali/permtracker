@@ -19,6 +19,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { api } from "@convex/_generated/api";
 import { longDate } from "@convex/lib/months";
+import { FoldCaret } from "@/components/data/Fold";
 
 const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 
@@ -130,9 +131,11 @@ function GroupCard({ group }: { group: ScoreGroup }) {
         ))}
       </ul>{" "}
       {folded.length > 0 ? (
-        <details className="border-t-2 border-border">
-          <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">
+        <details className="group/fold border-t-2 border-border">
+          <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold gap-1.5">
             {`${folded.length} more, none outside its tolerance`}
+            {" "}
+            <FoldCaret />
           </summary>{" "}
           <ul className="divide-y-2 divide-border">
             {folded.map((l) => (

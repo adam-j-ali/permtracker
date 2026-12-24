@@ -15,6 +15,7 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "@convex/_generated/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PagedList } from "@/components/ui/paged-list";
+import { FoldCaret } from "@/components/data/Fold";
 
 export type AlertRatingsData = FunctionReturnType<typeof api.alertRatings.forAdmin>;
 type Row = AlertRatingsData[number];
@@ -101,9 +102,11 @@ function RatingItem({ r }: { r: Row }) {
         </dd>{" "}
         <dt className="font-bold">First rated</dt> <dd>{when(r.createdAt)}</dd>
       </dl>{" "}
-      <details className="mt-3">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold">
+      <details className="group/fold mt-3">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold gap-1.5">
           {`Every open and tap (${r.clicks.length}${scanners ? `, ${scanners} by a scanner` : ""})`}
+          {" "}
+          <FoldCaret />
         </summary>{" "}
         <ol className="mt-2 space-y-1 text-sm">
           {r.clicks

@@ -61,7 +61,6 @@ import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import {
   ArrowRightIcon,
   BriefcaseIcon,
-  CaretRightIcon,
   HourglassMediumIcon,
   CheckIcon,
   CheckCircleIcon,
@@ -70,6 +69,7 @@ import {
   PlusIcon,
   SignpostIcon,
   XIcon,
+  CaretDownIcon,
 } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
@@ -141,6 +141,7 @@ import {
   type StepRfeForm,
   type StepRfeQuestion,
 } from "@/lib/myCase/stepRfe";
+import { FoldCaret } from "@/components/data/Fold";
 
 const CONTROL =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -687,7 +688,7 @@ function YourDocuments({
   return (
     <details className="group" open={kept || undefined} data-fold="your-documents">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-90" />
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
         <span className="font-heading text-xl font-bold">Your documents</span>
       </summary>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -745,7 +746,7 @@ function YourI539({
   return (
     <details className="group" open={filed || fields.some((f) => f.field === open) || undefined} data-fold="your-i539">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-90" />
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
         <span className="font-heading text-xl font-bold">
           <KeepWhole>Your I-539</KeepWhole>
         </span>
@@ -1158,7 +1159,7 @@ function RoadStep({
         return (
           <details key={fold.key} open={opened} className="group mt-3 border-2 border-border">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-base font-semibold [&::-webkit-details-marker]:hidden">
-              <CaretRightIcon className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+              <CaretDownIcon className="size-4 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
               <KeepWhole>{fold.title}</KeepWhole>
             </summary>
             <div className="grid grid-cols-1 gap-2 p-3 pt-0 min-[440px]:grid-cols-2 [&>*]:min-w-0">
@@ -1223,7 +1224,7 @@ function RoadStep({
               onClick={() => setExpanded((x) => !x)}
               className="ml-auto inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <CaretRightIcon className={cn("size-4", expanded && "rotate-90")} weight="bold" aria-hidden="true" />{" "}
+              <CaretDownIcon className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", expanded && "rotate-180")} weight="bold" aria-hidden="true" />{" "}
               {step.state === "done" ? "Details" : "Already started? Add it"}
             </button>
           ) : null}
@@ -1753,9 +1754,11 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
         {denied && caseData ? <I485DeniedNote caseData={caseData} /> : null}{" "}
         {pending ? <RoadStepEstimate caseData={caseData} step="i485" /> : null}{" "}
         {pending ? (
-          <details className="border-2 border-border">
-            <summary className="flex min-h-11 cursor-pointer items-center px-3 text-base font-semibold">
+          <details className="group/fold border-2 border-border">
+            <summary className="flex min-h-11 cursor-pointer items-center px-3 text-base font-semibold gap-1.5">
               Where this comes from: USCIS, our count and people&apos;s reports
+              {" "}
+              <FoldCaret />
             </summary>
             <div className="p-3">
               <StepEstimatesCard caseData={caseData as never} />

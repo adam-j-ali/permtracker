@@ -25,6 +25,7 @@ import { formatDay } from "@/lib/dolFormat";
 import { EASTERN_TIMEZONE } from "@/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { PagedList } from "@/components/ui/paged-list";
+import { FoldCaret } from "@/components/data/Fold";
 
 export type Signals = FunctionReturnType<typeof api.adminSignals.getSignals>;
 type Sub = Signals["subscriptions"]["caseAlerts"][number];
@@ -66,12 +67,14 @@ function SubClock({ r }: { r: Sub }) {
 function SubList({ title, rows, open, capped }: { title: string; rows: Sub[]; open: boolean; capped: boolean }) {
   const confirmed = rows.filter((r) => r.status === "confirmed").length;
   return (
-    <details open={open} className="border-border bg-card border">
+    <details open={open} className="group/fold border-border bg-card border">
       <summary className="flex min-h-[48px] cursor-pointer flex-wrap items-center gap-x-3 px-4 py-2">
         <span className="font-bold">{title}</span>{" "}
         <span className="text-sm tabular-nums text-muted-foreground">
           {`${confirmed} confirmed of ${rows.length}${capped ? `, from the newest ${SUB_READ_CAP} only` : ""}`}
         </span>
+        {" "}
+        <FoldCaret />
       </summary>
       {rows.length === 0 ? (
         <p className="border-t-2 border-border px-4 py-3 text-sm text-muted-foreground">None match.</p>
@@ -236,12 +239,14 @@ export function DigestPanel({ signals }: { signals: Signals }) {
         {newsletter.health.message}
       </p>{" "}
       {newsletter.latest ? (
-        <details className="mt-3 border-border bg-background border">
-          <summary className="min-h-[44px] cursor-pointer px-3 py-2 text-sm">
+        <details className="group/fold mt-3 border-border bg-background border">
+          <summary className="min-h-[44px] cursor-pointer px-3 py-2 text-sm flex flex-wrap items-center gap-1.5">
             <span className="font-bold">{newsletter.latest.subject}</span>{" "}
             <span className="text-sm text-muted-foreground">
               {`${newsletter.latest.status}${newsletter.latest.sentCount > 0 ? `, ${newsletter.latest.sentCount} sent` : ""}, built ${when(newsletter.latest.builtAt)}`}
             </span>
+            {" "}
+            <FoldCaret />
           </summary>{" "}
           <pre className="max-h-96 overflow-auto whitespace-pre-wrap border-t-2 border-border p-3 font-mono text-sm leading-relaxed">
             {newsletter.latest.text}

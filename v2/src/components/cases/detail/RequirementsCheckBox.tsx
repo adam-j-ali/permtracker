@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { CaretRightIcon } from "@phosphor-icons/react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { useOccupationBasis } from "@/hooks/useOccupationBasis";
@@ -33,7 +33,7 @@ export function RequirementsCheckBox({ soc }: { soc: string }) {
   return (
     <details className="group mt-3 border-t border-border/40 pt-1" onToggle={(e) => e.currentTarget.open && setOpened(true)}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-bold [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-90" />
+        <CaretDownIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
         <span>Check the job&apos;s requirements against DOL&apos;s limit</span>
       </summary>{" "}
       {basis.kind === "loading" ? (
