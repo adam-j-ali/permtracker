@@ -52,6 +52,8 @@ export function DocRowView({
   const isBill = doc.type === BILL_TYPE;
   const isDecision = DECISION_TYPES.includes(doc.type);
   const posted = commentsLine(comments, window?.state === "open");
+  // One case name can sit on two dockets, so a court's row is cited by name and number.
+  const docket = isDecision && doc.citation?.startsWith("No. ") ? doc.citation : null;
 
   return (
     <details id={`doc-${doc.documentNumber}`} className="pol-row group">
@@ -79,6 +81,7 @@ export function DocRowView({
           {/* The document's own title, in its source's punctuation: a <cite>, upright. */}
           <h3 className="pol-title">
             <cite className="not-italic">{keepWhole(doc.title)}</cite>
+            {docket ? <span className="font-normal">{`, ${docket}`}</span> : null}
           </h3>{" "}
           {line ? <span className="mt-1.5 block font-heading text-base font-bold">{line}</span> : null}{" "}
           {posted ? <span className="mt-1 block font-mono text-sm tabular-nums text-soft">{posted}</span> : null}
