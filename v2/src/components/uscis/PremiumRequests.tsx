@@ -5,6 +5,7 @@ import { MonthFrameBoxes } from "@/components/data/MonthFrame";
 import { NO_QUARTER, QuarterTable } from "@/components/uscis/QuarterLoadParts";
 import { useQuarterPick } from "@/components/uscis/useQuarterPick";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { ListPages } from "@/components/ui/list-pages";
 import { formatInt } from "@/lib/format";
 import { searchRows } from "@/lib/search/rowsHref";
 import type { PremiumQuarter } from "@/lib/uscisLoads";
@@ -50,6 +51,30 @@ export function PremiumRequests({ quarters, search = false }: { quarters: Premiu
               Added to one already pending{" "}
             </li>
           </ul>{" "}
+          {/* A phone reads a row a quarter, every column named; a wider screen keeps the table. */}
+          <ul id="premium-quarters" className="mt-4 divide-y divide-border border-2 border-border bg-card sm:hidden">
+            {[...picked].reverse().map((q) => (
+              <li key={q.month} className="px-3 py-2">
+                <p className="flex justify-between gap-3 font-bold tabular-nums">
+                  <span>{`FY${q.fy} Q${q.quarter}`}</span> <span>{`${formatInt(q.total)} in all`}</span>
+                </p>{" "}
+                <p className="text-sm tabular-nums">{`${formatInt(q.concurrent)} with the petition, ${formatInt(q.upgrade)} added later`}</p>{" "}
+                <p className="text-sm tabular-nums text-soft">
+                  {forms.map((f, i) => {
+                    const hit = q.forms.find(([name]) => name === f);
+                    return (
+                      <span key={f}>
+                        {i > 0 ? ", " : ""}
+                        <KeepWhole>{`${f}: ${hit ? formatInt(hit[1]) : "Not listed"}`}</KeepWhole>
+                      </span>
+                    );
+                  })}
+                </p>
+              </li>
+            ))}
+          </ul>{" "}
+          <ListPages listId="premium-quarters" total={picked.length} perPage={picked.length} phonePerPage={6} paramKey="quarters" noun="quarters" />{" "}
+          <div className="max-sm:hidden">
           <QuarterTable label="Premium requests by form, each quarter" head={["Quarter", "With petition", "Added later", ...forms, "All"]}>
             {[...picked].reverse().map((q) => (
               <tr key={q.month} className="border-t border-border">
@@ -68,6 +93,7 @@ export function PremiumRequests({ quarters, search = false }: { quarters: Premiu
               </tr>
             ))}
           </QuarterTable>
+          </div>
         </>
       )}
       <p className="mt-2 text-sm text-soft">

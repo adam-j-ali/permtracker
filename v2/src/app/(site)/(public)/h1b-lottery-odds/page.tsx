@@ -40,6 +40,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
+import { FoldCaret } from "@/components/data/Fold";
 
 const TITLE = "H-1B Lottery Odds by Year";
 const DESCRIPTION =
@@ -211,6 +212,7 @@ export default function H1bLotteryOddsPage() {
   const years = H1B_REGISTRATIONS;
   const newest = years[years.length - 1]!;
   const newestRate = perRegistrationRate(newest);
+  const mostRegistrations = Math.max(...years.map((y) => y.total));
   const perBen = registrationsPerBeneficiary(newest);
 
   const faqSchema = getFAQPageSchema(FAQS);
@@ -323,7 +325,30 @@ export default function H1bLotteryOddsPage() {
         <h2 id="table" className="font-heading text-2xl font-bold">
           USCIS&apos;s counts, year by year
         </h2>{" "}
-        <ScrollBox cue label="USCIS's lottery figures, by fiscal year" className="mt-4 border-t-2 border-[var(--object-border)]">
+        {/* Each year's registrations against those selected, on one scale; the table below holds every column. */}
+        <ChartTips label="Registrations and selections by cap year" className="mt-4">
+          <ul className="space-y-3">
+            {[...years].reverse().map((y) => (
+              <li
+                key={y.fy}
+                data-tip={`FY${y.fy}\n${y.total.toLocaleString("en-US")} registrations\n${y.eligible.toLocaleString("en-US")} eligible\n${y.selected.toLocaleString("en-US")} selected\n${formatPercent(perRegistrationRate(y), 1)} of eligible`}
+                className="grid grid-cols-[4rem_1fr] items-center gap-3 [&>*]:min-w-0"
+              >
+                <span className="font-bold tabular-nums">{`FY${y.fy} `}</span>{" "}
+                <span aria-hidden="true" className="block space-y-1">
+                  <span className="block h-4 border-input border bg-chart-yellow" style={{ width: `${(y.total / mostRegistrations) * 100}%` }} />
+                  <span className="block h-4 border-input border bg-chart-green" style={{ width: `${(y.selected / mostRegistrations) * 100}%` }} />
+                </span>{" "}
+              </li>
+            ))}
+          </ul>
+        </ChartTips>{" "}
+        <p className="mt-2 text-base text-soft">Yellow: registrations. Green: selected.</p>{" "}
+        <details className="group/fold mt-2">
+          <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-bold [&::-webkit-details-marker]:hidden">
+            Every count, as a table <FoldCaret />
+          </summary>{" "}
+        <ScrollBox cue label="USCIS's lottery figures, by fiscal year" className="mt-2 border-t-2 border-[var(--object-border)]">
           <table className="w-full min-w-[720px] text-left text-base">
             <thead className="border-b-2 border-border bg-sage">
               <tr>
@@ -351,6 +376,7 @@ export default function H1bLotteryOddsPage() {
             </tbody>
           </table>
         </ScrollBox>{" "}
+        </details>{" "}
         <p className="mt-3 text-base text-soft">
           From USCIS&apos;s{" "}
           <a href={H1B_REGISTRATION_SOURCE} className="link" rel="noopener" target="_blank">
@@ -372,9 +398,13 @@ export default function H1bLotteryOddsPage() {
               "USCIS can pick more later. It tells the rest only once the cap is reached."}
           </KeepWhole>
         </p>{" "}
-        <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
-          {H1B_SEASON.steps.map((st) => (
-            <li key={st.when} className="object p-4">
+        {/* The season as one line with a mark a date: down the page on a phone, across it on a wide screen. */}
+        <ol className="mt-4 grid grid-cols-1 max-lg:pl-4 lg:grid-cols-4 lg:pt-4 [&>*]:min-w-0">
+          {H1B_SEASON.steps.map((st, i) => (
+            <li key={st.when} className="relative border-l-4 border-border pb-5 pl-6 last:pb-0 lg:border-l-0 lg:border-t-4 lg:pb-0 lg:pr-4 lg:pl-0 lg:pt-6">
+              <span aria-hidden="true" className="absolute -left-[18px] top-0 flex size-8 items-center justify-center border-2 border-input bg-card font-mono text-base font-bold lg:-top-[18px] lg:left-0">
+                {i + 1}
+              </span>{" "}
               <p className="font-mono text-sm font-bold">{st.when}</p>{" "}
               <h3 className="mt-1 font-bold">{st.what}</h3>{" "}
               <p className="mt-1 text-base text-soft">{st.detail}</p>{" "}

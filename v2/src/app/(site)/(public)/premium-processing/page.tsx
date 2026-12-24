@@ -1,7 +1,7 @@
 import { searchOn } from "@/lib/search/switch";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon, ArrowsClockwiseIcon, StampIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { SectionNext } from "@/components/board/perm/BoardParts";
@@ -178,12 +178,21 @@ export default async function PremiumProcessingPage() {
       />{" "}
       <PageSection id="refund" title="When you get the fee back" lede="USCIS refunds the premium fee when its last day passes and it hasn't acted. It still decides the case.">
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">
-          <p>
-            {keepWhole(
-              "Acting means an approval, a denial, a request for evidence or a notice of intent to deny. A request for evidence counts, so there's no refund for one. It stops the clock, and a whole new period starts the day USCIS receives your answer.",
-            )}
-          </p>{" "}
-          <p>{"There's one exception. If USCIS opens a fraud investigation, it can keep the fee without telling you."}</p>{" "}
+          <ul className="space-y-2">
+            {[
+              { Icon: StampIcon, head: "What counts as acting", text: "Acting means an approval, a denial, a request for evidence or a notice of intent to deny." },
+              { Icon: ArrowsClockwiseIcon, head: "An RFE restarts the clock", text: "A request for evidence counts, so there's no refund for one. It stops the clock, and a whole new period starts the day USCIS receives your answer." },
+              { Icon: WarningIcon, head: "One exception", text: "There's one exception. If USCIS opens a fraud investigation, it can keep the fee without telling you." },
+            ].map(({ Icon, head, text }) => (
+              <li key={head} className="flex gap-3 border-2 border-border bg-card p-3">
+                <Icon className="size-8 shrink-0" weight="duotone" aria-hidden="true" />{" "}
+                <span className="min-w-0">
+                  <span className="block font-bold">{head}</span>{" "}
+                  <span className="block">{keepWhole(text)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>{" "}
           <p>
             {`Refunds are rare. DHS counted ${formatInt(total.refunds)} a year out of ${formatInt(total.requests)} requests, or ${formatShareOf(total.refunds, total.requests)}, over ${DHS_PREMIUM_REFUNDS.years}. The count is in its `}
             <a href={DHS_PREMIUM_REFUNDS.source} {...outside} className="link">
