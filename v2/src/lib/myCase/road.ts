@@ -513,14 +513,12 @@ type OwnRoadAsk = MyRoadAsk & { reached: boolean };
 
 /**
  * A road with no green card at its end, as its own page shows it: what it's about after its kind, each step's numbers
- * and dates in the road's order, the decision's denial field (a denial reads as decided here, its date saying which),
- * and the questions it asks in order, each once the person has reached it.
+ * and dates in the road's order, and the questions it asks in order, each once the person has reached it.
  */
 interface OwnCaseRoad {
   road: readonly { id: MyRoadStep["key"]; name: string }[];
   about: (val: (f: string) => string | null) => [string, MyCaseFieldKind, string][];
   fields: Partial<Record<MyRoadStep["key"], StepFields>>;
-  denied: { step: MyRoadStep["key"]; field: string };
   asks: (now: MyRoadStep | null, steps: readonly MyRoadStep[], val: (f: string) => string | null) => OwnRoadAsk[];
 }
 
@@ -540,7 +538,6 @@ const H4_STAY: OwnCaseRoad = {
       ],
     },
   },
-  denied: { step: "h4StayDecision", field: "i539DenialDate" },
   asks: (now, _steps, val) => {
     const w = whoseOf({ householdRole: val("householdRole") });
     const waiting = now !== null;
@@ -565,7 +562,6 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       tpsDecision: { numbers: [], dates: [["i821ApprovalDate", "Approved"], ["i821DenialDate", "Denied"]] },
       tpsReregistration: { numbers: [], dates: [["tpsReregistrationDate", "Filed"]] },
     },
-    denied: { step: "tpsDecision", field: "i821DenialDate" },
     // The country first (it sets the re-registration window), then the I-821's receipt and day, then the biometrics.
     asks: (now) => {
       const early = filedOrBiometrics(now, "tpsFiled", "tpsBiometrics");
@@ -591,7 +587,6 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       // The end date comes on the approval notice; the window USCIS recommends is counted back from it.
       dacaRenewal: { numbers: [], dates: [["dacaExpirationDate", "DACA ends"], ["dacaRenewalFilingDate", "Renewal filed"]] },
     },
-    denied: { step: "dacaDecision", field: "i821dDenialDate" },
     // The I-821D's receipt and day, its kind (it sets USCIS's posted time) while it waits, the biometrics; once it's
     // approved, the day the DACA ends (it sets the renewal window).
     asks: (now, steps) => {
@@ -627,7 +622,6 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       n400Decision: { numbers: [], dates: [["n400ApprovalDate", "Approved"], ["n400DenialDate", "Denied"]] },
       n400Oath: { numbers: [], dates: [["n400OathDate", "Took the oath"]] },
     },
-    denied: { step: "n400Decision", field: "n400DenialDate" },
     // Before filing, what the first day to file is counted from; then the N-400's receipt and day, the biometrics, and
     // at the interview the field office (it picks USCIS's posted time) and the day. The oath is added once it's taken.
     asks: (now, steps, val) => {
@@ -663,7 +657,6 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       // The period as the approval notice prints it (8 CFR 214.2(o)(6)(i)), and the extension that keeps it.
       o1Period: { numbers: [], dates: [["o1ValidFromDate", "Valid from"], ["o1ValidUntilDate", "Valid until"], ["o1ExtensionFilingDate", "Extension filed"]] },
     },
-    denied: { step: "o1Decision", field: "o1DenialDate" },
     // The I-129's receipt and day while it waits, whether premium was asked for, then how the status is taken up and the
     // period the approval notice gives. A decision is never asked: its day shows once the case holds it.
     asks: (now, steps, val) => {
@@ -692,7 +685,6 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       // The days on the card (8 CFR 214.2(f)(11)(i)(D): no work before its first), and the days counted earlier.
       optPeriod: { numbers: [["optUnemploymentDaysBefore", "days", "Unemployment days counted earlier"]], dates: [["optStartDate", "Starts"], ["optEndDate", "Ends"]] },
     },
-    denied: { step: "optDecision", field: "optDenialDate" },
     // The category first (it sets the days allowed), the I-765's receipt and day while it waits, then the card's two
     // days and the first day of work, which the unemployment days count from, and on a STEM extension the days used on
     // the first OPT.
@@ -720,7 +712,6 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       // The card's last day, which the renewal counts back from (convex/lib/h4Road.ts).
       h4Renewal: { numbers: [], dates: [["h4CardEndDate", "Card ends"], ["h4RenewalFilingDate", "Renewal filed"]] },
     },
-    denied: { step: "h4Decision", field: "h4DenialDate" },
     // What it rests on, the I-765's receipt and day while it waits, then the card's last day.
     asks: (now) => {
       const waiting = now?.key === "h4Filed" || now?.key === "h4Decision";
@@ -761,7 +752,6 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
         ],
       },
     },
-    denied: { step: "k1Decision", field: "k1DenialDate" },
     // The I-129F's receipt and day while it waits, the interview, the entry (the 90 days to marry count from it), then
     // the I-485's. A K-2 child's case asks its own steps only, about the child. A wedding is added, never asked.
     asks: (now, _steps, val) => {
@@ -789,7 +779,6 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
       i751Interview: { numbers: [], dates: [["i751InterviewDate", "Interview"]] },
       i751Decision: { numbers: [], dates: [["i751ApprovalDate", "Approved"], ["i751DenialDate", "Denied"]] },
     },
-    denied: { step: "i751Decision", field: "i751DenialDate" },
     // Before filing, the day the card ends (it sets the 90 days); then the I-751's receipt and day, the biometrics, and
     // an interview's day if USCIS sets one. A decision is never asked: its day shows once the case holds it.
     asks: (now, steps) => {
@@ -853,7 +842,7 @@ function ownCaseRoad(
     return {
       key: id,
       title: name,
-      state: state === "stopped" ? "done" : state,
+      state,
       numbers: [...f.numbers.map(([field, kind, label]) => one(field, kind, label)), ...premiumReceipt],
       dates: [...f.dates.filter(([field]) => (isLater(field) ? laterDecisionOffered(field, c, "road") : !OWN_FILING_RFE_OPEN || !SHOWN_WHILE_HELD.has(field) || val(field))).map(([field, label]) => one(field, "date", label)), ...premiumDay, ...reports.map((r) => one(r, "date", STEM_REPORT_LABELS[r]))],
       ...(id === "optPeriod" && reports.length > 0 ? { folds: [{ key: "stem-reports", title: "Reports you gave your school", fields: reports }] } : f.folds ? { folds: f.folds } : {}),
@@ -866,7 +855,8 @@ function ownCaseRoad(
   const known = [
     ...about.filter((f) => f.field !== "caseBasis"),
     ...steps.flatMap((s) => {
-      if (s.state === "done") return s.dates.filter((d) => d.field === END[s.key] || (s.key === spec.denied.step && d.field === spec.denied.field && d.value));
+      if (s.state === "done") return s.dates.filter((d) => d.field === END[s.key]);
+      if (s.state === "stopped") return s.dates.filter((d) => d.value && d.field !== END[s.key]);
       if (s.state === "now") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== END[s.key])];
       return [];
     }),

@@ -458,7 +458,7 @@ function QueueHistoryTable({
                 <td className="px-3 py-2.5 font-bold">
                   {formatMonth(p.frontierMonth) ?? p.frontierMonth}
                 {" "}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">
+                <td className="cell-r">
                   {m === null ? (
                     <span className="text-muted-foreground">—</span>
                   ) : m === 0 ? (
@@ -468,7 +468,7 @@ function QueueHistoryTable({
                   )}
                 {" "}</td>
                 {showGap ? (
-                  <td className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground sm:table-cell">
+                  <td className="hidden cell-r text-muted-foreground sm:table-cell">
                     {g === null ? "—" : g}
                   {" "}</td>
                 ) : null}
@@ -737,7 +737,7 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
                     : "";
                 return (
                   <Fragment key={p.month}>
-                    <span className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-sm tabular-nums text-muted-foreground">
+                    <span className="bar-axis">
                       {label}
                     </span>{" "}
                   </Fragment>
@@ -775,15 +775,15 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
                   return (
                     <tr key={p.month} className="border-t border-border/40">
                       <td className="px-3 py-2.5 font-bold">{formatMonth(p.month)}{" "}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums">
+                      <td className="cell-r">
                         {p.decisions.toLocaleString("en-US")}
                       {" "}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
+                      <td className="cell-r text-muted-foreground">
                         {c === null
                           ? "—"
                           : `${c > 0 ? "+" : ""}${c.toLocaleString("en-US")}`}
                       {" "}</td>
-                      <td className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground sm:table-cell">
+                      <td className="hidden cell-r text-muted-foreground sm:table-cell">
                         {windowTotal > 0
                           ? formatShareOf(p.decisions, windowTotal)
                           : "—"}

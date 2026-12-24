@@ -75,20 +75,20 @@ function MonthTile({ month: m, tall }: { month: HomeMonth; tall: number }) {
           DOL is here
         </span>
       ) : null}{" "}
-      <span className="whitespace-nowrap font-heading text-base font-bold leading-tight lg:order-4 lg:mt-1.5 lg:text-center lg:text-sm lg:leading-tight">
+      <span className="month-name">
         {name} <span className="lg:block lg:font-normal">{year}</span>
       </span>{" "}
-      <span className="whitespace-nowrap text-right font-mono text-sm font-semibold leading-tight tabular-nums lg:order-2 lg:self-center lg:mb-1 lg:text-center">{shareTick(m)}</span>{" "}
+      <span className="month-share">{shareTick(m)}</span>{" "}
       <span
         aria-hidden="true"
-        className="col-span-2 flex h-3 w-full border-2 border-foreground lg:order-3 lg:h-[calc(var(--tall)*9rem)] lg:min-h-1 lg:flex-col-reverse"
+        className="month-bar"
       >
         <span className={cn("basis-0", DECIDED_FILL)} style={{ flexGrow: m.decided }} />
         <span className={cn("basis-0", WAITING_FILL)} style={{ flexGrow: m.waiting }} />
       </span>{" "}
     </>
   );
-  const box = "relative grid h-full min-h-14 grid-cols-[1fr_auto] content-between gap-x-1 gap-y-2 border-2 p-2 lg:flex lg:flex-col lg:justify-end lg:gap-0 lg:border-transparent lg:px-0 lg:py-1";
+  const box = "month-box lg:border-transparent";
   const height = { "--tall": Math.round(tall * 1000) / 1000 } as React.CSSProperties;
   if (m.total === 0) {
     return (

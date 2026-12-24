@@ -10,7 +10,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
  */
 const state = vi.hoisted(() => ({
   cases: [] as Record<string, unknown>[],
-  preferences: { hiddenCases: [] as string[], hiddenDeadlineTypes: [] as string[] },
+  preferences: { hiddenCases: [] as string[], hiddenDeadlineTypes: [] as string[], showCompleted: false, showClosed: false },
   eventArgs: [] as { showCompleted: boolean; showClosed: boolean }[],
   save: vi.fn(),
   push: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock("convex/react", () => ({
     if (ref === "calendar:getCalendarPreferences") return state.preferences;
     return { googleCalendarConnected: true };
   },
-  useMutation: () => state.save,
+  useMutation: () => ({ withOptimisticUpdate: () => state.save }),
 }));
 vi.mock("@convex/_generated/api", () => ({
   api: {
@@ -61,7 +61,7 @@ const openCase = {
 beforeEach(() => {
   vi.clearAllMocks();
   state.cases = [];
-  state.preferences = { hiddenCases: [], hiddenDeadlineTypes: [] };
+  state.preferences = { hiddenCases: [], hiddenDeadlineTypes: [], showCompleted: false, showClosed: false };
   state.eventArgs = [];
   state.save.mockResolvedValue(null);
 });
@@ -69,7 +69,7 @@ beforeEach(() => {
 describe("the calendar with nothing on it", () => {
   it("keeps the filters and offers 'Show everything' when the person's own filters hide it all", () => {
     state.cases = [openCase];
-    state.preferences = { hiddenCases: ["case-1"], hiddenDeadlineTypes: [] };
+    state.preferences = { ...state.preferences, hiddenCases: ["case-1"] };
     render(<CalendarPageClient />);
 
     expect(screen.getByTestId("calendar-filters")).toBeInTheDocument();
@@ -79,12 +79,16 @@ describe("the calendar with nothing on it", () => {
   });
 
   it("keeps the filters and offers closed and completed cases when no open case answers", () => {
-    render(<CalendarPageClient />);
+    const { rerender } = render(<CalendarPageClient />);
 
     expect(screen.getByTestId("calendar-filters")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "No open deadlines" })).toBeInTheDocument();
     // A short label: the longer one ran past the box on a 320px phone, and the line above it says which cases.
     fireEvent.click(screen.getByRole("button", { name: "Show all cases" }));
+    // The choice is saved in the account, so it's still there after a reload.
+    expect(state.save).toHaveBeenCalledWith({ showCompleted: true, showClosed: true });
+    state.preferences = { ...state.preferences, showCompleted: true, showClosed: true };
+    rerender(<CalendarPageClient />);
     expect(state.eventArgs.at(-1)).toEqual({ showCompleted: true, showClosed: true });
 
     // Still nothing with every case asked for: the account has none.

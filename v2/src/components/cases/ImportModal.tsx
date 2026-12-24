@@ -907,8 +907,9 @@ export function ImportModal({
                           className="h-8 w-8"
                           onClick={handleCancelEdit}
                           disabled={isSavingEdit}
+                          aria-label="Stop editing this row"
                         >
-                          <XIcon className="h-4 w-4" />
+                          <XIcon className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </div>
 

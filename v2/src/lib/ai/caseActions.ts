@@ -1738,11 +1738,11 @@ export async function runAction(toolName: string, args: Args, token: string): Pr
       return outcome(true, 'Deleted the notification.', { action: 'notification_deleted' });
     case 'markAllNotificationsRead': {
       const r = await fetchMutation(api.notifications.markAllAsRead, {}, { token });
-      return outcome(true, `Marked ${r.count} notification${r.count === 1 ? '' : 's'} as read.`, { action: 'all_notifications_marked_read', count: r.count });
+      return outcome(true, r.hasMore ? 'Marked all your notifications as read.' : `Marked ${r.count} notification${r.count === 1 ? '' : 's'} as read.`, { action: 'all_notifications_marked_read', count: r.count });
     }
     case 'clearAllNotifications': {
       const r = await fetchMutation(api.notifications.deleteAllRead, {}, { token });
-      return outcome(true, `Deleted ${r.count} read notification${r.count === 1 ? '' : 's'}.`, { action: 'all_read_notifications_cleared', count: r.count });
+      return outcome(true, r.hasMore ? 'Deleting all your read notifications.' : `Deleted ${r.count} read notification${r.count === 1 ? '' : 's'}.`, { action: 'all_read_notifications_cleared', count: r.count });
     }
     case 'addCasesByNumber':
       return runAddByNumber(args, token);

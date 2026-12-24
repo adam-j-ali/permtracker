@@ -22,7 +22,8 @@
  */
 
 import { createElement, useEffect, useRef, useCallback } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
+import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
@@ -84,7 +85,7 @@ interface NotificationData {
 export function useNotificationToasts(): void {
   const router = useRouter();
   const { isSigningOut } = useAuthContext();
-  const markAsRead = useMutation(api.notifications.markAsRead);
+  const { markAsRead } = useNotificationActions();
 
   // Track which notification IDs we've already seen/toasted
   // Using useRef so it persists across re-renders but resets on unmount

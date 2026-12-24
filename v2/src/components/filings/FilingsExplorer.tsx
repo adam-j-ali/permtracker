@@ -305,7 +305,7 @@ export function FilingsExplorer({
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="num-rows day-nums">
                 {paged.shown.map((r, i) => (
                   <tr key={r.day} className={`border-b border-border max-sm:align-top ${paged.hide(i) ?? ""}`}>
                     <td className="py-2 max-sm:w-full">
@@ -319,10 +319,10 @@ export function FilingsExplorer({
                         ]}
                       />
                     </td>
-                    <td className="py-2 text-right font-mono tabular-nums max-sm:py-[18px] max-sm:pl-3">{formatInt(r.filed)}{" "}</td>
-                    <td className="py-2 text-right font-mono tabular-nums max-sm:py-[18px] max-sm:pl-3">{formatInt(r.waiting)}{" "}</td>
-                    <td className="hidden py-2 text-right font-mono tabular-nums sm:table-cell">{formatInt(r.fileOnly)}{" "}</td>
-                    <td className="hidden py-2 text-right font-mono tabular-nums sm:table-cell">{formatInt(r.mismatch)}{" "}</td>
+                    <td>{formatInt(r.filed)}{" "}</td>
+                    <td>{formatInt(r.waiting)}{" "}</td>
+                    <td className="hidden sm:table-cell">{formatInt(r.fileOnly)}{" "}</td>
+                    <td className="hidden sm:table-cell">{formatInt(r.mismatch)}{" "}</td>
                   </tr>
                 ))}
               </tbody>

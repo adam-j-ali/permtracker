@@ -236,7 +236,7 @@ export default function Header(): React.ReactElement {
     // Black, like the public header (owner, Oct 15 2026). `dark` on the inner
     // row resolves every token in it to the dark theme, so its links read on
     // the black; menus open in a portal and keep the page's own theme.
-    <header className="sticky top-0 z-50 border-b-2 border-black bg-[#141414]">
+    <header className="app-header sticky top-0 z-50 border-b-2 border-black bg-[#141414]">
       <div className="dark mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-4 text-foreground sm:px-8">
         {/* The same mark as the public header. The {" "} keeps the two words
             apart for anything that reads the page's text. */}

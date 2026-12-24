@@ -399,7 +399,7 @@ export function DailyUpdateView({
           <ul className="mt-4 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-5 [&>*]:min-w-0">
             {earlier.map((d) => (
               <li key={d.date}>
-                <Link href={dayHref(d.date)} className="block min-h-11 border-2 border-border bg-card px-3 py-2 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <Link href={dayHref(d.date)} className="day-tile">
                   <span className="block text-sm text-soft">
                     {weekdayName(d.date)?.slice(0, 3)}, {shortDate(d.date)}
                   </span>{" "}

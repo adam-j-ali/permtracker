@@ -144,7 +144,7 @@ export async function FilingsSection() {
                 <th scope="col" className="hidden py-2 text-right sm:table-cell">Last 30 days{" "}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="num-rows">
               {FILING_PROGRAMS.map((p) => {
                 const s = summary(p);
                 return (
@@ -158,14 +158,14 @@ export async function FilingsSection() {
                         ]}
                       />
                     </th>
-                    <td className="py-2 text-right font-mono tabular-nums max-sm:pl-3">
+                    <td>
                       <PendingLink href={dayHref(today, p)} className="link inline-flex min-h-11 items-center justify-end">{formatInt(s.today)}</PendingLink>{" "}
                     </td>
-                    <td className="py-2 text-right font-mono tabular-nums max-sm:pl-3">
+                    <td>
                       <PendingLink href={dayHref(yesterday, p)} className="link inline-flex min-h-11 items-center justify-end">{formatInt(s.yesterday)}</PendingLink>{" "}
                     </td>
-                    <td className="hidden py-2 text-right font-mono tabular-nums sm:table-cell">{formatInt(s.week)}{" "}</td>
-                    <td className="hidden py-2 text-right font-mono tabular-nums sm:table-cell">{formatInt(s.month)}{" "}</td>
+                    <td className="hidden sm:table-cell">{formatInt(s.week)}{" "}</td>
+                    <td className="hidden sm:table-cell">{formatInt(s.month)}{" "}</td>
                   </tr>
                 );
               })}

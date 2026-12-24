@@ -30,6 +30,7 @@ import {
 } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
+import { useLockPageScroll } from "@/hooks/useLockPageScroll";
 import { LinkPending } from "@/components/ui/pending-link";
 
 import { StepNumber } from "@/components/layout/StepNumber";
@@ -202,21 +203,15 @@ export function DataRail() {
     setPanelOpen(false);
   }, [pathname]);
 
-  // Escape closes the panel, and the body stops scrolling behind it. Both are
-  // what a reader expects of anything that covers the page, and neither is
-  // optional once the thing is an overlay rather than a block in the flow.
+  // Escape closes the panel, and the page holds still behind it.
+  useLockPageScroll(panelOpen);
   useEffect(() => {
     if (!panelOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setPanelOpen(false);
     };
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [panelOpen]);
 
   // The panel shuts first: the page behind it can't scroll while it's open, so the box is reached once it has.

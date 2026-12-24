@@ -1742,6 +1742,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   // A denial comes first: a denied step has no clock or posted time left to show.
   if (step.state === "stopped" && caseData) {
     if (step.key === "petition") return <PetitionDeniedNote caseData={caseData} className="mt-3" />;
+    if (step.key === "k1GreenCard") return <I485DeniedNote caseData={caseData} className="mt-3" />;
     if (step.key === "h4StayDecision") return <FilingDeniedNote caseData={caseData} of="i539" className="mt-3" />;
     if (DENIED_FILING_STEPS.has(step.key)) return <FilingDeniedNote caseData={caseData} className="mt-3" />;
   }

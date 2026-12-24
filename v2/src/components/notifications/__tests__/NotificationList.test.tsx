@@ -10,6 +10,12 @@ vi.mock("convex/react", () => ({
   useMutation: vi.fn(() => vi.fn()),
 }));
 
+// What a press shows before the server answers has its own test (src/hooks/__tests__/useNotificationActions.test.ts).
+vi.mock("@/hooks/useNotificationActions", async () => {
+  const { useMutation } = await import("convex/react");
+  return { useNotificationActions: () => ({ markAsRead: useMutation("markAsRead" as never), deleteNotification: useMutation("deleteNotification" as never) }) };
+});
+
 import { useQuery, useMutation } from "convex/react";
 
 type NotificationType = "deadline_reminder" | "status_change" | "rfe_alert" | "rfi_alert" | "system" | "auto_closure";

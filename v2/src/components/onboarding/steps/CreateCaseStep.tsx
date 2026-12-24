@@ -219,7 +219,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
             </div>
 
             {errors.form && (
-              <p className="text-sm text-destructive mb-4">{errors.form}</p>
+              <p role="alert" className="text-sm text-destructive mb-4">{errors.form}</p>
             )}
 
             <Button
