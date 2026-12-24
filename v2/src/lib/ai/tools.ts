@@ -1494,8 +1494,8 @@ export const ImmigrationCourtsInputSchema = z.object({
 });
 export const TIMES_AT_PLACE_DESCRIPTION = `How long at one USCIS office, service center or consulate, for one form or every step: "how long at San Francisco for the I-485?". Takes the place's name as the person said it. Each source comes apart (people's reports, USCIS's posted time, our receipt sample): name each and never average them. A step under tooFewToTime has only a count.`;
 export const TimesAtPlaceInputSchema = z.object({
-  place: z.string().min(2).max(80).describe("The place as the person named it: a city, an office's name or its three-letter code, or 'consulate in Mumbai'."),
-  form: z.string().max(12).optional().describe('The form: I-485 (its biometrics, interview, evidence requests and decision), I-765 for the work permit, I-131 for the travel document, I-140, I-130. Every step when left out.'),
+  place: z.string().min(2).max(80).describe("The place in the person's own words, 'field office' or 'consulate' kept: 'San Jose field office', 'consulate in Mumbai', a city, or an office's three-letter code."),
+  form: z.string().max(12).optional().describe('The form, whenever they name one: I-485 (its biometrics, interview, evidence requests and decision), I-765 for the work permit, I-131 for the travel document, I-140, I-130. Every step when left out.'),
   basis: z.enum(['employment', 'family']).optional().describe('family for a family-based case; employment-based when left out.'),
 });
 export const ReportedTimelinesInputSchema = z.object({
