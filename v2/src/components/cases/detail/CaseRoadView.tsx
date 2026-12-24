@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { stepAt, type RoadStepState, type RoadViewStep } from "@/lib/caseRoadView";
+import { stepPicture } from "@/lib/dayPictures";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@convex/lib/months";
 
@@ -70,7 +72,13 @@ export function CaseRoadView({
               <span aria-hidden="true" className={cn("w-0.5 flex-1 md:h-0.5 md:w-auto", s.state === "done" ? "bg-foreground" : "bg-border")} />
             ) : null}
           </div>{" "}
-          <div className="min-w-0 pb-4 md:pr-4 md:pt-3">
+          <div className="min-w-0 flex-1 pb-4 md:pr-4 md:pt-3">
+            {/* Each step as a picture of what it is: in colour once the case has reached it. */}
+            <BoldPicture
+              name={stepPicture({ key: s.id, name: s.name })}
+              framed
+              className={cn("float-right mb-1 ml-3 w-14 p-0.5 md:float-none md:mb-2 md:ml-0 md:block md:w-20 md:p-1", s.state === "ahead" && "opacity-50 grayscale")}
+            />{" "}
             <p className="font-heading text-base font-bold leading-tight">
               <KeepWhole>{s.name}</KeepWhole>{" "}
             </p>{" "}

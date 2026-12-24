@@ -5,7 +5,7 @@ import { getUrgencyLevel } from "@/lib/status/urgency";
 import { useState, type ReactNode } from "react";
 import { offeredWageWarning } from "@convex/lib/offeredWage";
 import { useRouter } from "next/navigation";
-import { ArrowCircleRightIcon, ArrowRightIcon, CaretDownIcon, FlagIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CaretDownIcon, FlagIcon } from "@phosphor-icons/react";
 import type { Id } from "@convex/_generated/dataModel";
 import { calculateNextAction, calculateNextDeadline, nextUpSection } from "./next-up-section.utils";
 import { QuickEditFields, isEditableAction, isComplexAction } from "./quick-edit";
@@ -43,6 +43,8 @@ import { CardEditLink } from "./CardEditLink";
 import { Fact } from "./Fact";
 import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
+import { BoldPicture } from "@/components/ui/bold-picture";
+import { nextStepPicture } from "@/lib/dayPictures";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { easternDay } from "@/lib/time";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -118,9 +120,7 @@ export function OverviewTab({
         const isInteractive = !!navigateUrl || canExpand;
         const mainContent = (
           <>
-            <span className="next-up-icon" aria-hidden="true">
-              <ArrowCircleRightIcon className="size-6" />
-            </span>{" "}
+            <BoldPicture name={nextStepPicture(nextAction.action)} framed className="w-20 shrink-0 p-1 sm:w-28" />{" "}
             <span className="min-w-0 flex-1">
               <span className="next-up-label block">Next up</span>{" "}
               <h3>{keepWhole(nextAction.action.replace("I-140", petitionFormOf(caseData)))}</h3>{" "}

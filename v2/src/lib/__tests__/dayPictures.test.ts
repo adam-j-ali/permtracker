@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dayPicture, formPicture, noticePicture, stepPicture } from "../dayPictures";
+import { casePicture, dayPicture, formPicture, noticePicture, stepPicture } from "../dayPictures";
 import { DEADLINE_TYPE_LABELS } from "../calendar/types";
 
 describe("the picture a dated line wears", () => {
@@ -53,5 +53,16 @@ describe("a step's picture", () => {
     expect(formPicture("I-130")).toBe("family");
     expect(formPicture("PERM")).toBe("employer");
     expect(formPicture("USCIS")).toBe("folder");
+  });
+});
+
+describe("a case's picture", () => {
+  it("is its kind, or a PERM case's step", () => {
+    expect(casePicture({ caseStatus: "pwd" })).toBe("coins");
+    expect(casePicture({ caseStatus: "eta9089", caseBasis: "employment" })).toBe("queue");
+    expect(casePicture({ caseStatus: "i140", i485ReceiptDate: "2026-08-03" })).toBe("card");
+    expect(casePicture({ caseStatus: "closed" })).toBe("safe");
+    expect(casePicture({ caseStatus: "pwd", caseType: "h2a" })).toBe("crate");
+    expect(casePicture({ caseStatus: "i140", caseBasis: "asylum" })).toBe("shield");
   });
 });

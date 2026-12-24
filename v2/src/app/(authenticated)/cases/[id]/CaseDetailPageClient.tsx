@@ -52,6 +52,8 @@ import { AppointmentCalendarAsk } from "@/components/cases/detail/AppointmentCal
 import { FilingDayOffer } from "@/components/cases/detail/FilingDayOffer";
 import { ClosureHint, caseClosureHint } from "@/components/cases/detail/ClosureHint";
 import { NotLegalAdviceNotice } from "@/components/legal/NotLegalAdviceNotice";
+import { CardPicture } from "@/components/ui/page-picture";
+import { casePicture } from "@/lib/dayPictures";
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { handleOperationError } from "@/lib/errors";
@@ -542,7 +544,9 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         {/* The name starts at 16rem, so on a phone the buttons wrap below it; at a
             basis of 0 the name squeezed to a letter a line beside them. */}
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-[1_1_16rem]">
+          <div className="min-w-0 flex-[1_1_16rem] sm:flex sm:items-start sm:gap-5">
+            <CardPicture name={casePicture(caseData)} className="sm:mx-0 sm:w-28 sm:shrink-0" />{" "}
+            <div className="min-w-0" data-beside="">
             <h1 className="font-heading text-3xl font-bold leading-[1.1] [overflow-wrap:anywhere] sm:text-4xl" data-private>
               {keepWhole(caseTitleText)}
             </h1>{" "}
@@ -551,6 +555,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               {caseSubtitle(caseData)}
             </p>{" "}
             <CaseEmployerLine employer={employerPage} />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-1">

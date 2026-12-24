@@ -28,8 +28,8 @@ export function TimelineHeader({ months, today, grid = true }: TimelineHeaderPro
     <div
       className={cn(
         "flex border-b-2 border-border",
-        // Match sidebar header height with minimum 44px touch target
-        "h-11 min-h-[44px]"
+        // As tall as the label column's header, with room under the month and year for the Today label.
+        "h-14"
       )}
       role={grid ? "row" : undefined}
       aria-label={grid ? "Timeline month headers" : undefined}
@@ -44,7 +44,7 @@ export function TimelineHeader({ months, today, grid = true }: TimelineHeaderPro
           <div
             key={month.toISOString()}
             className={cn(
-              "flex-1 flex flex-col items-center justify-center",
+              "flex-1 flex flex-col items-center pt-1",
               "text-sm font-medium",
               "border-r border-border last:border-r-0",
               // Current month highlight

@@ -39,7 +39,7 @@ export function dayPicture(words: string): BoldPictureName {
 const STEPS: Readonly<Record<string, BoldPictureName>> = {
   pwd: "coins",
   recruitment: "news",
-  perm: "employer",
+  perm: "queue",
   i140: "employer",
   visa: "month",
   i485: "card",
@@ -61,6 +61,14 @@ export function stepPicture(step: { key: string; name: string }): BoldPictureNam
   if (named) return named;
   const said = dayPicture(step.name);
   return said === "date" ? "folder" : said;
+}
+
+/** The picture for a case's next step, in the words the case page prints ("Wait for I-140 decision", "File I-140"). */
+export function nextStepPicture(action: string): BoldPictureName {
+  if (/^wait\b/i.test(action)) return "wait";
+  if (/^plan\b/i.test(action)) return "signpost";
+  if (/notice of filing|\bads?\b/i.test(action)) return "news";
+  return dayPicture(action);
 }
 
 /** The picture for a notice: what came for a request or a reminder's day, else what its words are about. */
@@ -94,3 +102,37 @@ const ALERTS: Readonly<Record<string, BoldPictureName>> = {
 };
 
 export const alertPicture = (kind: string): BoldPictureName => ALERTS[kind] ?? "bell";
+
+/** The road a case is on, when it isn't PERM's: its own subject. */
+const BASES: Readonly<Record<string, BoldPictureName>> = {
+  family: "family",
+  asylum: "shield",
+  tps: "shield",
+  daca: "shield",
+  n400: "certificate",
+  o1: "podium",
+  opt: "cap",
+  h4: "card",
+  k1: "rings",
+  i751: "rings",
+};
+
+/** A work visa case, by its kind. */
+const KINDS: Readonly<Record<string, BoldPictureName>> = { h1b: "practice", h2a: "crate", h2b: "belongings", cw1: "map" };
+
+/** A PERM case, by the step it's at. */
+const STAGES: Readonly<Record<string, BoldPictureName>> = { pwd: "coins", recruitment: "news", eta9089: "queue", i140: "employer", i485: "card", complete: "certificate", closed: "safe" };
+
+/**
+ * The one picture a case wears in every list: what kind of case it is, or for a PERM case the step it's at, so a list
+ * of them is told apart by sight.
+ */
+export function casePicture(c: { caseStatus?: string; caseType?: string | null; caseBasis?: unknown; i485FilingDate?: string | null; i485ReceiptDate?: string | null; i485ReceiptNumber?: string | null }): BoldPictureName {
+  const kind = KINDS[c.caseType ?? ""] ?? BASES[typeof c.caseBasis === "string" ? c.caseBasis : ""];
+  if (kind) return kind;
+  const adjusting = c.caseStatus !== "closed" && c.caseStatus !== "complete" && (c.i485FilingDate || c.i485ReceiptDate || c.i485ReceiptNumber);
+  return adjusting ? "card" : (STAGES[c.caseStatus ?? ""] ?? "folder");
+}
+
+/** A kind of case before it's made, for the pickers. */
+export const kindPicture = (key: string): BoldPictureName => KINDS[key] ?? BASES[key] ?? (key === "employment" ? "employer" : "card");

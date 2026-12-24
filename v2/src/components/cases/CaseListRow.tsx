@@ -25,7 +25,9 @@ import { caseStageVisual } from "@/components/status/stage-visuals";
 import { formatClosureReasonLabel, formatDeadlineDate } from "./case-card.utils";
 import { CountdownChip } from "./DeadlineCountdown";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { casePicture } from "@/lib/dayPictures";
 import { caseTitle, shownWorker } from "@convex/lib/caseLabel";
 import { CaseMenu } from "./CaseMenu";
 import { LIST_COLUMNS, type ListColumn } from "./listColumns";
@@ -41,16 +43,6 @@ export interface CaseListRowProps {
   onDeleteRequest?: (caseId: string, caseName: string) => void;
   onArchiveRequest?: (caseId: string, caseName: string) => void;
 }
-
-/** The first letter or digit of each of a name's first two words. */
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((w) => /[\p{L}\p{N}]/u.exec(w)?.[0] ?? "")
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
 const NO_COLUMNS: readonly ListColumn[] = [];
 
@@ -84,7 +76,7 @@ export const CaseListRow = memo(function CaseListRow({
     <div
       data-testid="case-list-row"
       className={cn(
-        "relative flex min-h-16 items-center gap-3 border-b border-border py-3 pl-5 pr-4 transition-colors hover:bg-accent",
+        "relative flex min-h-16 items-center gap-x-3 gap-y-2 border-b border-border py-3 pl-5 pr-4 transition-colors hover:bg-accent max-sm:flex-wrap",
         // The picked dates take a line of their own until the row is wide enough for columns.
         columns.length > 0 && "max-xl:flex-wrap",
         isSelected && "bg-tint",
@@ -100,15 +92,9 @@ export const CaseListRow = memo(function CaseListRow({
       ) : null}
       {/* The stage's colour down the row's edge, as on the folder tabs. */}
       <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-1.5", stage?.fill ?? "bg-muted")} />
-      {/* The name's initials in a square, so a row is found by sight on a computer. The name follows in words. */}
-      <span
-        aria-hidden="true"
-        data-private
-        className="hidden size-9 shrink-0 items-center justify-center border-2 border-border bg-muted font-heading text-sm font-bold lg:flex"
-      >
-        {initials(title)}
-      </span>
-      <div className="min-w-0 flex-1">
+      {/* The case's kind, or a PERM case's step, as a picture, so a row is found by sight. The words follow. */}
+      <BoldPicture name={casePicture(c)} framed className="w-14 shrink-0 p-1" />
+      <div className="min-w-0 flex-1 max-sm:basis-0">
         {/* The name alone is masked for screen sharing: the chips beside it say nothing about the client. They wrap
             under the name when the row is narrow, so a phone never cuts the name to make room for them. */}
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
@@ -155,14 +141,15 @@ export const CaseListRow = memo(function CaseListRow({
         </dl>
       ) : null}
       {open && c.nextDeadline ? (
-        <div className="flex shrink-0 items-center gap-3 text-sm">
-          <p className="hidden max-w-56 text-right sm:block" title={c.nextDeadlineLabel}>
+        // On a phone the deadline takes the line under the name, so neither cuts the other short.
+        <div className="flex shrink-0 items-center gap-3 text-sm max-sm:order-1 max-sm:basis-full max-sm:justify-between max-sm:pl-[4.25rem]">
+          <p className="min-w-0 max-w-56 sm:text-right" title={c.nextDeadlineLabel}>
             <span className="block truncate font-semibold">{c.nextDeadlineLabel}</span>{" "}
             <span className="block font-mono text-soft">{formatDeadlineDate(c.nextDeadline)}</span>
           </p>{" "}
           {/* One width for every countdown, and one for the progress cell beside it, so the deadlines line up down
               the list whatever "4 days late" or "126 days left" says. */}
-          <CountdownChip deadline={c.nextDeadline} className="min-w-[8rem]" />
+          <CountdownChip deadline={c.nextDeadline} className="shrink-0 sm:min-w-[8rem]" />
         </div>
       ) : null}
       <div className="hidden shrink-0 md:flex md:min-w-36 md:justify-end">

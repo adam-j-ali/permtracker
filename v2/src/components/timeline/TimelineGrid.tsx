@@ -182,13 +182,13 @@ export function TimelineGrid({
         <div style={{ minWidth: `calc(var(--tl-label) + ${months.length * MIN_MONTH_PX}px)` }}>
           {/* Header Row */}
           <div className="flex sticky top-0 z-30 bg-card">
-            {/* Sidebar Header - minimum 44px height for touch targets */}
+            {/* Sidebar header, as tall as the months beside it: a line of room under them for the Today label */}
             <div
               className={cn(
                 "sticky left-0 z-40",
                 "flex items-center px-2 sm:px-3",
                 "bg-card border-r border-b-2 border-border",
-                "h-11 min-h-[44px]",
+                "h-14",
                 SIDEBAR_WIDTH_CLASSES
               )}
             >
