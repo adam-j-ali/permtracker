@@ -455,12 +455,15 @@ async function deleteReadBefore(ctx: MutationCtx, userId: Id<"users">, before: n
     .withIndex("by_user_and_unread", (q) => q.eq("userId", userId).eq("isRead", true).lt("_creationTime", before))
     .take(BULK_BATCH);
   if (read.length > 0) {
-    // One audit entry per batch.
-    await logDelete(ctx, "notifications", read[0]!._id, {
-      batchDelete: true,
-      count: read.length,
-      notificationIds: read.map((n) => n._id.toString()),
-    });
+    // One audit entry per batch, under the account's id: a batch that follows in the background has nobody signed in.
+    await logDelete(
+      ctx,
+      "notifications",
+      read[0]!._id,
+      { batchDelete: true, count: read.length, notificationIds: read.map((n) => n._id.toString()) },
+      undefined,
+      userId,
+    );
   }
   for (const notification of read) {
     await ctx.db.delete(notification._id);

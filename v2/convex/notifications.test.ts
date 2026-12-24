@@ -541,6 +541,10 @@ describe("Notifications", () => {
         expect(await user.mutation(api.notifications.deleteAllRead, {})).toEqual({ count: BULK_BATCH, hasMore: true });
         await finishScheduledFunctions(t);
         expect(await user.query(api.notifications.getNotificationStats, {})).toMatchObject({ total: 1, unread: 1 });
+        // Both batches are in the change log, the background one too.
+        const logged = await t.run((ctx) => ctx.db.query("auditLogs").collect());
+        const batches = logged.filter((l) => l.tableName === "notifications" && l.userId === userId);
+        expect(batches.map((l) => JSON.stringify(l).match(/"count[^0-9]*(\d+)/)?.[1])).toEqual([String(BULK_BATCH), "5"]);
       });
     });
 
