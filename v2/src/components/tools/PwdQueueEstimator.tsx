@@ -69,8 +69,8 @@ export function PwdQueueEstimator({
   // A month picked before the page's script has loaded stays in the box, but
   // React doesn't read a select's value back when it takes the page over, so
   // the answer kept describing the first month while the box showed another,
-  // and picking that month again changed nothing (the owner, Oct 15 2026:
-  // "won't let me change month", then it worked). When the box first mounts,
+  // and picking that month again changed nothing (the month
+  // couldn't be changed at first, then it could). When the box first mounts,
   // take the month it already shows.
   const adoptShownMonth = useCallback((node: HTMLSelectElement | null) => {
     const shown = node ? node.value : "";

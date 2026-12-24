@@ -105,8 +105,8 @@ export function ToolCallCard({
   const duration =
     startTime && executedAt ? `${executedAt - startTime}ms` : executedAt ? '' : '';
 
-  // A finished step is one line, what it did and what it found, with its inputs folded under it (owner, Oct 31
-  // 2026: the cards were "too small and cramped"). A running step or one waiting for an OK keeps the full card.
+  // A finished step is one line, what it did and what it found, with its inputs folded under it (the owner's call, Oct 31
+  // 2026: a finished step's card was too small and cramped to read). A running step or one waiting for an OK keeps the full card.
   if (status !== 'pending') {
     const outcome = wasDenied
       ? 'Action denied by user'
