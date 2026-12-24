@@ -34,7 +34,7 @@ describe("MonthEmployers", () => {
   it("shows ten and folds the rest", () => {
     const { container } = render(<MonthEmployers label="January 2026" top={top} total={4105} />);
     const details = container.querySelector("details")!;
-    expect(details.querySelector("summary")!.textContent).toBe("2 more");
+    expect(details.querySelector("summary")!.textContent?.trim()).toBe("2 more");
     expect(details.querySelectorAll("li").length).toBe(2);
     expect(container.querySelectorAll("li").length).toBe(12);
   });
