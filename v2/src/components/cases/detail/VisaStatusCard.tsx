@@ -29,11 +29,11 @@ const DATE_TO_ADD: Partial<Record<VisaStatusKey, { field: string; text: string }
   issued: { field: "visaIssuedDate", text: "Add the day it was issued to this case's dates, and the next step opens." },
 };
 
-const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
+const ago = (n: number) => (n <= 0 ? "Today" : n === 1 ? "Yesterday" : `${formatInt(n)} days ago`);
 
 /**
- * A case's visa status on State's page (CEAC), as whoever keeps the case last saw it: what it is, what it means, how
- * long it hasn't moved, and every change before it. State asks for a picture code at each look, so the person looks and
+ * A case's visa status on State's page (CEAC), as whoever keeps the case last saw it: what it is, what it means, when it
+ * was first and last seen, and every change before it. State asks for a picture code at each look, so the person looks and
  * says here what it showed (or the Chrome extension reads the page they're on). Draws nothing until the feature is open
  * (convex/visaStatus.ts).
  */
@@ -80,7 +80,7 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
   const earlier = row ? [...row.history].reverse() : [];
 
   return (
-    <section aria-label="Your visa status" data-private className={cn("detail-card", className)}>
+    <section aria-label="Your visa status" data-private className={cn("detail-card @container", className)}>
       <div className="detail-card-head ch-consular">
         <h2 className="flex items-center gap-1.5">
           <IdentificationCardIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -93,17 +93,22 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
       {row && now ? (
         <>
           <VisaStatusHeading status={now} />
-          <dl className="grid grid-cols-1 border-b-2 border-foreground min-[360px]:grid-cols-2 [&>*]:min-w-0">
+          <dl className="grid grid-cols-1 border-b-2 border-foreground @xs:grid-cols-2 [&>*]:min-w-0">
             <div className="px-4 py-3 sm:px-5">
-              <dt className="text-sm text-muted-foreground">No change for</dt>{" "}
-              <dd className="font-heading text-2xl font-bold tabular-nums">{still > 0 ? days(still) : "First seen today"}</dd>{" "}
-              {row.statedOn ? <dd className="text-sm">{`State updated it ${shortDate(row.statedOn)}`}</dd> : null}
+              <dt className="text-sm text-muted-foreground">You first saw it</dt>{" "}
+              <dd className="font-heading text-xl font-bold tabular-nums">{ago(still)}</dd>{" "}
+              <dd className="text-sm">{longDate(row.changedOn)}</dd>
             </div>{" "}
-            <div className="border-t border-border px-4 py-3 min-[360px]:border-t-0 min-[360px]:border-l sm:px-5">
+            <div className="border-t border-border px-4 py-3 @xs:border-t-0 @xs:border-l sm:px-5">
               <dt className="text-sm text-muted-foreground">Last look</dt>{" "}
-              <dd className="font-heading text-2xl font-bold tabular-nums">{lookedAgo > 0 ? `${days(lookedAgo)} ago` : "Today"}</dd>{" "}
+              <dd className="font-heading text-xl font-bold tabular-nums">{ago(lookedAgo)}</dd>{" "}
               <dd className="text-sm">{longDate(row.checkedOn)}</dd>
-            </div>
+            </div>{" "}
+            {row.statedOn ? (
+              <div className="border-t border-border px-4 py-3 text-sm @xs:col-span-2 sm:px-5">
+                <dt className="inline text-muted-foreground">State last updated it</dt> <dd className="inline font-semibold">{longDate(row.statedOn)}</dd>
+              </div>
+            ) : null}
           </dl>
         </>
       ) : null}
@@ -127,12 +132,12 @@ export function VisaStatusCard({ caseId, caseData, kind, className }: { caseId: 
             <p>
               {row
                 ? "Pick what State's page shows now."
-                : keepWhole("Look at State's page, then pick what it shows. This case keeps it, says what it means and what to do, and counts the days it hasn't moved.")}
+                : keepWhole("Look at State's page, then pick what it shows. This case saves it, says what it means and what to do, and keeps every change.")}
             </p>{" "}
             <a href={STATE_STATUS_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}>
               Look at State&apos;s page <ArrowSquareOutIcon weight="bold" aria-hidden="true" className="size-4" />
             </a>{" "}
-            <VisaStatusTiles kind={kind} value={picked} onPick={setPicked} className="sm:grid-cols-3" />{" "}
+            <VisaStatusTiles kind={kind} value={picked} onPick={setPicked} className="@2xl:grid-cols-3" />{" "}
             {picked ? (
               <div className="space-y-3 border-2 border-border bg-tint p-4">
                 <Label htmlFor={`${uid}-stated`}>&ldquo;Case last updated&rdquo; on State&apos;s page (optional)</Label>{" "}

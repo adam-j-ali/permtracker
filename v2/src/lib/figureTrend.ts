@@ -4,6 +4,8 @@
  * the homepage's road, each step's agency figure (StepBothSources' AgencyFigure) and any page that passes one.
  */
 
+import { formatInt } from "@convex/lib/format";
+
 export interface TrendSeries {
   /** Oldest first. */
   points: number[];
@@ -58,7 +60,7 @@ export function countTrend(now: number, before: number, than: string, upIs: "goo
   if (diff === 0) return { text: `The same as ${than}`, dir: "level", tone: "neutral" };
   const up = diff > 0;
   const tone = upIs === "info" ? "info" : (upIs === "good") === up ? "good" : "bad";
-  return { text: `${Math.abs(diff).toLocaleString("en-US")} ${up ? "more" : "fewer"} than ${than}`, dir: up ? "up" : "down", tone };
+  return { text: `${formatInt(Math.abs(diff))} ${up ? "more" : "fewer"} than ${than}`, dir: up ? "up" : "down", tone };
 }
 
 /** A share against the same share before it, in percentage points, for a split that's neither good nor bad. */

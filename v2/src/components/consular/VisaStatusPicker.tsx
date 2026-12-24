@@ -27,7 +27,7 @@ function Picker() {
     if ((answer.current?.getBoundingClientRect().top ?? 0) < 0) answer.current?.scrollIntoView({ block: "start" });
   };
   return (
-    <div data-answer="">
+    <div data-answer="" className="@container">
       <ChoiceRow
         label="Which visa?"
         options={KINDS}

@@ -55,7 +55,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { Sparkline } from "@/components/data/Sparkline";
 import { PagePicture } from "@/components/ui/page-picture";
 import { Spark } from "@/components/data/FigureVisual";
-import { countTrend } from "@/lib/figureTrend";
+import { countTrend, sparkInk } from "@/lib/figureTrend";
 
 export const revalidate = 86400;
 
@@ -93,10 +93,9 @@ function behindFigure(history: ReadonlyArray<{ asOf: string; listed: number; cau
   const now = behind[behind.length - 1]!;
   const before = behind[behind.length - 2]!;
   const trend = countTrend(now.n, before.n, `the ${longDate(before.asOf) ?? before.asOf} update`, "bad");
-  const colour = trend.tone === "bad" ? "text-data-bad-ink" : trend.tone === "good" ? "text-data-good-ink" : "text-data-info-ink";
   return {
     trend,
-    visual: <Spark values={behind.map((r) => r.n)} label="Posts behind at each State update" tips={behind.map((r) => `${longDate(r.asOf) ?? r.asOf}\n${formatInt(r.n)} behind`)} className={colour} />,
+    visual: <Spark values={behind.map((r) => r.n)} label="Posts behind at each State update" tips={behind.map((r) => `${longDate(r.asOf) ?? r.asOf}\n${formatInt(r.n)} behind`)} className={sparkInk(trend.tone)} />,
   };
 }
 

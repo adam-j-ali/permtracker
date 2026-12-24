@@ -172,7 +172,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { isPremiumForm } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 import { Spark } from "@/components/data/FigureVisual";
-import { countTrend } from "@/lib/figureTrend";
+import { countTrend, sparkInk } from "@/lib/figureTrend";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -445,10 +445,9 @@ function monthFigure(rows: ReturnType<typeof recentMonths>, of: (p: NonNullable<
   if (run.length < 2) return {};
   const trend = countTrend(run[0]!.v, run[1]!.v, monthWords(run[1]!.month), upIs);
   const oldestFirst = [...run].reverse();
-  const colour = ink ?? (trend.tone === "bad" ? "text-data-bad-ink" : trend.tone === "good" ? "text-data-good-ink" : "text-data-info-ink");
   return {
     trend,
-    visual: <Spark values={oldestFirst.map((h) => h.v)} label={label} tips={oldestFirst.map((h) => `${monthWords(h.month)}\n${formatInt(h.v)}`)} className={colour} />,
+    visual: <Spark values={oldestFirst.map((h) => h.v)} label={label} tips={oldestFirst.map((h) => `${monthWords(h.month)}\n${formatInt(h.v)}`)} className={ink ?? sparkInk(trend.tone)} />,
   };
 }
 
@@ -458,9 +457,7 @@ function quarterLine(totals: Parameters<typeof countMoved>[0], of: (t: Parameter
     const v = t.slot.gap ? null : of(t);
     return v == null ? [] : [{ v, tip: `${slotShort(t.slot)}\n${formatInt(v)}` }];
   }).slice(-8);
-  // The line takes its chip's colour: a count that's neither good nor bad is the info blue.
-  const colour = tone === "bad" ? "text-data-bad-ink" : tone === "good" ? "text-data-good-ink" : "text-data-info-ink";
-  return <Spark values={held.map((h) => h.v)} label={label} tips={held.map((h) => h.tip)} className={colour} />;
+  return <Spark values={held.map((h) => h.v)} label={label} tips={held.map((h) => h.tip)} className={sparkInk(tone)} />;
 }
 
 export default async function UscisFormPage({ params }: { params: Promise<{ form: string; month?: string }> }) {
