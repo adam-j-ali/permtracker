@@ -1,3 +1,4 @@
+import { filingRejected } from "@/lib/uscis/statusGroups";
 import { describe, expect, it } from "vitest";
 import { askingLines, STATUSES_WITH_OWN_LINE, statusAnchor, USCIS_STATUS_GROUPS, whatToDo } from "@/lib/uscis/statusGroups";
 
@@ -26,5 +27,15 @@ describe("what to do at each USCIS status", () => {
     const shown = USCIS_STATUS_GROUPS.flatMap((g) => askingLines(g.titles).flatMap((a) => a.titles));
     expect([...shown].sort()).toEqual([...STATUSES_WITH_OWN_LINE].sort());
     expect(new Set(TITLES.map(statusAnchor)).size).toBe(new Set(TITLES).size);
+  });
+});
+
+describe("a filing USCIS sent back", () => {
+  it("is said of the filing's own rejection, never of an attorney's form", () => {
+    expect(filingRejected("Case Was Rejected")).toBe(true);
+    expect(filingRejected("case rejected because i sent an incorrect fee")).toBe(true);
+    expect(filingRejected("Form G-28 Was Rejected Because It Was Improperly Filed")).toBe(false);
+    expect(filingRejected("Case Was Denied")).toBe(false);
+    expect(filingRejected(undefined)).toBe(false);
   });
 });

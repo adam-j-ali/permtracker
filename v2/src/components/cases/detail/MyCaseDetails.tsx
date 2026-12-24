@@ -4,7 +4,7 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { useCitizenshipOpen } from "@/hooks/useCitizenshipOpen";
-import { denialReviewStep, type DenialReviewInput } from "@convex/lib/perm/calculators/denialReview";
+import { denialStanding, type DenialReviewInput, type DolReviewInput } from "@convex/lib/perm/calculators/denialReview";
 import type { PwdReviewInput } from "@convex/lib/perm/calculators/pwdReview";
 import { openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { useI539Open } from "@/hooks/useI539Open";
@@ -23,6 +23,8 @@ import type { CaseBasis, GreenCardFields } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { H4RenewalNote } from "./H4Note";
 import { I485DeniedNote } from "./I485DeniedNote";
+import { filingRejected } from "@/lib/uscis/statusGroups";
+import { FilingDeniedNote } from "./FilingDeniedNote";
 import { PetitionDeniedNote } from "./PetitionDeniedNote";
 import { I751WindowNote } from "./I751Note";
 import { K1MarryNote } from "./K1Note";
@@ -774,6 +776,7 @@ function YourI539({
           </li>
         ))}
       </ul>
+      <FilingDeniedNote caseData={caseData} of="i539" className="mt-3" />{" "}
       {check && check.receipt === facts.i539ReceiptNumber ? <ReceiptRecord caseId={caseId} field={I539_RECEIPT_FIELD} check={check} /> : null}
     </details>
   );
@@ -1181,7 +1184,8 @@ function RoadStep({
               <div className="px-3 pb-3 [&>*]:mt-0">
                 <StepRfe caseId={caseId} caseData={caseData} form={form} />
               </div>
-            ) : null}
+            ) : null}{" "}
+            {fold.key === "relative" && caseData ? <FilingDeniedNote caseData={caseData} className="m-3 mt-0" /> : null}
           </details>
         );
       })}
@@ -1543,6 +1547,13 @@ function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: C
       <p className="font-semibold">
         <KeepWhole>{`USCIS's record: ${facts.join(", ")}`}</KeepWhole>
       </p>{" "}
+      {filingRejected(check.status) ? (
+        <p className="mt-1">
+          <KeepWhole>
+            {"USCIS sent this filing back, so it counts as never filed and has no place in line. Fix what the rejection notice names and send it again. Then put the new receipt number and filing day here in place of these."}
+          </KeepWhole>
+        </p>
+      ) : null}{" "}
       {check.movedFrom ? (
         <p className="mt-1">
           <KeepWhole>{`It was on your ${check.movedFrom} step. USCIS files it under Form ${check.form}, so it's here now.`}</KeepWhole>{" "}
@@ -1604,6 +1615,9 @@ function StepExtra({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     </>
   );
 }
+
+/** The decision steps of the person's own filings that a denial stops (convex/lib/perm/calculators/deniedFiling.ts). */
+const DENIED_FILING_STEPS: ReadonlySet<string> = new Set(["n400Decision", "i751Decision", "o1Decision", "k1Decision", "tpsDecision", "dacaDecision", "optDecision", "h4Decision"]);
 
 /**
  * What a step's own facts add: the asylum work permit clock from the I-589's filing day (src/lib/asylumClock.ts, the
@@ -1674,6 +1688,12 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "consulate" && caseData && typeof caseData.consularPost === "string") {
     return <PostStatusNote slug={caseData.consularPost} forCase className="mt-3" />;
   }
+  // A denial comes first: a denied step has no clock or posted time left to show.
+  if (step.state === "stopped" && caseData) {
+    if (step.key === "petition") return <PetitionDeniedNote caseData={caseData} className="mt-3" />;
+    if (step.key === "h4StayDecision") return <FilingDeniedNote caseData={caseData} of="i539" className="mt-3" />;
+    if (DENIED_FILING_STEPS.has(step.key)) return <FilingDeniedNote caseData={caseData} className="mt-3" />;
+  }
   // An I-140 marked premium: its clock from the case's own dates (the one rule, convex/lib/perm casePremium).
   if (step.key === "petition" && caseData && i140PremiumCounts(caseData)) {
     return <PremiumNote caseData={caseData} className="mt-3" />;
@@ -1722,7 +1742,9 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "pwd" && caseData) return <PwdReviewNote own caseData={caseData as PwdReviewInput} today={easternDay()} className="mt-3" />;
   // An audited, denied or appealed PERM: what DOL's record shows of that step, as the case manager's page shows it.
   if (step.key === "perm" && step.state !== "done" && caseData) {
-    const denial = denialReviewStep(caseData as DenialReviewInput);
+    // By the case's dates or DOL's record, as the case manager's page reads it (calculators/denialReview.ts).
+    const standing = denialStanding(caseData as DenialReviewInput & DolReviewInput);
+    const denial = standing === "over" || standing === "certified" ? null : standing;
     return (
       <div className="mt-3 empty:hidden">
         <DolStepNow
@@ -1739,7 +1761,6 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "petition" && step.state === "now" && caseData) {
     return <RoadStepEstimate caseData={caseData} step={caseData.caseBasis === "family" ? "i130" : "i140"} className="mt-3" />;
   }
-  if (step.key === "petition" && step.state === "stopped" && caseData) return <PetitionDeniedNote caseData={caseData} className="mt-3" />;
   // No path picked yet: which one it is stays the person's to say, beside their other facts.
   if (step.key === "undecided" && step.state === "now") {
     return (
