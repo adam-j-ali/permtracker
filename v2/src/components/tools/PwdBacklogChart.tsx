@@ -165,13 +165,13 @@ function BacklogTable({
               <td className="px-3 py-2.5 font-bold">
                 {formatMonth(row.receiptMonth)}
               {" "}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums">
+              <td className="cell-r">
                 {formatInt(row.remainingRequests)}
               {" "}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
+              <td className="cell-r text-muted-foreground">
                 {total > 0 ? formatShareOf(row.remainingRequests, total) : "—"}
               {" "}</td>
-              <td className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground sm:table-cell">
+              <td className="hidden cell-r text-muted-foreground sm:table-cell">
                 {formatInt(cumulative.get(row.receiptMonth) ?? 0)}
               {" "}</td>
             </tr>
@@ -180,7 +180,7 @@ function BacklogTable({
         <tfoot className="bg-sage">
           <tr className="border-t-2 border-border">
             <td className="px-3 py-2.5 font-bold">Whole pile{" "}</td>
-            <td className="px-3 py-2.5 text-right font-bold tabular-nums">
+            <td className="cell-r font-bold">
               {formatInt(total)}
             {" "}</td>
             <td className="px-3 py-2.5" />

@@ -2091,6 +2091,19 @@ html.privacy-mask [data-private] ::placeholder {
   /* Class lists a heavy page prints hundreds of times, named once (/perm-queue and /seasonal-cases, 1.5 MB budget).
      In this layer so any utility a caller adds still wins, as tailwind-merge had it. */
   .choice { @apply inline-flex min-h-11 items-center justify-center gap-1.5 border-2 px-4 text-sm transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed; }
+  .bar-line { @apply pointer-events-none absolute inset-x-0 z-10 h-[3px] bg-foreground ring-1 ring-card; }
+  .bar-slot { @apply relative flex h-full items-end; }
+  .bar-stack { @apply relative flex w-full flex-col-reverse border-t-2 border-foreground; }
+  .bar-name { @apply block overflow-visible whitespace-nowrap text-center; }
+  .cell-r { @apply px-3 py-2.5 text-right tabular-nums; }
+  /* Tables whose figures all sit alike: said once on the body, not on every cell. */
+  :where(.num-rows > tr > * ~ td:not(.hidden)) { @apply max-sm:pl-3; }
+  :where(.num-rows > tr > * ~ td) { @apply py-2 text-right font-mono tabular-nums; }
+  :where(.day-nums > tr > * ~ td:not(.hidden)) { @apply max-sm:py-[18px]; }
+  :where(.step-rows > tr) { @apply border-b border-border max-sm:align-top; }
+  :where(.step-rows > tr > th) { @apply py-1.5 pr-3 font-normal max-sm:w-full; }
+  :where(.step-rows > tr > td) { @apply py-1.5 text-right; }
+  .bar-axis { @apply min-w-0 flex-1 overflow-visible whitespace-nowrap text-sm tabular-nums text-muted-foreground; }
   .blk-id-lg { @apply font-mono text-lg font-bold; }
   .blk-n { @apply font-mono text-sm tabular-nums text-muted-foreground; }
   .blk-meta { @apply text-sm text-muted-foreground; }
