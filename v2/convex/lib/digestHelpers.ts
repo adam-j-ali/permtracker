@@ -127,6 +127,8 @@ export interface DigestContent {
   roads?: DigestRoad[];
   /** What DOL did this week with the employers the person follows or manages cases for (employerWeek.ts); left out when none moved. */
   employers?: string[];
+  /** A manager's cases waiting on the National Visa Center (nvcDayNotice.ts nvcWeekLine); left out when none are. */
+  nvc?: string;
 }
 
 /**

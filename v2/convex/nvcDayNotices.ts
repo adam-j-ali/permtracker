@@ -2,12 +2,28 @@
 import { v } from "convex/values";
 
 import { nvcWaitOf } from "../src/lib/nvcOwnDay";
-import { internalMutation, query } from "./_generated/server";
-import { nvcDayNoticeOpen, nvcStepValidator } from "./lib/nvcDayNotice";
+import { internalMutation, internalQuery, query } from "./_generated/server";
+import { nvcDayNoticeOpen, nvcStepValidator, nvcWaitingValidator } from "./lib/nvcDayNotice";
 import { easternDay } from "./lib/time";
+import { readUserCases } from "./lib/userCases";
 
 /** Settings shows the switch only while the notice can come. */
 export const isOpen = query({ args: {}, returns: v.boolean(), handler: async () => nvcDayNoticeOpen() });
+
+/** How many of an account's own cases wait on each step, for its weekly summary. */
+export const waitingFor = internalQuery({
+  args: { userId: v.id("users") },
+  returns: nvcWaitingValidator,
+  handler: async (ctx, { userId }) => {
+    const n = { cases: 0, documents: 0 };
+    const today = easternDay();
+    for (const c of (await readUserCases(ctx, userId)).cases) {
+      const wait = c.isSample ? null : nvcWaitOf(c, today);
+      if (wait) n[wait.key]++;
+    }
+    return n;
+  },
+});
 
 /**
  * Take a case's one notice for a step, before anything is sent: true the first time, false ever after, so a second run

@@ -25,6 +25,22 @@ function Bar({ onPageSizeChange = vi.fn() }: { onPageSizeChange?: (n: number) =>
   );
 }
 
+describe("CaseFilterBar's National Visa Center filter", () => {
+  it("is offered in the panel only once a case is at the consulate's stage", async () => {
+    const user = userEvent.setup();
+    const onFiltersChange = vi.fn();
+    const bar = (count: number) => (
+      <CaseFilterBar filters={{ activeOnly: true }} sort={{ sortBy: "deadline", sortOrder: "asc" }} onFiltersChange={onFiltersChange} onSortChange={vi.fn()} pageSize={12} onPageSizeChange={vi.fn()} stages={{ consular: { count } }} />
+    );
+    const { rerender } = render(bar(0));
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    expect(screen.queryByRole("checkbox", { name: "Waiting on the National Visa Center" })).not.toBeInTheDocument();
+    rerender(bar(2));
+    await user.click(screen.getByRole("checkbox", { name: "Waiting on the National Visa Center" }));
+    expect(onFiltersChange).toHaveBeenCalledWith({ activeOnly: true, atNvc: true });
+  });
+});
+
 describe("CaseFilterBar's Filters panel", () => {
   it("stays open while a stage and a progress are picked, counting them as it goes, and closes on Done", async () => {
     // Arrange

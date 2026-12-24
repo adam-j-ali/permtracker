@@ -9,7 +9,7 @@ import { createAuthenticatedContext, createTestContext, finishScheduledFunctions
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { addDaysToISO } from "../lib/dateValidation";
-import { isNvcDayType, nvcReadingsOf } from "../lib/nvcDayNotice";
+import { isNvcDayType, nvcReadingsOf, nvcWeekLine } from "../lib/nvcDayNotice";
 import { copiesByCase } from "../lib/reminderRecipients";
 import { easternDay } from "../lib/time";
 
@@ -149,6 +149,51 @@ describe("the notice that NVC has reached a case's day", () => {
     mirror.fails = false;
     await run(t);
     expect(await told(t)).toHaveLength(1);
+  });
+});
+
+describe("a manager's cases waiting on NVC", () => {
+  it("lists only the open ones waiting on a step, and Select all takes the same", async () => {
+    const { me, id } = await setup();
+    await me.mutation(api.cases.create, { employerName: "Beta", positionTitle: "Analyst" });
+    const listed = await me.query(api.cases.listFiltered, { atNvc: true, pageSize: 50 });
+    expect(listed.cases.map((c) => c._id)).toEqual([id]);
+    expect(await me.query(api.cases.listFilteredIds, { atNvc: true })).toEqual([id]);
+    expect((await me.query(api.cases.listFiltered, { pageSize: 50 })).cases).toHaveLength(2);
+  });
+
+  it("counts them by step for the weekly summary, the sample case left out", async () => {
+    const { t, me, id } = await setup();
+    expect(await t.query(internal.nvcDayNotices.waitingFor, { userId: me.userId })).toEqual({ cases: 0, documents: 1 });
+    await t.run((ctx) => ctx.db.patch(id, { isSample: true }));
+    expect(await t.query(internal.nvcDayNotices.waitingFor, { userId: me.userId })).toEqual({ cases: 0, documents: 0 });
+  });
+
+  it("goes in a manager's summary once it's on, and in none while it's off", async () => {
+    const { t, me } = await setup();
+    await t.run(async (ctx) => {
+      const p = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", me.userId)).first();
+      await ctx.db.patch(p!._id, { emailNotificationsEnabled: true, emailWeeklyDigest: true, jobTitle: "Paralegal" });
+    });
+    const lines = () =>
+      t.run(async (ctx) =>
+        (await ctx.db.system.query("_scheduled_functions").collect())
+          .filter((j) => j.name.includes("sendWeeklyDigestEmail"))
+          .map((j) => (j.args[0] as { digestContent: { nvc?: string } }).digestContent.nvc ?? null),
+      );
+    vi.stubEnv("NVC_DAY_NOTICE_OPEN", "");
+    await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
+    vi.stubEnv("NVC_DAY_NOTICE_OPEN", "on");
+    await t.action(internal.scheduledJobs.sendWeeklyDigest, {});
+    expect(await lines()).toEqual([null, expect.stringContaining("1 case is waiting on the National Visa Center")]);
+  });
+
+  it("says only the steps they wait on, and nothing when none do", () => {
+    const newest = { asOf: "2026-12-21", createdThrough: "2026-12-14", reviewedThrough: "2026-10-08", creationLagDays: 7, reviewLagDays: 74 };
+    expect(nvcWeekLine({ cases: 1, documents: 0 }, newest)).toBe("1 case is waiting on the National Visa Center. On December 21, 2026, it was opening cases it received Dec 14, 2026.");
+    expect(nvcWeekLine({ cases: 1, documents: 2 }, newest)).toContain("3 cases are waiting on the National Visa Center. On December 21, 2026, it was opening cases it received Dec 14, 2026 and reviewing documents sent Oct 8, 2026.");
+    expect(nvcWeekLine({ cases: 0, documents: 0 }, newest)).toBeNull();
+    expect(nvcWeekLine({ cases: 1, documents: 0 }, undefined)).toBeNull();
   });
 });
 

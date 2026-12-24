@@ -90,7 +90,7 @@ import { titleForCase } from "./lib/caseNameInTitles";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
 import { isLockedByAdmin } from "./lib/suspension";
 import { nvcNewlyReached } from "../src/lib/nvcOwnDay";
-import { NVC_DAY_TYPES, nvcDayNoticeOpen, nvcReadingValidator } from "./lib/nvcDayNotice";
+import { NVC_DAY_TYPES, nvcDayNoticeOpen, nvcReadingValidator, nvcReadingsOf, nvcWeekLine } from "./lib/nvcDayNotice";
 import { VISA_LOOK_REMINDER_TYPE, lookAgainDue, visaStatusOpen } from "./lib/visaLooks";
 import { asylumFeeReminder, asylumFeeRemindersFor } from "./lib/asylumFee";
 import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
@@ -718,6 +718,16 @@ export const sendWeeklyDigest = internalAction({
       },
     );
     const posting = inquiryPostingOf(posted.doc);
+    // State's newest NVC week, for a manager's cases waiting there. Unread, the summary goes without the line.
+    const nvcNewest = nvcDayNoticeOpen()
+      ? await one("SELECT json FROM perm_docs WHERE key = 'nvc_timeframes'").then(
+          (row) => nvcReadingsOf(row?.json)[0],
+          (error: unknown) => {
+            log.warn("Weekly digest: the NVC dates unreadable, sent without them", { error: error instanceof Error ? error.message : String(error) });
+            return undefined;
+          },
+        )
+      : undefined;
     // The step figures a road's pending USCIS step is dated by on the home and the case page, so the email says when
     // it's likely decided in the app's own words. Read as roads need them; a read that fails leaves the line out.
     const stepFiguresOf = stepFiguresForSend(posted, easternDay());
@@ -863,6 +873,17 @@ export const sendWeeklyDigest = internalAction({
             if (employers.length > 0) content = { ...content, employers };
           } catch (error) {
             log.warn("Weekly digest: the employers' week failed, left out", { error: error instanceof Error ? error.message : String(error) });
+          }
+        }
+
+        // Their cases waiting on NVC, for someone managing cases. An extra too.
+        if (nvcNewest && sideOf(profile) === "managing") {
+          step = "counting their cases at NVC";
+          try {
+            const nvc = nvcWeekLine(await ctx.runQuery(internal.nvcDayNotices.waitingFor, { userId }), nvcNewest);
+            if (nvc) content = { ...content, nvc };
+          } catch (error) {
+            log.warn("Weekly digest: the cases at NVC failed, left out", { error: error instanceof Error ? error.message : String(error) });
           }
         }
 

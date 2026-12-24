@@ -26,6 +26,7 @@ export function caseListParams(filters: CaseListFilters, sort: CaseListSort = DE
   if (filters.searchQuery) params.set("search", filters.searchQuery);
   if (filters.favoritesOnly) params.set("favorites", "true");
   if (filters.duplicatesOnly) params.set("duplicates", "true");
+  if (filters.atNvc) params.set("nvc", "true");
   if (filters.kind) params.set("kind", filters.kind);
   // True is the default: only the All tab is written.
   if (filters.activeOnly === false) params.set("activeOnly", "false");

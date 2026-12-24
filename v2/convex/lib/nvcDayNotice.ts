@@ -2,12 +2,14 @@
  * The notice that the National Visa Center has reached a saved case's own day (src/lib/nvcOwnDay.ts nvcNewlyReached
  * says when): one in the app and one row of that morning's reminder email, once a step a case. It rides the daily
  * reminder run (scheduledJobs.ts getCasesNeedingReminders, deadlineDigest.ts), and convex/nvcDayNotices.ts keeps the
- * once.
+ * once. The same switch holds the weekly summary's line on a manager's cases waiting on NVC (nvcWeekLine).
  *
  * BEHIND A SWITCH. Convex's `NVC_DAY_NOTICE_OPEN` must be "on", and stays off until the Privacy Policy's line on it is
  * live: it's a new use of days people had already saved.
  */
 import { v } from "convex/values";
+
+import { longDate, shortDate } from "./months";
 
 import type { NvcOwnStep } from "../../src/lib/nvcOwnDay";
 
@@ -48,6 +50,20 @@ export const nvcReadingValidator = v.object({
   reviewLagDays: v.number(),
 });
 export type NvcNoticeReading = typeof nvcReadingValidator.type;
+
+/** How many of an account's open cases wait on each of NVC's two steps. */
+export const nvcWaitingValidator = v.object({ cases: v.number(), documents: v.number() });
+
+/** The weekly summary's line for someone managing cases: how many wait on NVC, and the day it's at on their steps. */
+export function nvcWeekLine(n: typeof nvcWaitingValidator.type, newest: NvcNoticeReading | undefined): string | null {
+  const total = n.cases + n.documents;
+  if (total === 0 || !newest) return null;
+  const at = [
+    n.cases > 0 ? `opening cases it received ${shortDate(newest.createdThrough)}` : null,
+    n.documents > 0 ? `reviewing documents sent ${shortDate(newest.reviewedThrough)}` : null,
+  ].filter((x) => x !== null);
+  return `${total} ${total === 1 ? "case is" : "cases are"} waiting on the National Visa Center. On ${longDate(newest.asOf)}, it was ${at.join(" and ")}.`;
+}
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
