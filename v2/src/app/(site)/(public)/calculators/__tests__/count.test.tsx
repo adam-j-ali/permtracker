@@ -11,12 +11,10 @@ import CalculatorsPage from "../page";
  * as a calculator. One count, the site map's, wherever a reader sees one.
  */
 describe("the calculators page's count", () => {
-  it("opens with the site map's number of calculators, split into the two kinds", () => {
+  it("opens with the site map's number of calculators", () => {
     render(<CalculatorsPage />);
-    const lede = screen.getByText(/calculators:/);
-    const [total, mine, field] = (lede.textContent ?? "").match(/\d+/g)!.map(Number);
-    expect(total).toBe(CALCULATOR_PAGES.length);
-    expect(mine! + field!).toBe(total);
+    const lede = screen.getByText(/free calculators works from/);
+    expect((lede.textContent ?? "").match(/\d+/g)!.map(Number)).toEqual([CALCULATOR_PAGES.length]);
   });
 
   it("agrees with the Data menu's own line", () => {
