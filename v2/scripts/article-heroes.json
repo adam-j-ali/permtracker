@@ -2177,6 +2177,16 @@
     "source": "https://commons.wikimedia.org/wiki/File:50yearcalendar.JPG",
     "alt": "A round brass desk calendar that covers 50 years, with the months around its upper edge and the days of the month below"
   },
+  "changelog/a-picture-on-every-page": {
+    "capture": {
+      "url": "/uscis-processing-times",
+      "width": 1100,
+      "height": 825,
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 24, 2026",
+    "alt": "PERM Tracker's USCIS processing times page: forms grouped under colour drawings, such as Green cards and Family and adoption, each with its plain name and how long half of its cases take"
+  },
   "changelog/how-many-from-your-filing-month": {
     "capture": {
       "url": "/perm-queue/2026-05",

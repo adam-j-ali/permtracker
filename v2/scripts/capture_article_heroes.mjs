@@ -10,7 +10,7 @@
  *
  * Reads the `capture` entries of scripts/article-heroes.json and of
  * scripts/article-figures.json (the pictures inside an article's text), or of the file CAPTURE_SPEC names. One headless
- * Chrome, pages one after another (never two browsers at once on this Mac).
+ * Chrome, pages one after another.
  * scripts/make_article_heroes.py turns the PNGs into the 1600x1200 WebPs.
  */
 import { chromium } from "playwright-core";
@@ -46,17 +46,19 @@ const HIDE = `
   html { scroll-behavior: auto !important; }
 `;
 
-// One headless Chrome on this machine at a time: wait up to 3 minutes for any other to finish.
+// At most six headless browsers on this machine: wait up to 3 minutes for a place. A browser's own child processes
+// (--type=) and a shell whose command merely mentions the flag aren't browsers.
 for (let i = 0; ; i++) {
   let busy = false;
   try {
-    busy = execSync('pgrep -f -- "--headless"', { stdio: ["ignore", "pipe", "ignore"] }).toString().trim() !== "";
+    const list = execSync('pgrep -fl -- "--headless"', { stdio: ["ignore", "pipe", "ignore"] }).toString().split("\n");
+    busy = list.filter((l) => /^\d+ \S.*(Google Chrome|chrome-headless-shell)\s--/.test(l) && !l.includes("--type=")).length >= 6;
   } catch {
     busy = false;
   }
   if (!busy) break;
   if (i >= 180) {
-    console.error("another headless Chrome is still running after 3 minutes; not starting");
+    console.error("six headless browsers are still running after 3 minutes; not starting");
     process.exit(3);
   }
   await new Promise((r) => setTimeout(r, 1000));

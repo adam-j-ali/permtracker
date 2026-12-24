@@ -110,6 +110,7 @@ OTHER_SUBJECT = {"12-820", "18-1447"}  # a child taken abroad, under the Hague C
 CAPTIONS: dict[str, str] = {
     "26A560": "Mullin v. Friends of the Ruidosa Church",
     "26-426": "Department of Homeland Security v. D.V.D.",
+    "25-5": "Mullin v. Al Otro Lado",  # an organization
 }
 # Words these questions and summaries capitalise that are never a person here, past the shared list.
 WORDS = frozenset("""first second third fourth fifth sixth seventh eighth ninth tenth eleventh circuits convention against

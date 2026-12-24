@@ -38,6 +38,7 @@ const NOT_A_NAME: Record<string, Record<string, string>> = {
   "src/components/warn/WarnTable.tsx": { "${name}": "a state's name, from the site's own list of states" },
   "src/lib/wageLevelEstimate.ts": { "${o.jobZone}": "a Job Zone's number" },
   "convex/lib/bulletinPushWords.ts": { "${line}": "a visa bulletin line" },
+  "src/lib/ai/undoActions.ts": { "${params.role}": "spouse or child" },
   "src/lib/dailyUpdate.ts": { "${weekday}": "a day of the week", "${next}": "a day of the week" },
   "convex/lib/perm/calculators/priorityDate.ts": { "${petitionFormOf(c)}": "a form's number" },
   "convex/lib/ruleSteps.ts": { "${who}": "an agency" },
