@@ -309,10 +309,17 @@ export async function PermBoard({
       children
     );
 
-  // The long parts wait behind one line at every width, not only on a phone.
+  // The long parts wait behind one line at every width, not only on a phone. Opened, the line is the part's title, so the
+  // same title inside is for screen readers, and the part's own rule and gap above go: a link lands with the line whole,
+  // under the "On this page" bar.
   const longFold = (title: string, figure: string | null, children: ReactNode) =>
     folded ? (
-      <ChapterFold summary={title} hint={figure} phoneRow className="mt-3 max-sm:border-b-2 max-sm:border-border sm:mt-6">
+      <ChapterFold
+        summary={title}
+        hint={figure}
+        phoneRow
+        className="mt-3 max-sm:border-b-2 max-sm:border-border sm:mt-6 [&_#decisions-h]:sr-only [&_#filings-h]:sr-only [&_#wait-h]:sr-only [&>div>section.border-t-2]:mt-0 [&>div>section.border-t-2]:border-t-0 [&>div>section.border-t-2]:pt-0"
+      >
         {children}
       </ChapterFold>
     ) : (
