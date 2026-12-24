@@ -6,7 +6,8 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
-import { USCIS_TIMES_PAGE_FAMILIES, USCIS_TIMES_PAGES } from "./paths";
+import { USCIS_TIMES_PAGE_FAMILIES, USCIS_TIMES_PAGES, USCIS_TIMES_PARTS } from "./paths";
+import { postsUsing } from "@/lib/content";
 import { secretMatches } from "@/lib/secretMatch";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -15,7 +16,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (!(await secretMatches(secret, expected))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  for (const path of USCIS_TIMES_PAGES) revalidatePath(path);
+  const paths = [...USCIS_TIMES_PAGES, ...postsUsing(USCIS_TIMES_PARTS)];
+  for (const path of paths) revalidatePath(path);
   for (const family of USCIS_TIMES_PAGE_FAMILIES) revalidatePath(family, "page");
-  return NextResponse.json({ revalidated: USCIS_TIMES_PAGES.length + USCIS_TIMES_PAGE_FAMILIES.length, paths: USCIS_TIMES_PAGES, now: Date.now() });
+  return NextResponse.json({ revalidated: paths.length + USCIS_TIMES_PAGE_FAMILIES.length, paths, now: Date.now() });
 }
