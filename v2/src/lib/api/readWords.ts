@@ -7,6 +7,8 @@
  *
  * Kept short: the whole list of tools is read before every question, and paid for each time.
  */
+import { OPT_UNEMPLOYMENT_DAYS, STEM_OPT_UNEMPLOYMENT_DAYS } from "../../../convex/lib/perm/calculators/f1Dates";
+
 export const READ_WORDS = {
   getCase: "One DOL case by its number: status, filing date, employer and, once decided, DOL's record. PERM, prevailing wage, H-1B LCA, H-2A, H-2B and CW-1.",
   findCases:
@@ -71,3 +73,6 @@ export const chatRecordWords = {
   reportedTimelines: `${W.getTimelines} For everyone, one USCIS office or one consulate; view places compares places. ${W.selfReported}`,
   estimateAccuracy: W.getAccuracy,
 } as const;
+
+/** What a question about OPT's limits is answered with, from the rules the cap-gap and OPT calculator works from. */
+export const OPT_ANSWER = `OPT allows ${OPT_UNEMPLOYMENT_DAYS} days of unemployment in all, or ${STEM_OPT_UNEMPLOYMENT_DAYS} with a STEM extension, the first period included (8 CFR 214.2(f)(10)(ii)(E)). A timely filed H-1B cap petition asking for a change of status keeps F-1 status and OPT work authorization until April 1 of the fiscal year, or the approved petition's start date if earlier (8 CFR 214.2(f)(5)(vi)).`;

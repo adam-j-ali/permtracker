@@ -74,6 +74,7 @@ const mayRemind = (on: CasePremiumKind): boolean => on === "i140" || premiumForm
 const contentValidator = v.object({
   kind: v.union(v.literal("due"), v.literal("owed")),
   on: v.union(v.literal("i140"), v.literal("o1"), v.literal("h1b"), v.literal("h2b"), v.literal("opt")),
+  form: v.optional(v.union(v.literal("I-360"), v.literal("I-526"))),
   deadline: v.string(),
   days: v.number(),
   from: v.union(v.literal("i907"), v.literal("receipt"), v.literal("filing"), v.literal("clock"), v.literal("answer")),
@@ -159,7 +160,7 @@ export const claimFor = internalMutation({
     const content: PremiumReminderContent = {
       ...event,
       name: replyGreetingName(profile.fullName || user.name, user.email),
-      petition: petitionWords(sideOf(profile), caseInSentence(c, ""), event.on),
+      petition: petitionWords(sideOf(profile), caseInSentence(c, ""), event.on, event.form),
       href: `/cases/${String(c._id)}`,
       ...(readOn ? { readOn } : {}),
     };

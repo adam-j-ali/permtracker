@@ -20,6 +20,7 @@ import { readTrend } from "@/lib/figureTrend";
 import { STOP } from "@/lib/roadStops";
 import { answerOf } from "@/lib/stepAnswer";
 import { cn } from "@/lib/utils";
+import { MONTH_NAMES } from "@convex/lib/months";
 
 /**
  * The road as one board: a row for each step, its mark, its name and question on the left, the answer, its line and
@@ -37,8 +38,13 @@ const MARK: Record<string, { Icon: Icon; tile: string }> = {
   "uscis-day": { Icon: PulseIcon, tile: "bg-foreground text-background" },
 };
 
-/** "Checked December 23, 2026" inside a sentence: "checked December 23, 2026". A month or a program's name keeps its capital. */
-const lowerFirst = (when: string) => when.replace(/^(Checked|Updated|Quarter|End) /, (w) => w.toLowerCase());
+const LONG_MONTH = new RegExp(`\\b(${MONTH_NAMES.join("|")})\\b`, "g");
+/** "Checked December 23, 2026" as a row's small print: "Dec 23, 2026". What isn't a plain day keeps its words ("quarter ended Sep 30, 2026"). */
+const shortWhen = (when: string) =>
+  when
+    .replace(/^(Checked|Updated) /, "")
+    .replace(/^(Quarter|End) /, (w) => w.toLowerCase())
+    .replace(LONG_MONTH, (m) => m.slice(0, 3));
 
 // The trend's words on paper, coloured by what the move means for someone waiting.
 const TONE = { good: "text-data-good-ink", bad: "text-data-bad-ink", neutral: "text-soft" } as const;
@@ -71,7 +77,7 @@ function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: n
   const moved = answer.trend ? readTrend(answer.trend) : null;
   // "12 of 15 moved forward": the count is the figure, its words sit small under it.
   const [, figure = answer.value, tail] = /^([\d,.]+ of [\d,.]+) (.+)$/.exec(answer.value) ?? [];
-  const whose = card.h.kind === "official" ? "the agency's figure" : "our daily count";
+  const whose = card.h.kind === "official" ? "the agency's figure" : "our count";
   return (
     <li
       className={cn(
@@ -100,7 +106,7 @@ function RoadRow({ card, at, half, last }: { card: RoadCard; at: number; half: n
         <span className="col-span-2 col-start-2 mt-1 text-sm leading-snug text-soft">
           <KeepWhole>{answer.label}</KeepWhole>{" "}
           <span className="text-muted-foreground">
-            <KeepWhole>{`(${lowerFirst(card.h.when)}, ${whose})`}</KeepWhole>
+            <KeepWhole>{`(${shortWhen(card.h.when)}, ${whose})`}</KeepWhole>
           </span>
         </span>{" "}
         {answer.trend && moved ? (

@@ -386,7 +386,7 @@ export function CaseStatusEmpty({
   // table, DOL stopped printing a month on Oct 31 2026, and the figure dropped out with nothing said.
   const facts: QueueFact[] = queueNowFacts(deciding, front);
   if (wallTotal !== null) {
-    facts.push({ kind: "wall", label: "Undecided cases", value: formatInt(wallTotal), note: "across every filing month, the whole wall" });
+    facts.push({ kind: "wall", label: "Undecided cases", value: formatInt(wallTotal), note: "across all filing months" });
   }
   if (publishedFront && publishedFront !== front && publishedFront !== deciding?.month) {
     const asOf = longDate(publishedAsOf);

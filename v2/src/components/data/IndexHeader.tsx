@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
+import { BOX_BUTTON, BOX_FIELD, BOX_INPUT, BOX_ROW } from "@/components/search/boxStyle";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
@@ -148,8 +148,8 @@ export function IndexSearch({
         {keepWhole(title)}
       </label>{" "}
       {note ? <p className="mt-1 text-sm leading-relaxed text-soft">{keepWhole(note)}</p> : null}{" "}
-      <div className="mt-3 flex gap-2">
-        <RecentSearchesField record="submit" className="min-w-0 flex-1">
+      <div className={cn(BOX_ROW, "mt-3")}>
+        <RecentSearchesField record="submit" className={BOX_FIELD}>
           <input
             id="index-search"
             name={name}
@@ -158,14 +158,14 @@ export function IndexSearch({
             minLength={2}
             autoComplete="off"
             placeholder={placeholder}
-            className="h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={BOX_INPUT}
           />
         </RecentSearchesField>{" "}
-        <button type="submit" className={buttonVariants({ size: "lg" })}>
+        <button type="submit" className={BOX_BUTTON}>
           {button}
         </button>
       </div>{" "}
-      {footer ? <div className="mt-3 text-sm border-t-2 border-border">{footer}</div> : null}
+      {footer ? <div className="mt-4 border-t-2 border-border pt-2 text-sm">{footer}</div> : null}
     </form>
   );
 }

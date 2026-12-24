@@ -1,6 +1,7 @@
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { ReactNode } from "react";
 
+import { PhonePart } from "@/components/ui/phone-part";
 import { SectionNext } from "@/components/board/perm/BoardParts";
 import { LcaNowStrip } from "@/components/board/lca/BoardParts";
 import { BOARD_DATASETS, LIST_DATASETS } from "./datasets";
@@ -253,14 +254,18 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
         <>
           <StepPicturesBoundary scheme={LCA_STEP} records={records} today={today} />{" "}
 
-          <LcaMonthsSection
-            bars={bars}
-            months={monthDays}
-            frontDay={line?.day ?? null}
-            frontMonth={frontMonth}
-            where={where}
-            decidedFrom={decidedDays[0]?.date ?? null}
-          />{" "}
+          <PhonePart title="Every filing month">
+            <div className="max-sm:[&>section:first-child]:mt-4 max-sm:[&>section:first-child>h2]:sr-only">
+              <LcaMonthsSection
+                bars={bars}
+                months={monthDays}
+                frontDay={line?.day ?? null}
+                frontMonth={frontMonth}
+                where={where}
+                decidedFrom={decidedDays[0]?.date ?? null}
+              />
+            </div>
+          </PhonePart>{" "}
           <SectionNext
             label="Next steps for a filed LCA"
             steps={[
@@ -270,9 +275,17 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
             ]}
           />{" "}
 
-          <LcaTodaySection reading={reading} days={days} filedByDay={reads?.filedByDay ?? []} flow={flow} />{" "}
+          <PhonePart title="Today and each day">
+            <div className="max-sm:[&>section:first-child]:mt-4 max-sm:[&>section:first-child>h2]:sr-only">
+              <LcaTodaySection reading={reading} days={days} filedByDay={reads?.filedByDay ?? []} flow={flow} />
+            </div>
+          </PhonePart>{" "}
 
-          <LcaWaitSection waits={waits} today={today} asOf={asOf} />{" "}
+          <PhonePart title="How long LCAs take">
+            <div className="max-sm:[&>section:first-child]:mt-4 max-sm:[&>section:first-child>h2]:sr-only">
+              <LcaWaitSection waits={waits} today={today} asOf={asOf} />
+            </div>
+          </PhonePart>{" "}
           <SectionNext
             label="Next steps after the LCA"
             steps={[

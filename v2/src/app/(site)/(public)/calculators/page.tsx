@@ -109,9 +109,6 @@ const START_WITH = [
   "/tools/i485-queue-position",
   "/tools/pwd-calculator",
 ].flatMap((href) => SECTIONS.filter((p) => p.href === href));
-/** How many of the explorers the site map counts as calculators: the page's count is the site map's. */
-const EXPLORER_TOOL_COUNT = CALCULATOR_PAGES.length - CASE_TOOLS.length;
-
 export default function CalculatorsPage() {
   const itemList = {
     "@context": "https://schema.org",
@@ -136,8 +133,8 @@ export default function CalculatorsPage() {
           PERM, green card and visa calculators
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          {CALCULATOR_PAGES.length} calculators: {CASE_TOOLS.length} about your case and {EXPLORER_TOOL_COUNT}{" "}
-          about the field you filed into. Free, on the government&apos;s own data.
+          {CALCULATOR_PAGES.length} free calculators: {CASE_TOOLS.length} about your case and{" "}
+          {CALCULATOR_PAGES.length - CASE_TOOLS.length} about your field, on the government&apos;s data.
         </p>
       </header>
     </div>{" "}
@@ -226,7 +223,7 @@ export default function CalculatorsPage() {
           another card with a diagram of a mechanism they do not have. */}
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">
-          And the field you filed into
+          Wages and approval rates in your field
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           These ask nothing about your case. They tell you whether a wage or a

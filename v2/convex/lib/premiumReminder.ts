@@ -22,6 +22,7 @@ import {
   type CasePremiumKind,
   type PremiumCountedFrom,
 } from "./perm/calculators/casePremium";
+import { petitionFormOf } from "./perm/greenCard";
 import { premiumEventKind } from "./perm/calculators/premiumClock";
 import { daysBetween, easternDay } from "./time";
 
@@ -55,6 +56,8 @@ export interface PremiumReminderEvent {
   kind: PremiumReminderKind;
   /** What the clock is on: an I-140, or another kind of case (sent only while PREMIUM_FORMS_OPEN is on). */
   on: CasePremiumKind;
+  /** A petition's own form when it isn't the I-140 (petitionFormOf), which names it in the email. */
+  form?: "I-360" | "I-526";
   /** The period's last day, "YYYY-MM-DD": the event's key, so a new period after an answer is a new event. */
   deadline: string;
   /** The period's length in business days: 15 for a petition (45 for EB-1C or a national interest waiver), 30 for an I-765. */
@@ -68,7 +71,8 @@ export function premiumReminderFor(c: CasePremiumFacts, today: string): PremiumR
   const premium = casePremium(c, today);
   const clock = premium?.clock;
   if (!premium || !clock?.deadline) return null;
-  const event = { on: premium.kind, deadline: clock.deadline, days: clock.days, from: premium.from };
+  const petition = premium.kind === "i140" ? petitionFormOf(c as Parameters<typeof petitionFormOf>[0]) : "I-140";
+  const event = { on: premium.kind, ...(petition !== "I-140" ? { form: petition } : {}), deadline: clock.deadline, days: clock.days, from: premium.from };
   if (clock.phase === "running" && clock.deadline === today) return { kind: "due", ...event };
   if (clock.phase === "owed" && daysBetween(clock.deadline, today) <= OWED_WITHIN_DAYS) return { kind: "owed", ...event };
   return null;
@@ -91,8 +95,8 @@ export interface PremiumReminderContent extends PremiumReminderEvent {
 }
 
 /** The petition in a sentence: the person's own, or the case a manager keeps (caseInSentence's words). */
-export function petitionWords(side: "waiting" | "managing", caseName: string, on: CasePremiumKind = "i140"): string {
-  const noun = premiumNoun(on);
+export function petitionWords(side: "waiting" | "managing", caseName: string, on: CasePremiumKind = "i140", form?: PremiumReminderEvent["form"]): string {
+  const noun = form ?? premiumNoun(on);
   if (side === "waiting") return `your ${noun}`;
   return caseName ? `the ${noun} for ${caseName}` : `the ${noun} on your case`;
 }

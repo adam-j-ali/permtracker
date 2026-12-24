@@ -5,6 +5,7 @@
 import { SITE_URL } from "@/lib/constants/site";
 import { questionFor, questionsByStep, TYPED_QUESTIONS } from "@/lib/search/questions";
 
+import { OPT_ANSWER } from "./readWords";
 import type { ReadResult } from "./reads";
 
 export const QUESTION_MIN = 3;
@@ -29,8 +30,13 @@ export function cleanAnswerQuery(raw: string | null): { ok: true; value: string 
   return { ok: true, value: q };
 }
 
+/** A line that's only the word, or asks about the unemployment days: answered with OPT's limits. */
+const OPT_ASKED = /^\/?(stem[ -]?)?opt$|\bopt unemployment\b|\bunemployment days\b/i;
+const CAP_GAP = TYPED_QUESTIONS.find((x) => x.id === "cap-gap")!;
+
 export async function lookupAnswer(q: string): Promise<ReadResult<AnswerLookup>> {
-  const asked = questionFor(q);
+  const asked = questionFor(q) ?? (OPT_ASKED.test(q) ? CAP_GAP : null);
+  const opt = asked?.id === "cap-gap" || OPT_ASKED.test(q);
   const all = `${SITE_URL}/faq`;
   if (!asked) {
     return { ok: false, status: 404, code: "not_found", message: "No page here answers that question. Every question answered is listed at the link.", url: all };
@@ -41,7 +47,7 @@ export async function lookupAnswer(q: string): Promise<ReadResult<AnswerLookup>>
     data: {
       query: q,
       ...link(asked),
-      ...(asked.says ? { answer: asked.says.full } : {}),
+      ...(asked.says ? { answer: asked.says.full } : opt ? { answer: OPT_ANSWER } : {}),
       step: questionsByStep().find((s) => s.questions.some((x) => x.id === asked.id))!.name,
       related: TYPED_QUESTIONS.filter((x) => x.step === asked.step && x.id !== asked.id).map(link),
     },

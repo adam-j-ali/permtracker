@@ -47,6 +47,7 @@ import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { formatDollars } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
+import { GuideNext } from "@/components/content/GuideNext";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities"] as const;
@@ -154,7 +155,7 @@ export default async function PermWagesPage() {
 
       <IndexHeader
         title="PERM wages: what each job pays"
-        lede="What each employer committed to pay, on the federal filing itself."
+        lede="What employers offered to pay for each job, as written on their PERM filings."
         figures={[
           ...(ladder?.p50 != null
             ? [{ kind: "measured" as const, label: "The median certified offer", value: formatDollars(ladder.p50), note: `of ${formatInt(ladder.count)} cases` }]
@@ -195,7 +196,7 @@ export default async function PermWagesPage() {
           {ladder ? (
             <section id="ladder" className="dark @container mt-10 border-2 shadow-hard border-black bg-[#141414] text-foreground p-6 sm:p-8">
               <h2 className="font-heading text-2xl font-bold">
-                The whole wage ladder
+                How PERM pay spreads, low to high
               </h2>{" "}
               <dl className="mt-6 grid [&>*]:min-w-0 grid-cols-2 gap-4 @md:grid-cols-3 @2xl:grid-cols-5">
                 {[
@@ -345,6 +346,7 @@ export default async function PermWagesPage() {
       <p className="mt-8 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         Filings newer than DOL&apos;s last published file aren&apos;t in this table: DOL reports the occupation and the wage only when it publishes the decided case. Those cases are on the <Link href="/perm-cases#live" className="link">live list</Link>, by employer.
       </p>{" "}
+      <GuideNext slug="explore-perm-wages">{"How to explore PERM wages"}</GuideNext>{" "}
       <DataProvenance datasets={DATASETS} />
     </div>
   );

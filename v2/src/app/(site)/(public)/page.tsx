@@ -54,6 +54,8 @@ import { rulerOf } from "@/lib/board";
 import type { HeroTrends, HeroWait } from "@/components/home/HeroSection";
 import { backlogTrend, dayTrend, waitTrend } from "@/lib/homeTrends";
 import { homeMonths } from "@/lib/homeMonths";
+import { homeSample } from "@/lib/homeSample";
+import { loadPermEstimateContext } from "@/lib/db/permEstimate";
 import { easternDay } from "@convex/lib/time";
 import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
@@ -145,7 +147,7 @@ export default async function HomePage() {
   // The pulse reads our own sweep's record, a third clock: it moves when the
   // sweep finishes, and /api/revalidate-sweep expires this page then. Either
   // read failing drops the band, never the page.
-  const [snapshot, record, observed, checks, siteReviews, backlog, permBoard, line, pwdSummary, casesMeta, todaySoFar] = await Promise.all([
+  const [snapshot, record, observed, checks, siteReviews, backlog, permBoard, line, pwdSummary, casesMeta, todaySoFar, estimates] = await Promise.all([
     getProcessingTimes(),
     getRecordLedger(),
     getObservedDays().catch(softFail("home/page.getObservedDays", [])),
@@ -166,6 +168,8 @@ export default async function HomePage() {
     // Today's decisions so far and the last whole day: the one reading the PERM board and the month pages print too.
     // A failed read leaves the last day's figure from the series above.
     getTodaySoFar().catch(softFail("home/page.getTodaySoFar", null)),
+    // The estimator's inputs, for the case box's own example answer; without them the box says it in words.
+    loadPermEstimateContext().catch(softFail("home/page.loadPermEstimateContext", null)),
   ]);
   const analyst = snapshot
     ? analystReviewQueue(snapshot.permQueues)
@@ -174,6 +178,7 @@ export default async function HomePage() {
   // The month DOL is deciding: our check first, DOL's own table when the check can't say (lib/permLine.ts).
   const workingMonth = line?.month ?? analyst?.priorityDate ?? null;
   const months = homeMonths(backlog, workingMonth, easternDay().slice(0, 7));
+  const sample = estimates ? homeSample(estimates, workingMonth, easternDay()) : null;
   const pwdPending =
     permPending(pwdSummary) ??
     (snapshot?.pwdPermBacklog?.length ? snapshot.pwdPermBacklog.reduce((sum, r) => sum + r.remainingRequests, 0) : null);
@@ -207,6 +212,7 @@ export default async function HomePage() {
         trends={heroTrends(permBoard, lastDay)}
         approval={approvalRate(casesMeta, observed)}
         months={months}
+        sample={sample}
         board={{
           frontierMonth: workingMonth,
           lastDay: lastDay ? { date: lastDay.day.date, total: lastDay.day.total } : null,

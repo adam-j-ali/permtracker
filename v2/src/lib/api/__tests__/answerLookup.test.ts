@@ -18,6 +18,15 @@ describe("lookupAnswer", () => {
     expect(await lookupAnswer("best pizza near me")).toMatchObject({ ok: false, status: 404, url: "https://permtracker.app/faq" });
   });
 
+  it("answers a bare OPT question with the two limits and the page that works them out", async () => {
+    for (const q of ["/opt", "stem opt", "how many unemployment days do I get", "can I keep working during the cap gap"]) {
+      const r = await lookupAnswer(q);
+      if (!r.ok) throw new Error(`${q}: ${r.message}`);
+      expect(r.data.answer).toMatch(/90 days.*150.*April 1/s);
+      expect(r.data.url).toBe("https://permtracker.app/tools/cap-gap-calculator#when");
+    }
+  });
+
   it("refuses an empty or endless question", () => {
     expect(cleanAnswerQuery(" ").ok).toBe(false);
     expect(cleanAnswerQuery("x".repeat(301)).ok).toBe(false);

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { trackLookup } from "@/lib/funnelEvents";
-import { buttonVariants } from "@/components/ui/button";
+import { BOX_BUTTON, BOX_FIELD, BOX_INPUT, BOX_ROW } from "@/components/search/boxStyle";
 import { cn } from "@/lib/utils";
 import { useFinderDock } from "@/components/tools/FinderDock";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
@@ -53,8 +53,6 @@ export interface CaseLookupFormProps {
   label?: string;
   /** For a block that already asks the question: the label is read, not shown. */
   compact?: boolean;
-  /** Box and button one under the other at every width (a narrow column). */
-  stack?: boolean;
   /**
    * The page "Don't have the number?" also offers, and its words. Null leaves the whole line
    * off, the finder with it (the embed, which answers inside its own frame).
@@ -124,7 +122,6 @@ export function CaseLookupForm({
   className,
   label = "Your PERM case number",
   compact = false,
-  stack = false,
   searchHref = "/case-search",
   searchLabel = SEARCH_LABEL,
   more,
@@ -195,7 +192,7 @@ export function CaseLookupForm({
         <label htmlFor={inputId} className={compact ? "sr-only" : "block text-base font-semibold"}>
           {keepWhole(label)}
         </label>{" "}
-        <div className={cn("flex flex-wrap items-stretch gap-3", !compact && "mt-2")}>
+        <div className={cn(BOX_ROW, !compact && "mt-2")}>
           {/* The box offers a signed-in person's own case numbers, then this visitor's recent searches, and keeps
               the number it sends; inside another site's page (the embed) it does none of it. */}
           <RecentSearchesField
@@ -203,7 +200,7 @@ export function CaseLookupForm({
             off={action.startsWith("/embed/")}
             own="cases"
             ownHref={(n) => `${action}?case=${encodeURIComponent(n)}`}
-            className={cn("min-w-0 flex-1", stack ? "basis-full" : "basis-56")}
+            className={BOX_FIELD}
           >
             <input
               id={inputId}
@@ -232,16 +229,13 @@ export function CaseLookupForm({
               maxLength={names ? 120 : 40}
               aria-invalid={malformed || undefined}
               aria-describedby={hint ? helpId : undefined}
-              className={cn(
-                "h-12 w-full min-w-0 border border-input bg-card px-4 text-base placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring",
-                !names && "font-mono",
-              )}
+              className={cn(BOX_INPUT, !names && "font-mono sm:text-base")}
             />
           </RecentSearchesField>{" "}
           <button
             type="submit"
             data-ph-capture-attribute-cta="case-lookup"
-            className={cn(buttonVariants({ size: "lg" }), "h-12 w-full", !stack && "sm:w-auto")}
+            className={BOX_BUTTON}
           >
             {buttonLabel}
           </button>

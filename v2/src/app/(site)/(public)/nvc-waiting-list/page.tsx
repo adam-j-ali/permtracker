@@ -5,6 +5,7 @@
  * reconciles every report against itself and against the report before it.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
 import { Spark as Trend } from "@/components/data/FigureVisual";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
@@ -236,39 +237,51 @@ export default async function NvcWaitingListPage() {
           </section>
 
           {wl.employmentByCountry.length ? (
-            <section className="mt-12" aria-labelledby="countries">
-              <h2 id="countries" className="font-heading text-2xl font-bold">
-                Employment-based, by country, {dateLabel(newest.asOf)}
-              </h2>{" "}
-              <ul className="mt-4 grid grid-cols-1 gap-2 [&>*]:min-w-0 sm:grid-cols-2">
-                {wl.employmentByCountry.map((c) => (
-                  <Fragment key={c.country}>
-                    {" "}
-                    <li className="flex items-baseline justify-between gap-3 border-b border-border py-2">
-                      <span>{c.country}</span>{" "}
-                      <span className="font-bold tabular-nums">{c.applicants.toLocaleString("en-US")}</span>
-                    </li>
-                  </Fragment>
-                ))}
-              </ul>{" "}
-              <CsvLink className="mt-4" csv={nvcCountryCsv(wl)} filename="nvc-waiting-list-by-country.csv" />
-            </section>
+            <PhonePart title="Employment-based, by country" className="max-sm:mt-3">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <section className="mt-12" aria-labelledby="countries">
+                  <h2 id="countries" className="font-heading text-2xl font-bold">
+                    Employment-based, by country, {dateLabel(newest.asOf)}
+                  </h2>{" "}
+                  <ul className="mt-4 grid grid-cols-1 gap-2 [&>*]:min-w-0 sm:grid-cols-2">
+                    {wl.employmentByCountry.map((c) => (
+                      <Fragment key={c.country}>
+                        {" "}
+                        <li className="flex items-baseline justify-between gap-3 border-b border-border py-2">
+                          <span>{c.country}</span>{" "}
+                          <span className="font-bold tabular-nums">{c.applicants.toLocaleString("en-US")}</span>
+                        </li>
+                      </Fragment>
+                    ))}
+                  </ul>{" "}
+                  <CsvLink className="mt-4" csv={nvcCountryCsv(wl)} filename="nvc-waiting-list-by-country.csv" />
+                </section>
+              </div>
+            </PhonePart>
           ) : null}
 
-          <section className="mt-12" aria-labelledby="family">
-            <h2 id="family" className="font-heading text-2xl font-bold">
-              Family-sponsored, by category
-            </h2>{" "}
-            <CategoryTable rows={family} caption="Family-sponsored applicants at the National Visa Center, each November" />
-          </section>
+          <PhonePart title="Family-sponsored, by category" className="max-sm:mt-3">
+            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <section className="mt-12" aria-labelledby="family">
+                <h2 id="family" className="font-heading text-2xl font-bold">
+                  Family-sponsored, by category
+                </h2>{" "}
+                <CategoryTable rows={family} caption="Family-sponsored applicants at the National Visa Center, each November" />
+              </section>
+            </div>
+          </PhonePart>
 
-          <section className="mt-12" aria-labelledby="every-year">
-            <h2 id="every-year" className="font-heading text-2xl font-bold">
-              Every year, newest first
-            </h2>{" "}
-            <YearTable rows={[...employment, ...family]} />{" "}
-            <CsvLink className="mt-4" csv={nvcCsv(wl)} filename="nvc-waiting-list.csv" />
-          </section>{" "}
+          <PhonePart title="Every year, newest first" className="max-sm:mt-3">
+            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+              <section className="mt-12" aria-labelledby="every-year">
+                <h2 id="every-year" className="font-heading text-2xl font-bold">
+                  Every year, newest first
+                </h2>{" "}
+                <YearTable rows={[...employment, ...family]} />{" "}
+                <CsvLink className="mt-4" csv={nvcCsv(wl)} filename="nvc-waiting-list.csv" />
+              </section>
+            </div>
+          </PhonePart>{" "}
 
           <CaveatFold title="How it's read, and what it can't tell you" className="mt-12">
             <div className="mt-3 max-w-3xl space-y-3 text-base leading-relaxed text-soft">

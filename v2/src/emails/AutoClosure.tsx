@@ -14,6 +14,7 @@ import { EmailLayout, EmailButton, EmailHeader } from "./components";
 import { labelStyle, valueStyle, detailsSectionStyle, ctaSectionStyle } from "./components/emailStyles";
 import { SITE_URL } from "../../convex/lib/links";
 import { caseInSentence, shownWorker } from "../../convex/lib/caseLabel";
+import { TermNotes } from "./components/TermNotes";
 
 export interface AutoClosureProps {
   /** Beneficiary name */
@@ -88,6 +89,7 @@ export function AutoClosure({
         <Text className="em-closure-reason" style={styles.closureReason}>{reason}</Text>
       </Section>
 
+      <TermNotes texts={[violationType, reason]} />
       <Section style={styles.timestamp}>
         <Text className="em-text-secondary" style={styles.timestampText}>Closed on {closedAt}</Text>
       </Section>

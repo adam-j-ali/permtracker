@@ -29,6 +29,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { GuideNext } from "@/components/content/GuideNext";
 
 /**
  * Family-sponsored cutoff history from the bulletin archive.
@@ -229,7 +230,7 @@ export default async function FamilyBulletinPage() {
         <h1 className={PAGE_TITLE}>Family-sponsored cutoffs, month by month</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {board
-            ? `Every family cutoff State printed in ${board.bulletinCount} bulletins from ${formatMonth(board.firstMonth)} to ${formatMonth(board.lastMonth)}, by category and country: how far each moved, and every month it went backwards.`
+            ? `How far each family cutoff has moved, and when it went back, in ${board.bulletinCount} bulletins from ${formatMonth(board.firstMonth)} to ${formatMonth(board.lastMonth)}.`
             : "The family charts are being read from the bulletin archive. Check back shortly."}
         </p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
@@ -315,6 +316,7 @@ export default async function FamilyBulletinPage() {
           .
         </p>
       </section>
+      <GuideNext slug="marrying-a-us-citizen">{"Marrying a US citizen or permanent resident"}</GuideNext>{" "}
       {awaiting ? <DataProvenance datasets={["visa-bulletin", "uscis-family-awaiting-visa"]} /> : null}
     </div>
   );

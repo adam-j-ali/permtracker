@@ -607,7 +607,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const counted = countedNote(page.form);
   const sampleSection =
     sample && sampleShown ? (
-      <PageSection
+      <PageSection foldOnPhone
         id="sample"
         title={`How far USCIS has got with online ${page.form}s`}
       >
@@ -727,7 +727,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     <>
       {/* The I-140 page's own reports hold the picker, under one heading: the same step isn't answered twice. */}
       {howSoon && !(page.form === "I-140" && summary) ? (
-        <PageSection id="how-soon" title={soon!.title}>
+        <PageSection foldOnPhone id="how-soon" title={soon!.title}>
           {howSoon}
         </PageSection>
       ) : null}{" "}
@@ -844,7 +844,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // USCIS's posted time by category: beside the median where the form has one, and the answer itself where it has none.
   const postedSection =
     categories.length > 0 && posted ? (
-      <PageSection
+      <PageSection foldOnPhone
         id="posted"
         title="USCIS's posted time, by category"
         lede={
@@ -1085,16 +1085,37 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         </p>
       ) : null}{" "}
       {monthNow && monthNow.approved !== null && monthNow.denied !== null && monthNow.pending !== null && monthRows[0] ? (
-        <p className="mt-3 text-lg leading-relaxed">
-          {`In ${monthWords(monthRows[0].month)}, USCIS decided ${formatInt(monthNow.approved + monthNow.denied)} ${monthWhat}: ${formatInt(monthNow.approved)} approved and ${formatInt(monthNow.denied)} denied (${formatShareOf(monthNow.denied, monthNow.approved + monthNow.denied)}).`}{" "}
-          {trend?.before && trend.share !== null
-            ? `That's ${formatShare(trend.share)} of the ${formatInt(trend.before.average)} a month it decided on average from ${monthWords(trend.before.from)} to ${monthWords(trend.before.to)}${trend.before.counted < 12 ? `, over the ${trend.before.counted} months it reported` : ""}.`
-            : ""}{" "}
-          {`${formatInt(monthNow.pending)} were pending at the month's end${trend?.pendingYearAgo != null ? `, against ${formatInt(trend.pendingYearAgo)} a year earlier` : ""}${monthNow.pending_6mo !== null ? `, and ${formatInt(monthNow.pending_6mo)} of them had waited more than six months` : ""}.`}{" "}
-          <a href="#monthly" className="link font-bold">
-            Each month
-          </a>
-        </p>
+        <div className="mt-4">
+          <FigureRow>
+            <Figure
+              kind="official"
+              tone="ink"
+              label={`Decided in ${monthWords(monthRows[0].month)}`}
+              value={formatInt(monthNow.approved + monthNow.denied)}
+              note={`${monthWhat}: ${formatInt(monthNow.approved)} approved and ${formatInt(monthNow.denied)} denied (${formatShareOf(monthNow.denied, monthNow.approved + monthNow.denied)}).`}
+            />{" "}
+            <Figure
+              kind="official"
+              label="Pending at the month's end"
+              value={formatInt(monthNow.pending)}
+              note={trend?.pendingYearAgo != null ? `Against ${formatInt(trend.pendingYearAgo)} a year earlier` : `End of ${monthWords(monthRows[0].month)}`}
+            />{" "}
+            {monthNow.pending_6mo !== null ? (
+              <Figure kind="official" label="Waiting over six months" value={formatInt(monthNow.pending_6mo)} note="Of the pending, at the month's end" />
+            ) : null}
+          </FigureRow>{" "}
+          {trend?.before && trend.share !== null ? (
+            <p className="mt-3 text-base leading-relaxed">
+              {`Its ${formatInt(monthNow.approved + monthNow.denied)} decisions were ${formatShare(trend.share)} of the ${formatInt(trend.before.average)} a month it decided on average from ${monthWords(trend.before.from)} to ${monthWords(trend.before.to)}${trend.before.counted < 12 ? `, over the ${trend.before.counted} months it reported` : ""}.`}
+            </p>
+          ) : null}{" "}
+          <p className="mt-2 text-sm text-soft">
+            From USCIS&apos;s monthly report to Congress.{" "}
+            <a href="#monthly" className="link inline-flex min-h-11 items-center font-bold">
+              Each month
+            </a>
+          </p>
+        </div>
       ) : null}
           </div>{" "}
           {/* No quarterly row: the posted time is the answer, so it comes first. A form that has rows but whose workbook
@@ -1233,7 +1254,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               {isI140 ? <I140Queue /> : null}{" "}
               <WaitAnswers form={page.form} />{" "}
               {isI140 ? <I140PremiumWorth /> : null}{" "}
-          {page.noTime ? null : <PageSection
+          {page.noTime ? null : <PageSection foldOnPhone
             id="median"
             title="Median months, quarter by quarter"
             lede={`Half of each quarter's decided ${page.form}s took less time than this. ${first && last ? `${quarterLabel(first.fy, first.quarter)} to ${quarterLabel(last.fy, last.quarter)}.` : ""}`}
@@ -1265,7 +1286,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             ) : null}
           </PageSection>}{" "}
           {optNow ? (
-            <PageSection
+            <PageSection foldOnPhone
               id="opt"
               title="OPT and STEM OPT work permits"
               lede={optLede(optNow)}
@@ -1286,7 +1307,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </PageSection>
           ) : null}{" "}
           {pendingNow && firstCards ? (
-            <PageSection
+            <PageSection foldOnPhone
               id="pending-days"
               title="Pending work permits, by how long they've waited"
               lede={`${formatInt(firstCards.all)} first work permit applications were pending on ${longDate(pendingNow.end)}, and ${formatInt(firstCards.long)} of them had waited ${LONG_WAIT_DAYS} days or more.`}

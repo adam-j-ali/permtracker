@@ -26,7 +26,7 @@ export interface PremiumReminderProps {
 
 /** Why it came and what stops it, naming the switch the case's kind follows. */
 function footerOf(c: PremiumReminderContent): string {
-  const what = c.on === "i140" ? "a premium I-140" : "a case with premium processing";
+  const what = c.on === "i140" ? `a premium ${c.form ?? "I-140"}` : "a case with premium processing";
   const line = premiumReminderSwitch(c.on) === "emailDeadlineReminderWorkVisa" ? "H-1B and H-2" : "I-140";
   return `We send this on the day USCIS must act on ${what}, and once if that day passes with nothing on the case. Turning off ${line} deadline reminders in Settings stops it.`;
 }

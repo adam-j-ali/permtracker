@@ -31,6 +31,7 @@ import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
 import { urgencyHeadStyle, urgencyHeadText, urgencyRow, urgencyRowLast } from "./components/emailStyles";
 import { digestItemWords } from "../../convex/lib/deadlineDigestWords";
 import { caseInSentence } from "../../convex/lib/caseLabel";
+import { TermNotes } from "./components/TermNotes";
 
 export interface DeadlineDigestProps {
   /** First name (or display name) of the recipient. */
@@ -97,6 +98,7 @@ export function DeadlineDigest({
         );
       })}
 
+      <TermNotes texts={items.flatMap((i) => Object.values(i).filter((v): v is string => typeof v === "string"))} />
       <Section style={styles.ctaSection}>
         <Link href={`${baseUrl}/dashboard`} className="em-button-primary" style={styles.ctaButton}>
           View all cases

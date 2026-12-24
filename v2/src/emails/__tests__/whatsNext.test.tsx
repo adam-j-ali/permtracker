@@ -116,9 +116,9 @@ describe("what comes next, in the email", () => {
     const lca = { program: "lca" as const, caseNumber: "I-200-26118-846661", status: "CERTIFIED", isFinal: true, approved: true };
     const withNext = await renderFlat(CaseStatusChanged({ ...base, caseNumber: lca.caseNumber, next: nextStepsFor(lca) }));
     expect(withNext).toContain("What comes next");
-    expect(withNext).not.toContain("meaning for this status yet");
+    expect(withNext).not.toContain("published what this status means");
     const withoutNext = await renderFlat(CaseStatusChanged({ ...base, toStatus: "IN PROCESS", isFinal: false, next: null }));
-    expect(withoutNext).toContain("meaning for this status yet");
+    expect(withoutNext).toContain("published what this status means");
   });
 
   it("never ends the preview line with two periods after a name ending in one", async () => {

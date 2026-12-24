@@ -44,6 +44,7 @@ import { shiftMonth } from "@convex/lib/months";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { GuideNext } from "@/components/content/GuideNext";
 
 export const revalidate = 86400;
 
@@ -428,6 +429,7 @@ export default async function VisaIssuancesPage() {
         ]}
       />
       <StepBothSources here="/visa-issuances" groups={["consular"]} />{" "}
+      <GuideNext slug="immigrant-visa-interview-pause">{"The pause on immigrant visa interviews"}</GuideNext>{" "}
       <DataProvenance datasets={["visa-issuances"]} />
     </div>
   );

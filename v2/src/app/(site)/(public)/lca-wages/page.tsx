@@ -99,8 +99,7 @@ export default async function LcaWagesPage() {
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {"The wages employers attested on certified H-1B LCAs, as DOL published them. Filter by occupation, " +
-              "state or year."}
+            {"What employers said they'd pay H-1B workers, on LCAs DOL certified. Filter by job, state or year."}
           </KeepWhole>{" "}
           <Link href="/tools/compare-my-offer" className="link">
             Have an offer? See where it falls.

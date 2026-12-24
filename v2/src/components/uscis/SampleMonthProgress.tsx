@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -19,6 +20,9 @@ import {
 } from "@/lib/uscisSample";
 import { cn } from "@/lib/utils";
 import { MONTH_NAMES } from "@convex/lib/months";
+
+/** How many filing months stand open before "Show every month". */
+const MONTHS_OPEN = 6;
 
 const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const cases = (n: number) => `${formatInt(n)} ${n === 1 ? "case" : "cases"}`;
@@ -105,41 +109,11 @@ export function SampleMonthProgress({
     return { form: s.form, slug: s.slug, month: s.month, label: s.label, text: s.text, url: s.url, path: s.path, alt: s.alt };
   };
   const landOn = marked && rows.some((r) => r.month === marked) ? marked : null;
-  return (
-    <div>
-      {reached ? (
-        <p className="max-w-3xl text-lg leading-relaxed">
-          {keepWhole(
-            `USCIS has decided at least half the online ${form}s filed through ${monthWords(reached.reached.month)}: ${shareOf(reached.reached.decided, reached.reached.counted)} of that month's ${formatInt(reached.reached.counted)} cases.${reached.next ? ` For ${monthWords(reached.next.month)}, it's ${shareOf(reached.next.decided, reached.next.counted)}.` : ""}`,
-          )}
-        </p>
-      ) : (
-        <p className="max-w-3xl text-lg leading-relaxed">
-          {keepWhole(`No month has half its online ${form}s decided yet, among months with 30 or more cases in our sample.`)}
-        </p>
-      )}{" "}
-      {mix ? (
-        <NoteBanner alert className="mt-4 max-w-3xl">
-          <p>{keepWhole(mix.note)}</p>{" "}
-          {mix.premium ? <p className="mt-1">{keepWhole(mix.premium)}</p> : null}{" "}
-          {mix.pointer ? <p className="mt-1">{keepWhole(mix.pointer)}</p> : null}
-        </NoteBanner>
-      ) : null}{" "}
-      <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="What the bars show">
-        {PARTS.map((p) => (
-          <li key={p.key} className="inline-flex items-center gap-2">
-            <span className={`inline-block h-3.5 w-3.5 ${p.fill}`} aria-hidden="true" />
-            {PROGRESS_PART_WORD[p.key]}{" "}
-          </li>
-        ))}{" "}
-        <li className="inline-flex items-center gap-2">
-          <span className="inline-block h-3.5 w-3.5 border-2 border-foreground bg-background" aria-hidden="true" />
-          {PROGRESS_PART_WORD.open} (the bar&apos;s empty part)
-        </li>
-      </ul>{" "}
-      <ChartTips label={`Online ${form}s by the month filed: where they stand`} className="mt-4">
-        <ol className="space-y-4">
-          {rows.map((r) => {
+  // The newest months stand open and the older ones wait behind one handle; a shared link to an older month opens it.
+  // Two months or fewer aren't worth a handle.
+  const shown = rows.length > MONTHS_OPEN + 2 ? rows.slice(0, MONTHS_OPEN) : rows;
+  const older = rows.slice(shown.length);
+  function monthRow(r: MonthProgress) {
             const shared = shareFor(r);
             const on = r.month === landOn;
             return (
@@ -189,8 +163,52 @@ export function SampleMonthProgress({
                 {shared ? <ReceiptMonthShare share={shared} className="col-start-2 row-start-1 justify-self-end sm:col-start-4" /> : null}
               </li>
             );
-          })}
-        </ol>
+  }
+  return (
+    <div>
+      {reached ? (
+        <p className="max-w-3xl text-lg leading-relaxed">
+          {keepWhole(
+            `USCIS has decided at least half the online ${form}s filed through ${monthWords(reached.reached.month)}: ${shareOf(reached.reached.decided, reached.reached.counted)} of that month's ${formatInt(reached.reached.counted)} cases.${reached.next ? ` For ${monthWords(reached.next.month)}, it's ${shareOf(reached.next.decided, reached.next.counted)}.` : ""}`,
+          )}
+        </p>
+      ) : (
+        <p className="max-w-3xl text-lg leading-relaxed">
+          {keepWhole(`No month has half its online ${form}s decided yet, among months with 30 or more cases in our sample.`)}
+        </p>
+      )}{" "}
+      {mix ? (
+        <NoteBanner alert className="mt-4 max-w-3xl">
+          <p>{keepWhole(mix.note)}</p>{" "}
+          {mix.premium ? <p className="mt-1">{keepWhole(mix.premium)}</p> : null}{" "}
+          {mix.pointer ? <p className="mt-1">{keepWhole(mix.pointer)}</p> : null}
+        </NoteBanner>
+      ) : null}{" "}
+      <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="What the bars show">
+        {PARTS.map((p) => (
+          <li key={p.key} className="inline-flex items-center gap-2">
+            <span className={`inline-block h-3.5 w-3.5 ${p.fill}`} aria-hidden="true" />
+            {PROGRESS_PART_WORD[p.key]}{" "}
+          </li>
+        ))}{" "}
+        <li className="inline-flex items-center gap-2">
+          <span className="inline-block h-3.5 w-3.5 border-2 border-foreground bg-background" aria-hidden="true" />
+          {PROGRESS_PART_WORD.open} (the bar&apos;s empty part)
+        </li>
+      </ul>{" "}
+      <ChartTips label={`Online ${form}s by the month filed: where they stand`} className="mt-4">
+        <ol className="space-y-4">
+          {shown.map(monthRow)}
+        </ol>{" "}
+        {older.length > 0 ? (
+          <details className="group/months mt-4" open={older.some((r) => r.month === landOn) || undefined}>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 border-2 border-border px-4 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 transition-transform duration-200 group-open/months:rotate-180 motion-reduce:transition-none" />{" "}
+              <span>{`Show every month (${older.length} more)`}</span>
+            </summary>{" "}
+            <ol className="mt-4 space-y-4">{older.map(monthRow)}</ol>
+          </details>
+        ) : null}
       </ChartTips>{" "}
       {/* What is counted and when stays open under the bars; how a month is counted is folded. */}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
