@@ -14,7 +14,8 @@ vi.mock("@/lib/db/client", () => ({
   },
 }));
 
-import { getLcaBoardReads, getLcaNewestReads } from "@/lib/db/lcaBoard";
+import { clearSettled, settledBefore } from "@/lib/db/heldRows";
+import { getLcaBoardReads, getLcaNewestReads, WAIT_DAYS } from "@/lib/db/lcaBoard";
 import { getSeasonalBoardReads, getSeasonalNewestReads } from "@/lib/db/seasonalBoard";
 import { lcaDays, lcaReadAt, lcaToday } from "@/lib/lcaBoard";
 import { h2aShortFrom, seasonalDayOf, seasonalDays, seasonalReading } from "@/lib/seasonalBoard";
@@ -41,6 +42,7 @@ beforeAll(() => {
   h.db = db;
   for (const t of ["lca", "seasonal"]) {
     db.exec(`CREATE TABLE ${t}_case_status (case_number TEXT PRIMARY KEY, filing_date TEXT, is_final INTEGER);
+      CREATE INDEX ${t}_case_status_filed ON ${t}_case_status (filing_date, case_number);
       CREATE TABLE ${t}_case_events (case_number TEXT, changed_at INTEGER, from_status TEXT, to_status TEXT)`);
   }
   let id = 0;
@@ -57,6 +59,8 @@ beforeAll(() => {
     add("seasonal", "H-300", "2026-09-15", day, "FULL CERTIFICATION");
     add("seasonal", "H-300", "2026-11-20", day, "FULL CERTIFICATION");
   }
+  // Certified months after it was filed, so its filing day is outside the range the board reads ahead.
+  add("lca", "I-200", "2026-06-01", "2026-12-22", "CERTIFIED");
   for (let i = 0; i < 120; i++) add("seasonal", "JO-A-300", "2026-11-10", null);
 });
 
@@ -86,5 +90,32 @@ describe("the newest day read on its own", () => {
     await getSeasonalNewestReads(at("2026-12-24") + 2);
     expect(h.sql).toHaveLength(3);
     expect(h.sql.join(" ")).not.toMatch(/lca_case_status|is_final = 0/);
+  });
+});
+
+describe("the boards' own reads", () => {
+  const now = at("2026-12-24") + 3;
+  const plain = (sql: string, ...args: (string | number)[]) => (h.db as DatabaseSync).prepare(sql).all(...args).map((r) => ({ ...r }));
+
+  it("dates every certification by its filing day, one filed long before it included", async () => {
+    const got = (await getLcaBoardReads(null, now)).waits;
+    const want = plain(
+      `SELECT e.changed_at AS t, s.filing_date AS f, COUNT(*) AS n FROM lca_case_events e JOIN lca_case_status s ON s.case_number = e.case_number
+        WHERE e.to_status = 'CERTIFIED' AND e.changed_at >= ? GROUP BY t, f ORDER BY t, f`,
+      now - WAIT_DAYS * 86_400_000,
+    );
+    expect(want.some((w) => w.f === "2026-06-01")).toBe(true);
+    expect([...got].sort((a, b) => a.t - b.t || a.f.localeCompare(b.f))).toEqual(want);
+  });
+
+  it("counts the same filings with the settled months held, and reads those months once", async () => {
+    clearSettled();
+    h.sql.length = 0;
+    const want = plain("SELECT filing_date AS d, COUNT(*) AS n FROM lca_case_status GROUP BY d ORDER BY d").map((r) => [r.d, r.n]);
+    expect((await getLcaBoardReads("2026-01-01", now)).filedByDay).toEqual(want);
+    expect((await getLcaBoardReads("2026-01-01", now + 60_000)).filedByDay).toEqual(want);
+    expect(h.sql.filter((q) => /filing_date < \?/.test(q))).toHaveLength(1);
+    expect(settledBefore(now)).toBe("2026-10-01");
+    expect(settledBefore(at("2027-01-15"))).toBe("2026-11-01");
   });
 });

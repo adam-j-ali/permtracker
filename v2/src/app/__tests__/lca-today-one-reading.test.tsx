@@ -47,6 +47,7 @@ vi.mock("@/lib/db/publicData", () => ({
   getFreshness: vi.fn(async () => ({ "lca-status": { fetchedAt: String(READ_AT) } })),
 }));
 
+const { clearSettled } = await import("@/lib/db/heldRows");
 const { getLcaBoardReads } = await import("@/lib/db/lcaBoard");
 const { lcaDays, lcaToday } = await import("@/lib/lcaBoard");
 const { LcaNowStrip } = await import("@/components/board/lca/BoardParts");
@@ -127,6 +128,7 @@ describe("the LCA board's today, one reading", () => {
   });
 
   it("reads the moves per status on the status-and-time index, and never DOL's files", async () => {
+    clearSettled();
     await getLcaBoardReads("2026-01-01", NOW);
     const moves = calls.find((c) => c.sql.includes("FROM lca_case_events") && !c.sql.includes("JOIN"))!;
     expect(moves.sql).toMatch(/to_status IN \('CERTIFIED', 'DENIED', 'WITHDRAWN'\) AND e\.changed_at >= \?/);
@@ -135,6 +137,6 @@ describe("the LCA board's today, one reading", () => {
     expect(moves.args).toEqual([Date.UTC(2025, 10, 1) - 86_400_000]);
     expect(calls.some((c) => /\blca_cases\b/.test(c.sql))).toBe(false);
     // The filing days start at the first month the record holds whole.
-    expect(calls.find((c) => c.sql.includes("filing_date >= ?"))!.args).toEqual(["2026-01-01"]);
+    expect(calls.find((c) => c.sql.includes("filing_date < ?"))!.args).toEqual(["2026-01-01", "2026-10-01"]);
   });
 });

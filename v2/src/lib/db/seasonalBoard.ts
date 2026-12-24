@@ -7,6 +7,7 @@ import type { FormDayRow, SeasonalMoveRow } from "@/lib/seasonalBoard";
 import { MS_PER_DAY } from "@/lib/time";
 
 import { rows } from "./client";
+import { filedSinceRows } from "./heldRows";
 import { NEWEST_DAYS } from "./lcaBoard";
 
 /**
@@ -78,12 +79,13 @@ const formDays = (r: { d: string; p: string; n: number }[]): FormDayRow[] =>
   r.filter((x) => typeof x.d === "string" && DAY.test(x.d)).map((x) => ({ d: x.d, code: String(x.p ?? ""), n: Number(x.n) || 0 }));
 
 /** Filings each day from `since`, by form code: the filing-day index, without opening a row. */
-async function filedFrom(since: string): Promise<FormDayRow[]> {
+async function filedFrom(since: string, now: number): Promise<FormDayRow[]> {
   return formDays(
-    await rows<{ d: string; p: string; n: number }>(
-      "SELECT filing_date AS d, substr(case_number, 1, 5) AS p, COUNT(*) AS n FROM seasonal_case_status " +
-        "WHERE filing_date >= ? GROUP BY filing_date, p",
-      [since],
+    await filedSinceRows<{ d: string; p: string; n: number }>(
+      "SELECT filing_date AS d, substr(case_number, 1, 5) AS p, COUNT(*) AS n FROM seasonal_case_status",
+      "GROUP BY filing_date, p",
+      since,
+      now,
     ),
   );
 }
@@ -112,7 +114,7 @@ async function seasonalMovesSince(since: number): Promise<SeasonalMoveRow[]> {
 export const getSeasonalBoardReads = cache(async (now: number = Date.now()): Promise<SeasonalBoardReads> => {
   const since = filedSince(now);
   const [filed, inProcess, moves, freshness] = await Promise.all([
-    filedFrom(since),
+    filedFrom(since, now),
     rows<{ d: string; p: string; n: number }>(
       "SELECT filing_date AS d, substr(case_number, 1, 5) AS p, COUNT(*) AS n FROM seasonal_case_status " +
         "WHERE is_final = 0 GROUP BY filing_date, p",
@@ -147,7 +149,7 @@ export const getSeasonalNewestReads = cache(
     if (asOf === null) return { filed: [], moves: [], asOf, now };
     const since = filedSince(now) > SHORT_SEARCH_FROM ? filedSince(now) : SHORT_SEARCH_FROM;
     const [filed, moves] = await Promise.all([
-      filedFrom(since),
+      filedFrom(since, now),
       seasonalMovesSince(Math.min(asOf, now) - NEWEST_DAYS * MS_PER_DAY),
     ]);
     return { filed, moves, asOf, now };

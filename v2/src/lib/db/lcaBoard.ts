@@ -4,9 +4,10 @@ import { cache } from "react";
 
 import { getFreshness } from "@/lib/db/publicData";
 import { lcaDayOf, lcaDays, type LcaMoveRow, type LcaWaitRow } from "@/lib/lcaBoard";
-import { MS_PER_DAY, MS_PER_HOUR } from "@/lib/time";
+import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "@/lib/time";
 
 import { rows } from "./client";
+import { filedSinceRows } from "./heldRows";
 
 /**
  * The H-1B LCA board's reads (/lca-cases), from our check of DOL's case-status service on the main database: each
@@ -18,7 +19,7 @@ import { rows } from "./client";
  * database). The filing days from Jan 2026 walk about 520,000 entries of the filing-day index without opening a row;
  * the LCAs in process, about 6,500 of the finished-and-filed index; the moves, the status-and-time index for three
  * statuses over the window (about 30,000 rows a month, so the window is held to DECIDED_MONTHS); the waits, five weeks
- * of certifications, each joined to its case by key. Counting DOL's files by decision month instead read one month in
+ * of certifications against the filing-day index (lcaWaitsSince). Counting DOL's files by decision month instead read one month in
  * 0.16 s and a quarter in 0.45 s, past a second for the two years the bars show, so the decided bars read our check.
  *
  * A failed read throws: the board keeps its last good render rather than drawing a quiet day.
@@ -67,26 +68,45 @@ async function lcaMovesSince(since: number): Promise<LcaMoveRow[]> {
   return moves.map((r) => ({ t: Number(r.t), to: String(r.s ?? ""), n: Number(r.n) || 0 }));
 }
 
+/** How far before the window the filing days are read ahead: an LCA is decided about a week after it's filed. */
+const FILED_AHEAD_DAYS = 30;
+
+/**
+ * The filing days behind each certification since an instant. The filing days are read once from the filing-day index,
+ * which holds the case number, and matched there: opening each certified case for its filing day read about 39,000 rows,
+ * and held a database reader for 20 seconds while the disk was busy (Dec 24 2026). A case filed before that range is
+ * opened by its key, so the counts are the same.
+ */
+async function lcaWaitsSince(since: number): Promise<{ t: number; f: string; n: number }[]> {
+  return rows<{ t: number; f: string; n: number }>(
+    `WITH filed AS MATERIALIZED (
+       SELECT case_number, filing_date FROM lca_case_status INDEXED BY lca_case_status_filed WHERE filing_date >= ?),
+     waits AS (
+       SELECT e.changed_at AS t,
+              COALESCE(filed.filing_date, (SELECT s.filing_date FROM lca_case_status s WHERE s.case_number = e.case_number)) AS f
+         FROM lca_case_events e LEFT JOIN filed ON filed.case_number = e.case_number
+        WHERE e.to_status = 'CERTIFIED' AND e.changed_at >= ? AND e.from_status = 'IN PROCESS')
+     SELECT t, f, COUNT(*) AS n FROM waits WHERE f IS NOT NULL GROUP BY t, f`,
+    [easternDay(since - FILED_AHEAD_DAYS * MS_PER_DAY), since],
+  );
+}
+
 /** `from` is the first filing day the record holds whole ("YYYY-MM-DD"), or null to skip the filing days. */
 export const getLcaBoardReads = cache(async (from: string | null, now: number = Date.now()): Promise<LcaBoardReads> => {
   const [filed, inProcess, moves, waits, freshness] = await Promise.all([
     from
-      ? rows<{ d: string; n: number }>(
-          "SELECT filing_date AS d, COUNT(*) AS n FROM lca_case_status WHERE filing_date >= ? GROUP BY filing_date ORDER BY filing_date",
-          [from],
+      ? filedSinceRows<{ d: string; n: number }>(
+          "SELECT filing_date AS d, COUNT(*) AS n FROM lca_case_status",
+          "GROUP BY filing_date ORDER BY filing_date",
+          from,
+          now,
         )
       : Promise.resolve([]),
     rows<{ d: string; n: number }>(
       "SELECT filing_date AS d, COUNT(*) AS n FROM lca_case_status WHERE is_final = 0 GROUP BY filing_date ORDER BY filing_date",
     ),
     lcaMovesSince(decidedSince(now)),
-    rows<{ t: number; f: string; n: number }>(
-      `SELECT e.changed_at AS t, s.filing_date AS f, COUNT(*) AS n FROM lca_case_events e
-         JOIN lca_case_status s ON s.case_number = e.case_number
-        WHERE e.to_status = 'CERTIFIED' AND e.changed_at >= ? AND e.from_status = 'IN PROCESS' AND s.filing_date IS NOT NULL
-        GROUP BY e.changed_at, s.filing_date`,
-      [now - WAIT_DAYS * MS_PER_DAY],
-    ),
+    lcaWaitsSince(now - WAIT_DAYS * MS_PER_DAY),
     getFreshness(),
   ]);
   // libSQL hands integers back as strings: one Number() for both.

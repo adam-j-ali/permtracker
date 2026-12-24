@@ -45,6 +45,7 @@ vi.mock("@/lib/db/publicData", () => ({
   getFreshness: vi.fn(async () => ({ "seasonal-status": { fetchedAt: String(READ_AT) } })),
 }));
 
+const { clearSettled } = await import("@/lib/db/heldRows");
 const { getSeasonalBoardReads } = await import("@/lib/db/seasonalBoard");
 const { seasonalDayOf, seasonalDays, seasonalReading } = await import("@/lib/seasonalBoard");
 const { SeasonalNowStrip } = await import("@/components/board/seasonal/BoardParts");
@@ -91,6 +92,7 @@ describe("the seasonal board's newest day, one reading", () => {
   });
 
   it("reads the moves per status on the status-and-time index over five weeks, and the filing days from October 2024", async () => {
+    clearSettled();
     await getSeasonalBoardReads(NOW);
     const moves = calls.find((c) => c.sql.includes("FROM seasonal_case_events"))!;
     expect(moves.sql).toMatch(/e\.to_status IN \('FULL CERTIFICATION', [^)]*\) AND e\.changed_at >= \?/);
@@ -98,7 +100,7 @@ describe("the seasonal board's newest day, one reading", () => {
     expect(moves.sql).not.toContain("INDEXED BY");
     expect(moves.args).toEqual([NOW - 36 * 86_400_000]);
     // The fiscal year before last starts the filing days, so FY2026 can be set against FY2025.
-    expect(calls.find((c) => c.sql.includes("filing_date >= ?"))!.args).toEqual(["2024-10-01"]);
+    expect(calls.find((c) => c.sql.includes("filing_date < ?"))!.args).toEqual(["2024-10-01", "2026-10-01"]);
     // DOL's files are read by day from daily_decisions, never row by row here.
     expect(calls.some((c) => /\bseasonal_cases\b/.test(c.sql))).toBe(false);
   });
