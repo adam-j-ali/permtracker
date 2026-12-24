@@ -11,7 +11,21 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BriefcaseIcon, CursorClickIcon, MagnifyingGlassIcon, PuzzlePieceIcon, ShieldCheckIcon, UserCircleIcon } from "@phosphor-icons/react/ssr";
+import {
+  BriefcaseIcon,
+  CursorClickIcon,
+  EyeSlashIcon,
+  HardDrivesIcon,
+  HardDriveIcon,
+  IdentificationCardIcon,
+  KeyboardIcon,
+  MagnifyingGlassIcon,
+  PaperPlaneTiltIcon,
+  ProhibitIcon,
+  PuzzlePieceIcon,
+  ShieldCheckIcon,
+  UserCircleIcon,
+} from "@phosphor-icons/react/ssr";
 
 import { lookupEmployer } from "@/lib/api/employerLookup";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -32,6 +46,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** The employer the example panel shows. */
 const EXAMPLE = "Google";
@@ -99,6 +114,28 @@ function ExamplePanel({ model }: { model: PanelModel }) {
       </figcaption>
     </figure>
   );
+}
+
+/** A drawing for each row of the privacy list, by its name. */
+const SENT_ICONS: Record<string, typeof ShieldCheckIcon> = {
+  "What's sent": PaperPlaneTiltIcon,
+  "What isn't": ProhibitIcon,
+  "What's kept here": HardDriveIcon,
+  "On our side": HardDrivesIcon,
+  "A typed receipt": KeyboardIcon,
+  "Your USCIS account": IdentificationCardIcon,
+  Tracking: EyeSlashIcon,
+};
+
+/** A long explanation as short paragraphs, its sentences and their order untouched: about 45 words to each. */
+function paragraphs(text: string): string[] {
+  const out: string[] = [];
+  for (const sentence of text.split(/(?<=\.) (?=[A-Z])/)) {
+    const last = out.at(-1);
+    if (last !== undefined && `${last} ${sentence}`.split(" ").length <= 45) out[out.length - 1] = `${last} ${sentence}`;
+    else out.push(sentence);
+  }
+  return out;
 }
 
 const SENT: Array<[string, string]> = [
@@ -281,22 +318,41 @@ export default async function ExtensionPage() {
           Privacy
         </h2>{" "}
         <dl className="mt-5 divide-y divide-border bg-tint">
-          {SENT.map(([term, meaning]) => (
-            <div key={term} className="grid grid-cols-1 gap-1 px-5 py-4 sm:grid-cols-[12rem_1fr] sm:gap-6">
-              <dt className="font-heading text-base font-bold">{term}</dt>{" "}
-              <dd className="text-base leading-relaxed text-soft">{meaning}</dd>
-            </div>
-          ))}
+          {SENT.map(([term, meaning]) => {
+            const Icon = SENT_ICONS[term] ?? ShieldCheckIcon;
+            return (
+              <div key={term} className="grid grid-cols-1 gap-2 px-5 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6">
+                <dt className="flex items-center gap-3 self-start font-heading text-lg font-bold">
+                  <Icon className="size-14 shrink-0" weight="duotone" aria-hidden="true" />{" "}
+                  {term}
+                </dt>{" "}
+                <dd className="space-y-3 text-base leading-relaxed text-soft">
+                  {paragraphs(meaning).map((para) => (
+                    <p key={para}>{para}{" "}</p>
+                  ))}
+                </dd>
+              </div>
+            );
+          })}
         </dl>{" "}
         <h3 className="mt-8 font-heading text-lg font-bold">What it asks Chrome for, and why</h3>{" "}
-        <dl className="mt-3 divide-y divide-border bg-tint">
+        {/* Each permission by name, its reason one press away. */}
+        <ul className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2 [&>*]:min-w-0">
           {PERMISSIONS.map(([term, meaning]) => (
-            <div key={term} className="grid grid-cols-1 gap-1 px-5 py-4 sm:grid-cols-[12rem_1fr] sm:gap-6">
-              <dt className="font-heading text-base font-bold">{term}</dt>{" "}
-              <dd className="text-base leading-relaxed text-soft">{meaning}</dd>
-            </div>
+            <li key={term} className="self-start border-2 border-border bg-tint">
+              <details className="group/fold group">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 font-heading text-base font-bold [&::-webkit-details-marker]:hidden">
+                  {term} <FoldCaret />
+                </summary>{" "}
+                <div className="space-y-3 px-4 pb-4 text-base leading-relaxed text-soft">
+                  {paragraphs(meaning).map((para) => (
+                    <p key={para}>{para}{" "}</p>
+                  ))}
+                </div>
+              </details>
+            </li>
           ))}
-        </dl>{" "}
+        </ul>{" "}
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
           The rest of how this site handles data is in the{" "}
           <Link href="/privacy" className="font-bold link">
