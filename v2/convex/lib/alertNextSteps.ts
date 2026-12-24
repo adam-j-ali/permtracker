@@ -43,9 +43,7 @@ import { EASTERN_TIMEZONE, easternDay, MS_PER_DAY } from "./time";
 import { calculateETA9089Expiration } from "./perm/calculators/eta9089";
 import { calculateDenialReviewDeadline } from "./perm/calculators/denialReview";
 import { shareTimelineHref } from "./timelineShareRoads";
-import { matchPromise } from "./matchWords";
 import { isPermWageRequest, type FlagProgram } from "../../src/lib/flagCaseNumber";
-import { stepAfter } from "../../src/lib/stepAfter";
 
 export interface NextLink {
   /** Absolute https://permtracker.app URL. */
@@ -795,13 +793,4 @@ export function confirmOffers(
   }
   // One link per destination, whichever program asked for it first.
   return offers.filter((o, i) => offers.findIndex((p) => p.href === o.href) === i);
-}
-
-/** What confirming these numbers adds about the next filing each also watches for, one sentence a step, or "". */
-export function matchPromises(caseNumbers: readonly string[]): string {
-  const promises = caseNumbers.flatMap((n) => {
-    const step = stepAfter(n);
-    return step ? [` ${matchPromise(step)}`] : [];
-  });
-  return [...new Set(promises)].join("");
 }

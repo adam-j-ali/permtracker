@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { matchPromises } from "@convex/lib/matchWords";
 import { describe, expect, it } from "vitest";
 
 import { decidedOnFromSeen, SEEN_NEXT_MORNING_BEFORE_HOUR as SCORE_HOUR } from "@/lib/scorecard/score";
@@ -21,7 +22,6 @@ import {
   NEXT_PATHS,
   nextStepsFor,
   nextStepsText,
-  matchPromises,
   receiptNextSteps,
   SEEN_NEXT_MORNING_BEFORE_HOUR,
   type NextLink,

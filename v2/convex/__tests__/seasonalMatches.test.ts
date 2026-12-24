@@ -14,7 +14,7 @@ const { internal } = await import("../_generated/api");
 const { matchesToTell, wageRequests } = await import("../lib/pipelineMatchReads");
 const { subscribedReply } = await import("../casePushAlerts");
 const { linkedReply, caseMessage } = await import("../lib/telegramWords");
-const { matchPromises } = await import("../lib/alertNextSteps");
+const { matchPromises } = await import("../lib/matchWords");
 const { caseWatchStep } = await import("../lib/caseWatchRules");
 
 const H2B = "P-400-26240-000101";

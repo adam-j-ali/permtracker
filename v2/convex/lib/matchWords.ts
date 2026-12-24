@@ -13,7 +13,7 @@ import type { NextFiling } from "./pipelineMatch";
 import { SITE_URL } from "./links";
 import { longDate } from "./months";
 import type { PushMessage } from "./uscisPushWords";
-import { stepOf, type StepAfter } from "../../src/lib/stepAfter";
+import { stepAfter, stepOf, type StepAfter } from "../../src/lib/stepAfter";
 
 /** A body longer than this is cut: phones show about three lines. */
 const BODY_MAX = 240;
@@ -105,6 +105,15 @@ export function matchPromise(step: StepAfter): string {
     return "When DOL issues the wage for a PERM job, we'll also look for the PERM application that follows it, and email you if one from the same employer for the same job shows up.";
   }
   return `After ${step.done}, we'll also look for the ${step.applicationNoun} that follows it, and email you if one that may be yours shows up.`;
+}
+
+/** What confirming these numbers adds about the next filing each also watches for, one sentence a step, or "". */
+export function matchPromises(caseNumbers: readonly string[]): string {
+  const promises = caseNumbers.flatMap((n) => {
+    const step = stepAfter(n);
+    return step ? [` ${matchPromise(step)}`] : [];
+  });
+  return [...new Set(promises)].join("");
 }
 
 /** The names and days every channel prints, read once. */
