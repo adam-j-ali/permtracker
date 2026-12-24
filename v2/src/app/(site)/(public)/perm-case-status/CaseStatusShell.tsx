@@ -1,5 +1,6 @@
 import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { caseChecksPerDay } from "@/lib/sweepSchedule";
 import { normaliseFlagCaseNumber, type FlagProgram } from "@/lib/flagCaseNumber";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -83,7 +84,13 @@ export function CaseStatusHead({
       {withBox ? (
         <div className="mt-8">
           <CaseLookupForm defaultValue={typed} source="case-page" also="Wage request, LCA, H-2A, H-2B and CW-1 numbers work too." />{" "}
-          <OwnNumberLinks own="cases" className="mt-5" />
+          <OwnNumberLinks own="cases" className="mt-5" />{" "}
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+            The status comes from DOL&apos;s own case-status search, and we check every undecided PERM case {caseChecksPerDay()}.
+          </p>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+            It can&apos;t say why a case is waiting or what DOL will decide. Any date we give is an estimate.
+          </p>
         </div>
       ) : null}
     </>
