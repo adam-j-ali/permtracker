@@ -2091,10 +2091,17 @@ html.privacy-mask [data-private] ::placeholder {
   /* Class lists a heavy page prints hundreds of times, named once (/perm-queue and /seasonal-cases, 1.5 MB budget).
      In this layer so any utility a caller adds still wins, as tailwind-merge had it. */
   .choice { @apply inline-flex min-h-11 items-center justify-center gap-1.5 border-2 px-4 text-sm transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed; }
+  .fold-head { @apply flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden; }
   .bar-line { @apply pointer-events-none absolute inset-x-0 z-10 h-[3px] bg-foreground ring-1 ring-card; }
+  .col-slot { @apply relative flex h-full flex-1 items-end; }
+  .col-part { @apply relative border-t-2 flex-1; }
+  .col-stack { @apply flex w-full flex-col-reverse; }
   .bar-slot { @apply relative flex h-full items-end; }
   .bar-stack { @apply relative flex w-full flex-col-reverse border-t-2 border-foreground; }
   .bar-name { @apply block overflow-visible whitespace-nowrap text-center; }
+  .month-box { @apply relative grid h-full min-h-14 grid-cols-[1fr_auto] content-between gap-x-1 gap-y-2 border-2 p-2 lg:flex lg:flex-col lg:justify-end lg:gap-0 lg:px-0 lg:py-1; }
+  .tick-row { @apply flex min-h-11 items-center gap-3 text-base; }
+  :where(.tick-row > input) { @apply size-5 shrink-0 accent-primary-text; }
   .cell-r { @apply px-3 py-2.5 text-right tabular-nums; }
   /* Tables whose figures all sit alike: said once on the body, not on every cell. */
   :where(.num-rows > tr > * ~ td:not(.hidden)) { @apply max-sm:pl-3; }
@@ -2103,7 +2110,14 @@ html.privacy-mask [data-private] ::placeholder {
   :where(.step-rows > tr) { @apply border-b border-border max-sm:align-top; }
   :where(.step-rows > tr > th) { @apply py-1.5 pr-3 font-normal max-sm:w-full; }
   :where(.step-rows > tr > td) { @apply py-1.5 text-right; }
+  .month-name { @apply whitespace-nowrap font-heading text-base font-bold leading-tight lg:order-4 lg:mt-1.5 lg:text-center lg:text-sm lg:leading-tight; }
+  .month-share { @apply whitespace-nowrap text-right font-mono text-sm font-semibold leading-tight tabular-nums lg:order-2 lg:self-center lg:mb-1 lg:text-center; }
+  .month-bar { @apply col-span-2 flex h-3 w-full border-2 border-foreground lg:order-3 lg:h-[calc(var(--tall)*9rem)] lg:min-h-1 lg:flex-col-reverse; }
+  .wall-month { @apply flex min-h-11 items-center truncate text-sm underline underline-offset-2; }
+  .stage-seg { @apply block h-full border-r-2 border-foreground/50; }
+  .letter-row { @apply grid grid-cols-[1.5rem_1fr_4.5rem] items-center gap-2 py-[3px] [&>*]:min-w-0; }
   .bar-axis { @apply min-w-0 flex-1 overflow-visible whitespace-nowrap text-sm tabular-nums text-muted-foreground; }
+  .day-tile { @apply block min-h-11 border-2 border-border bg-card px-3 py-2 hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary; }
   .blk-id-lg { @apply font-mono text-lg font-bold; }
   .blk-n { @apply font-mono text-sm tabular-nums text-muted-foreground; }
   .blk-meta { @apply text-sm text-muted-foreground; }

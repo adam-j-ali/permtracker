@@ -126,7 +126,7 @@ export function ColumnChart({
     c.mark === undefined ? null : (
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 z-10 h-[3px] bg-foreground ring-1 ring-card"
+        className="bar-line"
         style={{ bottom: `calc(${pct((c.mark / max) * 100)} - 1px)` }}
       />
     );
@@ -167,7 +167,7 @@ export function ColumnChart({
                   data-href={c.href}
                   data-open={c.href ? c.label : undefined}
                   className={cn(
-                    "flex w-full flex-col-reverse",
+                    "col-stack",
                     c.now && "outline outline-2 outline-offset-1 outline-foreground",
                     c.partial && "outline outline-2 outline-dashed outline-offset-1 outline-foreground",
                   )}
@@ -180,14 +180,14 @@ export function ColumnChart({
               );
               if (!labelled || !c.top) {
                 return (
-                  <div key={c.key} className="relative flex h-full flex-1 items-end">
+                  <div key={c.key} className="col-slot">
                     {bar}
                     {markOf(c)}
                   </div>
                 );
               }
               return (
-                <div key={c.key} className="relative flex h-full flex-1 items-end">
+                <div key={c.key} className="col-slot">
                   <span
                     className={cn("absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground", topShown)}
                     aria-hidden="true"
@@ -206,8 +206,7 @@ export function ColumnChart({
                 data-href={c.href}
                   data-open={c.href ? c.label : undefined}
                 className={cn(
-                  "relative border-t-2",
-                  c.mark === undefined ? "flex-1" : "w-full",
+                  c.mark === undefined ? "col-part" : "relative border-t-2 w-full",
                   c.now ? "border-foreground bg-primary" : FILL[tone],
                   // A whole outline around the stripes: with a top line alone, a short
                   // striped bar (and the key's small square) read as the letter Z.
@@ -224,7 +223,7 @@ export function ColumnChart({
             );
             if (c.mark === undefined) return plain;
             return (
-              <div key={c.key} className="relative flex h-full flex-1 items-end">
+              <div key={c.key} className="col-slot">
                 {plain}
                 {markOf(c)}
               </div>

@@ -102,7 +102,7 @@ const MIN_SEGMENT_PX = 4;
 // Round 3 (Oct 15 2026): the fills are soft now (green, yellow, red), so the
 // boundary is a dark rule at half strength instead, which reads against each
 // pastel and against the white track alike.
-const SEGMENT_EDGE = "border-r-2 border-foreground/50";
+const SEGMENT = "stage-seg";
 
 export function StageBar({ stages, scale, tipHeading, height = "h-5", className }: StageBarProps) {
   const own = stages.reduce((n, s) => n + s.count, 0);
@@ -129,7 +129,7 @@ export function StageBar({ stages, scale, tipHeading, height = "h-5", className 
           <span
             key={stage}
             data-tip={stageTip(group, own, tipHeading)}
-            className={`block h-full ${SEGMENT_EDGE} ${STAGE_META[stage].fill}`}
+            className={`${SEGMENT} ${STAGE_META[stage].fill}`}
             style={{ width: `${pct}%`, minWidth: `${MIN_SEGMENT_PX}px` }}
           />
         );
