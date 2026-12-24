@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowsLeftRightIcon, HourglassMediumIcon, LockKeyIcon, SealCheckIcon } from "@phosphor-icons/react/ssr";
 
+import { PhoneFold } from "@/components/ui/phone-fold";
 import I140ClocksFigure from "@/components/figures/i140-clocks/I140ClocksFigure";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
@@ -140,10 +141,10 @@ export default function JobChangeCheckPage() {
         </ul>
       </CaveatFold>{" "}
 
-      <section className="mt-12" aria-labelledby="sources">
-        <h2 id="sources" className="font-heading text-2xl font-bold">
+      <section className="mt-12 max-sm:mt-3" aria-labelledby="sources">
+        <PhoneFold row title={<h2 id="sources" className="font-heading text-2xl font-bold">
           The rules, and when we read them
-        </h2>{" "}
+        </h2>}>
         <ul id="rules" className="mt-4 grid scroll-mt-24 grid-cols-1 gap-3 [&>*]:min-w-0 md:grid-cols-2">
           {RULES.map((r) => (
             <li key={r.cite} className="bg-tint p-4 text-base leading-relaxed">
@@ -162,6 +163,7 @@ export default function JobChangeCheckPage() {
           ))}
         </ul>{" "}
         <ListPages listId="rules" total={RULES.length} perPage={6} phonePerPage={6} paramKey="rules" noun="rules" />
+      </PhoneFold>{" "}
       </section>{" "}
 
       <section className="mt-12">

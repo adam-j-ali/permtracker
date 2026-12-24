@@ -9,6 +9,7 @@ import {
   TagIcon,
 } from "@phosphor-icons/react/ssr";
 
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { FormPicture, type FormPictureKey } from "@/components/board/step/FormPicture";
 import { loadBandCards } from "@/components/home/EverythingBand";
 import { RoadBoard } from "@/components/home/RoadBoard";
@@ -192,6 +193,11 @@ function StepNumber({ n }: { n: number }) {
 function PageCards({ step, cols = "sm:grid-cols-2" }: { step: AfterPermStep; cols?: string }) {
   const pages = stepPages(step.group);
   return (
+    <PhoneFold
+      phoneOnly
+      className="self-start"
+      title={<span className="font-heading text-base font-bold">{`Its ${pages.length} ${pages.length === 1 ? "page" : "pages"}`}</span>}
+    >
     <ul className={`grid grid-cols-1 content-start gap-3 ${cols} [&>*]:min-w-0`}>
       {pages.map((p) => {
         const line = pageLine(p);
@@ -215,6 +221,7 @@ function PageCards({ step, cols = "sm:grid-cols-2" }: { step: AfterPermStep; col
         );
       })}
     </ul>
+    </PhoneFold>
   );
 }
 

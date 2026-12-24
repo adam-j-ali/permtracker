@@ -11,6 +11,7 @@ import {
 } from "./stageMeta";
 import { formatShareOf } from "@convex/lib/format";
 import { MONTH_ABBR, monthYear } from "@convex/lib/months";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PendingLink } from "@/components/ui/pending-link";
 
@@ -108,6 +109,20 @@ function StageRow({
     stage.topEmployerCases / stage.cases >= 0.2
       ? stage
       : null;
+  const names = (
+    <ul className="mt-1.5 grid gap-0.5">
+      {records.map((r, i) => (
+        <Fragment key={`${r.employer ?? "?"}-${r.jobTitle ?? "?"}-${i}`}>{" "}
+        <li className="text-sm text-muted-foreground">
+          {r.employer ?? "No employer name"}
+          {", "}
+          {r.jobTitle?.trim() || "no job title"}
+          {r.filingMonth ? `, filed ${monthYear(r.filingMonth) ?? r.filingMonth}` : null}
+        </li>
+        </Fragment>
+      ))}
+    </ul>
+  );
 
   return (
     <li className="border-b border-border/30 px-4 py-3 last:border-b-0 max-sm:pt-1">
@@ -165,18 +180,14 @@ function StageRow({
           <p className="text-sm">
             {records.length === 1 ? "There's only one, so here it is." : `There are only ${records.length}, so here's each one.`}
           </p>
-          <ul className="mt-1.5 grid gap-0.5">
-            {records.map((r, i) => (
-              <Fragment key={`${r.employer ?? "?"}-${r.jobTitle ?? "?"}-${i}`}>{" "}
-              <li className="text-sm text-muted-foreground">
-                {r.employer ?? "No employer name"}
-                {", "}
-                {r.jobTitle?.trim() || "no job title"}
-                {r.filingMonth ? `, filed ${monthYear(r.filingMonth) ?? r.filingMonth}` : null}
-              </li>
-              </Fragment>
-            ))}
-          </ul>
+          {/* A long list waits behind a line on a phone; two or three names just stand. */}
+          {records.length > 3 ? (
+            <PhoneFold phoneOnly title={<span className="text-sm font-bold">Show the list</span>}>
+              {names}
+            </PhoneFold>
+          ) : (
+            names
+          )}
         </div>
       ) : null}
     </li>
