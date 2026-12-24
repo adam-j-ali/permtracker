@@ -20,6 +20,7 @@ import { telegramAccountLinkOn } from "@convex/lib/telegramAccount";
 import { CLIENT_LINK_OPEN } from "@convex/lib/clientCaseLinks";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "@convex/lib/calendarTypes";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
+import { DOL_RECHECK_OPEN } from "@/lib/dolRecheck";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
 import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
@@ -94,6 +95,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: true,
     heading: "11. Google Calendar Integration",
     says: phrase("fingerprint appointment and interview, and an I-130 interview"),
+  },
+  {
+    name: "DOL_RECHECK_OPEN (asking DOL again about a case number we hold)",
+    on: DOL_RECHECK_OPEN,
+    heading: "Case Numbers You Look Up or Save",
+    says: phrase("When you press the button that checks a case with DOL now"),
   },
   {
     name: "UPDATES_SEEN_ON (which USCIS updates this browser has shown)",

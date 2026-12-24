@@ -12,6 +12,30 @@ import { api, internal } from "./_generated/api";
 describe("User Profile", () => {
   setupSchedulerTests();
 
+  it("keeps the asylum interview's reminder where it stood when the court hearings' switch moves", async () => {
+    const t = createTestContext();
+    const authT = await createAuthenticatedContext(t, "Test User");
+    await authT.mutation(api.users.ensureUserProfile, {});
+    const own = async () => (await authT.query(api.users.currentUserProfile, {}))?.emailDeadlineReminderAsylum;
+
+    await authT.mutation(api.users.updateUserProfile, { emailDeadlineReminderCourt: false });
+    expect(await own()).toBe(true);
+    await authT.mutation(api.users.updateUserProfile, { emailDeadlineReminderAsylum: false });
+    await authT.mutation(api.users.updateUserProfile, { emailDeadlineReminderCourt: true });
+    expect(await own()).toBe(false);
+    await finishScheduledFunctions(t);
+  });
+
+  it("carries a court switch turned off before the interview had its own", async () => {
+    const t = createTestContext();
+    const authT = await createAuthenticatedContext(t, "Test User");
+    const profileId = await authT.mutation(api.users.ensureUserProfile, {});
+    await t.run((ctx) => ctx.db.patch(profileId!, { emailDeadlineReminderCourt: false }));
+    await authT.mutation(api.users.updateUserProfile, { emailDeadlineReminderCourt: true });
+    expect((await authT.query(api.users.currentUserProfile, {}))?.emailDeadlineReminderAsylum).toBe(false);
+    await finishScheduledFunctions(t);
+  });
+
   describe("ensureUserProfile", () => {
     it("creates a new profile for authenticated user", async () => {
       const t = createTestContext();

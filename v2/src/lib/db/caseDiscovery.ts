@@ -165,6 +165,7 @@ export async function fetchDolCase(
 export async function underDailyBudget(
   now: Date,
   keyPrefix = "discovery_budget_",
+  cap = DAILY_DISCOVERY_CAP,
 ): Promise<boolean> {
   const key = `${keyPrefix}${now.toISOString().slice(0, 10)}`;
   await exec(
@@ -178,7 +179,7 @@ export async function underDailyBudget(
     `SELECT CAST(json AS INTEGER) AS n FROM perm_docs WHERE key = ?`,
     [key],
   );
-  return (row?.n ?? Number.MAX_SAFE_INTEGER) < DAILY_DISCOVERY_CAP;
+  return (row?.n ?? Number.MAX_SAFE_INTEGER) < cap;
 }
 
 export interface DiscoveredCase {

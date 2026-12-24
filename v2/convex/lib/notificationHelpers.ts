@@ -30,7 +30,7 @@ import { I751_DEADLINE_NOTES, isI751DeadlineType, type I751DeadlineType } from "
 import { QUIET_PERIOD_NOTE } from "./perm/constants";
 import { N400_DEADLINE_NOTES, isN400DeadlineType, type N400DeadlineType } from "./perm/deadlines/n400Deadlines";
 import { OPT_DEADLINE_NOTES, isOptDeadlineType, type OptDeadlineType } from "./perm/deadlines/optDeadlines";
-import { ASYLUM_INTERVIEW_LABEL } from "./asylumInterview";
+import { ASYLUM_INTERVIEW_LABEL, asylumReminderChoice } from "./asylumInterview";
 import { ROAD_DAY_LABELS, ROAD_DAY_NOTES, isRoadDayType, type RoadDayType } from "./roadDayWords";
 
 /** The most unread notifications counted for one user; a badge past it shows the cap. */
@@ -175,8 +175,10 @@ export interface UserNotificationPrefs {
   emailDeadlineReminderN400?: boolean;
   /** An OPT case's days: the card's end, the unemployment limit, a STEM extension's reports. */
   emailDeadlineReminderOpt?: boolean;
-  /** An immigration court hearing and an asylum interview: days the person has to appear. */
+  /** An immigration court hearing: a day the person has to appear. */
   emailDeadlineReminderCourt?: boolean;
+  /** An asylum interview, its own switch; unset, it reads the court's (asylumReminderChoice). */
+  emailDeadlineReminderAsylum?: boolean;
   /** Settings' "Urgent deadline threshold": days before a deadline it's urgent, 1 to 30, 7 when unset. */
   urgentDeadlineDays?: number;
 }
@@ -192,7 +194,8 @@ export type DeadlineReminderSwitch =
   | "emailDeadlineReminderI751"
   | "emailDeadlineReminderN400"
   | "emailDeadlineReminderOpt"
-  | "emailDeadlineReminderCourt";
+  | "emailDeadlineReminderCourt"
+  | "emailDeadlineReminderAsylum";
 
 /**
  * Which of Settings' deadline switches covers each reminder, by the name the reminder is shown under
@@ -260,9 +263,9 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   opt_unemployment_limit: "emailDeadlineReminderOpt",
   stem_validation_due: "emailDeadlineReminderOpt",
   stem_evaluation_due: "emailDeadlineReminderOpt",
-  // The days the person has to appear, one switch for both.
+  // The days the person has to appear, a switch each.
   court_hearing: "emailDeadlineReminderCourt",
-  asylum_interview: "emailDeadlineReminderCourt",
+  asylum_interview: "emailDeadlineReminderAsylum",
 };
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
@@ -373,6 +376,7 @@ export function buildUserNotificationPrefs(
     emailDeadlineReminderN400: userProfile?.emailDeadlineReminderN400,
     emailDeadlineReminderOpt: userProfile?.emailDeadlineReminderOpt,
     emailDeadlineReminderCourt: userProfile?.emailDeadlineReminderCourt,
+    emailDeadlineReminderAsylum: asylumReminderChoice(userProfile),
     urgentDeadlineDays: userProfile?.urgentDeadlineDays,
   };
 }

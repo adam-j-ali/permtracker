@@ -49,12 +49,30 @@ describe("/visa-bulletin", () => {
   });
 });
 
+describe("the consulates page", () => {
+  it("puts the newest month's visas by consulate under its opening, above the picker", () => {
+    const src = read("src/app/(site)/(public)/consular-posts/page.tsx");
+    const [head, block, picker] = ["</header>", "<NewestMonthByPost posts={posts} byMonth={issuedByMonth}", "<InterviewPostPicker"].map((s) => src.indexOf(s));
+    expect(head).toBeGreaterThan(-1);
+    expect(block).toBeGreaterThan(head!);
+    expect(picker).toBeGreaterThan(block!);
+  });
+});
+
 describe("a consulate's page", () => {
   const src = read("src/app/(site)/(public)/consular-posts/[post]/page.tsx");
 
   it("opens on three figures, one per immigrant visa category", () => {
     expect(read("src/lib/consular/scheduling.ts")).toMatch(/IV_CATEGORIES: readonly IvCategory\[\] = \["employment", "family", "immediate"\]/);
     expect(src).toMatch(/<FigureRow className="mt-8">\s*\{IV_CATEGORIES\.map/);
+  });
+
+  it("lists the cases people reported there after the step figures, and says when they can't be read", () => {
+    const steps = src.indexOf('id="reported-steps-h"');
+    const list = src.indexOf("<PostReportedCases cases={reportedCases}");
+    expect(steps).toBeGreaterThan(-1);
+    expect(list).toBeGreaterThan(steps);
+    expect(src).toMatch(/reportedCases === null \? \(\s*<NoteBanner/);
   });
 
   it("says what will show where State or the embassy has nothing, never a bare grey line", () => {

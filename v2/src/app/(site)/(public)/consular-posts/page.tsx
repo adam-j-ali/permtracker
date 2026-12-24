@@ -20,6 +20,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { CheckCircleIcon, HourglassMediumIcon, StampIcon } from "@phosphor-icons/react/ssr";
 
+import { NewestMonthByPost } from "@/components/consular/NewestMonthByPost";
 import { NvcNow } from "@/components/consular/NvcNow";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
@@ -143,14 +144,6 @@ export default async function ConsularPostsPage() {
   const behind = behindIn("employment");
   const charts = IV_CATEGORIES.map((cat) => ({ cat, rows: cat === "employment" ? behind : behindIn(cat) }));
 
-  // The newest month State has posted, from the same monthly counts the table reads: all visas and employment-based.
-  const newestMonth = issuedByMonth?.months.at(-1);
-  const newestSum = (at: 0 | 1) => {
-    const i = (issuedByMonth?.months.length ?? 0) - 1;
-    return Object.values(issuedByMonth?.posts ?? {}).reduce((a, own) => a + (own[i * 2 + at] ?? 0), 0);
-  };
-  const newestAll = newestSum(1);
-
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -167,17 +160,13 @@ export default async function ConsularPostsPage() {
         ) : null}
       </header>
 
-      {/* One's own consulate first: the picker, then the pause and the overview. */}
+      <NewestMonthByPost posts={posts} byMonth={issuedByMonth} className="mt-6" />{" "}
+      {/* Then one's own consulate: the picker, the pause and the overview. */}
       <InterviewPostPicker className="mt-6 scroll-mt-24" posts={listed.map((p) => ({ slug: p.slug, name: p.name }))} />{" "}
       <SearchParamsBoundary>
         <ConsularVisaCount posts={posts} byMonth={issuedByMonth} className="mt-6" />
       </SearchParamsBoundary>{" "}
       <ConsularPauseNote variant="full" className="mt-8" />{" "}
-      {newestMonth && newestAll > 0 ? (
-        <p className="mt-6 max-w-3xl text-base leading-relaxed text-muted-foreground">
-          {`Consulates issued ${formatInt(newestAll)} immigrant visas in ${monthName(newestMonth)}, ${formatInt(newestSum(0))} employment-based.`}
-        </p>
-      ) : null}{" "}
       <p className="mt-6 max-w-3xl text-base leading-relaxed text-muted-foreground">
         Here&apos;s where each consulate stands for employment, family preference and immediate relative cases, from
         the State Department&apos;s own records.

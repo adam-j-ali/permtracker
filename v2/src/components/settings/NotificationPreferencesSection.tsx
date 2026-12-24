@@ -85,11 +85,16 @@ const DEADLINE_TYPES = [
     label: "OPT and STEM OPT",
     description: "The day your OPT ends, the unemployment limit, and a STEM extension's validation reports and self-evaluations",
   },
-  // The days the person has to appear, one switch for both (DEADLINE_REMINDER_SWITCH).
+  // The days the person has to appear, a switch each (DEADLINE_REMINDER_SWITCH).
   {
     key: "emailDeadlineReminderCourt",
-    label: "Court hearings and asylum interviews",
-    description: "Each immigration court hearing on a case, and an asylum interview",
+    label: "Court hearings",
+    description: "Each immigration court hearing on a case",
+  },
+  {
+    key: "emailDeadlineReminderAsylum",
+    label: "Asylum interviews",
+    description: "The day of an asylum interview, until the case is decided",
   },
 ] as const;
 
@@ -108,6 +113,7 @@ const WAITING_DEADLINE_KEYS: ReadonlySet<DeadlineTypeKey> = new Set([
   "emailDeadlineReminderN400",
   "emailDeadlineReminderOpt",
   "emailDeadlineReminderCourt",
+  "emailDeadlineReminderAsylum",
 ]);
 
 /**
@@ -145,6 +151,7 @@ export interface NotificationPreferencesSectionProps {
     emailDeadlineReminderN400: boolean | undefined;
     emailDeadlineReminderOpt: boolean | undefined;
     emailDeadlineReminderCourt: boolean | undefined;
+    emailDeadlineReminderAsylum: boolean | undefined;
     emailStatusUpdates: boolean | undefined;
     emailWeeklyDigest: boolean | undefined;
     watchSavedCases: boolean | undefined;
@@ -307,6 +314,7 @@ export default function NotificationPreferencesSection({
     emailDeadlineReminderN400: profile.emailDeadlineReminderN400 ?? true,
     emailDeadlineReminderOpt: profile.emailDeadlineReminderOpt ?? true,
     emailDeadlineReminderCourt: profile.emailDeadlineReminderCourt ?? true,
+    emailDeadlineReminderAsylum: profile.emailDeadlineReminderAsylum ?? true,
   });
 
   // An iPhone or iPad delivers push only to a site opened from the home screen, so its Safari has no push at all.
