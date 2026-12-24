@@ -168,9 +168,10 @@ describe("USCIS's monthly report to Congress, on a form it covers", () => {
   it("answers the newest month first, then lists each month, a month it doesn't list as its own row", async () => {
     getUscisMonthly.mockResolvedValue(MONTHLY);
     const text = await page("i-485");
-    expect(text).toContain(
-      "In September 2026, USCIS decided 9,565 employment-based I-485s: 8,068 approved and 1,497 denied (16%). 278,532 were pending at the month's end, and 155,350 of them had waited more than six months.",
-    );
+    expect(text).toContain("Decided in September 2026");
+    expect(text).toContain("employment-based I-485s: 8,068 approved and 1,497 denied (16%).");
+    for (const figure of ["9,565", "278,532", "155,350"]) expect(text).toContain(figure);
+    expect(text).toContain("Waiting over six months");
     // Too few months a year earlier to compare, and too few to draw: neither is shown.
     expect(text).not.toContain("a month it decided on average");
     expect(text).not.toContain("USCIS decided each month, approved and denied");
@@ -195,13 +196,16 @@ describe("USCIS's monthly report to Congress, on a form it covers", () => {
       }],
     });
     const text = await page("n-400");
-    expect(text).toContain("In September 2026, USCIS decided 23,414 N-400s: 19,187 approved and 4,227 denied (18%).");
+    expect(text).toContain("Decided in September 2026");
+    expect(text).toContain("23,414");
+    expect(text).toContain("N-400s: 19,187 approved and 4,227 denied (18%).");
     // Oct 2024 to Sep 2025: October 2024 isn't held, so 11 months count; (10 x 82,000 + 78,379) / 11 = 81,671.
     expect(text).toContain("That's 29% of the 81,671 a month it decided on average from October 2024 to September 2025, over the 11 months it reported.");
     // Every month held is drawn, with its figures for a screen reader.
     expect(text).toContain("N-400s USCIS decided each month, approved and denied, from its monthly report to Congress");
     expect(text).toContain("November 2024 74,000 8,000");
-    expect(text).toContain("842,677 were pending at the month's end, against 537,769 a year earlier");
+    expect(text).toContain("842,677");
+    expect(text).toContain("Against 537,769 a year earlier");
   });
 
   it("says nothing of it on a form the report doesn't cover", async () => {
