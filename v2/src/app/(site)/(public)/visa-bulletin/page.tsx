@@ -74,7 +74,7 @@ import { SkipTheWait } from "@/components/tools/SkipTheWait";
 
 const TITLE = "The Next Visa Bulletin, From Every Past One";
 const DESCRIPTION =
-  "What every earlier bulletin for this month did, per category and country, beside the I-485 inventory ahead of each cutoff.";
+  "Pick your category and country to see if your priority date is current, how far the cutoff moved, and what past bulletins did in the same month.";
 
 /** The title names the newest month, as the heading does, in the words people search. The month's own page
  *  (/visa-bulletin/[month]) lists every cutoff; this one is for checking your own date. */
