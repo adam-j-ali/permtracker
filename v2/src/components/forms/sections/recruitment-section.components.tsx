@@ -19,6 +19,7 @@ import {
   RECRUITMENT_WINDOW_DAYS,
 } from "@/lib/perm";
 import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
+import { localDay } from "@/lib/readerToday";
 import { CLOSING_SOON_DAYS, DEADLINE_WARNING_DAYS } from "@/components/forms/FilingWindowIndicator";
 
 // ============================================================================
@@ -96,10 +97,7 @@ export function RecruitmentDeadlineIndicator({
 
   if (!recWindow || bearing === "not-begun") {
     // Recruitment hasn't begun: the PWD expiry is the day it has to begin by
-    const expirationDate = parseISO(pwdExpirationDate);
-    return note(
-      `${recruitmentBeginRule(format(expirationDate, "MMM d, yyyy"))} (${differenceInDays(expirationDate, today)} days)`,
-    );
+    return note(recruitmentBeginRule(pwdExpirationDate, localDay(today), { count: true }));
   }
 
   const recruitmentDeadline = parseISO(recWindow.closes);
@@ -136,7 +134,7 @@ export function RecruitmentDeadlineIndicator({
 
       {daysRemaining >= 0 ? (
         <p className="text-sm text-muted-foreground">
-          <span className={cn("font-heading text-lg font-bold tabular-nums", ink)}>{daysRemaining}</span> days remaining
+          <span className={cn("font-heading text-lg font-bold tabular-nums", ink)}>{daysRemaining}</span>{daysRemaining === 1 ? " day remaining" : " days remaining"}
         </p>
       ) : (
         <p className="text-sm font-semibold text-destructive-text">Deadline has passed</p>

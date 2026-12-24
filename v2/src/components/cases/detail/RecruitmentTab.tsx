@@ -182,7 +182,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   // Which rule set the window the card shows.
   const windowRule = !begun
     ? caseData.pwdExpirationDate
-      ? `${recruitmentBeginRule(fmtISODate(caseData.pwdExpirationDate))}.`
+      ? recruitmentBeginRule(caseData.pwdExpirationDate, today)
       : null
     : recruitWindow.isPwdLimited
       ? PWD_LIMITED_RULE
