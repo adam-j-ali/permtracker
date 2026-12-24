@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """A rebuilt database: the tables the site and the sweep read exist once their owners have run.
 
-Four tables lost their CREATE when the scripts that first wrote them were deleted: perm_case_status and
-perm_case_events went with the old status mirror, rfi_funnel and perm_month_stats with their one-off reads. On a
-database rebuilt from the backups (scripts/dump_observations.py) there was nothing to restore them into, and the
+Three tables lost their CREATE when the scripts that first wrote them were deleted: perm_case_status and
+perm_case_events went with the old status mirror, rfi_funnel with its one-off read. On a database rebuilt from the backups (scripts/dump_observations.py) there was nothing to restore them into, and the
 sweep's first CREATE INDEX on perm_case_events failed on a missing table. The case-corpus load had the same gap from
 the other side: run incrementally, as the ingest runs it, it read fingerprints from a perm_cases a fresh database
 hasn't got and failed, rather than falling back to the full load whose SCHEMA creates the table.
@@ -100,8 +99,8 @@ def main() -> int:
     print("the sweep's tables on a database that has none")
     db = SqliteDb()
     csd.ensure_case_tables(db)
-    want = {"perm_case_status", "perm_case_events", "rfi_funnel", "perm_month_stats"}
-    check("the sweep creates the four tables a rebuilt database lacks", want <= db.tables(), str(db.tables()))
+    want = {"perm_case_status", "perm_case_events", "rfi_funnel"}
+    check("the sweep creates the three tables a rebuilt database lacks", want <= db.tables(), str(db.tables()))
     db.execute("INSERT INTO perm_case_status (case_number, source, fetched_at) VALUES ('G-1', 's', 1)")
     try:
         csd.ensure_case_tables(db)
@@ -140,9 +139,8 @@ def main() -> int:
         check(f"{file} writes only columns perm_case_events has", bool(lists) and not missing,
               f"{len(lists)} inserts; missing {missing}")
 
-    # Every reader of the two frozen tables finds them, with no rows rather than no table.
-    for file, table in (("src/lib/db/rfi.ts", "rfi_funnel"), ("convex/caseAlerts.ts", "rfi_funnel"),
-                        ("src/lib/db/publicData.ts", "perm_month_stats")):
+    # Every reader of the frozen table finds it, with no rows rather than no table.
+    for file, table in (("src/lib/db/rfi.ts", "rfi_funnel"), ("convex/caseAlerts.ts", "rfi_funnel")):
         sqls = reads_of(file, table)
         outcomes = []
         for sql in sqls:

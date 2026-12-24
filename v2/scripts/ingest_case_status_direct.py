@@ -2444,11 +2444,9 @@ CASE_TABLES_DDL = [
          to_final    INTEGER NOT NULL,
          source      TEXT NOT NULL,
          PRIMARY KEY (case_number, changed_at))""",
-    # Two frozen tables that nothing writes any more, defined beside the tables they stand with so their readers
-    # find no rows on a rebuilt database rather than no table. rfi_funnel is the RFI outcomes observed once,
-    # which src/lib/db/rfi.ts blends with perm_case_events after its observed_at; perm_month_stats is the old
-    # per-month queue count that getQueueAhead (src/lib/db/publicData.ts) falls back to when the live census
-    # is missing.
+    # A frozen table that nothing writes any more, defined beside the tables it stands with so its readers find no rows on
+    # a rebuilt database rather than no table: the RFI outcomes observed once, which src/lib/db/rfi.ts blends with
+    # perm_case_events after its observed_at.
     """CREATE TABLE IF NOT EXISTS rfi_funnel (
          observed_at             INTEGER PRIMARY KEY,
          total_tracked           INTEGER,
@@ -2464,20 +2462,6 @@ CASE_TABLES_DDL = [
          rfi_withdrawn           INTEGER,
          median_days_to_decision INTEGER,
          source                  TEXT NOT NULL)""",
-    """CREATE TABLE IF NOT EXISTS perm_month_stats (
-         filing_month   TEXT PRIMARY KEY,
-         total          INTEGER,
-         pending        INTEGER,
-         decided        INTEGER,
-         analyst_review INTEGER,
-         rfi_issued     INTEGER,
-         audit_response INTEGER,
-         appeals        INTEGER,
-         certified      INTEGER,
-         denied         INTEGER,
-         withdrawn      INTEGER,
-         source         TEXT NOT NULL,
-         fetched_at     INTEGER NOT NULL)""",
 ]
 
 

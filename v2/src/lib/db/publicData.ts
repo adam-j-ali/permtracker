@@ -1036,22 +1036,6 @@ export interface QueueAhead {
   source: string;
 }
 
-function toMonthStat(r: Record<string, unknown>): MonthQueueStat {
-  const total = Number(r.total) || 0;
-  const decided = Number(r.decided) || 0;
-  return {
-    filingMonth: String(r.filing_month),
-    total,
-    pending: Number(r.pending) || 0,
-    decided,
-    analystReview: Number(r.analyst_review) || 0,
-    rfiIssued: Number(r.rfi_issued) || 0,
-    auditResponse: Number(r.audit_response) || 0,
-    appeals: Number(r.appeals) || 0,
-    decidedPct: total > 0 ? (decided / total) * 100 : null,
-  };
-}
-
 /**
  * How much of the PERM queue sits in front of a given filing month.
  *
@@ -1067,25 +1051,10 @@ function toMonthStat(r: Record<string, unknown>): MonthQueueStat {
  * exactly the direction that flatters a wait estimate.
  */
 export async function getQueueAhead(filingMonth: string): Promise<QueueAhead | null> {
-  // FROM THE LIVE CENSUS, NOT perm_month_stats: nothing writes that table,
-  // so reading it would serve a queue position that silently ages. The
-  // census doc is our own count,
-  // recomputed twice a day, and carries its own source attribution.
+  // Our own live count and nothing older: without it the page says it has no position to show, never one that aged.
   const census = await getLiveCensus();
-  const fromCensus = census ? monthQueueStatsFromMatrix(census.matrix) : [];
-  if (census && fromCensus.length > 0) {
-    return assembleQueueAhead(fromCensus, filingMonth, census.source);
-  }
-
-  const all = await rows<Record<string, unknown>>(
-    `SELECT filing_month, total, pending, decided, analyst_review, rfi_issued,
-            audit_response, appeals, source
-       FROM perm_month_stats ORDER BY filing_month`,
-  );
-  if (all.length === 0) return null;
-
-  const months = all.map(toMonthStat);
-  return assembleQueueAhead(months, filingMonth, String(all[0]?.source ?? ""));
+  const months = census ? monthQueueStatsFromMatrix(census.matrix) : [];
+  return census && months.length > 0 ? assembleQueueAhead(months, filingMonth, census.source) : null;
 }
 
 function assembleQueueAhead(

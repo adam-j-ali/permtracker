@@ -439,10 +439,9 @@
    "fresh": "dataset:live-recent"
   },
   "main:perm_month_stats": {
-   "kind": "derived",
-   "rule": "one row per filing month, rewritten by the sweep",
-   "by": "scripts/ingest_case_status_direct.py",
-   "fresh": "doc:live_census"
+   "kind": "retired",
+   "rule": "an old per-month queue count nothing writes or reads since Dec 24 2026; to be dropped",
+   "by": ""
   },
   "main:perm_pwd_stats": {
    "kind": "mirror",
