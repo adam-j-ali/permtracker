@@ -467,7 +467,7 @@ export function CalendarFilters({
                         }
                         className="border"
                         data-testid={`filter-checkbox-${type.value}`}
-                        aria-label={`Show ${type.label} deadlines`}
+                        aria-label={`Show: ${type.label}`}
                       />
                       <Label
                         htmlFor={`filter-${type.value}`}
