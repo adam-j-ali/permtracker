@@ -78,7 +78,7 @@ function MonthTile({ month: m, tall }: { month: HomeMonth; tall: number }) {
       <span className="whitespace-nowrap font-heading text-base font-bold leading-tight lg:order-4 lg:mt-1.5 lg:text-center lg:text-sm lg:leading-tight">
         {name} <span className="lg:block lg:font-normal">{year}</span>
       </span>{" "}
-      <span className="text-right font-mono text-sm font-semibold leading-tight tabular-nums lg:order-2 lg:mb-1 lg:text-center">{shareTick(m)}</span>{" "}
+      <span className="whitespace-nowrap text-right font-mono text-sm font-semibold leading-tight tabular-nums lg:order-2 lg:self-center lg:mb-1 lg:text-center">{shareTick(m)}</span>{" "}
       <span
         aria-hidden="true"
         className="col-span-2 flex h-3 w-full border-2 border-foreground lg:order-3 lg:h-[calc(var(--tall)*9rem)] lg:min-h-1 lg:flex-col-reverse"

@@ -200,7 +200,7 @@ describe("USCIS's monthly report to Congress, on a form it covers", () => {
     expect(text).toContain("23,414");
     expect(text).toContain("N-400s: 19,187 approved and 4,227 denied (18%).");
     // Oct 2024 to Sep 2025: October 2024 isn't held, so 11 months count; (10 x 82,000 + 78,379) / 11 = 81,671.
-    expect(text).toContain("That's 29% of the 81,671 a month it decided on average from October 2024 to September 2025, over the 11 months it reported.");
+    expect(text).toContain("Its 23,414 decisions were 29% of the 81,671 a month it decided on average from October 2024 to September 2025, over the 11 months it reported.");
     // Every month held is drawn, with its figures for a screen reader.
     expect(text).toContain("N-400s USCIS decided each month, approved and denied, from its monthly report to Congress");
     expect(text).toContain("November 2024 74,000 8,000");
