@@ -804,9 +804,18 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const heldQuarters = totals.filter((t) => !t.slot.gap).reverse();
   const monthHeld = monthRows.map((r) => r.point);
   const waits = waitFaqs(page.form);
+  // The question people type about a slow work permit, answered from the median the page opens with.
+  const slow =
+    page.form === "I-765" && lead && leadNow?.row?.medianMonths != null
+      ? {
+          q: "Why is my I-765 taking so long?",
+          a: `USCIS's figures don't say why one case waits longer than another. Its median for ${lead.line.inSentence} was ${monthsPhrase(leadNow.row.medianMonths)} in ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}, from its quarterly data, so half of those it decided took longer. The time USCIS posts for your category is on this page too.`,
+        }
+      : null;
   // Every question this page answers in its own words, as one FAQ block.
   const faqs = [
     ...waits,
+    ...(slow ? [slow] : []),
     ...(isI130 ? [IR_F2A_FAQ] : []),
     ...(isI140 ? I140_QUEUE_FAQS : []),
     ...(moves ? [{ q: postedMovesQuestion(page.form), a: postedMovesAnswer(page.form, moves) }] : []),
@@ -1249,6 +1258,17 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <>
           {rows.length > 0 ? (
             <>
+          {slow ? (
+            <PageSection foldOnPhone id="taking-long" title={slow.q}>
+              <p className="max-w-3xl text-base leading-relaxed">
+                <KeepWhole>{slow.a}</KeepWhole>{" "}
+                <a href="#posted" className="link">
+                  See the posted times
+                </a>
+                .
+              </p>
+            </PageSection>
+          ) : null}{" "}
           {postedSection}{" "}
               {irOrF2a}{" "}
               {isI140 ? <I140Queue /> : null}{" "}
