@@ -5,6 +5,8 @@ import { FormEndingsTable } from "@/components/uscis/FormEndingsTable";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
+import { SectionFold } from "@/components/ui/section-fold";
 import { ListPages } from "@/components/ui/list-pages";
 import { NextStatusMethod, StatusKindNext } from "@/components/uscis/NextStatuses";
 import { StatusBranches } from "@/components/uscis/StatusBranches";
@@ -129,78 +131,6 @@ export default async function UscisCaseStatusesPage() {
           ))}
         </ul>
       </nav>{" "}
-      <section id="usual-order" className="mt-10 scroll-mt-24" aria-labelledby="usual-order-h">
-        <h2 id="usual-order-h" className="font-heading text-2xl font-bold">
-          The usual order
-        </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-          Not every case has every step, and some skip straight to a decision. Tap a status for what it means.
-        </p>{" "}
-        <StatusBranches />
-      </section>{" "}
-      {i130Road.length > 1 && nextDoc ? (
-        <section id="i130-road" className="mt-10 scroll-mt-24" aria-labelledby="i130-road-h">
-          <h2 id="i130-road-h" className="font-heading text-2xl font-bold">
-            <KeepWhole>{"The I-130's usual road"}</KeepWhole>
-          </h2>{" "}
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-            <KeepWhole>
-              {`What came next for the I-130s our sample watched, step by step, over the ${formatInt(nextDoc.window)} days to ${formatAsOf(nextDoc.as_of)}. The last step is the consular road: with an I-485 filed beside it, an approved I-130 stays at USCIS instead.`}
-            </KeepWhole>
-          </p>{" "}
-          <StatusPath steps={i130Road} label="The I-130's usual road, step by step" />{" "}
-          <I130CategoryNote className="mt-3" />{" "}
-          <p className="mt-3 text-base">
-            <Link href="/uscis-processing-times/i-130" className="link inline-flex min-h-11 items-center">
-              <KeepWhole>{"I-130 processing time"}</KeepWhole>
-            </Link>
-          </p>
-        </section>
-      ) : null}{" "}
-      {nextDoc
-        ? formRoads.map((r) => (
-            <section key={r.form} id={r.id} className="mt-10 scroll-mt-24" aria-labelledby={`${r.id}-h`}>
-              <h2 id={`${r.id}-h`} className="font-heading text-2xl font-bold">
-                <KeepWhole>{r.title}</KeepWhole>
-              </h2>{" "}
-              <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-                <KeepWhole>
-                  {`What came next for the ${r.form}s our sample watched, step by step, over the ${formatInt(nextDoc.window)} days to ${formatAsOf(nextDoc.as_of)}.`}
-                </KeepWhole>
-              </p>{" "}
-              <StatusPath steps={r.steps} label={`${r.title}, step by step`} />
-            </section>
-          ))
-        : null}{" "}
-      {monthsDoc ? <FormEndingsTable doc={monthsDoc} /> : null}{" "}
-      <section className="mt-10 max-w-2xl" aria-labelledby="tps-asylum-h">
-        <h2 id="tps-asylum-h" className="font-heading text-2xl font-bold">
-          <KeepWhole>{"TPS (Form I-821) and asylum (Form I-589)"}</KeepWhole>
-        </h2>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          <KeepWhole>{"Either receipt can be looked up here, like any other form's. USCIS posts no processing time for the I-589."}</KeepWhole>
-        </p>{" "}
-        <ul className="mt-1 space-y-1">
-          <li>
-            <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">Look up a receipt, and get an email when it changes</Link>{" "}
-          </li>{" "}
-          <li>
-            <Link href="/tps" className="link inline-flex min-h-11 items-center">
-              <KeepWhole>{"TPS: each country's dates, and the I-821 decisions"}</KeepWhole>
-            </Link>{" "}
-          </li>{" "}
-          <li>
-            <Link href="/uscis-processing-times/i-589" className="link inline-flex min-h-11 items-center">
-              <KeepWhole>{"The I-589: USCIS's figures and the immigration courts'"}</KeepWhole>
-            </Link>{" "}
-          </li>{" "}
-          <li>
-            <Link href="/tools/asylum-clock" className="link inline-flex min-h-11 items-center">
-              When you can file for a work permit: the asylum clock
-            </Link>{" "}
-          </li>
-        </ul>
-      </section>{" "}
       <div className="mt-10 grid grid-cols-1 gap-8">
         {USCIS_STATUS_GROUPS.map((g) => {
           const asking = askingLines(g.titles);
@@ -209,9 +139,16 @@ export default async function UscisCaseStatusesPage() {
           <section key={g.key} id={g.key} aria-labelledby={`${g.key}-title`} className="scroll-mt-24 border-t-2 border-border pt-6">
             {/* The kind's colour is the one a status wears everywhere (approved green, denied red, waiting yellow,
                 withdrawn purple), an ink band for the rest; the words name it, so colour never says it alone. */}
-            <h2 id={`${g.key}-title`} className={`border-2 border-foreground px-3 py-2 font-heading text-2xl font-bold ${headingBand(g.key)}`}>
-              {keepWhole(g.name)}
-            </h2>{" "}
+            <PhoneFold
+              anchored
+              title={
+                <h2 id={`${g.key}-title`} className="min-w-0 flex-1 font-heading text-2xl font-bold">
+                  <span className={`block border-2 border-foreground px-3 py-2 ${headingBand(g.key)}`}>{keepWhole(g.name)}</span>
+                  {/* Drawn by the stylesheet: the sentence itself is in the part below. */}
+                  <span data-line={g.means} className="mt-2 block font-sans text-base font-normal leading-snug after:content-[attr(data-line)] sm:hidden" />
+                </h2>
+              }
+            >
             <p className="mt-2 max-w-2xl text-base">{keepWhole(g.means)}</p>{" "}
             <p className="mt-2 max-w-2xl text-base text-soft">
               <b className="text-foreground">What to do:</b> {keepWhole(g.next)}
@@ -249,11 +186,81 @@ export default async function UscisCaseStatusesPage() {
                 <ListPages listId={`${g.key}-wordings`} total={rest.length} perPage={20} phonePerPage={10} paramKey={g.key} noun="wordings" />
               </details>
             ) : null}
+            </PhoneFold>
           </section>
           );
         })}
       </div>{" "}
       <OpenOnHash />{" "}
+      <section id="usual-order" className="mt-10 scroll-mt-24" aria-labelledby="usual-order-h">
+        <SectionFold headingId="usual-order-h" title="The usual order" line="From received to decided, drawn step by step.">
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+          Not every case has every step, and some skip straight to a decision. Tap a status for what it means.
+        </p>{" "}
+        <StatusBranches />
+        </SectionFold>
+      </section>{" "}
+      {i130Road.length > 1 && nextDoc ? (
+        <section id="i130-road" className="mt-10 scroll-mt-24" aria-labelledby="i130-road-h">
+          <SectionFold headingId="i130-road-h" title={<KeepWhole>{"The I-130's usual road"}</KeepWhole>} line="What came next after the receipt, step by step.">
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+            <KeepWhole>
+              {`What came next for the I-130s our sample watched, step by step, over the ${formatInt(nextDoc.window)} days to ${formatAsOf(nextDoc.as_of)}. The last step is the consular road: with an I-485 filed beside it, an approved I-130 stays at USCIS instead.`}
+            </KeepWhole>
+          </p>{" "}
+          <StatusPath steps={i130Road} label="The I-130's usual road, step by step" />{" "}
+          <I130CategoryNote className="mt-3" />{" "}
+          <p className="mt-3 text-base">
+            <Link href="/uscis-processing-times/i-130" className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{"I-130 processing time"}</KeepWhole>
+            </Link>
+          </p>
+          </SectionFold>
+        </section>
+      ) : null}{" "}
+      {nextDoc
+        ? formRoads.map((r) => (
+            <section key={r.form} id={r.id} className="mt-10 scroll-mt-24" aria-labelledby={`${r.id}-h`}>
+              <SectionFold headingId={`${r.id}-h`} title={<KeepWhole>{r.title}</KeepWhole>} line="What came next after the receipt, step by step.">
+              <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+                <KeepWhole>
+                  {`What came next for the ${r.form}s our sample watched, step by step, over the ${formatInt(nextDoc.window)} days to ${formatAsOf(nextDoc.as_of)}.`}
+                </KeepWhole>
+              </p>{" "}
+              <StatusPath steps={r.steps} label={`${r.title}, step by step`} />
+              </SectionFold>
+            </section>
+          ))
+        : null}{" "}
+      {monthsDoc ? <FormEndingsTable doc={monthsDoc} /> : null}{" "}
+      <section className="mt-10 max-w-2xl" aria-labelledby="tps-asylum-h">
+        <h2 id="tps-asylum-h" className="font-heading text-2xl font-bold">
+          <KeepWhole>{"TPS (Form I-821) and asylum (Form I-589)"}</KeepWhole>
+        </h2>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          <KeepWhole>{"Either receipt can be looked up here, like any other form's. USCIS posts no processing time for the I-589."}</KeepWhole>
+        </p>{" "}
+        <ul className="mt-1 space-y-1">
+          <li>
+            <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">Look up a receipt, and get an email when it changes</Link>{" "}
+          </li>{" "}
+          <li>
+            <Link href="/tps" className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{"TPS: each country's dates, and the I-821 decisions"}</KeepWhole>
+            </Link>{" "}
+          </li>{" "}
+          <li>
+            <Link href="/uscis-processing-times/i-589" className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{"The I-589: USCIS's figures and the immigration courts'"}</KeepWhole>
+            </Link>{" "}
+          </li>{" "}
+          <li>
+            <Link href="/tools/asylum-clock" className="link inline-flex min-h-11 items-center">
+              When you can file for a work permit: the asylum clock
+            </Link>{" "}
+          </li>
+        </ul>
+      </section>{" "}
       {/* Questions people ask beside a status, each answered from USCIS's own page. */}
       <FoldList className="mt-10 max-w-3xl sm:mt-10">
         <Fold id="myprogress-tab" title="There's no myProgress tab on my case" hint="USCIS's own notices, read Dec 22, 2026">
