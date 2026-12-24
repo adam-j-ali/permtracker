@@ -54,6 +54,9 @@ type ShowByTab = "active" | "completed" | "closed" | "all";
 const STAGES: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i130", "i140", "i485", "consular"];
 const PROGRESS: readonly ProgressStatus[] = ["working", "waiting_intake", "waiting_period", "filed", "approved", "under_review", "rfi_rfe"];
 
+/** The stages offered as one-tap chips; the rest stay in the Filters panel. */
+const QUICK_STAGES: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i140"];
+
 const TABS: ReadonlyArray<{ id: ShowByTab; label: string }> = [
   { id: "active", label: "Active" },
   { id: "completed", label: "Completed" },
@@ -309,6 +312,33 @@ export function CaseFilterBar({
     (filters.duplicatesOnly ? 1 : 0) +
     (filters.kind ? 1 : 0);
 
+  // One tap each, over filters the list already reads and keeps in its address. Pressing a lit chip clears it.
+  // A stage or progress chip is left out where the tab already sets the stage.
+  const quickChips = [
+    {
+      id: "favorites",
+      label: "Bookmarked",
+      on: Boolean(filters.favoritesOnly),
+      toggle: () => onFiltersChange({ ...filters, favoritesOnly: filters.favoritesOnly ? undefined : true }),
+    },
+    ...(tabSetsStatus
+      ? []
+      : [
+          ...QUICK_STAGES.map((st) => ({
+            id: st,
+            label: formatCaseStatus(st),
+            on: stageValue === st,
+            toggle: () => handleCaseStatusChange(stageValue === st ? "all" : st),
+          })),
+          {
+            id: "rfi_rfe",
+            label: formatProgressStatus("rfi_rfe"),
+            on: progressValue === "rfi_rfe",
+            toggle: () => handleProgressStatusChange(progressValue === "rfi_rfe" ? "all" : "rfi_rfe"),
+          },
+        ]),
+  ];
+
   return (
     <div data-testid="case-filter-bar" className="space-y-3">
       {/* First things first: the search, then which cases, then the list. On a phone the search has the row to
@@ -538,6 +568,16 @@ export function CaseFilterBar({
           >
             {keepWhole(t.label)}
           </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Quick filters">
+        {quickChips.map((c) => (
+          <Fragment key={c.id}>
+            <button type="button" aria-pressed={c.on} onClick={c.toggle} className={cn(choiceVariants({ on: c.on }), "px-3")}>
+              {keepWhole(c.label)}
+            </button>{" "}
+          </Fragment>
         ))}
       </div>
     </div>
