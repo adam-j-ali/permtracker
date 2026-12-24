@@ -5,7 +5,7 @@
     python3 scripts/ingest_uscis_news.py --dry-run              # fetch and print, write nothing
     python3 scripts/ingest_uscis_news.py --from-file feed.rss   # parse a saved copy, then write
 
-WHAT THIS IS. Two USCIS lists, read whole, one request each:
+WHAT THIS IS. Three USCIS lists, read whole, one request each:
 - The All News feed, `www.uscis.gov/news/rss-feed/59144`, the RSS the newsroom
   page itself links to: its newest 250 news releases and alerts, back to late
   2024 when read on Oct 27 2026. If the feed is gone or reads as nothing, the
@@ -17,6 +17,12 @@ WHAT THIS IS. Two USCIS lists, read whole, one request each:
   page (355 on Oct 27 2026). Type "Policy Manual update", source
   `uscis-policy-manual`, action "Policy alert" or "Technical update", the
   citation the affected sections (`1 USCIS-PM B.6`).
+- The office closings page, `www.uscis.gov/about-us/uscis-office-closings`: four tables (field offices, application
+  support centers, asylum offices, international offices). A row for "ALL" is a nationwide closing and becomes a
+  notice, type "USCIS announcement", action "Office closing", in effect on the closing day and numbered
+  `uscis-closing-<day>-<asc|field|asylum|international>`, so a day is one row however often the page is edited. One
+  office's closing (weather, mostly) isn't a policy notice: those rows are held in `uscis_office_closings`, which is
+  exactly what the page lists now.
 
 Kept (`keep_news`, `keep_policy_manual`): anything that changes a case on a road
 the site follows: work visas and employment-based green cards, family, asylum,
@@ -30,7 +36,7 @@ verbatim, cut at a word near 600 characters. A row links to USCIS's own page
 
 WHERE IT RUNS. The Oracle server: www.uscis.gov serves its residential and
 datacenter addresses alike most days, and GitHub's runners are refused on some.
-robots.txt asks for ten seconds between requests (Crawl-delay: 10), so the two
+robots.txt asks for ten seconds between requests (Crawl-delay: 10), so the
 lists are read ten seconds apart, and never one request per item.
 
 TROUBLE. A refusal or an outage (403, 429, 5xx, a timeout) is a warning: that
@@ -54,9 +60,9 @@ import urllib.error
 from dataclasses import dataclass, field
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib_db import Database, et_today, record_run, stamp_freshness  # noqa: E402
+from lib_db import Database, et_today, query_dicts, record_run, stamp_freshness  # noqa: E402
 from lib_gov_data import RobotsDisallowed, fetch as gov_fetch  # noqa: E402
-from lib_policy_feed import eastern_day, expire_policy_page, record_quiet_run, topics_of, write_notices  # noqa: E402
+from lib_policy_feed import ensure_table, eastern_day, expire_policy_page, record_quiet_run, topics_of, write_notices  # noqa: E402
 from lib_warn import is_unreachable  # noqa: E402
 
 SCRIPT = "ingest_uscis_news.py"
@@ -64,12 +70,14 @@ HOST = "https://www.uscis.gov"
 FEED_URL = f"{HOST}/news/rss-feed/59144"
 NEWS_URL = f"{HOST}/newsroom/all-news"
 PM_URL = f"{HOST}/policy-manual/updates"
+CLOSINGS_URL = f"{HOST}/about-us/uscis-office-closings"
 AGENCIES = ["U.S. Citizenship and Immigration Services"]
 CRAWL_DELAY_S = 10  # robots.txt, read Oct 27 2026
 FETCH_ATTEMPTS = 2  # lib_gov_data waits 20 s before the second
 
 NEWS_DATASET = "policy-notices-uscis"
 PM_DATASET = "policy-notices-uscis-pm"
+CLOSINGS_DATASET = "policy-notices-uscis-closings"
 NEWS_TYPE = "USCIS announcement"
 PM_TYPE = "Policy Manual update"
 CADENCE = "Every 30 minutes"
@@ -83,6 +91,8 @@ CADENCE = "Every 30 minutes"
 #   to May 8 2026). 94 + 7 = 101 (the floor, 4 + 14 = 18, is lower).
 NEWS_MAX_AGE_DAYS = 24
 PM_MAX_AGE_DAYS = 101
+# The closings page can stand for weeks with every office open, so its freshness is the day it was read, not its own date.
+CLOSINGS_MAX_AGE_DAYS = 4
 
 ABSTRACT_CHARS = 600
 # Nothing on either list is older than 2013 or dated ahead of today by more
@@ -275,6 +285,102 @@ def parse_policy_manual(text: str) -> list[dict]:
     return items
 
 
+# Each section's heading, its key in a notice's number, and the offices as a title names them.
+CLOSING_KINDS = {
+    "field offices": ("field", "field offices"),
+    "application support centers": ("asc", "application support centers"),
+    "asylum offices": ("asylum", "asylum offices"),
+    "international offices": ("international", "international offices"),
+}
+MONTHS = {m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"))}
+MONTH_NAME = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*"
+ONE_DAY = re.compile(rf"(?:(\d{{1,2}})/(\d{{1,2}})/(\d{{4}})|\b{MONTH_NAME}\.? (\d{{1,2}})\b(?:, (\d{{4}}))?)", re.I)
+NEXT_DAY = re.compile(r"^(,? and |, | ?[-\u2013] ?| through | to )(?:" + MONTH_NAME + r"\.? )?(\d{1,2})\b(?![/:\d]| ?[ap]\.?m)(?:, (\d{4}))?", re.I)
+PART_OF_DAY = re.compile(r"\bearly\b|\bdelay|\bnoon\b|\d ?[ap]\.?m\b|\bhalf\b|\bhours\b", re.I)
+LONGEST_CLOSING_DAYS = 14
+
+
+def _day(year: str | None, month: int, day: int, near: dt.date) -> dt.date | None:
+    """A day as printed; with no year, the one nearest the day the page was updated."""
+    try:
+        if year:
+            return dt.date(int(year), month, day)
+        return min((dt.date(y, month, day) for y in (near.year - 1, near.year, near.year + 1)), key=lambda d: abs(d - near))
+    except ValueError:
+        return None
+
+
+def closing_days(words: str, updated: str) -> list[str]:
+    """The days a sentence says an office is closed: the first day it names after "closed", and the days joined to it
+    ("Dec. 24 and 26", "Dec. 24-26"). A later date in the sentence is the order's or the reopening's."""
+    near = dt.date.fromisoformat(updated)
+    after = re.search(r"\bclos(?:ed|es|e|ing|ure)\b", words, re.I)
+    m = ONE_DAY.search(words, after.end()) if after else None
+    if not m or re.search(r"\b(?:re-?open|resum)", words[after.end():m.start()], re.I):
+        return []
+    month = int(m[1]) if m[1] else MONTHS[m[4].lower()]
+    first = _day(m[3] or m[6], month, int(m[2] or m[5]), near)
+    if not first:
+        return []
+    days = [first]
+    rest = words[m.end():]
+    while n := NEXT_DAY.match(rest):
+        d = _day(n[4], MONTHS[n[2].lower()] if n[2] else days[-1].month, int(n[3]), days[-1])
+        if not d or not 0 < (d - days[-1]).days <= LONGEST_CLOSING_DAYS:
+            break
+        if re.search(r"[-\u2013]|through|to", n[1]):
+            days += [days[-1] + dt.timedelta(days=i) for i in range(1, (d - days[-1]).days)]
+        days.append(d)
+        rest = rest[n.end():]
+    return [d.isoformat() for d in days]
+
+
+def parse_closings(text: str) -> dict:
+    """The office closings page: the day it says it was updated, the nationwide rows and the single offices' rows."""
+    said = re.search(r"last updated this page on\s+(\w+ \d{1,2}, \d{4})", listing_text(text), re.I)
+    if not said:
+        raise LostStructure("office closings: no \"last updated this page on\" line")
+    updated = dt.datetime.strptime(said.group(1), "%B %d, %Y").date().isoformat()
+    parts = re.split(r'(?is)<h4 class="accordion__header"[^>]*>(.*?)</h4>', text)
+    nationwide: list[dict] = []
+    offices: list[dict] = []
+    seen: set[str] = set()
+    for heading, body in zip(parts[1::2], parts[2::2]):
+        held = CLOSING_KINDS.get(listing_text(heading).lower())
+        if not held:
+            continue
+        kind, _ = held
+        lines = [re.findall(r"(?is)<td[^>]*>(.*?)</td>", tr) for tr in re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", body)]
+        lines = [cells for cells in lines if len(cells) == 2]
+        if not lines:
+            raise LostStructure(f"office closings: the {listing_text(heading)} section has no row of two cells")
+        seen.add(kind)
+        for place_html, words_html in lines:
+            place, words = listing_text(place_html), listing_text(words_html)
+            if not words:
+                if not re.match(r"all open\b", place, re.I):
+                    raise LostStructure(f"office closings: {place[:60]!r} has no words beside it")
+                continue
+            if re.fullmatch(r"all\b.*", place, re.I):
+                nationwide.append({"kind": kind, "words": words})
+                continue
+            here: list[dict] = []
+            for line in re.split(r"(?i)</p>|<br\s*/?>|</li>|</div>", words_html):
+                line = listing_text(line)
+                if not line:
+                    continue
+                named = re.match(r"([^:\d]{2,80}):\s*(.+)$", line)
+                if named or not here:
+                    here.append({"kind": kind, "state": place, "office": named[1].strip() if named else place,
+                                 "words": named[2] if named else line})
+                else:
+                    here[-1]["words"] += f" {line}"
+            offices += here
+    if missing := {k for k, _ in CLOSING_KINDS.values()} - seen:
+        raise LostStructure(f"office closings: no section for {', '.join(sorted(missing))}")
+    return {"updated": updated, "nationwide": nationwide, "offices": offices}
+
+
 # ---------------------------------------------------------------------------
 # What's kept (pure)
 # ---------------------------------------------------------------------------
@@ -404,6 +510,32 @@ def pm_rows(items: list[dict]) -> list[dict]:
     return rows
 
 
+def closing_rows(page: dict) -> tuple[list[dict], list[str]]:
+    """A notice for each day of each nationwide closing, and the ones whose day couldn't be read."""
+    names = dict(CLOSING_KINDS.values())
+    rows, unread = [], []
+    for n in page["nationwide"]:
+        days = closing_days(n["words"], page["updated"])
+        if not days:
+            unread.append(n["words"])
+        for day in days:
+            d = dt.date.fromisoformat(day)
+            verb = "close for part of" if PART_OF_DAY.search(n["words"]) else "are closed on"
+            rows.append({
+                "document_number": f"uscis-closing-{day}-{n['kind']}",
+                "publication_date": page["updated"],
+                "type": NEWS_TYPE,
+                "title": f"All USCIS {names[n['kind']]} {verb} {d:%B} {d.day}, {d.year}",
+                "abstract": cut_at_word(n["words"]),
+                "html_url": CLOSINGS_URL,
+                "agencies": AGENCIES,
+                "topics": topics_of(n["words"]),
+                "action": "Office closing",
+                "effective_on": day,
+            })
+    return rows, unread
+
+
 # ---------------------------------------------------------------------------
 # Reading, with trouble sorted
 # ---------------------------------------------------------------------------
@@ -438,6 +570,7 @@ class Outcome:
     note: str = ""
     items: list[dict] = field(default_factory=list)  # everything parsed
     rows: list[dict] = field(default_factory=list)   # what's kept
+    offices: list[dict] = field(default_factory=list)  # the closings page's single offices
     written: int = 0
 
 
@@ -493,30 +626,86 @@ def read_pm(fetch=fetch_url) -> Outcome:
     return out
 
 
+def read_closings(fetch=fetch_url) -> Outcome:
+    out = Outcome("office closings", CLOSINGS_DATASET)
+    try:
+        take_closings(out, parse_closings(fetch(CLOSINGS_URL)))
+    except LostStructure as e:
+        out.status, out.note = "broken", str(e)
+    except Exception as e:  # noqa: BLE001
+        kind = trouble(e)
+        if kind is None:
+            raise
+        out.status = "refused" if kind == "refused" else "broken"
+        out.note = f"office closings unread ({describe(e)})"
+    return out
+
+
+def take_closings(out: Outcome, page: dict) -> None:
+    out.rows, unread = closing_rows(page)
+    out.items = [{"day": page["updated"], **x} for x in page["nationwide"] + page["offices"]]
+    out.offices = page["offices"]
+    if unread:
+        out.note = "no closing day read in: " + "; ".join(w[:120] for w in unread)
+        log(f"::warning::office closings: {out.note}")
+
+
 def build_rows(o: Outcome) -> None:
-    if o.status == "ok":
+    if o.status == "ok" and o.dataset != CLOSINGS_DATASET:  # the closings' rows are made as they're read
         o.rows = news_rows(o.items) if o.dataset == NEWS_DATASET else pm_rows(o.items)
 
 
 def detect(raw: str) -> str:
-    """Which list a saved copy is: 'feed', 'page' (the newsroom page) or 'pm'."""
+    """Which list a saved copy is: 'feed', 'page' (the newsroom page), 'pm' or 'closings'."""
     head = raw[:3000]
     if "<rss" in head or ("<channel" in raw and "<item" in raw):
         return "feed"
+    if re.search(r"last updated this page on", raw) and "Application Support Center" in raw:
+        return "closings"
     if "pm-resource__update_header" in raw:
         return "pm"
     if "views-field-title" in raw or "/newsroom/" in raw:
         return "page"
-    raise LostStructure("the file is not the USCIS feed, newsroom page or Policy Manual updates page")
+    raise LostStructure("the file is not the USCIS feed, newsroom page, Policy Manual updates page or office closings page")
 
 
 # ---------------------------------------------------------------------------
 # Writing
 # ---------------------------------------------------------------------------
 
-SOURCE_OF = {NEWS_DATASET: "uscis-news", PM_DATASET: "uscis-policy-manual"}
-LABEL_OF = {NEWS_DATASET: "USCIS newsroom", PM_DATASET: "USCIS Policy Manual updates"}
-BUDGET_OF = {NEWS_DATASET: NEWS_MAX_AGE_DAYS, PM_DATASET: PM_MAX_AGE_DAYS}
+SOURCE_OF = {NEWS_DATASET: "uscis-news", PM_DATASET: "uscis-policy-manual", CLOSINGS_DATASET: "uscis-news"}
+LABEL_OF = {NEWS_DATASET: "USCIS newsroom", PM_DATASET: "USCIS Policy Manual updates",
+            CLOSINGS_DATASET: "USCIS office closings"}
+BUDGET_OF = {NEWS_DATASET: NEWS_MAX_AGE_DAYS, PM_DATASET: PM_MAX_AGE_DAYS, CLOSINGS_DATASET: CLOSINGS_MAX_AGE_DAYS}
+
+
+CLOSINGS_DDL = """CREATE TABLE IF NOT EXISTS uscis_office_closings (
+    kind TEXT NOT NULL, state TEXT NOT NULL, office TEXT NOT NULL, words TEXT NOT NULL,
+    read_on TEXT NOT NULL, read_at INTEGER NOT NULL, PRIMARY KEY (kind, state, office))"""
+
+
+def store_closings(db, o: Outcome) -> None:
+    """The nationwide notices, then the single offices as the page lists them now: one it dropped is deleted."""
+    ensure_table(db)
+    nums = [r["document_number"] for r in o.rows]
+    held = {r["document_number"] for r in query_dicts(
+        db, f"SELECT document_number FROM policy_notices WHERE document_number IN ({', '.join('?' * len(nums))})", nums)} if nums else set()
+    # A closing already held keeps its title and the day it was first published: the page's own date moves with every edit.
+    rows = [{k: r[k] for k in ("document_number", "abstract")} if r["document_number"] in held else r for r in o.rows]
+    o.written = write_notices(db, rows, source=SOURCE_OF[o.dataset]).written
+    db.execute(CLOSINGS_DDL)
+    today, now = et_today(), int(time.time() * 1000)
+    for x in o.offices:
+        db.execute("INSERT INTO uscis_office_closings (kind, state, office, words, read_on, read_at) VALUES (?, ?, ?, ?, ?, ?) "
+                   "ON CONFLICT(kind, state, office) DO UPDATE SET words = excluded.words, read_on = excluded.read_on, "
+                   "read_at = excluded.read_at", [x["kind"], x["state"], x["office"], x["words"], today, now])
+    listed = {(x["kind"], x["state"], x["office"]) for x in o.offices}
+    for r in query_dicts(db, "SELECT kind, state, office FROM uscis_office_closings"):
+        if (r["kind"], r["state"], r["office"]) not in listed:
+            db.execute("DELETE FROM uscis_office_closings WHERE kind = ? AND state = ? AND office = ?", [r["kind"], r["state"], r["office"]])
+    stamp_freshness(db, o.dataset, as_of=today, source=LABEL_OF[o.dataset], cadence=CADENCE,
+                    note=f"{len(o.rows)} nationwide closing days, {len(o.offices)} single offices",
+                    max_age_days=BUDGET_OF[o.dataset])
 
 
 def store(db, o: Outcome) -> None:
@@ -550,7 +739,7 @@ def finish(db, outcomes: list[Outcome], started: float, dry_run: bool) -> int:
 
     for o in outcomes:
         if o.status == "ok":
-            store(db, o)
+            (store_closings if o.dataset == CLOSINGS_DATASET else store)(db, o)
     written = sum(o.written for o in outcomes)
     parts = [f"{o.name}: {len(o.rows)} kept of {len(o.items)}, {o.written} written" + (f" ({o.note})" if o.note else "")
              if o.status == "ok" else f"{o.name}: {o.note}" for o in outcomes]
@@ -579,9 +768,13 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, dry_run: bool = False,
     if from_file:
         raw = open(from_file, encoding="utf-8", errors="replace").read()
         kind = detect(raw)
-        o = Outcome("Policy Manual" if kind == "pm" else "news", PM_DATASET if kind == "pm" else NEWS_DATASET)
+        o = Outcome(*{"pm": ("Policy Manual", PM_DATASET), "closings": ("office closings", CLOSINGS_DATASET)}.get(
+            kind, ("news", NEWS_DATASET)))
         try:
-            o.items = {"feed": parse_rss, "page": parse_listing_html, "pm": parse_policy_manual}[kind](raw)
+            if kind == "closings":
+                take_closings(o, parse_closings(raw))
+            else:
+                o.items = {"feed": parse_rss, "page": parse_listing_html, "pm": parse_policy_manual}[kind](raw)
         except LostStructure as e:
             o.status, o.note = "broken", str(e)
         outcomes.append(o)
@@ -592,6 +785,10 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, dry_run: bool = False,
             if outcomes:
                 sleep(CRAWL_DELAY_S)
             outcomes.append(read_pm(fetch))
+        if only in (None, "closings"):
+            if outcomes:
+                sleep(CRAWL_DELAY_S)
+            outcomes.append(read_closings(fetch))
     for o in outcomes:
         build_rows(o)
     return finish(None if dry_run else (db if db is not None else Database()), outcomes, started, dry_run)
@@ -600,8 +797,8 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, dry_run: bool = False,
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="fetch and print, write nothing")
-    ap.add_argument("--from-file", help="a saved copy of the feed, the newsroom page or the Policy Manual updates page")
-    ap.add_argument("--only", choices=["news", "pm"], help="read one list")
+    ap.add_argument("--from-file", help="a saved copy of the feed, the newsroom page, the Policy Manual updates page or the office closings page")
+    ap.add_argument("--only", choices=["news", "pm", "closings"], help="read one list")
     a = ap.parse_args()
     return run(dry_run=a.dry_run, from_file=a.from_file, only=a.only)
 

@@ -74,6 +74,7 @@ POLICY_DATASETS = (
     "policy-notices-wh",        # the White House (ingest_white_house.py)
     "policy-notices-uscis",     # USCIS's newsroom (ingest_uscis_news.py)
     "policy-notices-uscis-pm",  # USCIS's Policy Manual updates (the same)
+    "policy-notices-uscis-closings",    # USCIS's office closings page (the same)
     "policy-notices-state",     # the State Department's newsroom (ingest_state_news.py)
     "policy-notices-dol",       # DOL's newsroom (ingest_dol_news.py)
     "policy-notices-oig",       # DOL's Inspector General's press releases (ingest_oig_news.py)

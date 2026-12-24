@@ -751,6 +751,12 @@
    "by": "scripts/ingest_uscis_quarterly.py",
    "fresh": "dataset:uscis-net-backlog"
   },
+  "main:uscis_office_closings": {
+   "kind": "mirror",
+   "rule": "holds exactly what USCIS's office closings page lists for single offices, replaced on each read",
+   "by": "scripts/ingest_uscis_news.py",
+   "fresh": "dataset:policy-notices-uscis-closings"
+  },
   "main:uscis_posted_labels": {
    "kind": "mirror",
    "rule": "USCIS's names for each form and office, replaced each load",
