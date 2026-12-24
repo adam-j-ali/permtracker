@@ -6,6 +6,7 @@
 
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
+import { CutoffMove } from "@/components/bulletin/CutoffMove";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -125,7 +126,8 @@ export default async function BulletinCategoriesPage() {
                               {/* The name starts with the row and column a screen reader can't see, then says what the
                                   cell shows: the visible words stay in the name (WCAG 2.5.3, label in name). */}
                               <span className="sr-only">{`${LINE_CATEGORY_SHORT[cat]} ${LINE_COUNTRY_SHORT[country]}, final action `}</span>{" "}
-                              <span className="block font-bold tabular-nums underline underline-offset-2">{cutoffLabel(fa.latest)}</span>{" "}
+                              <span className="block whitespace-nowrap font-bold tabular-nums underline underline-offset-2">{cutoffLabel(fa.latest)}</span>{" "}
+                              <CutoffMove cell={fa} lastMonth={board.lastMonth} className="my-1" />{" "}
                               {dff ? (
                                 <span className="block text-sm text-muted-foreground tabular-nums">filing {cutoffLabel(dff.latest)}</span>
                               ) : null}
@@ -155,7 +157,7 @@ export default async function BulletinCategoriesPage() {
           <p className="mt-3 text-base text-muted-foreground">
             <KeepWhole>
               {"Top of each cell: the final action date, when a green card can be approved, which sets the cell's " +
-                "fill. Under it: the dates for filing, when USCIS allows it for filing an I-485."}
+                "fill. An arrow says how far it moved since the bulletin before. Under it: the dates for filing, when USCIS allows it for filing an I-485."}
             </KeepWhole>
           </p>{" "}
           {/* The next step for the reader's own line, right under the table it watches. */}
@@ -205,7 +207,11 @@ export default async function BulletinCategoriesPage() {
                         >
                           {keepWhole(`${LINE_CATEGORY_SHORT[cat]} ${LINE_COUNTRY_SHORT[country]}`)}
                         </Link>{" "}
-                        {fa ? <span className="tabular-nums">{cutoffLabel(fa.latest)}</span> : null}
+                        {fa && board ? (
+                          <span className="inline-flex flex-wrap items-center gap-x-2 tabular-nums">
+                            <CutoffMove cell={fa} lastMonth={board.lastMonth} /> {cutoffLabel(fa.latest)}
+                          </span>
+                        ) : null}
                       </li>
                     </Fragment>
                   );
@@ -242,7 +248,9 @@ export default async function BulletinCategoriesPage() {
                           <Link href={`/visa-bulletin/categories/${lineSlug(cat, country)}`} className="link inline-flex min-h-[44px] items-center">
                             {`${LINE_CATEGORY_SHORT[cat] ?? cat} ${LINE_COUNTRY_SHORT[country]}`}
                           </Link>{" "}
-                          <span className="tabular-nums">{cutoffLabel(fa.latest)}</span>
+                          <span className="inline-flex flex-wrap items-center gap-x-2 tabular-nums">
+                            <CutoffMove cell={fa} lastMonth={family.lastMonth} /> {cutoffLabel(fa.latest)}
+                          </span>
                         </li>
                       </Fragment>
                     ) : null;

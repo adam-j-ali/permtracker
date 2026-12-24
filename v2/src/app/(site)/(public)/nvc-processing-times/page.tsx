@@ -197,7 +197,7 @@ export default async function NvcProcessingTimesPage() {
                 What your CEAC status means
               </Link>{" "}
               <Link href="/consular-posts" className={buttonVariants({ variant: "outline" })}>
-                When your consulate schedules interviews
+                Interview months by consulate
               </Link>
             </div>
           </PageSection>

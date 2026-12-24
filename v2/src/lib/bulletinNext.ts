@@ -11,6 +11,7 @@
  */
 import { parseCutoff, type BulletinMonth, type ChartKind, type CountryKey, type Cutoff } from "@/lib/perm";
 import { daysBetween } from "@/lib/time";
+import { formatInt } from "@convex/lib/format";
 import { MONTH_NAMES, shiftMonth, shortDate } from "@convex/lib/months";
 
 export type MoveKind =
@@ -115,6 +116,30 @@ export function moveLabel(kind: MoveKind, movedDays: number | null): string {
 
 export function classifyMove(from: Cutoff | null, to: Cutoff | null): { kind: MoveKind; movedDays: number | null } {
   return classify(from, to);
+}
+
+/**
+ * A line's move from the bulletin before the newest one, as a figure's trend: a date going forward, a category reopening or
+ * turning current is good; a date going back, a cutoff returning or a category shutting is bad. Null when it stayed put, or
+ * when either bulletin doesn't list the line.
+ */
+export function moveSincePrior(
+  cell: { latest: Cutoff; latestMonth: string; states: readonly { month: string; cutoff: Cutoff }[] },
+  lastMonth: string,
+): { dir: "up" | "down"; tone: "good" | "bad"; text: string } | null {
+  if (cell.latestMonth !== lastMonth) return null;
+  const { kind, movedDays } = classify(cell.states.find((s) => s.month === shiftMonth(lastMonth, -1))?.cutoff ?? null, cell.latest);
+  const days = Math.abs(movedDays ?? 0);
+  const count = `${formatInt(days)} ${days === 1 ? "day" : "days"}`;
+  switch (kind) {
+    case "advanced": return { dir: "up", tone: "good", text: `+${count}` };
+    case "opened": return { dir: "up", tone: "good", text: "reopened" };
+    case "went-current": return { dir: "up", tone: "good", text: "became current" };
+    case "retrogressed": return { dir: "down", tone: "bad", text: `-${count}` };
+    case "retrogressed-from-current": return { dir: "down", tone: "bad", text: "a cutoff returned" };
+    case "shut": return { dir: "down", tone: "bad", text: "became unavailable" };
+    default: return null;
+  }
 }
 
 function classify(from: Cutoff | null, to: Cutoff | null): { kind: MoveKind; movedDays: number | null } {

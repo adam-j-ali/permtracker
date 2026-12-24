@@ -200,7 +200,9 @@ export default async function UscisCaseStatusPage({
   // A masked receipt reads as one, but only a whole number can be watched.
   const watchable = receipt ? watchableReceipt(receipt) : null;
   const decoded = receipt ? decodeReceipt(receipt) : null;
-  const malformed = trimmed.length > 0 && !dolNumber && !stateNumber && receipt === null;
+  // Anything typed gets its answer right under the box, whichever agency's number it is and even when it's no number.
+  const asked = trimmed.length > 0;
+  const malformed = asked && !dolNumber && !stateNumber && receipt === null;
   // The answer first (Nov 29 2026): our sample's last status for this exact number, or the card that says it's queued.
   const showSample = !enabled && watchable !== null && RECEIPT_LAST_STATUS_SHOWN;
   const seen = showSample && watchable ? await getReceiptLastStatus(watchable).catch(softFail("getReceiptLastStatus", null)) : null;
@@ -233,15 +235,15 @@ export default async function UscisCaseStatusPage({
 
       <header>
         <UscisStatusHeading />{" "}
-        {receipt ? null : intro}
+        {asked ? null : intro}
       </header>
 
       <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
         <UscisReceiptForm defaultValue={typed} live={enabled} />
       </div>{" "}
-      {receipt ? null : <UscisStatusAlso live={enabled} />}{" "}
+      {asked ? null : <UscisStatusAlso live={enabled} />}{" "}
       {/* With nothing typed, the example picture comes next, so a first visitor sees what a receipt brings. */}
-      {receipt ? null : <TimelinePictureLink className="mt-10" />}
+      {asked ? null : <TimelinePictureLink className="mt-10" />}
 
       {malformed ? (
         <p className="mt-6 flex items-start gap-2 border-2 border-data-warn bg-data-warn/8 px-4 py-3 text-base leading-relaxed text-soft">
