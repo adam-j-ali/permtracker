@@ -10,7 +10,6 @@ import { formatInt } from "@/lib/format";
 import { debarredDays, isPermanent } from "@/lib/debarred";
 import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 import { readTableView, tableViewPatch, type TableAddressShape, type TableView } from "@/lib/lists/tableAddress";
-import { shortDate } from "@convex/lib/months";
 import { LIST_SIZE_OPTIONS, Pagination, usePagedRows, useTableAddress, writeQuery } from "@/components/ui/pagination";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -38,7 +37,6 @@ export interface DebarmentQuery {
 }
 
 /** "2026-09-11" to "Sep 11, 2026"; anything else prints as given. */
-const day = (iso: string) => shortDate(iso) ?? iso;
 const CONTROL =
   "mt-1 block w-full min-w-0 min-h-[44px] border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary";
 const LABEL = "block text-sm font-bold";

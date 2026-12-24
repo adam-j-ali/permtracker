@@ -28,17 +28,22 @@ import type { CommentCount } from "@/lib/db/policyComments";
 import { dayLabel } from "./format";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { SiteImage } from "@/components/ui/site-image";
 
 /** "RIN 1615-AD27", or both numbers of a rule two agencies issued together. */
 const rinWords = (rule: RuleRecord): string => `RIN ${[rule.rin, ...(rule.alsoRins ?? [])].join(" and ")}`;
 
-/** The seal of the department a rule's RIN belongs to (USCIS, ICE and CBP are DHS's). */
-function sealFor(rin: string): { src: string; alt: string } {
-  const owner = agendaOwner(rin);
-  if (owner === "DOL") return { src: "/agency/dol-seal.png", alt: "Seal of the US Department of Labor" };
-  if (owner === "the State Department") return { src: "/agency/dos-seal.png", alt: "Seal of the US Department of State" };
-  return { src: "/agency/dhs-seal.png", alt: "Seal of the US Department of Homeland Security" };
-}
+const DHS_SEAL = { src: "/agency/dhs-seal.png", alt: "Seal of the US Department of Homeland Security" };
+const SEALS: Record<string, { src: string; alt: string }> = {
+  DOL: { src: "/agency/dol-seal.png", alt: "Seal of the US Department of Labor" },
+  "the State Department": { src: "/agency/dos-seal.png", alt: "Seal of the US Department of State" },
+  USCIS: DHS_SEAL,
+  CBP: DHS_SEAL,
+  ICE: DHS_SEAL,
+};
+
+/** The seal of the department a rule's number belongs to; none for one we can't place (agendaOwner calls those DHS). */
+const sealFor = (rin: string) => SEALS[agendaOwner(rin)] ?? (rin.startsWith("1601") ? DHS_SEAL : null);
 
 /**
  * Rules on their way. A rule with something under way (at OIRA, on public
@@ -131,8 +136,7 @@ export function RuleCard({
   const seal = sealFor(rule.rin);
   return (
     <Tag className="border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6">
-      {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed seal from public/ */}
-      <img src={seal.src} alt={seal.alt} width={56} height={56} loading="lazy" className="mb-3 size-14 object-contain" />{" "}
+      {seal ? <SiteImage src={seal.src} alt={seal.alt} width={56} height={56} className="mb-3 size-14 object-contain" /> : null}{" "}
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="pol-meta">{rule.agency ?? "Agency not named"}</span>{" "}
         <span className="pol-meta">{rinWords(rule)}</span>{" "}
