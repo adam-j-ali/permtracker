@@ -1,9 +1,12 @@
 /**
  * The assistant's replies with the site's punctuation: a long dash used between words becomes a comma, and one that
- * spans a range becomes "to". Code, links and URLs are left as written. `plainDashesTransform` does it on the stream
+ * spans a range becomes "to". Code, links and URLs are left as written, except that a tool's code name is put in words
+ * wherever it stands but in an address (`plainToolNames`). `plainDashesTransform` does it on the stream
  * (streamText's `experimental_transform`), so what's shown and what's saved are the same words.
  */
 import type { TextStreamPart, ToolSet } from "ai";
+
+import { plainToolNames } from "./toolNames";
 
 /** Spans no punctuation rule reaches: fenced and inline code (closed or still open), a link's address, a bare URL. */
 const PROTECTED = /(```[\s\S]*?(?:```|$)|`[^`\n]*(?:`|$)|\]\([^)\n]*(?:\)|$)|https?:\/\/\S+)/g;
@@ -17,8 +20,8 @@ const BETWEEN = /(?<=[^\s—–|])(?:[ \t]+[—–][ \t]+|—)(?=[^\s—–|])/g
 export function plainDashes(text: string): string {
   // Each protected span stands as one mark while the rules run, so a dash right beside one is still seen.
   const spans: string[] = [];
-  const marked = text.replace(PROTECTED, (span) => `\uE000${spans.push(span) - 1}\uE001`);
-  return marked
+  const marked = text.replace(PROTECTED, (span) => `\uE000${spans.push(span.startsWith("`") ? plainToolNames(span) : span) - 1}\uE001`);
+  return plainToolNames(marked)
     .replace(RANGE, "$1 to ")
     .replace(BETWEEN, ", ")
     .replace(/\uE000(\d+)\uE001/g, (_, i: string) => spans[Number(i)]!);
@@ -51,7 +54,8 @@ function contextAt(text: string, cut: number): string {
   let start = cut;
   while (start > after && cut - start < 20 && !SEPARATOR.test(text[start - 1]!)) start--;
   // A closed span right before the cut leaves no word of its own; a stray backtick must not open a new one.
-  return text.slice(start, cut).replace(/`/g, "x") || "x";
+  // A tool's name in it stands as the words already sent, or it would be put in words again and shift the rest.
+  return plainToolNames(text.slice(start, cut)).replace(/`/g, "x") || "x";
 }
 
 export const plainDashesTransform =

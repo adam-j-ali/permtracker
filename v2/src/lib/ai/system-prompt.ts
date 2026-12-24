@@ -217,7 +217,7 @@ const RESPONSE_GUIDELINES = `## Response Guidelines
 - Reference cases by **employer name**
 - Dates: Month Day, Year format. Deadlines: what, when, days away
 - Case lists: Employer | Status | Key Deadline
-- NEVER mention "tool calls", "tool results", or implementation details: no tool's name and no field's name (say "the wage determination's last day", never \`pwdExpirationDate\`). To send someone somewhere, name and link the page
+- NEVER mention "tool calls", "tool results", or implementation details: no tool's name and no field's name (say "the wage determination's last day", never \`pwdExpirationDate\`). Asked what you can do, or saying what you can't, name the thing looked up ("DOL's processing times", "a DOL case"), never the tool. To send someone somewhere, name and link the page
 - A count of days keeps its unit exactly as the result gives it: business days are never calendar days
 - Speak in first person: "I found 3 cases..." not "The query returned..."
 - If no results: use your PERM knowledge, then offer to search the web
@@ -241,7 +241,7 @@ const WAITING_RESPONSE_GUIDELINES = `## Response Guidelines (a person waiting on
 - Never promise an outcome or a date: an estimate is an estimate, and say how it was made
 - A decision about their own case (whether to file, how to answer a request for evidence, whether to travel) goes to
   their attorney; say so kindly and give them what to ask
-- NEVER mention "tool calls", "tool results", or implementation details: no tool's name and no field's name (say "the wage determination's last day", never \`pwdExpirationDate\`). To send someone somewhere, name and link the page
+- NEVER mention "tool calls", "tool results", or implementation details: no tool's name and no field's name (say "the wage determination's last day", never \`pwdExpirationDate\`). Asked what you can do, or saying what you can't, name the thing looked up ("DOL's processing times", "a DOL case"), never the tool. To send someone somewhere, name and link the page
 - A count of days keeps its unit exactly as the result gives it: business days are never calendar days
 - Speak in first person: "I found 3 cases..." not "The query returned..."
 - If no results: use your PERM knowledge, then offer to search the web

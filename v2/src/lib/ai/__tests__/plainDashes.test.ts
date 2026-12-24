@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { TextStreamPart, ToolSet } from "ai";
 
+import { CHAT_TOOL_NAMES } from "@convex/lib/chatTools";
+
 import { plainDashes, plainDashesTransform } from "../plainDashes";
+import { TOOL_DISPLAY_NAMES } from "../toolNames";
 
 async function streamed(chunks: string[]): Promise<string> {
   const source = new ReadableStream<TextStreamPart<ToolSet>>({
@@ -43,6 +46,21 @@ describe("plainDashes", () => {
       const chunks = whole.match(new RegExp(`[\\s\\S]{1,${size}}`, "g"))!;
       expect(await streamed(chunks)).toBe(plainDashes(whole));
     }
+  });
+
+  it("puts a tool's code name in words, set as code or not, however the reply is cut", async () => {
+    const whole = "I can check this using tools like `dolQueue` or `findDolCase`. (createCase, `myRoad()`) — `dolQueue then findDolCase` dolQueue — 3 – 4";
+    const plain = "I can check this using tools like DOL processing times or Case finder. (Create case, Your road), `DOL processing times then Case finder` DOL processing times, 3 to 4";
+    expect(plainDashes(whole)).toBe(plain);
+    for (const size of [1, 2, 3, 5, 7, 11, 200]) {
+      expect(await streamed(whole.match(new RegExp(`[\\s\\S]{1,${size}}`, "g"))!)).toBe(plain);
+    }
+    for (const name of CHAT_TOOL_NAMES) expect(await streamed(["It ran `", name, "` for you"])).toBe(`It ran ${TOOL_DISPLAY_NAMES[name]} for you`);
+  });
+
+  it("leaves an English word that is also a tool's name, and an address, alone", () => {
+    const kept = "Which consulates are open? Tap navigate. [the page](https://x.test/dolQueue) https://x.test/a/myRoad?b=dolQueue";
+    expect(plainDashes(kept)).toBe(kept);
   });
 
   it("stays quick on a very long reply", async () => {

@@ -13,6 +13,8 @@ import { ArchiveIcon, BookmarkSimpleIcon, BuildingsIcon, ChartBarIcon, GlobeHemi
   MoneyIcon, CalendarMinusIcon, CalendarPlusIcon, CheckIcon, ChecksIcon as CheckCheck, DatabaseIcon, DownloadSimpleIcon, EnvelopeSimpleIcon, EyeIcon, FileTextIcon, GearIcon as Settings, GlobeIcon, MagnifyingGlassIcon as Search, NavigationArrowIcon as Navigation2, PencilIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon as Trash2, UserMinusIcon, UserPlusIcon } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
+import { TOOL_DISPLAY_NAMES } from '@/lib/ai/toolNames';
+
 /**
  * Tool name to icon mapping
  * Keys match AI SDK tool names from convex/lib/chatTools.ts
@@ -168,92 +170,6 @@ export const TOOL_COLORS: Record<string, string> = {
   bulkDeleteCases: 'text-destructive ',
   bulkCalendarSync: 'text-primary ',
   bulkMarkCases: 'text-primary ',
-} as const;
-
-/**
- * Human-readable tool display names
- */
-export const TOOL_DISPLAY_NAMES: Record<string, string> = {
-  // Read-only tools
-  queryCases: 'Query cases',
-  searchKnowledge: 'Search knowledge',
-  searchWeb: 'Web search',
-
-  // Public records
-  lookupDolCase: 'DOL case lookup',
-  findDolCase: 'Case finder',
-  estimateDecision: 'Decision estimate',
-  dolQueue: 'DOL processing times',
-  visaBulletin: 'Visa bulletin',
-  searchSponsors: 'Sponsor search',
-  sponsorProfile: 'Sponsor record',
-  findSocCode: 'SOC code',
-  uscisFigures: 'USCIS figures',
-  h1bSixYearLimit: 'H-1B six-year limit',
-  checkRecruitmentDates: 'Recruitment dates',
-  receiptSample: 'Receipt-number sample',
-  uscisStepTimes: 'USCIS step times',
-  uscisProcessingTimes: 'USCIS processing times',
-  lcaWages: "H-1B wages",
-  uscisFilingCharts: "USCIS's filing chart",
-  consulates: 'Consulates',
-  reportedTimelines: 'Reported timelines',
-  timesAtPlace: 'Times at one place',
-  estimateAccuracy: 'Estimate record',
-  myRoad: 'Your road',
-
-  // Case CRUD tools
-  createCase: 'Create case',
-  updateCase: 'Update case',
-  archiveCase: 'Close case',
-  reopenCase: 'Reopen case',
-  deleteCase: 'Delete case',
-  addCasesByNumber: 'Add cases by number',
-  setRoadGoal: 'Set the road',
-  labelDocument: 'File a document',
-  followCase: 'Follow at DOL',
-  followReceipt: 'Follow a receipt',
-  exportCases: 'Export cases',
-  addReminderRecipient: 'Add to reminders',
-  removeReminderRecipient: 'Remove from reminders',
-  inviteClient: 'Invite to a case',
-  restoreCase: 'Restore a case',
-  setBulletinAlert: 'Visa bulletin alert',
-  linkFamilyCase: 'Link a family case',
-  changeClientLink: 'Change who sees a case',
-
-  // Other action tools
-  syncCalendar: 'Sync calendar',
-  searchCases: 'Search cases',
-  generateDocument: 'Generate document',
-  refreshData: 'Refresh data',
-
-  // Navigation tools
-  navigate: 'Navigate',
-  viewCase: 'View case',
-  scrollTo: 'Scroll to',
-  refreshPage: 'Refresh page',
-
-  // Calendar sync tools
-  syncToCalendar: 'Sync to calendar',
-  unsyncFromCalendar: 'Remove from calendar',
-
-  // Notification tools
-  markNotificationRead: 'Mark as read',
-  markAllNotificationsRead: 'Mark all read',
-  deleteNotification: 'Delete notification',
-  clearAllNotifications: 'Clear notifications',
-
-  // Settings tools
-  updateSettings: 'Update settings',
-  getSettings: 'Get settings',
-
-  // Bulk operation tools
-  bulkUpdateStatus: 'Bulk update status',
-  bulkArchiveCases: 'Bulk close cases',
-  bulkDeleteCases: 'Bulk delete cases',
-  bulkCalendarSync: 'Bulk calendar sync',
-  bulkMarkCases: 'Bookmarks and timeline',
 } as const;
 
 /**
