@@ -8,15 +8,16 @@ import { cva } from "class-variance-authority";
  *
  * Both states keep one weight: a label that turned bold when picked grew, and
  * pushed every choice after it sideways. The fill marks the pick.
+ * The shared look is `.choice` in globals.css: a page prints dozens of these.
  */
 export const choiceVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 border-2 px-4 text-sm transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-muted-foreground",
+  "choice",
   {
     variants: {
       on: {
         // A pick that can't be pressed again (a list mid-load) keeps its ink on the lime: the muted grey vanished on it.
         true: "border-foreground bg-primary text-primary-foreground shadow-hard-sm disabled:text-primary-foreground",
-        false: "border-foreground bg-card text-foreground hover:bg-accent",
+        false: "border-foreground bg-card text-foreground hover:bg-accent disabled:text-muted-foreground",
       },
     },
     defaultVariants: { on: false },

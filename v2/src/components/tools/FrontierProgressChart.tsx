@@ -312,7 +312,7 @@ function FrontierTable({
                 <td className="px-3 py-2.5 font-bold">
                   {formatMonth(p.medianFilingMonth)}
                 {" "}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">
+                <td className="cell-r">
                   {a === null ? (
                     <span className="text-muted-foreground">—</span>
                   ) : a === 0 ? (
@@ -321,7 +321,7 @@ function FrontierTable({
                     `${a > 0 ? "+" : ""}${a} month${Math.abs(a) === 1 ? "" : "s"}`
                   )}
                 {" "}</td>
-                <td className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground sm:table-cell">
+                <td className="hidden cell-r text-muted-foreground sm:table-cell">
                   {p.decisions.toLocaleString("en-US")}
                 {" "}</td>
               </tr>

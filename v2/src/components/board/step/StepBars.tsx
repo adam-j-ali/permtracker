@@ -78,7 +78,7 @@ export function StepBars({
               b.mark === null ? null : (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 z-10 h-[3px] bg-foreground ring-1 ring-card"
+                  className="bar-line"
                   style={{ bottom: `calc(${(b.mark / max) * 100}% - 1px)` }}
                 />
               );
@@ -87,7 +87,7 @@ export function StepBars({
               "data-href": hrefFor(b),
               "data-bar": b.key,
             };
-            const slot = cn("relative flex h-full items-end", wide ? "min-w-0 flex-1 sm:w-3 sm:flex-none" : "min-w-[3px] flex-1");
+            const slot = cn("bar-slot", wide ? "min-w-0 flex-1 sm:w-3 sm:flex-none" : "min-w-[3px] flex-1");
             if (!b.values || (b.state === "off" && b.total === 0)) {
               const frame =
                 b.state === "off"
@@ -107,7 +107,7 @@ export function StepBars({
               <div key={b.key} {...common} className={slot}>
                 <span
                   className={cn(
-                    "relative flex w-full flex-col-reverse border-t-2 border-foreground",
+                    "bar-stack",
                     partial && "border-2 border-dashed",
                     b.picked && "outline outline-2 outline-offset-2 outline-foreground",
                   )}
@@ -125,7 +125,7 @@ export function StepBars({
         </div>
         <div aria-hidden="true" className={cn("mt-1 flex text-sm tabular-nums text-muted-foreground", wide ? "gap-px sm:min-w-max sm:gap-[3px]" : "gap-[3px]")}>
           {bars.map((b, i) => (
-            <span key={b.key} className={cn("block overflow-visible whitespace-nowrap text-center", wide ? "min-w-0 flex-1 sm:w-3 sm:flex-none" : "min-w-[3px] flex-1")}>
+            <span key={b.key} className={cn("bar-name", wide ? "min-w-0 flex-1 sm:w-3 sm:flex-none" : "min-w-[3px] flex-1")}>
               {/* Every `every`th name on a wide screen, half as many on a phone, so names never run together. */}
               {i % every === 0 ? <span className={(wide ? i === 0 : i % (every * 2) === 0) ? undefined : "hidden sm:inline"}>{b.tick}</span> : null}{" "}
             </span>
@@ -218,10 +218,10 @@ export function StepTable({
           ) : null}
         </tr>
       </thead>
-      <tbody>
+      <tbody className="step-rows">
         {bars.map((b) => (
-          <tr key={b.key} className="border-b border-border max-sm:align-top">
-            <th scope="row" className="py-1.5 pr-3 font-normal max-sm:w-full">
+          <tr key={b.key}>
+            <th scope="row">
               {b.label}
               {b.state === "so-far" || b.state === "partial" ? ", so far" : ""}{" "}
               <FoldedFigures
@@ -234,21 +234,21 @@ export function StepTable({
             </th>
             {b.values ? (
               measures.map((m, i) => (
-                <td key={m.key} className={cn("py-1.5 pr-3 text-right", several && "hidden sm:table-cell")}>
+                <td key={m.key} className={cn("pr-3", several && "hidden sm:table-cell")}>
                   {formatInt(b.values![i] ?? 0)}{" "}
                 </td>
               ))
             ) : (
               <>
-                <td className="py-1.5 text-right text-muted-foreground sm:hidden">{EMPTY[b.state] ?? "Not counted"}{" "}</td>
-                <td colSpan={measures.length + (several ? 1 : 0)} className="hidden py-1.5 pr-3 text-right text-muted-foreground sm:table-cell">
+                <td className="text-muted-foreground sm:hidden">{EMPTY[b.state] ?? "Not counted"}{" "}</td>
+                <td colSpan={measures.length + (several ? 1 : 0)} className="hidden pr-3 text-muted-foreground sm:table-cell">
                   {EMPTY[b.state] ?? "Not counted"}{" "}
                 </td>
               </>
             )}
-            {b.values && several ? <td className="py-1.5 pr-3 text-right font-semibold">{formatInt(b.total)}{" "}</td> : null}
+            {b.values && several ? <td className="pr-3 font-semibold">{formatInt(b.total)}{" "}</td> : null}
             {marked && markHead ? (
-              <td className="hidden py-1.5 text-right sm:table-cell">{b.mark === null ? "" : formatInt(b.mark)}{" "}</td>
+              <td className="hidden sm:table-cell">{b.mark === null ? "" : formatInt(b.mark)}{" "}</td>
             ) : null}
           </tr>
         ))}

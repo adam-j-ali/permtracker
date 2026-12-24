@@ -48,7 +48,7 @@ export function AlphabetEffect({ data }: { data: Alphabet }) {
           const faster = l.deltaDays < 0;
           return (
             <Fragment key={l.letter}>
-              <li className="grid grid-cols-[1.5rem_1fr_4.5rem] items-center gap-2 py-[3px] [&>*]:min-w-0">
+              <li className="letter-row">
                 <span className="font-mono text-sm font-bold">{l.letter}</span>{" "}
                 <span
                   aria-hidden="true"

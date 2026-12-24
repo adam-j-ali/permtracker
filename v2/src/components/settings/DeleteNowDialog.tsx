@@ -136,6 +136,7 @@ export default function DeleteNowDialog({
               value={confirmation}
               onChange={(e) => setConfirmation(e.target.value)}
               placeholder={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
+              aria-label={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
               className={
                 confirmation === DELETE_CONFIRMATION_TEXT
                   ? "border-destructive focus:ring-destructive"

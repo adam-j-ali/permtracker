@@ -107,8 +107,8 @@ export function Tick({
   off?: string;
 }) {
   return (
-    <label htmlFor={id} className={cn("flex min-h-11 items-center gap-3 text-base", off && !checked ? "cursor-not-allowed text-soft" : "cursor-pointer")}>
-      <input id={id} type="checkbox" checked={checked} disabled={!!off && !checked} onChange={onChange} className="size-5 shrink-0 accent-primary-text" />{" "}
+    <label htmlFor={id} className={cn("tick-row", off && !checked ? "cursor-not-allowed text-soft" : "cursor-pointer")}>
+      <input id={id} type="checkbox" checked={checked} disabled={!!off && !checked} onChange={onChange} />{" "}
       {swatch ? <span aria-hidden="true" className={cn("size-3.5 shrink-0 border border-foreground", swatch)} /> : null}{" "}
       <span className="min-w-0 flex-1">{keepWhole(label)}</span>{" "}
       {off ? (

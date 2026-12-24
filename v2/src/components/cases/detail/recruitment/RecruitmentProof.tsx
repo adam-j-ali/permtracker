@@ -129,6 +129,8 @@ export function RecruitmentProof({
                     type="file"
                     accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
                     className="sr-only"
+                    aria-label={`Proof file for ${stepInSentence(s)}`}
+                    tabIndex={-1}
                     onChange={(e) => void upload(s, e.target.files?.[0])}
                   />
                   <Button type="button" variant="outline" className="min-h-11" disabled={busy === s.key} onClick={() => inputs.current[s.key]?.click()}>
