@@ -184,6 +184,17 @@ def main() -> int:
         check("it runs once a month, the night the courts' does", re.search(
             r"^OnCalendar=\*-\*-13 00:40:00 America/New_York$", appeals, re.M) is not None, appeals)
 
+        print("supreme-court")
+        rc, out, ran, recorded = run(root, "supreme-court", "", change="build_supreme_court_cases.py")
+        asked = (root / "curl").read_text() if (root / "curl").exists() else ""
+        check("the weekly read runs its builder, then refreshes the policy pages",
+              rc == 0 and ran == ["build_supreme_court_cases.py"] and "revalidate-policy" in asked, f"{rc} {ran} {asked}")
+        rc, out, ran, recorded = run(root, "supreme-court", "build_supreme_court_cases.py")
+        check("a failed read fails the unit and records why", rc == 1 and len(recorded) == 1, out[-300:])
+        court = (HERE / "systemd" / "permtracker-uscis@supreme-court.timer").read_text()
+        check("it runs weekly, well inside the table's 45-day limit", re.search(
+            r"^OnCalendar=Thu \*-\*-\* 05:20:00 America/New_York$", court, re.M) is not None, court)
+
         print("uscis-sample")
         rc, out, ran, recorded = run(root, "uscis-sample", "")
         check("a clean load sends the block update and exits 0", rc == 0 and "block_update.py" in ran, f"{rc} {ran}")

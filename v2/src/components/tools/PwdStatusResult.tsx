@@ -49,6 +49,7 @@ import { statusDates, statusRecordRows, statusSourceLine } from "@/lib/statusDat
 import { ShareLine } from "@/components/updates/ShareLine";
 import { SITE_URL } from "@/lib/constants/site";
 import { prettyStatus } from "@/components/queue/stages";
+import { sameDecision, statusVerdict } from "@/lib/statusTone";
 import { getPermsNamingPwd, type PermNamingPwd } from "@/lib/db/decidedTimeline";
 import { casesCitingPwd, type CaseCitingPwd } from "@/lib/db/caseLinks";
 import { CitingCases } from "@/components/tools/CitingCases";
@@ -232,9 +233,11 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
     // The LCAs and seasonal job orders citing it, on their own partial indexes; a failure only drops the links.
     casesCitingPwd(caseNumber).catch(softFail<CaseCitingPwd[]>("PwdStatusResult.casesCitingPwd", [])),
   ]);
-  // Not decided yet: what DOL will likely set, from what it decided before for the same employer and title.
+  // No wage printed yet: what DOL will likely set, or likely set until its file prints it, from what it decided before
+  // for the same employer and title. A withdrawn or denied request gets no wage, so it gets no estimate of one.
+  const issued = row?.status.trim().toUpperCase() === "DETERMINATION ISSUED";
   const likely =
-    row && !disclosed
+    row && !disclosed && (!row.isFinal || issued)
       ? await getPwdLikely(row.employerSlug ?? null, row.jobTitle ?? null, row.filingDate ?? null).catch(
           softFail("PwdStatusResult.getPwdLikely", null),
         )
@@ -280,8 +283,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
     return (
       <div>
         <AnswerPanel
-          verdict={ISSUED.test(disclosed.status.toUpperCase()) ? "Wage set" : "Decided"}
-          direction={disclosed.status.toUpperCase() === "DENIED" ? "bad" : "good"}
+          {...statusVerdict(disclosed.status)}
           label={
             <>
               Wage request <span translate="no">{disclosed.caseNumber}</span>
@@ -399,7 +401,10 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
     permsNaming: perms.length,
   });
 
-  const held = statusDates(row);
+  // DOL's day dates the status its file records, never one the request moved to since.
+  const ownDay = detail?.determinedOn ?? disclosed?.decisionDate;
+  const statusRow = { ...row, decidedOn: ownDay && sameDecision(row.status, disclosed?.status ?? "DETERMINATION ISSUED") ? ownDay : null };
+  const held = statusDates(statusRow);
   const shared = held.since
     ? { day: held.since, when: `since ${formatDay(held.since)}${held.sinceOrEarlier ? " or earlier" : ""}` }
     : held.checked
@@ -409,14 +414,13 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   return (
     <div>
       <AnswerPanel
-        verdict={pending ? "Waiting" : issuedNow ? "Wage set" : "Decided"}
-        direction={upper === "DENIED" ? "bad" : issuedNow ? "good" : "flat"}
+        {...(pending ? { verdict: "Waiting" } : statusVerdict(row.status))}
         label={
           <>
             Wage request <span translate="no">{row.caseNumber}</span>
           </>
         }
-        source={statusSourceLine(row, formatDay)}
+        source={statusSourceLine(statusRow, formatDay)}
         actions={
           pending ? (
             <AnswerNext
@@ -486,7 +490,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
       ) : null}
 
       {disclosed ? <Determination d={disclosed} perms={perms} citing={citing} detail={detail} /> : null}
-      {likely ? <PwdLikelySection likely={likely} jobTitle={row.jobTitle ?? null} state={null} /> : null}
+      {likely ? <PwdLikelySection likely={likely} issued={issued} jobTitle={row.jobTitle ?? null} state={null} /> : null}
       {likelyPermsSection}
 
       {pending && !notPerm ? (
@@ -609,7 +613,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
                   (filed ?? "Unknown")
                 ),
             },
-            ...statusRecordRows(row, formatDay),
+            ...statusRecordRows(statusRow, formatDay),
           ]}
         />
       </PageSection>

@@ -19,6 +19,7 @@ import { ordinal } from "@/lib/firmRanks";
 import type { CaseType } from "@/lib/perm";
 import { stateName } from "@/lib/usStateNames";
 import { cn } from "@/lib/utils";
+import { fySpan } from "@/lib/permEras";
 
 const UNREADABLE = "The employer's records couldn't be read just now.";
 const RECENT_LABEL = "H-1B LCAs in the newest fiscal years";
@@ -57,7 +58,7 @@ function LcaPart({ lca }: { lca: LcaRecord }) {
   return (
     <>
       <p className="mt-2 text-sm">
-        {keepWhole(`${formatInt(total)} H-1B ${total === 1 ? "LCA" : "LCAs"} from FY${lca.fromFy} to FY${lca.toFy}${share}.`)}
+        {keepWhole(`${formatInt(total)} H-1B ${total === 1 ? "LCA" : "LCAs"} (${fySpan(lca.fromFy, lca.toFy)})${share}.`)}
       </p>{" "}
       {/* Four short columns fit a phone; the box scrolls sideways when a large font makes them wider. */}
       <ScrollBox label={RECENT_LABEL} className="mt-3">

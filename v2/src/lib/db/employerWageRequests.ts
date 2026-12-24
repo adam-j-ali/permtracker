@@ -1,6 +1,6 @@
 import "server-only";
 
-import { dolDayOf } from "@/lib/dolDay";
+import { seenDay } from "@/lib/statusHistory";
 import {
   lookaheadEnd,
   lookbackStart,
@@ -27,7 +27,7 @@ const ISSUED_SQL = (col: string) =>
 
 /**
  * The day DOL decided each request, keyed by case number: DOL's published file first (a primary-key read),
- * then, for a request the file doesn't hold yet (it ends at the last quarter), the DOL day our sweep first saw
+ * then, for a request the file doesn't hold yet (it ends at the last quarter), the day our sweep first saw
  * it final in the event log. A request with neither stays out of the map: its day isn't known.
  */
 async function decidedDays(caseNumbers: readonly string[]): Promise<Map<string, string>> {
@@ -48,7 +48,7 @@ async function decidedDays(caseNumbers: readonly string[]): Promise<Map<string, 
   );
   for (const r of seen) {
     const ms = Number(r.t);
-    if (Number.isFinite(ms) && ms > 0) out.set(String(r.case_number), dolDayOf(ms));
+    if (Number.isFinite(ms) && ms > 0) out.set(String(r.case_number), seenDay(ms));
   }
   return out;
 }

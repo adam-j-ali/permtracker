@@ -7,6 +7,7 @@ import type { PolicyNotice } from "@/lib/db/policyNotices";
 
 vi.mock("@/lib/db/policyNotices", () => ({ listPolicyNotices: vi.fn() }));
 vi.mock("@/lib/db/rulePipeline", () => ({ getRulePipeline: vi.fn() }));
+vi.mock("@/lib/db/supremeCourt", () => ({ listSupremeCourtCases: vi.fn(async () => []) }));
 vi.mock("@/lib/db/policyComments", () => ({ getCommentCounts: vi.fn(async () => new Map()) }));
 // Reads Turso for the freshness line; not what this file is about.
 vi.mock("@/components/data/DataProvenance", () => ({

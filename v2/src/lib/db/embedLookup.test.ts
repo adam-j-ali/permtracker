@@ -145,6 +145,19 @@ describe("lookupForEmbed", () => {
     for (const [sql] of execSpy.mock.calls) expect(String(sql)).toMatch(/INSERT INTO perm_docs/);
   });
 
+  it("keeps DOL's decision day only while that decision stands", async () => {
+    const decided = { status: "Certified", receivedDate: "2026-05-05", decisionDate: "2026-09-20", employerName: null, jobTitle: null };
+    const at = (status: string, isFinal = true) => lookupCase.mockResolvedValue({ ...STORED, live: { ...STORED.live, status, isFinal }, decided });
+    for (const [status, day] of [["CERTIFIED", "2026-09-20"], ["CERTIFIED - EXPIRED", "2026-09-20"], ["DENIED", null]] as const) {
+      at(status);
+      expect((await lookupForEmbed(CN, "example.com", NOW))?.decisionDate).toBe(day);
+    }
+    // DOL moved on from the status we hold.
+    at("CERTIFIED");
+    fetchDolCase.mockResolvedValue({ caseNumber: CN, caseStatus: "DENIED", employerName: null, jobTitle: null, submittedDate: null, visaType: null });
+    expect((await lookupForEmbed(CN, "example.com", NOW))?.decisionDate).toBeNull();
+  });
+
   it("says DOL wasn't asked, never that DOL has no record, when the counter can't be written", async () => {
     execSpy.mockImplementationOnce(() => {
       throw new Error("database refused the write");

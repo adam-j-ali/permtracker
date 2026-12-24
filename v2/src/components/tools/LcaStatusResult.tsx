@@ -22,6 +22,7 @@ import { isLookupGap } from "@/lib/dolMiss";
 import { formatDay } from "@/lib/dolFormat";
 import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
 import { prettyStatus } from "@/components/queue/stages";
+import { sameDecision, statusVerdict } from "@/lib/statusTone";
 import { softFail } from "@/lib/softRead";
 import { getSeenDecision } from "@/lib/db/statusHistory";
 import { getFilingsNearLca } from "@/lib/db/relatedFilings";
@@ -246,8 +247,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
     return (
       <div>
         <AnswerPanel
-          verdict="Decided"
-          direction={lcaOutcome(disclosed.status) === "certified" ? "good" : disclosed.status.toUpperCase() === "DENIED" ? "bad" : "flat"}
+          {...statusVerdict(disclosed.status)}
           label={label(disclosed.caseNumber)}
           source="From DOL's quarterly disclosure file, which lists decided LCAs only"
         >
@@ -304,19 +304,19 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
     );
   }
 
-  const u = row.status.toUpperCase();
   const filed = formatDay(row.filingDate);
   // Decided in DOL's live record, its own decision day not out yet.
   const undated = row.isFinal && !disclosed?.decisionDate;
-  const share = dolShareWhen(row, disclosed?.decisionDate);
   const seen = undated ? await getSeenDecision("lca", row.caseNumber, row.status) : null;
+  // DOL's day dates the status its file records, never one the case moved to since.
+  const dated = { ...row, decidedOn: sameDecision(row.status, disclosed?.status) ? disclosed?.decisionDate : null };
+  const share = dolShareWhen(dated, dated.decidedOn);
   return (
     <div>
       <AnswerPanel
-        verdict={row.isFinal ? "Decided" : "Waiting"}
-        direction={lcaOutcome(u) === "certified" ? "good" : u === "DENIED" ? "bad" : "flat"}
+        {...(row.isFinal ? statusVerdict(row.status) : { verdict: "Waiting" })}
         label={label(row.caseNumber)}
-        source={statusSourceLine(row, formatDay)}
+        source={statusSourceLine(dated, formatDay)}
         actions={
           // An LCA is usually decided within seven business days, so the alert
           // is offered only while it's pending: on a certified one it would be
@@ -346,7 +346,7 @@ export async function LcaLookup({ caseNumber }: { caseNumber: string }) {
             { label: "Job title", value: row.jobTitle ?? "Not given", raw: !!row.jobTitle },
             { label: "Case number", value: row.caseNumber, raw: true, mono: true },
             { label: "Filed with DOL", value: filed ?? "Unknown" },
-            ...statusRecordRows(row, formatDay),
+            ...statusRecordRows(dated, formatDay),
           ]}
         />
       </PageSection>{" "}

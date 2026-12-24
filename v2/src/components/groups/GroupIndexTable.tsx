@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { FilterableStatTable, type Facet, type StatColumn } from "@/components/tools/FilterableStatTable";
 import { formatInt } from "@/lib/format";
+import { fySpan } from "@/lib/permEras";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -92,7 +93,7 @@ export function GroupIndexTable({
       label: "Years",
       secondary: true,
       sortValue: (r) => r.fyFrom,
-      render: (r) => (r.fyFrom && r.fyTo ? `FY${r.fyFrom} to FY${r.fyTo}` : "n/a"),
+      render: (r) => (r.fyFrom && r.fyTo ? fySpan(r.fyFrom, r.fyTo) : "n/a"),
     },
   ];
   const facets: Facet<GroupIndexRow>[] = facetLabel ? [{ key: "facet", label: facetLabel, value: (r) => r.facet }] : [];

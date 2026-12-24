@@ -606,7 +606,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               )}
             </Button>
             {/* The timeline switch lives here; deleting has its own button after the tabs as well as in the menu. */}
-            <Button variant="outline" className="ml-1" onClick={handleToggleTimeline} disabled={isUpdating}>
+            <Button variant="outline" className="sm:ml-1" onClick={handleToggleTimeline} disabled={isUpdating}>
               <ChartBarHorizontalIcon aria-hidden="true" />
               {isOnTimeline ? "Remove from timeline" : "Show on timeline"}
             </Button>

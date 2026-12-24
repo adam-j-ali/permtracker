@@ -2,7 +2,9 @@ import { OwnNumberLinks } from "@/components/search/OwnNumberLinks";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { caseChecksPerDay } from "@/lib/sweepSchedule";
 import { normaliseFlagCaseNumber, type FlagProgram } from "@/lib/flagCaseNumber";
+import { KeepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
+import type { BoldPictureName } from "@/lib/boldPictures";
 
 /**
  * The parts of /perm-case-status that its loading state and the page share,
@@ -37,6 +39,9 @@ const HEADINGS: Record<FlagProgram, string> = {
   seasonal: "Check an H-2A, H-2B or CW-1 filing",
 };
 
+/** The picture beside each program's answer: the one its own board opens on. */
+const PICTURES: Record<FlagProgram, BoldPictureName> = { perm: "folder", pwd: "coins", lca: "employer", seasonal: "crate" };
+
 /**
  * The page's head. With nothing typed it's the title, one line on what the
  * page does, and the lookup box. With a case number it's the title alone, so
@@ -61,17 +66,20 @@ export function CaseStatusHead({
 }) {
   const titleClass = "font-heading text-4xl font-bold leading-tight sm:text-5xl";
   const title = headingFor(typed);
+  const program = normaliseFlagCaseNumber(typed)?.program ?? "perm";
   return (
     <>
       <header>
-        {/* Beside the lookup only: a typed number's answer starts right under its title. */}
-        {withBox ? <PagePicture name="find" /> : null}{" "}
+        {/* A typed number's picture is a card's size, so its answer still starts right under the title. */}
+        {withBox ? <PagePicture name="find" /> : <PagePicture name={PICTURES[program]} className="sm:w-32 lg:w-32" />}{" "}
         {loading ? (
           <p role="heading" aria-level={1} className={titleClass}>
-            {title}
+            <KeepWhole>{title}</KeepWhole>
           </p>
         ) : (
-          <h1 className={titleClass}>{title}</h1>
+          <h1 className={titleClass}>
+            <KeepWhole>{title}</KeepWhole>
+          </h1>
         )}{" "}
         {/* Two lines on a wide screen: six on a phone melted the first screen into grey (Nov 23 2026). The other
             programs are said under the box, where the number goes. */}

@@ -16,13 +16,14 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * ship.
  */
 
-type Direction = "good" | "warn" | "bad" | "flat";
+type Direction = "good" | "warn" | "bad" | "withdrawn" | "flat";
 
 /** Each direction's fill; black words read on all three colours in both themes. */
 const DIRECTION_FILL: Record<Direction, string> = {
   good: "bg-data-good text-black",
   warn: "bg-data-warn text-black",
   bad: "bg-data-bad text-black",
+  withdrawn: "bg-chart-purple text-black",
   flat: "bg-white text-black",
 };
 

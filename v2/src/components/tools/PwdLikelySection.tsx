@@ -18,7 +18,18 @@ import { DEGREE_LABELS, degreeOf } from "@/lib/wageLevelEstimate";
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const LEVELS = ["Level I", "Level II", "Level III", "Level IV"] as const;
 
-export function PwdLikelySection({ likely, jobTitle, state }: { likely: PwdLikely; jobTitle: string | null; state: string | null }) {
+export function PwdLikelySection({
+  likely,
+  jobTitle,
+  state,
+  issued = false,
+}: {
+  likely: PwdLikely;
+  jobTitle: string | null;
+  state: string | null;
+  /** DOL has issued it, and its quarterly file hasn't printed the wage yet. */
+  issued?: boolean;
+}) {
   const { past, soc, area, levels } = likely;
   const pastLevels = past.map((p) => p.level).filter((l): l is string => !!l);
   const usual = pastLevels.length
@@ -33,8 +44,12 @@ export function PwdLikelySection({ likely, jobTitle, state }: { likely: PwdLikel
   return (
     <PageSection
       id="likely-wage"
-      title="What DOL will likely set"
-      lede="An estimate. DOL's live record gives only the employer, the job title and the filing day, so this is worked out from what DOL decided before for the same job."
+      title={issued ? "What DOL likely set" : "What DOL will likely set"}
+      lede={
+        issued
+          ? "An estimate until DOL's quarterly file prints the wage: the employer already has the real one. This is worked out from what DOL decided before for the same job."
+          : "An estimate. DOL's live record gives only the employer, the job title and the filing day, so this is worked out from what DOL decided before for the same job."
+      }
     >
       {past.length ? (
         <>

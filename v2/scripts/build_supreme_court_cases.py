@@ -4,7 +4,11 @@
     python3 scripts/build_supreme_court_cases.py --dry-run          # read and print, write nothing
     python3 scripts/build_supreme_court_cases.py                    # read and write supreme_court_cases
     python3 scripts/build_supreme_court_cases.py --cache <folder>   # keep what's read, so a stopped run carries on
-    python3 scripts/build_supreme_court_cases.py --terms 25,26      # only these terms (a yearly refresh)
+    python3 scripts/build_supreme_court_cases.py --terms 25,26      # only these terms
+    python3 scripts/build_supreme_court_cases.py --recent 3         # the newest three lists (the server's weekly run)
+
+It reads PDFs with pdftotext (poppler-utils). The weekly run is permtracker-uscis@supreme-court.timer. Three lists
+hold the current term and the one before it even after the Court has opened the next term's.
 
 THE SOURCES, all on supremecourt.gov, whose robots.txt asks crawlers to wait a second between pages:
 - the granted and noted lists, one PDF a term from October 2007, each linked from the lists' own page: docket number,
@@ -34,6 +38,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -110,6 +115,7 @@ OTHER_SUBJECT = {"12-820", "18-1447"}  # a child taken abroad, under the Hague C
 CAPTIONS: dict[str, str] = {
     "26A560": "Mullin v. Friends of the Ruidosa Church",
     "26-426": "Department of Homeland Security v. D.V.D.",
+    "25-5": "Mullin v. Al Otro Lado",  # an organization
 }
 # Words these questions and summaries capitalise that are never a person here, past the shared list.
 WORDS = frozenset("""first second third fourth fifth sixth seventh eighth ninth tenth eleventh circuits convention against
@@ -417,11 +423,17 @@ def list_urls(page: str) -> dict[int, str]:
             for m in re.finditer(r'href="((\d{2})grantednotedlist\.pdf)"', page)}
 
 
-def build(reader: Reader, terms: list[int] | None = None, say=print) -> tuple[list[dict], list[str], dict[str, str | None]]:
+def newest_terms(urls: dict[int, str], n: int) -> list[int]:
+    return sorted(urls)[-n:]
+
+
+def build(reader: Reader, terms: list[int] | None = None, say=print, recent: int | None = None) -> tuple[list[dict], list[str], dict[str, str | None]]:
     """(the rows to write, what a person should look at, {each docket read: its name, None when it's held})."""
     urls = list_urls((reader.get(LISTS, fresh=True) or b"").decode("utf-8", "replace"))
     if not urls:
         raise RuntimeError("the Court's page of granted and noted lists has no lists on it")
+    if recent:
+        terms = newest_terms(urls, recent)
     wanted = sorted(t for t in urls if t >= FIRST_TERM and (not terms or t in terms))
     if not wanted:
         raise RuntimeError(f"none of the terms asked for is on the Court's page: {terms}")
@@ -570,11 +582,17 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--cache", type=pathlib.Path)
-    ap.add_argument("--terms", help="two-digit terms, comma-joined")
+    only = ap.add_mutually_exclusive_group()
+    only.add_argument("--terms", help="two-digit terms, comma-joined")
+    only.add_argument("--recent", type=int, choices=range(1, 10), help="only the newest N terms on the Court's page")
     ap.add_argument("--opinions", type=int, default=100, help="how many missing opinion links to ask CourtListener for")
     args = ap.parse_args()
+    if not shutil.which("pdftotext"):
+        print("pdftotext isn't installed (poppler-utils), so the Court's PDFs can't be read")
+        return 1
     started = time.time()
-    rows, notes, names = build(Reader(args.cache), [int(t) for t in args.terms.split(",")] if args.terms else None)
+    rows, notes, names = build(Reader(args.cache), [int(t) for t in args.terms.split(",")] if args.terms else None,
+                              recent=args.recent)
     token = (os.environ.get("COURTLISTENER_TOKEN") or "").strip()
     if token and args.opinions > 0:
         print(f"{find_opinions(rows, token, args.opinions)} opinion links from CourtListener")
@@ -586,7 +604,7 @@ def main() -> int:
                   f"{r['outcome']}{' +opinion' if r['opinion_url'] else ''}\n          {(r['question'] or '-')[:220]}")
         print(f"{len(rows)} cases; dry run, nothing written")
         return 0
-    from lib_db import Database, record_run
+    from lib_db import Database, note_pages_changed, record_run
     db = Database()
     try:
         written = write(db, rows, names)
@@ -594,6 +612,8 @@ def main() -> int:
         record_run(db, SCRIPT, status="failed", rows_written=0, note=str(e)[:200], started_at=started)
         raise
     record_run(db, SCRIPT, status="ok", rows_written=written, note=f"{len(rows)} cases", started_at=started)
+    if written:
+        note_pages_changed(f"{written} Supreme Court cases")
     print(f"{written} rows written of {len(rows)}")
     return 0
 

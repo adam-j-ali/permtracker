@@ -900,6 +900,9 @@ export const requestAccountDeletion = mutation({
     const gracePeriodMs = 30 * MS_PER_DAY;
     const deletionDate = Date.now() + gracePeriodMs;
 
+    // Asked again while one is waiting: the earlier job goes, so an account never holds two.
+    if (profile.scheduledDeletionJobId) await ctx.scheduler.cancel(profile.scheduledDeletionJobId);
+
     // Schedule the permanent deletion job to run after the grace period
     const scheduledJobId = await ctx.scheduler.runAt(
       deletionDate,
@@ -927,7 +930,8 @@ export const requestAccountDeletion = mutation({
 
     // Get user email to send confirmation
     const user = await ctx.db.get(userId);
-    if (user?.email) {
+    // The deletion is never refused; only its email has a limit, since asking and cancelling can be repeated at will.
+    if (user?.email && (await rateLimiter.limit(ctx, "deletionEmailDaily", { key: userId })).ok) {
       // Format deletion date for human readability
       const deletionDateFormatted = formatDateForNotification(deletionDate, true);
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|ice-detention|cbp-encounters|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|supreme-court|ice-detention|cbp-encounters|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -393,6 +393,14 @@ case "$job" in
   # EOIR's home page links, into perm_docs['eoir_hearing_links'] for the court pages. Two requests ten seconds apart
   # (justice.gov's crawl delay). It writes its own run row; a page that no longer reads as the directory writes nothing.
   eoir-hearing-links) timeout 5m python3 scripts/ingest_eoir_hearing_links.py || { rc=1; fail ingest_eoir_hearing_links.py "exited non-zero or ran past 5m"; } ;;
+  # The Supreme Court's immigration cases (Dec 24 2026): the newest three granted and noted lists, their question PDFs and
+  # the opinion pages, one request a second as the Court's robots.txt asks. It needs pdftotext (poppler-utils) and fails
+  # by name without it. Opinion links from CourtListener are capped at 10 a run: the policy watch shares that token.
+  supreme-court)
+    watch_pages
+    timeout 40m nice -n 10 python3 scripts/build_supreme_court_cases.py --recent 3 --opinions 10 \
+      || { rc=1; fail build_supreme_court_cases.py "exited non-zero or ran past 40m (is pdftotext installed?)"; }
+    refresh_if_changed revalidate-policy build_supreme_court_cases.py ;;
   ice-detention) timeout 15m python3 scripts/ingest_ice_detention.py || { rc=1; fail ingest_ice_detention.py "exited non-zero or ran past 15m"; } ;;
   cbp-encounters) timeout 20m python3 scripts/ingest_cbp_encounters.py || { rc=1; fail ingest_cbp_encounters.py "exited non-zero or ran past 20m"; } ;;
   i140)

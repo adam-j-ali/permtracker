@@ -17,7 +17,7 @@
  * queue overview two clicks away.
  */
 
-import { daysBetweenOrNull } from "@/lib/time";
+import { daysBetweenOrNull, easternDay } from "@/lib/time";
 import { findFront, monthsBetween, type CohortMonth } from "./liveQueue";
 import { inLine } from "./queueAhead";
 
@@ -245,7 +245,8 @@ export function statusCheckAge(
   today: string,
 ): StatusCheck | null {
   if (!lastCheckedAt) return null;
-  const date = lastCheckedAt.slice(0, 10);
+  // A stamp with its zone is an instant: an evening check's day is Eastern, a day behind its UTC one.
+  const date = /T.*(?:Z|[+-]\d{2}:?\d{2})$/.test(lastCheckedAt) ? easternDay(new Date(lastCheckedAt)) : lastCheckedAt.slice(0, 10);
   const ageDays = daysElapsed(date, today);
   if (ageDays === null) return null;
   return { date, ageDays, stale: ageDays > STATUS_STALE_DAYS };
