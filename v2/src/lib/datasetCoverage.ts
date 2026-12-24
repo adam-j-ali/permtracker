@@ -171,6 +171,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     official("The State Department's visa news on work and immigrant visas, from its own newsroom. Visitor-only, diversity-lottery, passport and adoption items are left out."),
   "policy-notices-uscis-pm":
     official("Every Policy Manual alert and technical update on the work-based parts of the manual since 2013, with the sections each one changed."),
+  "policy-notices-uscis-closings":
+    official("USCIS's own office closings page: a day all its field offices, application support centers, asylum offices or international offices are closed. One office's closing for weather isn't listed here."),
   "rule-pipeline-agenda":
     official("Each agency's Unified Agenda listing for USCIS rules and immigration rules from DOL, State and DHS: the stage, the agency's own timetable for its next step as printed, and the abstract, from reginfo.gov's file for the newest edition. The timetable is the agency's plan. This site doesn't predict the date."),
   "rule-pipeline":
@@ -468,6 +470,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "uscis-filing-charts": "USCIS filing charts",
   "policy-notices-uscis": "USCIS news and alerts",
   "policy-notices-uscis-pm": "USCIS Policy Manual updates",
+  "policy-notices-uscis-closings": "USCIS office closings",
   "policy-notices-state": "State Department visa news",
   "policy-notices-doj": "Justice Department actions",
   "policy-notices-embassies": "U.S. embassies' visa notices",

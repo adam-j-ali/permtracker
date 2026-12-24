@@ -37,6 +37,11 @@ def read(name: str) -> str:
 
 FEED, PAGE, PM = read("uscis_news_feed.rss"), read("uscis_newsroom_page.html"), read("uscis_pm_updates.html")
 EMPTY_FEED = FEED[: FEED.find("<item>")] + "</channel></rss>"
+with open(os.path.join(FIX, "uscis_office_closings.html"), encoding="utf-8") as _f:
+    CLOSINGS = _f.read()  # read Dec 23 2026: one office closed for weather, every ASC closed Dec 24
+ALL_OPEN = "<p>We last updated this page on December 1, 2026.</p>" + "".join(
+    f'<h4 class="accordion__header">{h}</h4><table><tr><td>All open</td><td>&nbsp;</td></tr></table>'
+    for h in ("Field Offices", "Application Support Centers", "Asylum Offices", "International Offices"))
 EMPTY_PAGE = "<html><body><p>Page not found</p></body></html>"
 
 
@@ -45,7 +50,8 @@ def http(code: int) -> urllib.error.HTTPError:
 
 
 def fetcher(answers: dict):
-    """A stand-in fetch: a URL's answer is text, or an exception to raise."""
+    """A stand-in fetch: a URL's answer is text, or an exception to raise. The closings page reads all open unless given."""
+    answers = {u.CLOSINGS_URL: ALL_OPEN, **answers}
     calls: list[str] = []
 
     def fetch(url: str) -> str:
@@ -242,8 +248,8 @@ def main() -> int:
               len(alert) == 1 and alert[0]["type"] == "Policy Manual update" and alert[0]["citation"] == "1 USCIS-PM B.6"
               and alert[0]["html_url"] == alert[0]["pdf_url"] and alert[0]["document_number"].startswith("uscis-pm-2026-09-23-"),
               str(alert))
-        check("the lists are read ten seconds apart, two requests in all",
-              f.calls == [u.FEED_URL, u.PM_URL] and slept == [10], f"{f.calls} {slept}")
+        check("the lists are read ten seconds apart, three requests in all",
+              f.calls == [u.FEED_URL, u.PM_URL, u.CLOSINGS_URL] and slept == [10, 10], f"{f.calls} {slept}")
         fn, fp = fresh(db, u.NEWS_DATASET), fresh(db, u.PM_DATASET)
         check("news freshness: as of the feed's newest item, 24-day budget",
               fn is not None and fn["as_of"] == "2026-10-26" and fn["max_age_days"] == 24, str(fn))
@@ -272,7 +278,7 @@ def main() -> int:
 
     # --- nothing to read: refuse, write nothing, exit 1 --------------------
     db = SqliteTurso()
-    code = u.run(db, fetch=fetcher({u.FEED_URL: EMPTY_FEED, u.NEWS_URL: EMPTY_PAGE, u.PM_URL: EMPTY_PAGE}), sleep=no_sleep)
+    code = u.run(db, fetch=fetcher({u.FEED_URL: EMPTY_FEED, u.NEWS_URL: EMPTY_PAGE, u.PM_URL: EMPTY_PAGE, u.CLOSINGS_URL: EMPTY_PAGE}), sleep=no_sleep)
     r = runs(db)
     check("lists that read as nothing exit 1", code == 1, str(code))
     check("and write nothing, stamp nothing", not rows(db) and fresh(db, u.NEWS_DATASET) is None
@@ -314,6 +320,38 @@ def main() -> int:
     code = u.run(db, fetch=fetcher({u.FEED_URL: http(404), u.NEWS_URL: PAGE, u.PM_URL: PM}), sleep=no_sleep, only="news")
     check("a feed that answers 404 (moved) falls back to the newsroom page", code == 0 and len(rows(db)) == 1
           and "HTTP 404" in runs(db)[-1]["note"], str(runs(db)))
+
+    # --- office closings ------------------------------------------------------
+    days = u.closing_days
+    check("a closing's day is read from USCIS's sentence, never the order's own day or a reopening",
+          days("All ASCs will be closed on 12/24/2026 due to an Executive Order of December 11, 2026.", "2026-12-23") == ["2026-12-24"]
+          and days("Will be closed Dec. 24 and 26. Offices reopen Dec. 28.", "2026-12-23") == ["2026-12-24", "2026-12-26"]
+          and days("Closed Dec. 31 - Jan. 2 for weather.", "2026-12-30") == ["2026-12-31", "2027-01-01", "2027-01-02"]
+          and days("Closed Jan. 4", "2026-12-30") == ["2027-01-04"]
+          and days("Closed Dec. 24 to 9 a.m.", "2026-12-23") == ["2026-12-24"]
+          and days("Closed until further notice; reopens Jan. 4.", "2026-12-30") == [], "")
+    db = SqliteTurso()
+    only = lambda text: u.run(db, fetch=fetcher({u.CLOSINGS_URL: text}), sleep=no_sleep, only="closings")  # noqa: E731
+    held = lambda: query_dicts(db, "SELECT kind, state, office, words FROM uscis_office_closings ORDER BY kind", typed=True)  # noqa: E731
+    code = only(CLOSINGS)
+    got = rows(db)
+    check("a nationwide closing is one notice, in effect on its day, in USCIS's words",
+          code == 0 and [r["document_number"] for r in got] == ["uscis-closing-2026-12-24-asc"]
+          and got[0]["effective_on"] == "2026-12-24" and got[0]["action"] == "Office closing" and got[0]["publication_date"] == "2026-12-23"
+          and got[0]["title"] == "All USCIS application support centers are closed on December 24, 2026"
+          and got[0]["abstract"].startswith("All ASCs will be closed on 12/24/2026"), str(got))
+    check("one office's closing is held apart, never a notice",
+          [(r["kind"], r["state"], r["office"], r["words"]) for r in held()]
+          == [(k, "Missouri", "Kansas City", "Will be closed Dec. 23 due to hazardous weather.") for k in ("asc", "field")], str(held()))
+    db.execute("UPDATE policy_notices SET title = 'Written by hand'")
+    code = only(CLOSINGS.replace("December 23, 2026", "December 24, 2026").replace("Kansas City: Will be closed Dec. 23", "Kansas City: Closed Dec. 24", 1))
+    got = rows(db)
+    check("a closing already held isn't written again when the page's date moves",
+          code == 0 and len(got) == 1 and got[0]["title"] == "Written by hand" and got[0]["publication_date"] == "2026-12-23", str(got))
+    check("an unreadable closings page keeps what's held", only(EMPTY_PAGE) == 1 and len(held()) == 2)
+    check("an office the page no longer lists is dropped, the notice kept", only(ALL_OPEN) == 0 and not held() and len(rows(db)) == 1)
+    check("a section that went missing is broken, never all open", only(ALL_OPEN.replace("Asylum Offices", "Asylum")) == 1)
+    check("its freshness is the day it was read", (fresh(db, u.CLOSINGS_DATASET) or {}).get("max_age_days") == 4)
 
     # --- a defect here crashes ----------------------------------------------
     try:

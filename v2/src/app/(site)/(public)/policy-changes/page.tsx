@@ -333,6 +333,7 @@ export default async function PolicyChangesPage() {
           "policy-notices-wh",
           "policy-notices-uscis",
           "policy-notices-uscis-pm",
+          "policy-notices-uscis-closings",
           "policy-notices-state",
           "policy-notices-embassies",
           "policy-notices-dol",
