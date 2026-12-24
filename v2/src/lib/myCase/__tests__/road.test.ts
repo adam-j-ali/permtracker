@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { LATER_DECISION_LABELS, type LaterDecisionField } from "@convex/lib/laterDecisions";
 import { NO_GREEN_CARD_BASES } from "@convex/lib/perm/greenCard";
 import { myCaseRoad } from "../road";
 
@@ -391,5 +392,25 @@ describe("a denied decision on a road of the person's own", () => {
     const step = myCaseRoad({ caseBasis, [field]: "2026-12-10" } as never).steps.find((s) => s.key === key);
     expect(step?.state).toBe("stopped");
     expect(step?.dates.find((d) => d.field === field)?.value).toBe("2026-12-10");
+  });
+});
+
+describe("a day decided after a filing was in (convex/lib/laterDecisions.ts)", () => {
+  const on = "2026-12-01";
+  const approved = { ebCategory: "EB-1A", i140FilingDate: "2026-01-05", i140ApprovalDate: "2026-06-01" };
+  const pending = { ...approved, greenCardPath: "adjustment", i485FilingDate: "2026-07-01", eadFilingDate: "2026-07-01", apFilingDate: "2026-07-01" };
+  // A revoked petition stops its step. A denied permit leaves the I-485 where it was, and BALCA's decision doesn't say
+  // which way it went, so neither moves the step it's on.
+  it.each([
+    ["a revoked I-140", { ...approved, petitionRevokedDate: on }, "petition", "petitionRevokedDate", "stopped"],
+    ["a revoked I-130", { caseBasis: "family", familyCategory: "IR", i130FilingDate: "2026-01-05", i130ApprovalDate: "2026-06-01", petitionRevokedDate: on }, "petition", "petitionRevokedDate", "stopped"],
+    ["a revoked O-1", { caseBasis: "o1", o1FilingDate: "2026-01-05", o1ApprovalDate: "2026-06-01", petitionRevokedDate: on }, "o1Decision", "petitionRevokedDate", "stopped"],
+    ["a denied work permit", { ...pending, eadDenialDate: on }, "adjustment", "eadDenialDate", "now"],
+    ["a denied travel document", { ...pending, apDenialDate: on }, "adjustment", "apDenialDate", "now"],
+    ["BALCA's decision", { ebCategory: "EB-2", eta9089FilingDate: "2025-01-06", eta9089DenialDate: "2026-02-02", eta9089BalcaRequestDate: "2026-02-20", eta9089BalcaDecisionDate: on }, "perm", "eta9089BalcaDecisionDate", "now"],
+  ])("%s: its step says where it stands and holds the day", (_, c, key, field, state) => {
+    const step = myCaseRoad(c as never).steps.find((s) => s.key === key);
+    expect(step?.state).toBe(state);
+    expect(step?.dates.find((d) => d.field === field)).toMatchObject({ label: LATER_DECISION_LABELS[field as LaterDecisionField], value: on });
   });
 });
