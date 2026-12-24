@@ -105,7 +105,7 @@ function reachWords(r: Reach | null): string {
   if (!r) return "No pace for this line";
   if (r.kind === "now") return "Now";
   if (r.kind === "shut") return "When numbers return";
-  if (r.kind === "stalled") return "Not moving";
+  if (r.kind === "stalled") return "Barely moving";
   return monthWindow(r.low, r.high);
 }
 
@@ -243,7 +243,13 @@ export function PlaceInLineAnswer({
       : !line || line.kind === "no-data"
         ? { value: "Not counted", note: line?.kind === "no-data" ? line.reason : "The line's counts couldn't be read just now." }
         : line.kind === "current"
-          ? { value: "None", note: "Your date is current on the final action chart." }
+          ? {
+              value: "None",
+              note:
+                line.cutoff.kind === "unavailable"
+                  ? "Your date is earlier than the line's last final action date, but the chart shows no visa numbers this month."
+                  : "Your date is current on the final action chart.",
+            }
           : (() => {
               const shown = plausibleRange(line);
               return { value: rangeText(shown.low, shown.high), note: "Families counted, in the whole line: petitions approved and waiting, petitions pending, and I-485s not finished." };

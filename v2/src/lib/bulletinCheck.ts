@@ -78,13 +78,30 @@ export function nearestGap(check: BulletinCheck, gapDays: number): number | null
   return gaps.reduce((best, g) => (Math.abs(Math.log(g / gapDays)) < Math.abs(Math.log(best / gapDays)) ? g : best));
 }
 
+/**
+ * A figure of the backtest at the reader's own distance past the cutoff: in a straight line between the two tested
+ * distances around it, and the end one's own before the first and after the last. Taking the nearest tested distance
+ * everywhere jumped halfway between two of them, so a priority date a month later could be told an earlier month.
+ * Where one side has no figure, the nearest tested distance decides, so nothing is drawn towards a gap in the record.
+ */
+function atGap(check: BulletinCheck, gapDays: number, read: (r: GapResult) => number | null): number | null {
+  const nearest = nearestGap(check, gapDays);
+  if (nearest === null) return null;
+  const gaps = Object.keys(check).map(Number);
+  const below = gaps.filter((g) => g <= gapDays);
+  const above = gaps.filter((g) => g > gapDays);
+  if (below.length === 0 || above.length === 0) return read(check[nearest]!);
+  const lo = Math.max(...below);
+  const hi = Math.min(...above);
+  const a = read(check[lo]!);
+  const b = read(check[hi]!);
+  if (a === null || b === null) return read(check[nearest]!);
+  return a + ((gapDays - lo) / (hi - lo)) * (b - a);
+}
+
 /** How far off the cutoff's pace has been at a distance past the cutoff, from the bulletin backtest. */
 export function missFrom(check: BulletinCheck | null): PlanFigures["missMonthsAt"] {
-  if (!check) return null;
-  return (gapDays) => {
-    const g = nearestGap(check, gapDays);
-    return g === null ? null : (check[g]?.typicalMissMonths ?? null);
-  };
+  return check ? (gapDays) => atGap(check, gapDays, (r) => r.typicalMissMonths) : null;
 }
 
 const DISTANCE: Record<number, string> = {
@@ -121,13 +138,16 @@ export function bulletinCheckSentence(check: BulletinCheck | null, gapDays: numb
 
 /**
  * The reader's own wait, three ways, from how past readers this far behind fared: the pace's months times each
- * measured mark. Null without marks for the nearest tested distance; `slow` null when too few came current to say.
+ * measured mark at that distance. Null without marks for the nearest one tested; `slow` null when too few came
+ * current to say.
  */
 export function waitMarks(check: BulletinCheck | null, gapDays: number, paceMonths: number): WaitMarks | null {
   if (!check || !(paceMonths > 0)) return null;
   const g = nearestGap(check, gapDays);
-  const marks = g === null ? undefined : check[g]?.marks;
-  if (!marks) return null;
-  const times = (x: number | null) => (x === null ? null : Math.round(paceMonths * x * 10) / 10);
-  return { fast: times(marks.fast), typical: times(marks.typical), slow: times(marks.slow) };
+  if (g === null || !check[g]?.marks) return null;
+  const times = (mark: keyof WaitMarks) => {
+    const x = atGap(check, gapDays, (r) => r.marks?.[mark] ?? null);
+    return x === null ? null : Math.round(paceMonths * x * 10) / 10;
+  };
+  return { fast: times("fast"), typical: times("typical"), slow: times("slow") };
 }

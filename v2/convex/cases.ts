@@ -13,6 +13,7 @@ import { DOCUMENTS_THROUGH_UPLOAD_MESSAGE, filesNotHeld, withFileAddresses } fro
 import { validateCaseText } from "./lib/validation";
 import { blanksCleared, withoutBlanks } from "./lib/emptied";
 import { easternDay } from "./lib/time";
+import { calendarSyncCase } from "./lib/caseDates";
 import { readUserCases, USER_CASES_MAX } from "./lib/userCases";
 import { encryptToken, decryptToken, isEncryptedToken } from "./lib/crypto";
 import {
@@ -173,25 +174,11 @@ async function decryptFein(fein: string | undefined): Promise<string | undefined
 }
 
 /**
- * Fields that affect calendar event deadlines
- * When any of these change in an update, we need to re-sync calendar events
+ * Whether a save changed anything a synced calendar reads (calendarSyncCase: the dates, the requests, the names an
+ * event carries) or turned the case's sync on. Read from the case before and after, never from which fields were sent:
+ * a save that moves the filing window by an ad's date sends only that date.
  */
-const DEADLINE_RELEVANT_FIELDS = [
-  "pwdExpirationDate",
-  "eta9089FilingDate",
-  "eta9089ExpirationDate",
-  "eta9089CertificationDate",
-  "filingWindowOpens",
-  "filingWindowCloses",
-  "recruitmentWindowCloses",
-  "rfiEntries",
-  "rfeEntries",
-  // An immigration court case's hearings: each one ahead is an event (lib/courtHearings.ts)
-  "courtHearings",
-  "calendarSyncEnabled",
-  "caseStatus",
-  "progressStatus",
-] as const;
+const calendarReads = (c: Doc<"cases">) => JSON.stringify([calendarSyncCase(c), c.calendarSyncEnabled !== false]);
 
 /**
  * List cases for the current user
@@ -1828,19 +1815,10 @@ export const update = mutation({
       await recordError(ctx, "mutation", "cases.updateCase.notification", notificationError, { userId: oldDoc!.userId, resourceId: args.id.toString() });
     }
 
-    // Schedule Google Calendar sync if deadline-relevant fields changed (best-effort, non-blocking)
-    // Check if any of the deadline-relevant fields were provided in the update
-    const deadlineFieldsChanged = DEADLINE_RELEVANT_FIELDS.some((field) => {
-      return args[field as keyof typeof args] !== undefined;
-    });
-
-    // Get the updated case to check calendarSyncEnabled
+    // Google Calendar sync (best-effort, non-blocking), when the save changed what the calendar reads and the case's own
+    // sync isn't off.
     const updatedCase = await ctx.db.get(args.id);
-
-    // Only sync if:
-    // 1. Deadline-relevant fields changed
-    // 2. Case-level calendarSyncEnabled is not explicitly false
-    if (deadlineFieldsChanged && updatedCase?.calendarSyncEnabled !== false) {
+    if (updatedCase && updatedCase.calendarSyncEnabled !== false && calendarReads(oldDoc!) !== calendarReads(updatedCase)) {
       try {
         const syncResult = await scheduleCalendarSync(ctx, oldDoc!.userId, args.id);
         if (syncResult.scheduled) {

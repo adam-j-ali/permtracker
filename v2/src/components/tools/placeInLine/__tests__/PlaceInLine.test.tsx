@@ -38,13 +38,12 @@ const OPTIONS = [
   { country: "Philippines", categories: ["CRW"] },
 ];
 
-function renderPage() {
-  const snapshot = lineSnapshot();
+function renderPage({ snapshot = lineSnapshot(), bulletins = BULLETINS } = {}) {
   return render(
     <PlaceInLineProvider categories={["EB1", "EB2", "EB3", "EW3", "CRW"]}>
       <PlaceInLineForm />
       <PlaceInLineAnswer
-        bulletins={BULLETINS}
+        bulletins={bulletins}
         uscis={{ month: "2026-09", employment: "Dates for Filing" }}
         pace={PACE}
         filingPace={FILING_PACE}
@@ -130,6 +129,25 @@ describe("the place-in-line page", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Your priority date is current" })).toBeInTheDocument();
     expect(within(tile("People ahead of you")).getByText("None")).toBeInTheDocument();
     expect(within(tile("When it should come current")).getByText("Now")).toBeInTheDocument();
+  });
+
+  it("never calls a date current in a month the chart prints U, however early it is", async () => {
+    // Arrange
+    window.history.replaceState(null, "", "/tools/i485-queue-position?category=EW3&country=worldwide&pd=2021-12-15");
+    const snapshot = lineSnapshot();
+    const latest = snapshot.latest!;
+    snapshot.latest = {
+      ...latest,
+      finalAction: { ...latest.finalAction, EW3: { ...latest.finalAction.EW3, worldwide: { kind: "unavailable" } } },
+      lastDated: { ...latest.lastDated, EW3: { ...latest.lastDated.EW3, worldwide: { iso: "2022-04-01", month: "2026-08" } } },
+    };
+    const bulletins = [{ ...BULLETINS[0]!, finalAction: { EW3: { worldwide: "U" } } }];
+    // Act
+    renderPage({ snapshot, bulletins });
+    // Assert: the top and the part below say the same thing.
+    expect(await screen.findByRole("heading", { level: 2, name: "No visa numbers in this line this month" })).toBeInTheDocument();
+    expect(within(screen.getByTestId("line")).getByText("No visa numbers in this line this month")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/your priority date is current|current on the final action chart/i);
   });
 
   it("withholds every comparison for a date in the future", async () => {

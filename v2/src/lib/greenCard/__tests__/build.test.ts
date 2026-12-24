@@ -195,6 +195,25 @@ describe("people like you, from the receipt's own month", () => {
   });
 });
 
+describe("a case whose I-140 is filed reads the I-140 step at home", () => {
+  const { eta9089CertificationDate: _certified, ...undated } = permCase;
+  void _certified;
+  it.each([
+    ["with every date", permCase],
+    ["with no certification date typed", undated],
+    ["with its stage still at the ETA 9089", { ...undated, caseStatus: "eta9089" as const }],
+    ["with DOL's live status not read as certified yet", { ...undated, caseStatus: "eta9089" as const, liveStatus: "ANALYST REVIEW" }],
+    ["with the receipt number and no filing date", { ...permCase, i140FilingDate: undefined, i140ReceiptNumber: I140 }],
+  ])("%s", (_name, c) => {
+    // Act
+    const h = buildGreenCardHome({ cases: [c], receipts: [], figures: {}, alerts: [], today: TODAY })!;
+    // Assert
+    expect(h.now.stepName).toBe("the I-140");
+    expect(stepAt(h.road)?.id).toBe("i140");
+    expect(h.next.map((s) => s.label)).not.toContain("PERM");
+  });
+});
+
 describe("people like you, on an EB-5 case", () => {
   it("speaks for its I-526, by the form USCIS's record names", () => {
     const eb5 = { ...permCase, _id: "eb5", caseStatus: "i140" as const, ebCategory: "EB-5", i140FilingDate: "2026-05-05", i140ReceiptNumber: I485 };
