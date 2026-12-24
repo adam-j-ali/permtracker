@@ -98,7 +98,7 @@ export default function DeleteNowDialog({
                 </p>
               </div>
               <p>What’s deleted for good:</p>
-              <ul className="list-disc list-inside text-sm space-y-1 ml-2">
+              <ul className="list-disc space-y-1 pl-5 text-left text-sm">
                 <li>All your cases and related data</li>{" "}
                 <li>Notification preferences and history</li>{" "}
                 <li>Calendar sync settings</li>{" "}

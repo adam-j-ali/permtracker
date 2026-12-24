@@ -1562,11 +1562,24 @@ button[disabled] {
   animation: fade-in 0.12s ease-out;
 }
 
-/* Fix: Prevent Radix UI portals from hiding scrollbar */
-html[data-scroll-locked],
-body[data-scroll-locked] {
-  overflow-y: auto !important;
+/* While a dialog or a panel covers the page, the page holds still. The lock goes on html, the element that scrolls here.
+   A dialog's own lock sets body to `overflow: hidden`, which left the page scrolling and made body the box that sticky
+   parts stick to, so the app's header slid off the screen. The scrollbar keeps its room, so nothing shifts sideways. */
+html[data-page-locked],
+html:has(> body[data-scroll-locked]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+html > body[data-scroll-locked] {
+  overflow: clip visible !important;
+  margin-right: 0 !important;
   padding-right: 0 !important;
+}
+
+/* The app's header sticks inside the room scroll-padding keeps for it, so focus on one of its own controls (a menu that
+   closes puts it back there) read as out of view and sent the page to the top. */
+.app-header :is(a, button, input) {
+  scroll-margin-top: calc(-1 * (var(--site-header-h) + 5rem));
 }
 
 /* Ensure dropdown menus don't block header animations */
