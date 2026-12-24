@@ -64,7 +64,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
 import { checkedPhrase } from "@/lib/checkTimes";
-import { monthDay, monthYear, shiftMonth, shortDate } from "@convex/lib/months";
+import { longDate, monthDay, monthYear, shiftMonth, shortDate } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -353,7 +353,7 @@ export default async function TodayPage() {
         {/* The page's answer in one line, ahead of the box: PERM is the step most people here are waiting on. */}
         {perm?.span ? (
           <p className="w-full text-lg leading-relaxed text-foreground">
-            {`The middle PERM case DOL decided on ${monthDay(perm.day)} was filed ${shortDate(perm.span.middle) ?? perm.span.middle}.`}
+            {`Half the PERM cases DOL decided on ${monthDay(perm.day)} were filed by ${longDate(perm.span.middle) ?? perm.span.middle}.`}
           </p>
         ) : null}{" "}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

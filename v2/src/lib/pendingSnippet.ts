@@ -57,19 +57,18 @@ export function profileLine(
   today?: string,
 ): string | null {
   const year =
-    recent12m && recent12m > 0
-      ? `${formatInt(recent12m)} PERM case${recent12m === 1 ? "" : "s"} filed in the last 12 months${newestFiled ? `, newest ${longDate(newestFiled)}` : ""}`
-      : null;
+    recent12m && recent12m > 0 ? `${formatInt(recent12m)} PERM case${recent12m === 1 ? "" : "s"} filed in the last 12 months` : null;
   let queue: string | null = null;
   if (counts && counts.pending > 0) {
     const p = counts.pending;
     const hold = counts.stages.find((s) => s.status === ON_HOLD)?.n ?? 0;
-    const held = hold <= 0 ? "" : hold >= p ? (p === 1 ? ", on hold" : ", all on hold") : `, ${formatInt(hold)} on hold`;
-    // Two words shorter beside the year's count: the line under an employer's name stays 25 words at most.
-    queue = year ? `${formatInt(p)} ${p === 1 ? "waits" : "wait"} with DOL${held}` : `${formatInt(p)} PERM case${p === 1 ? "" : "s"} waiting with DOL${held}`;
+    const held = hold <= 0 ? "" : hold >= p ? (p === 1 ? ", on hold" : ", all of them on hold") : `, ${formatInt(hold)} of them on hold`;
+    // Beside the year's count it's its own sentence, and the newest filing's day waits for the chart below: the line under
+    // an employer's name stays 25 words at most.
+    queue = year ? `${formatInt(p)} ${p === 1 ? "is" : "are"} waiting with DOL${held}` : `${formatInt(p)} PERM case${p === 1 ? "" : "s"} waiting with DOL${held}`;
   }
-  if (year && queue) return `Sponsors green cards: ${year}; ${queue}.`;
-  if (year) return `Sponsors green cards: ${year}.`;
+  if (year && queue) return `Sponsors green cards: ${year}. ${queue}.`;
+  if (year) return `Sponsors green cards: ${year}${newestFiled ? `, the newest on ${longDate(newestFiled)}` : ""}.`;
   if (queue) return `${queue}.`;
   if (!newestFiled) return null;
   const day = longDate(newestFiled);

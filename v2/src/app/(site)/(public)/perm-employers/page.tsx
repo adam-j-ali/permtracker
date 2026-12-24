@@ -118,40 +118,40 @@ export default async function PermEmployersPage() {
   ];
 
   const topRow = (e: (typeof topTen)[number]) => (
-                  <div
-                    key={e.name}
-                    data-href={entityHref("employer", e.slug)}
-                    data-tip={[
-                      e.name,
-                      `#${e.rank} by filings`,
-                      `${formatInt(e.total)} filings`,
-                      `${formatInt(e.certified)} certified, ${formatInt(e.denied)} denied`,
-                      e.medianDays !== null ? `Median ${formatInt(e.medianDays)} days to a decision` : null,
-                      e.recent12m !== null ? `${formatInt(e.recent12m)} filed in the last 12 months` : null,
-                    ]
-                      .filter(Boolean)
-                      .join("\n")}
-                    className="grid grid-cols-1 pb-2 sm:grid-cols-[minmax(0,220px)_1fr] sm:items-center sm:gap-3 sm:pb-0">
-                    <Link
-                      href={entityHref("employer", e.slug)}
-                      className="link flex min-h-[44px] min-w-0 items-center text-sm"
-                    >
-                      <span className="truncate">{e.name}</span>
-                    </Link>
-                    <div className="flex min-w-0 items-center gap-2">
-                      <div
-                        aria-hidden="true"
-                        className="h-6 shrink-0 border-input bg-primary border"
-                        style={{
-                          width: `${Math.max(4, (e.total / maxTotal) * 100)}%`,
-                          maxWidth: "calc(100% - 72px)",
-                        }}
-                      />
-                      <span className="whitespace-nowrap font-mono text-sm font-bold tabular-nums">
-                        {formatInt(e.total)}
-                      </span>
-                    </div>
-                  </div>
+    <div
+      key={e.name}
+      data-href={entityHref("employer", e.slug)}
+      data-tip={[
+        e.name,
+        `#${e.rank} by filings`,
+        `${formatInt(e.total)} filings`,
+        `${formatInt(e.certified)} certified, ${formatInt(e.denied)} denied`,
+        e.medianDays !== null ? `Median ${formatInt(e.medianDays)} days to a decision` : null,
+        e.recent12m !== null ? `${formatInt(e.recent12m)} filed in the last 12 months` : null,
+      ]
+        .filter(Boolean)
+        .join("\n")}
+      className="grid grid-cols-1 pb-2 sm:grid-cols-[minmax(0,220px)_1fr] sm:items-center sm:gap-3 sm:pb-0">
+      <Link
+        href={entityHref("employer", e.slug)}
+        className="link flex min-h-[44px] min-w-0 items-center text-sm"
+      >
+        <span className="truncate">{e.name}</span>
+      </Link>
+      <div className="flex min-w-0 items-center gap-2">
+        <div
+          aria-hidden="true"
+          className="h-6 shrink-0 border-input bg-primary border"
+          style={{
+            width: `${Math.max(4, (e.total / maxTotal) * 100)}%`,
+            maxWidth: "calc(100% - 72px)",
+          }}
+        />
+        <span className="whitespace-nowrap font-mono text-sm font-bold tabular-nums">
+          {formatInt(e.total)}
+        </span>
+      </div>
+    </div>
   );
 
   return (

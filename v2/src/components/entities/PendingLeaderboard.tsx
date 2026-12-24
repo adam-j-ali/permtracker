@@ -45,42 +45,41 @@ export function PendingLeaderboard({
   const when = longDate(asOf);
 
   const row = (l: PendingLeader, i: number) => (
-
-          <Fragment key={l.slug}>{" "}
-            <li
-              data-tip={`${l.name}\n${formatInt(l.pending)} waiting\n${formatInt(l.tracked)} tracked in all${l.topStage ? `\n${formatInt(l.topStageN)} in ${l.topStage.toLowerCase()}` : ""}`}
-              className={i > 0 ? "border-t border-border/40 pt-3" : undefined}
+    <Fragment key={l.slug}>{" "}
+      <li
+        data-tip={`${l.name}\n${formatInt(l.pending)} waiting\n${formatInt(l.tracked)} tracked in all${l.topStage ? `\n${formatInt(l.topStageN)} in ${l.topStage.toLowerCase()}` : ""}`}
+        className={i > 0 ? "border-t border-border/40 pt-3" : undefined}
+      >
+        <div className="grid grid-cols-1 gap-x-4 gap-y-1 [&>*]:min-w-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)] sm:items-baseline">
+          <p className="text-sm font-bold leading-snug">
+            <Link
+              href={entityHref("employer", l.slug)}
+              className="link inline-flex min-h-11 items-center"
             >
-              <div className="grid grid-cols-1 gap-x-4 gap-y-1 [&>*]:min-w-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)] sm:items-baseline">
-                <p className="text-sm font-bold leading-snug">
-                  <Link
-                    href={entityHref("employer", l.slug)}
-                    className="link inline-flex min-h-11 items-center"
-                  >
-                    {l.name}
-                  </Link>
-                </p>{" "}
-                <p className="font-mono text-sm tabular-nums text-muted-foreground">
-                  <span className="font-bold text-foreground">{formatInt(l.pending)}</span> of{" "}
-                  {formatInt(l.tracked)} tracked
-                </p>
-              </div>
-              {/* Trackless, the row already prints "N of M". Pending cases
-                  in the site's waiting yellow (round 3, Oct 15 2026: no black
-                  or grey in charts), edged in the amber so the shape reads on
-                  paper. */}
-              <div
-                aria-hidden="true"
-                className="mt-1.5 h-2 border border-data-warn bg-chart-yellow"
-                style={{ width: `${Math.max(2, (l.pending / max) * 100)}%` }}
-              />
-              {l.topStage ? (
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {formatInt(l.topStageN)} in {l.topStage.toLowerCase()}
-                </p>
-              ) : null}
-            </li>
-          </Fragment>
+              {l.name}
+            </Link>
+          </p>{" "}
+          <p className="font-mono text-sm tabular-nums text-muted-foreground">
+            <span className="font-bold text-foreground">{formatInt(l.pending)}</span> of{" "}
+            {formatInt(l.tracked)} tracked
+          </p>
+        </div>
+        {/* Trackless, the row already prints "N of M". Pending cases
+            in the site's waiting yellow (round 3, Oct 15 2026: no black
+            or grey in charts), edged in the amber so the shape reads on
+            paper. */}
+        <div
+          aria-hidden="true"
+          className="mt-1.5 h-2 border border-data-warn bg-chart-yellow"
+          style={{ width: `${Math.max(2, (l.pending / max) * 100)}%` }}
+        />
+        {l.topStage ? (
+          <p className="mt-1 text-sm text-muted-foreground">
+            {formatInt(l.topStageN)} in {l.topStage.toLowerCase()}
+          </p>
+        ) : null}
+      </li>
+    </Fragment>
   );
 
   return (
@@ -101,7 +100,7 @@ export function PendingLeaderboard({
       {leaders.length > 5 ? (
         // A phone shows five and keeps the rest under one handle.
         <PhoneFold phoneOnly plain title={<span className="font-bold">Show all {leaders.length}</span>}>
-          <ol className="mt-3 space-y-3">{leaders.slice(5).map((l, i) => row(l, i + 5))}</ol>
+          <ol start={6} className="mt-3 space-y-3">{leaders.slice(5).map((l, i) => row(l, i + 5))}</ol>
         </PhoneFold>
       ) : null}
       </ChartTips>
