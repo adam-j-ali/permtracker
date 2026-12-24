@@ -1,12 +1,9 @@
 "use client";
 
-import { shownWorker } from "@convex/lib/caseLabel";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { useQuery, useMutation, useConvex } from "convex/react";
+import { useCallback, useEffect } from "react";
+import { useQuery } from "convex/react";
 import { dropDraft, draftKey } from "@/lib/forms/caseDraft";
-import { toast } from "@/lib/toast";
-import { captureError } from "@/lib/sentry";
 import Link from "next/link";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -16,19 +13,9 @@ import { BreadcrumbSkeleton } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppBreadcrumb } from "../../../components/AppBreadcrumb";
 import { PageHeading } from "../../../components/PageHeading";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { SectionName } from "@/hooks/useSectionState";
-import { prepareUpdatePayload } from "@/lib/forms/prepareUpdatePayload";
-import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
@@ -95,174 +82,25 @@ export function EditCasePageClient() {
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const convex = useConvex();
   const caseId = params.id as string;
   const initialField = (searchParams.get("field") || undefined) as keyof CaseFormData | undefined;
   const initialSection = (searchParams.get("section") || undefined) as SectionName | undefined;
-
-  // ============================================================================
-  // STATE
-  // ============================================================================
-
-  const [pendingFormData, setPendingFormData] = useState<CaseFormData | null>(null);
-  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
-  const [duplicateCaseId, setDuplicateCaseId] = useState<string | null>(null);
-  const [duplicateCaseInfo, setDuplicateCaseInfo] = useState<{
-    positionTitle?: string;
-    caseStatus?: string;
-  } | null>(null);
-  const [isUpdating, setIsUpdating] = useState(false);
 
   // ============================================================================
   // DATA FETCHING
   // ============================================================================
 
   const caseData = useQuery(api.cases.get, { id: caseId as Id<"cases"> });
-  const updateMutation = useMutation(api.cases.update);
 
   // ============================================================================
   // HANDLERS
   // ============================================================================
 
-  /**
-   * Perform the actual update mutation.
-   *
-   * NOTE: This is called by handleFormSuccess which receives formData from CaseForm.
-   * The useFormSubmission hook in CaseForm validates but does NOT call the mutation
-   * for add mode - it passes formData to onSuccess for the page to handle.
-   * For edit mode, useFormSubmission calls mutation internally, then passes caseId.
-   *
-   * However, this edit page uses a hybrid approach:
-   * - We pass handleFormSuccess which expects formData for duplicate checking
-   * - For normal edits without duplicate conflict, we call performUpdate
-   * - For duplicate resolution, we call performUpdate with markAsDuplicate=true
-   *
-   * IMPORTANT: CaseForm's useFormSubmission handles mutation in edit mode internally,
-   * so this performUpdate is used for the duplicate resolution flow only when a
-   * duplicate is detected and the user confirms they want to proceed.
-   */
-  const performUpdate = useCallback(
-    async (formData: CaseFormData, markAsDuplicate?: boolean) => {
-      setIsUpdating(true);
-      try {
-        await updateMutation({
-          id: caseId as Id<"cases">,
-          ...prepareUpdatePayload(formData as Record<string, unknown>),
-          // If updating despite duplicate warning, mark as duplicate of the existing case
-          ...(markAsDuplicate && duplicateCaseId
-            ? {
-                duplicateOf: duplicateCaseId as Id<"cases">,
-                markedAsDuplicateAt: Date.now(),
-              }
-            : {}),
-        });
-
-        dropDraft(draftKey(caseId));
-        toast.success("Case updated");
-        await pushWithProgress(router, `/cases/${caseId}`);
-      } catch (error) {
-        console.error("Failed to update case:", error);
-        captureError(error);
-        toast.error(caseWriteErrorMessage(error, "Couldn’t update the case. Try again."));
-      } finally {
-        setIsUpdating(false);
-      }
-    },
-    [updateMutation, caseId, router, duplicateCaseId]
-  );
-
-  /**
-   * Success handler passed to CaseForm.
-   *
-   * In edit mode, useFormSubmission calls the mutation internally then passes
-   * the caseId to this handler. However, this page needs formData to check for
-   * duplicates BEFORE the mutation happens.
-   *
-   * CURRENT BEHAVIOR: The mutation happens in useFormSubmission first, then
-   * this handler is called. Duplicate checking here is a post-update verification.
-   *
-   * @param formDataOrId - Either CaseFormData (add mode) or Id<"cases"> (edit mode)
-   */
-  const handleFormSuccess = useCallback(
-    async (formDataOrId: CaseFormData | Id<"cases">) => {
-      // In edit mode, useFormSubmission passes caseId after mutation.
-      // Navigation happens here - duplicate checking already happened in mutation.
-      if (typeof formDataOrId === "string") {
-        // Edit mode: mutation already done by useFormSubmission, just navigate
-        dropDraft(draftKey(formDataOrId));
-        await pushWithProgress(router, `/cases/${formDataOrId}`);
-        return;
-      }
-
-      // Add mode path (shouldn’t reach here for edit page, but type-safe handling)
-      const formData = formDataOrId;
-      // Check if employer or beneficiary changed (these are what define duplicates)
-      const employerChanged = caseData && formData.employerName.toLowerCase().trim() !== caseData.employerName.toLowerCase().trim();
-      const beneficiaryChanged = caseData && formData.beneficiaryIdentifier?.toLowerCase().trim() !== caseData.beneficiaryIdentifier?.toLowerCase().trim();
-
-      // Only check for duplicates if employer or beneficiary changed
-      if (employerChanged || beneficiaryChanged) {
-        try {
-          const result = await convex.query(api.cases.checkDuplicates, {
-            cases: [
-              {
-                employerName: formData.employerName,
-                beneficiaryIdentifier: formData.beneficiaryIdentifier,
-              },
-            ],
-            // Exclude current case from duplicate check
-            excludeCaseId: caseId as Id<"cases">,
-          });
-
-          if (result.duplicates.length > 0) {
-            // Duplicate found - show warning dialog
-            const duplicate = result.duplicates[0]!;
-            setPendingFormData(formData);
-            setDuplicateCaseId(duplicate.existingCaseId);
-            setDuplicateCaseInfo({
-              positionTitle: duplicate.existingPositionTitle,
-              caseStatus: duplicate.existingCaseStatus,
-            });
-            setShowDuplicateDialog(true);
-            return;
-          }
-        } catch (error) {
-          console.error("Failed to check for duplicates:", error);
-          captureError(error);
-          // On error, warn but allow update to proceed
-          toast.warning("Couldn’t verify duplicates, proceeding with update");
-        }
-      }
-
-      // No duplicate or no change to key fields - proceed with update
-      await performUpdate(formData);
-    },
-    [convex, caseData, caseId, performUpdate, router]
-  );
-
-  /**
-   * User confirmed to update anyway despite duplicate
-   */
-  const handleConfirmDuplicate = useCallback(async () => {
-    if (!pendingFormData) return;
-
-    setShowDuplicateDialog(false);
-    // Mark as duplicate of the existing case
-    await performUpdate(pendingFormData, true);
-    setPendingFormData(null);
-    setDuplicateCaseId(null);
-    setDuplicateCaseInfo(null);
-  }, [pendingFormData, performUpdate]);
-
-  /**
-   * User canceled duplicate update
-   */
-  const handleCancelDuplicate = useCallback(() => {
-    setShowDuplicateDialog(false);
-    setPendingFormData(null);
-    setDuplicateCaseId(null);
-    setDuplicateCaseInfo(null);
-  }, []);
+  /** The form has saved the case itself (useFormSubmission, edit mode) and passes back its id: go to the case. */
+  const handleFormSuccess = useCallback(async () => {
+    dropDraft(draftKey(caseId));
+    await pushWithProgress(router, `/cases/${caseId}`);
+  }, [router, caseId]);
 
   /**
    * Cancel handler - navigate back to case detail page
@@ -328,58 +166,6 @@ export function EditCasePageClient() {
         initialField={initialField}
         initialSection={initialSection}
       />
-
-      {/* Duplicate Warning Dialog */}
-      <Dialog open={showDuplicateDialog} onOpenChange={setShowDuplicateDialog}>
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>Duplicate case detected</DialogTitle>
-            <DialogDescription>
-              Changing the employer/beneficiary would make this case a duplicate of an existing case.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4 space-y-3">
-            <p className="text-sm text-muted-foreground">
-              A case already exists for{" "}
-              <strong data-private>{pendingFormData?.employerName}</strong> /{" "}
-              <strong data-private>{shownWorker(pendingFormData?.beneficiaryIdentifier)}</strong>
-              {duplicateCaseInfo?.positionTitle && (
-                <> ({duplicateCaseInfo.positionTitle})</>
-              )}
-              .
-            </p>
-            {duplicateCaseId && (
-              <p className="text-sm text-muted-foreground">
-                You can{" "}
-                <button
-                  onClick={() => pushWithProgress(router, `/cases/${duplicateCaseId}`)}
-                  className="text-primary-text underline font-medium"
-                >
-                  view the existing case
-                </button>{" "}
-                or update this one anyway (it’ll be marked as a duplicate).
-              </p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={handleCancelDuplicate}
-              disabled={isUpdating}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleConfirmDuplicate}
-              loading={isUpdating}
-              loadingText="Updating..."
-              disabled={isUpdating}
-            >
-              Update anyway
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
