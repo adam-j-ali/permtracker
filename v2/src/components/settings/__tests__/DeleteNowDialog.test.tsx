@@ -58,7 +58,7 @@ describe("DeleteNowDialog", () => {
 
       expect(screen.getByText("Delete account now")).toBeInTheDocument();
       expect(
-        screen.getByText(/permanently delete your account and all data RIGHT NOW/)
+        screen.getByText(/deletes your account and everything listed here at once/)
       ).toBeInTheDocument();
     });
 
