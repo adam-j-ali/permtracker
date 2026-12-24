@@ -100,7 +100,7 @@ async function i140Answer() {
   return (
     <Answer
       line={keepWhole(
-        `USCIS decided half its I-140s within ${monthsPhrase(times.medianMonths)} (${quarterMonths(times.fy, times.quarter)}). Premium processing means action within 15 or 45 business days.`,
+        `Premium processing means USCIS acts on an I-140 within 15 or 45 business days. USCIS decided half its I-140s within ${monthsPhrase(times.medianMonths)} (${quarterMonths(times.fy, times.quarter)}).`,
       )}
       href="/uscis-case-status"
       label="Check my receipt"
