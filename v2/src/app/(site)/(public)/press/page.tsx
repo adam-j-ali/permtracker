@@ -31,6 +31,7 @@ import { softFail } from "@/lib/softRead";
 import { getSampleMeta } from "@/lib/db/uscisSample";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 const TITLE = "Press and Data for Journalists";
 const DESCRIPTION =
@@ -209,14 +210,23 @@ export default async function PressPage() {
             <li key={d.href} className="flex flex-col border-2 border-border bg-card p-5 shadow-hard-sm">
               <d.Icon aria-hidden="true" weight="duotone" className="mb-3 size-14 text-primary-ink" />{" "}
               <h3 className="font-heading text-lg font-bold">{keepWhole(d.name)}</h3>{" "}
-              <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(d.line)}</p>{" "}
-              <p className="mt-3 text-base leading-relaxed">
-                <span className="font-bold">To credit it: </span>
-                {keepWhole(d.cite)}
-              </p>{" "}
-              <Link href={d.href} className={`${link} mt-auto inline-flex min-h-11 items-center pt-2`}>
+              <Link href={d.href} className={`${link} inline-flex min-h-11 items-center`}>
                 {keepWhole(pageName(d.href) ?? d.name)}
               </Link>{" "}
+              <PhoneFold
+                phoneOnly
+                plain
+                title={<span className="py-1 text-base font-semibold underline underline-offset-4">What it holds and how to credit it</span>}
+              >
+                <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(d.line)}</p>{" "}
+                <p className="mt-3 text-base leading-relaxed">
+                  <span className="font-bold">To credit it: </span>
+                  {keepWhole(d.cite)}
+                </p>{" "}
+                <div className="mt-3">
+                  <CopyButton text={d.cite} />
+                </div>
+              </PhoneFold>{" "}
             </li>
           ))}
         </ul>{" "}
