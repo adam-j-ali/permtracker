@@ -49,6 +49,9 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
+import { BoldPicture } from "@/components/ui/bold-picture";
+import { ListPages } from "@/components/ui/list-pages";
+import type { BoldPictureName } from "@/lib/boldPictures";
 
 const TITLE = "Open Data: Visa Bulletin and DOL History";
 const DESCRIPTION =
@@ -88,6 +91,22 @@ function missingMonths(held: string[]): number {
   const span = toIndex(sorted[sorted.length - 1]!) - toIndex(sorted[0]!) + 1;
   return span - new Set(sorted).size;
 }
+
+/** The small picture beside each figure to quote: the one for the page it's on. */
+const FIGURE_PICTURE: Record<string, BoldPictureName> = {
+  "/uscis-receipt-blocks": "crate",
+  "/uscis-processing-times": "wait",
+  "/i485-by-field-office": "card",
+  "/i140-awaiting-visa": "queue",
+  "/uscis-processing-times/i-130": "queue",
+  "/visa-bulletin/family": "date",
+  "/uscis-rfe-rates": "email",
+  "/daca": "month",
+  "/tps": "compass",
+  "/uscis-processing-times/i-526e": "coins",
+  "/tools/i485-queue-position": "queue",
+  "/green-card-timelines": "after",
+};
 
 const BULLETIN_FIELDS: Array<[keyof BulletinRow, string]> = [
   ["bulletin_month", "The bulletin's own month, YYYY-MM."],
@@ -230,19 +249,22 @@ export default async function OpenDataPage() {
           Five snapshots from December 14, 2026, each kept on Zenodo with a DOI, so a paper or an article can cite the exact
           copy it used. Same licence as the files above.
         </p>{" "}
-        <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+        <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {OPEN_DATA_DOIS.map((d) => (
-            <li key={d.doi} className="flex flex-col border-2 border-border bg-card p-5">
-              <p className="font-heading text-lg font-bold">{keepWhole(d.title)}</p>{" "}
-              <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(d.what)}</p>{" "}
+            <li key={d.doi} className="border-2 border-border bg-card p-4">
+              <h3 className="flex items-start gap-3 font-heading text-lg font-bold">
+                <FileCsvIcon className="size-8 shrink-0" weight="duotone" aria-hidden="true" />
+                <span>{keepWhole(d.title)}</span>
+              </h3>{" "}
               <a
                 href={`https://doi.org/${d.doi}`}
-                className="link mt-auto inline-flex min-h-11 items-center pt-2 font-mono font-bold"
+                className="link mt-1 inline-flex min-h-11 items-center break-all font-mono font-bold"
                 rel="noopener noreferrer"
                 target="_blank"
               >
                 {`doi:${d.doi}`}
               </a>{" "}
+              <Contents>{keepWhole(d.what)}</Contents>
             </li>
           ))}
         </ul>
@@ -256,24 +278,30 @@ export default async function OpenDataPage() {
           These aren&rsquo;t files. Each is a set of totals on its own page, with the date it runs to, and you can quote
           any of them with credit and a link to that page. None of them holds a receipt number or one person&rsquo;s case.
         </p>{" "}
-        <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+        <ul id="figure-list" className="mt-6 grid scroll-mt-24 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {CITABLE_FIGURES.map((f) => {
             const r = freshness[f.dataset];
             const date = r ? sourceDate(r) : null;
             const kind = datasetKind(f.dataset);
             return (
-              <li key={f.dataset} className="flex flex-col border-2 border-border bg-card p-5">
-                <p className="text-sm font-bold text-muted-foreground">{KIND_NAME[kind ?? "official"]}</p>{" "}
-                <h3 className="mt-1 font-heading text-lg font-bold">{keepWhole(datasetLabel(f.dataset))}</h3>{" "}
-                <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(f.what)}</p>{" "}
-                {date ? <p className="mt-3 text-sm font-semibold text-muted-foreground">{`${date}.`}</p> : null}{" "}
+              <li key={f.dataset} className="flex flex-col border-2 border-border bg-card p-4">
+                <div className="flex items-start gap-3">
+                  <BoldPicture name={FIGURE_PICTURE[f.href] ?? "stamp"} framed className="w-20 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="font-heading text-lg font-bold leading-tight">{keepWhole(datasetLabel(f.dataset))}</h3>{" "}
+                    <p className="mt-1 text-sm font-semibold text-muted-foreground">{KIND_NAME[kind ?? "official"]}</p>{" "}
+                    {date ? <p className="text-sm font-semibold tabular-nums">{`${date}.`}</p> : null}
+                  </div>
+                </div>{" "}
                 <Link href={f.href} className="link mt-auto inline-flex min-h-11 items-center pt-2 font-bold">
                   {keepWhole(pageName(f.href) ?? f.href)}
                 </Link>{" "}
+                <Contents>{keepWhole(f.what)}</Contents>
               </li>
             );
           })}
-        </ul>
+        </ul>{" "}
+        <ListPages listId="figure-list" total={CITABLE_FIGURES.length} perPage={CITABLE_FIGURES.length} phonePerPage={6} paramKey="figures" noun="figures" />
       </section>{" "}
 
       <section id="credit" className="mt-12 scroll-mt-24 border-3 shadow-hard p-5 sm:p-6 bg-card border-border">
@@ -319,6 +347,18 @@ export default async function OpenDataPage() {
         </details>
       </section>
     </div>
+  );
+}
+
+/** What a file or a figure holds, one press away. The words stay in the served page. */
+function Contents({ children }: { children: React.ReactNode }) {
+  return (
+    <details className="group/fold group">
+      <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-bold [&::-webkit-details-marker]:hidden">
+        What&rsquo;s in it <FoldCaret />
+      </summary>{" "}
+      <p className="text-base leading-relaxed text-soft">{children}</p>
+    </details>
   );
 }
 
