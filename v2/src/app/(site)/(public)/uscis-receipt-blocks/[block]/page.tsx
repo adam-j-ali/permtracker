@@ -78,6 +78,7 @@ import {
 } from "@/lib/uscisSample";
 import { yearNotStarted } from "@convex/lib/receiptBlocks";
 import { formatInt, formatWholeShare } from "@/lib/format";
+import { FoldCaret } from "@/components/data/Fold";
 
 export const revalidate = 3600;
 
@@ -325,8 +326,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
               Each form in {block}
             </h2>{" "}
             <BlockFormBars forms={forms} block={block} exact={exact} />{" "}
-            <details className="mt-4">
-              <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base">The same figures as a table</summary>{" "}
+            <details className="group/fold mt-4">
+              <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base gap-1.5">The same figures as a table{" "}<FoldCaret /></summary>{" "}
               <ScrollBox cue className="mt-4" label={`Each form in ${block}`}>
                 <table className="w-full min-w-[560px] border-2 border-border text-left text-base">
                   <thead className="bg-tint">

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
 
-import { PlusIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -193,7 +193,7 @@ export default async function OptEmployersPage() {
                     <span>
                       {l.year}: {label(l)}, led by {l.rows[0]?.employer ?? "nobody"}
                     </span>{" "}
-                    <PlusIcon aria-hidden="true" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+                    <CaretDownIcon aria-hidden="true" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
                   </summary>
                   <div className="p-4 pt-0">
                     <SevpEmployerTable list={l} />

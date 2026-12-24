@@ -340,7 +340,7 @@ export default async function ComparePage() {
                 <h3 className="font-heading text-lg font-bold">
                   {keepWhole(g.label)} ({rivals.length})
                 </h3>{" "}
-                <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 text-muted-foreground group-open/group:rotate-180" />
+                <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 text-muted-foreground group-open/group:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
               </summary>{" "}
               {list}
             </details>
@@ -377,9 +377,11 @@ export default async function ComparePage() {
         </div>{" "}
         <UniversalCaseBox source="compare" flatFinder />
       </section>{" "}
-      <details className="mt-14 border-t-2 border-border pt-6">
-        <summary className="cursor-pointer py-2">
+      <details className="group/fold mt-14 border-t-2 border-border pt-6">
+        <summary className="cursor-pointer py-2 flex items-center gap-1.5">
           <h2 className="inline font-heading text-xl font-bold">What each mark rests on</h2>
+          {" "}
+          <FoldCaret />
         </summary>{" "}
         <RivalEvidence rows={ROW_LABELS} rivals={packed.filter((t) => t.slug !== PERM_TRACKER.slug)} urls={urls} />
       </details>{" "}

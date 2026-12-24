@@ -30,6 +30,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { FoldCaret } from "@/components/data/Fold";
 
 const TITLE = "SOC Code Lookup: Find a Job's Occupation Code";
 const DESCRIPTION =
@@ -135,7 +136,7 @@ export default async function SocCodesPage() {
         >
           <div className="border-2 border-border bg-card">
             {groups.map((g) => (
-              <details key={g.major} className="group border-b-2 border-border last:border-b-0">
+              <details key={g.major} className="group/fold group border-b-2 border-border last:border-b-0">
                 <summary className="grid min-h-[44px] cursor-pointer list-none grid-cols-1 items-center gap-x-4 gap-y-1.5 px-5 py-3 hover:bg-sage sm:grid-cols-[minmax(12rem,22rem)_minmax(0,1fr)_11.5rem] sm:px-6 [&::-webkit-details-marker]:hidden">
                   <span className="min-w-0 font-heading text-base font-bold">
                     <span className="font-mono text-sm text-soft">{g.major}-0000</span> {g.name}
@@ -144,9 +145,12 @@ export default async function SocCodesPage() {
                   <span className="order-last h-2.5 w-full bg-sage sm:order-none" aria-hidden="true">
                     <span className="block h-full bg-primary" style={{ width: `${busiest > 0 && g.filings > 0 ? Math.max(1, (g.filings / busiest) * 100) : 0}%` }} />
                   </span>{" "}
-                  <span className="font-mono text-sm tabular-nums sm:text-right">
+                  <span className="flex items-center justify-between gap-2 font-mono text-sm tabular-nums sm:justify-end">
+                    <span>
                     {g.codes.length} {g.codes.length === 1 ? "code" : "codes"},{" "}
                     {g.filings > 0 && allFilings > 0 ? formatShareOf(g.filings, allFilings) : "no filings"}
+                    </span>{" "}
+                    <FoldCaret />
                   </span>
                 </summary>{" "}
                 <ul id={`codes-${g.major}`} className="grid grid-cols-1 gap-x-6 border-t-2 border-border/40 px-5 py-3 sm:grid-cols-2 sm:px-6">

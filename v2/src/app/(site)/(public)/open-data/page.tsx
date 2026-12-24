@@ -47,6 +47,7 @@ import { longDate, MONTH_ABBR, shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
+import { FoldCaret } from "@/components/data/Fold";
 
 const TITLE = "Open Data: Visa Bulletin and DOL History";
 const DESCRIPTION =
@@ -292,9 +293,11 @@ export default async function OpenDataPage() {
           </code>{" "}
           <CopyButton text={openDataCreditHtml(SITE_URL)} />
         </div>{" "}
-        <details className="group mt-5">
-          <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center font-heading text-base font-bold link [&::-webkit-details-marker]:hidden">
+        <details className="group/fold group mt-5">
+          <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center font-heading text-base font-bold link [&::-webkit-details-marker]:hidden gap-1.5">
             What the licence covers
+            {" "}
+            <FoldCaret />
           </summary>{" "}
           <div className="mt-3 max-w-2xl space-y-3 text-base leading-relaxed text-soft">
             <p>
@@ -408,9 +411,11 @@ function DatasetPanel<T extends object>({
           </a>
           . Updated the day it changes.
         </p>{" "}
-        <details className="group">
-          <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center font-heading text-base font-bold link [&::-webkit-details-marker]:hidden">
+        <details className="group/fold group">
+          <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center font-heading text-base font-bold link [&::-webkit-details-marker]:hidden gap-1.5">
             Columns
+            {" "}
+            <FoldCaret />
           </summary>{" "}
           <dl className="mt-2 space-y-2 text-sm">
             {fields.map(([name, what]) => (
