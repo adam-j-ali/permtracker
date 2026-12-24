@@ -32,6 +32,7 @@ import { AreaLoadFailure, areaPlaceholder, useWageAreas } from "@/components/too
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { dataFetch } from "@/lib/net/dataFetch";
+import { failureFromError, failureFromResponse, FetchFailureError } from "@/lib/fetchFailure";
 
 /**
  * The weighted H-1B lottery for one job: the OEWS level an offer meets in
@@ -210,8 +211,12 @@ export function H1bLotteryCalculator() {
       const answers = await Promise.all(
         sites.map(async (s) => {
           const res = await dataFetch(`/api/wage-levels?soc=${encodeURIComponent(soc.trim())}&area=${s.area}&year=${seriesYear}`);
+          if (!res.ok) throw new FetchFailureError(await failureFromResponse(res));
           const j = (await res.json().catch(() => null)) as { ok?: boolean; levels?: WageLevel[] | null; message?: string } | null;
-          if (!res.ok || !j?.ok) throw new Error(j?.message ?? "DOL couldn't be reached. Try again in a moment.");
+          if (!j?.ok) {
+            const message = j?.message ?? "DOL couldn't be reached. Try again in a moment.";
+            throw new FetchFailureError({ kind: "server", status: res.status, retryAfterSec: null, message });
+          }
           return { label: s.areaLabel || s.area, levels: j.levels ?? null };
         }),
       );
@@ -224,7 +229,7 @@ export function H1bLotteryCalculator() {
         sites: answers.map((a) => ({ ...a, at: a.levels ? levelAtSite(offer, unit, a.levels) : null })),
       });
     } catch (err) {
-      setResult({ kind: "error", message: err instanceof Error ? err.message : "That didn't go through." });
+      setResult({ kind: "error", message: failureFromError(err).message });
     }
   }
 

@@ -776,14 +776,10 @@ export async function parseCaseImportFile(file: File): Promise<ImportResult> {
     try {
       parsed = csvCases ?? JSON.parse(text);
     } catch (parseError) {
-      const errorDetail =
-        parseError instanceof SyntaxError
-          ? parseError.message
-          : "Unknown parsing error";
       result.errors.push({
         row: 0,
         field: "file",
-        message: `Invalid JSON format: ${errorDetail}`,
+        message: "This file isn't readable as JSON. Export it again, or use a CSV with the column names in its first row.",
       });
       captureError(parseError);
       return result;
@@ -838,7 +834,7 @@ export async function parseCaseImportFile(file: File): Promise<ImportResult> {
     result.errors.push({
       row: 0,
       field: "file",
-      message: `Failed to read file: ${error instanceof Error ? error.message : "Unknown error"}`,
+      message: "The file couldn't be read. Choose it again, or export a fresh copy.",
     });
     captureError(error);
   }

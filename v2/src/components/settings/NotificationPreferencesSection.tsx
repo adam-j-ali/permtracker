@@ -22,6 +22,7 @@ import { PageBrowserAlertsRow } from "./PageBrowserAlertsRow";
 import { TelegramAccountRow } from "./TelegramAccountRow";
 import { TELEGRAM_ON, TELEGRAM_STOP_LINE } from "@/lib/alertChannels";
 import { isPushRefusal, PUSH_REFUSED_WORDS } from "@/lib/pushErrors";
+import { plainError } from "@/lib/caseWriteErrors";
 import { captureError } from "@/lib/sentry";
 import {
   isPushSupported,
@@ -446,8 +447,7 @@ export default function NotificationPreferencesSection({
       } else {
         console.error("Failed to update push notifications:", error);
         captureError(error, { operation: "togglePushNotifications" });
-        const errorMessage = error instanceof Error ? error.message : "Couldn’t change push notifications. Try again.";
-        toast.error(errorMessage);
+        toast.error(plainError(error, "Couldn’t change push notifications. Try again."));
       }
     } finally {
       setIsUpdatingPush(false);
@@ -486,8 +486,7 @@ export default function NotificationPreferencesSection({
     } catch (error) {
       console.error("Failed to send test push:", error);
       captureError(error, { operation: "sendTestPush" });
-      const errorMessage = error instanceof Error ? error.message : "Couldn’t send the test notification. Try again.";
-      toast.error(errorMessage);
+      toast.error(plainError(error, "Couldn’t send the test notification. Try again."));
     } finally {
       setIsSendingTestPush(false);
     }
