@@ -21,6 +21,9 @@ export interface CourtCase {
 /** How many cases the page prints with their text; the older ones are a line each. */
 export const COURT_LEAD = 25;
 
+/** The Court still has it. The builder says so: an old case can end with no decision day on the Court's list. */
+export const isOpen = (c: Pick<CourtCase, "outcome">): boolean => c.outcome === "Not decided yet";
+
 /** Where a case stands against today: an argument day still ahead is never told as past. */
 export function courtStage(c: Pick<CourtCase, "grantedOn" | "arguedOn" | "decidedOn">, today: string): string {
   if (c.decidedOn) return "Decided";

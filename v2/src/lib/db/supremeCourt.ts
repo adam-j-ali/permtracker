@@ -17,7 +17,7 @@ export const listSupremeCourtCases = cache(async (): Promise<CourtCase[]> => {
     `SELECT docket, term, name, question, question_url, granted_on, argued_on, decided_on, outcome, summary, opinion_url,
             docket_url, read_on
        FROM supreme_court_cases
-      ORDER BY decided_on IS NOT NULL, decided_on DESC, granted_on DESC, docket`,
+      ORDER BY outcome <> 'Not decided yet', COALESCE(decided_on, argued_on, granted_on) DESC, docket`,
   ).catch(beforeFirstLoad([]));
   const text = (v: string | number | null | undefined) => (v == null || v === "" ? null : String(v));
   return found.map((r) => ({

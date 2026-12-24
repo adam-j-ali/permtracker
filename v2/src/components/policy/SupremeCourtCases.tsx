@@ -1,7 +1,7 @@
 import { FoldCaret } from "@/components/data/Fold";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
-import { COURT_LEAD, courtStage, type CourtCase } from "@/lib/supremeCourt";
+import { COURT_LEAD, courtStage, isOpen, type CourtCase } from "@/lib/supremeCourt";
 
 import { dayLabel } from "./format";
 
@@ -24,8 +24,8 @@ function CaseRow({ c, today }: { c: CourtCase; today: string }) {
       <summary className="doc-sum">
         <span className="min-w-0 flex-1">
           <span className="pol-head">
-            <span className={`pol-badge border-foreground ${c.decidedOn ? "bg-chart-sage text-foreground" : "bg-chart-yellow text-black"}`}>
-              {c.decidedOn ? c.outcome : courtStage(c, today)}
+            <span className={`pol-badge border-foreground ${!isOpen(c) ? "bg-chart-sage text-foreground" : "bg-chart-yellow text-black"}`}>
+              {isOpen(c) ? courtStage(c, today) : c.outcome}
             </span>{" "}
             <span className="pol-meta">{`No. ${c.docket}`}</span>
           </span>{" "}
@@ -81,7 +81,7 @@ export function SupremeCourtCases({ cases, today }: { cases: readonly CourtCase[
   if (cases.length === 0) return null;
   const lead = cases.slice(0, COURT_LEAD);
   const older = cases.slice(COURT_LEAD);
-  const open = cases.filter((c) => !c.decidedOn).length;
+  const open = cases.filter(isOpen).length;
   const read = cases.reduce((day, c) => (c.readOn > day ? c.readOn : day), "");
   return (
     <>
@@ -105,7 +105,7 @@ export function SupremeCourtCases({ cases, today }: { cases: readonly CourtCase[
           <ul className="border-t-2 border-border/40 px-5 pb-4 pt-3 text-base leading-relaxed sm:px-6">
             {older.map((c) => (
               <li key={c.docket} id={`court-${c.docket}`} className="doc-line">
-                <span className="doc-day">{c.decidedOn ? dayLabel(c.decidedOn) : courtStage(c, today)}</span>{" "}
+                <span className="doc-day">{c.decidedOn ? dayLabel(c.decidedOn) : "No day listed"}</span>{" "}
                 <a href={c.opinionUrl ?? c.docketUrl} rel="noopener" target="_blank" className="link doc-a">
                   {`${c.name}, No. ${c.docket}`}
                 </a>{" "}

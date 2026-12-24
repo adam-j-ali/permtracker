@@ -53,6 +53,12 @@ describe("the Supreme Court's cases", () => {
     expect(text).toContain("1 of them not decided yet");
   });
 
+  it("never counts an old case with no decision day as waiting", () => {
+    const text = words(said([{ ...CASE, decidedOn: null, outcome: "No ruling listed" }]));
+    expect(text).toContain("No ruling listed");
+    expect(text).not.toContain("not decided yet");
+  });
+
   it("gives the older cases a line each, linked to the opinion or the docket", () => {
     const many = Array.from({ length: COURT_LEAD + 2 }, (_, i) => ({ ...CASE, docket: `08-${i + 1}`, opinionUrl: i % 2 ? CASE.opinionUrl : null }));
     const el = said(many);
