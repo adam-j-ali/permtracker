@@ -82,7 +82,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
  */
 
 // The searched phrase first (Search Console, Nov 2026: "green card timeline", "perm timeline tracker").
-const TITLE = "PERM and Green Card Timeline Tracker";
+const TITLE = "PERM Timeline Tracker: Cases People Reported";
 // The places in kinds, not one by one: the full list (REPORTED_PLACES, said in the questions below) passed the 155
 // characters a search result shows once Discord's servers joined it (Dec 14 2026).
 const DESCRIPTION =
@@ -242,7 +242,12 @@ export default async function GreenCardTimelinesPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {summary
             ? `How long each step from PERM to the green card took, from ${formatInt(summary.headline.cases)} employment-based cases people reported themselves, each person once.`
-            : "How long each step from PERM to the green card took, as the people who went through it reported it."}
+            : "How long each step from PERM to the green card took, as the people who went through it reported it."}{" "}
+            To date your own case, use the{" "}
+            <Link href="/tools/green-card-timeline" className="link">
+              timeline calculator
+            </Link>
+            .
         </p>
       </header>
 
