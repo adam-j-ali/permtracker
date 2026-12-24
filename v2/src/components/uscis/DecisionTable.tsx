@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ServerSortChoices, ServerSortHead } from "@/components/ui/server-sort-head";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -14,6 +15,9 @@ export function receivedWords(r: Pick<ShownDecision, "receivedFrom" | "receivedT
   const from = formatAsOf(r.receivedFrom) ?? r.receivedFrom;
   return r.receivedFrom === r.receivedTo ? from : `${from} to ${formatAsOf(r.receivedTo) ?? r.receivedTo}`;
 }
+
+/** The cards a phone shows before the fold. */
+const PHONE_FIRST = 6;
 
 /**
  * A day's decisions, one row a case: the receipt number as its block and four stars (linking the block's page), the
@@ -39,6 +43,19 @@ export function DecisionTable({
     ) : (
       <span className="font-mono font-semibold">{r.shown}</span>
     );
+  const card = (r: ShownDecision, i: number) => (
+          <li key={`${r.shown}-${i}`} className="border-2 border-border bg-card p-3">
+            {" "}
+            <p>{number(r)}</p>{" "}
+            <p className="text-sm">{r.form ? keepWhole(r.form) : "Form not shown"}</p>{" "}
+            <p className="mt-1 inline-flex items-center gap-2 font-semibold">
+              <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[r.grp] ?? "flat"]}`} />
+              {SAMPLE_GROUP_WORD[r.grp] ?? r.grp}
+            </p>{" "}
+            <p className="text-sm text-muted-foreground">{r.status}</p>{" "}
+            <p className="mt-1 text-sm text-muted-foreground">{r.receivedFrom ? `Received ${receivedWords(r)}` : receivedWords(r)}</p>
+          </li>
+  );
   return (
     <>
       {sort ? (
@@ -51,21 +68,19 @@ export function DecisionTable({
           className="mt-4 sm:hidden"
         />
       ) : null}{" "}
-      <ul className="mt-4 space-y-2 sm:hidden" aria-label={label}>
-        {rows.map((r, i) => (
-          <li key={`${r.shown}-${i}`} className="border-2 border-border bg-card p-3">
-            {" "}
-            <p>{number(r)}</p>{" "}
-            <p className="text-sm">{r.form ? keepWhole(r.form) : "Form not shown"}</p>{" "}
-            <p className="mt-1 inline-flex items-center gap-2 font-semibold">
-              <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[r.grp] ?? "flat"]}`} />
-              {SAMPLE_GROUP_WORD[r.grp] ?? r.grp}
-            </p>{" "}
-            <p className="text-sm text-muted-foreground">{r.status}</p>{" "}
-            <p className="mt-1 text-sm text-muted-foreground">{r.receivedFrom ? `Received ${receivedWords(r)}` : receivedWords(r)}</p>
-          </li>
-        ))}
-      </ul>{" "}
+      {/* A phone shows six cards and folds the rest of the page, so the list never runs on for screens. */}
+      <div className="mt-4 sm:hidden">
+        <ul className="space-y-2" aria-label={label}>
+          {rows.slice(0, PHONE_FIRST).map(card)}
+        </ul>
+        {rows.length > PHONE_FIRST ? (
+          <PhoneFold title={<span className="font-semibold">{`${rows.length - PHONE_FIRST} more on this page`}</span>} className="mt-2" phoneOnly>
+            <ul className="mt-2 space-y-2" aria-label={`${label}, continued`}>
+              {rows.slice(PHONE_FIRST).map(card)}
+            </ul>
+          </PhoneFold>
+        ) : null}
+      </div>{" "}
       <ScrollBox className="mt-4 hidden sm:block" label={label}>
         <table className="w-full min-w-[640px] border-collapse text-left text-base">
           <caption className="sr-only">{label}</caption>
