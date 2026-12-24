@@ -15,6 +15,7 @@ describe("what a denied petition says", () => {
     const said = text({ i140DenialDate: "2026-11-02" });
     expect(said).toContain("by December 2, 2026, or December 7, 2026 if USCIS mailed the decision");
     expect(said).toContain("Only the employer that filed the petition");
+    expect(said).toContain("by the same day. How long USCIS takes on an I-290B");
     expect(text({ ebCategory: "EB-2-NIW", i140DenialDate: "2026-11-02" })).toContain("Only whoever filed the petition");
     expect(text({ caseBasis: "family", i130DenialDate: "2026-11-02" })).toContain("The Board of Immigration Appeals hears it, on Form EOIR-29");
   });

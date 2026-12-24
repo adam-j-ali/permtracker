@@ -7,6 +7,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
+import { MotionWaitLink } from "./MotionWaitLink";
 
 const day = (d: string) => longDate(d) ?? d;
 
@@ -21,7 +22,7 @@ const PETITIONER: Partial<Record<DeniedFilingForm, string>> = {
 };
 const STAY = "Ask a lawyer about the right to stay and work now, and before any travel.";
 
-type Item = { title: string; body: string; link?: { href: string; text: string } };
+type Item = { title: string; body: string; link?: { href: string; text: string }; motion?: true };
 
 /** The ways on, each from the regulation deniedFiling.ts quotes. */
 function waysOn({ form, review, revoked }: DeniedFiling, over: boolean): Item[] {
@@ -48,6 +49,7 @@ function waysOn({ form, review, revoked }: DeniedFiling, over: boolean): Item[] 
     items.push({
       title: review === "appeal" ? "Or ask USCIS to look again" : "Ask USCIS to look again",
       body: `This is a motion to reopen, with new facts, or to reconsider, when the decision got the law or policy wrong. It goes on Form I-290B.${late}`,
+      motion: true,
       ...(review === "motion" ? { link: { href: "https://www.uscis.gov/i-290b", text: "Form I-290B at USCIS" } } : {}),
     });
   }
@@ -105,6 +107,8 @@ export function FilingDeniedNote({ caseData, of = "case", className }: { caseDat
                   <KeepWhole>{i.link.text}</KeepWhole>
                 </NewTabLink>
               ) : null}
+              {i.link && i.motion ? ". " : null}
+              {i.motion ? <MotionWaitLink /> : null}
             </span>{" "}
           </li>
         ))}
