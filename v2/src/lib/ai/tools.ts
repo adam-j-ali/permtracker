@@ -263,7 +263,7 @@ export const QueryCasesInputSchema = z.object({
     .array(z.string())
     .optional()
     .describe(
-      'Specific fields to return. If omitted, returns common fields. The deadlines always come. Ask by name for: beneficiaryIdentifier (the foreign worker), recruitment (jobOrderStartDate, jobOrderEndDate, sundayAdFirstDate, sundayAdSecondDate, noticeOfFilingStartDate, noticeOfFilingEndDate, additionalRecruitmentMethods, isProfessionalOccupation), requests (rfiEntries, rfeEntries, eta9089AuditDate, eta9089DenialDate), an H-1B (lcaCertificationDate, h1bFilingDate, h1bApprovalDate, h1bStartDate, h1bEndDate, h1bFirstStatusDate, h1bRecapturedDays), an H-2 (h2DateOfNeed, h2ApplicationDate, h2CertificationDate)'
+      'Specific fields to return. If omitted, returns common fields. The deadlines always come. Ask by name for: beneficiaryIdentifier (the foreign worker), pwdCaseNumber (what estimateDecision takes for a waiting wage request), recruitment (jobOrderStartDate, jobOrderEndDate, sundayAdFirstDate, sundayAdSecondDate, noticeOfFilingStartDate, noticeOfFilingEndDate, additionalRecruitmentMethods, isProfessionalOccupation), requests (rfiEntries, rfeEntries, eta9089AuditDate, eta9089DenialDate), an H-1B (lcaCertificationDate, h1bFilingDate, h1bApprovalDate, h1bStartDate, h1bEndDate, h1bFirstStatusDate, h1bRecapturedDays), an H-2 (h2DateOfNeed, h2ApplicationDate, h2CertificationDate)'
     ),
 
   returnAllFields: z
