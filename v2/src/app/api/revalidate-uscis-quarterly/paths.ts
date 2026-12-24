@@ -33,6 +33,9 @@ export const USCIS_QUARTERLY_PAGES = [
   "/i485-by-field-office",
   // The line under its title states the I-140 median of the newest quarter.
   "/guides/i140-processing-times-and-premium",
+  // Waivers and the U, T and VAWA counts, each said in a guide from the same reports.
+  "/guides/how-many-waivers-get-approved",
+  "/guides/how-many-u-t-and-vawa-petitions-are-approved",
   "/uscis-processing-times",
   "/uscis-rfe-rates",
   // Premium processing requests by form, from the quarterly I-907 file.
