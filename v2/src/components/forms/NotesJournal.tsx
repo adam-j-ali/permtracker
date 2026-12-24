@@ -362,6 +362,7 @@ export function NotesJournal({
           <CharLimit max={5000}>
             <Textarea
               ref={textareaRef}
+              aria-label="New note"
               data-private
               value={newNoteContent}
               onChange={(e) => {
@@ -508,6 +509,7 @@ export function NotesJournal({
                           <CharLimit max={5000}>
                             <Textarea
                               ref={editTextareaRef}
+                              aria-label="Edit note"
                               data-private
                       placeholder="Edit the note…"
                               value={editingContent}

@@ -355,6 +355,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
               value={deleteConfirmation}
               onChange={(e) => setDeleteConfirmation(e.target.value)}
               placeholder={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
+              aria-label={`Type ${DELETE_CONFIRMATION_TEXT} to confirm`}
               className={
                 deleteConfirmation === DELETE_CONFIRMATION_TEXT
                   ? "border-destructive focus:ring-destructive"

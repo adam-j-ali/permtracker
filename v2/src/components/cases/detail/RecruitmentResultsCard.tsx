@@ -366,6 +366,7 @@ export function RecruitmentResultsCard({
                 onChange={(e) => setEditValue(e.target.value)}
                 className="w-full min-w-0 min-h-[200px] bg-transparent text-sm leading-relaxed resize-none outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 placeholder="Enter custom recruitment results text..."
+                aria-label="Recruitment summary"
               />
             </CharLimit>
           ) : (
