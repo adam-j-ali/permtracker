@@ -459,6 +459,7 @@ export default async function AttorneyPage({
       <ProfileHeader
         eyebrow={`PERM law firm, #${formatInt(row.rank)} of ${formatInt(kindTotal)} by cases`}
         name={row.name}
+        answer={`${formatInt(row.total)} PERM ${row.total === 1 ? "case" : "cases"} decided ${CURRENT_PERIOD} in DOL's files, ${formatInt(row.certified)} of them certified.`}
         facts={facts}
         tags={tags}
         recordLead="Also on this page"
