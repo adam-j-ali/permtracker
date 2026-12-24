@@ -1022,7 +1022,8 @@ html:has(.chapter-ground) {
 }
 @media (min-width: 640px) { .field-cell:nth-child(3n) { border-right: none; } }
 .field-cell:last-child { border-right: none; }
-.fc-label { font-size: 0.875rem; color: var(--muted-foreground); margin-bottom: 2px; }
+/* A label breaks between its words, never inside one, however narrow its row. */
+.fc-label { font-size: 0.875rem; color: var(--muted-foreground); margin-bottom: 2px; overflow-wrap: normal; word-break: normal; }
 .fc-val { font-weight: 600; font-size: 1rem; overflow-wrap: break-word; word-break: break-word; }
 .fc-val.mono { font-family: var(--font-mono); font-feature-settings: "zero"; }
 .fc-val.num { font-variant-numeric: tabular-nums; }
@@ -1084,7 +1085,10 @@ html:has(.chapter-ground) {
 .next-up-stat .date { font-size: 0.875rem; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 639px) {
   .next-up { flex-direction: column; }
-  .next-up-stat { flex-direction: row; align-items: baseline; gap: 10px; padding-top: 0; text-align: left; }
+  /* The count, with what it counts to and its day beside it, one over the other. */
+  .next-up-stat { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; padding-top: 0; text-align: left; }
+  .next-up-stat .big { grid-row: span 2; }
+  .next-up-stat .label { margin-top: 0; }
 }
 
 /* Gantt wrapper */

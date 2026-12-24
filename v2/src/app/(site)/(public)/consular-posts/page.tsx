@@ -54,6 +54,7 @@ import { longDate } from "@convex/lib/months";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Sparkline } from "@/components/data/Sparkline";
 import { PagePicture } from "@/components/ui/page-picture";
+import { Spark } from "@/components/data/FigureVisual";
 
 export const revalidate = 86400;
 
@@ -113,6 +114,10 @@ export default async function ConsularPostsPage() {
   const { asOf, posts } = index;
   const listed = posts.filter((p) => p.now);
   const caughtUp = asOf ? listed.filter((p) => monthsBehind(p.now?.employment, asOf) === 0).length : 0;
+  // The same twelve months one at a time, for the figure's line: each month's employment visas over every post.
+  const issuedEachMonth = issuedByMonth
+    ? issuedByMonth.months.map((m, i) => ({ m, n: Object.values(issuedByMonth.posts).reduce((a, p) => a + (p[i * 2] ?? 0), 0) }))
+    : [];
   const employmentAbroad = index.issuedTo ? posts.reduce((a, p) => a + (p.employment ?? 0), 0) : null;
   // One chart per category of State's tool: employment, family preference and immediate relative.
   const behindIn = (cat: IvCategory): BarRow[] =>
@@ -223,6 +228,15 @@ export default async function ConsularPostsPage() {
           label="Employment visas issued abroad"
           icon={<StampIcon weight="bold" className="text-primary-text" />}
           value={employmentAbroad === null ? "Not available" : formatInt(employmentAbroad)}
+          visual={
+            employmentAbroad !== null && issuedEachMonth.length > 1 ? (
+              <Spark
+                values={issuedEachMonth.map((x) => x.n)}
+                label="Employment visas issued each month"
+                tips={issuedEachMonth.map((x) => `${monthName(x.m)}\n${formatInt(x.n)} visas`)}
+              />
+            ) : undefined
+          }
           note={
             employmentAbroad === null
               ? "State's monthly tables of the visas each consulate issued couldn't be read just now. The count comes back with the next refresh."

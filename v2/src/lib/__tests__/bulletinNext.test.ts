@@ -7,6 +7,7 @@ import {
   cutoffGap,
   gapLabel,
   cutoffFaqs,
+  cutoffSentences,
 } from "@/lib/bulletinNext";
 
 function month(bulletinMonth: string, fa: Record<string, Record<string, string>>): BulletinMonth {
@@ -158,3 +159,22 @@ describe("cutoffFaqs: the cutoffs people ask about, as plain answers", () => {
   });
 });
 
+describe("cutoffSentences: the newest bulletin in words", () => {
+  const cell = (category: string, country: string, latest: object) => ({ category, country, latest }) as never;
+  const on = (iso: string) => ({ kind: "date", iso });
+  const finalAction = [
+    cell("EB2", "worldwide", on("2026-01-01")), cell("EB2", "india", on("2014-09-01")), cell("EB2", "china", on("2021-11-01")),
+    cell("EB3", "worldwide", { kind: "current" }), cell("EB3", "india", { kind: "unavailable" }), cell("EB3", "china", on("2021-06-15")),
+  ];
+
+  it("gives EB-2 and EB-3 for most countries, India and China, naming the month and a line with no date as State does", () => {
+    expect(cutoffSentences({ lastMonth: "2027-01", finalAction })).toBe(
+      "Final action dates in the January 2027 bulletin: EB-2 is Jan 1, 2026 for most countries, Sep 1, 2014 for India and Nov 1, 2021 for China. " +
+        "EB-3 is current for most countries, unavailable for India and Jun 15, 2021 for China.",
+    );
+  });
+
+  it("says nothing when one of the six is missing", () => {
+    expect(cutoffSentences({ lastMonth: "2027-01", finalAction: finalAction.slice(1) })).toBeNull();
+  });
+});

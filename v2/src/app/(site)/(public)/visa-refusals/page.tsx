@@ -8,6 +8,7 @@
  */
 
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AirplaneTiltIcon, HouseIcon, IdentificationCardIcon } from "@phosphor-icons/react/ssr";
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
@@ -205,7 +206,19 @@ export default async function VisaRefusalsPage() {
         />
       </FigureRow>
 
-      <ConsularPauseNote className="mt-6 max-w-4xl" />
+      <ConsularPauseNote className="mt-6 max-w-4xl" />{" "}
+      <p className="mt-6 max-w-3xl text-base leading-relaxed">
+        Refused yourself? Your refusal letter names the section of the law. If it says 221(g), the officer still needs
+        something: see{" "}
+        <Link href="/221g-administrative-processing" className="link">
+          what happens during 221(g) processing
+        </Link>
+        . For any other ground, find it in{" "}
+        <a href="#every-ground" className="link">
+          every ground, every year
+        </a>
+        .
+      </p>
 
       <section className="mt-12" aria-labelledby="public-charge">
         <h2 id="public-charge" className="font-heading text-2xl font-bold">

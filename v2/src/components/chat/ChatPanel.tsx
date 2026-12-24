@@ -284,7 +284,9 @@ export function ChatPanel({
         // ph-no-capture: PostHog's automatic click capture records the text of
         // what's clicked, and here that is the person's own conversation.
         'ph-no-capture focus:outline-none',
-        'fixed z-[60]',
+        // Over the header on a phone, where it fills the screen. On a computer it sits under dialogs and menus (z-50),
+        // so a form opened beside it is never covered.
+        'fixed z-[60] md:z-[45]',
         // Mobile: full screen
         'inset-0 md:inset-auto',
         // Desktop: in the bubble's corner, lifted over a bottom bar (the case form's save bar, the

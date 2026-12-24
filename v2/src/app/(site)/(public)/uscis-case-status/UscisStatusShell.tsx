@@ -9,6 +9,7 @@ import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PagePicture } from "@/components/ui/page-picture";
+import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 
 /**
  * The parts of /uscis-case-status that draw before its answer: the frame, the heading, the intro (shown only when no
@@ -55,10 +56,21 @@ export function UscisStatusIntro({ live }: { live: boolean }) {
 }
 
 /** The two other ways on from this page, under the box: a DOL number's own page, and USCIS's decisions by day. */
-export function UscisStatusAlso() {
+export function UscisStatusAlso({ live = false }: { live?: boolean } = {}) {
   return (
     <>
       <OwnNumberLinks own="receipts" className="mt-5" />{" "}
+      {live ? null : RECEIPT_LAST_STATUS_SHOWN ? (
+        <>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+            The answer is the last status our daily sample of USCIS&apos;s Case Status page saw, with the day it saw it.
+          </p>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+            Most receipts aren&apos;t in the sample. Yours joins our checks when you type it, and only USCIS has
+            today&apos;s answer.
+          </p>{" "}
+        </>
+      ) : null}
       <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
         <KeepWhole>{"A DOL number (G-100-…) goes on the"}</KeepWhole>{" "}
         <Link href="/perm-case-status" className={LINK}>
@@ -90,7 +102,7 @@ function LoadingBody({ live }: { live: boolean }) {
       <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
         <UscisReceiptForm defaultValue={typed} live={live} />
       </div>{" "}
-      {typed.trim() ? null : <UscisStatusAlso />}{" "}
+      {typed.trim() ? null : <UscisStatusAlso live={live} />}{" "}
       {typed.trim() ? (
         <div role="status" aria-label="Looking up the receipt" className="mt-8 grid gap-3">
           <Skeleton className="h-40 border-2" />
@@ -117,7 +129,7 @@ export function UscisStatusLoading({ live }: { live: boolean }) {
             <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
               <UscisReceiptForm defaultValue="" live={live} />
             </div>{" "}
-            <UscisStatusAlso />
+            <UscisStatusAlso live={live} />
           </>
         }
       >

@@ -107,6 +107,10 @@ export async function MasterSearchPage() {
             </>
           ) : null}{" "}
           {fileThrough ? <>DOL&apos;s published PERM file, with wages and law firms, runs through {fileThrough}.</> : null}
+        </p>{" "}
+        <p className="mt-2 max-w-xl text-sm text-soft">
+          A PERM case still waiting has no wage or law firm until DOL publishes it. USCIS publishes no list of receipts, so
+          the ones here are those our daily sample checked.
         </p>
         </>
         }

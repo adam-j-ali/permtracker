@@ -5,6 +5,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatInt, formatWholeShare } from "@/lib/format";
 import type { DecidedMonth } from "@/lib/uscisSample";
 import { monthYear } from "@convex/lib/months";
+import { SplitBar } from "@/components/data/FigureVisual";
 
 
 /**
@@ -40,6 +41,14 @@ export function ReachedMonthCard({
   );
   const rest = (
     <>
+      <SplitBar
+        parts={[
+          { value: reached.decided, tone: "good" },
+          { value: 1 - reached.decided, tone: "wait" },
+        ]}
+        label={`${formatWholeShare(reached.decided)} of the ${monthYear(reached.month)} cases checked are decided`}
+        className="mt-3"
+      />{" "}
       <p className="mt-2 text-base">
         {reached.full
           ? `${formatWholeShare(reached.decided)} decided, of ${formatInt(reached.counted)} cases, every one checked.`

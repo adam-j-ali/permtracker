@@ -347,6 +347,8 @@ export default function Header(): React.ReactElement {
                 <button
                   type="button"
                   onClick={() => {
+                    // This row goes with the menu: the form gives the cursor back to the Menu button when it closes.
+                    menuButtonRef.current?.focus();
                     setIsMobileMenuOpen(false);
                     setFeedbackOpen(true);
                   }}

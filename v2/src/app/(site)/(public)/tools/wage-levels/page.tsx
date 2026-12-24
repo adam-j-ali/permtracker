@@ -69,6 +69,10 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
       <section data-embed="wage-levels" className="mt-10">
         <WageLevelsTool initialSoc={initialSoc} initialState={initialState} />
       </section>
+      <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground">
+        The four figures are DOL&apos;s. The level for your job is our estimate by DOL&apos;s written steps, and only DOL
+        sets it, after reading the job&apos;s duties.
+      </p>{" "}
       <SameWageArea className="mt-12" />{" "}
       <StepBothSources here="/tools/wage-levels" groups={["pwd"]} />{" "}
       <section className="mt-12">

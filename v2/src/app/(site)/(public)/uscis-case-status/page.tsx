@@ -239,7 +239,7 @@ export default async function UscisCaseStatusPage({
       <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
         <UscisReceiptForm defaultValue={typed} live={enabled} />
       </div>{" "}
-      {receipt ? null : <UscisStatusAlso />}{" "}
+      {receipt ? null : <UscisStatusAlso live={enabled} />}{" "}
       {/* With nothing typed, the example picture comes next, so a first visitor sees what a receipt brings. */}
       {receipt ? null : <TimelinePictureLink className="mt-10" />}
 

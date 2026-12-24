@@ -121,7 +121,7 @@ export function OverviewTab({
         const mainContent = (
           <>
             <BoldPicture name={nextStepPicture(nextAction.action)} framed className="w-20 shrink-0 p-1 sm:w-28" />{" "}
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 max-[359px]:basis-32">
               <span className="next-up-label block">Next up</span>{" "}
               <h3>{keepWhole(nextAction.action.replace("I-140", petitionFormOf(caseData)))}</h3>{" "}
               <p>{keepWhole(nextAction.description)}</p>
@@ -142,14 +142,14 @@ export function OverviewTab({
               {isInteractive ? (
                 <button
                   type="button"
-                  className="next-up-main w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="next-up-main w-full cursor-pointer max-[359px]:flex-wrap text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   onClick={navigateUrl ? () => pushWithProgress(router, navigateUrl) : () => setIsNextUpExpanded((v) => !v)}
                   aria-expanded={canExpand ? isNextUpExpanded : undefined}
                 >
                   {mainContent}
                 </button>
               ) : (
-                <div className="next-up-main">{mainContent}</div>
+                <div className="next-up-main max-[359px]:flex-wrap">{mainContent}</div>
               )}
               {nextDeadline ? (
                 <div className="next-up-stat">

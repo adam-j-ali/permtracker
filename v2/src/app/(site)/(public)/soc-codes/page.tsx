@@ -18,6 +18,7 @@ import { PageSection } from "@/components/data/PageSection";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { SocFinder } from "@/components/soc/SocFinder";
+import { spanText } from "@/components/soc/SocSources";
 import { SocSources } from "@/components/soc/SocSources";
 import { TitleLetterStrip } from "@/components/soc/TitleBrowse";
 import { FaqList } from "@/components/tools/FaqList";
@@ -82,6 +83,16 @@ export default async function SocCodesPage() {
   // their pages, but a reader browsing doesn't search for them.
   const top = (pages?.pages ?? []).filter((p) => !/\d/.test(p.slug)).slice(0, 24);
   const faqSchema = getFAQPageSchema(FAQS);
+  // The quick answers under the box: the busiest titles nearly always filed under one code (80% or more), one entry
+  // per code, and up to two titles on the first.
+  const commonest: { soc: string; titles: string[] }[] = [];
+  for (const p of top) {
+    if (!p.topSoc || p.filings <= 0 || p.topFilings / p.filings < 0.8) continue;
+    const have = commonest.find((c) => c.soc === p.topSoc);
+    if (have) {
+      if (commonest[0] === have && have.titles.length < 2) have.titles.push(p.title);
+    } else if (commonest.length < 4) commonest.push({ soc: p.topSoc, titles: [p.title] });
+  }
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-12">
       <JsonLdScript schema={faqSchema} />
@@ -98,6 +109,21 @@ export default async function SocCodesPage() {
           <SocFinder examples={top.slice(0, 3).map(({ slug, title }) => ({ slug, title }))} />
         </SearchParamsBoundary>
       </section>{" "}
+      {commonest.length ? (
+        <p className="mt-4 max-w-3xl text-base leading-relaxed">
+          Among the titles employers file most:{" "}
+          {commonest.map((c, i) => (
+            <Fragment key={c.soc}>
+              {i === 0 ? "" : i === commonest.length - 1 ? " and " : ", "}
+              {c.titles.join(" or ")} is{" "}
+              <Link href={codeHref(c.soc, codes?.codes.get(c.soc)?.slug ?? null)} className="link font-mono font-semibold whitespace-nowrap">
+                {c.soc}
+              </Link>
+            </Fragment>
+          ))}
+          . The code is the one most filings for that title carry in DOL&apos;s files{codes ? ` ${spanText(codes.spans)}` : ""}.
+        </p>
+      ) : null}{" "}
       {top.length ? (
         <PageSection id="titles" title="The most filed job titles">
           <ul className="grid grid-cols-1 gap-[2px] border-2 border-border bg-border sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">

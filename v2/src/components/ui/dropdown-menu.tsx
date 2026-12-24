@@ -5,6 +5,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
 import { CaretRightIcon, CheckIcon, CircleIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils"
+import { leavingMenu } from "./return-focus"
 
 function DropdownMenu({
   modal = false,
@@ -76,6 +77,7 @@ function DropdownMenuItem({
   className,
   inset,
   variant = "default",
+  onSelect,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
   inset?: boolean
@@ -94,6 +96,10 @@ function DropdownMenuItem({
         className
       )}
       {...props}
+      onSelect={(event) => {
+        leavingMenu(event.currentTarget as HTMLElement)
+        onSelect?.(event)
+      }}
     />
   )
 }

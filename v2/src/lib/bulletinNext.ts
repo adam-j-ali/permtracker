@@ -241,3 +241,32 @@ export function cutoffFaqs(board: {
   }
   return out;
 }
+
+/** The two lines most people ask about, each over the three groups of countries most of them were born in. */
+const SAID_CATEGORIES = [
+  { key: "EB2", name: "EB-2" },
+  { key: "EB3", name: "EB-3" },
+] as const;
+const SAID_COUNTRIES = [
+  { key: "worldwide", name: "most countries" },
+  { key: "india", name: "India" },
+  { key: "china", name: "China" },
+] as const;
+
+/**
+ * The newest bulletin's EB-2 and EB-3 final action dates in two sentences, for a reader who asks what the bulletin says.
+ * Null when any of the six cells is missing: half an answer would read as the whole one.
+ */
+export function cutoffSentences(board: { lastMonth: string; finalAction: readonly AskedCell[] }): string | null {
+  const said: string[] = [];
+  for (const cat of SAID_CATEGORIES) {
+    const parts: string[] = [];
+    for (const c of SAID_COUNTRIES) {
+      const cell = board.finalAction.find((x) => x.category === cat.key && x.country === c.key);
+      if (!cell) return null;
+      parts.push(`${cell.latest.kind === "date" ? cutoffLabel(cell.latest) : cell.latest.kind} for ${c.name}`);
+    }
+    said.push(`${cat.name} is ${parts[0]}, ${parts[1]} and ${parts[2]}.`);
+  }
+  return `Final action dates in the ${bulletinMonthLabel(board.lastMonth)} bulletin: ${said.join(" ")}`;
+}

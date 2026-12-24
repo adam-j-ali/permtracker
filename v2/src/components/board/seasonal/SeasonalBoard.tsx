@@ -68,6 +68,7 @@ import { seasonalRecords } from "@/lib/step/seasonalRecords";
 import { easternDay, MS_PER_DAY } from "@/lib/time";
 import { longDate, monthDay } from "@convex/lib/months";
 import { BOARD_DATASETS, LIST_DATASETS } from "./datasets";
+import { isDolWorkday } from "@/lib/pulseStats";
 
 /**
  * The seasonal and CNMI work board (U1 stage 4, Dec 2026): one page for H-2A, H-2B and CW-1, with a picker for one
@@ -374,6 +375,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
               : null
           }
           reading={v.reading}
+          run={v.reading?.last ? v.days.filter((d) => d.date <= v.reading!.last!.date && isDolWorkday(d.date)).slice(-10) : []}
           waiting={
             reads && since
               ? {
