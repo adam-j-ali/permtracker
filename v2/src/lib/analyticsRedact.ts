@@ -136,8 +136,9 @@ const ADDRESS_FIELDS = [
  */
 const PRIVATE_PARAMS = /((?:[?&]|%3F|%26)(?:case|receipt|road|t)(?:=|%3D))(?:(?!%26)[^&#])*/gi;
 
-/** The same parameters inside a sentence, where the value also ends at a space or a quote. */
-const PRIVATE_PARAMS_IN_TEXT = /((?:[?&]|%3F|%26)(?:case|receipt|road|t)(?:=|%3D))(?:(?!%26)[^&#\s"'<>])*/gi;
+/** The same parameters inside a sentence, where the value also ends at a space or a quote, and at the start of a query
+ * reported on its own, without its question mark. */
+const PRIVATE_PARAMS_IN_TEXT = /((?:^|[?&]|%3F|%26)(?:case|receipt|road|t)(?:=|%3D))(?:(?!%26)[^&#\s"'<>])*/gi;
 
 /**
  * A string with every share key, private parameter, and case or receipt number replaced, for an error report: a

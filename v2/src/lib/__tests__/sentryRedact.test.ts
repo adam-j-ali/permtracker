@@ -120,6 +120,17 @@ describe("scrubPrivate", () => {
     expect(e.breadcrumbs[0]!.data.url).toBe(`${at}/signup?road=redacted&_rsc=a1`);
   });
 
+  it("takes them out of a query reported on its own, wherever they stand in it", () => {
+    const e = scrubPrivate({
+      request: { query_string: "t=abc123&page=2" },
+      spans: [{ data: { "url.query": "receipt=LIN-35-123-45678", "http.query": "?tab=list&t=abc123" } }],
+      message: "at=7 stays",
+    });
+    expect(e.request.query_string).toBe("t=redacted&page=2");
+    expect(e.spans[0]!.data).toEqual({ "url.query": "receipt=redacted", "http.query": "?tab=list&t=redacted" });
+    expect(e.message).toBe("at=7 stays");
+  });
+
   it("does nothing without a client", () => {
     expect(() => scrubPrivateOnSend(undefined)).not.toThrow();
   });
