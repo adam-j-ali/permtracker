@@ -60,6 +60,7 @@ import { exitAges, knownWaitSummary, waitBuckets, weeklyExits, type StageExit } 
 import { easternDay } from "@convex/lib/time";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { ShareLine } from "@/components/updates/ShareLine";
 
 /** Same window as the audit page this is a leaf of: the record moves daily. */
 export const revalidate = 86400;
@@ -352,7 +353,19 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
               ) : null}
             </>
           }
-        />
+        />{" "}
+        {/* The answer as one line for a chat, its day and this page typed out. */}
+        {asOf && asOfText && (ended || cases > 0) ? (
+          <ShareLine
+            className="mt-4"
+            quiet
+            line={ended
+              ? `${asOfText}: ${formatInt(ended)} PERM ${ended === 1 ? "case has" : "cases have"} ended at ${stageInSentence(status)}. permtracker.app/perm-rfi-audit/${stage}`
+              : `${asOfText}: ${formatInt(cases)} PERM ${cases === 1 ? "case is" : "cases are"} at ${stageInSentence(status)}. permtracker.app/perm-rfi-audit/${stage}`}
+            day={asOf}
+            event="answer_line_shared"
+          />
+        ) : null}
 
         {listing === "list" ? (
           <section aria-label={`The cases at ${stageInSentence(status)}`} className="mt-10">

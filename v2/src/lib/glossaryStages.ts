@@ -73,6 +73,6 @@ export const GLOSSARY_STAGES: readonly GlossaryStage[] = [
     name: "Other programs and records",
     who: "Beside the road",
     onRoad: false,
-    slugs: ["h-2a", "h-2b", "cw-1", "eta-9142", "warn-notice"],
+    slugs: ["h-2a", "h-2b", "cw-1", "eta-9142", "warn-notice", "in-absentia-order"],
   },
 ];

@@ -136,13 +136,19 @@ export default function GlossaryPage() {
 
       <div className="mt-10">
         {groups.map((g) => (
-          <section key={g.letter} aria-labelledby={`letter-${g.letter}`}>
-            <h3
-              id={`letter-${g.letter}`}
-              className="mt-10 scroll-mt-28 border-b-2 border-border pb-2 font-heading text-2xl font-bold first:mt-0"
+          <section key={g.letter} aria-labelledby={`letter-${g.letter}`} className="sm:mt-10 sm:first:mt-0">
+            {/* A phone folds each letter; a jump to the letter, or to a term in it, opens it. */}
+            <PhoneFold
+              row
+              title={
+                <h3
+                  id={`letter-${g.letter}`}
+                  className="flex-1 scroll-mt-28 font-heading text-2xl font-bold sm:border-b-2 sm:border-border sm:pb-2"
+                >
+                  {g.letter}
+                </h3>
+              }
             >
-              {g.letter}
-            </h3>{" "}
             {/* A DICTIONARY INDEX, NOT A WALL. Uncollapsed, this page is
                 almost all prose, several times the words of a comparable
                 gov.uk service page. The
@@ -216,6 +222,7 @@ export default function GlossaryPage() {
                 );
               })}
             </div>{" "}
+            </PhoneFold>
           </section>
         ))}
       </div>

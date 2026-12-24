@@ -55,6 +55,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { longDate } from "@convex/lib/months";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ShareLine } from "@/components/updates/ShareLine";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -386,6 +387,16 @@ export default async function PermDenialRiskPage() {
           <p className="mt-4 text-lg leading-relaxed text-foreground">
             {`DOL certified ${approval.rate} of the PERM cases it decided through ${longDate(approval.parts.to)}.`}
           </p>
+        ) : null}{" "}
+        {/* The answer as one line for a chat, its day and this page typed out. */}
+        {approval ? (
+          <ShareLine
+            className="mt-4"
+            quiet
+            line={`DOL certified ${approval.rate} of the PERM cases it decided through ${longDate(approval.parts.to)}. permtracker.app/perm-denial-risk`}
+            day={approval.parts.to}
+            event="answer_line_shared"
+          />
         ) : null}{" "}
         {/* A phone keeps the fuller figures one tap away, so the finding's panel is on the first screen. */}
         <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">The figures behind that</span>}>

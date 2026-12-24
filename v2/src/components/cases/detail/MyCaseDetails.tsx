@@ -1558,6 +1558,16 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
       </div>
     );
   }
+  // An O-1 road's visa step, unless the status is changed inside the US: how long each consulate's interview wait is.
+  if (step.key === "o1Visa" && step.state !== "done" && (valueOf("o1StatusPath") ?? "consular") === "consular") {
+    return (
+      <p className="mt-3 text-base">
+        <Link href="/visa-wait-times" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+          Visa interview wait times by consulate <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+        </Link>
+      </p>
+    );
+  }
   // A green card road's pending petition (a family road's I-130, else the I-140): when it's likely decided, by the one
   // rule the home and the timeline read.
   if (step.key === "petition" && step.state === "now" && caseData) {

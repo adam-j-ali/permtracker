@@ -23,6 +23,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ShareLine } from "@/components/updates/ShareLine";
 
 /**
  * Where and when PERM employers recruit, nationally: DOL's Form 9089 Section H
@@ -183,6 +184,16 @@ export default async function PermRecruitmentPage() {
           <p className="mt-4 text-lg leading-relaxed text-foreground">
             {`Half of PERM cases started recruiting at least ${doc.lead.firstStep.p50} days before filing.`}
           </p>
+        ) : null}{" "}
+        {/* The answer as one line for a chat, its day and this page typed out. */}
+        {doc?.lead.firstStep && doc.asOf ? (
+          <ShareLine
+            className="mt-4"
+            quiet
+            line={`Half of PERM cases started recruiting at least ${doc.lead.firstStep.p50} days before filing, on DOL's record through ${longDate(doc.asOf)}. permtracker.app/perm-recruitment`}
+            day={doc.asOf}
+            event="answer_line_shared"
+          />
         ) : null}{" "}
         {/* A phone keeps what the figures cover one tap away, so they're on the first screen. */}
         <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">What these figures cover</span>}>

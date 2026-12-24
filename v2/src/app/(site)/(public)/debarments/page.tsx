@@ -24,6 +24,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { easternDay } from "@convex/lib/time";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ShareLine } from "@/components/updates/ShareLine";
 
 /**
  * DOL's debarment lists, as published.
@@ -105,6 +106,14 @@ export default async function DebarmentsPage() {
             {summary?.pdfDate ? ` OFLC's document was last modified ${day(summary.pdfDate)}.` : ""}
             {keepWhole(summary?.h1bEffective ? ` The H-1B list is effective as of ${day(summary.h1bEffective)}.` : "")}
           </p>{" "}
+          {/* The answer as one line for a chat, its day and this page typed out. */}
+          <ShareLine
+            className="mt-4"
+            quiet
+            line={`${day(today)}: ${formatInt(active)} debarments in force of ${formatInt(all.length)} on DOL's lists. permtracker.app/debarments`}
+            day={today}
+            event="answer_line_shared"
+          />{" "}
           <Link
             href="/debarments/settlements"
             className="mt-6 flex max-w-3xl items-start gap-3 border-2 border-border bg-tint p-4 hover:bg-sage focus-visible:ring-2 focus-visible:ring-primary"
