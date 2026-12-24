@@ -21,6 +21,7 @@ import { BORDER_ENCOUNTERS_PATH, cbpYearEarlier, countryName, regionName } from 
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getCbpByLaw, getCbpEncounters } from "@/lib/db/cbpEncounters";
+import { shareTrend } from "@/lib/figureTrend";
 import { formatInt, formatShare } from "@/lib/format";
 import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -85,6 +86,12 @@ export default async function BorderEncountersPage() {
   const groupParts = [...groups.entries()].sort((a, b) => b[1] - a[1]).map(([g, n]) => ({ key: g, label: g, value: n }));
   const children = (groups.get("Unaccompanied children") ?? 0) + (groups.get("Families (adults and children together)") ?? 0);
   const top = doc.citizenship[0];
+  // Each share against the same share a year before: the month against that month, the 12 months against the 12 before.
+  const southwestBefore = before && before.total ? (before.regions["Southwest Land Border"] ?? 0) / before.total : null;
+  const prior = doc.months.slice(-24, -12);
+  const priorTotal = prior.reduce((a, m) => a + m.total, 0);
+  const priorChildren = prior.reduce((a, m) => a + (m.groups["Unaccompanied children"] ?? 0) + (m.groups["Families (adults and children together)"] ?? 0), 0);
+  const childrenBefore = prior.length === 12 && priorTotal && priorChildren ? priorChildren / priorTotal : null;
   // A row opens the search's counts for the same 12 months.
   const rowsOf = (field: "citizenship" | "state", name: string, names: readonly string[]) =>
     searchOn() && onlyName(name, names)
@@ -157,6 +164,7 @@ export default async function BorderEncountersPage() {
           icon={<MapPinIcon weight="bold" className="text-primary-text" />}
           value={formatShare(last.total ? southwest / last.total : 0)}
           note={`of the encounters in ${monthName(last.month)}`}
+          trend={last.total && before && southwestBefore !== null ? shareTrend(southwest / last.total, southwestBefore, `in ${monthName(before.month)}`) : undefined}
         />{" "}
         <Figure
           kind="measured"
@@ -164,6 +172,7 @@ export default async function BorderEncountersPage() {
           icon={<UsersThreeIcon weight="bold" className="text-primary-text" />}
           value={formatShare(yearTotal ? children / yearTotal : 0)}
           note="of the last 12 months' encounters: unaccompanied children and families together"
+          trend={yearTotal && childrenBefore !== null ? shareTrend(children / yearTotal, childrenBefore, "in the 12 months before") : undefined}
         />{" "}
         {top ? (
           <Figure

@@ -21,6 +21,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getIceDetention } from "@/lib/db/iceDetention";
+import { shareTrend } from "@/lib/figureTrend";
 import { formatInt, formatShare } from "@/lib/format";
 import { facilityName, facilityType, ICE_DETENTION_PATH, newestWholeMonth, peakMonth, yearEarlier, type IceDetentionDoc } from "@/lib/iceDetention";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -54,6 +55,13 @@ export const metadata: Metadata = withSocialCard(
 const monthName = (key: string) => monthYear(key) ?? key;
 /** The fiscal year a month belongs to: October opens the next one. */
 const fiscalYear = (key: string) => Number(key.slice(0, 4)) + (Number(key.slice(5, 7)) >= 10 ? 1 : 0);
+/** The average stay against the same month a year before, in days. */
+function stayTrend(days: number, month: string) {
+  if (days === 0) return { text: `The same as in ${month}`, dir: "level" as const, tone: "neutral" as const };
+  const n = Math.abs(days);
+  return { text: `${n} ${n === 1 ? "day" : "days"} ${days > 0 ? "longer" : "shorter"} than in ${month}`, dir: days > 0 ? ("up" as const) : ("down" as const), tone: "info" as const };
+}
+
 /** Months the chart shows; the year table holds the rest. */
 const CHART_MONTHS = 36;
 
@@ -175,6 +183,7 @@ export default async function IceDetentionPage() {
               </>
             }
             note={`for stays that ended in ${monthName(last.month)}`}
+            trend={before?.alos ? stayTrend(Math.round(last.alos) - Math.round(before.alos), monthName(before.month)) : undefined}
           />
         ) : null}{" "}
         {cbpShare !== null ? (
@@ -184,6 +193,7 @@ export default async function IceDetentionPage() {
             icon={<BuildingsIcon weight="bold" className="text-primary-text" />}
             value={formatShare(cbpShare)}
             note={`of the people held in ${monthName(last.month)}, the Border Patrol's arrests among them. ICE made the rest.`}
+            trend={before?.adpCbp !== undefined && before.adp ? shareTrend(cbpShare, before.adpCbp / before.adp, `in ${monthName(before.month)}`) : undefined}
           />
         ) : null}
       </FigureRow>{" "}

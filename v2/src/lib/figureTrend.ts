@@ -60,3 +60,10 @@ export function countTrend(now: number, before: number, than: string, upIs: "goo
   const tone = upIs === "info" ? "info" : (upIs === "good") === up ? "good" : "bad";
   return { text: `${Math.abs(diff).toLocaleString("en-US")} ${up ? "more" : "fewer"} than ${than}`, dir: up ? "up" : "down", tone };
 }
+
+/** A share against the same share before it, in percentage points, for a split that's neither good nor bad. */
+export function shareTrend(now: number, before: number, than: string): { text: string; dir: "up" | "down" | "level"; tone: "info" | "neutral" } {
+  const points = Math.round((now - before) * 100);
+  if (points === 0) return { text: `About the same as ${than}`, dir: "level", tone: "neutral" };
+  return { text: `${Math.abs(points)} ${Math.abs(points) === 1 ? "point" : "points"} ${points > 0 ? "higher" : "lower"} than ${than}`, dir: points > 0 ? "up" : "down", tone: "info" };
+}
