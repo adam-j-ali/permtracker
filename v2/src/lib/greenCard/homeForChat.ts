@@ -24,7 +24,7 @@ import type { PostScheduling } from "@/hooks/useConsularScheduling";
 import { inquiryAsks, stepInquiry, type PostedCutoffs, type StepInquiry } from "@/lib/caseInquiry";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { readHomeFigures } from "@/lib/db/homeFigures";
-import type { NvcReading } from "@/lib/db/planFigures";
+import type { NvcReading } from "@/lib/nvcTimes";
 import { nvcWaitOf } from "@/lib/nvcOwnDay";
 import { unseenRequestLine } from "@/lib/ai/ownRequests";
 import { bulletinsOf } from "@/lib/bulletinLineHistory";

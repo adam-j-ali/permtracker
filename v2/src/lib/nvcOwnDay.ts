@@ -10,9 +10,8 @@ import { NO_GREEN_CARD_BASES, greenCardPathOf, type GreenCardFields } from "@con
 import { daysBetween } from "@convex/lib/time";
 import { longDate } from "@convex/lib/months";
 import type { FigureTrend } from "@/components/data/FigureRow";
-import type { NvcReading } from "@/lib/db/planFigures";
 import { nvcDirection } from "@/lib/nvcDirection";
-import { NVC_STEPS, NVC_TIMES_PATH, nvcReaches, nvcWeeks, type NvcReach, type NvcStep } from "@/lib/nvcTimes";
+import { NVC_STEPS, NVC_TIMES_PATH, nvcReaches, nvcWeeks, type NvcReach, type NvcReading, type NvcStep } from "@/lib/nvcTimes";
 
 export type NvcOwnStep = "cases" | "documents";
 

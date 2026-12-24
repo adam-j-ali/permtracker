@@ -9,7 +9,7 @@ import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { familyReach, reachWords, type FamilyLinePace } from "@/lib/familyReach";
 import { lineName } from "@/lib/bulletinLines";
 import { linePath } from "@convex/lib/bulletinLineNames";
-import type { NvcReading } from "@/lib/db/planFigures";
+import type { NvcReading } from "@/lib/nvcTimes";
 import { formatInt } from "@/lib/format";
 import { roundPeople } from "@/lib/greenCardLine";
 import { nvcOwnDay } from "@/lib/nvcOwnDay";

@@ -33,4 +33,11 @@ describe("the deadline reminder switches each side sees", () => {
       expect(deadlineSwitchesFor(waiting, false, false, true).map((t) => t.label)).toContain("Visa status");
     }
   });
+
+  it("shows either side the National Visa Center only once its notice can come", () => {
+    for (const waiting of [true, false]) {
+      expect(deadlineSwitchesFor(waiting, false).map((t) => t.label)).not.toContain("National Visa Center");
+      expect(deadlineSwitchesFor(waiting, false, false, false, true).map((t) => t.label)).toContain("National Visa Center");
+    }
+  });
 });

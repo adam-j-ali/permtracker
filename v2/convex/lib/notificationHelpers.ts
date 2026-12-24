@@ -31,6 +31,7 @@ import { QUIET_PERIOD_NOTE } from "./perm/constants";
 import { N400_DEADLINE_NOTES, isN400DeadlineType, type N400DeadlineType } from "./perm/deadlines/n400Deadlines";
 import { OPT_DEADLINE_NOTES, isOptDeadlineType, type OptDeadlineType } from "./perm/deadlines/optDeadlines";
 import { ASYLUM_INTERVIEW_LABEL, asylumReminderChoice } from "./asylumInterview";
+import { NVC_DAY_LABELS, NVC_DAY_NEWS, NVC_DAY_NOTES, isNvcDayType, type NvcDayType } from "./nvcDayNotice";
 import { VISA_LOOK_REMINDER_LABEL, VISA_LOOK_REMINDER_NOTE, VISA_LOOK_REMINDER_TYPE } from "./visaLooks";
 import { ROAD_DAY_LABELS, ROAD_DAY_NOTES, isRoadDayType, type RoadDayType } from "./roadDayWords";
 
@@ -87,6 +88,8 @@ export type DeadlineNotificationType =
   | "asylum_interview"
   // A week since the last look at a visa status that can still change (lib/visaLooks.ts)
   | typeof VISA_LOOK_REMINDER_TYPE
+  // The National Visa Center has reached the case's own day (lib/nvcDayNotice.ts)
+  | NvcDayType
   // A DACA, TPS or asylum case's days (lib/roadDays.ts)
   | RoadDayType
   // A pending I-485's work permit renewal and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
@@ -184,6 +187,8 @@ export interface UserNotificationPrefs {
   emailDeadlineReminderAsylum?: boolean;
   /** The weekly reminder to look at a visa status again. */
   emailDeadlineReminderVisaStatus?: boolean;
+  /** The National Visa Center has reached the case's own day. */
+  emailDeadlineReminderNvc?: boolean;
   /** Settings' "Urgent deadline threshold": days before a deadline it's urgent, 1 to 30, 7 when unset. */
   urgentDeadlineDays?: number;
 }
@@ -201,7 +206,8 @@ export type DeadlineReminderSwitch =
   | "emailDeadlineReminderOpt"
   | "emailDeadlineReminderCourt"
   | "emailDeadlineReminderAsylum"
-  | "emailDeadlineReminderVisaStatus";
+  | "emailDeadlineReminderVisaStatus"
+  | "emailDeadlineReminderNvc";
 
 /**
  * Which of Settings' deadline switches covers each reminder, by the name the reminder is shown under
@@ -273,6 +279,8 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   court_hearing: "emailDeadlineReminderCourt",
   asylum_interview: "emailDeadlineReminderAsylum",
   visa_status_look: "emailDeadlineReminderVisaStatus",
+  nvc_reached_case: "emailDeadlineReminderNvc",
+  nvc_reached_documents: "emailDeadlineReminderNvc",
 };
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
@@ -385,6 +393,7 @@ export function buildUserNotificationPrefs(
     emailDeadlineReminderCourt: userProfile?.emailDeadlineReminderCourt,
     emailDeadlineReminderAsylum: asylumReminderChoice(userProfile),
     emailDeadlineReminderVisaStatus: userProfile?.emailDeadlineReminderVisaStatus,
+    emailDeadlineReminderNvc: userProfile?.emailDeadlineReminderNvc,
     urgentDeadlineDays: userProfile?.urgentDeadlineDays,
   };
 }
@@ -490,6 +499,7 @@ export function generateNotificationMessage(
   switch (type) {
     case "deadline_reminder": {
       if (context.deadlineType === VISA_LOOK_REMINDER_TYPE) return `${VISA_LOOK_REMINDER_LABEL} for ${caseLabel}. ${VISA_LOOK_REMINDER_NOTE}`;
+      if (isNvcDayType(context.deadlineType)) return `For ${caseLabel}, ${NVC_DAY_NEWS[context.deadlineType]}. ${NVC_DAY_NOTES[context.deadlineType]}`;
       const phrase = context.deadlineType ? DEADLINE_PHRASES[context.deadlineType] : undefined;
       const noun = context.journalAd ? JOURNAL_AD_NOUN : phrase?.noun ?? "The deadline";
       const verb = VERBS[phrase?.verb ?? "due"];
@@ -693,6 +703,8 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   court_hearing: { noun: "Immigration court hearing", verb: "is" },
   asylum_interview: { noun: ASYLUM_INTERVIEW_LABEL, verb: "is" },
   visa_status_look: { noun: "Look at your visa status", verb: "due" },
+  nvc_reached_case: { noun: "NVC", verb: "is" },
+  nvc_reached_documents: { noun: "NVC", verb: "is" },
   daca_renewal_opens: { noun: "Recommended DACA renewal window", verb: "opens" },
   daca_ends: { noun: "DACA", verb: "ends" },
   tps_reregistration_closes: { noun: "TPS re-registration", verb: "closes" },
@@ -749,6 +761,7 @@ export function deadlineReminderNote(deadlineType: string | undefined): string |
   if (!deadlineType) return undefined;
   if (deadlineType === "filing_window_opens") return QUIET_PERIOD_NOTE;
   if (deadlineType === VISA_LOOK_REMINDER_TYPE) return VISA_LOOK_REMINDER_NOTE;
+  if (isNvcDayType(deadlineType)) return NVC_DAY_NOTES[deadlineType];
   if (isRoadDayType(deadlineType)) return ROAD_DAY_NOTES[deadlineType];
   if (isPersonalDocDeadlineType(deadlineType)) return PERSONAL_DOC_DEADLINE_NOTES[deadlineType];
   if (isN400DeadlineType(deadlineType)) return N400_DEADLINE_NOTES[deadlineType];
@@ -780,6 +793,7 @@ export function deadlineTitle(
 ): string {
   // Something to do today, never a deadline with a day.
   if (deadlineType === VISA_LOOK_REMINDER_TYPE) return VISA_LOOK_REMINDER_LABEL;
+  if (isNvcDayType(deadlineType)) return NVC_DAY_LABELS[deadlineType];
   const phrase = deadlineType ? DEADLINE_PHRASES[deadlineType] : undefined;
   const noun = journalAd ? JOURNAL_AD_NOUN : phrase?.noun ?? "Deadline";
   const verb = VERBS[phrase?.verb ?? "due"];
@@ -800,6 +814,7 @@ export function formatDeadlineType(
   deadlineType: DeadlineNotificationType
 ): string {
   if (isRoadDayType(deadlineType)) return ROAD_DAY_LABELS[deadlineType];
+  if (isNvcDayType(deadlineType)) return NVC_DAY_LABELS[deadlineType];
   switch (deadlineType) {
     case "pwd_expiration":
       return "PWD expiration";

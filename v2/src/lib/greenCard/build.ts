@@ -19,7 +19,7 @@ import { windowText } from "@/lib/reportedSummary";
 import { progressShare } from "@/lib/uscisSample";
 import { postedStanding, reportedGroupOf, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
-import type { NvcReading } from "@/lib/db/planFigures";
+import type { NvcReading } from "@/lib/nvcTimes";
 import type { EmployerMove } from "@/lib/employerStages";
 import { entityKey } from "@convex/lib/entityKey";
 import { employerWeekLines } from "@convex/lib/digestRoads";

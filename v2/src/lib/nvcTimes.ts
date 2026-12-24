@@ -3,8 +3,19 @@
  * (perm_docs['nvc_timeframes']): what each step is called, its weeks, and the day it should reach a day someone sent
  * something. The page, the box on other pages and the chart read this one list.
  */
-import type { NvcReading } from "@/lib/db/planFigures";
 import { addDaysToISO } from "@convex/lib/dateValidation";
+
+/** The National Visa Center's weekly readings (scripts/ingest_nvc_timeframes.py), newest first. */
+export interface NvcReading {
+  asOf: string;
+  createdThrough: string;
+  reviewedThrough: string;
+  creationLagDays: number;
+  reviewLagDays: number;
+  /** The day of the questions NVC is answering now; absent on weeks read before this line was kept. */
+  inquiriesThrough?: string;
+  inquiryLagDays?: number;
+}
 
 export const NVC_TIMES_PATH = "/nvc-processing-times";
 /** The chart of every week kept, on that page. */

@@ -26,7 +26,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { getNvcReadings } from "@/lib/db/nvcTimes";
-import type { NvcReading } from "@/lib/db/planFigures";
+import type { NvcReading } from "@/lib/nvcTimes";
 import { formatDays } from "@/lib/format";
 import { NVC_STEPS, NVC_TIMES_PATH, NVC_WEEKS_ID, nvcStepsIn, type NvcStepKey } from "@/lib/nvcTimes";
 import { openGraphBase } from "@/lib/openGraphBase";

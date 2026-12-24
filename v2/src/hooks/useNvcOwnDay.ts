@@ -1,7 +1,7 @@
 "use client";
 
 import { usePublicQuery } from "@/hooks/usePublicQuery";
-import type { NvcReading } from "@/lib/db/planFigures";
+import type { NvcReading } from "@/lib/nvcTimes";
 import { nvcOwnDay, nvcWaitOf, type NvcOwnDay } from "@/lib/nvcOwnDay";
 
 /**
