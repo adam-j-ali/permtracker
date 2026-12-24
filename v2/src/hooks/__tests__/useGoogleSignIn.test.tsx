@@ -126,9 +126,14 @@ describe("Google in its own window", () => {
     expect(result.current.waiting).toBe(true);
   });
 
-  it("a window that looks closed stops the wait, and a sign-in that still finishes is heard", async () => {
+  it("a window that looks closed stops the wait once the page has focus, and a sign-in that still finishes is heard", async () => {
+    // Safari's engine calls Google's window closed a second after it loads, while the person is still in it.
+    const focused = vi.spyOn(document, "hasFocus").mockReturnValue(false);
     const { go, result } = await started();
     popup.closed = true;
+    act(() => vi.advanceTimersByTime(5000));
+    expect(result.current.waiting).toBe(true);
+    focused.mockReturnValue(true);
     act(() => vi.advanceTimersByTime(600));
     expect(result.current.waiting).toBe(false);
     say({ kind: "ended", outcome: "done" });

@@ -31,7 +31,10 @@ export function outcomeFrom(event: Pick<MessageEvent, "origin" | "data">, origin
   return typeof data === "object" && data?.kind === "ended" ? asOutcome(data.outcome) : null;
 }
 
-/** On in a build made with NEXT_PUBLIC_GOOGLE_WINDOW=on; without it every sign-in is the redirect. */
+/**
+ * On in a build made with NEXT_PUBLIC_GOOGLE_WINDOW=on; without it every sign-in is the redirect.
+ * Hand check in Safari before NEXT_PUBLIC_GOOGLE_WINDOW goes on.
+ */
 const switchedOn = () => process.env.NEXT_PUBLIC_GOOGLE_WINDOW === "on";
 
 /**
@@ -112,7 +115,9 @@ export function openGoogleWindow({ onEnd, onClosed }: Handlers): GoogleWindow | 
         }
         if (!opened.closed) opened.location.href = address;
         poll = window.setInterval(() => {
-          if (!opened.closed) return;
+          // Safari's engine says closed about a second after Google loads, with the window still open and in use, so it
+          // counts only once the person is back on this page.
+          if (!opened.closed || !document.hasFocus()) return;
           window.clearInterval(poll);
           onClosed();
         }, 500);
