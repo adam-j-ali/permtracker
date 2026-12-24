@@ -660,7 +660,7 @@ export default async function OccupationPage({
       </ChapterFold>
       </Chapter>
 
-      <Chapter id="compare" title="Against other jobs">
+      <Chapter id="compare" title="Against other jobs" foldOnPhone>
       <RankLadder
         rank={row.rank}
         kindTotal={kindTotal}
