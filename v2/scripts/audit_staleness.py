@@ -82,7 +82,7 @@ def typed_problems(rows: list[dict], today: str, read=None) -> list[str]:
     read = read or (lambda name: (ROOT / name).read_text(encoding="utf-8"))
     out = []
     for r in rows:
-        typed = re.findall(rf"\b{re.escape(r['key'])}: ([\d.]+)", CODE_COMMENT.sub(" ", read(r["file"])))
+        typed = re.findall(rf"\b{re.escape(r['key'])}\"?: ([\d.]+)", CODE_COMMENT.sub(" ", read(r["file"])))
         if typed != [str(r["value"])]:
             out.append(f"{r['name']}: {r['file']} types {', '.join(typed) or 'nothing'} for {r['key']}, the list says {r['value']}")
         if today > r["last_day"]:
