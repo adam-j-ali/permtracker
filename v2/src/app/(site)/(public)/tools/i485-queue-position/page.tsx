@@ -222,7 +222,7 @@ export default async function PlaceInLinePage() {
         <header>
           <h1 className={PAGE_TITLE}>Your place in the green card line</h1>{" "}
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            Your priority date against the visa bulletin, and who stands ahead of it.
+            See whether your priority date is current, and who&apos;s ahead of you.
           </p>
         </header>{" "}
         {/* The boxes the whole page answers from, and the answer. Each embed shows both above its own part. */}

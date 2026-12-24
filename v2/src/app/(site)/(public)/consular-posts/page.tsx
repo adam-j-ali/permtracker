@@ -8,6 +8,7 @@
  * Expired by /api/revalidate-consular when a new table is stored.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { StepFigures } from "@/components/community/StepFigures";
 import { getEveryPostReports, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
@@ -155,9 +156,7 @@ export default async function ConsularPostsPage() {
       <header>
         <h1 className={PAGE_TITLE}>US consulates and immigrant visas</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-          {newestMonth && newestAll > 0
-            ? `Consulates issued ${formatInt(newestAll)} immigrant visas in ${monthName(newestMonth)}, ${formatInt(newestSum(0))} employment-based. Pick yours for the month the National Visa Center (NVC) is scheduling.`
-            : "Pick your consulate to see the month the National Visa Center (NVC) is scheduling."}
+          Pick your consulate to see the month the National Visa Center (NVC) is scheduling.
         </p>
         {pauseActive(CONSULAR_PAUSE) ? (
           <p className="mt-2 max-w-3xl text-lg leading-relaxed text-muted-foreground">
@@ -172,6 +171,11 @@ export default async function ConsularPostsPage() {
         <ConsularVisaCount posts={posts} byMonth={issuedByMonth} className="mt-6" />
       </SearchParamsBoundary>{" "}
       <ConsularPauseNote variant="full" className="mt-8" />{" "}
+      {newestMonth && newestAll > 0 ? (
+        <p className="mt-6 max-w-3xl text-base leading-relaxed text-muted-foreground">
+          {`Consulates issued ${formatInt(newestAll)} immigrant visas in ${monthName(newestMonth)}, ${formatInt(newestSum(0))} employment-based.`}
+        </p>
+      ) : null}{" "}
       <p className="mt-6 max-w-3xl text-base leading-relaxed text-muted-foreground">
         Here&apos;s where each consulate stands for employment, family preference and immediate relative cases, from
         the State Department&apos;s own records.
@@ -301,25 +305,29 @@ export default async function ConsularPostsPage() {
         </section>
       ) : null}
 
-      <section className="mt-12" aria-labelledby="every-post" data-embed="consular-posts">
-        <h2 id="every-post" className="font-heading text-2xl font-bold">
-          Every consulate
-        </h2>{" "}
-        <p className="mt-2 max-w-3xl text-base text-muted-foreground">
-          The month NVC is scheduling in each category, and the immigrant visas each post issued in the newest 12 months
-          State has published, or the months you pick at the top of the page. A post&apos;s page has its history.
-        </p>{" "}
-        <p className="text-base">
-          <Link href="/case-search?programs=iv-issued" className="link inline-flex min-h-11 items-center font-bold">
-            Search immigrant visas by consulate, class and month
-          </Link>
-        </p>
-        <div className="mt-5">
-          <SearchParamsBoundary>
-            <ConsularPostsTable posts={posts} asOf={asOf} byMonth={issuedByMonth} rowsFor={schedulingRows(posts)} />
-          </SearchParamsBoundary>
+      <PhonePart title="Every consulate" className="max-sm:mt-3">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section className="mt-12" aria-labelledby="every-post" data-embed="consular-posts">
+            <h2 id="every-post" className="font-heading text-2xl font-bold">
+              Every consulate
+            </h2>{" "}
+            <p className="mt-2 max-w-3xl text-base text-muted-foreground">
+              The month NVC is scheduling in each category, and the immigrant visas each post issued in the newest 12 months
+              State has published, or the months you pick at the top of the page. A post&apos;s page has its history.
+            </p>{" "}
+            <p className="text-base">
+              <Link href="/case-search?programs=iv-issued" className="link inline-flex min-h-11 items-center font-bold">
+                Search immigrant visas by consulate, class and month
+              </Link>
+            </p>
+            <div className="mt-5">
+              <SearchParamsBoundary>
+                <ConsularPostsTable posts={posts} asOf={asOf} byMonth={issuedByMonth} rowsFor={schedulingRows(posts)} />
+              </SearchParamsBoundary>
+            </div>
+          </section>
         </div>
-      </section>
+      </PhonePart>
 
       <WorkPostList posts={workPosts} className="mt-12" />
 
@@ -353,15 +361,19 @@ export default async function ConsularPostsPage() {
       </p>
       {/* Before a case reaches a consulate it waits at the National Visa Center: NVC's own two figures this week. */}
       <NvcNow className="mt-12" />{" "}
-      <section aria-labelledby="interview-questions" className="mt-12">
-        <JsonLdScript schema={getFAQPageSchema(FAQS)} />
-        <h2 id="interview-questions" className="font-heading text-2xl font-bold">
-          Questions about the interview
-        </h2>{" "}
-        <div className="mt-4">
-          <FaqList items={FAQS} openFirst={false} />
+      <PhonePart title="Questions about the interview" className="max-sm:mt-3">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section aria-labelledby="interview-questions" className="mt-12">
+            <JsonLdScript schema={getFAQPageSchema(FAQS)} />
+            <h2 id="interview-questions" className="font-heading text-2xl font-bold">
+              Questions about the interview
+            </h2>{" "}
+            <div className="mt-4">
+              <FaqList items={FAQS} openFirst={false} />
+            </div>
+          </section>
         </div>
-      </section>{" "}
+      </PhonePart>{" "}
       <ToolPageFooter
         currentHref={PATH}
         reading={[

@@ -89,7 +89,7 @@ export default async function PermAttorneysPage() {
 
       <IndexHeader
         title="Find a PERM law firm"
-        lede="Every PERM filing names the firm that made it, so DOL's published files rank the whole field."
+        lede="See how many PERM cases each law firm files and how many get approved, from DOL's published files."
         figures={[
           { kind: "measured" as const, label: "Firms in DOL's files", value: formatInt(firmCount) },
           ...(leader

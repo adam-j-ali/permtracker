@@ -119,6 +119,7 @@ export default async function SocCodesPage() {
       {pages?.pages.length ? (
         <PageSection
           id="title-letters"
+          foldOnPhone
           title="Every job title, A to Z"
           lede={`All ${formatInt(pages.pages.length)} job titles with a page of their own, by first letter.`}
         >
@@ -128,6 +129,7 @@ export default async function SocCodesPage() {
       {groups.length ? (
         <PageSection
           id="groups"
+          foldOnPhone
           title="Every code, by group"
           lede={`BLS's ${groups.length} job groups, by share of filings.`}
         >
@@ -166,10 +168,9 @@ export default async function SocCodesPage() {
           </div>
         </PageSection>
       ) : null}{" "}
-      <section className="mt-14 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+      <PageSection id="faqs" title="FAQs" className="max-w-3xl" foldOnPhone>
         <FaqList items={FAQS} />
-      </section>{" "}
+      </PageSection>{" "}
       <SocSources codes={codes} />
       {groups.length === 0 ? (
         <Fragment>

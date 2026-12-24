@@ -18,6 +18,7 @@ import { SilentUpdateDays } from "@/components/uscis/SilentUpdateDays";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
+import { PhonePart } from "@/components/ui/phone-part";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -175,66 +176,70 @@ export default function UscisAccountReaderPage() {
 
       <AccountReaderInvite />{" "}
 
-      <section id="codes" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="codes-h">
-        <h2 id="codes-h" className="font-heading text-2xl font-bold">
-          What each code means
-        </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-          Type a code from your account to see what it means and what to do, if anything. A code is never a decision:
-          USCIS decides a case in a notice.
-        </p>{" "}
-        <SilentUpdateLine className="mt-2 max-w-3xl text-base" />{" "}
-        <div className="mt-5">
-          <AccountCodeList />
-        </div>{" "}
-        <FinePrint summary="Where these meanings come from" className="mt-6 max-w-3xl">
-          <p>
-            USCIS has never published a key to the codes in your account, so each meaning says where it comes from.
-          </p>{" "}
-          <ul className="mt-3 list-disc space-y-2 pl-5">
-            <li>
-              <span className="font-semibold">USCIS&apos;s words.</span>{" "}
-              Nearly every code is in the action code table of USCIS&apos;s manual for its CLAIMS 3 case system (Attachment
-              C, dated September 16, 2008), which{" "}
-              <a href="https://www.uscis.gov/sites/default/files/document/foia/CLAIMS_3_Database_User_Manual.pdf" className="link" target="_blank" rel="noopener noreferrer">
-                USCIS released under the Freedom of Information Act
-              </a>
-              , or in the{" "}
-              <a href="https://niem.github.io/model/5.0/scr/BenefitDocumentStatusCategoryCodeSimpleType/" className="link" target="_blank" rel="noopener noreferrer">
-                Department of Homeland Security&apos;s NIEM list
-              </a>{" "}
-              that carries the same table. We quote NIEM&apos;s wording and put it in plain words. Two codes are labelled by
-              the account&apos;s own data.
-            </li>{" "}
-            <li>
-              <span className="font-semibold">Our reading.</span>{" "}
-              A code in neither list gets what it comes with in people&apos;s own updates: the account data people posted,
-              and the codes they listed beside dates. It&apos;s labelled as ours everywhere it shows.
-            </li>{" "}
-            <li>
-              <span className="font-semibold">USCIS doesn&apos;t say.</span>{" "}
-              Where nothing official names a code and what it comes with doesn&apos;t settle it, we say so and don&apos;t
-              guess.
-            </li>
-          </ul>{" "}
-          <p className="mt-3">
-            USCIS has never said that the codes in your account are the codes in that table. The letters match, and a{" "}
-            <a href="https://www.dhs.gov/sites/default/files/2024-07/24_0731_priv_pia-uscis-071a-myuscisaccountexperience-appendixb-update.pdf" className="link" target="_blank" rel="noopener noreferrer">
-              DHS privacy filing
-            </a>{" "}
-            says the CLAIMS 3 system updates your account at each step of a case. A code&apos;s use can change, and the table
-            is from 2008. A change in your account&apos;s update time with no new code is only that: USCIS doesn&apos;t say
-            what changed.
-          </p>{" "}
-          <p className="mt-3">
-            The fuller story, with the sources:{" "}
-            <Link href="/guides/uscis-silent-updates" className="link">
-              USCIS silent updates and account codes
-            </Link>
-            .
-          </p>
-        </FinePrint>
-      </section>{" "}
+      <PhonePart title="What each code means" className="max-sm:mt-3">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section id="codes" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="codes-h">
+            <h2 id="codes-h" className="font-heading text-2xl font-bold">
+              What each code means
+            </h2>{" "}
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+              Type a code from your account to see what it means and what to do, if anything. A code is never a decision:
+              USCIS decides a case in a notice.
+            </p>{" "}
+            <SilentUpdateLine className="mt-2 max-w-3xl text-base" />{" "}
+            <div className="mt-5">
+              <AccountCodeList />
+            </div>{" "}
+            <FinePrint summary="Where these meanings come from" className="mt-6 max-w-3xl">
+              <p>
+                USCIS has never published a key to the codes in your account, so each meaning says where it comes from.
+              </p>{" "}
+              <ul className="mt-3 list-disc space-y-2 pl-5">
+                <li>
+                  <span className="font-semibold">USCIS&apos;s words.</span>{" "}
+                  Nearly every code is in the action code table of USCIS&apos;s manual for its CLAIMS 3 case system (Attachment
+                  C, dated September 16, 2008), which{" "}
+                  <a href="https://www.uscis.gov/sites/default/files/document/foia/CLAIMS_3_Database_User_Manual.pdf" className="link" target="_blank" rel="noopener noreferrer">
+                    USCIS released under the Freedom of Information Act
+                  </a>
+                  , or in the{" "}
+                  <a href="https://niem.github.io/model/5.0/scr/BenefitDocumentStatusCategoryCodeSimpleType/" className="link" target="_blank" rel="noopener noreferrer">
+                    Department of Homeland Security&apos;s NIEM list
+                  </a>{" "}
+                  that carries the same table. We quote NIEM&apos;s wording and put it in plain words. Two codes are labelled by
+                  the account&apos;s own data.
+                </li>{" "}
+                <li>
+                  <span className="font-semibold">Our reading.</span>{" "}
+                  A code in neither list gets what it comes with in people&apos;s own updates: the account data people posted,
+                  and the codes they listed beside dates. It&apos;s labelled as ours everywhere it shows.
+                </li>{" "}
+                <li>
+                  <span className="font-semibold">USCIS doesn&apos;t say.</span>{" "}
+                  Where nothing official names a code and what it comes with doesn&apos;t settle it, we say so and don&apos;t
+                  guess.
+                </li>
+              </ul>{" "}
+              <p className="mt-3">
+                USCIS has never said that the codes in your account are the codes in that table. The letters match, and a{" "}
+                <a href="https://www.dhs.gov/sites/default/files/2024-07/24_0731_priv_pia-uscis-071a-myuscisaccountexperience-appendixb-update.pdf" className="link" target="_blank" rel="noopener noreferrer">
+                  DHS privacy filing
+                </a>{" "}
+                says the CLAIMS 3 system updates your account at each step of a case. A code&apos;s use can change, and the table
+                is from 2008. A change in your account&apos;s update time with no new code is only that: USCIS doesn&apos;t say
+                what changed.
+              </p>{" "}
+              <p className="mt-3">
+                The fuller story, with the sources:{" "}
+                <Link href="/guides/uscis-silent-updates" className="link">
+                  USCIS silent updates and account codes
+                </Link>
+                .
+              </p>
+            </FinePrint>
+          </section>
+        </div>
+      </PhonePart>{" "}{" "}
 
       {/* When people saw each code, from the timelines they shared (the hourly summary). */}
       <AccountCodeTimes />{" "}

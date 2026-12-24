@@ -180,7 +180,7 @@ export default async function VisaWaitTimesPage() {
       </FigureRow>{" "}
       <PageSection
         id="work"
-        title="The next work-visa interview, country by country"
+        title="The next work-visa interview, country by country" foldOnPhone
         lede="H-1B, L, O, P and Q visas share one column in State's table. A longer bar is a longer wait, and the longest are drawn in yellow."
       >
         <ul className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -206,7 +206,7 @@ export default async function VisaWaitTimesPage() {
       {india.length > 0 && slots.length > 1 ? (
         <PageSection
           id="india"
-          title="How India's consulates moved"
+          title="How India's consulates moved" foldOnPhone
           lede={`The next work-visa interview at each, month by month from ${monthYear(slots[0]!.month) ?? slots[0]!.month}.`}
         >
           <SearchParamsBoundary>
@@ -221,7 +221,7 @@ export default async function VisaWaitTimesPage() {
           ) : null}
         </PageSection>
       ) : null}{" "}
-      <PageSection id="every" title={`Every consulate, every visa (${posts.length})`} lede={`State's table as it stood on ${readingDate}.`}>
+      <PageSection id="every" foldOnPhone title={`Every consulate, every visa (${posts.length})`} lede={`State's table as it stood on ${readingDate}.`}>
         <VisaWaitTable
           posts={posts.map((p) => ({ post: p, cells: Object.fromEntries(byPost.get(p) ?? []) }))}
         />{" "}

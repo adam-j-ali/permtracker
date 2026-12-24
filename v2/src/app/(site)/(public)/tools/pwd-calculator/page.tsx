@@ -22,6 +22,7 @@ import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { withSocialCard } from "@/lib/socialCard";
 import { buttonVariants } from "@/components/ui/button";
+import { PhonePart } from "@/components/ui/phone-part";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
@@ -133,17 +134,21 @@ export default async function PwdCalculatorPage() {
         />
       </section>
 
-      <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">
-          What the determination is worth when it lands
-        </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          How long a determination stays valid depends on the month DOL issues
-          it, so the time it gives you to recruit and file differs from case to
-          case.
-        </p>
-        <PwdValidityWindow className="mt-6" />
-      </section>
+      <PhonePart title="What the determination is worth" className="max-sm:mt-3">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section className="mt-12">
+            <h2 className="font-heading text-2xl font-bold">
+              What the determination is worth when it lands
+            </h2>{" "}
+            <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+              How long a determination stays valid depends on the month DOL issues
+              it, so the time it gives you to recruit and file differs from case to
+              case.
+            </p>
+            <PwdValidityWindow className="mt-6" />
+          </section>
+        </div>
+      </PhonePart>{" "}
 
       {/* The alert, after the answer: the natural next step from reading a
           queue position is asking to hear when DOL reaches your month. Same
@@ -157,11 +162,19 @@ export default async function PwdCalculatorPage() {
         />
       </section>
 
-      <StepBothSources here="/tools/pwd-calculator" groups={["pwd"]} />{" "}
-      <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
-        <FaqList items={faqs} />
-      </section>
+      <PhonePart title="What DOL counts and people report" className="max-sm:mt-3">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <StepBothSources here="/tools/pwd-calculator" groups={["pwd"]} />
+        </div>
+      </PhonePart>{" "}
+      <PhonePart title="FAQs" className="max-sm:mt-3">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section className="mt-12">
+            <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+            <FaqList items={faqs} />
+          </section>
+        </div>
+      </PhonePart>{" "}
 
       <section className="mt-12 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border">
         <h2 className="font-heading text-2xl font-bold">
