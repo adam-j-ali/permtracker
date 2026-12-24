@@ -14,6 +14,8 @@
  * in one drawing and invisible in a column of medians.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
+import { SectionFold } from "@/components/ui/section-fold";
 import { Fragment } from "react";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
@@ -234,6 +236,7 @@ export default async function PermWagesPage() {
           </section>
 
           {ladders.length > 0 ? (
+            <PhonePart title="Pay scales of the busiest jobs, side by side" className="max-sm:mt-6">
             <FigurePlate
               title="Two pay scales, one process"
               subject={`${ladders.length} busiest occupations, ordered by filing volume`}
@@ -259,9 +262,11 @@ export default async function PermWagesPage() {
                 }}
               />
             </FigurePlate>
+            </PhonePart>
           ) : null}
 
           {bandsPooled.length > 0 ? (
+            <PhonePart title="Denial rate at each wage band" className="max-sm:mt-6">
             <FigurePlate
               title="Denial rate by wage band"
               subject="Certified and denied cases, by fiscal year"
@@ -272,18 +277,23 @@ export default async function PermWagesPage() {
             >
               <DenialByWageBand byYear={bandsByYear} pooled={bandsPooled} />
             </FigurePlate>
+            </PhonePart>
           ) : null}
 
           <section id="all" className="mt-16 border-t-4 border-foreground pt-4">
-            <h2 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
-              All {occupationCount.toLocaleString("en-US")} occupations
-            </h2>{" "}
+            <SectionFold
+              headingId="all-occupations"
+              headingClass="text-3xl sm:text-4xl"
+              title={`All ${occupationCount.toLocaleString("en-US")} occupations`}
+              line="Each job's cases and pay, to search, sort and download."
+            >
             <p className="mt-2 max-w-2xl text-base text-muted-foreground">
               Search, filter by job family, sort any column, or download the CSV.
             </p>
             <div className="mt-6">
               <EntityExplorer kind="occupation" rows={occupations} total={occupationCount} listTotal={occupationListTotal} />
             </div>
+            </SectionFold>
           </section>
 
           {/* The table above is a client component: its rows are fetched and
