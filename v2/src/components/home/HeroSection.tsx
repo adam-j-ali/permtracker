@@ -269,7 +269,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
                 </Link>
               </div>
             ) : null}{" "}
-            {/* DOL's own approval rate with its count and dates, then our check's newest 30 days (owner, Nov 4 2026),
+            {/* DOL's own approval rate with its count and dates, then our check's newest 30 days,
                 drawn as a bar (Nov 5 2026: the sentences read as a wall of text). */}
             <div>
               {approval ? <ApprovalBar parts={approval.parts} /> : null}{" "}
