@@ -18,6 +18,7 @@ import {
   COUNTRIES,
   DATE_FIELDS,
   FILERS,
+  FIGURE_DATES,
   H4_DATES,
   I140_CENTERS,
   I485_CENTERS,
@@ -65,6 +66,8 @@ import {
   pickRoute,
   selectCls,
   type Set,
+  FigureDates,
+  figureDatesOn,
   InterviewForPick,
   pickInterview,
 } from "./TimelineFormFields";
@@ -147,6 +150,17 @@ const has = (form: TimelineInput, f: Field): boolean => {
   return v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0);
 };
 
+/** The extras this road offers: a family case has no H-4 papers, and a denial or an I-130's interview once it's asked. */
+function extrasFor(route: string, basis: Basis): typeof EXTRAS {
+  const figure = figureDatesOn(route, basis);
+  const ids = (kind: "denial" | "interview") => figure.filter((f) => f.kind === kind).map((f) => f.id);
+  return [
+    ...EXTRAS.filter((x) => !(x.employment && basis === "family")),
+    ...(ids("denial").length ? [{ key: "denial", label: "A denial from USCIS", picture: "email" as const, fields: ids("denial") }] : []),
+    ...(ids("interview").length ? [{ key: "i130Interview", label: "An interview on the I-130", picture: "find" as const, fields: ids("interview") }] : []),
+  ];
+}
+
 /** Short answers drawn as cards; a longer list is a menu. */
 const MOST_CARDS = 6;
 
@@ -166,7 +180,6 @@ interface Context {
 
 /** The screens for a form as it stands, in the road's order. */
 function planFor(form: TimelineInput, c: Context): Item[] {
-  const family = c.basis === "family";
   const abroad = c.route === "consular";
   const items: Item[] = [];
   if (!c.road?.basis) items.push({ key: "basis", fields: [] });
@@ -237,8 +250,7 @@ function planFor(form: TimelineInput, c: Context): Item[] {
   // An NIW or EB-1 timeline's three details, one a screen, each skippable.
   if (WORK_DETAILS_OPEN && takesWorkDetails(form.category)) for (const f of WORK_DETAILS) items.push({ key: f, fields: [f] });
   items.push({ key: "extras", fields: [] });
-  for (const x of EXTRAS) {
-    if (x.employment && family) continue;
+  for (const x of extrasFor(c.route, c.basis)) {
     if (c.extras[x.key] ?? x.fields.some((f) => has(form, f))) items.push({ key: x.key, fields: x.fields });
   }
   items.push({ key: "share", fields: ["public"] });
@@ -806,7 +818,7 @@ export function TimelineQuestions({
             </p>{" "}
             <p className={helpCls}>Pick any that apply, or none. Each one gets a screen of its own.</p>{" "}
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-              {EXTRAS.filter((x) => !(x.employment && family)).map((x) => (
+              {extrasFor(route, basis).map((x) => (
                 <ChoiceCard
                   key={x.key}
                   toggle
@@ -845,6 +857,18 @@ export function TimelineQuestions({
           <Titled label="A spouse's H-4">
             <H4 uid={uid} form={form} set={set} />
           </Titled>
+        );
+      case "denial":
+      case "i130Interview":
+        return (
+          <div role="group" aria-labelledby={qid(i.key)}>
+            <p id={qid(i.key)} tabIndex={-1} data-q className={questionCls}>
+              <KeepWhole>{i.key === "denial" ? "When did USCIS deny it?" : "When was the interview on your I-130?"}</KeepWhole>
+            </p>{" "}
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+              <FigureDates uid={uid} form={form} set={set} route={route} basis={basis} kind={i.key === "denial" ? "denial" : "interview"} />
+            </div>
+          </div>
         );
       case "papers":
         return (
@@ -945,6 +969,9 @@ export function TimelineQuestions({
         return row("What you did", count("contacts", "contact", "contacts"));
       case "h4":
         return row("A spouse's H-4", H4_DATES.map((f) => dayOf(f.id)).filter(Boolean).join(", "));
+      case "denial":
+      case "i130Interview":
+        return FIGURE_DATES.filter((f) => i.fields.includes(f.id)).flatMap((f) => day(f.id, f.label));
       case "papers":
         return row("Other papers", (form.papers ?? []).flatMap((p) => PAPER_KINDS.find((k) => k.id === p?.kind)?.label ?? []).join(", "));
       default:

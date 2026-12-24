@@ -1885,6 +1885,10 @@ export default defineSchema({
     nvcFeesPaidOn: v.optional(v.string()),
     ds260SubmittedOn: v.optional(v.string()),
     nvcDocumentarilyCompleteOn: v.optional(v.string()),
+    /** Days that count only in the figures (lib FIGURE_DATES). Every save refuses each while its switch is off. */
+    i140DeniedOn: v.optional(v.string()),
+    i485DeniedOn: v.optional(v.string()),
+    i130InterviewOn: v.optional(v.string()),
     /** Whether the interview was held or waived (lib INTERVIEW_OUTCOMES). */
     interview: v.optional(v.union(v.literal("held"), v.literal("waived"))),
     /** Who a held interview was for (lib INTERVIEW_FOR). Every save refuses it while INTERVIEW_FOR_OPEN is off. */

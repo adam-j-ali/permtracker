@@ -19,7 +19,7 @@ export const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
   // The filing window by category, then how long a denial took: every step above counts approvals alone.
   "I-140": ["cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw"],
   "I-485": ["i485j", "i485-denied"],
-  "I-130": ["i130-rfe-answer"],
+  "I-130": ["i130-rfe-answer", "i130-interview"],
   "I-129F": ["i129f"],
   "I-751": ["i751"],
   "N-400": ["n400"],

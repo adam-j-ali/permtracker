@@ -170,6 +170,13 @@ def main() -> int:
     abroad = {**tl, "route": "consular", "i485FiledOn": None, "interviewOn": "2026-08-01", "greenCardOn": None,
               "nvcDocumentarilyCompleteOn": "2026-04-15"}
     check(b.timeline_record(abroad)["nvc_complete"] == "2026-04-15", "a consular timeline's documentarily complete day")
+    refused = b.timeline_record({**tl, "i140ApprovedOn": None, "greenCardOn": None, "i140DeniedOn": "2026-06-01", "i485DeniedOn": "2026-07-01"})
+    check([refused[k] for k in ("i140_decided", "i140_decision", "i485_decided", "i485_decision")] == ["2026-06-01", "denied", "2026-07-01", "denied"],
+          f"a denial is a denial, never an approval: {refused['i140_decision']}, {refused['i485_decision']}")
+    check(b.timeline_record({**tl, "i130InterviewOn": "2026-05-01"})["i130_interview"] == "2026-05-01", "an I-130's own interview")
+    quiet = [{"category": "Family", "i130_receipt": "2025-06-01", "i130_interview": "2026-03-01"}] * 4
+    named = lambda cs: {s["id"] for s in rs.summarize(cs, b.dt.date(2026, 11, 20), basis="family")["side"]}  # noqa: E731
+    check("i130-interview" not in named(quiet) and "i130-interview" in named(quiet + quiet[:1]), "its figure isn't named under five cases")
     nvc_days = {"nvcReceivedOn": "2026-02-01", "ds260SubmittedOn": "2026-03-01"}
     opened = b.timeline_record({**abroad, **nvc_days})
     check((opened["nvc_case"], opened["ds260_submitted"]) == ("2026-02-01", "2026-03-01"), "and the days its case opened and the DS-260 went in")

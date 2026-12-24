@@ -530,6 +530,7 @@ describe("findCases", () => {
       filedOn: "2026-01-30",
       decisionDate: "2026-10-01",
       firstSeenDecided: null,
+      i140FileBy: "2027-03-29",
       worksiteState: "WA",
       wageRequest: "P-100-25171-129387",
       lawFirm: "Smith Immigration PC",

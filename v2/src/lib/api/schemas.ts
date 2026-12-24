@@ -87,6 +87,7 @@ const foundCase = z
     filedOn: day("The day the case was filed").nullable().optional(),
     decisionDate: day("The day DOL decided the case, from its own files. Null until a file dates it").nullable(),
     firstSeenDecided: day("The day our daily check first saw DOL's decision, for a case no file dates yet: DOL decided it by then, on that day or before").nullable().optional(),
+    i140FileBy: day("PERM only: the last day USCIS can receive the I-140 on a certified case. Null until DOL's file dates the certification").nullable().optional(),
     worksiteState: z.string().nullable().describe("The worksite's state, two letters, when DOL's record carries it."),
     wageRequest: z.string().nullable().describe("The case number of the prevailing wage request the case used, when DOL's record names one."),
     lawFirm: z.string().nullable().optional().describe("The law firm on the case. DOL names it only once the case is decided."),

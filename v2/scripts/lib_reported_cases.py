@@ -46,7 +46,7 @@ DATE_FIELDS = (
     "h1b_filed", "h1b_rfe_issued", "h1b_rfe_answered", "h1b_decided", "lca_certified", "pwd_filed", "pwd_issued",
     # A family-based case's petition (the I-130), filed and decided, and the day the National Visa Center opened its
     # case (the welcome letter or the case number) when it goes on to a consulate.
-    "i130_receipt", "i130_decided", "nvc_case",
+    "i130_receipt", "i130_interview", "i130_decided", "nvc_case",
     # PERM.
     "perm_filed", "perm_audit", "perm_rfi", "perm_rfi_answered", "perm_decided", "priority_date",
     # The I-140, and the day premium processing was asked for when it came after filing.
