@@ -48,3 +48,15 @@ export function readTrend(t: TrendSeries): TrendReading | null {
   const good = t.goodWhen === "down" ? !up : up;
   return { text: `${up ? "Up" : "Down"} ${Math.round(Math.abs(change) * 100)}% from ${span} ago`, dir: up ? "up" : "down", tone: good ? "good" : "bad" };
 }
+
+/**
+ * A count against the reading before it, from the same source and by the same definition, in words with its direction.
+ * `upIs` says what more means: worse (a queue), better, or neither (decisions made, petitions filed).
+ */
+export function countTrend(now: number, before: number, than: string, upIs: "good" | "bad" | "info"): { text: string; dir: "up" | "down" | "level"; tone: "good" | "bad" | "info" | "neutral" } {
+  const diff = now - before;
+  if (diff === 0) return { text: `The same as ${than}`, dir: "level", tone: "neutral" };
+  const up = diff > 0;
+  const tone = upIs === "info" ? "info" : (upIs === "good") === up ? "good" : "bad";
+  return { text: `${Math.abs(diff).toLocaleString("en-US")} ${up ? "more" : "fewer"} than ${than}`, dir: up ? "up" : "down", tone };
+}
