@@ -16,3 +16,12 @@ export function PagePicture({ name, className }: { name: BoldPictureName; classN
     </span>
   );
 }
+
+/** A smaller one at the top right of a card, right before its heading: the card's lines run beside it, then under it. */
+export function CardPicture({ name, className }: { name: BoldPictureName; className?: string }) {
+  return (
+    <span className={cn("float-right mb-2 ml-3 block w-20 max-[359px]:w-16 sm:ml-6 sm:w-28", className)} data-card-picture="">
+      <BoldPicture name={name} framed />
+    </span>
+  );
+}

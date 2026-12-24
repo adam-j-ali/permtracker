@@ -72,7 +72,7 @@ db.script([
         ("uscis_sample", "2026-12-22"), *((k, "2026-12-22") for k in cs.NIGHTLY), *((k, "2026-12-21") for k in cs.HISTORY)]),
 ])
 SITE = {
-    "/visa-bulletin": "<p>The newest bulletin is <!-- -->January 2027<!-- -->&#x27;s, with</p>",
+    "/visa-bulletin": "<h1><!-- -->January 2027<!-- --> visa bulletin</h1>",
     "/visa-bulletin/family": "<p>printed in 189 bulletins from April 2011 to January 2027</p>",
     "/embed/visa-bulletin": "<p>bulletins published between October 2015 and January 2027</p>",
     "/today": "<p>EB-2, rest of world, in the <b>January 2027</b> bulletin</p>",
@@ -90,7 +90,7 @@ def behind(**change: str) -> dict[str, list[str]]:
 
 
 check("every copy and page on its source's newest day is in step", behind() == {}, behind())
-got = behind(__visa_bulletin="<p>The newest bulletin is December 2026&#x27;s</p>", __consular_posts="")
+got = behind(__visa_bulletin="<p>December 2026 visa bulletin</p>", __consular_posts="")
 check("a page still on last month's bulletin is named, and one that couldn't be read never passes",
       got == {"the bulletin pages": ["/visa-bulletin says December 2026, not January 2027"], "the consulate pages": ["/consular-posts couldn't be read"]}, got)
 got = behind(__today="<p>reworded</p>")

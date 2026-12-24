@@ -43,6 +43,18 @@ describe("an H-1B case's overview", () => {
     expect(screen.getAllByRole("link", { name: /IOE0000000012/ }).map((a) => a.getAttribute("href"))).toContain("/uscis-case-status?receipt=IOE0000000012");
   });
 
+  it("shows a request for evidence on the petition", () => {
+    render(
+      <WorkVisaOverview
+        caseId="c1"
+        kind="h1b"
+        today="2027-01-15"
+        caseData={{ h1bFilingDate: "2026-12-01", rfeEntries: [{ id: "r1", form: "I-129", receivedDate: "2027-01-04", responseDueDate: "2027-03-29", createdAt: 0 }] }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Edit the I-129 requests for evidence/ })).toHaveAttribute("href", "/cases/c1/edit?field=h1bFilingDate");
+  });
+
   it("says how to start when nothing is ahead yet", () => {
     render(<WorkVisaOverview caseId="c1" kind="h2b" today="2027-01-15" caseData={{}} />);
     expect(screen.getByText(/Nothing ahead yet/)).toBeInTheDocument();

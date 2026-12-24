@@ -469,6 +469,55 @@ function belongings() {
   return s + faceY(48, 25, 45, 20, 26, INK, 1.2) + line([[8, 48, 9], [30, 48, 9]], 2.2, mix(carton, INK, 0.45));
 }
 
+/** Two gold rings through each other on a small cushion, one with a lime stone that rises to the pointer. */
+function rings() {
+  let s = shadow(-6, -2, 84, 64) + box(0, 0, 0, 72, 54, 12, mix(BLUE, WHITE, 0.25)) + poly([[5, 5, 12], [67, 5, 12], [67, 49, 12], [5, 49, 12]], mix(BLUE, WHITE, 0.72), 1.2);
+  const [ax, ay] = at([26, 30, 27]);
+  const [bx, by] = at([46, 24, 27]);
+  const [rx, ry] = [19, 21];
+  reach([26, 30, 58]);
+  reach([46, 24, 66]);
+  const arc = (x, y, from, to) => {
+    const p = (a) => `${num(x + rx * Math.cos(a))} ${num(y + ry * Math.sin(a))}`;
+    return `M${p(from)}A${rx} ${ry} 0 ${to - from > Math.PI ? 1 : 0} 1 ${p(to)}`;
+  };
+  const band = (d, colour) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="9.6" stroke-linecap="butt"/><path d="${d}" fill="none" stroke="${colour}" stroke-width="6.4" stroke-linecap="butt"/>`;
+  const whole = (x, y) => arc(x, y, 0, Math.PI) + arc(x, y, Math.PI, 2 * Math.PI).replace(/^M[^A]*/, "");
+  const gem = `<g data-spot-lift="0 -6"><path d="M${num(bx - 9)} ${num(by - ry - 10)}l5-6h8l5 6l-9 11z" fill="${LIME}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M${num(bx - 9)} ${num(by - ry - 10)}h18" fill="none" stroke="${INK}" stroke-width="1.2"/></g>`;
+  s += band(whole(ax, ay), YELLOW) + band(whole(bx, by), mix(YELLOW, WHITE, 0.35));
+  // The first ring's right side again, over the second one's left: that's what links them.
+  return s + band(arc(ax, ay, -0.95, 0.1), YELLOW) + gem;
+}
+
+/** A fingerprint reader: a blue box, its lime glass with a print on it. */
+function fingerprint() {
+  let s = shadow(-6, -2, 84, 74) + box(0, 0, 0, 72, 64, 16, BLUE);
+  const [cx, cy, z] = [36, 32, 16];
+  const ring = (r, from, to) => {
+    const points = [];
+    for (let a = from; a <= to; a += 8) points.push([cx + r * 0.82 * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180), z]);
+    return line(points, 2.4);
+  };
+  s += poly([[8, 6, z], [64, 6, z], [64, 58, z], [8, 58, z]], mix(LIME, WHITE, 0.25), 1.4);
+  const print = ring(4, 0, 250) + ring(9.5, 30, 330) + ring(15, -60, 235) + ring(20.5, 20, 160) + ring(20.5, 185, 345);
+  return s + `<g data-spot-lift="0 -4">${print}</g>` + faceY(64, 10, 30, 5, 11, YELLOW, 1.2) + faceY(64, 36, 42, 5, 11, WHITE, 1.2);
+}
+
+/** An interview: two people across a desk, the answer in a lime bubble. */
+function interview() {
+  const person = (x, y, colour, skin) => {
+    const [hx, hy] = at([x, y, 47]);
+    reach([x, y, 58]);
+    return drum(x, y, 0, 11, 34, colour) + `<circle cx="${num(hx)}" cy="${num(hy)}" r="9.5" fill="${skin}" stroke="${INK}" stroke-width="1.6"/>`;
+  };
+  let s = shadow(-14, -6, 92, 60) + person(6, 22, BLUE, "#F0B48A");
+  s += box(24, 2, 0, 22, 42, 20, AMBER) + poly([[28, 12, 20], [41, 12, 20], [41, 30, 20], [28, 30, 20]], WHITE, 1.2) + line([[31, 17, 20], [31, 26, 20]], 1.2) + line([[35, 17, 20], [35, 26, 20]], 1.2);
+  s += person(66, 22, YELLOW, "#8A5A3C");
+  const [bx, by] = at([66, 22, 72]);
+  reach([76, 0, 86]);
+  return s + `<g data-spot-lift="0 -6"><path d="M${num(bx - 6)} ${num(by)}h30v-19h-38v19h3l-3 9z" fill="${LIME}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M${num(bx - 7)} ${num(by - 12.5)}h25M${num(bx - 7)} ${num(by - 6.5)}h16" stroke="${INK}" stroke-width="2" stroke-linecap="round"/></g>`;
+}
+
 const PICTURES = [
   { name: "month", act: "show-near", body: month, ground: AMBER_GROUND },
   { name: "wait", act: "aim", body: wait, ground: YELLOW_GROUND },
@@ -504,6 +553,9 @@ const PICTURES = [
   { name: "cap", act: "lift", body: cap, ground: AMBER_GROUND },
   { name: "plane", act: "follow", body: plane, ground: SKY_GROUND },
   { name: "belongings", act: "lift", body: belongings, ground: YELLOW_GROUND },
+  { name: "rings", act: "lift", body: rings, ground: YELLOW_GROUND },
+  { name: "fingerprint", act: "lift", body: fingerprint, ground: GREEN_GROUND },
+  { name: "interview", act: "lift", body: interview, ground: SKY_GROUND },
   { name: "plug", act: "slide", pivot: at([22, 59, 24]), body: plug, ground: BLUE_GROUND },
 ];
 

@@ -5,9 +5,11 @@ import Link from "next/link";
 import { CalendarBlankIcon, CalendarPlusIcon, FolderOpenIcon } from "@phosphor-icons/react";
 
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
+import { dayPicture } from "@/lib/dayPictures";
 import type { CalendarQueryRow } from "@/lib/calendar/fromQuery";
 import { caseRoadView, roadWindowWords, windowSourceWords, type RoadWindow } from "@/lib/caseRoadView";
 import { accountCalendar, type AccountCase, type CalendarCase, type CalendarDay } from "@/lib/myCase/accountCalendar";
@@ -68,10 +70,20 @@ function OpenCase({ id, about }: { id: string; about: string }) {
   );
 }
 
+/** One date as a card: what kind of day it is as a picture down its side, then its words. */
+function DatedCard({ words, className, estimate = false, children }: { words: string; className?: string; estimate?: boolean; children: ReactNode }) {
+  return (
+    <li className={cn("flex", className ?? "border-2 border-border bg-card")} {...(estimate ? { "data-likely-window": true } : {})}>
+      <BoldPicture name={dayPicture(words)} className="flex w-24 shrink-0 items-center border-r-2 border-border p-2 max-[359px]:w-16 max-[359px]:p-1 sm:w-32 sm:p-3" />{" "}
+      <div className="min-w-0 flex-1 p-4 sm:p-5">{children}</div>
+    </li>
+  );
+}
+
 /** An estimate, said as one: a window, hatched like the timeline's, never a day on the calendar. */
 function EstimateCard({ w, first, today }: { w: CaseWindow; first: boolean; today: string }) {
   return (
-    <li className={first ? "object object-mine p-5" : "bg-tint p-5"} data-likely-window>
+    <DatedCard words={`${w.stepName}: decided`} className={first ? "object object-mine" : undefined} estimate>
       <p className="font-mono text-sm font-bold text-muted-foreground">{windowSourceWords(w, (d) => shortDate(d) ?? d) ?? "Our estimate"}</p>{" "}
       <p className="mt-1 font-heading text-2xl font-bold leading-tight">
         <KeepWhole>{roadWindowWords(w, (d) => shortDate(d) ?? d, today)}</KeepWhole>
@@ -87,7 +99,7 @@ function EstimateCard({ w, first, today }: { w: CaseWindow; first: boolean; toda
       <p className="mt-2">
         <OpenCase id={w.caseId} about={w.stepName} />
       </p>
-    </li>
+    </DatedCard>
   );
 }
 
@@ -95,7 +107,7 @@ function DayCard({ d, first, today }: { d: CalendarDay; first: boolean; today: s
   const n = daysBetween(today, d.date);
   const when = n === 0 ? (d.due ? "Due today" : "Today") : `${d.due ? "Due in" : "In"} ${dayCount(n)}`;
   return (
-    <li className={d.due ? "object object-todo p-5" : first ? "object object-mine p-5" : "bg-tint p-5"}>
+    <DatedCard words={d.words} className={d.due ? "object object-todo" : first ? "object object-mine" : undefined}>
       <p className="font-mono text-sm font-bold text-muted-foreground">{when}</p>{" "}
       <p className="mt-1 font-heading text-2xl font-bold leading-tight">{longDate(d.date)}</p>{" "}
       <p className="mt-1 text-base font-semibold">
@@ -111,7 +123,7 @@ function DayCard({ d, first, today }: { d: CalendarDay; first: boolean; today: s
           </a>
         ) : null}
       </p>
-    </li>
+    </DatedCard>
   );
 }
 
@@ -215,7 +227,8 @@ export function MyCalendar({
                 <h3 className="font-mono text-sm font-bold text-muted-foreground">{year}</h3>{" "}
                 <ul className="mt-2 divide-y-2 divide-border border-y-2 border-border">
                   {list.map((e) => (
-                    <li key={e.key} className="grid grid-cols-[7rem_1fr] items-baseline gap-4 py-3 [&>*]:min-w-0">
+                    <li key={e.key} className="grid grid-cols-[3.5rem_1fr] items-center gap-x-4 py-3 sm:grid-cols-[3.5rem_7.5rem_1fr] [&>*]:min-w-0">
+                      <BoldPicture name={dayPicture(e.words)} className="row-span-2 border-2 border-border p-0.5 sm:row-span-1" />{" "}
                       <span className="font-mono text-sm font-bold">{longDate(e.date)?.replace(/, \d{4}$/, "")}</span>{" "}
                       <span>
                         <span className="font-semibold">

@@ -37,6 +37,9 @@ export const BOLD_PICTURES = {
   cap: { width: 276, height: 200, src: "/images/bold/cap.svg", ground: ["#FCEBCB", "#3A2E17"] },
   plane: { width: 276, height: 200, src: "/images/bold/plane.svg", ground: ["#DDEBFF", "#1B2A40"] },
   belongings: { width: 276, height: 200, src: "/images/bold/belongings.svg", ground: ["#FFF3CC", "#38321A"] },
+  rings: { width: 276, height: 200, src: "/images/bold/rings.svg", ground: ["#FFF3CC", "#38321A"] },
+  fingerprint: { width: 276, height: 200, src: "/images/bold/fingerprint.svg", ground: ["#DDF2E8", "#17322A"] },
+  interview: { width: 276, height: 200, src: "/images/bold/interview.svg", ground: ["#DDEBFF", "#1B2A40"] },
   plug: { width: 276, height: 200, src: "/images/bold/plug.svg", ground: ["#D9E6FF", "#1A2744"] },
 } as const satisfies Record<string, { width: number; height: number; src: string; ground: readonly [string, string] }>;
 

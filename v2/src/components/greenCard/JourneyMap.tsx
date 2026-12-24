@@ -6,7 +6,9 @@ import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { daysBetween } from "@convex/lib/time";
 import { stepAt } from "@convex/lib/road/caseRoadView";
 import { CaseActions } from "@/components/cases/CaseActions";
+import { BoldPicture, pictureGround } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { stepPicture } from "@/lib/dayPictures";
 import { cn } from "@/lib/utils";
 
 export type LaneState = "done" | "now" | "ahead" | "stopped";
@@ -26,8 +28,8 @@ const WORD: Record<LaneState, string> = { done: "done", now: "where you are", ah
 /**
  * The top of the waiting side's home: every road the person is on (their green card, their H-1B, a green card case of
  * its own), one lane each, read at a glance. Done stations are green, the person's own is lime and marked, a stop is
- * red; beside each lane, the days at the step they're on, what's next, and the buttons that open the case and change its
- * dates. The details sit in each road's section below.
+ * red. Each lane opens on a picture of the step it's at with the days there beside it, then the road, then what's next
+ * and the buttons that open the case and change its dates. The details sit in each road's section below.
  */
 export function JourneyMap({ lanes, today }: { lanes: JourneyLane[]; today: string }): ReactNode {
   if (lanes.length === 0) return null;
@@ -113,9 +115,11 @@ export function RoadStations({
                 "mt-2 px-0.5 text-sm leading-tight",
                 !names
                   ? "sr-only"
-                  : s.state === "now" || s.state === "stopped"
+                  : here || s.state === "stopped"
                     ? "font-bold text-foreground"
-                    : "hidden text-muted-foreground sm:block",
+                    : s.state === "now"
+                      ? "font-bold text-foreground max-sm:sr-only"
+                      : "hidden text-muted-foreground sm:block",
               )}
             >
               <KeepWhole>{s.name}</KeepWhole>
@@ -151,47 +155,56 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
   const lastStep = lane.steps.at(-1);
   const lastDay = lastStep ? (lastStep.ended ?? lastStep.started) : null;
   const span = finished && firstDay && lastDay && lastDay > firstDay ? daysBetween(firstDay, lastDay) : null;
+  const figure =
+    days !== null && here
+      ? { n: days, words: `${days === 1 ? "day" : "days"} at ${here.name}` }
+      : span !== null
+        ? { n: span, words: "days, start to finish" }
+        : null;
+  // The picture is of the step the road is at, so it changes as the person moves on.
+  const picture = finished ? "certificate" : here ? stepPicture(here) : "signpost";
   return (
-    <article aria-labelledby={`lane-${lane.key}`} className="object object-mine p-5 sm:p-7" {...(first ? { "data-tour": "gc-road" } : {})}>
-      <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-[1fr_auto] lg:items-center [&>*]:min-w-0">
+    <article
+      aria-labelledby={`lane-${lane.key}`}
+      className={cn(
+        "object object-mine grid grid-cols-[6.5rem_minmax(0,1fr)] max-[359px]:grid-cols-[4.5rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)] lg:grid-cols-[11rem_minmax(0,1fr)_auto]",
+        "[grid-template-areas:'pic_head'_'road_road'_'side_side'] sm:[grid-template-areas:'pic_head'_'pic_road'_'side_side'] lg:[grid-template-areas:'pic_head_side'_'pic_road_side'] lg:grid-rows-[auto_1fr]",
+      )}
+      {...(first ? { "data-tour": "gc-road" } : {})}
+    >
+      <span className="flex items-center border-b-2 border-r-2 border-foreground bg-(--ground) p-2 [grid-area:pic] dark:bg-(--ground-dark) sm:p-4 lg:border-b-0" style={pictureGround(picture)}>
+        <BoldPicture name={picture} eager={first} className="w-full" />
+      </span>{" "}
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 border-b-2 border-foreground px-4 py-3 [grid-area:head] sm:border-b-0 sm:px-6 sm:pt-6 sm:pb-0">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p id={`lane-${lane.key}`} className="font-heading text-2xl font-bold leading-tight" data-private={lane.named ? true : undefined}>
-              <KeepWhole>{lane.title}</KeepWhole>
-            </p>{" "}
-            <p className="font-mono text-sm font-bold text-muted-foreground">
-              {finished ? "Every step done" : at >= 0 ? `Step ${at + 1} of ${lane.steps.length}` : `${lane.steps.length} steps`}
-            </p>
-          </div>{" "}
-          <RoadStations steps={lane.steps} label={`${lane.title}, step by step`} className="mt-4" />
+          <p id={`lane-${lane.key}`} className="font-heading text-xl font-bold leading-tight sm:text-2xl" data-private={lane.named ? true : undefined}>
+            <KeepWhole>{lane.title}</KeepWhole>
+          </p>{" "}
+          <p className="mt-1 font-mono text-sm font-bold text-muted-foreground">
+            {finished ? "Every step done" : at >= 0 ? `Step ${at + 1} of ${lane.steps.length}` : `${lane.steps.length} steps`}
+          </p>
         </div>{" "}
-        <div className="flex flex-wrap items-end gap-x-8 gap-y-4 bg-tint p-4 sm:p-5 lg:min-w-64">
-          {days !== null && here ? (
-            <p className="flex flex-col">
-              <span className="font-heading text-4xl font-bold leading-none tabular-nums">{days.toLocaleString("en-US")}</span>{" "}
-              <span className="mt-1 text-sm text-muted-foreground">
-                <KeepWhole>{`${days === 1 ? "day" : "days"} at ${here.name}`}</KeepWhole>
-              </span>
-            </p>
-          ) : span !== null ? (
-            <p className="flex flex-col">
-              <span className="font-heading text-4xl font-bold leading-none tabular-nums">{span.toLocaleString("en-US")}</span>{" "}
-              <span className="mt-1 text-sm text-muted-foreground">days, start to finish</span>
-            </p>
-          ) : null}{" "}
-          <div className="flex flex-col gap-4">
-            {here?.state === "stopped" ? (
-              <span className="inline-flex w-fit items-center border-2 border-foreground bg-data-bad px-2 py-0.5 text-sm font-semibold text-black">
-                <KeepWhole>{`Stopped at ${here.name}`}</KeepWhole>
-              </span>
-            ) : nextName ? (
-              <span className="inline-flex w-fit items-center gap-1.5 border-2 border-foreground bg-card px-2 py-0.5 text-sm font-semibold">
-                <KeepWhole>{`Next: ${nextName}`}</KeepWhole>
-              </span>
-            ) : null}{" "}
-            <CaseActions id={lane.key} name={lane.title} />
-          </div>
-        </div>
+        {figure ? (
+          <p className="flex flex-col sm:text-right">
+            <span className="font-heading text-3xl font-bold leading-none tabular-nums sm:text-4xl">{figure.n.toLocaleString("en-US")}</span>{" "}
+            <span className="mt-1 text-sm text-muted-foreground">
+              <KeepWhole>{figure.words}</KeepWhole>
+            </span>
+          </p>
+        ) : null}
+      </div>{" "}
+      <RoadStations steps={lane.steps} label={`${lane.title}, step by step`} className="mt-4 px-4 pb-5 [grid-area:road] sm:px-6" />{" "}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-2 border-foreground bg-tint px-4 py-3 [grid-area:side] sm:px-6 lg:w-64 lg:flex-col lg:items-start lg:justify-center lg:border-l-2 lg:border-t-0 lg:py-6">
+        {here?.state === "stopped" ? (
+          <span className="inline-flex w-fit items-center border-2 border-foreground bg-data-bad px-2 py-0.5 text-sm font-semibold text-black">
+            <KeepWhole>{`Stopped at ${here.name}`}</KeepWhole>
+          </span>
+        ) : nextName ? (
+          <span className="inline-flex w-fit items-center gap-1.5 border-2 border-foreground bg-card px-2 py-0.5 text-sm font-semibold">
+            <KeepWhole>{`Next: ${nextName}`}</KeepWhole>
+          </span>
+        ) : null}{" "}
+        <CaseActions id={lane.key} name={lane.title} />
       </div>
     </article>
   );
