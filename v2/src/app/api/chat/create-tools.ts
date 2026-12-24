@@ -138,6 +138,7 @@ import {
   validateConvexId,
 } from '@/lib/ai/tool-helpers';
 import { requiresConfirmation } from '@/lib/ai/tool-permissions';
+import { withDaysSaid } from '@/lib/ai/namedDays';
 import { hashAction, prepareAction, runAction, type ActionTool, type Prepared } from '@/lib/ai/caseActions';
 
 // =============================================================================
@@ -774,7 +775,11 @@ AUTONOMOUS: No confirmation needed.`,
     dolQueue: {
       description: chatRecordWords.dolQueue,
       inputSchema: DolQueueInputSchema,
-      execute: async () => publicRecord(() => readQueue()),
+      execute: async () =>
+        publicRecord(async () => {
+          const r = await readQueue();
+          return r.ok ? { ...r, data: withDaysSaid(r.data, Date.now()) } : r;
+        }),
     },
 
     visaBulletin: {
