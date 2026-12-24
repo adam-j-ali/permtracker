@@ -9,6 +9,7 @@ import { api } from "../_generated/api";
 import { calculateI140FilingDeadline } from "../lib/perm";
 import { ac21Reading } from "../lib/perm/ac21";
 import { casePriorityDate } from "../lib/perm/calculators/priorityDate";
+import { daysBetween } from "../lib/time";
 
 setupSchedulerTests();
 
@@ -39,7 +40,7 @@ describe("a saved case whose filing day becomes DOL's", () => {
     expect(casePriorityDate(before)?.date).toBe("2024-10-01");
     expect(casePriorityDate(after)?.date).toBe("2024-09-30");
     const seventhYear = (c: typeof after) => (ac21Reading(c, "2024-12-01", null).oneYear as { from: string }).from;
-    expect(Date.parse(seventhYear(before)) - Date.parse(seventhYear(after))).toBe(86_400_000);
+    expect(daysBetween(seventhYear(after), seventhYear(before))).toBe(1);
     expect(after.eta9089CertificationDate).toBe("2026-02-02");
     expect(after.eta9089ExpirationDate).toBe(calculateI140FilingDeadline("2026-02-02"));
     expect([after.caseStatus, after.progressStatus]).toEqual([before.caseStatus, before.progressStatus]);
