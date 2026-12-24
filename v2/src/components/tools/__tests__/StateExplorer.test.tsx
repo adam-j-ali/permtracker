@@ -205,7 +205,8 @@ describe("StateStatTable", () => {
       .map((c) => (c.textContent ?? "").trim());
     // #, State, Filings, Certified, Denied, Withdrawn, Decided, Approval, …
     expect(cells[6]).toBe("20");
-    expect(cells[7]).toBe("100.0%");
+    // Every decision certified: a whole, printed by the shared share formatter.
+    expect(cells[7]).toBe("100%");
   });
 
   it("filters by Census region", () => {

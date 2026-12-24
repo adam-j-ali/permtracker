@@ -26,6 +26,7 @@ import { formatMonth } from "@/lib/dolFormat";
 import type { PwdBacklogMonth } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
+import { formatShareOf } from "@convex/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { DataView, ScopeSelect } from "./DataView";
 
@@ -168,7 +169,7 @@ function BacklogTable({
                 {formatInt(row.remainingRequests)}
               {" "}</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">
-                {total > 0 ? `${((row.remainingRequests / total) * 100).toFixed(1)}%` : "—"}
+                {total > 0 ? formatShareOf(row.remainingRequests, total) : "—"}
               {" "}</td>
               <td className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground sm:table-cell">
                 {formatInt(cumulative.get(row.receiptMonth) ?? 0)}
