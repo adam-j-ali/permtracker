@@ -528,6 +528,28 @@ export const UscisDecisionsSchema = z
       .nullable()
       .describe("USCIS's own monthly report, whole months only, for the months before our daily count starts or for the one month asked for. Null where it covers none of the time or not the form."),
     dailyCountStarts: day("The first day our daily count holds").nullable(),
+    approvalWaits: z
+      .looseObject({
+        weeks: z
+          .array(
+            z
+              .looseObject({
+                weekOf: day("The week's Monday"),
+                approved: count("Approvals our sample saw that week, by the date on USCIS's notice. Weeks under 100 are left out."),
+                medianDays: count("The median days those cases had waited since USCIS received them."),
+                lowDays: count("The low end of the median's 95% range."),
+                highDays: count("The high end of the median's 95% range."),
+                shareWithin21Days: z.number().describe("The share approved within 21 days of being received, 0 to 1."),
+              })
+              .describe("One week's approvals."),
+          )
+          .describe("Whole weeks that start inside the time frame, newest first."),
+        receivedDayWithinDays: count("How far a case's received day can be off, since most take it from the receipt numbers around them."),
+        newestWholeWeek: day("The Monday of the newest whole week we've counted, listed or not"),
+      })
+      .nullable()
+      .describe("How long each week's approvals had waited. Null for most forms: it's given only where our sample matches USCIS's own quarterly counts."),
+    unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, so a null there doesn't mean none."),
   })
   .describe("One form's approvals and denials over a time frame, from two counts kept apart.");
 

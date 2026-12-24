@@ -125,7 +125,7 @@ import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { decisionsReach } from "@/lib/decisionsOverTime";
-import { getFormDecisions, getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { getFormDecisions, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { officeByCode, placeHref } from "@/lib/uscisOffices";
 import { getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
 import { ServiceCenters } from "@/components/uscis/ServiceCenters";
@@ -137,6 +137,8 @@ import { longWaits, monthProgress, monthReached, progressShare, type SampleMonth
 import { LONG_WAITS_ID, longWaitsAnswer, longWaitsQuestion } from "@/components/uscis/LongWaits";
 import { LongWaitsBySpan } from "@/components/uscis/LongWaitsBySpan";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer, weekQuestion } from "@/components/uscis/WeekAgainstLast";
+import { WEEKLY_WAITS_ID, WeeklyWaits } from "@/components/uscis/WeeklyWaits";
+import { waitsOf } from "@/lib/weeklyWaits";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
 import { monthRowId } from "@/lib/uscisMonthShare";
@@ -538,6 +540,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // This week's approvals against last week's, from the same sample. A failed read loses only that part.
   const weeks = sample ? await getTwoWeeks().catch(softFail("uscis-processing-times/[form]/page.weeks", null)) : null;
   const weekSaid = weekAnswer(weeks, page.form);
+  // How long each week's approvals had waited: for the forms whose sample matches USCIS's own quarters.
+  const weeklyWaits = waitsOf(await getWeeklyWaits().catch(softFail("uscis-processing-times/[form]/page.waits", null)), page.form);
   // The same decisions over any time a reader picks, beside the week's comparison.
   const overTime = sample ? await getFormDecisions(page.form).catch(softFail("uscis-processing-times/[form]/page.overTime", null)) : null;
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
@@ -674,6 +678,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     </>
   ) : null;
   const counted = countedNote(page.form);
+  const waitsPart = weeklyWaits ? (
+    <section id={WEEKLY_WAITS_ID} aria-labelledby={`${WEEKLY_WAITS_ID}-title`} className="mt-10 scroll-mt-24">
+      <SearchParamsBoundary>
+        <WeeklyWaits waits={weeklyWaits} heading={sampleShown ? "h3" : "h2"} />
+      </SearchParamsBoundary>
+    </section>
+  ) : null;
   const sampleSection =
     sample && sampleShown ? (
       <PageSection foldOnPhone
@@ -692,6 +703,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
         </FinePrint>{" "}
         <WeekAgainstLast doc={weeks} form={page.form} className="mt-10" />{" "}
+        {waitsPart}{" "}
         {overTime && decisionsReach(overTime) ? (
           <section id="any-time" aria-labelledby="any-time-title" className="mt-10 scroll-mt-24">
             <h3 id="any-time-title" className="font-heading text-xl font-bold">
@@ -916,6 +928,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const nowChapters = [
     ...(rows.length === 0 ? postedChip : []),
     ...(sampleShown && weekSaid ? [{ id: WEEK_AGAINST_LAST_ID, label: "This week" }] : []),
+    ...(weeklyWaits ? [{ id: WEEKLY_WAITS_ID, label: "Approval waits" }] : []),
     ...(waitedLong ? [{ id: LONG_WAITS_ID, label: "Waiting over a year" }] : []),
     ...(places ? [{ id: STEP_PLACES_ID, label: "Each step by place" }] : []),
   ];
@@ -1360,6 +1373,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </p>
           ) : null}{" "}
           {sampleSection}{" "}
+          {sampleShown ? null : waitsPart}{" "}
           {/* Read and empty for this form: say why, so a missing part never looks like none were filed. */}
           {sample && !sampleShown ? (
             <p className="mt-6 max-w-3xl text-base leading-relaxed">

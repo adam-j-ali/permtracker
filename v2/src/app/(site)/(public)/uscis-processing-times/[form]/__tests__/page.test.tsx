@@ -44,6 +44,8 @@ vi.mock("@/components/uscis/PremiumSample", () => ({ PremiumSample: () => null }
 vi.mock("@/components/uscis/I140Queue", () => ({ I140Queue: () => <section id="queue" />, I140_QUEUE_FAQS: [{ q: "Q", a: "A" }] }));
 vi.mock("@/components/consular/K1ReportedWaits", () => ({ K1ReportedWaits: () => null }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
+const getWeeklyWaits = vi.hoisted(() => vi.fn(async () => null as unknown));
+vi.mock("@/lib/db/uscisDecisions", () => ({ getWeeklyWaits, getTwoWeeks: async () => null, getFormDecisions: async () => null }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getCenterSummaries: async () => null, getStepPlaces: async () => null, getReportedSummary, getFamilySummary: getReportedSummary }));
@@ -85,6 +87,20 @@ beforeEach(() => {
   getPostedHistory.mockResolvedValue([]);
   getSampleMonths.mockReset();
   getSampleMonths.mockResolvedValue(null);
+});
+
+describe("how long approvals had waited, week by week", () => {
+  it("is on the form's page only while the form is in the document", async () => {
+    getWeeklyWaits.mockResolvedValue({
+      as_of: "2026-12-24", min_week: 100, soon_days: 21,
+      forms: { "I-140": { from: "2026-12-14", newest: "2026-12-14", dated_within: 1, quarters: [], weeks: [["2026-12-14", 3_688, 46, 41, 50, 0.43]] } },
+    });
+    const { container } = render(await UscisFormPage({ params: Promise.resolve({ form: "i-140" }) }));
+    expect(container.querySelector("#approval-waits")?.textContent).toContain("had waited a median of 46 days since USCIS received them.");
+    const other = render(await UscisFormPage({ params: Promise.resolve({ form: "i-129" }) }));
+    expect(other.container.querySelector("#approval-waits")).toBeNull();
+    getWeeklyWaits.mockResolvedValue(null);
+  });
 });
 
 describe("the I-140's posted times when USCIS has posted again", () => {

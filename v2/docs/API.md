@@ -165,6 +165,10 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > page's own rule (`src/lib/decisionsOverTime.ts`): two counts, never added.
 > `/v1/consulates` answers `nationalVisaCenter` from the newest reading in `perm_docs['nvc_timeframes']`. `visaStatuses` there is the list in `convex/lib/visaStatus.ts`, the one the site's page and the extension read.
 >
+> **How long a week's approvals had waited (1.24.0).** `/v1/uscis/decisions` gives `approvalWaits` from
+> `perm_docs['uscis_weekly_waits']` (`scripts/lib_weekly_waits.py`), for the weeks inside `time`. A form is in it only
+> while its approvals and median match USCIS's last four published quarters; the rest get null.
+>
 > **Time frames (1.16.0).** `/v1/employers/{slug}?time=` adds `period` from the employer's row in
 > `perm_employer_months` (`getEmployerMonths`); `/v1/uscis/rfe-rates?time=` adds `period` from the months the RFE
 > page's picker reads. Both count whole months, refuse a month or range outside what's held, and change nothing

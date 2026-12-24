@@ -180,13 +180,13 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_uscis_figures",
     title: "Get USCIS processing times and form figures",
     description:
-      `USCIS only; DOL's PERM and wage times are get_queue. about picks the figures. processing_times: ${W.getUscisProcessingTimes}. step_times: ${W.getUscisStepTimes} (people's own reports: get_timelines). month_so_far: ${W.getUscisMonthSoFar}. decisions: ${W.getUscisDecisions}. i130: ${W.getUscisRelatives}. filing_charts: ${W.getUscisFilingCharts}. i140 and i485: ${W.uscisCounts}. premium: ${W.getUscisPremium}. rfe_rates: ${W.getUscisRfeRates}. quarterly: ${W.getUscisQuarterlyFigures}, by family. h1b_limit: ${W.getSixYearLimit}. Each part carries its own date.`,
+      `USCIS only; DOL's PERM and wage times are get_queue. about picks the figures. processing_times: ${W.getUscisProcessingTimes}. step_times: ${W.getUscisStepTimes} (people's own reports: get_timelines). month_so_far: ${W.getUscisMonthSoFar}. decisions: ${W.getUscisDecisions}. i130: ${W.getUscisRelatives}. filing_charts: ${W.getUscisFilingCharts}. i140 and i485: ${W.uscisCounts}. premium: ${W.getUscisPremium}. rfe_rates: ${W.getUscisRfeRates}. quarterly: ${W.getUscisQuarterlyFigures}, by family. h1b_limit: ${W.getSixYearLimit}. Each part is dated.`,
     ops: byValue("about", USCIS_ABOUT),
     pick: (a) => USCIS_ABOUT[String(a.about) as keyof typeof USCIS_ABOUT] ?? "getUscisProcessingTimes",
     selector: { name: "about", required: true, description: "Which figures.", enum: Object.keys(USCIS_ABOUT) },
     words: {
       form: "A form like I-485, for processing_times, step_times, month_so_far, decisions or premium.",
-      time: "For decisions, and for rfe_rates by whole months: 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all.",
+      time: "For decisions and rfe_rates (whole months): 1, 2, 3, 6 or 12 months back, a month (2026-11), two days (2026-12-01..2026-12-15) or all.",
       office: "An office's code like NBC, for processing_times or step_times.",
       visa: "h1b, l1a, l1b, l1, l1_blanket, o, p, r1, tn, h2a or h2b, for rfe_rates.",
       family: `${QUARTERLY_FAMILIES.join(", ")}, for quarterly.`,

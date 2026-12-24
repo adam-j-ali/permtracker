@@ -580,6 +580,8 @@ PRECOMPUTED_DOCS = {
     # Rebuilt by ingest_seasonal_jobs.py after each day's load.
     "job_order_timing": (4, "how long an H-2A job order's approval takes, on its lookup"),
     "seasonal_timing": (45, "the seasonal case page's decision-timing panel"),
+    # Written by each nightly history load that has a new file; kept as it was when no form passes its checks.
+    "uscis_weekly_waits": (5, "how long each week's approvals had waited, on /uscis-decisions/[form]"),
     # Rebuilt twice a day by ingest_uscis_posted_times.py; the pages fall back to the typed I-140 figures without it.
     "uscis_posted_times": (3, "USCIS's posted processing times and their history on /uscis-processing-times"),
     # Written by the monthly PERM disclosure run with the entities, or by a builder of that run that keeps no run row

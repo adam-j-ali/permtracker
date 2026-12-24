@@ -90,7 +90,7 @@ import {
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.23.0";
+export const API_VERSION = "1.24.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -758,7 +758,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/uscis/decisions",
     summary: "Get a form's approvals over any time frame",
     description:
-      "How many of a form's cases USCIS approved and denied over any time frame, from two counts that are never added together. dailyCount is ours, by the date on USCIS's own notice, online cases only, from December 1, 2026. uscisReport is USCIS's own monthly report, paper cases included, for six forms (I-130, I-360, I-485, I-751, I-765, N-400) and the months before ours starts. A range counts each month it touches whole in uscisReport. Say which count a figure comes from when quoting it.",
+      "How many of a form's cases USCIS approved and denied over any time frame, from two counts that are never added together. dailyCount is ours, by the date on USCIS's own notice, online cases only, from December 1, 2026. uscisReport is USCIS's own monthly report, paper cases included, for six forms (I-130, I-360, I-485, I-751, I-765, N-400) and the months before ours starts. A range counts each month it touches whole in uscisReport. Say which count a figure comes from when quoting it. For the few forms where our sample matches USCIS's own quarterly counts, approvalWaits gives the median days each week's approvals had waited.",
     example: "/uscis/decisions?form=I-485&time=3",
     params: [
       { ...FORM, description: "A USCIS form, like I-485, I-765 or I-130, or all for every form together. I-485 when left out.", minLength: 3 },

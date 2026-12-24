@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.24.0",
+    date: "2026-12-24",
+    changes: [
+      "/uscis/decisions gains approvalWaits: the median days each week's approvals had waited since USCIS received them, with its 95% range, for the few forms where our sample matches USCIS's own quarterly counts. Null for every other form. unreadable names a part that couldn't be read. Assistants have the same in get_uscis_figures.",
+    ],
+  },
+  {
     version: "1.23.0",
     date: "2026-12-24",
     changes: [

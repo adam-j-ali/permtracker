@@ -41,8 +41,8 @@ import { doc, getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepPlaces, getStepTimes } from "@/lib/db/reportedSummary";
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
-import { parseTimeFrame, timeFrameKey } from "@/lib/timeFrame";
-import { getFormDecisions, getMonthSoFar, getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { parseTimeFrame, timeFrameDays, timeFrameKey } from "@/lib/timeFrame";
+import { getFormDecisions, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { decisionsOver, EVERY_FORM } from "@/lib/decisionsOverTime";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
@@ -67,6 +67,7 @@ import { USCIS_CHARTS_URL } from "@/lib/uscisCharts";
 import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
 import { officePace } from "@/lib/i130Moved";
 import { weekPair, type TwoWeeksDoc } from "@/lib/uscisWeeks";
+import { waitsOf, type WaitsShown } from "@/lib/weeklyWaits";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { MONTH_FORMS, isMonthForm } from "@convex/lib/monthAlerts";
@@ -503,6 +504,20 @@ function weekOut(doc: TwoWeeksDoc | null, form: string) {
     : null;
 }
 
+/** The weeks inside the time asked for with their approvals' waits, newest first; null for a form that isn't shown. */
+function waitsOut(waits: WaitsShown | null, from: string, to: string) {
+  return (
+    waits && {
+      weeks: waits.weeks
+        .filter((w) => w[0] >= from && w[0] <= to)
+        .reverse()
+        .map(([weekOf, approved, median, low, high, soon]) => ({ weekOf, approved, medianDays: median, lowDays: low, highDays: high, shareWithin21Days: soon })),
+      receivedDayWithinDays: waits.dated_within,
+      newestWholeWeek: waits.newest,
+    }
+  );
+}
+
 /** The month so far for one form, from the reads and rules /uscis-decisions/<form> uses. */
 export async function readUscisMonthSoFar(formInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
   const form = formInput ? formName(formInput) : "I-485";
@@ -561,8 +576,17 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
   const time = parseTimeFrame(timeInput || "3");
   if (!time) return bad(TIME_WORDS);
   return keep(`decisions:${form}:${timeFrameKey(time)}`, async () => {
-    const held = await getFormDecisions(form);
+    const unreadable: string[] = [];
+    const [held, waits] = await Promise.all([
+      getFormDecisions(form),
+      getWeeklyWaits().catch((err) => {
+        unreadable.push("approvalWaits");
+        return softFail("api/figureReads.readUscisDecisions.waits", null)(err);
+      }),
+    ]);
     const got = decisionsOver(held, time);
+    const shown = waitsOf(waits, form);
+    const asked = shown && timeFrameDays(time, easternDay(), shown.from);
     if (!got) {
       return { ok: false, status: 404, code: "not_found", message: `There's no count of ${form} decisions yet.`, url: `${SITE_URL}/uscis-decisions` };
     }
@@ -574,6 +598,8 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
         dailyCount: got.daily && { from: got.daily.from, to: got.daily.to, approved: got.daily.approved, denied: got.daily.denied, stillBeingCounted: got.daily.filling },
         uscisReport: got.monthly && { from: got.monthly.from, to: got.monthly.to, approved: got.monthly.approved, denied: got.monthly.denied, monthsMissing: got.monthly.missing },
         dailyCountStarts: held.days?.from ?? null,
+        approvalWaits: asked ? waitsOut(shown, asked.from, asked.to) : null,
+        unreadable,
       },
       meta: { source: SAMPLE_SOURCE, asOf: held.days?.to ?? null, url: `${SITE_URL}/uscis-decisions${isMonthForm(form) ? `/${form.toLowerCase()}` : ""}#any-time` },
     });

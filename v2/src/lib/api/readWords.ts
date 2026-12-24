@@ -29,7 +29,7 @@ export const READ_WORDS = {
   getUscisProcessingTimes: "what USCIS posts by form and office, and whether it went up or down",
   getUscisStepTimes: "how long each step took in our receipt sample",
   getUscisMonthSoFar: "a form's approvals this month by day, its pace, this week against last, and which filing months are being approved",
-  getUscisDecisions: "a form's approvals and denials over any time, our daily count and USCIS's own report kept apart",
+  getUscisDecisions: "a form's approvals and denials over any time, our count and USCIS's kept apart, and each week's median wait",
   getUscisRelatives: "where USCIS holds the waiting petitions, and each field office's pace",
   getUscisFilingCharts: "which visa bulletin chart USCIS accepts for an I-485",
   uscisCounts: "receipts, approvals, denials and pending",
