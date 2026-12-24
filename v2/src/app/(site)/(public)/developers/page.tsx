@@ -16,6 +16,7 @@ import {
   BroadcastIcon,
   BuildingsIcon,
   CalendarCheckIcon,
+  CaretDownIcon,
   ClockCountdownIcon,
   DatabaseIcon,
   DownloadSimpleIcon,
@@ -48,6 +49,7 @@ import { SANDBOX_CASE_NUMBERS } from "@/lib/api/sandbox";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { ListPages } from "@/components/ui/list-pages";
+import { FoldClose } from "@/components/ui/fold-close";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
@@ -117,7 +119,7 @@ const tagIcon = (name: string) => TAG_ICONS.find(([re]) => re.test(name))?.[1] ?
 function Stat({ icon: Icon, figure, words }: { icon: typeof DatabaseIcon; figure: string; words: string }) {
   return (
     <li className="flex items-center gap-3 border-2 border-border bg-card p-3">
-      <Icon className="size-14 shrink-0 text-data-info-ink" weight="duotone" aria-hidden="true" />{" "}
+      <Icon className="size-10 shrink-0 text-data-info-ink" weight="duotone" aria-hidden="true" />{" "}
       <span className="min-w-0">
         <span className="block font-heading text-2xl font-bold tabular-nums">{figure}</span>{" "}
         <span className="block text-base leading-snug text-soft">{words}</span>
@@ -298,7 +300,7 @@ export default function DevelopersPage() {
                 {i + 1}
               </span>{" "}
               <span className="font-heading text-xl font-bold">{keepWhole(s.title)}</span>{" "}
-              <s.icon className="ml-auto size-14 shrink-0" weight="duotone" aria-hidden="true" />
+              <s.icon className="ml-auto size-10 shrink-0" weight="duotone" aria-hidden="true" />
             </p>{" "}
             <p className="mt-3 text-base leading-relaxed text-soft">{s.body}</p>{" "}
             <Code>{s.code}</Code>{" "}
@@ -315,7 +317,7 @@ export default function DevelopersPage() {
           Every account gets the Plus plan&rsquo;s limits, with exports, live DOL lookups and webhooks. It&rsquo;s free.
         </p>{" "}
         <ScrollBox cue label="Plans and their limits" className="mt-4 border-t-2 border-[var(--object-border)]">
-          <table className="w-full min-w-[480px] text-left text-sm">
+          <table className="w-full text-left text-sm max-sm:[&_td]:px-2 max-sm:[&_th]:px-2 sm:min-w-[480px]">
             <thead className="bg-muted">
               <tr>
                 <th scope="col" className="px-4 py-3 font-bold">Allowance{" "}</th>
@@ -375,12 +377,15 @@ export default function DevelopersPage() {
           const rows = ENDPOINTS.filter((e) => e.tag === tag.name);
           const Icon = tagIcon(tag.name);
           return (
-            <div key={tag.name} className="mt-6">
-              <h3 className="flex items-center gap-3 font-heading text-xl font-bold">
-                <Icon className="size-10 shrink-0" weight="duotone" aria-hidden="true" />{" "}
-                <span>{keepWhole(tag.name)}</span>
-              </h3>{" "}
-              <ChapterFold summary={`${rows.length} ${rows.length === 1 ? "endpoint" : "endpoints"}: ${tag.name}`} className="mt-2">
+            /* One row a family: icon, name and count, the whole row opening its endpoints (ChapterFold's own look). */
+            <details key={tag.name} className="fold-live group mt-2" suppressHydrationWarning>
+              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 bg-tint px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                <Icon className="size-8 shrink-0" weight="duotone" aria-hidden="true" />{" "}
+                <h3 className="min-w-0 flex-1 font-heading text-lg font-bold underline-offset-4 group-hover:underline">{keepWhole(tag.name)}</h3>{" "}
+                <span className="shrink-0 text-sm text-soft">{`${rows.length} ${rows.length === 1 ? "endpoint" : "endpoints"}`}</span>{" "}
+                <CaretDownIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
+              </summary>{" "}
+              <div className="mt-4">
               <p className="max-w-3xl text-base leading-relaxed text-soft">{keepWhole(tag.description)}</p>{" "}
               <ScrollBox cue label={`${tag.name} endpoints`} className="mt-3 border-t-2 border-[var(--object-border)]">
                 <table className="w-full text-left text-sm max-sm:block sm:min-w-[640px]">
@@ -415,8 +420,9 @@ export default function DevelopersPage() {
                   </tbody>
                 </table>
               </ScrollBox>
-              </ChapterFold>
-            </div>
+              </div>{" "}
+              <FoldClose />
+            </details>
           );
         })}{" "}
         <details className="group/fold mt-4 bg-tint px-4 py-3 border-2 border-border">
@@ -467,20 +473,20 @@ export default function DevelopersPage() {
 }`}</Code>
         </More>{" "}
         <ScrollBox cue label="Error codes" className="mt-4 border-t-2 border-[var(--object-border)]">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="bg-muted">
+          <table className="w-full text-left text-sm max-sm:block sm:min-w-[640px]">
+            <thead className="bg-muted max-sm:hidden">
               <tr>
                 <th scope="col" className="px-4 py-3 font-bold">Status{" "}</th>
                 <th scope="col" className="px-4 py-3 font-bold">Code{" "}</th>
                 <th scope="col" className="px-4 py-3 font-bold">What it means{" "}</th>
               </tr>
             </thead>
-            <tbody id="api-error-rows" className="divide-y divide-border">
+            <tbody id="api-error-rows" className="divide-y divide-border max-sm:block">
               {API_ERRORS.map((e) => (
-                <tr key={e.code} id={errorAnchor(e.code)} className="scroll-mt-28 align-top">
-                  <td className="px-4 py-3 font-mono font-bold">{e.status}{" "}</td>
-                  <td className="px-4 py-3 font-mono">{e.code}{" "}</td>
-                  <td className="px-4 py-3 leading-relaxed">
+                <tr key={e.code} id={errorAnchor(e.code)} className="scroll-mt-28 align-top max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:py-2">
+                  <td className="px-4 py-3 font-mono font-bold max-sm:px-2 max-sm:py-1">{e.status}{" "}</td>
+                  <td className="px-4 py-3 font-mono max-sm:min-w-0 max-sm:px-2 max-sm:py-1 max-sm:[overflow-wrap:anywhere]">{e.code}{" "}</td>
+                  <td className="px-4 py-3 leading-relaxed max-sm:w-full max-sm:px-2 max-sm:py-1">
                     <span className="block font-bold">{keepWhole(e.title)}</span>{" "}
                     <span className="mt-1 block">{e.meaning}</span>{" "}
                     <span className="mt-1 block text-soft">{e.counted ? "Counted, because the lookup ran." : "Not counted."}</span>{" "}

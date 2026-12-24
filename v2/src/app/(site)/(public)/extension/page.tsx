@@ -323,7 +323,7 @@ export default async function ExtensionPage() {
             return (
               <div key={term} className="grid grid-cols-1 gap-2 px-5 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6">
                 <dt className="flex items-center gap-3 self-start font-heading text-lg font-bold">
-                  <Icon className="size-14 shrink-0" weight="duotone" aria-hidden="true" />{" "}
+                  <Icon className="size-10 shrink-0" weight="duotone" aria-hidden="true" />{" "}
                   {term}
                 </dt>{" "}
                 <dd className="space-y-3 text-base leading-relaxed text-soft">

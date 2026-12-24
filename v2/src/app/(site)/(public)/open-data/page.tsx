@@ -286,7 +286,7 @@ export default async function OpenDataPage() {
             return (
               <li key={f.dataset} className="flex flex-col border-2 border-border bg-card p-4">
                 <div className="flex items-start gap-3">
-                  <BoldPicture name={FIGURE_PICTURE[f.href] ?? "stamp"} framed className="w-20 shrink-0" />
+                  <BoldPicture name={FIGURE_PICTURE[f.href] ?? "stamp"} framed className="w-12 shrink-0" />
                   <div className="min-w-0">
                     <h3 className="font-heading text-lg font-bold leading-tight">{keepWhole(datasetLabel(f.dataset))}</h3>{" "}
                     <p className="mt-1 text-sm font-semibold text-muted-foreground">{KIND_NAME[kind ?? "official"]}</p>{" "}

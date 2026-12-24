@@ -15,9 +15,9 @@ interface HastNode {
 }
 
 const MARKS: ReadonlyArray<[string, string]> = [
-  ["It said:", "border-l-8 border-chart-red pl-3"],
-  ["What was true:", "border-l-8 border-chart-green pl-3"],
-  ["What changed:", "border-l-8 border-border pl-3"],
+  ["It said:", "border-l-4 border-chart-red pl-3"],
+  ["What was true:", "border-l-4 border-chart-green pl-3"],
+  ["What changed:", "border-l-4 border-border pl-3"],
 ];
 
 const textOf = (node: HastNode): string => node.value ?? (node.children ?? []).map(textOf).join("");
@@ -74,6 +74,23 @@ function months(counts: Map<string, { id: string; n: number }>): HastNode {
   ]);
 }
 
+/** Under the bars, the log's first sentence; what else it says about itself is one press away. */
+function intro(before: HastNode[]): HastNode[] {
+  const [first, ...rest] = before.filter((n) => n.type !== "text" || n.value?.trim());
+  const lead = first?.children?.[0];
+  const cut = lead?.type === "text" ? (lead.value ?? "").indexOf(". ") : -1;
+  if (!first || cut < 0) return before;
+  const after = el("p", {}, [words((lead!.value ?? "").slice(cut + 2)), ...first.children!.slice(1)]);
+  return [
+    el("p", {}, [words((lead!.value ?? "").slice(0, cut + 1))]),
+    el("details", { className: ["group/fold"] }, [
+      el("summary", { className: ["flex min-h-11 cursor-pointer items-center font-bold"] }, [words("What goes in this log")]),
+      after,
+      ...rest,
+    ]),
+  ];
+}
+
 export function rehypeCorrections() {
   return (tree: HastNode) => {
     const all = tree.children ?? [];
@@ -88,8 +105,8 @@ export function rehypeCorrections() {
     }
     if (newest.list.length === 0) return;
     tree.children = [
-      ...newest.before,
       months(counts),
+      ...intro(newest.before),
       el("div", { id: "corrections-newest", className: ["scroll-mt-24"] }, newest.list),
       {
         type: "mdxJsxFlowElement",

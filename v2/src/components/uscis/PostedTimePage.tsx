@@ -221,7 +221,7 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
               { Icon: ArrowsClockwiseIcon, words: `A request for evidence stops the clock, and a new ${premium.businessDays} business days starts when USCIS receives your answer.` },
             ].map(({ Icon, words }) => (
               <li key={words} className="border-2 border-border bg-tint p-4">
-                <Icon className="size-14" weight="duotone" aria-hidden="true" />{" "}
+                <Icon className="size-10" weight="duotone" aria-hidden="true" />{" "}
                 <p className="mt-2">{keepWhole(words)}</p>
               </li>
             ))}
@@ -242,17 +242,18 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
 
       <PageSection id="meaning" title="What the posted time means">
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">
-          {/* The posted figure is the eighth of ten: what it covers, drawn. */}
-          <div>
-            <div role="img" aria-label="Ten petitions: 8 decided within the posted time, 2 took longer" className="grid grid-cols-10 gap-1">
-              {Array.from({ length: 10 }, (_, i) => (
-                <span key={i} className={`h-14 border-2 border-border ${i < 8 ? "bg-chart-green" : "bg-chart-yellow"}`} />
-              ))}
-            </div>{" "}
-            <p aria-hidden="true" className="mt-1 flex justify-between text-sm font-semibold">
-              <span>8 in 10, within it</span> <span>2 longer</span>
-            </p>
-          </div>{" "}
+          {times?.now.length ? (
+            <div>
+              <div role="img" aria-label="Ten petitions: 8 decided within the posted time, 2 took longer" className="grid grid-cols-10 gap-1">
+                {Array.from({ length: 10 }, (_, i) => (
+                  <span key={i} className={`h-14 border-2 border-border ${i < 8 ? "bg-chart-green" : "bg-chart-yellow"}`} />
+                ))}
+              </div>{" "}
+              <p aria-hidden="true" className="mt-1 flex justify-between text-sm font-semibold">
+                <span>8 in 10, within it</span> <span>2 longer</span>
+              </p>
+            </div>
+          ) : null}{" "}
           <p>
             {keepWhole(
               `USCIS's processing-times page prints one time for ${subject.printsOne}: the time within which it finished 80% of the ${plural} it decided over the past six months.${
