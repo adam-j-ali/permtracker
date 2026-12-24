@@ -112,7 +112,7 @@ def seed() -> SqliteTurso:
     db.execute("INSERT INTO perm_employer_years VALUES ('alpha',2022,50,0,0)")
     db.execute("INSERT INTO perm_employer_years VALUES ('beta',2025,9,0,0)")
     db.execute("INSERT INTO debarments VALUES ('gamma','H-2A','2026-01-01','2027-01-01',NULL)")
-    db.execute("INSERT INTO debarments VALUES ('beta','PERM','2020-01-01','2021-01-01')")
+    db.execute("INSERT INTO debarments VALUES ('beta','PERM','2020-01-01','2021-01-01',NULL)")
     db.execute("INSERT INTO warn_notices VALUES ('beta','2026-05-01',120)")
     db.execute("INSERT INTO warn_notices VALUES ('beta','2020-05-01',999)")
     db.execute("INSERT INTO cap_exempt_employers VALUES ('alpha','research',3,4)")
