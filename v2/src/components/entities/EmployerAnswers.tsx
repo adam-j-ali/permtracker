@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 /** One answer: the question as people ask it and its plain-text answer (employerAnswers, firmAnswers). */
 export interface EntityAnswer {
@@ -46,13 +47,15 @@ export function EntityAnswers({
             <Fragment key={a.id}>
               {" "}
               <div className="bg-tint p-4 sm:p-5">
-                <h3 className="font-heading text-lg font-bold leading-snug [overflow-wrap:anywhere]">{keepWhole(a.question)}</h3>{" "}
-                <p className="mt-2 max-w-prose text-base leading-relaxed">{keepWhole(a.answer)}</p>{" "}
-                {link ? (
-                  <a href={link.href} className="link mt-1 inline-flex min-h-11 items-center">
-                    {link.text}
-                  </a>
-                ) : null}
+                {/* A phone lists the questions and opens one at a time; the answers stay in the served page. */}
+                <PhoneFold plain title={<h3 className="font-heading text-lg font-bold leading-snug [overflow-wrap:anywhere]">{keepWhole(a.question)}</h3>}>
+                  <p className="mt-2 max-w-prose text-base leading-relaxed">{keepWhole(a.answer)}</p>{" "}
+                  {link ? (
+                    <a href={link.href} className="link mt-1 inline-flex min-h-11 items-center">
+                      {link.text}
+                    </a>
+                  ) : null}
+                </PhoneFold>
               </div>
             </Fragment>
           );
