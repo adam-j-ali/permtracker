@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { blockNumbersStatement, type BlockCount } from "@/lib/blockNumbers";
+import type { PetitionDays } from "@/lib/blockPremium";
 import type { EbSplit } from "@/lib/uscisEbSplit";
 import { isBlock, parseBlock, receiptBlock } from "@convex/lib/receiptBlocks";
 import { parseSlice, SLICE_MAX } from "@convex/lib/receiptSlices";
@@ -250,12 +251,12 @@ export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatu
 }
 
 /**
- * Blocks' rows of one kind ("online", "paper", "mix") from uscis_sample_block_rows, which the sample's load writes
+ * Blocks' rows of one kind ("online", "paper", "mix", "petitions") from uscis_sample_block_rows, which the sample's load writes
  * beside its documents (Nov 30 2026): a block page's part of a 2.5 to 4.7 MB document cost SQLite a parse of the
  * whole of it, about 600 times an hour each. Null while the table isn't there (the documents are read then); any
  * other failure throws, so a page keeps its last good render.
  */
-async function blockRows(kind: "online" | "paper" | "mix", where: string, args: readonly unknown[]): Promise<{ block: string; as_of: string; json: string }[] | null> {
+async function blockRows(kind: "online" | "paper" | "mix" | "petitions", where: string, args: readonly unknown[]): Promise<{ block: string; as_of: string; json: string }[] | null> {
   try {
     return await rows<{ block: string; as_of: string; json: string }>(
       `SELECT block, as_of, json FROM uscis_sample_block_rows WHERE kind = ? AND ${where}`,
@@ -279,6 +280,13 @@ export const getPaperBlockFigures = cache(async (block: string): Promise<BlockFi
     [`$.by_block.${block}`],
   );
   return row?.figures ? (JSON.parse(String(row.figures)) as BlockFigures) : null;
+});
+
+/** One online block's I-140s and the days they were decided (kind 'petitions'), or null where too few are held. */
+export const getPetitionDays = cache(async (block: string): Promise<(PetitionDays & { as_of: string }) | null> => {
+  if (parseBlock(block)?.series !== "online") return null;
+  const own = await blockRows("petitions", "block = ?", [block]);
+  return own?.length ? { ...(JSON.parse(own[0]!.json) as PetitionDays), as_of: own[0]!.as_of } : null;
 });
 
 /** One block's I-485s filed with an I-485J, inferred from the receipt numbers ('uscis_sample_eb_split'). */

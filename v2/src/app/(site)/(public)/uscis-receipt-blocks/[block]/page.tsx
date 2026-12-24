@@ -33,6 +33,7 @@ import { CaveatBox } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { BlockFormBars } from "@/components/uscis/BlockFormBars";
 import { BlockEbSplit } from "@/components/uscis/BlockEbSplit";
+import { BlockPremium } from "@/components/uscis/BlockPremium";
 import { SampleMoves } from "@/components/uscis/SampleMoves";
 import { SliceSteps } from "@/components/uscis/SliceSteps";
 import { parseSlice, sliceOfInput } from "@convex/lib/receiptSlices";
@@ -45,9 +46,11 @@ import {
   getEbSplit,
   getMixBlockTotals,
   getPaperBlockFigures,
+  getPetitionDays,
   getSampleBlocks,
   getSampleMeta,
 } from "@/lib/db/uscisSample";
+import { blockPremium } from "@/lib/blockPremium";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -163,7 +166,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const orderNote = numberOrderNote(block);
   const around = blockRange(block, 2);
   const slice = parseSlice(block);
-  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvalDays, reported] = await Promise.all([
+  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvalDays, reported, petitions] = await Promise.all([
     getSampleMeta(),
     getSampleBlocks(),
     getBlockMoves(block).catch(softFail("getBlockMoves", [])),
@@ -177,6 +180,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
     online ? Promise.resolve(null) : getPaperBlockFigures(block).catch(softFail("getPaperBlockFigures", null)),
     getBlockApprovalDays(block).catch(softFail("getBlockApprovalDays", [])),
     getReportedSummary().catch(softFail<ReportedSummary | null>("getReportedSummary", null)),
+    getPetitionDays(block).catch(softFail("getPetitionDays", null)),
   ]);
   const choices = mixRows ? blockFormChoices(mixRows.byForm) : [];
   const mix = choices[0]?.mix ?? null;
@@ -184,6 +188,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const coverage = blockCoverage(figs, block);
   const forms = figs ? blockForms(figs) : [];
   // Every share is a count of every number: a margin column would repeat each share as its own range.
+  // Counted in full only: in a sample the piles are the draw's.
+  const premium = coverage.every && petitions ? blockPremium(petitions, coverage.received, petitions.as_of) : null;
   const exact = forms.every((f) => countedExactly(f.approved, coverage.every));
   const near = online
     ? doc
@@ -389,6 +395,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             ) : null}
           </section>
 
+          {premium ? <BlockPremium block={block} split={premium} /> : null}{" "}
           {/* Only once the night's split exists: before its first load, "the numbers don't settle it" would be untrue. */}
           {eb && forms.some((f) => f.form === "I-485") ? (
             <BlockEbSplit
