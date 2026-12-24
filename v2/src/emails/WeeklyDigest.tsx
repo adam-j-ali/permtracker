@@ -169,6 +169,20 @@ export function WeeklyDigest({
 
       <EmployersWeek lines={digestContent.employers} />
 
+      {digestContent.nvc ? (
+        <Section>
+          <Text className="em-text" style={styles.sectionHeader}>
+            At the National Visa Center
+          </Text>
+          <Text className="em-text" style={styles.roadMove}>
+            {digestContent.nvc}{" "}
+            <Link href={`${baseUrl}/cases?nvc=true`} className="em-link">
+              See which cases
+            </Link>
+          </Text>
+        </Section>
+      ) : null}
+
       {/* Recent Activity */}
       {recentCaseUpdates.length > 0 && (
         <>

@@ -27,6 +27,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { longDate, monthTick, monthYear, shortDate } from "@convex/lib/months";
 import { MiddleHalfBar } from "@/components/community/MiddleHalfBar";
+import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { WindowBar } from "@/components/data/WindowBar";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { LineChart } from "@/components/numbers/LineChart";
@@ -383,6 +384,11 @@ export function Hero({
         </p>
       ) : null}{" "}
       {data.nowLine && data.nowWindow ? <WindowBar w={data.nowWindow} today={data.nowWindow.today} className="mt-4 max-w-3xl" /> : null}{" "}
+      {data.nowLine && data.nvc ? (
+        <div className="mt-3">
+          <NvcOwnMore own={data.nvc} />
+        </div>
+      ) : null}{" "}
       {nextShown ? (
         <p className="mt-4 flex items-start gap-2 text-base font-semibold">
           <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-primary-text" />{" "}

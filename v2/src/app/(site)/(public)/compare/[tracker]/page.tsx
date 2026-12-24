@@ -229,7 +229,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
           </ul>
         </section>
       ) : null}{" "}
-      <section aria-label="What each does that the other doesn't" className={`mt-10 grid grid-cols-1 gap-5 [&>*]:min-w-0 ${t.beatsUs.length && alone.length ? "md:grid-cols-2" : ""}`}>
+      <section aria-label="What each does that the other doesn't" className={`mt-10 grid grid-cols-1 items-start gap-5 [&>*]:min-w-0 ${t.beatsUs.length && alone.length ? "md:grid-cols-2" : ""}`}>
         {t.beatsUs.length ? <Points title={`What ${t.name} has that we don't`} items={t.beatsUs.map((b) => ({ key: b, text: b }))} /> : null}{" "}
         {alone.length ? <Points mine title={`What we have that ${t.name} doesn't`} items={alone.map((r) => ({ key: r.key, row: r.key, text: r.label, note: r.ours.note }))} /> : null}
       </section>{" "}

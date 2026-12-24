@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarCheckIcon } from "@phosphor-icons/react";
+import { CalendarCheckIcon, HourglassMediumIcon } from "@phosphor-icons/react";
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { InterviewEstimateAnswer } from "@/components/consular/InterviewEstimate";
+import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useConsularScheduling, type ReportedSpan } from "@/hooks/useConsularScheduling";
+import { useNvcOwnDay } from "@/hooks/useNvcOwnDay";
 import { formatInt } from "@/lib/format";
+import { type NvcOwnDay } from "@/lib/nvcOwnDay";
+import { cn } from "@/lib/utils";
 import { windowText } from "@/lib/reportedSummary";
 import { estimateScheduling, ivKindOf } from "@/lib/consular/interviewEstimate";
 import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
@@ -27,6 +31,9 @@ import type { CaseDetailData } from "./case-detail-types";
  * come, it says how long one lasted for the people who reported theirs instead, and once a visa was refused on another
  * ground, the last day new evidence makes the consulate look again (convex/lib/visaRefusal.ts). The post's history is read in the
  * browser from an aggregate route that takes no case data.
+ *
+ * Before the case is documentarily complete it's the National Visa Center's to move, so the card says when NVC should
+ * reach the case's own day (src/lib/nvcOwnDay.ts), with or without a consulate.
  */
 export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDetailData }) {
   const post = CONSULAR_DETAILS_OPEN ? caseData.consularPost : undefined;
@@ -35,28 +42,33 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
   const held = caseData.consularAdminProcessingDate && !caseData.visaIssuedDate ? caseData.consularAdminProcessingDate : null;
   const { scheduling, failed } = useConsularScheduling(post, !!complete || held !== null);
 
+  const today = easternDay();
+  const nvc = useNvcOwnDay(caseData, today);
+
   // Without a consulate or a documentarily complete month there's no estimate to carry the worldwide pause's line, so
   // it stands on its own until the case's interview has been held.
-  const today = easternDay();
   const pause = !caseData.visaIssuedDate && !held && !(caseData.consularInterviewDate && caseData.consularInterviewDate < today) ? <ConsularPauseNote /> : null;
   const refused = standingVisaRefusal(caseData);
   // A later 221(g) is where the case is now.
   if (refused && !(held && held > refused)) return <VisaRefused on={refused} ground={caseData.visaRefusalGround} post={post} today={today} />;
-  if (!post) return pause;
+  if (!post && !nvc.waiting) return pause;
   const kind = ivKindOf(caseData);
   const caseMonth = complete ? complete.slice(0, 7) : "";
   const postHref = `/consular-posts/${post}`;
+  const title = nvc.waiting ? "At the National Visa Center" : "Your interview";
 
   return (
-    <section aria-label="Your interview" className="detail-card">
+    <section aria-label={title} className="detail-card">
       <div className="detail-card-head ch-consular">
         <h2 className="flex items-center gap-1.5">
           <CalendarCheckIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          Your interview
+          {title}
         </h2>{" "}
-        <Link href={postHref} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
-          {scheduling?.name ?? post}
-        </Link>
+        {post ? (
+          <Link href={postHref} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+            {scheduling?.name ?? post}
+          </Link>
+        ) : null}
       </div>
       <div className="space-y-3 p-4 text-sm">
         {held ? (
@@ -65,6 +77,17 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
             <Link href="/221g-administrative-processing" className="link inline-flex min-h-11 items-center font-semibold">
               {keepWhole("How long a 221(g) lasts, and what to do")}
             </Link>
+          </>
+        ) : nvc.waiting ? (
+          <>
+            {nvc.own ? (
+              <NvcOwnAnswer own={nvc.own} />
+            ) : nvc.failed ? (
+              <p className="text-data-warn-ink">The National Visa Center&rsquo;s dates couldn&rsquo;t be read just now. Try again in a minute.</p>
+            ) : nvc.readings ? null : (
+              <p className="text-soft">Reading the National Visa Center&rsquo;s dates&hellip;</p>
+            )}{" "}
+            {pause}
           </>
         ) : !complete ? (
           <>
@@ -94,6 +117,21 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
         )}
       </div>
     </section>
+  );
+}
+
+/** When NVC should reach the case's own day, or that it has, with whether that step is getting faster or slower. */
+function NvcOwnAnswer({ own }: { own: NvcOwnDay }) {
+  const Icon = own.reach.reached ? CalendarCheckIcon : HourglassMediumIcon;
+  return (
+    <>
+      <div className={cn("flex flex-wrap items-center gap-3 border-2 border-foreground p-3 sm:flex-nowrap sm:p-4", own.reach.reached ? "bg-soft-good" : "bg-soft-warn")}>
+        <Icon weight="fill" aria-hidden="true" className="size-8 shrink-0 sm:size-9" />{" "}
+        <p className="min-w-0 basis-full font-heading text-lg font-bold sm:basis-auto">{keepWhole(own.line)}</p>
+      </div>{" "}
+      <p className="text-base">{keepWhole(own.more)}</p>{" "}
+      <NvcOwnMore own={own} />
+    </>
   );
 }
 

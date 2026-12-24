@@ -7,6 +7,7 @@ import type { BlockMix } from "@/lib/uscisSample";
 import type { CaseName } from "@/lib/myCase/whose";
 import type { FinalActionReading, PeerSpread } from "@/lib/greenCard/pictures";
 import type { StepWindow } from "@/lib/greenCard/window";
+import type { NvcOwnDay } from "@/lib/nvcOwnDay";
 import { formatInt } from "@/lib/format";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
@@ -127,6 +128,8 @@ export interface GreenCardHomeData {
   nowLine?: string | null;
   /** The window `nowLine` says, as days, with the day it was read against: the bar under the line (./window.ts). */
   nowWindow?: (StepWindow & { today: string }) | null;
+  /** `nowLine` is the National Visa Center's answer for the case's own day (src/lib/nvcOwnDay.ts). */
+  nvc?: NvcOwnDay | null;
   /** Their place in the lines ahead of them (src/lib/greenCard/forecast.ts). */
   places?: HomePlace[];
   /** Whether each pending USCIS step on the road can be asked about yet (src/lib/caseInquiry.ts). */

@@ -2,6 +2,6 @@
 import { cache } from "react";
 
 import { doc } from "@/lib/db/publicData";
-import type { NvcReading } from "@/lib/db/planFigures";
+import type { NvcReading } from "@/lib/nvcTimes";
 
 export const getNvcReadings = cache(async (): Promise<NvcReading[]> => (await doc<{ readings?: NvcReading[] }>("nvc_timeframes"))?.readings ?? []);

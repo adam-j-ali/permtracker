@@ -346,6 +346,7 @@ function CaseManagerCases() {
         prev.searchQuery === urlFilters.searchQuery &&
         prev.favoritesOnly === urlFilters.favoritesOnly &&
         prev.duplicatesOnly === urlFilters.duplicatesOnly &&
+        prev.atNvc === urlFilters.atNvc &&
         prev.activeOnly === urlFilters.activeOnly &&
         prev.kind === urlFilters.kind
       ) {

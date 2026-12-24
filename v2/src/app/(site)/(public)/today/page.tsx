@@ -54,7 +54,7 @@ import { getDolPosition } from "@/lib/db/dolPosition";
 import { getNewestDays } from "@/lib/db/newestDays";
 import { getLiveCensus } from "@/lib/db/liveCensus";
 import { doc, getVisaBulletins } from "@/lib/db/publicData";
-import type { NvcReading } from "@/lib/db/planFigures";
+import type { NvcReading } from "@/lib/nvcTimes";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { getUscisFormHistory, getUscisFormMedian } from "@/lib/db/uscisQuarterly";

@@ -15,6 +15,7 @@ import { HEARING_REMINDER_TYPE } from "./courtHearings";
 import { keyedHash, type TokenPurpose } from "./unsubscribeToken";
 import { MS_PER_DAY } from "./time";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
+import { isNvcDayType } from "./nvcDayNotice";
 import { VISA_LOOK_REMINDER_TYPE } from "./visaLooks";
 import { isRoadDayType } from "./roadDayWords";
 import { isPersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
@@ -295,6 +296,8 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
     if (r.deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE) continue;
     // And the reminder to look at a visa status again (lib/visaLooks.ts).
     if (r.deadlineType === VISA_LOOK_REMINDER_TYPE) continue;
+    // And the notice that NVC has reached the case's day (lib/nvcDayNotice.ts).
+    if (isNvcDayType(r.deadlineType)) continue;
     // And a DACA, TPS or asylum case's days (lib/roadDays.ts).
     if (isRoadDayType(r.deadlineType)) continue;
     // And the days the person's own passport, I-94 and visa stamp end (personalDocDates.ts): theirs alone.

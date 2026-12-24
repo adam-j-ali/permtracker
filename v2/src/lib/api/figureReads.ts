@@ -36,7 +36,7 @@ import { nextInterviewsAt } from "@/lib/visaWaits";
 import { getReportedOverview } from "@/lib/db/communityReports";
 import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
-import type { NvcReading } from "@/lib/db/planFigures";
+import type { NvcReading } from "@/lib/nvcTimes";
 import { doc, getI140Trends, getI485Trend } from "@/lib/db/publicData";
 import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary, getStepChoices, getStepPlaces, getStepTimes } from "@/lib/db/reportedSummary";
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";

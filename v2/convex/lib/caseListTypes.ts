@@ -86,6 +86,7 @@ export interface CaseListFilters {
   readonly searchQuery?: string;
   readonly favoritesOnly?: boolean;
   readonly duplicatesOnly?: boolean; // Show only cases marked as duplicates
+  readonly atNvc?: boolean; // Show only cases waiting on the National Visa Center
   readonly activeOnly?: boolean; // Exclude closed and complete (the green card received) cases
   /** One kind of case (convex/lib/perm/workVisa.ts), or "work-visa" for any H-1B or H-2 kind; a stage filter reads
    * green card cases only. */

@@ -5,7 +5,7 @@
  *
  * The case list's controls in two rows: which cases (Active, Completed,
  * Closed, All), then the search (debounced 300ms), one Filters panel (stage,
- * progress, duplicates only) and one Sort panel (the order and how many a
+ * progress, duplicates only, waiting on NVC) and one Sort panel (the order and how many a
  * page shows). Each panel stays open while you choose and closes on Done,
  * a press outside or Escape.
  */
@@ -310,6 +310,7 @@ export function CaseFilterBar({
     (filters.status && !tabSetsStatus ? 1 : 0) +
     (filters.progressStatus && activeTab !== "completed" ? 1 : 0) +
     (filters.duplicatesOnly ? 1 : 0) +
+    (filters.atNvc ? 1 : 0) +
     (filters.kind ? 1 : 0);
 
   // One tap each, over filters the list already reads and keeps in its address. Pressing a lit chip clears it.
@@ -481,6 +482,18 @@ export function CaseFilterBar({
               />{" "}
               Duplicates only
             </label>{" "}
+            {/* Offered once a case is at the consulate's stage, or while it's the one picked. */}
+            {(stages?.consular?.count ?? 0) > 0 || filters.atNvc ? (
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base">
+                <input
+                  type="checkbox"
+                  checked={Boolean(filters.atNvc)}
+                  onChange={(e) => onFiltersChange({ ...filters, atNvc: e.target.checked || undefined })}
+                  className="size-5 shrink-0 accent-primary"
+                />{" "}
+                Waiting on the National Visa Center
+              </label>
+            ) : null}{" "}
             <div className="mt-4 flex items-center justify-between gap-3 border-t-2 border-border pt-3">
               <p role="status" className="text-sm text-soft">
                 {activeFilters ? `${activeFilters} on` : "None on"}

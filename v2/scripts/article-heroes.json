@@ -2062,6 +2062,15 @@
     "credit": "Screenshot of permtracker.app, December 22, 2026",
     "alt": "PERM Tracker's table of one green card step at every USCIS office, with how many people reported it, the middle wait and the days 9 in 10 were within"
   },
+  "changelog/national-visa-center-week-by-week": {
+    "capture": {
+      "url": "/nvc-processing-times",
+      "scroll": "#week-by-week",
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 24, 2026",
+    "alt": "PERM Tracker's NVC processing times page: a chart of how many days behind the National Visa Center was each week from October 26 to December 21, 2026, one line for new cases and one for documents"
+  },
   "changelog/work-visa-cases-and-a-fuller-today": {
     "capture": {
       "url": "/pwd-cases",

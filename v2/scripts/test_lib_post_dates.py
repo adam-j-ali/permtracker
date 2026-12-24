@@ -449,11 +449,11 @@ def main() -> int:
     steps = {"consular_admin_processing": "2026-06-15", "consular_documents_sent": "2026-06-20",
              "passport_returned": "2026-08-10", "us_entry": "2026-08-25"}
     r = read(held, "mixed", aug30)
-    check(pd.AFTER_INTERVIEW_OPEN is False and r == {**want, "visa_issued": "2026-08-03"},
-          f"switched off, none of the four is kept and the rest of the post reads as before: {r}")
-    pd.AFTER_INTERVIEW_OPEN = True
+    check(pd.AFTER_INTERVIEW_OPEN is True and r == {**want, "visa_issued": "2026-08-03", **steps}, f"a hold and what followed it: {r}")
+    pd.AFTER_INTERVIEW_OPEN = False
     r = read(held, "mixed", aug30)
-    check(r == {**want, "visa_issued": "2026-08-03", **steps}, f"a hold and what followed it: {r}")
+    check(r == {**want, "visa_issued": "2026-08-03"}, f"switched off, none of the four is kept and the rest reads the same: {r}")
+    pd.AFTER_INTERVIEW_OPEN = True
     r = read("IR1 case. 06/15/2026 - Interview at the embassy\n06/15/2026 - 221(g)\n08/03/2026 - Visa issued", "consular", aug30)
     check(r is not None and r.get("consular_admin_processing") == "2026-06-15" and r.get("visa_issued") == "2026-08-03",
           f"the same, written date first: {r}")
@@ -471,7 +471,6 @@ def main() -> int:
     check(r == {"nvc_complete": "2026-03-10", "consular_interview": "2026-06-15"}, f"a hold before its interview was misread: {r}")
     r = read("NVC DQ 03/10/2026. Interview 06/15/2026, got a 221(g) and I'm still waiting", "mixed", aug30)
     check(r is not None and "consular_admin_processing" not in r, f"a hold with no day of its own gets none: {r}")
-    pd.AFTER_INTERVIEW_OPEN = False
     apr20 = dt.date(2026, 4, 20)
     r = read("H1B filed 04/01/2026 with premium processing\nH1B approved 04/14/2026", "mixed", apr20)
     check(r == {"h1b_filed": "2026-04-01", "h1b_decided": "2026-04-14", "h1b_decision": "approved", "h1b_premium": "yes"},

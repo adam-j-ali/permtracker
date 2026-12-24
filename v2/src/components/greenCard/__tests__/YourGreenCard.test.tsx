@@ -8,6 +8,8 @@ import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
 import type { StepInquiry } from "@/lib/caseInquiry";
 
+import { nvcOwnDay } from "@/lib/nvcOwnDay";
+
 import { I140_REGULAR, I485_FIELD_OFFICE } from "../samples";
 import { YourGreenCard } from "../YourGreenCard";
 import * as stories from "../YourGreenCard.stories";
@@ -160,6 +162,15 @@ describe("Your green card: whether a pending USCIS step can be asked about yet",
  * and in the green card line has its own part, and each number says where its days sit against the usual.
  */
 describe("Your green card, dated", () => {
+  it("says under the National Visa Center's answer whether it's getting slower, and links its page", () => {
+    const week = (asOf: string, reviewedThrough: string, reviewLagDays: number) => ({ asOf, createdThrough: asOf, reviewedThrough, creationLagDays: 0, reviewLagDays });
+    const readings = [week("2026-12-21", "2026-10-08", 74), week("2026-11-23", "2026-09-14", 70)];
+    const nvc = nvcOwnDay({ caseStatus: "consular", greenCardPath: "consular", ds260SubmittedDate: "2026-11-10" }, readings, "2026-12-24")!;
+    render(<YourGreenCard data={{ ...I140_REGULAR, nowLine: nvc.line, nowWindow: null, nvc }} />);
+    expect(screen.getByText("4 days slower than a month ago")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Try another day, and see every week" })).toHaveAttribute("href", "/nvc-processing-times#yours");
+  });
+
   it("says under the person's step when it should end, then what comes next", () => {
     render(<WaitingAtDol />);
     expect(whole("Likely decided around Jan 12, 2027, between Dec 18, 2026 and Feb 9, 2027.")).toBeInTheDocument();

@@ -10,6 +10,8 @@ import { shortDate } from "@convex/lib/months";
 export interface StepWindow {
   /** The day the step started (its filing), when the case holds it. */
   started: string | null;
+  /** What happened that day, when it wasn't a filing ("Sent"). */
+  startedAs?: string;
   from: string;
   to: string;
   /** The likeliest day, when the estimate gives one (DOL's PERM estimate does; USCIS's posted spans don't). */

@@ -39,6 +39,8 @@ import {
 } from "./lib/notificationHelpers";
 import { groupRemindersByUser, type DigestReminderInput } from "./lib/reminderDigest";
 import { productUpdatesOff } from "./lib/productUpdates";
+import { isNvcDayType, nvcDayNoticeOpen, nvcReadingsOf, nvcStepOfType, type NvcNoticeReading } from "./lib/nvcDayNotice";
+import { one } from "./lib/publicMirror";
 import { VISA_LOOK_REMINDER_TYPE } from "./lib/visaLooks";
 import { copiesByCase } from "./lib/reminderRecipients";
 import { caseInSentence, givenNameOf } from "./lib/caseLabel";
@@ -142,7 +144,18 @@ export const runDeadlineReminders = internalAction({
       await recordError(ctx, "cron", "deadlineDigest.blocklistConfig", error);
     }
 
-    const reminders = await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders);
+    // State's weekly NVC dates. Unread, every other reminder still goes, and tomorrow's run tells what this one couldn't.
+    let nvc: NvcNoticeReading[] | undefined;
+    if (nvcDayNoticeOpen()) {
+      try {
+        nvc = nvcReadingsOf((await one("SELECT json FROM perm_docs WHERE key = 'nvc_timeframes'"))?.json);
+        if (nvc.length === 0) throw new Error("no NVC readings stored");
+      } catch (error) {
+        await recordError(ctx, "cron", "deadlineDigest.nvcReadings", error);
+      }
+    }
+
+    const reminders = await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders, nvc ? { nvc } : {});
 
     let processed = 0;
     const emailWorthy: Array<{
@@ -160,14 +173,18 @@ export const runDeadlineReminders = internalAction({
       daysUntil: number;
     }> = [];
 
-    // The nudge to look at a visa status again isn't a deadline: an address with product updates off never gets one.
+    // The nudge to look at a visa status again and NVC's news aren't deadlines: an address with product updates off
+    // never gets one.
     const productOff = new Map<string, boolean>();
     for (const reminder of reminders) {
-      if (reminder.deadlineType === VISA_LOOK_REMINDER_TYPE) {
+      const nvcNews = isNvcDayType(reminder.deadlineType) ? reminder.deadlineType : null;
+      if (nvcNews || reminder.deadlineType === VISA_LOOK_REMINDER_TYPE) {
         const to = reminder.userEmail;
         if (!productOff.has(to)) productOff.set(to, await productUpdatesOff(to));
         if (productOff.get(to)) continue;
       }
+      // Its one telling is taken before anything goes out, so a second run never tells it again.
+      if (nvcNews && !(await ctx.runMutation(internal.nvcDayNotices.claim, { caseId: reminder.caseId, step: nvcStepOfType(nvcNews) }))) continue;
       const notificationType = reminderNotificationType(reminder.deadlineType);
 
       const caseLabel = caseInSentence(reminder, "your case");
@@ -191,7 +208,7 @@ export const runDeadlineReminders = internalAction({
         employerName: reminder.employerName,
         beneficiaryIdentifier: reminder.beneficiaryIdentifier,
       });
-      const priority = calculatePriority(reminder.daysUntilDeadline, notificationType, urgentDays(reminder.userPrefs));
+      const priority = nvcNews ? "normal" : calculatePriority(reminder.daysUntilDeadline, notificationType, urgentDays(reminder.userPrefs));
 
       // In-app notification stays per (case, deadline) — only the email consolidates.
       await ctx.runMutation(internal.notifications.createNotification, {
