@@ -108,6 +108,7 @@ import {
   deleteCaseReminderRecipients,
   deleteCaseMatches,
   deleteCaseShares,
+  deleteCaseVisaStatuses,
   unlinkCaseHouseholds,
 } from "./lib/deletion";
 import { deleteCaseDocumentBlobs } from "./lib/caseDocumentBlobs";
@@ -2019,6 +2020,13 @@ async function clearCaseReferences(
     await deleteCaseMatches(ctx, caseIds);
   } catch (err) {
     await failed("share links", "cleanupShares", err);
+  }
+
+  // And the visa status kept on them (convex/visaStatus.ts).
+  try {
+    await deleteCaseVisaStatuses(ctx, caseIds);
+  } catch (err) {
+    await failed("visa statuses", "cleanupVisaStatuses", err);
   }
 
   // And the second person who got their deadline reminders (convex/reminderRecipients.ts).

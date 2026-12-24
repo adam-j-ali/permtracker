@@ -8,6 +8,7 @@
  */
 
 import {
+  CONSULATE_STEPS_OPEN,
   DATE_FIELDS,
   DETAIL_DATES,
   NVC_DATES,
@@ -88,10 +89,11 @@ const offRoute = (route: RouteId): Set<string> =>
 
 /**
  * The case's answers, each left out when the case doesn't hold it or the day is still ahead of `today`. A consular
- * case's National Visa Center steps come only once the share form takes them (`nvcOpen`, NVC_TIMELINE_OPEN). A day
+ * case's National Visa Center steps come only once the share form takes them (`nvcOpen`, NVC_TIMELINE_OPEN), and its
+ * 221(g) and entry to the US under their own switch (`consulateOpen`, CONSULATE_STEPS_OPEN). A day
  * from the other path is never filled in: the form doesn't show it, and a save would refuse it.
  */
-export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boolean = NVC_TIMELINE_OPEN): TimelineInput {
+export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boolean = NVC_TIMELINE_OPEN, consulateOpen: boolean = CONSULATE_STEPS_OPEN): TimelineInput {
   const past = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today ? d : undefined);
   const route = greenCardPathOf(c);
   const column = bulletinCountryOf(chargeabilityOf(c));
@@ -120,6 +122,9 @@ export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boo
     // Premium asked for after filing: the day USCIS received the I-907 is the timeline's "requested" day.
     premiumOn: !premiumAsked || c.i140PremiumProcessing !== true ? undefined : past(c.i140I907ReceivedDate),
     ...(nvcOpen && route === "consular" ? Object.fromEntries(NVC_DATES.map((f) => [f.id, past(c[f.caseField])])) : {}),
+    ...(consulateOpen && route === "consular"
+      ? { consularAdminProcessingOn: past(c.consularAdminProcessingDate), usEntryOn: past(c.usEntryDate) }
+      : {}),
   };
   const drop = route ? offRoute(route) : new Set<string>();
   return Object.fromEntries(Object.entries(out).filter(([k, v]) => v !== undefined && !drop.has(k))) as TimelineInput;

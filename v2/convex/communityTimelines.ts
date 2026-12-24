@@ -30,6 +30,7 @@ import {
   METRIC_MIN_N,
   recentApprovals,
   CONTACT_KINDS,
+  CONSULATE_STEPS_OPEN,
   DENIED_DATES_OPEN,
   deniedIn,
   DETAIL_DATES,
@@ -70,6 +71,7 @@ import {
 import { checkTimeline } from "./lib/communityTimelineNvc";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
+import { HOLD_REASONS } from "./lib/holdReasons";
 import { SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
 import { sendOwnerMail } from "./lib/ownerMail";
@@ -179,6 +181,12 @@ const timelineInput = v.object({
   i140DeniedOn: v.optional(v.union(v.string(), v.null())),
   i485DeniedOn: v.optional(v.union(v.string(), v.null())),
   i130InterviewOn: v.optional(v.union(v.string(), v.null())),
+  consularAdminProcessingOn: v.optional(v.union(v.string(), v.null())),
+  consularDocumentsSentOn: v.optional(v.union(v.string(), v.null())),
+  passportReturnedOn: v.optional(v.union(v.string(), v.null())),
+  usEntryOn: v.optional(v.union(v.string(), v.null())),
+  /** The 221(g)'s reason (lib HOLD_REASONS), under its day's switch. */
+  holdReason: v.optional(v.union(v.string(), v.null())),
   interview: v.optional(v.union(v.string(), v.null())),
   interviewFor: v.optional(v.union(v.string(), v.null())),
   biometrics: v.optional(v.union(v.string(), v.null())),
@@ -263,7 +271,7 @@ function readCase(raw: string | undefined): string | undefined | null {
 }
 
 /** The figure dates taken now. Read at each call, as the switches are. */
-const openFigureDates = () => figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN);
+const openFigureDates = () => figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN);
 
 /**
  * The self-reported fields of a row, every one written so an edit can clear it: the lib's one list (the National Visa
@@ -827,16 +835,23 @@ const mergeRowV = v.object({
   ),
   /**
    * A consular timeline's National Visa Center days the consular figures time (the summary's `nvc_case`,
-   * `ds260_submitted` and `nvc_complete`); sent only while NVC_TIMELINE_OPEN is on. The case's day is the welcome
-   * letter's when only that was given. The fees' day times nothing, so it stays here.
+   * `ds260_submitted` and `nvc_complete`), and the welcome letter's and the fees', which help tell two reports of one
+   * case; sent only while NVC_TIMELINE_OPEN is on. The case's day is the welcome letter's when only that was given.
    */
   nvcReceivedOn: v.optional(v.string()),
+  nvcWelcomeLetterOn: v.optional(v.string()),
+  nvcFeesPaidOn: v.optional(v.string()),
   ds260SubmittedOn: v.optional(v.string()),
   nvcDocumentarilyCompleteOn: v.optional(v.string()),
   /** FIGURE_DATES, each sent only while its switch is on. */
   i140DeniedOn: v.optional(v.string()),
   i485DeniedOn: v.optional(v.string()),
   i130InterviewOn: v.optional(v.string()),
+  consularAdminProcessingOn: v.optional(v.string()),
+  holdReason: v.optional(v.string()),
+  consularDocumentsSentOn: v.optional(v.string()),
+  passportReturnedOn: v.optional(v.string()),
+  usEntryOn: v.optional(v.string()),
   /**
    * The account updates listed with a code (form, code, day), for the account codes' figures in the server's summary.
    * Always sent, empty when none, so the builder can tell this export from an older one.
@@ -893,12 +908,23 @@ export const exportForMerge = internalQuery({
       ...(NVC_TIMELINE_OPEN && r.route === "consular"
         ? {
             nvcReceivedOn: r.nvcReceivedOn ?? r.nvcWelcomeLetterOn,
+            nvcWelcomeLetterOn: r.nvcWelcomeLetterOn,
+            nvcFeesPaidOn: r.nvcFeesPaidOn,
             ds260SubmittedOn: r.ds260SubmittedOn,
             nvcDocumentarilyCompleteOn: r.nvcDocumentarilyCompleteOn,
           }
         : {}),
       ...(DENIED_DATES_OPEN ? { i140DeniedOn: r.i140DeniedOn, i485DeniedOn: r.i485DeniedOn } : {}),
       ...(I130_INTERVIEW_OPEN ? { i130InterviewOn: r.i130InterviewOn } : {}),
+      ...(CONSULATE_STEPS_OPEN && r.route === "consular"
+        ? {
+            consularAdminProcessingOn: r.consularAdminProcessingOn,
+            holdReason: r.holdReason,
+            consularDocumentsSentOn: r.consularDocumentsSentOn,
+            passportReturnedOn: r.passportReturnedOn,
+            usEntryOn: r.usEntryOn,
+          }
+        : {}),
       accountEvents: (r.accountEvents ?? []).flatMap((e) => (e.code ? [{ on: e.on, form: e.form, code: e.code }] : [])),
     }));
   },
@@ -1116,7 +1142,11 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
     ...DATE_FIELDS.flatMap((f) => (r[f.id] ? [{ label: f.short as string, on: r[f.id] as string, verified: false }] : [])),
     // The National Visa Center's steps, shown to the owner only while their switch is on, like every other read.
     ...(NVC_TIMELINE_OPEN ? NVC_DATES.flatMap((f) => (r[f.id] ? [{ label: f.label as string, on: r[f.id] as string, verified: false }] : [])) : []),
-    ...openFigureDates().flatMap((f) => (r[f.id] ? [{ label: f.label as string, on: r[f.id] as string, verified: false }] : [])),
+    ...openFigureDates().flatMap((f) => {
+      if (!r[f.id]) return [];
+      const why = f.id === "consularAdminProcessingOn" ? labelOf(HOLD_REASONS, r.holdReason) : null;
+      return [{ label: why ? `${f.label}, ${why}` : (f.label as string), on: r[f.id] as string, verified: false }];
+    }),
     ...DETAIL_DATES.flatMap((f) => (r[f.id] ? [{ label: f.label as string, on: r[f.id] as string, verified: false }] : [])),
     ...H4_DATES.flatMap((f) => {
       if (!r[f.id]) return [];

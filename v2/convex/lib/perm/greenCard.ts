@@ -513,9 +513,7 @@ export function withoutPersonalOnlyDetails<T extends object>(c: T): T {
 }
 
 /** An NVC case number: three letters (the post) and ten digits, as State prints it. */
-export function isNvcCaseNumber(value: string): boolean {
-  return /^[A-Z]{3}\d{10}$/.test(value);
-}
+export { isNvcCaseNumber } from "../nvcNumber";
 
 // ============================================================================
 // THE PATH

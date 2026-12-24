@@ -18,6 +18,9 @@ import { EXTENSION_VERSION } from "./manifest";
 import { ALARM, KEEP_MESSAGE, keepOps, openAccountFromNotice, updateBadge } from "./uscis/control";
 import { USCIS_ACCOUNT_ORIGIN, USCIS_BACKGROUND_READING, USCIS_READING_ENABLED } from "./uscis/flags";
 import { KEEP_ALARM, keepActive, needsSignIn, probe, setConsent, setSwitch, signedIn, syncSchedule, tick } from "./uscis/keepReading";
+import { VISA_READ_MESSAGE, VISA_STATUS_READING } from "./visa/flags";
+import { VISA_RETRY_ALARM, fromVisaPage, loadUnsaved, noteUnreadPage, retryUnsaved, saveVisaRead, visaBadge, visaSignedOutBadge } from "./visa/control";
+import { asVisaRead, isVisaPageNote } from "./visa/page";
 import { VISIT_SETTLE, loadState, markVisit, onCapture, refresh, saveState, type Deps } from "./uscis/reading";
 
 const lookup = createLookup({
@@ -33,6 +36,8 @@ const reading: Deps = {
   version: EXTENSION_VERSION,
   now: () => Date.now(),
 };
+
+const visaDeps = { store: chrome.storage.session, fetch: reading.fetch, version: reading.version };
 
 const keep = keepOps();
 
@@ -82,6 +87,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     void lookup(m.name).then(sendResponse);
     return true;
   }
+  if (VISA_STATUS_READING && m?.type === VISA_READ_MESSAGE && fromVisaPage(sender)) {
+    const raw = (message as { read?: unknown }).read;
+    if (isVisaPageNote(raw)) {
+      void serial(async () => visaBadge(await noteUnreadPage(visaDeps, await reading.token(), raw)));
+      return;
+    }
+    const read = asVisaRead(raw);
+    if (!read) return;
+    void serial(async () => {
+      const token = await reading.token();
+      if (!token) await visaSignedOutBadge();
+      else await visaBadge(await saveVisaRead(visaDeps, token, read), await loadUnsaved(visaDeps.store));
+    });
+    return;
+  }
   if (!USCIS_READING_ENABLED) return;
   if (m?.type === "pt-uscis-capture" && typeof m.url === "string" && fromAccount(sender)) {
     const url = m.url;
@@ -113,6 +133,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
   }
 });
+
+if (VISA_STATUS_READING) {
+  chrome.alarms.onAlarm.addListener((a) => {
+    if (a.name !== VISA_RETRY_ALARM) return;
+    void serial(async () => {
+      const token = await reading.token();
+      if (!token) return;
+      const { last, left } = await retryUnsaved(visaDeps, token);
+      await visaBadge(last, left);
+    });
+  });
+}
 
 if (USCIS_READING_ENABLED) {
   chrome.runtime.onStartup.addListener(() => void serial(wake));

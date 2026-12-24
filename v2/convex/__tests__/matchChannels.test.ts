@@ -17,7 +17,7 @@ vi.mock("../lib/publicMirror", () => ({ one: vi.fn(), query, rows: vi.fn(), plac
 
 const { settleScheduled, trackedTestContext: createTestContext } = await import("../../test-utils/convexSettle");
 const { internal } = await import("../_generated/api");
-const { MATCH_CAVEAT } = await import("../lib/matchWords");
+const { matchCaveat } = await import("../lib/matchWords");
 
 type T = ReturnType<typeof createTestContext>;
 
@@ -233,7 +233,7 @@ describe("a Telegram chat following a wage request, once DOL issues the wage", (
     const texts = messages();
     expect(texts[0]).toContain("G-100-26300-555555, filed October 27, 2026");
     expect(texts[1]).toContain(`${PERM}, filed October 13, 2026`);
-    expect(texts[0]).toContain(MATCH_CAVEAT);
+    expect(texts[0]).toContain(matchCaveat(WAGE));
     const charged = await t.run(async (ctx) => (await ctx.db.query("rateLimits").collect()).filter((r) => r.action === "telegram-send-global"));
     expect(charged).toHaveLength(2);
     expect(((await get(t, id)) as { toldPerms?: string[] }).toldPerms?.sort()).toEqual([PERM, "G-100-26300-555555"].sort());

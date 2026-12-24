@@ -45,7 +45,7 @@ import { ratingsSince } from "./alertRatings";
 import { waitingForReview } from "./firmClaims";
 import { heldSummary } from "./inboundFilter";
 import { keyCounts } from "./lib/apiKeyStats";
-import { readResetCounts } from "./lib/authOutcomes";
+import { readResetCounts, readVisaPageNotes } from "./lib/authOutcomes";
 import { nameSourcesIn, sourceNames } from "./lib/sourceNames";
 import { receiptRow } from "./lib/uscisWatchStore";
 import { webhookHealth } from "./webhookDelivery";
@@ -265,6 +265,8 @@ export const facts = internalQuery({
       ratings: await ratingsSince(ctx, now - 7 * MS_PER_DAY),
       // How password resets ended, the last week: codes sent, completed, refused. Counts only.
       resets: await readResetCounts(ctx, now),
+      // State's visa status page showing what the extension can't read, since yesterday: counts only.
+      visaPage: await readVisaPageNotes(ctx, now),
       // Sign-ups by method, the last week: counts only.
       signupMethods: await readSignupMethods(ctx, now),
       // The green card quiz, finished runs per Eastern day for a week and how many fit a category: counts only.

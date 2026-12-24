@@ -3056,7 +3056,10 @@ const REPORTED_CASES: RecordSet = {
   shelf: REPORTS,
   table: "reported_cases",
   base: "listed = 1",
-  pending: ["listed", "kind", "category_code", "country", "office_name", "post_name", "found_in"],
+  pending: [
+    "listed", "kind", "category_code", "country", "office_name", "post_name", "found_in",
+    "consular_admin_processing", "consular_documents_sent", "passport_returned", "us_entry",
+  ],
   fields: [
     ...REPORTED_WHO,
     { key: "status_held", label: "Status held while waiting", kind: "text", sql: "nonimmigrant_status", group: true, none: "Status not said" },
@@ -3103,7 +3106,11 @@ const REPORTED_CASES: RecordSet = {
         ["nvc_complete", "NVC documents accepted"],
         ["consular_scheduled", "Consulate interview scheduled"],
         ["consular_interview", "Consulate interview"],
+        ["consular_admin_processing", "Put on hold under 221(g)"],
+        ["consular_documents_sent", "Documents sent for the 221(g)"],
         ["visa_issued", "Visa issued"],
+        ["passport_returned", "Passport back with the visa"],
+        ["us_entry", "Entered the US"],
         ["h4_filed", "H-4 filed"],
         ["h4_approved", "H-4 approved"],
         ["h4_ead_filed", "H-4 work permit filed"],
@@ -3157,7 +3164,7 @@ const CONSULATE_REPORTS: RecordSet = {
   table: "reported_cases",
   base:
     "listed = 1 AND (post_name IS NOT NULL OR consular_scheduled IS NOT NULL OR consular_interview IS NOT NULL " +
-    "OR visa_issued IS NOT NULL OR consular_outcome IS NOT NULL)",
+    "OR consular_admin_processing IS NOT NULL OR visa_issued IS NOT NULL OR consular_outcome IS NOT NULL)",
   pending: REPORTED_CASES.pending,
   fields: [
     ...REPORTED_WHO.filter((f) => f.key !== "office" && f.key !== "center"),
@@ -3167,7 +3174,11 @@ const CONSULATE_REPORTS: RecordSet = {
     { key: "nvc_complete", label: "NVC documents accepted", kind: "date", sql: "nvc_complete" },
     { key: "scheduled", label: "Interview scheduled", kind: "date", sql: "consular_scheduled" },
     { key: "interview", label: "Interview", kind: "date", sql: "consular_interview" },
+    { key: "held", label: "Put on hold under 221(g)", kind: "date", sql: "consular_admin_processing" },
+    { key: "documents_sent", label: "Documents sent for the 221(g)", kind: "date", sql: "consular_documents_sent" },
     { key: "issued", label: "Visa issued", kind: "date", sql: "visa_issued" },
+    { key: "passport_back", label: "Passport back with the visa", kind: "date", sql: "passport_returned" },
+    { key: "entered", label: "Entered the US", kind: "date", sql: "us_entry" },
     {
       key: "wait",
       label: "Days from NVC accepting the documents to the interview",
@@ -3178,6 +3189,7 @@ const CONSULATE_REPORTS: RecordSet = {
       bands: [0, 30, 60, 90, 180, 365, 730],
     },
     { key: "visa_days", label: "Days from the interview to the visa", kind: "number", sql: waitSql("consular_interview", "visa_issued"), unit: "days", bands: [0, 8, 15, 30, 60, 90, 180] },
+    { key: "hold_days", label: "Days from the 221(g) to the visa", kind: "number", sql: waitSql("consular_admin_processing", "visa_issued"), unit: "days", bands: [0, 8, 15, 30, 60, 90, 180] },
     ...monthAndYear("nvc", "NVC documents accepted", "nvc_complete"),
     ...monthAndYear("interview", "Interview", "consular_interview"),
     ...monthAndYear("issued", "Visa issued", "visa_issued"),

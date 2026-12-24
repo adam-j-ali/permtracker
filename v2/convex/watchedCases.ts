@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import { internalQuery } from "./_generated/server";
 import { entitlement } from "./lib/apiPlans";
 import { collectWatchableCases } from "./appCaseWatch";
-import { keepsLookingForPerm } from "./lib/caseWatchRules";
+import { keepsLookingForNext } from "./lib/caseWatchRules";
 
 /**
  * Every case number someone is waiting to hear about, for the 5-minute check.
@@ -55,7 +55,7 @@ export const watchedCaseNumbers = internalQuery({
       .withIndex("by_closed", (q) => q.eq("closedAt", undefined));
     for await (const row of push) {
       // An issued wage request's status alerts are over: its row waits for a PERM, which this check doesn't find.
-      if (keepsLookingForPerm(row.caseNumber, row.lastSeenStatus)) continue;
+      if (keepsLookingForNext(row.caseNumber, row.lastSeenStatus)) continue;
       out.add(row.caseNumber.trim().toUpperCase());
       if (out.size >= WATCHED_CAP) return { caseNumbers: [...out].sort(), capped: true };
     }
@@ -65,7 +65,7 @@ export const watchedCaseNumbers = internalQuery({
       .query("telegramFollows")
       .withIndex("by_kind_closed", (q) => q.eq("kind", "case").eq("closedAt", undefined));
     for await (const row of telegram) {
-      if (!row.caseNumber || keepsLookingForPerm(row.caseNumber, row.lastSeenStatus)) continue;
+      if (!row.caseNumber || keepsLookingForNext(row.caseNumber, row.lastSeenStatus)) continue;
       out.add(row.caseNumber.trim().toUpperCase());
       if (out.size >= WATCHED_CAP) return { caseNumbers: [...out].sort(), capped: true };
     }

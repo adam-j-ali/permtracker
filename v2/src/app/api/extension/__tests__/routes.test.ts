@@ -95,6 +95,7 @@ import { resetUsageMemoryForTests } from "@/lib/api/usage";
 import { GET as account, DELETE as signOut } from "../account/route";
 import { POST as alerts } from "../alerts/route";
 import { POST as uscis } from "../uscis/route";
+import { POST as visa } from "../visa/route";
 import { POST as receipt } from "../receipt/route";
 import { GET as caseLookup } from "../case/route";
 import { GET as bulletin } from "../bulletin/route";
@@ -310,6 +311,28 @@ describe("POST /api/extension/uscis", () => {
     fetchMutation.mockResolvedValue({ ok: false, message: "Reading your USCIS account isn't open yet." });
     const res = await post(JSON.stringify({ do: "consent", version: "2026-11-29" }));
     expect(res.status).toBe(422);
+  });
+});
+
+describe("POST /api/extension/visa", () => {
+  const post = (body: unknown, headers = signedIn) => visa(req("https://permtracker.app/api/extension/visa", { method: "POST", headers, body: JSON.stringify(body) }));
+
+  it("needs a signed-in browser, and refuses a body holding a person's detail before Convex is asked", async () => {
+    expect((await post({ do: "save", status: "ready" }, { origin: EXT } as typeof signedIn)).status).toBe(401);
+    expect((await post({ do: "save", status: "ready", passport: "X1234567" })).status).toBe(400);
+    expect(fetchMutation).not.toHaveBeenCalled();
+  });
+
+  it("hands a read to the one save path, says a refusal as 422, and logs nothing from it when Convex fails", async () => {
+    expect((await post({ do: "save", status: "ready", caseNumber: "ABC2026000001" })).status).toBe(200);
+    expect(fetchMutation.mock.calls[0]![1]).toMatchObject({ status: "ready", caseNumber: "ABC2026000001" });
+    fetchMutation.mockResolvedValue({ ok: false, message: "Not open." });
+    expect((await post({ do: "save", status: "ready" })).status).toBe(422);
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    fetchMutation.mockRejectedValue(new Error("args: ABC2026000001"));
+    expect((await post({ do: "save", status: "ready", caseNumber: "ABC2026000001" })).status).toBe(503);
+    expect(JSON.stringify(log.mock.calls)).not.toContain("ABC2026000001");
+    log.mockRestore();
   });
 });
 

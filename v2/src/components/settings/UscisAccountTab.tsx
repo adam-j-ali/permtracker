@@ -8,6 +8,7 @@ import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import ExtensionSection from "@/components/settings/ExtensionSection";
 import ExtensionSteps from "@/components/settings/ExtensionSteps";
 import UscisReadingSection from "@/components/settings/UscisReadingSection";
+import VisaReadingSection from "@/components/settings/VisaReadingSection";
 
 /**
  * Settings' "USCIS account" tab: the browser extension's sign-ins and the reading of the person's own USCIS account,
@@ -23,6 +24,7 @@ export default function UscisAccountTab() {
     <div className="space-y-6">
       <ExtensionSection />
       <UscisReadingSection />
+      <VisaReadingSection />
       {extension !== undefined && reading !== undefined && !connected ? (
         <section aria-labelledby="uscis-account-h" className="border-2 border-border bg-card p-5 sm:p-6">
           <h2 id="uscis-account-h" className="flex items-center gap-2 font-heading text-xl font-bold">

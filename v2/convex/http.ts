@@ -7,7 +7,7 @@ import { BULLETIN_DATE_OPEN } from "./lib/bulletinDateOpen";
 import { FILING_CHART } from "./lib/bulletinChartWords";
 import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES } from "./lib/bulletinLineNames";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
-import { BIOMETRICS_OUTCOME_OPEN, DENIED_DATES_OPEN, figureDates, I130_INTERVIEW_OPEN, INTERVIEW_FOR_OPEN, MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, MAX_PAPERS, NVC_TIMELINE_OPEN, PAPERS_OPEN, timelineTextFields, WORK_DETAILS_OPEN } from "./lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, figureDates, I130_INTERVIEW_OPEN, INTERVIEW_FOR_OPEN, MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, MAX_PAPERS, NVC_TIMELINE_OPEN, PAPERS_OPEN, timelineTextFields, WORK_DETAILS_OPEN } from "./lib/communityTimeline";
 import { consulateListed, type ReportWire } from "./consularReports";
 import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
 import { auth } from "./auth";
@@ -38,7 +38,8 @@ import { REVIEW_EDIT_OPEN } from "./lib/reviewEdit";
 import { reviewLinkFor, THANKS as SITE_REVIEW_THANKS } from "./siteReviews";
 import { programOf } from "../src/lib/flagCaseNumber";
 import { LIST_ENTRIES_MAX } from "../src/lib/caseList";
-import { bulletinAlertUrl, confirmOffers, isPermWageRequest, PWD_MATCH_SENTENCE } from "./lib/alertNextSteps";
+import { bulletinAlertUrl, confirmOffers } from "./lib/alertNextSteps";
+import { matchPromises } from "./lib/matchWords";
 import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, blockFollowName, isFollowable, isWalkBlock, parseBlockDayMoves, parseBlockUpdate } from "./lib/blockUpdate";
 import { parseBlockQueue } from "./lib/blockQueue";
 import { yearNotStarted } from "./lib/receiptBlocks";
@@ -688,7 +689,7 @@ http.route({
     // The next alert in the chain for these cases' programs, and for a PERM
     // job's wage request the PERM it watches for (convex/lib/alertNextSteps.ts).
     const offers = confirmOffers("case", result.caseNumbers, programOf);
-    const matchNote = result.caseNumbers.some(isPermWageRequest) ? ` ${PWD_MATCH_SENTENCE}` : "";
+    const matchNote = matchPromises(result.caseNumbers);
     if (result.already) {
       return messagePage(
         "You're already on the list",
@@ -3328,7 +3329,7 @@ http.route({
     // validates meaning. A field not in the list is dropped: the National Visa
     // Center's steps are, until their switch is on.
     const input: Record<string, string | boolean | null> = {};
-    for (const k of timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN))) {
+    for (const k of timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN))) {
       const x = b[k];
       if (x === undefined || x === null || x === "") continue;
       if (typeof x !== "string" || x.length > 24) return json({ ok: false, message: "Malformed request." }, 400);

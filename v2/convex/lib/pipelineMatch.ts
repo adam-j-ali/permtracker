@@ -1,5 +1,5 @@
 /**
- * The wage request to PERM match: after DOL issues a PERM job's prevailing
+ * The next-step match, first built for a wage request and its PERM: after DOL issues a PERM job's prevailing
  * wage, the PERM application that follows it comes from the same employer for
  * the same job, filed after the wage was issued. DOL's live record of a
  * pending PERM names neither the worker nor which wage request it uses (DOL's
@@ -19,12 +19,18 @@
  * requisitions, while "IT Manager (DBA)" and "IT Manager" are one job written
  * twice.
  *
+ * The same rules pick the application that follows an H-2B or CW-1 wage request, or an H-2A job order; which filing
+ * follows which, and how each was measured, is src/lib/stepAfter.ts. Where DOL's own feed names the earlier number on
+ * a filing (`named`), that filing is the answer and titles are not consulted.
+ *
  * @module convex/lib/pipelineMatch
  */
 
 import { calculatePWDExpiration } from "./perm/calculators/pwd";
+import { stepOf } from "../../src/lib/stepAfter";
+import { dayFromNumber, dayNumber } from "./time";
 
-/** Possible PERMs told per wage request, newest first, ever. */
+/** Possible next filings told per wage request or job order, newest first, ever. */
 export const MATCH_CAP = 3;
 /** More title matches than this since the wage was issued: no signal, send nothing. */
 export const MATCH_AMBIGUOUS_OVER = 3;
@@ -33,14 +39,16 @@ export const MATCH_AMBIGUOUS_OVER = 3;
  * The last day a browser notification or a Telegram follow of a wage request looks for its PERM: the day the wage
  * determination DOL issued on `issuedOn` ("YYYY-MM-DD") expires, by the one rule for it (calculatePWDExpiration).
  * Those two channels stop status alerts at the decision, so this is what ends them (convex/lib/caseWatchRules.ts).
+ * A seasonal filing looks for its step's own number of days (`windowDays`, src/lib/stepAfter.ts).
  */
-export function matchWindowEnds(issuedOn: string): string {
-  return calculatePWDExpiration(issuedOn);
+export function matchWindowEnds(issuedOn: string, caseNumber?: string): string {
+  const days = caseNumber ? (stepOf(caseNumber)?.windowDays ?? null) : null;
+  return days === null ? calculatePWDExpiration(issuedOn) : dayFromNumber(dayNumber(issuedOn) + days);
 }
 
-/** True while `today` ("YYYY-MM-DD", Eastern) is on or before the wage determination's last day. */
-export function matchWindowOpen(issuedOn: string, today: string): boolean {
-  return today <= matchWindowEnds(issuedOn);
+/** True while `today` ("YYYY-MM-DD", Eastern) is on or before the last day to look. */
+export function matchWindowOpen(issuedOn: string, today: string, caseNumber?: string): boolean {
+  return today <= matchWindowEnds(issuedOn, caseNumber);
 }
 
 const ABBREVIATIONS: Record<string, string> = {
@@ -101,28 +109,33 @@ export function titlesMatch(a: string | null | undefined, b: string | null | und
   return true;
 }
 
-export interface PermCandidate {
+/** A filing that may be the next step: a PERM, or a seasonal application. */
+export interface NextFiling {
   caseNumber: string;
   /** "YYYY-MM-DD", DOL's filing day. */
   filingDate: string;
   employerName: string | null;
   jobTitle: string | null;
+  /** DOL's feed prints the earlier filing's number on this one: certain, where a title is only a possibility. */
+  named?: boolean;
 }
 
 export interface MatchPick {
   /** What to tell now, newest first. */
-  send: PermCandidate[];
-  /** Every PERM matching the title since the wage, told or not. */
+  send: NextFiling[];
+  /** Every filing that fits, told or not. */
   matched: number;
   /** Too many matches to point at anyone, or too many filings read to count them. */
   ambiguous: boolean;
 }
 
 /**
- * Which PERM applications to tell a wage request's subscriber about.
+ * Which filings to tell a wage request's (or job order's) subscriber about.
  *
- * `rows` are the employer's PERM filings on or after `since` (the day DOL
- * issued the wage), in any order. `told` holds the PERMs this address has
+ * `rows` are the employer's filings on or after `since` (the day DOL
+ * issued the wage), in any order. Any that DOL's feed names (`named`) are the
+ * whole answer: no title, day or count is asked of them, and no title match
+ * is told beside them. `told` holds the filings this address has
  * already been told about; `watched` the cases it already watches, which it
  * has evidently found. `cut` says the read stopped at its cap, so older
  * filings since the wage may be missing: the title's count is then unknown
@@ -131,17 +144,17 @@ export interface MatchPick {
 export function pickCandidates(opts: {
   pwdTitle: string | null | undefined;
   since: string;
-  rows: readonly PermCandidate[];
+  rows: readonly NextFiling[];
   told: ReadonlySet<string>;
   watched: ReadonlySet<string>;
   toldCount: number;
   cut?: boolean;
 }): MatchPick {
-  const matches = opts.rows
-    .filter((r) => r.filingDate >= opts.since && titlesMatch(opts.pwdTitle, r.jobTitle))
+  const named = opts.rows.filter((r) => r.named === true);
+  const matches = (named.length > 0 ? named : opts.rows.filter((r) => r.filingDate >= opts.since && titlesMatch(opts.pwdTitle, r.jobTitle)))
     .filter((r, i, all) => all.findIndex((o) => o.caseNumber === r.caseNumber) === i)
     .sort((a, b) => (a.filingDate === b.filingDate ? b.caseNumber.localeCompare(a.caseNumber) : b.filingDate.localeCompare(a.filingDate)));
-  const ambiguous = opts.cut === true || matches.length > MATCH_AMBIGUOUS_OVER;
+  const ambiguous = named.length === 0 && (opts.cut === true || matches.length > MATCH_AMBIGUOUS_OVER);
   const room = Math.max(0, MATCH_CAP - opts.toldCount);
   const send = ambiguous
     ? []

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -177,6 +178,24 @@ def main() -> int:
     quiet = [{"category": "Family", "i130_receipt": "2025-06-01", "i130_interview": "2026-03-01"}] * 4
     named = lambda cs: {s["id"] for s in rs.summarize(cs, b.dt.date(2026, 11, 20), basis="family")["side"]}  # noqa: E731
     check("i130-interview" not in named(quiet) and "i130-interview" in named(quiet + quiet[:1]), "its figure isn't named under five cases")
+    # After the consulate's interview: a 221(g), its reason, the documents sent, the passport back and the entry.
+    after = {"consularAdminProcessingOn": "2026-08-01", "holdReason": "documents", "consularDocumentsSentOn": "2026-08-10",
+             "passportReturnedOn": "2026-09-04", "usEntryOn": "2026-10-02", "nvcWelcomeLetterOn": "2026-02-03", "nvcFeesPaidOn": "2026-02-09"}
+    fields = ("consular_admin_processing", "hold_reason", "consular_documents_sent", "passport_returned", "us_entry", "nvc_welcome", "nvc_fees_paid")
+    held = b.timeline_record({**abroad, **after, "greenCardOn": "2026-09-01"})
+    check([held[k] for k in fields] == list(after.values()) and held["consular_outcome"] == "issued", f"the consulate's steps land in their own columns: {held}")
+    check(b.timeline_record({**abroad, **after})["consular_outcome"] == "221g", "a 221(g) with no visa yet is still a 221(g)")
+    check(all(b.timeline_record({**tl, **after}).get(k) is None for k in fields), "and none is read for a case finishing in the United States")
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "convex", "lib", "holdReasons.ts"), encoding="utf-8") as f:
+        check(tuple(re.findall(r'id: "([a-z-]+)"', f.read())) == b.rc.HOLD_REASONS, "the merge knows exactly the reasons the forms offer")
+    _, bad = b.build_cases({"timelines": [{**abroad, **after, "holdReason": "someone's own words"}]})
+    check(bad["left_out"] == 1, "a reason that isn't on the list is never stored")
+    issued = [{"category": "EB-3", "consular_admin_processing": "2026-08-01", "consular_documents_sent": "2026-08-10", "visa_issued": "2026-09-01",
+               "passport_returned": "2026-09-04"}] * 5
+    on_side = lambda cs: {s["id"]: s["median"] for s in rs.summarize(cs, b.dt.date(2026, 11, 20))["side"]}  # noqa: E731
+    got = on_side(issued)
+    check((got.get("hold-visa"), got.get("hold-documents-visa"), got.get("visa-passport")) == (31, 22, 3), f"each wait is timed: {got}")
+    check(not {"hold-visa", "hold-documents-visa", "visa-passport"} & set(on_side(issued[:4])), "and none is named under five cases")
     nvc_days = {"nvcReceivedOn": "2026-02-01", "ds260SubmittedOn": "2026-03-01"}
     opened = b.timeline_record({**abroad, **nvc_days})
     check((opened["nvc_case"], opened["ds260_submitted"]) == ("2026-02-01", "2026-03-01"), "and the days its case opened and the DS-260 went in")
@@ -205,8 +224,15 @@ def main() -> int:
                             "nvcCompleteMonth": "2026-03", "scheduledOn": "2026-05-02", "interviewOn": "2026-06-10",
                             "outcome": "passport-returned", "resolvedOn": "2026-06-20"})
     check(cr["post"] == "mumbai" and cr["category"] == "EB-3" and cr["nvc_complete"] == "2026-03"
-          and cr["consular_outcome"] == "issued" and cr["visa_issued"] == "2026-06-20" and cr["checked"] is False,
-          "a consulate report: posted at once, so unchecked, and a returned passport is an issued visa")
+          and cr["consular_outcome"] == "issued" and cr["passport_returned"] == "2026-06-20" and cr["visa_issued"] is None
+          and cr["checked"] is False,
+          "a consulate report: posted at once, so unchecked; a returned passport is an issued visa whose own day wasn't given")
+    took = lambda **r: rs.after_appointment({"interview": "2026-06-10", **r})  # noqa: E731
+    check(took(outcome="passport-returned", resolved="2026-06-20") is None and took(outcome="passport-returned", approved="2026-06-11", resolved="2026-06-20") == 1
+          and took(outcome="issued", resolved="2026-06-18") == 8 and took(outcome="221g", approved="2026-06-11") == "waiting"
+          and took(outcome="refused", resolved="2026-06-18") is None, "a passport's return never times the visa")
+    issued = b.consular_record({"id": "c4", "updatedAt": 1, "post": "mumbai", "outcome": "issued", "resolvedOn": "2026-06-18"})
+    check(issued["visa_issued"] == "2026-06-18" and issued["passport_returned"] is None, "a visa's own day stays the visa's")
     check(b.consular_record({"id": "c2", "updatedAt": 1, "post": "mumbai", "outcome": "221g"})["consular_outcome"] == "221g"
           and b.consular_record({"id": "c3", "updatedAt": 1, "post": "mumbai", "outcome": "rescheduled"})["consular_outcome"] == "pending",
           "a 221(g) stays one; a rescheduled interview is still pending")

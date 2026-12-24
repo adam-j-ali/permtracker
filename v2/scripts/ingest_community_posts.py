@@ -200,7 +200,8 @@ HAND_STATUSES = ("H-1B", "H-4", "L-1", "L-2", "F-1", "F-1 OPT", "F-1 STEM OPT", 
 HAND_CENTERS = {"tsc": "TSC", "texas": "TSC", "texas service center": "TSC",
                 "nsc": "NSC", "nebraska": "NSC", "nebraska service center": "NSC"}
 HAND_REFUSED = ("priority_note", "post", "nvc_complete", "consular_scheduled", "consular_interview", "visa_issued",
-                "consular_outcome")
+                "consular_outcome", "consular_admin_processing", "consular_documents_sent", "passport_returned", "us_entry",
+                "hold_reason")
 
 
 def _hand_country(v: str, key: str) -> str:

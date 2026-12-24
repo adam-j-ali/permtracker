@@ -242,7 +242,16 @@ def timeline_record(row: dict) -> dict:
         "nvc_complete": row.get("nvcDocumentarilyCompleteOn") if consular else None,
         "consular_interview": row.get("interviewOn") if consular else None,
         "visa_issued": approved if consular else None,
-        "consular_outcome": "issued" if approved and consular else None,
+        # The other NVC days time nothing alone: they help tell that two reports are one case.
+        "nvc_welcome": row.get("nvcWelcomeLetterOn") if consular else None,
+        "nvc_fees_paid": row.get("nvcFeesPaidOn") if consular else None,
+        # After the interview (CONSULATE_STEPS_OPEN there): sent only while its switch is on.
+        "consular_admin_processing": row.get("consularAdminProcessingOn") if consular else None,
+        "hold_reason": row.get("holdReason") if consular else None,
+        "consular_documents_sent": row.get("consularDocumentsSentOn") if consular else None,
+        "passport_returned": row.get("passportReturnedOn") if consular else None,
+        "us_entry": row.get("usEntryOn") if consular else None,
+        "consular_outcome": None if not consular else "issued" if approved else "221g" if row.get("consularAdminProcessingOn") else None,
         **paper_dates(row),
     }
 
@@ -364,13 +373,16 @@ def consular_record(row: dict) -> dict:
     """A consulate report shared on this site as a merge record. Reports post at once and are moderated after, so
     they aren't counted as checked."""
     outcome = CONSULAR_OUTCOME.get(row.get("outcome") or "")
+    # The form's one day beside the outcome: the visa issued, or, for "Passport back with the visa", the passport back.
+    back = row.get("outcome") == "passport-returned"
     return {
         "source": "consular-report", "key": str(row["id"]), "checked": False, "shows": True,
         "as_of": _et_day(row.get("updatedAt")),
         "post": row.get("post"), "category": CONSULAR_LINES.get(row.get("line") or ""),
         "nvc_complete": row.get("nvcCompleteMonth"), "consular_scheduled": row.get("scheduledOn"),
         "consular_interview": row.get("interviewOn"), "consular_outcome": outcome,
-        "visa_issued": row.get("resolvedOn") if outcome == "issued" else None,
+        "visa_issued": row.get("resolvedOn") if outcome == "issued" and not back else None,
+        "passport_returned": row.get("resolvedOn") if back else None,
     }
 
 

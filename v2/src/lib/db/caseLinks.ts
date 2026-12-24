@@ -42,22 +42,22 @@ export async function permsUsing(numbers: readonly string[], limit: number): Pro
 /** How many of each kind the wage request's page lists: the newest, with the rest a search away. */
 export const CITING_LIMIT = 5;
 
-/** An LCA or a seasonal job order that cites a wage request in DOL's files. */
+/** An LCA or a seasonal application that cites a wage request in DOL's files. */
 export interface CaseCitingPwd {
   caseNumber: string;
   kind: "lca" | "seasonal";
-  /** The visa the LCA or job order is for, as DOL's file prints it. */
+  /** The visa the LCA or application is for, as DOL's file prints it. */
   program: string | null;
   employerName: string | null;
   status: string | null;
-  /** The LCA's decision day, or the day DOL accepted the job order. */
+  /** The LCA's decision day, or the day DOL accepted the application. */
   day: string | null;
 }
 
 const text = (v: unknown) => (v == null || v === "" ? null : String(v));
 
 /**
- * The LCAs and seasonal job orders that cite this wage request, newest first, CITING_LIMIT of each: one keyed read
+ * The LCAs and seasonal applications that cite this wage request, newest first, CITING_LIMIT of each: one keyed read
  * of each table on its partial index (idx_lca_cases_pw_case, idx_seasonal_postings_pwd, built Nov 21 2026; rows
  * citing nothing are NULL, so `= ?` meets the index's IS NOT NULL). A read that fails throws, so a page can't take
  * it for none.

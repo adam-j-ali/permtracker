@@ -59,7 +59,7 @@ function details(r: Row): string {
     r.scheduledOn ? `letter ${day(r.scheduledOn)}` : null,
     r.interviewOn ? `${r.mode === "dropbox" ? "dropped off" : "interview"} ${day(r.interviewOn)}` : null,
     r.approvedOn ? `approved ${day(r.approvedOn)}` : null,
-    r.resolvedOn ? `${r.outcome === "221g" ? "cleared" : "issued"} ${day(r.resolvedOn)}` : null,
+    r.resolvedOn ? `${r.outcome === "221g" ? "cleared" : r.outcome === "passport-returned" ? "passport back" : "issued"} ${day(r.resolvedOn)}` : null,
     r.refusalGround ? `ground ${r.refusalGround}` : null,
     r.slipColor ? `${r.slipColor} slip` : null,
     r.askedToEmailDocs ? `asked to email documents: ${r.askedToEmailDocs}` : null,

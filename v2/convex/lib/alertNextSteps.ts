@@ -794,7 +794,3 @@ export function confirmOffers(
   // One link per destination, whichever program asked for it first.
   return offers.filter((o, i) => offers.findIndex((p) => p.href === o.href) === i);
 }
-
-/** The sentence a wage-request confirmation adds about the PERM it watches for. */
-export const PWD_MATCH_SENTENCE =
-  "When DOL issues the wage for a PERM job, we'll also look for the PERM application that follows it, and email you if one from the same employer for the same job shows up.";

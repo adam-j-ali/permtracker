@@ -7,9 +7,8 @@ import { BrandMark } from "@/components/ui/brand-mark";
 import { Button } from "@/components/ui/button";
 import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON } from "@/lib/alertChannels";
 import { convexSiteUrl } from "@/lib/convexSite";
-import { longDate } from "@convex/lib/months";
 import type { DolQueue } from "@convex/lib/mailKinds";
-import { isPermWageRequest } from "@/lib/flagCaseNumber";
+import { lookFor, stepAfter } from "@/lib/stepAfter";
 import { cn } from "@/lib/utils";
 
 /**
@@ -112,21 +111,21 @@ export function CaseTelegramAlert({
   className,
 }: {
   caseNumber: string;
-  /** DOL has issued this PERM job's wage: what's left to tell is the PERM that may follow it. */
+  /** DOL has finished with this filing (src/lib/stepAfter.ts): what's left to tell is the next one that may follow it. */
   afterIssue?: boolean;
   expires?: string | null;
   className?: string;
 }) {
-  const until = expires ? `until the wage expires on ${longDate(expires) ?? expires}` : "until the wage expires";
+  const step = stepAfter(caseNumber);
   return (
     <TelegramAlert
       path="/case-alert/telegram"
       fields={{ caseNumber }}
       explanation={
-        afterIssue
-          ? `Our Telegram bot sends one message for each PERM case that may follow this wage request, ${until}.`
-          : isPermWageRequest(caseNumber)
-          ? "Our Telegram bot sends one message minutes after DOL's status for this wage request changes, and once DOL issues the wage, one for each PERM case that may follow it."
+        afterIssue && step
+          ? `Our Telegram bot sends one message for each ${step.nextNoun} that may follow this ${step.first}, ${lookFor(step, expires)}.`
+          : step
+          ? `Our Telegram bot sends one message minutes after DOL's status for this ${step.first} changes, and once ${step.done}, one for each ${step.nextNoun} that may follow it.`
           : "Our Telegram bot sends one message minutes after DOL's status for this case changes."
       }
       className={className}

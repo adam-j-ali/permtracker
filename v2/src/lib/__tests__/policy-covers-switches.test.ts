@@ -7,12 +7,12 @@ import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
 import { QUESTION_OPENED_ON, SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
-import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
+import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, SEASONAL_MATCHES_OPEN, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
@@ -29,6 +29,8 @@ import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
 import { GA4_COUNTS_OPEN } from "@/lib/ga4";
 import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
+import { VISA_STATUS_READING } from "../../../extension/src/visa/flags";
+import { VISA_READING_PRIVACY_LINE } from "../../../extension/src/visa/policy";
 import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
 
 /**
@@ -410,6 +412,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("the day of an interview on your I-130", "never on a public list", 300),
   },
   {
+    name: "CONSULATE_STEPS_OPEN (a 221(g), its reason, the documents sent, the passport back and the entry, on a shared timeline)",
+    on: CONSULATE_STEPS_OPEN,
+    heading: "Timelines You Share",
+    says: passage("the day a consulate put your visa on hold under 221(g) and why", "never on a public list", 500),
+  },
+  {
     name: "PAPERS_OPEN (OPT, I-539, Supplement J and PERM request dates on a shared timeline)",
     on: PAPERS_OPEN,
     heading: "Timelines You Share",
@@ -517,6 +525,24 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     ),
   },
   {
+    name: "SEASONAL_MATCHES_OPEN (the application that may follow an H-2B or CW-1 wage request or an H-2A job order)",
+    on: SEASONAL_MATCHES_OPEN,
+    heading: "Email Alerts Without an Account",
+    says: passage("If you follow an H-2B or CW-1 wage request or an H-2A job order,", "so you aren't told twice", 400),
+  },
+  {
+    name: "SEASONAL_MATCHES_OPEN (how long a browser notification looks for it)",
+    on: SEASONAL_MATCHES_OPEN,
+    heading: "Without an Account",
+    says: phrase("An H-2B or CW-1 wage request's keeps looking for the application that may follow it for up to a year, and a job order's for 90 days"),
+  },
+  {
+    name: "SEASONAL_MATCHES_OPEN (how long a Telegram follow looks for it)",
+    on: SEASONAL_MATCHES_OPEN,
+    heading: "Telegram Messages",
+    says: phrase("An H-2B or CW-1 wage request's keeps looking for the application that may follow it for up to a year, and a job order's for 90 days"),
+  },
+  {
     name: "QUEUE_CHANNELS_ON (a browser notification when DOL's queue reaches a month)",
     on: QUEUE_CHANNELS_ON,
     heading: "Without an Account",
@@ -596,6 +622,12 @@ describe("the Chrome extension's lines, printed from one place", () => {
     expect(part).toContain("{EXTENSION_TOKEN_PRIVACY_LINE}");
     expect(part).toContain("{USCIS_READING_PRIVACY_LINE}");
     expect(part).toContain('href="/extension#privacy"');
+  });
+
+  it("VISA_STATUS_READING is on only while the policy and /extension#privacy carry its line", () => {
+    if (!VISA_STATUS_READING) return;
+    expect(/VISA_READING_PRIVACY_LINE/.test(POLICY) || phrase(VISA_READING_PRIVACY_LINE).test(POLICY)).toBe(true);
+    expect(EXTENSION_PAGE).toContain("VISA_READING_PRIVACY_LINE");
   });
 
   it("USCIS_READING_ENABLED is on only while the policy and /extension#privacy carry the reading line", () => {

@@ -442,6 +442,36 @@ def main() -> int:
           f"beside an I-485 the interview stays the I-485's: {r}")
     r = read("DQ 03/10/2026, interview scheduled at the embassy for 08/20/2026", "consular", jun20)
     check(not r or "visa_issued" not in r, f"a scheduled interview is no visa: {r}")
+    # Dec 24 2026: what follows the interview, each day as the post states it.
+    aug30 = dt.date(2026, 8, 30)
+    held = ("NVC DQ 03/10/2026\nInterview 06/15/2026\n221(g) issued 06/15/2026\n221g documents submitted 06/20/2026\n"
+            "Visa issued 08/03/2026\nPassport received with visa 08/10/2026\nEntered the US 08/25/2026")
+    steps = {"consular_admin_processing": "2026-06-15", "consular_documents_sent": "2026-06-20",
+             "passport_returned": "2026-08-10", "us_entry": "2026-08-25"}
+    r = read(held, "mixed", aug30)
+    check(pd.AFTER_INTERVIEW_OPEN is False and r == {**want, "visa_issued": "2026-08-03"},
+          f"switched off, none of the four is kept and the rest of the post reads as before: {r}")
+    pd.AFTER_INTERVIEW_OPEN = True
+    r = read(held, "mixed", aug30)
+    check(r == {**want, "visa_issued": "2026-08-03", **steps}, f"a hold and what followed it: {r}")
+    r = read("IR1 case. 06/15/2026 - Interview at the embassy\n06/15/2026 - 221(g)\n08/03/2026 - Visa issued", "consular", aug30)
+    check(r is not None and r.get("consular_admin_processing") == "2026-06-15" and r.get("visa_issued") == "2026-08-03",
+          f"the same, written date first: {r}")
+    for text, why in ((held.replace("NVC DQ 03/10/2026", "H-1B stamping"), "a work visa's stamping"),
+                      (held + "\nI-485 filed 01/10/2026", "an adjustment case"),
+                      (held.replace("NVC DQ 03/10/2026\n", ""), "nothing says it's an immigrant case")):
+        r = read(text, "mixed", aug30)
+        check(not r or not set(steps) & set(r), f"none of the four from {why}: {r}")
+    r = read("DQ 03/10/2026\nInterview 06/15/2026\n221(g) 06/15/2026\nPassport returned 06/16/2026\nEntered US 05/01/2019", "mixed", aug30)
+    check(r is not None and r.get("consular_admin_processing") == "2026-06-15" and "passport_returned" not in r and "us_entry" not in r,
+          f"a passport back or an entry with no visa day is neither: {r}")
+    r = read("NVC documents submitted 01/05/2026\nDQ 03/10/2026\nInterview 06/15/2026\n221g cleared 07/20/2026", "mixed", aug30)
+    check(r == {"nvc_complete": "2026-03-10", "consular_interview": "2026-06-15"}, f"NVC's papers, and a hold's end, are no step: {r}")
+    r = read("DQ 03/10/2026\nInterview 06/15/2026\n221(g) 05/15/2026", "mixed", aug30)
+    check(r == {"nvc_complete": "2026-03-10", "consular_interview": "2026-06-15"}, f"a hold before its interview was misread: {r}")
+    r = read("NVC DQ 03/10/2026. Interview 06/15/2026, got a 221(g) and I'm still waiting", "mixed", aug30)
+    check(r is not None and "consular_admin_processing" not in r, f"a hold with no day of its own gets none: {r}")
+    pd.AFTER_INTERVIEW_OPEN = False
     apr20 = dt.date(2026, 4, 20)
     r = read("H1B filed 04/01/2026 with premium processing\nH1B approved 04/14/2026", "mixed", apr20)
     check(r == {"h1b_filed": "2026-04-01", "h1b_decided": "2026-04-14", "h1b_decision": "approved", "h1b_premium": "yes"},

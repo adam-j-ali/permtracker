@@ -633,7 +633,7 @@ export const sweepMatches = internalAction({
       const request = requests.get(r.caseNumber);
       if (!request) continue;
       out.looked++;
-      if (!matchWindowOpen(request.issuedOn, today)) {
+      if (!matchWindowOpen(request.issuedOn, today, r.caseNumber)) {
         await ctx.runMutation(internal.telegramAlerts.endMatch, { id: r.id });
         out.ended++;
         continue;

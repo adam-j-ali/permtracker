@@ -51,6 +51,7 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { STAGE_GROUPS, StepsByStage } from "@/components/community/StepFigures";
 import { getFamilySummary, getReportedSummary, getStepChoices, getStepPlaces } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
+import { CONSULATE_SIDE } from "@/lib/formSteps";
 import { howSoonFigure, stepTrend, windowText, type ReportedSummary } from "@/lib/reportedSummary";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { StepBothSources } from "@/components/community/StepBothSources";
@@ -344,7 +345,8 @@ export default async function GreenCardTimelinesPage() {
                     case finished.
                   </p>
                 </FinePrint>{" "}
-                <BesideTheCase side={summary.side} />{" "}
+                <BesideTheCase side={summary.side?.filter((s) => !CONSULATE_SIDE.has(s.id))} />{" "}
+                <BesideTheCase side={summary.side?.filter((s) => CONSULATE_SIDE.has(s.id))} title="After the consulate interview" />{" "}
                 {soonStep && stepChoices ? (
                   <div id="how-soon" className="mt-10 scroll-mt-24">
                     <h3 className="font-heading text-xl font-bold sm:text-2xl">Pick any step and any time</h3>{" "}
@@ -416,6 +418,7 @@ export default async function GreenCardTimelinesPage() {
                     side={family?.side?.filter((s) => s.id.startsWith("i485-rfe-"))}
                     title="I-485 RFEs, family-based"
                   />{" "}
+                  <BesideTheCase side={family?.side?.filter((s) => CONSULATE_SIDE.has(s.id))} title="After the consulate interview, family-based" />{" "}
                   {family?.i130Months ? <I130ByFilingMonth months={family.i130Months} asOf={family.today} /> : null}
                 </div>
               </PhoneFold>

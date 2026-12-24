@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { matchPromises } from "@convex/lib/matchWords";
 import { describe, expect, it } from "vitest";
 
 import { decidedOnFromSeen, SEEN_NEXT_MORNING_BEFORE_HOUR as SCORE_HOUR } from "@/lib/scorecard/score";
@@ -21,7 +22,6 @@ import {
   NEXT_PATHS,
   nextStepsFor,
   nextStepsText,
-  PWD_MATCH_SENTENCE,
   receiptNextSteps,
   SEEN_NEXT_MORNING_BEFORE_HOUR,
   type NextLink,
@@ -255,7 +255,7 @@ describe("what comes next after a case alert", () => {
       ...(["case", "queue", "bulletin", "uscis", "employer"] as const).flatMap((k) =>
         confirmOffers(k, ["G-100-26070-123456"], programOf).flatMap((o) => [o.label, o.detail]),
       ),
-      PWD_MATCH_SENTENCE,
+      matchPromises(["P-100-26118-846661"]),
     ].join("\n");
     expect(all).not.toMatch(/—|!/);
     expect(all).not.toMatch(/\bwill be approved\b|\bguarantee/i);

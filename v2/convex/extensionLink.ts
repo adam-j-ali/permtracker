@@ -43,6 +43,7 @@ import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { easternDay, MS_PER_DAY } from "./lib/time";
 import { readUserCases } from "./lib/userCases";
 import { readingFor, readsValidator } from "./uscisAccountReads";
+import { readingValidator, visaReadingFor } from "./visaStatus";
 import { recordTyped } from "./uscisTyped";
 import { watchableReceipt } from "./lib/uscisWatch";
 
@@ -166,6 +167,8 @@ const accountValidator = v.object({
   alerts: v.union(stateValidator, v.null()),
   /** Reading the person's own USCIS account: whether it's open and on, and what it saved (convex/uscisAccountReads.ts). */
   uscisReading: readsValidator,
+  /** Reading State's visa status page as the person looks at it: whether it's open and on (convex/visaStatus.ts). */
+  visaReading: readingValidator,
 });
 
 /** The account behind a token, as the extension shows it. Null for a token that's unknown or signed out. */
@@ -197,6 +200,7 @@ export const account = query({
       truncated: read.truncated,
       alerts: email ? await stateForEmail(ctx, email) : null,
       uscisReading: await readingFor(ctx, userId),
+      visaReading: await visaReadingFor(ctx, userId),
     };
   },
 });

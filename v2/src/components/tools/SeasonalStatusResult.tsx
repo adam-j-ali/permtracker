@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/constants/site";
+import { CitingCases } from "@/components/tools/CitingCases";
 import { DecidedPath, decidedSpan } from "@/components/tools/DecidedPath";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { ShareLine } from "@/components/updates/ShareLine";
@@ -32,6 +33,8 @@ import { SEASONAL_STATUSES, statusAnchor } from "@/lib/statusDictionary";
 import { seasonalForm, isSeasonalWageRequest } from "@/lib/seasonalForms";
 import { awaitingFirstDecision, estimateDay, timingView } from "@/lib/seasonalTiming";
 import { easternDay } from "@convex/lib/time";
+import { matchWindowOpen } from "@convex/lib/pipelineMatch";
+import { awaitsNextStep } from "@/lib/stepAfter";
 import { jobOrderView } from "@/lib/jobOrderTiming";
 import { getJobOrderTiming, getSeasonalCheck, getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { getH2bGroupTiming, h2bGroupOf } from "@/lib/db/h2bGroups";
@@ -52,6 +55,7 @@ import { caseHref } from "@/lib/caseLinks";
 import { entityHref } from "@/lib/entityPayload";
 import { naicsTitle } from "@/lib/naicsTitles";
 import { getPwdDetail, type PwdDetail } from "@/lib/db/pwdDetail";
+import { casesCitingPwd, type CaseCitingPwd } from "@/lib/db/caseLinks";
 import { linkTargets, linkableSlugs } from "@/lib/db/entityLinks";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -297,7 +301,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   // An H-2B or CW-1 wage request is decided in DOL's prevailing wage file, which prints the level and the job's
   // requirements the shared record leaves out.
   const isWageRequest = isSeasonalWageRequest(caseNumber);
-  const [outcome, record, posting, timing, checks, groupOf, groupTiming, detail, match] = await Promise.all([
+  const [outcome, record, posting, timing, checks, groupOf, groupTiming, detail, match, citing] = await Promise.all([
     lookupSeasonalCaseOutcome(caseNumber).catch(softFail("SeasonalStatusResult.lookupSeasonalCaseOutcome", { row: null, dolMiss: "records" as const })),
     lookupSeasonalRecord(caseNumber).catch(softFail("SeasonalStatusResult.lookupSeasonalRecord", null)),
     lookupSeasonalPosting(caseNumber).catch(softFail("SeasonalStatusResult.lookupSeasonalPosting", null)),
@@ -309,6 +313,10 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
     isWageRequest ? getPwdDetail(caseNumber.trim().toUpperCase()) : Promise.resolve(null),
     // A job order waits for its application: the one DOL accepted on it, once the feed shows it.
     /^JO-A-/i.test(caseNumber.trim()) ? jobOrderMatch(caseNumber).catch(softFail("SeasonalStatusResult.jobOrderMatch", null)) : Promise.resolve(null),
+    // An H-2B wage request's applications: DOL's SeasonalJobs feed names the request on each one it accepts.
+    isWageRequest
+      ? casesCitingPwd(caseNumber.trim().toUpperCase()).catch(softFail<CaseCitingPwd[]>("SeasonalStatusResult.casesCitingPwd", []))
+      : Promise.resolve([]),
   ]);
   const { row, dolMiss } = outcome;
   const form = formOf(caseNumber);
@@ -334,7 +342,8 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         >
           DOL decided this application: <b className="font-semibold">{publishedStatusLabel(record.status)}</b>
           {formatDay(record.decisionDate) ? `, ${formatDay(record.decisionDate)}` : ""}.
-        </AnswerPanel>
+        </AnswerPanel>{" "}
+        <CitingCases citing={citing} />{" "}
         <SeasonalDetails
           record={record}
           posting={posting}
@@ -441,6 +450,15 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
     : null;
   const filed = formatDay(filedDay);
   // DOL's day dates the status its file records, never one the application moved to since.
+  // DOL has finished with it and nothing on record uses it yet: what's left to watch for is the application.
+  const actedOn = detail?.determinedOn ?? seen?.day ?? filedDay;
+  const matchWatch =
+    actedOn !== null &&
+    done &&
+    awaitsNextStep(row.caseNumber, row.status) &&
+    citing.length === 0 &&
+    !match &&
+    matchWindowOpen(actedOn, easternDay(), row.caseNumber);
   const dated = { ...row, decidedOn: sameDecision(row.status, record?.status) ? record?.decisionDate : null };
   const share = dolShareWhen(dated, fileDecided ? record?.decisionDate : dated.decidedOn);
   const span = done ? decidedSpan(filedDay, fileDecided ? record?.decisionDate : dated.decidedOn, seen?.day) : null;
@@ -463,7 +481,11 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
         picture={span ? <DecidedPath span={span} status={endWord ?? row.status} word={endWord ?? undefined} /> : undefined}
         pictureFirst
         actions={
-          done ? undefined : (
+          matchWatch ? (
+            <div className="-mx-5 border-l-4 border-primary bg-tint px-5 py-5 sm:mx-0">
+              <WatchThisNumber caseNumber={row.caseNumber} program="seasonal" variant="inline" afterIssue />
+            </div>
+          ) : done ? undefined : (
             <div className="mt-6 border-t border-foreground/10 pt-6">
               <WatchThisNumber caseNumber={row.caseNumber} program="seasonal" variant="inline" />
             </div>
@@ -488,7 +510,9 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
             {undated ? <SeenDecision status={row.status} seen={seen} filedOn={filedDay} daily={false} drawn={span !== null} /> : null}
           </>
         )}
-      </AnswerPanel>
+      </AnswerPanel>{" "}
+
+      <CitingCases citing={citing} />{" "}
 
       {view ? (
         <SeasonalTimingPanel

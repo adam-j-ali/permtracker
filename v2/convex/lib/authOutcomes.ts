@@ -1,14 +1,16 @@
 /**
  * The database half of the password-reset counts: add one, read the week, and count from an action. The names, the
- * report's verdict and the wrapper that watches each reset are in convex/lib/resetOutcomes.ts.
+ * report's verdict and the wrapper that watches each reset are in convex/lib/resetOutcomes.ts. The same day-and-kind
+ * counter holds the extension's notes about State's visa status page (convex/lib/visaLooks.ts VISA_PAGE_NOTES).
  */
 import { internal } from "../_generated/api";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { RESET_OUTCOMES, RESET_WINDOW_DAYS, type ResetCounts, type ResetOutcome } from "./resetOutcomes";
 import { MS_PER_DAY, easternDay } from "./time";
+import { VISA_NOTE_KINDS, VISA_PAGE_NOTES, type VisaPageNote } from "./visaLooks";
 
 /** Add one to today's count of `kind`. */
-export async function bumpOutcome(ctx: MutationCtx, kind: ResetOutcome, now = Date.now()): Promise<void> {
+export async function bumpOutcome(ctx: MutationCtx, kind: ResetOutcome | (typeof VISA_NOTE_KINDS)[VisaPageNote], now = Date.now()): Promise<void> {
   const day = easternDay(now);
   const row = await ctx.db
     .query("authOutcomes")
@@ -18,7 +20,22 @@ export async function bumpOutcome(ctx: MutationCtx, kind: ResetOutcome, now = Da
   else await ctx.db.insert("authOutcomes", { day, kind, count: 1 });
 }
 
-/** The window's totals: at most three rows a day, read by the day index. */
+/** Yesterday's and today's notes about State's visa status page, days with none left out. */
+export async function readVisaPageNotes(ctx: QueryCtx, now = Date.now()): Promise<{ day: string; what: VisaPageNote; count: number }[]> {
+  const out: { day: string; what: VisaPageNote; count: number }[] = [];
+  for (const day of [easternDay(now - MS_PER_DAY), easternDay(now)]) {
+    for (const what of VISA_PAGE_NOTES) {
+      const row = await ctx.db
+        .query("authOutcomes")
+        .withIndex("by_day_kind", (q) => q.eq("day", day).eq("kind", VISA_NOTE_KINDS[what]))
+        .unique();
+      if (row) out.push({ day, what, count: row.count });
+    }
+  }
+  return out;
+}
+
+/** The window's totals: at most six rows a day (four of these, two of the visa page's), read by the day index. */
 export async function readResetCounts(ctx: QueryCtx, now = Date.now()): Promise<ResetCounts> {
   const from = easternDay(now - (RESET_WINDOW_DAYS - 1) * MS_PER_DAY);
   const rows = await ctx.db

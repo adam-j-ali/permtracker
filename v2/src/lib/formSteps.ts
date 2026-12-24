@@ -29,6 +29,9 @@ export const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
   "I-539": ["i539-visitor", "i539-student-premium", "i539-student-regular", "i539-l2", "h4-i539"],
 };
 
+/** The figures after a consulate's interview, drawn apart from the ones beside the case (lib_reported_summary.py CONSULATE_STEPS). */
+export const CONSULATE_SIDE: ReadonlySet<string> = new Set(["hold-visa", "hold-documents-visa", "visa-passport"]);
+
 /** Steps a form's page lists place by place beside those above: an I-140 kind of premium, and each form's evidence requests. */
 export const FORM_PLACE_STEPS: Readonly<Partial<Record<string, readonly string[]>>> = {
   "I-140": [

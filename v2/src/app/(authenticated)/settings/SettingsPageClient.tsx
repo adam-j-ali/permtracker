@@ -106,6 +106,7 @@ export function SettingsPageClient() {
   const n400RemindersOpen = useN400RemindersOpen();
   // And an OPT case's days
   const optRemindersOpen = useOptRemindersOpen();
+  const visaStatusOpen = useQuery(api.visaStatus.isOpen, {}) ?? false;
 
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
   const userEmail = user?.email ?? "";
@@ -159,6 +160,7 @@ export function SettingsPageClient() {
               emailDeadlineReminderOpt: profile?.emailDeadlineReminderOpt,
               emailDeadlineReminderCourt: profile?.emailDeadlineReminderCourt,
               emailDeadlineReminderAsylum: asylumReminderChoice(profile),
+              emailDeadlineReminderVisaStatus: profile?.emailDeadlineReminderVisaStatus,
               emailStatusUpdates: profile?.emailStatusUpdates,
               emailWeeklyDigest: profile?.emailWeeklyDigest,
               watchSavedCases: profile?.watchSavedCases,
@@ -169,6 +171,7 @@ export function SettingsPageClient() {
             userEmail={userEmail}
             n400RemindersOpen={n400RemindersOpen}
             optRemindersOpen={optRemindersOpen}
+            visaStatusOpen={visaStatusOpen}
           />
         );
       case "quiet-hours":

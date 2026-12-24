@@ -19,6 +19,9 @@ vi.mock("../lib/communityTimeline", async (importOriginal) => {
     get I130_INTERVIEW_OPEN() {
       return flag.open;
     },
+    get CONSULATE_STEPS_OPEN() {
+      return flag.open;
+    },
   };
 });
 
@@ -70,5 +73,25 @@ describe("the days that count only in the figures", () => {
     expect(page.rows).toHaveLength(11);
     expect(page.waiting.byStage.reduce((a, s) => a + s.count, 0)).toBe(11);
     expect(JSON.stringify(page)).not.toContain("2025-09-01");
+  });
+
+  it("send the consulate's steps to the figures, never to the board, and clear them on an edit", async () => {
+    const steps = { consularAdminProcessingOn: "2026-03-03", holdReason: "documents", consularDocumentsSentOn: "2026-03-20", passportReturnedOn: "2026-05-06", usEntryOn: "2026-06-10" };
+    const abroad = { category: "eb3", route: "consular", interviewOn: "2026-03-02", greenCardOn: "2026-05-01", nvcWelcomeLetterOn: "2025-08-02", nvcFeesPaidOn: "2025-08-09" };
+    const t = createTestContext();
+    expect((await t.mutation(internal.communityTimelines.save, args(1, { ...abroad, ...steps }))).ok).toBe(false);
+    flag.open = true;
+    expect(await t.mutation(internal.communityTimelines.save, args(1, { ...abroad, ...steps }))).toMatchObject({ ok: true });
+    await approveAll(t);
+    expect(await t.query(internal.communityTimelines.exportForMerge, {})).toMatchObject([{ ...steps, nvcWelcomeLetterOn: "2025-08-02", nvcFeesPaidOn: "2025-08-09" }]);
+    const page = JSON.stringify(await t.query(api.communityTimelines.board, {}));
+    for (const day of ["2026-03-03", "2026-03-20", "2026-05-06", "2026-06-10"]) expect(page).not.toContain(day);
+    flag.open = false;
+    expect((await t.query(internal.communityTimelines.exportForMerge, {}))[0]).not.toHaveProperty("usEntryOn");
+    flag.open = true;
+    await t.mutation(internal.communityTimelines.save, args(1, abroad));
+    const row = await t.run((ctx) => ctx.db.query("communityTimelines").first());
+    expect(row?.holdReason).toBeUndefined();
+    expect(row?.usEntryOn).toBeUndefined();
   });
 });

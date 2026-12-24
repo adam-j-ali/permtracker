@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 
 import { SITES } from "../src/extract";
 import { ICONS } from "../src/icons";
-import { EXTENSION_SUMMARY, buildManifest } from "../src/manifest";
+import { BUNDLES, EXTENSION_SUMMARY, buildManifest } from "../src/manifest";
 import { USCIS_BACKGROUND_READING, USCIS_READING_ENABLED } from "../src/uscis/flags";
+import { VISA_STATUS_READING } from "../src/visa/flags";
 
 // Store review weighs every permission, and a broad one is the usual reason
 // an extension is held. These hold the manifest to the fewest that work.
@@ -21,15 +22,21 @@ const manifest = buildManifest() as {
 };
 
 describe("the manifest", () => {
-  it("asks for storage, activeTab, scripting, identity and contextMenus, and alarms only with USCIS account reading", () => {
-    const reading = USCIS_READING_ENABLED ? ["alarms"] : [];
+  it("asks for storage, activeTab, scripting, identity and contextMenus, and alarms only with a reading of the person's own account", () => {
+    const reading = USCIS_READING_ENABLED || VISA_STATUS_READING ? ["alarms"] : [];
     expect([...manifest.permissions].sort()).toEqual(["activeTab", "contextMenus", "identity", "scripting", "storage", ...reading].sort());
   });
 
   it("asks for the USCIS account's site only as an optional host, never at install, and only with reading on", () => {
     expect(manifest.host_permissions.join(" ")).not.toContain("uscis.gov");
-    expect(manifest.optional_host_permissions).toEqual(USCIS_READING_ENABLED ? ["https://my.uscis.gov/*"] : undefined);
+    expect((manifest.optional_host_permissions ?? []).includes("https://my.uscis.gov/*")).toBe(USCIS_READING_ENABLED);
     expect(manifest.content_scripts.flatMap((c) => c.matches).join(" ")).not.toContain("uscis.gov");
+  });
+
+  it("names State's visa status site only as an optional host, and nowhere at all while that reading is off", () => {
+    expect((manifest.optional_host_permissions ?? []).includes("https://ceac.state.gov/*")).toBe(VISA_STATUS_READING);
+    expect(JSON.stringify({ ...manifest, optional_host_permissions: [] })).not.toContain("state.gov");
+    expect(BUNDLES.includes("visa-page")).toBe(VISA_STATUS_READING);
   });
 
   it("asks for notifications only as an optional permission, and only in a build that reads while the tab is closed", () => {

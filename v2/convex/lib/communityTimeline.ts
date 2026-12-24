@@ -25,6 +25,7 @@
  */
 
 import { USCIS_OFFICES, isCenter } from "../../src/lib/uscisOffices";
+import { HOLD_REASONS, type HoldReasonId } from "./holdReasons";
 import { GREEN_CARD_FIELD_LABELS } from "./perm/greenCard";
 import { MS_PER_DAY, daysBetweenOrNull } from "./time";
 
@@ -266,30 +267,40 @@ export const INTERVIEW_OUTCOMES = [
 export type InterviewOutcomeId = (typeof INTERVIEW_OUTCOMES)[number]["id"];
 
 /**
- * Days that count only in the figures, never on a list: a denied I-140 or I-485, and the interview some relatives get on
- * the I-130. Kept apart from DATE_FIELDS, so no board, office or case count draws one. `filing` is the day each is
- * counted from, and `approval` the one it can't sit beside. Each kind is taken only while its own switch is on.
+ * Days that count only in the figures, never on a list: a denied I-140 or I-485, the interview some relatives get on
+ * the I-130, and the consulate's steps after its interview (abroad, the visa is `greenCardOn`). Kept apart from
+ * DATE_FIELDS, so no board, office or case count draws one. `filing` is the day each is counted from, and `approval` the
+ * one a denial can't sit beside and any other can't come after. Each kind is taken only while its own switch is on.
  */
 export const FIGURE_DATES = [
   { id: "i140DeniedOn", label: "I-140 denied", kind: "denial", basis: "employment", routes: ["adjustment", "consular"], filing: "i140FiledOn", approval: "i140ApprovedOn" },
   { id: "i485DeniedOn", label: "I-485 denied", kind: "denial", basis: null, routes: ["adjustment"], filing: "i485FiledOn", approval: "greenCardOn" },
   { id: "i130InterviewOn", label: "Interview on the I-130", kind: "interview", basis: "family", routes: ["adjustment", "consular"], filing: "i130FiledOn", approval: "i130ApprovedOn" },
+  { id: "consularAdminProcessingOn", label: GREEN_CARD_FIELD_LABELS.consularAdminProcessingDate, kind: "consulate", basis: null, routes: ["consular"], filing: "interviewOn", approval: "greenCardOn" },
+  { id: "consularDocumentsSentOn", label: "Documents the 221(g) asked for sent", kind: "consulate", basis: null, routes: ["consular"], filing: "consularAdminProcessingOn", approval: "greenCardOn" },
+  { id: "passportReturnedOn", label: "Passport back with the visa", kind: "consulate", basis: null, routes: ["consular"], filing: "greenCardOn", approval: "usEntryOn" },
+  { id: "usEntryOn", label: GREEN_CARD_FIELD_LABELS.usEntryDate, kind: "consulate", basis: null, routes: ["consular"], filing: "greenCardOn", approval: null },
 ] as const;
 export type FigureDate = (typeof FIGURE_DATES)[number];
 export type FigureDateId = FigureDate["id"];
 
 /**
- * Whether a shared timeline may keep a denial, and an I-130's interview. Each is off until the Privacy Policy's
+ * Whether a shared timeline may keep a denial, an I-130's interview, and the consulate's steps after its interview (the
+ * 221(g) and its reason, the documents sent, the passport back and the entry to the US). Each is off until the Privacy Policy's
  * "Timelines You Share" names it (policy-covers-switches.test.ts holds them to that text). While one is off, the form
  * doesn't ask, the HTTP layer drops it (timelineTextFields), every save refuses it (validateTimeline), and no read hands
  * one back.
  */
 export const DENIED_DATES_OPEN = false as boolean;
 export const I130_INTERVIEW_OPEN = false as boolean;
+export const CONSULATE_STEPS_OPEN = false as boolean;
 
 /** The figure dates a save takes. The caller passes the switches it imported, so a test can turn them. */
-export const figureDates = (denied: boolean = DENIED_DATES_OPEN, interview: boolean = I130_INTERVIEW_OPEN): readonly FigureDate[] =>
-  FIGURE_DATES.filter((f) => (f.kind === "denial" ? denied : interview));
+export const figureDates = (denied: boolean = DENIED_DATES_OPEN, interview: boolean = I130_INTERVIEW_OPEN, consulate: boolean = CONSULATE_STEPS_OPEN): readonly FigureDate[] =>
+  FIGURE_DATES.filter((f) => ({ denial: denied, interview, consulate })[f.kind]);
+
+/** Whether these figure dates hold the consulate's steps, and so the 221(g)'s reason, which shares their switch. */
+export const takesHoldReason = (figures: readonly FigureDate[]): boolean => figures.some((f) => f.kind === "consulate");
 
 /** The figure dates this road's form asks for. */
 export const figureDatesFor = (route: string, basis: Basis, open: readonly FigureDate[]): readonly FigureDate[] =>
@@ -594,6 +605,12 @@ export interface TimelineInput {
   i140DeniedOn?: string | null;
   i485DeniedOn?: string | null;
   i130InterviewOn?: string | null;
+  consularAdminProcessingOn?: string | null;
+  consularDocumentsSentOn?: string | null;
+  passportReturnedOn?: string | null;
+  usEntryOn?: string | null;
+  /** Why the consulate held the visa (HOLD_REASONS), under the same switch as its day. */
+  holdReason?: string | null;
   /** Who a held interview was for (INTERVIEW_FOR), taken only while INTERVIEW_FOR_OPEN is on. */
   interviewFor?: string | null;
   /** How biometrics went (BIOMETRICS_OUTCOMES), taken only while BIOMETRICS_OUTCOME_OPEN is on. */
@@ -654,6 +671,11 @@ export interface TimelineFields {
   i140DeniedOn?: string;
   i485DeniedOn?: string;
   i130InterviewOn?: string;
+  consularAdminProcessingOn?: string;
+  consularDocumentsSentOn?: string;
+  passportReturnedOn?: string;
+  usEntryOn?: string;
+  holdReason?: HoldReasonId;
   interview?: InterviewOutcomeId;
   interviewFor?: InterviewForId;
   biometrics?: BiometricsOutcomeId;
@@ -687,7 +709,7 @@ export const TIMELINE_TEXT_FIELDS = [
   "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome",
 ] as const satisfies readonly (keyof TimelineFields & keyof TimelineInput)[];
 
-export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | FigureDateId | WorkDetailField | "biometrics" | "interviewFor";
+export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | FigureDateId | WorkDetailField | "biometrics" | "interviewFor" | "holdReason";
 
 /**
  * The text fields a save takes, an edit reads back and the HTTP layer narrows: TIMELINE_TEXT_FIELDS, and the National
@@ -696,7 +718,7 @@ export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateI
  */
 export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates()): readonly TimelineTextField[] {
   if (!open && !biometricsOpen && !workOpen && !interviewForOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
-  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id)];
+  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : [])];
 }
 
 /** The choice fields, each checked against its own list. */
@@ -708,6 +730,7 @@ export type TimelineChoiceField =
   | WorkDetailField
   | "interview"
   | "interviewFor"
+  | "holdReason"
   | "biometrics"
   | "h4EadRoute"
   | "i140Center"
@@ -734,6 +757,9 @@ export type TimelineProblem =
   | { code: "adjustment-only"; field: DateFieldId | DetailDateId | FigureDateId }
   | { code: "figure-date-held"; field: FigureDateId }
   | { code: "figure-date-order"; field: FigureDateId }
+  | { code: "figure-date-alone"; field: FigureDateId }
+  | { code: "hold-reason-held" }
+  | { code: "hold-reason-alone" }
   | { code: "premium-order" }
   | { code: "card-order" }
   | { code: "office-order" }
@@ -761,7 +787,8 @@ export type TimelineProblem =
   | { code: "account-consular" }
   | { code: "nvc-held" }
   | { code: "nvc-consular-only"; field: NvcDateId }
-  | { code: "nvc-order"; field: NvcDateId | "interviewOn" };
+  | { code: "consulate-only"; field: FigureDateId | "holdReason" }
+  | { code: "nvc-order"; field: NvcDateId | "interviewOn" | "consularAdminProcessingOn" };
 
 export type ValidationResult =
   | { ok: true; value: TimelineFields }
@@ -815,6 +842,7 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     ["filedBy", FILERS, input.filedBy, "answer about who filed"],
     ["interview", INTERVIEW_OUTCOMES, input.interview, "interview answer"],
     ["interviewFor", INTERVIEW_FOR, input.interviewFor, "answer about who the interview was for"],
+    ["holdReason", HOLD_REASONS, input.holdReason, "221(g) reason"],
     ["biometrics", BIOMETRICS_OUTCOMES, input.biometrics, "biometrics answer"],
     ["h4EadRoute", H4_EAD_ROUTES, input.h4EadRoute, "H-4 work permit route"],
     ["i140Center", I140_CENTERS, input.i140Center, "I-140 office"],
@@ -836,6 +864,9 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   }
   if (out.interviewFor !== undefined && !interviewForOpen) {
     return { ok: false, code: "interview-for-held", message: "A timeline can't keep who the interview was for yet." };
+  }
+  if (out.holdReason !== undefined && !takesHoldReason(figures)) {
+    return { ok: false, code: "hold-reason-held", message: "A timeline can't keep a 221(g)'s reason yet." };
   }
 
   const nvcSent = NVC_DATES.some((f) => input[f.id] !== undefined && input[f.id] !== null && input[f.id] !== "");
@@ -943,6 +974,12 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     if (f.basis !== null && f.basis !== (isFamilyCategory(out.category) ? "family" : "employment")) delete out[f.id];
     const on = out[f.id];
     if (on === undefined) continue;
+    if (f.kind === "consulate") {
+      // On an adjustment the road's own check below refuses it, in its own words.
+      const problem = out.route === "consular" ? consulateStepProblem(out, f, on) : null;
+      if (problem) return problem;
+      continue;
+    }
     if (before(out[f.filing], on)) {
       return { ok: false, code: "figure-date-order", field: f.id, message: `This day is before its filing: ${f.label}.` };
     }
@@ -952,6 +989,9 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     if (f.kind === "interview" && before(on, out[f.approval])) {
       return { ok: false, code: "figure-date-order", field: f.id, message: "The I-130 approval is dated before its interview." };
     }
+  }
+  if (out.route === "consular" && out.holdReason !== undefined && out.consularAdminProcessingOn === undefined) {
+    return { ok: false, code: "hold-reason-alone", message: "Add the day of the 221(g) too." };
   }
   // The three details belong to an NIW or EB-1 timeline only: on any other they're dropped, as the other kind's dates are.
   if (!takesWorkDetails(out.category)) for (const k of WORK_DETAILS) delete out[k];
@@ -1036,8 +1076,44 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
         message: `${nvc.label} applies to consular processing abroad, not an adjustment in the US.`,
       };
     }
+    // Nor the consulate's steps after its interview.
+    const step = FIGURE_DATES.find((f) => f.kind === "consulate" && out[f.id] !== undefined);
+    if (step || out.holdReason !== undefined) {
+      return {
+        ok: false,
+        code: "consulate-only",
+        field: step?.id ?? "holdReason",
+        message: `${step?.label ?? "A 221(g)"} applies to consular processing abroad, not an adjustment in the US.`,
+      };
+    }
   }
   return { ok: true, value: out };
+}
+
+/** What a day after the consulate's interview is dated against, in words. */
+const CONSULATE_DAY: Partial<Record<keyof TimelineFields, string>> = {
+  interviewOn: "the interview",
+  consularAdminProcessingOn: "the 221(g)",
+  greenCardOn: "the visa was issued",
+  usEntryOn: "the entry to the US",
+};
+
+/** Why one of the consulate's steps can't stand where it's dated: without the day it follows, before it, or after the next. */
+function consulateStepProblem(out: TimelineFields, f: Extract<FigureDate, { kind: "consulate" }>, on: string): Extract<ValidationResult, { ok: false }> | null {
+  const from = out[f.filing];
+  // A 221(g) can be known without the interview's day; the rest mean nothing without the step before them.
+  if (from === undefined && f.filing !== "interviewOn") {
+    const message = f.filing === "greenCardOn" ? "Add the day the visa was issued too. It's printed on the visa." : "Add the day of the 221(g) too.";
+    return { ok: false, code: "figure-date-alone", field: f.id, message };
+  }
+  if (from !== undefined && on < from) {
+    return { ok: false, code: "figure-date-order", field: f.id, message: `This day is before ${CONSULATE_DAY[f.filing]}: ${f.label}.` };
+  }
+  const next = f.approval ? out[f.approval] : undefined;
+  if (f.approval && next !== undefined && next < on) {
+    return { ok: false, code: "figure-date-order", field: f.id, message: `This day is after ${CONSULATE_DAY[f.approval]}: ${f.label}.` };
+  }
+  return null;
 }
 
 /**

@@ -694,7 +694,8 @@ function makeUscisFigures(db: DatabaseSync): void {
       pwd_filed TEXT, pwd_issued TEXT, i130_receipt TEXT, i130_decided TEXT, nvc_case TEXT, perm_filed TEXT, perm_audit TEXT, perm_rfi TEXT, perm_rfi_answered TEXT,
       perm_decided TEXT, priority_date TEXT, i140_receipt TEXT, i140_premium_on TEXT, i140_rfe_issued TEXT, i140_rfe_answered TEXT, i140_decided TEXT,
       i485_receipt TEXT, biometrics TEXT, ead TEXT, ap TEXT, i485_rfe_issued TEXT, i485_rfe_answered TEXT, transfer TEXT, interview_scheduled TEXT, interview TEXT,
-      i485_decided TEXT, card TEXT, nvc_complete TEXT, consular_scheduled TEXT, consular_interview TEXT, visa_issued TEXT, h4_filed TEXT, h4_approved TEXT,
+      i485_decided TEXT, card TEXT, nvc_complete TEXT, consular_scheduled TEXT, consular_interview TEXT, visa_issued TEXT, consular_admin_processing TEXT,
+      consular_documents_sent TEXT, passport_returned TEXT, us_entry TEXT, h4_filed TEXT, h4_approved TEXT,
       h4_ead_filed TEXT, h4_ead_approved TEXT, i485j_filed TEXT, i485j_approved TEXT, opt_filed TEXT, opt_approved TEXT, opt_card TEXT, stem_filed TEXT,
       stem_approved TEXT, stem_card TEXT, i539_filed TEXT, i539_approved TEXT, category TEXT, center TEXT, i140_decision TEXT, i485_decision TEXT,
       consular_outcome TEXT, premium TEXT, i140_rfe TEXT, visa_available INTEGER, nonimmigrant_status TEXT, as_of TEXT, listed INTEGER, kind TEXT,
@@ -709,5 +710,8 @@ function makeUscisFigures(db: DatabaseSync): void {
       ('m2', '2026-01-10', NULL, '2026-04-10', NULL, '221g', '2026-04-10', 1, 'employment', 'eb3', 'India', 'Mumbai', 'Reddit'),
       ('m3', '2026-02', NULL, '2026-04-20', NULL, 'refused', '2026-04-20', 1, 'family', 'family-f2a', NULL, NULL, 'Discord'),
       ('ownpost', '2026-01-10', NULL, '2026-05-01', '2026-05-09', 'issued', '2026-05-09', 0, 'family', 'family-ir', NULL, 'Mumbai', '');
+    UPDATE reported_cases SET consular_admin_processing = '2026-03-11', consular_documents_sent = '2026-03-12', passport_returned = '2026-03-25', us_entry = '2026-04-02'
+      WHERE case_id = 'm1';
+    UPDATE reported_cases SET consular_admin_processing = '2026-05-01' WHERE case_id = 'ownpost';
   `);
 }

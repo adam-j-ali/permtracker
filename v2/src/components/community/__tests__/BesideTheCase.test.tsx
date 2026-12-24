@@ -29,6 +29,14 @@ describe("BesideTheCase", () => {
     expect(screen.getAllByRole("listitem").some((li) => li.textContent?.trim() === "H-4 work permit filed on its own, filed to approved")).toBe(true);
   });
 
+  it("says where the consulate's steps come from, with no word of RFEs", () => {
+    const { container } = render(<BesideTheCase side={[f("visa-passport", "Visa issued to passport back", 6)]} title="After the consulate interview" />);
+    expect(screen.getByRole("heading", { name: "After the consulate interview" })).toBeTruthy();
+    expect(container.textContent).toContain("Visa issued to passport back");
+    expect(container.textContent).toContain("These dates come only from the timelines people saved here.");
+    expect(container.textContent).not.toContain("RFE");
+  });
+
   it("draws nothing until one of them has a figure, or when the summary is older than the side figures", () => {
     const unmeasured = render(<BesideTheCase side={[f("rfe-answer", "I-140 RFE issued to answered", null), f("h4-i539", "H-4 extension, filed to approved", null)]} />);
     expect(unmeasured.container.textContent).toBe("");

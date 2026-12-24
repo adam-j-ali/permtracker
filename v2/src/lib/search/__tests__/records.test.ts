@@ -864,6 +864,10 @@ describe("what people report", () => {
     const mumbai = { consulate: ["mumbai"] };
     expect((await page(ask("consulate-reports", { filters: { ...mumbai, outcome: ["issued"] } }))).rows.map((r) => r.values.visa_days)).toEqual([9]);
     expect((await page(ask("consulate-reports", { filters: { interview: ["2026-04-01..2026-04-30"], kind: ["employment"] } }))).total.n).toBe(1);
+    // What followed the interview, by any one of its days; a report made on this site stays out by them too.
+    const held = await page(ask("consulate-reports", { filters: { held: ["2026-01-01..2026-12-31"] } }));
+    expect(held.rows.map((r) => [r.values.held, r.values.passport_back, r.values.entered, r.values.hold_days])).toEqual([["2026-03-11", "2026-03-25", "2026-04-02", 9]]);
+    expect((await page(ask("reported-cases", { filters: { on_us_entry: ["2026-04-01..2026-04-30"] } }))).total.n).toBe(1);
     const byMonth = await page(ask("consulate-reports", { filters: mumbai, group: ["consulate", "interview_month", "outcome"], sort: { key: "interview_month", dir: "desc" } }));
     expect(byMonth.rows.map((r) => [r.values.interview_month, r.values.outcome, r.values.n])).toEqual([
       ["2026-04", "221g", 1],

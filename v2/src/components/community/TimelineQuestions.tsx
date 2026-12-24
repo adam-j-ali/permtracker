@@ -44,6 +44,7 @@ import {
   type TimelineInput,
 } from "@/lib/communityTimeline";
 import { cn } from "@/lib/utils";
+import { HOLD_REASONS } from "@convex/lib/holdReasons";
 import { shortDate } from "@convex/lib/months";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 
@@ -67,6 +68,8 @@ import {
   selectCls,
   type Set,
   FigureDates,
+  CONSULATE_HINT,
+  HoldReasonPick,
   figureDatesOn,
   InterviewForPick,
   pickInterview,
@@ -150,14 +153,19 @@ const has = (form: TimelineInput, f: Field): boolean => {
   return v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0);
 };
 
+/** A consulate's 221(g), its reason and the documents sent; the passport and the entry have the screen after the visa. */
+const HOLD_FIELDS: readonly Field[] = ["consularAdminProcessingOn", "holdReason", "consularDocumentsSentOn"];
+const ARRIVAL_FIELDS: readonly Field[] = ["passportReturnedOn", "usEntryOn"];
+
 /** The extras this road offers: a family case has no H-4 papers, and a denial or an I-130's interview once it's asked. */
 function extrasFor(route: string, basis: Basis): typeof EXTRAS {
   const figure = figureDatesOn(route, basis);
-  const ids = (kind: "denial" | "interview") => figure.filter((f) => f.kind === kind).map((f) => f.id);
+  const ids = (kind: "denial" | "interview" | "consulate") => figure.filter((f) => f.kind === kind).map((f) => f.id);
   return [
     ...EXTRAS.filter((x) => !(x.employment && basis === "family")),
     ...(ids("denial").length ? [{ key: "denial", label: "A denial from USCIS", picture: "email" as const, fields: ids("denial") }] : []),
     ...(ids("interview").length ? [{ key: "i130Interview", label: "An interview on the I-130", picture: "find" as const, fields: ids("interview") }] : []),
+    ...(ids("consulate").length ? [{ key: "hold", label: "A 221(g) at the consulate", picture: "globe" as const, fields: HOLD_FIELDS }] : []),
   ];
 }
 
@@ -235,6 +243,10 @@ function planFor(form: TimelineInput, c: Context): Item[] {
               }
             : { key: "interview", fields: ["interview", "interviewFor", "interviewOn"], after },
         );
+        // Once the visa has its day, the passport and the entry that follow it.
+        if (abroad && figureDatesOn(c.route, c.basis).some((f) => f.kind === "consulate") && (has(form, "greenCardOn") || ARRIVAL_FIELDS.some((f) => has(form, f)))) {
+          items.push({ key: "arrival", fields: ARRIVAL_FIELDS, dates: ARRIVAL_FIELDS, after });
+        }
         break;
       // Asked on their pair's screen.
       case "i140ApprovedOn":
@@ -475,7 +487,7 @@ export function TimelineQuestions({
   // ---- The screens ----
 
   const qid = (key: string) => `${uid}-q-${key}`;
-  const dateLabel = (id: string) => DATE_FIELDS.find((f) => f.id === id)?.label ?? NVC_DATES.find((f) => f.id === id)?.label ?? id;
+  const dateLabel = (id: string) => DATE_FIELDS.find((f) => f.id === id)?.label ?? NVC_DATES.find((f) => f.id === id)?.label ?? FIGURE_DATES.find((f) => f.id === id)?.label ?? id;
 
   const choices = (
     key: string,
@@ -585,6 +597,7 @@ export function TimelineQuestions({
     petition: `When was your ${family ? "I-130" : "I-140"} filed, and when was it approved?`,
     i485: "When was your I-485 filed, and when was it approved?",
     eadAp: "When were your work permit and travel document approved?",
+    arrival: "When did your passport come back, and when did you enter the US?",
   };
 
   const note = orderNote ? (
@@ -602,7 +615,7 @@ export function TimelineQuestions({
         <p id={qid(i.key)} className={questionCls}>
           <KeepWhole>{QUESTION[i.key] ?? ""}</KeepWhole>
         </p>{" "}
-        <p className={helpCls}>Only the days that have happened. Your notices or your USCIS account have them.</p>{" "}
+        <p className={helpCls}>{i.key === "arrival" ? `Only the days that have happened. ${CONSULATE_HINT}` : "Only the days that have happened. Your notices or your USCIS account have them."}</p>{" "}
         {days.map((d, n) => (
           <div key={d} className="mt-6">
             {dayBlock(i, d, { big: false, first: n === 0 })}{" "}
@@ -870,6 +883,20 @@ export function TimelineQuestions({
             </div>
           </div>
         );
+      case "hold":
+        return (
+          <div role="group" aria-labelledby={qid("hold")}>
+            <p id={qid("hold")} tabIndex={-1} data-q className={questionCls}>
+              Your 221(g) at the consulate
+            </p>{" "}
+            <p className={helpCls}>The officer&apos;s letter has its day and what it asks for. {CONSULATE_HINT}</p>{" "}
+            <div className="mt-6">{dayBlock(i, "consularAdminProcessingOn", { big: false, first: false })}</div>{" "}
+            <div className={followCls}>
+              <HoldReasonPick uid={uid} form={form} set={set} />
+            </div>{" "}
+            <div className="mt-6">{dayBlock(i, "consularDocumentsSentOn", { big: false, first: false })}</div>
+          </div>
+        );
       case "papers":
         return (
           <Titled label="Papers beside your case">
@@ -972,6 +999,12 @@ export function TimelineQuestions({
       case "denial":
       case "i130Interview":
         return FIGURE_DATES.filter((f) => i.fields.includes(f.id)).flatMap((f) => day(f.id, f.label));
+      case "hold":
+        return [
+          ...day("consularAdminProcessingOn"),
+          ...row("Why the 221(g)", label(HOLD_REASONS, form.holdReason), `${uid}-holdReason`),
+          ...day("consularDocumentsSentOn"),
+        ];
       case "papers":
         return row("Other papers", (form.papers ?? []).flatMap((p) => PAPER_KINDS.find((k) => k.id === p?.kind)?.label ?? []).join(", "));
       default:

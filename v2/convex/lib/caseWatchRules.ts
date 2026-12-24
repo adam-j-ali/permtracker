@@ -7,13 +7,13 @@
  * browser notification and a Telegram message until the decision.
  *
  * One exception on the channels that stop at the decision: a PERM job's wage request DOL has issued
- * (`keepsLookingForPerm`). Its decision is told like any other, and then its follow stays open, telling no status, so
+ * (`keepsLookingForNext`). Its decision is told like any other, and then its follow stays open, telling no status, so
  * the match sweep can tell it about a PERM case that may follow the wage (convex/lib/pipelineMatch.ts); that sweep
- * ends it once the wage determination expires (`matchWindowOpen`). The Privacy Policy says so for both channels.
+ * ends it once the wage determination expires (`matchWindowOpen`). A seasonal wage request or job order waits for its
+ * application the same way. The Privacy Policy says so for both channels.
  */
 import { MS_PER_HOUR } from "./time";
-import { isPermWageRequest } from "./alertNextSteps";
-import { isProgramApproval } from "../../src/lib/flagCaseNumber";
+import { awaitsNextStep } from "../../src/lib/stepAfter";
 import { MATCH_CHANNELS_ON } from "../../src/lib/alertChannels";
 
 /** How long a decided case stays watched. A year with nothing moved ends the watch. */
@@ -42,11 +42,12 @@ export const CASE_LIFETIME: Readonly<Record<"email" | "push" | "telegram", CaseL
 };
 
 /**
- * A PERM job's wage request whose status is a wage DOL issued: the step before the PERM, which may follow it. Only
+ * A filing DOL has finished with whose next step gets a number of its own: a PERM job's issued wage request, and with
+ * SEASONAL_MATCHES_OPEN an H-2B or CW-1 one or an approved H-2A job order (src/lib/stepAfter.ts). Only
  * while MATCH_CHANNELS_ON (src/lib/alertChannels.ts): off, it ends at the decision like any case.
  */
-export function keepsLookingForPerm(caseNumber: string | undefined, status: string | undefined): boolean {
-  return MATCH_CHANNELS_ON && caseNumber !== undefined && status !== undefined && isPermWageRequest(caseNumber) && isProgramApproval("pwd", status);
+export function keepsLookingForNext(caseNumber: string | undefined, status: string | undefined): boolean {
+  return MATCH_CHANNELS_ON && caseNumber !== undefined && status !== undefined && awaitsNextStep(caseNumber, status);
 }
 
 /**
@@ -54,7 +55,7 @@ export function keepsLookingForPerm(caseNumber: string | undefined, status: stri
  * issued, which goes on looking for its PERM.
  */
 export function decisionEnds(lifetime: CaseLifetime, caseNumber: string, status: string, isFinal: boolean): boolean {
-  return isFinal && lifetime === "decision" && !keepsLookingForPerm(caseNumber, status);
+  return isFinal && lifetime === "decision" && !keepsLookingForNext(caseNumber, status);
 }
 
 /**
@@ -79,9 +80,9 @@ export function caseWatchStep(
   const untilDecision = lifetime === "decision";
   if (row.lastSeenStatus === undefined) {
     // Nothing to tell about a case already decided, unless it's an issued wage the match sweep takes on.
-    return untilDecision && current.isFinal && !keepsLookingForPerm(row.caseNumber, current.status) ? "retire" : "seed";
+    return untilDecision && current.isFinal && !keepsLookingForNext(row.caseNumber, current.status) ? "retire" : "seed";
   }
-  if (untilDecision && keepsLookingForPerm(row.caseNumber, row.lastSeenStatus)) return "match";
+  if (untilDecision && keepsLookingForNext(row.caseNumber, row.lastSeenStatus)) return "match";
   if (row.lastSeenStatus === current.status) {
     if (!current.isFinal) return "same";
     if (untilDecision) return "retire";

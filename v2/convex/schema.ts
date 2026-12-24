@@ -42,6 +42,7 @@
  */
 
 import { savedFactAnswersValidator } from "./lib/savedFactUses";
+import { visaKindValidator, visaLookSource, visaLookValidator, visaStatusKeyValidator } from "./lib/visaLooks";
 import { dolQueueValidator } from "./lib/dolQueueValidator";
 import { alertChartValidator } from "./lib/bulletinChartWords";
 import { defineSchema, defineTable } from "convex/server";
@@ -149,6 +150,8 @@ export default defineSchema({
     emailDeadlineReminderCourt: v.optional(v.boolean()),
     // An asylum interview's, its own: absent reads the court's (lib/asylumInterview.ts asylumReminderChoice).
     emailDeadlineReminderAsylum: v.optional(v.boolean()),
+    // The weekly reminder to look at a visa status again, its own: absent means on (lib/visaLooks.ts).
+    emailDeadlineReminderVisaStatus: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on
@@ -434,6 +437,41 @@ export default defineSchema({
   })
     .index("by_case", ["caseId"])
     .index("by_user", ["userId"]),
+
+  /**
+   * A case's visa status on State's page, as the person who keeps the case saw it (convex/visaStatus.ts): what it says
+   * now, the days, and one line for each change. Never a passport number, a name, the number typed on State's page or
+   * the message under the status. Deleted with its case and with the account.
+   */
+  visaStatuses: defineTable({
+    userId: v.id("users"),
+    caseId: v.id("cases"),
+    /** An immigrant or K visa, or any other: the same status means something else for each (convex/lib/visaStatus.ts). */
+    kind: visaKindValidator,
+    status: visaStatusKeyValidator,
+    /** State's own "last updated" and "case created" days. */
+    statedOn: v.optional(v.string()),
+    createdOn: v.optional(v.string()),
+    /** The Eastern day of the last look, and of the look that first showed this status. */
+    checkedOn: v.string(),
+    changedOn: v.string(),
+    source: visaLookSource,
+    history: v.array(visaLookValidator),
+    updatedAt: v.number(),
+  })
+    .index("by_case", ["caseId"])
+    .index("by_user", ["userId"]),
+
+  /**
+   * Each time a person let the Chrome extension read State's visa status result page: the consent's version and when,
+   * and when they turned it off. Deleted with the account.
+   */
+  visaReadingConsents: defineTable({
+    userId: v.id("users"),
+    version: v.string(),
+    consentedAt: v.number(),
+    offAt: v.optional(v.number()),
+  }).index("by_user", ["userId"]),
 
   /**
    * A second person who gets a case's deadline reminders too, a paralegal or the employer's HR contact
@@ -1889,6 +1927,12 @@ export default defineSchema({
     i140DeniedOn: v.optional(v.string()),
     i485DeniedOn: v.optional(v.string()),
     i130InterviewOn: v.optional(v.string()),
+    consularAdminProcessingOn: v.optional(v.string()),
+    consularDocumentsSentOn: v.optional(v.string()),
+    passportReturnedOn: v.optional(v.string()),
+    usEntryOn: v.optional(v.string()),
+    /** Why the consulate held the visa under 221(g) (lib/holdReasons.ts), under the same switch as its day. */
+    holdReason: v.optional(v.union(v.literal("documents"), v.literal("admin"), v.literal("public-charge"), v.literal("not-told"))),
     /** Whether the interview was held or waived (lib INTERVIEW_OUTCOMES). */
     interview: v.optional(v.union(v.literal("held"), v.literal("waived"))),
     /** Who a held interview was for (lib INTERVIEW_FOR). Every save refuses it while INTERVIEW_FOR_OPEN is off. */
@@ -3028,7 +3072,7 @@ export default defineSchema({
    */
   authOutcomes: defineTable({
     day: v.string(),
-    /** One of RESET_OUTCOMES in convex/lib/authOutcomes.ts. */
+    /** One of RESET_OUTCOMES in convex/lib/resetOutcomes.ts, or of VISA_NOTE_KINDS in convex/lib/visaLooks.ts. */
     kind: v.string(),
     count: v.number(),
   }).index("by_day_kind", ["day", "kind"]),

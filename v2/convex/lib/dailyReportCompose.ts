@@ -22,6 +22,7 @@ import { emailDailyLimit } from "./emailAllowance";
 import { MS_PER_DAY, MS_PER_MINUTE, checkedLabel } from "./time";
 import { MONTH_ABBR } from "./months";
 import { resetVerdict, type ResetCounts } from "./resetOutcomes";
+import type { VisaPageNote } from "./visaLooks";
 
 export type SectionStatus = "fail" | "warn" | "unknown" | "off" | "ok";
 
@@ -200,6 +201,8 @@ export interface Facts {
   };
   /** How password resets ended over the last week (convex/lib/authOutcomes.ts); absent in older reports. */
   resets?: ResetCounts;
+  /** Times the extension couldn't read State's visa status page since yesterday (convex/lib/visaLooks.ts); absent in older reports. */
+  visaPage?: Array<{ day: string; what: VisaPageNote; count: number }>;
   /** The week's sign-ups by method (convex/lib/signupMethods.ts); absent in older reports. */
   signupMethods?: SignupMethods;
   /** The green card quiz's finished runs per Eastern day for the last week, and how many fit a category
@@ -490,6 +493,8 @@ export function convexSections(f: Facts, resend: ResendDay | string, now: number
   if (ratings) sections.push(ratings);
   const quiz = quizSection(f);
   if (quiz) sections.push(quiz);
+  const visaPage = visaPageSection(f);
+  if (visaPage) sections.push(visaPage);
   const developers = developerSection(f);
   if (developers) sections.push(developers);
 
@@ -547,6 +552,25 @@ function ratingSection(f: Facts): ReportSection | null {
       `Scores 1 to 5: ${r.byScore.join(", ")}`,
       ...r.notes.map((n) => `${n.score} of 5: ${n.note.length > 160 ? `${n.note.slice(0, 157)}...` : n.note}`),
     ],
+  };
+}
+
+/** Looks at State's visa status page the extension couldn't read, since yesterday; absent on a day without one. */
+export function visaPageSection(f: Facts): ReportSection | null {
+  const rows = f.visaPage ?? [];
+  if (rows.length === 0) return null;
+  const total = rows.reduce((n, r) => n + r.count, 0);
+  const times = (n: number) => (n === 1 ? "once" : `${n} times`);
+  return {
+    key: "visaPage",
+    title: "State's visa status page",
+    status: "warn",
+    summary: `the extension couldn't read it ${times(total)} since yesterday`,
+    lines: rows.map((r) =>
+      r.what === "unknown-status"
+        ? `${r.day}: a status we have no name for, ${times(r.count)}. Find State's new wording and add it to convex/lib/visaStatus.ts.`
+        : `${r.day}: a result with no status where the extension looks, ${times(r.count)}. State changed the page: put extension/src/visa/page.ts right.`,
+    ),
   };
 }
 
