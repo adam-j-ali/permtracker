@@ -65,6 +65,9 @@ export const CaseSchema = z
       .record(z.string(), z.unknown())
       .nullable()
       .describe("DOL's decided record, once a disclosure file carries the case: status, receivedDate, decisionDate, and by program the occupation, worksite, wage and law firm. Null while the case is pending."),
+    i140FileBy: day("PERM only: the last day USCIS can receive the I-140 on a certified case, 180 calendar days counting the decision day as the first. If the certification prints another day, go by that one. Null until DOL's file dates the certification")
+      .nullable()
+      .optional(),
     accepted: z
       .record(z.string(), z.unknown())
       .nullable()

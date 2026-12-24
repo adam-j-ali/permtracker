@@ -90,7 +90,7 @@ import {
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.22.0";
+export const API_VERSION = "1.23.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 

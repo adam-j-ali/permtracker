@@ -5,6 +5,8 @@
  */
 
 import type { SearchCase } from "@/components/search/searchParts";
+import { i140LastDay } from "@/lib/i140LastDay";
+import { easternDay } from "@/lib/time";
 import type { SearchRow } from "./engine";
 import { wageExpiresOn } from "./wageExpiry";
 
@@ -44,6 +46,12 @@ function receiptOf(r: SearchRow): Partial<SearchCase> {
   };
 }
 
+/** The last day for a certified PERM's I-140, while it's still ahead; a passed one says nothing a reader can use. */
+function i140ByOf(r: SearchRow): Pick<SearchCase, "i140By"> {
+  const last = r.program === "perm" && Number(r.decided_seen) !== 1 ? i140LastDay(r.status, r.decided_on) : null;
+  return last && last >= easternDay() ? { i140By: last } : {};
+}
+
 /**
  * A case as a page or the search's answer carries it. A reported case's own number in the index names the site and the
  * post it came from, which would lead back to the person who wrote it, so it never leaves the server: the row carries
@@ -59,6 +67,7 @@ export function caseOf(r: SearchRow, at = 0): SearchCase {
     decidedOn: r.decided_on,
     decidedSeen: Number(r.decided_seen) === 1,
     ...(r.program === "pwd" ? { expiresOn: wageExpiresOn(r) } : {}),
+    ...i140ByOf(r),
     employer: textOrNull(r.employer),
     employerSlug: textOrNull(r.employer_slug),
     jobTitle: textOrNull(r.job_title),

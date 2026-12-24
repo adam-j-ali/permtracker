@@ -66,6 +66,7 @@ export const SANDBOX_CASES: Record<string, Record<string, unknown>> = {
       worksiteState: "CA",
       offeredWage: 165_000,
     },
+    i140FileBy: "2026-10-10",
     queue: null,
   },
   "P-100-26000-000103": {

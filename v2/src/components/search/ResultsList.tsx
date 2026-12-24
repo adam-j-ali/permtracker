@@ -376,6 +376,7 @@ export function ResultsList({
                       c.decidedOn ? `decided ${decidedWords(c)}` : null,
                       daysWords(c),
                       c.expiresOn ? `wage expires ${day(c.expiresOn)}` : null,
+                      c.i140By ? `file the I-140 by ${day(c.i140By)}` : null,
                       c.wageYearly !== null ? `${formatDollars(c.wageYearly)} a year` : null,
                     ]
                       .filter(Boolean)
@@ -487,6 +488,7 @@ export function ResultsList({
                     </td>
                     <td className={cn(TD, "whitespace-nowrap text-sm")}>
                       <Decided c={c} />{" "}
+                      {c.i140By ? <span className="block text-soft">{keepWhole(`I-140 by ${day(c.i140By)}`)}</span> : null}{" "}
                     </td>
                     {expiring ? <td className={cn(TD, "whitespace-nowrap text-sm")}>{c.expiresOn ? day(c.expiresOn) : null}{" "}</td> : null}
                     <td className={cn(TD, "text-right font-mono tabular-nums")}>

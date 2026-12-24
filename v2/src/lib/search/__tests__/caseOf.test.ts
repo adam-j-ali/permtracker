@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { caseOf } from "../caseOf";
 
@@ -15,5 +15,26 @@ describe("a reported case's answer", () => {
 
   it("leaves a government number as it is", () => {
     expect(caseOf(row("perm", "G-100-26045-123456")).caseNumber).toBe("G-100-26045-123456");
+  });
+});
+
+describe("a certified PERM's last day to file the I-140", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-24T17:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+  const perm = (over: object) => caseOf({ ...row("perm", "G-100-26045-123456"), status: "Certified", decided_on: "2026-09-30", ...over } as Row).i140By;
+
+  it("counts 180 calendar days with the decision day as the first, and still shows on the day itself", () => {
+    expect(perm({})).toBe("2027-03-28");
+    expect(perm({ decided_on: "2026-06-28" })).toBe("2026-12-24");
+    expect(perm({ decided_on: "2026-06-27" })).toBeUndefined();
+  });
+
+  it("gives none on a day only our check saw, on another status or another program", () => {
+    expect(perm({ decided_seen: 1 })).toBeUndefined();
+    expect(perm({ status: "Denied" })).toBeUndefined();
+    expect(perm({ program: "lca" })).toBeUndefined();
   });
 });
