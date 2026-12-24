@@ -1,5 +1,5 @@
 /**
- * The Telegram bot's lookups (/office, /nvc, /consulate, /wages, /premium, /approvals, /court, /h1b, /records): which place the chat's words name, and its figures worded
+ * The Telegram bot's lookups (/office, /nvc, /consulate, /wages, /premium, /approvals, /court, /h1b, /records, /tps, /refusals): which place the chat's words name, and its figures worded
  * from the same readings its page prints (src/lib/telegramLookup.ts). Convex asks with the site's shared secret, as it
  * asks /api/telegram-daily, after charging the chat and the lookups' own day's pool (convex/telegramLookup.ts), and
  * sends the answer. It reads, never writes.
@@ -13,11 +13,11 @@ import { NextResponse } from "next/server";
 
 import { readApprovalsAsk } from "@convex/lib/telegramApprovals";
 import { readRecordsAsk } from "@convex/lib/telegramRecords";
-import { LOOKUP_KINDS, lookupWordsMax, readMonthWords, type LookupKind } from "@convex/lib/telegramLookup";
+import { LOOKUP_KINDS, lookupWordsMax, readMonthWords, takesNoWords, type LookupKind } from "@convex/lib/telegramLookup";
 import { doc } from "@/lib/db/publicData";
 import { getFormDecisions, getMonthSoFar } from "@/lib/db/uscisDecisions";
 import { h1bAnswer } from "@/lib/h1bSixYear";
-import { answerNamed, court, filingMonth, records } from "@/lib/namedLookups";
+import { answerNamed, court, filingMonth, records, refusals, tps } from "@/lib/namedLookups";
 import { secretMatches } from "@/lib/secretMatch";
 import { softFail } from "@/lib/softRead";
 import { approvalsAnswer } from "@/lib/telegramApprovals";
@@ -40,7 +40,7 @@ async function readAsk(request: Request): Promise<{ kind: LookupKind; q: string 
   const { kind, q } = (typeof body === "object" && body !== null ? body : {}) as { kind?: unknown; q?: unknown };
   if (typeof kind !== "string" || !(LOOKUP_KINDS as readonly string[]).includes(kind)) return null;
   const words = typeof q === "string" ? q.trim() : "";
-  if (words.length > lookupWordsMax(kind as LookupKind) || (kind !== "nvc" && !words)) return null;
+  if (words.length > lookupWordsMax(kind as LookupKind) || (!takesNoWords(kind as LookupKind) && !words)) return null;
   return { kind: kind as LookupKind, q: words };
 }
 
@@ -69,7 +69,11 @@ export async function POST(request: Request): Promise<NextResponse> {
               ? await court(ask.q)
               : ask.kind === "office" || ask.kind === "consulate" || ask.kind === "wages" || ask.kind === "premium"
                 ? await answerNamed(ask.kind, ask.q)
-                : nvcAnswer((await doc<{ readings?: NvcReadingLike[] }>("nvc_timeframes"))?.readings?.[0] ?? null);
+                : ask.kind === "tps"
+                  ? await tps()
+                  : ask.kind === "refusals"
+                    ? await refusals()
+                    : nvcAnswer((await doc<{ readings?: NvcReadingLike[] }>("nvc_timeframes"))?.readings?.[0] ?? null);
     return NextResponse.json({ answer }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     softFail(`telegram-lookup.${ask.kind}`, null)(error);

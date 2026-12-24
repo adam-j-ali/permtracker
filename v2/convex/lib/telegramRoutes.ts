@@ -154,6 +154,8 @@ const COMMAND_READS: Record<BotCommandName, (rest: string) => Ask | null> = {
   approvals: (rest) => ({ act: "lookup", kind: "approvals", text: rest }),
   // An immigration court's cases waiting, its median wait and its asylum decisions.
   court: (rest) => ({ act: "lookup", kind: "court", text: rest }),
+  tps: (rest) => ({ act: "lookup", kind: "tps", text: rest }),
+  refusals: (rest) => ({ act: "lookup", kind: "refusals", text: rest }),
   // /list, with words that narrow or sort it: "receipts approved", "newest" (convex/lib/telegramList.ts).
   list: (rest) => ({ act: "list", text: rest }),
   help: () => ({ act: "help" }),

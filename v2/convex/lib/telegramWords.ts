@@ -125,6 +125,8 @@ export function helpReply(on: { account: boolean; month: boolean }): string {
     "/approvals and a form, such as /approvals I-485, sends how many USCIS approved this month and the months they were filed. Add a month or a range for another time. You can also just ask: which I-485s are being approved this month?",
     "/court and a city, such as /court Miami, sends how many cases that immigration court has waiting and its median wait.",
     "/records and a list, such as /records layoffs or /records detention October 2026, sends that month's ICE detention, border encounters or layoff notices. /records courts sends a year of the immigration courts.",
+    "/tps sends how many TPS applications are waiting and USCIS's median time to decide them.",
+    "/refusals sends the grounds State refused the most visas on in its newest year.",
     "/nvc sends where the National Visa Center is this week.",
     "/list shows what this chat follows. Add words to narrow or sort it: /list receipts approved, /list newest.",
     ...(on.account

@@ -39,6 +39,8 @@ import { weekPair, weekSentence, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { officeFormHere, type OfficeFormRows } from "@/lib/officeFormCounts";
 import { windowText, type PlaceSummary, type ReportedSummary } from "@/lib/reportedSummary";
 import { TRAVEL_BAN, travelBanCountryNamed } from "@/lib/travelBan";
+import type { UscisFigure } from "@/lib/uscisFigures";
+import { fyLabel, topGrounds, type RefusalRow } from "@/lib/visaRefusals";
 import { formatAsOf } from "@/lib/dolFormat";
 import { keyRow, postedAtOffices, postedCategoryWords, postedLead } from "@/lib/postedOffices";
 import { i140Figures, i140ReadIsNewer, isCurrent, leadRowsWords, postedByCategory, waitPapers, type UscisPosted } from "@/lib/uscisPosted";
@@ -579,4 +581,48 @@ export async function lookUpConsulate(
   const picked = pickPlace(asked, consulatePlaces(index.posts));
   if (!("one" in picked)) return choicesAnswer(picked, asked, consulateChoice, CONSULATE_INDEX);
   return consulateAnswer(picked.one, index, CONSULAR_PAUSE, await read(picked.one));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// TPS applications and visa refusals: one national answer each, no words to match
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * How many TPS applications were waiting at the end of USCIS's newest quarter (the reading /v1/uscis/figures?family=tps
+ * gives), then the median for the I-821s it decided, from its all-forms quarterly file when that could be read. Each
+ * figure names its own quarter. Null when no counted number is held.
+ */
+export function tpsAnswer(
+  tps: { history: readonly UscisFigure[] } | null,
+  median: { quarterEnd: string; medianMonths: number } | null,
+): LookupFound | null {
+  const waiting = [...(tps?.history ?? [])].filter((f) => f.measure === "pending" && f.span === "quarter").sort((a, b) => (a.period < b.period ? -1 : 1)).at(-1);
+  if (!waiting || waiting.kind !== "counted" || waiting.value === null) return null;
+  const end = longDate(waiting.report.quarterEnd) ?? waiting.report.quarterEnd;
+  const lines = [`${formatInt(waiting.value)} TPS applications (Form I-821) were waiting at the end of the quarter to ${end}, in USCIS's quarterly report.`];
+  if (median) {
+    lines.push(`USCIS's median for the I-821s it decided in the quarter to ${longDate(median.quarterEnd) ?? median.quarterEnd}: ${monthsPhrase(median.medianMonths)}.`);
+  }
+  return { found: true, title: "TPS applications", lines, link: { label: "TPS countries and dates", path: "/tps" } };
+}
+
+/** The three grounds with the most findings in State's newest year, for immigrant and for nonimmigrant visas. */
+export function refusalsAnswer(fy: number, rows: readonly RefusalRow[]): LookupFound | null {
+  const listed = (field: "ivFound" | "nivFound") =>
+    topGrounds(rows, field, 3)
+      .map((r) => `${r.code} ${lowerFirst(r.ground)} (${formatInt(r[field]!)})`)
+      .join("; ");
+  const immigrant = listed("ivFound");
+  const nonimmigrant = listed("nivFound");
+  if (!immigrant || !nonimmigrant) return null;
+  return {
+    found: true,
+    title: `Why visas were refused, ${fyLabel(fy)}`,
+    lines: [
+      `Immigrant visas, ${fyLabel(fy)}: ${immigrant}.`,
+      `Nonimmigrant visas, ${fyLabel(fy)}: ${nonimmigrant}.`,
+      "Worldwide findings from State's yearly report. One application can be refused on more than one ground, and some findings are overcome later.",
+    ],
+    link: { label: "Why visas are refused", path: "/visa-refusals" },
+  };
 }

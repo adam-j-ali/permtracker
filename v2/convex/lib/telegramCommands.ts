@@ -30,6 +30,8 @@ export const BOT_COMMANDS = [
   { command: "approvals", menu: "How many USCIS approved, and which filing months: /approvals I-485" },
   { command: "court", menu: "An immigration court's cases waiting and its median wait: /court Miami" },
   { command: "records", menu: "A month of ICE detention, border encounters or layoffs: /records layoffs October" },
+  { command: "tps", menu: "TPS applications waiting and USCIS's median time" },
+  { command: "refusals", menu: "The top grounds visas were refused on" },
   { command: "list", menu: "What this chat follows. Narrow or sort it: /list receipts approved, /list newest" },
   { command: "mine", menu: "Your account's road and alerts, once this chat is linked", account: true },
   { command: "link", menu: "Link this chat to your account: /link and the code from Settings", account: true },

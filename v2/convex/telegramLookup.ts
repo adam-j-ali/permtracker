@@ -20,7 +20,7 @@ import { TELEGRAM_ON } from "../src/lib/alertChannels";
  */
 
 /** The lookups (LOOKUP_KINDS), as a validator. "month" has no command: a form and a filing month sent on their own ask it. */
-export const lookupKind = v.union(v.literal("office"), v.literal("nvc"), v.literal("consulate"), v.literal("wages"), v.literal("premium"), v.literal("approvals"), v.literal("court"), v.literal("month"), v.literal("h1b"), v.literal("records"));
+export const lookupKind = v.union(v.literal("office"), v.literal("nvc"), v.literal("consulate"), v.literal("wages"), v.literal("premium"), v.literal("approvals"), v.literal("court"), v.literal("month"), v.literal("h1b"), v.literal("records"), v.literal("tps"), v.literal("refusals"));
 
 export const lookupChat = internalMutation({
   args: { chatId: v.string(), chatHash: v.string(), kind: lookupKind, text: v.string() },

@@ -9,6 +9,10 @@ const reads = vi.hoisted(() => ({
   getN400OfficeQuarters: vi.fn(),
   getPostedHistory: vi.fn(),
   getUscisPosted: vi.fn(),
+  getTpsApplications: vi.fn(),
+  getUscisFormQuarter: vi.fn(),
+  refusalSummary: vi.fn(),
+  refusalsYear: vi.fn(),
 }));
 vi.mock("@/lib/db/consularPosts", () => ({ getConsularIndex: reads.getConsularIndex, getWorkPosts: vi.fn(async () => [{ key: "hyderabad", slug: "hyderabad", name: "Hyderabad" }]) }));
 vi.mock("@/lib/db/eoirCourts", () => ({ getEoirCourts: reads.getEoirCourts }));
@@ -22,9 +26,10 @@ vi.mock("@/lib/db/visaWaits", () => ({
 }));
 vi.mock("@/lib/db/publicData", () => ({ doc: reads.doc }));
 vi.mock("@/lib/db/nivIssuances", () => ({ postNiv: async () => null }));
-vi.mock("@/lib/db/visaRefusals", () => ({ refusalSummary: async () => null, refusalsYear: async () => [] }));
+vi.mock("@/lib/db/visaRefusals", () => ({ refusalSummary: reads.refusalSummary, refusalsYear: reads.refusalsYear }));
+vi.mock("@/lib/db/uscisFigures", () => ({ getTpsApplications: reads.getTpsApplications }));
 vi.mock("@/lib/db/reportedSummary", () => ({ getOfficeSummary: reads.getOfficeSummary }));
-vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters: reads.getI485OfficeQuarters, getN400OfficeQuarters: reads.getN400OfficeQuarters, getI130OfficeQuarters: async () => null }));
+vi.mock("@/lib/db/uscisQuarterly", () => ({ getI485OfficeQuarters: reads.getI485OfficeQuarters, getN400OfficeQuarters: reads.getN400OfficeQuarters, getI130OfficeQuarters: async () => null, getUscisFormQuarter: reads.getUscisFormQuarter }));
 vi.mock("@/lib/db/uscisPosted", () => ({ getPostedHistory: reads.getPostedHistory, getUscisPosted: reads.getUscisPosted, getPostedPair: async () => null }));
 
 vi.mock("@/lib/db/uscisDecisions", () => ({ getTwoWeeks: async () => null }));
@@ -77,6 +82,8 @@ beforeEach(() => {
       },
     ],
   });
+  reads.refusalSummary.mockResolvedValue(null);
+  reads.refusalsYear.mockResolvedValue([]);
   reads.doc.mockResolvedValue({ readings: [{ asOf: "2026-12-14", createdThrough: "2026-12-05", reviewedThrough: "2026-10-06", creationLagDays: 9, reviewLagDays: 69 }] });
 });
 
@@ -120,6 +127,33 @@ describe("POST /api/telegram-lookup", () => {
     expect(hyderabad).toMatchObject({ found: true, title: "Hyderabad, India", link: { path: "/consular-posts/hyderabad" } });
     expect(JSON.stringify(hyderabad)).toContain("work visa 2.5 months");
     expect((await answer({ kind: "nvc" })).body.answer).toMatchObject({ found: true, lines: [expect.stringMatching(/^Creating cases USCIS sent on December 5, 2026/), expect.any(String), expect.any(String)] });
+  });
+
+  it("answers TPS applications waiting and the median, each with its quarter", async () => {
+    reads.getTpsApplications.mockResolvedValue({
+      history: [{ measure: "pending", span: "quarter", period: "2026Q4", kind: "counted", value: 223093, report: { quarterEnd: "2026-09-30" } }],
+    });
+    reads.getUscisFormQuarter.mockResolvedValue({ quarterEnd: "2026-09-30", forms: [{ form: "I-821", title: "TPS", medianMonths: 18.7 }] });
+    const { body } = await answer({ kind: "tps" });
+    const said = JSON.stringify(body.answer);
+    expect(said).toContain("223,093 TPS applications");
+    expect(said).toContain("quarter to September 30, 2026");
+    expect(said).toContain("18.7 months");
+    reads.getTpsApplications.mockResolvedValue(null);
+    expect((await call({ kind: "tps" })).status).toBe(503);
+  });
+
+  it("answers the top three grounds for each kind of visa in State's newest year, and 503 with no table", async () => {
+    const row = (code: string, ivFound: number, nivFound: number, line: number) => ({ fy: 2024, line, code, ground: `Ground ${code}`, ivFound, nivFound, ivOvercome: 0, nivOvercome: 0 });
+    reads.refusalSummary.mockResolvedValue({ newest: 2024, totals: {} });
+    reads.refusalsYear.mockResolvedValue([row("A", 4, 1, 1), row("B", 3, 2, 2), row("C", 2, 3, 3), row("D", 1, 4, 4)]);
+    const { body } = await answer({ kind: "refusals" });
+    expect(body.answer).toMatchObject({ title: "Why visas were refused, FY2024", link: { path: "/visa-refusals" } });
+    const lines = (body.answer as { lines: string[] }).lines;
+    expect(lines[0]).toBe("Immigrant visas, FY2024: A ground A (4); B ground B (3); C ground C (2).");
+    expect(lines[1]).toBe("Nonimmigrant visas, FY2024: D ground D (4); C ground C (3); B ground B (2).");
+    reads.refusalSummary.mockResolvedValue(null);
+    expect((await call({ kind: "refusals" })).status).toBe(503);
   });
 
   it("answers 503 when a reading the answer needs fails, never a place it doesn't know", async () => {
