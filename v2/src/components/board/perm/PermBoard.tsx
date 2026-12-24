@@ -447,7 +447,7 @@ export async function PermBoard({
           </section>,
           )}{" "}
 
-          {fold(
+          {longFold(
             "DOL\u2019s October 2025 shutdown",
             "Why one month reads differently",
             <div className="mt-12">
@@ -483,7 +483,7 @@ export async function PermBoard({
           {fold("Decided each working day", pace, <StepPicturesBoundary scheme={PERM_STEP} records={records} today={stepToday} />)}{" "}
 
           {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
-          {decisions ? fold("Every decision, by month and year", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
+          {decisions ? longFold("Every decision, by month and year", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}
 
           </BoardPart>{" "}
 
@@ -599,7 +599,7 @@ export async function PermBoard({
           ) : null}{" "}
 
           {/* How many were filed each day: the page's slot (an embed leaves it out). */}
-          {filings ? fold("Cases filed each day", newestCensus ? `${formatInt(newestCensus.total)} filed in ${formatMonth(newestCensus.month) ?? newestCensus.month} so far` : null, filings) : null}{" "}
+          {filings ? longFold("Cases filed each day", newestCensus ? `${formatInt(newestCensus.total)} filed in ${formatMonth(newestCensus.month) ?? newestCensus.month} so far` : null, filings) : null}{" "}
 
           </BoardPart>{" "}
 
