@@ -20,6 +20,7 @@ import { MoreText } from "@/components/data/MoreText";
 import { WARN_STATE_COUNT } from "@/lib/warnStates";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { monthYear } from "@convex/lib/months";
 
 /**
  * WARN layoff notices against the sponsor record. Every row is a filing as
@@ -47,6 +48,12 @@ export const revalidate = 21600;
 export default async function LayoffsPage() {
   const [matched, groups, totals, industries, freshness] = await Promise.all([matchedWarn(), warnSponsorGroups(), warnTotals(), warnIndustries(), getFreshness().catch(softFail("layoffs/page.getFreshness", {} as Record<string, { asOf: string | null } | undefined>))]);
   const asOf = freshness["warn-notices"]?.asOf ?? null;
+  // The answer: sponsors' notices dated in the newest month held. A date still ahead isn't the newest month.
+  const thisMonth = easternDay().slice(0, 7);
+  const newestMonth = groups.map((g) => g.month.slice(0, 7)).filter((m) => m <= thisMonth).sort().at(-1) ?? null;
+  const newest = groups.filter((g) => g.month.slice(0, 7) === newestMonth);
+  const newestNotices = newest.reduce((n, g) => n + g.notices, 0);
+  const newestEmployees = newest.reduce((n, g) => n + g.employees, 0);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -54,6 +61,11 @@ export default async function LayoffsPage() {
       <header>
         <PagePicture name="belongings" />{" "}
         <h1 className={PAGE_TITLE}>Layoff notices against sponsors</h1>{" "}
+        {newestMonth && asOf ? (
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground" data-answer="">
+            {`PERM sponsors have ${formatInt(newestNotices)} layoff ${newestNotices === 1 ? "notice" : "notices"} dated ${monthYear(newestMonth)}${newestEmployees > 0 ? `, naming ${formatInt(newestEmployees)} employees` : ""}, as of ${formatAsOf(asOf)}.`}
+          </p>
+        ) : null}{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           The WARN Act makes an employer file 60 days&apos; notice of a mass layoff or closing with the state, and some
           states publish the filings.
@@ -88,7 +100,7 @@ export default async function LayoffsPage() {
 
       {matched.length > 0 ? (
         <SearchParamsBoundary>
-          <WarnOverview groups={packGroups(groups)} tableHoldsAll={matched.length >= totals.matched} thisMonth={easternDay().slice(0, 7)} search={searchOn()} />
+          <WarnOverview groups={packGroups(groups)} tableHoldsAll={matched.length >= totals.matched} thisMonth={thisMonth} search={searchOn()} />
         </SearchParamsBoundary>
       ) : null}{" "}
 
