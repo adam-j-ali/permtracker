@@ -53,7 +53,7 @@ describe("PremiumNote", () => {
 
 /**
  * The other forms (8 CFR 106.4(e)(2), (3), (6), (21)): 15 business days for a petition's I-129, 30 for an OPT work
- * permit's I-765. From Mon Nov 23 2026: Tue Dec 15 2026 and Thu Jan 7 2027 (casePremium.test.ts counts both by hand).
+ * permit's I-765. From Mon Nov 23 2026: Tue Dec 15 2026 and Fri Jan 8 2027 (casePremium.test.ts counts both by hand).
  */
 describe("premiumWords on a form other than the I-140", () => {
   const O1 = { caseBasis: "o1", o1Premium: "yes", o1FilingDate: "2026-11-23" };
@@ -65,8 +65,8 @@ describe("premiumWords on a form other than the I-140", () => {
       owed: false,
       sample: false,
     });
-    expect(premiumWords({ caseBasis: "opt", premiumStartDate: "2026-11-23" }, "2027-01-07", true)?.lead).toBe(
-      "Premium processing: USCIS approves, denies or asks for evidence by Thursday, January 7, 2027, 30 business days from the day USCIS's premium clock started. That's today.",
+    expect(premiumWords({ caseBasis: "opt", premiumStartDate: "2026-11-23" }, "2027-01-08", true)?.lead).toBe(
+      "Premium processing: USCIS approves, denies or asks for evidence by Friday, January 8, 2027, 30 business days from the day USCIS's premium clock started. That's today.",
     );
   });
 

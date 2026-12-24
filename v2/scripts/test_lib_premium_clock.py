@@ -18,7 +18,6 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import lib_premium_clock as P  # noqa: E402
-from lib_holidays import workdays_between  # noqa: E402
 from lib_step_times import Visit  # noqa: E402
 
 FIXTURE = json.loads((pathlib.Path(__file__).resolve().parent / "fixtures" / "premium_clock.json").read_text())
@@ -57,7 +56,7 @@ def premium(events: list[tuple[str, str, str]], last_look: str) -> dict:
 
 def bdays(day: str) -> int:
     """Business days from START to `day`, by the clock's own count."""
-    return workdays_between(dt.date.fromisoformat(START), dt.date.fromisoformat(day))
+    return P.business_days(START, day)
 
 
 APPROVED = ("Case Was Approved", "approved")

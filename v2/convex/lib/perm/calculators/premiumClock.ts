@@ -1,10 +1,11 @@
 import { addDays, format, parseISO } from 'date-fns';
 
 import { PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS } from '../constants';
-import { addBusinessDays } from '../dates/businessDays';
 import { isBusinessDay } from '../dates/holidays';
 import { validateISODate } from '../dates';
+import { longDate } from '../../months';
 import { petitionFormOf, type EbCategory } from '../greenCard';
+import closed from '../../../../scripts/data/federal_closings.json';
 
 /**
  * The premium processing clock: the site's one rule for it, read by the public pages, the waiting side's road and case
@@ -25,8 +26,10 @@ import { petitionFormOf, type EbCategory } from '../greenCard';
  * USCIS, "How Do I Request Premium Processing?" (last reviewed Nov 10 2026) says the same, and to call 866-315-5718 about
  * a filed I-907.
  *
- * Business days leave out weekends and federal holidays (addBusinessDays). A day federal offices close for weather
- * doesn't count either, and no calculator can know one in advance: every page says so.
+ * Business days leave out weekends, federal holidays and the whole days an executive order closed the government
+ * (scripts/data/federal_closings.json, isPremiumBusinessDay). A day federal offices close for weather doesn't count
+ * either, and no calculator can know one in advance: every page says so. PERM's own counts are addBusinessDays, which
+ * keeps those closing days.
  *
  * DHS proposed on Dec 15 2026 (Federal Register 2026-25482) a 30-day period for EB-1A and EB-1B (E11, E12), a
  * biometrics or interview notice as another stop, and more cases where USCIS keeps the fee. That's a proposal: today's
@@ -71,22 +74,41 @@ export function i140PremiumClassOf(c: { ebCategory?: string | null; i140Category
   return c.ebCategory === 'EB-1C' || c.ebCategory === 'EB-2-NIW' || c.i140Category === 'EB-2-NIW' ? 'e13OrNiw' : 'standard';
 }
 
+const CLOSED_BY_ORDER: ReadonlySet<string> = new Set(closed.closings.map((c) => c.day));
+
+/** A day the premium clock counts: 8 CFR 106.4(e)(22) leaves out weekends, federal holidays and days the government is closed. */
+export function isPremiumBusinessDay(day: string): boolean {
+  return isBusinessDay(day) && !CLOSED_BY_ORDER.has(day);
+}
+
+/** The newest closing in a reader's words, for every place that says what a business day is. */
+export const CLOSED_BY_ORDER_LINE = (() => {
+  const { order } = closed.closings[closed.closings.length - 1]!;
+  const days = closed.closings.filter((c) => c.order === order).map((c) => longDate(c.day));
+  return `Under Executive Order ${order}, ${days.join(' and ')} ${days.length === 1 ? "doesn't" : "don't"} count either.`;
+})();
+
 /** The last business day of the period that began on `receivedOn` (the I-907, or the answer to an RFE or NOID). */
 export function premiumActionDeadline(receivedOn: string, cls: I140PremiumClass): string {
   validateISODate(receivedOn, 'receivedOn');
-  return addBusinessDays(receivedOn, I140_PREMIUM_BUSINESS_DAYS[cls]);
+  return premiumDeadline(receivedOn, I140_PREMIUM_BUSINESS_DAYS[cls]);
 }
 
 /** The last business day of a period of `days` business days that began on `start`. */
 export function premiumDeadline(start: string, days: number): string {
   validateISODate(start, 'start');
-  return addBusinessDays(start, days);
+  let day = start;
+  for (let left = days; left > 0; ) {
+    day = nextDay(day);
+    if (isPremiumBusinessDay(day)) left--;
+  }
+  return day;
 }
 
 /** Business days after `today`, up to and including `deadline` (0 on the last day and after it). */
 export function businessDaysLeft(today: string, deadline: string): number {
   let n = 0;
-  for (let d = nextDay(today); d <= deadline; d = nextDay(d)) if (isBusinessDay(d)) n++;
+  for (let d = nextDay(today); d <= deadline; d = nextDay(d)) if (isPremiumBusinessDay(d)) n++;
   return n;
 }
 

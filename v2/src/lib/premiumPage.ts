@@ -4,7 +4,7 @@
  * premium list and /v1/uscis/premium answer from these rows too, so both are read from their own files alone.
  */
 import { FEE_SCHEDULE } from "@convex/lib/perm/calculators/greenCardFees";
-import { PREMIUM_FROM_PREREQUISITES, premiumBusinessDays, type I140PremiumClass, type PremiumForm } from "@convex/lib/perm/calculators/premiumClock";
+import { CLOSED_BY_ORDER_LINE, PREMIUM_FROM_PREREQUISITES, premiumBusinessDays, type I140PremiumClass, type PremiumForm } from "@convex/lib/perm/calculators/premiumClock";
 
 import { formatDollars } from "@/lib/format";
 
@@ -63,6 +63,6 @@ export const PREMIUM_PAGE_FAQS: readonly { q: string; a: string }[] = [
   },
   {
     q: "Do weekends count?",
-    a: "No. Only days the federal government is open count, so weekends, federal holidays and days offices close for weather are left out.",
+    a: "No. Only days the federal government is open count, so weekends, federal holidays and days offices close for weather are left out. " + CLOSED_BY_ORDER_LINE,
   },
 ];

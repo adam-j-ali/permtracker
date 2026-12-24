@@ -2,9 +2,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { addBusinessDays } from '../dates/businessDays';
 import {
+  CLOSED_BY_ORDER_LINE,
   I140_PREMIUM_BUSINESS_DAYS,
   PREMIUM_BUSINESS_DAYS,
+  businessDaysLeft,
   i140PremiumClassOf,
   i140PremiumClock,
   premiumActionDeadline,
@@ -23,6 +26,14 @@ import {
  * notice of intent to deny, which starts a new period. Expected days counted by hand on a calendar.
  */
 describe('premiumActionDeadline', () => {
+  it("leaves out a day an executive order closed the government, which PERM's own counts keep", () => {
+    // Received Thu Dec 3 2026: day 15 would be Thu Dec 24 (Executive Order 14444), so it's Mon Dec 28.
+    expect(premiumActionDeadline('2026-12-03', 'standard')).toBe('2026-12-28');
+    expect(addBusinessDays('2026-12-03', 15)).toBe('2026-12-24');
+    expect(businessDaysLeft('2026-12-23', '2026-12-28')).toBe(1);
+    expect(CLOSED_BY_ORDER_LINE).toMatch(/^Under Executive Order \d{5}, .+ (?:doesn't|don't) count either\.$/);
+  });
+
   it('holds the periods USCIS publishes', () => {
     expect(I140_PREMIUM_BUSINESS_DAYS).toEqual({ standard: 15, e13OrNiw: 45 });
   });
@@ -32,9 +43,10 @@ describe('premiumActionDeadline', () => {
     expect(premiumActionDeadline('2026-11-23', 'standard')).toBe('2026-12-15');
   });
 
-  it('counts 45 for E13 and E21, over Christmas, New Year and Martin Luther King Day', () => {
-    // From Nov 23 2026: Dec 25 2026 and Jan 1 2027 are Fridays, Jan 18 2027 is MLK Day. Day 45 is Fri Jan 29 2027.
-    expect(premiumActionDeadline('2026-11-23', 'e13OrNiw')).toBe('2027-01-29');
+  it('counts 45 for E13 and E21, over a closing by order, Christmas, New Year and Martin Luther King Day', () => {
+    // From Nov 23 2026: Dec 24 2026 is closed by Executive Order 14444, Dec 25 2026 and Jan 1 2027 are Fridays, Jan 18
+    // 2027 is MLK Day. Day 45 is Mon Feb 1 2027.
+    expect(premiumActionDeadline('2026-11-23', 'e13OrNiw')).toBe('2027-02-01');
   });
 
   it('counts from the next business day after a Friday or weekend receipt', () => {
@@ -120,7 +132,7 @@ describe("a case's own I-140 clock", () => {
       },
       '2026-12-20',
     );
-    expect(got).toMatchObject({ phase: 'running', periodStart: '2026-12-14', deadline: '2027-01-06', restarts: 1, late: false });
+    expect(got).toMatchObject({ phase: 'running', periodStart: '2026-12-14', deadline: '2027-01-07', restarts: 1, late: false });
   });
 
   it('counts from the day USCIS received the I-907 when premium was asked for after filing', () => {
@@ -165,6 +177,6 @@ describe("a receipt's statuses", () => {
       { status: 'Response Was Received And My Premium Processing Clock Was Restarted', grp: 'waiting', firstSeen: '2026-12-09', uscOn: '2026-12-08' },
     ]);
     expect(got.fromFirstLook).toBe(false);
-    expect(premiumClock(got.events, 15, '2026-12-14')).toMatchObject({ phase: 'running', deadline: '2026-12-30' });
+    expect(premiumClock(got.events, 15, '2026-12-14')).toMatchObject({ phase: 'running', deadline: '2026-12-31' });
   });
 });

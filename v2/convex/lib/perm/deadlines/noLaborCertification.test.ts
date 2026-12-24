@@ -40,11 +40,11 @@ describe("a case with no PERM's deadlines", () => {
   });
 
   it("keeps a premium waiver's USCIS day, 45 business days from the receipt, until USCIS asks for evidence", () => {
-    // Received Tue Dec 1 2026; Christmas, New Year's Day and Martin Luther King Day (Jan 18 2027) skipped: day 45 is
-    // Fri Feb 5 2027, counted by hand.
+    // Received Tue Dec 1 2026; Dec 24 (Executive Order 14444), Christmas, New Year's Day and Martin Luther King Day (Jan 18 2027) skipped: day 45 is
+    // Mon Feb 8 2027, counted by hand.
     const premium = { ebCategory: "EB-2-NIW" as const, ...kept, i140PremiumProcessing: true, i140ReceiptDate: "2026-12-01" };
     expect(extractActiveDeadlines(buildDeadlineInput(premium), "2026-12-14").map((d) => [d.type, d.date])).toEqual([
-      ["premium_action_due", "2027-02-05"],
+      ["premium_action_due", "2027-02-08"],
     ]);
     const asked = buildDeadlineInput({
       ...premium,

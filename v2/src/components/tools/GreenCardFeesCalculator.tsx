@@ -5,7 +5,7 @@ import { useId, useMemo, useState } from "react";
 import { ROUTE_LABEL } from "@/components/tools/greenCardRoute";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
-import { addBusinessDays, calculateGreenCardFees, FEE_SCHEDULE, GREEN_CARD_ROUTES, PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS, STATE_FEES, type FeeBasis, type FeeInput, type GreenCardRoute } from "@/lib/perm";
+import { calculateGreenCardFees, FEE_SCHEDULE, GREEN_CARD_ROUTES, PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS, premiumDeadline, STATE_FEES, type FeeBasis, type FeeInput, type GreenCardRoute } from "@/lib/perm";
 import { longDate } from "@convex/lib/months";
 import { readerToday } from "@/lib/readerToday";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -80,7 +80,7 @@ export function GreenCardFeesCalculator() {
   const premiumBy = useMemo(() => {
     if (!premium) return null;
     const today = readerToday();
-    return { regular: addBusinessDays(today, PREMIUM_I140_BUSINESS_DAYS), longer: addBusinessDays(today, PREMIUM_I140_E13_E21_BUSINESS_DAYS) };
+    return { regular: premiumDeadline(today, PREMIUM_I140_BUSINESS_DAYS), longer: premiumDeadline(today, PREMIUM_I140_E13_E21_BUSINESS_DAYS) };
   }, [premium]);
 
   return (

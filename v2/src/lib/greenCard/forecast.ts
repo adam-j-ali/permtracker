@@ -12,7 +12,6 @@ import { linePath } from "@convex/lib/bulletinLineNames";
 import { formatInt } from "@/lib/format";
 import { percentBehind } from "@/lib/queueAhead";
 import {
-  addBusinessDays,
   buildPlan,
   bulletinLineOf,
   casePriorityDate,
@@ -28,7 +27,7 @@ import {
   type PlanFigures,
   type QueueDating,
 } from "@/lib/perm";
-import { i140PremiumCounts } from "@convex/lib/perm/calculators/premiumClock";
+import { i140PremiumCounts, premiumDeadline } from "@convex/lib/perm/calculators/premiumClock";
 import { workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { casePlaceHref } from "@/lib/placeInLine";
@@ -620,7 +619,7 @@ function i140Usual(c: CaseFields | null, filed: string | null): UsualTime | null
     if (!days || !filed) return null;
     // Premium asked for after filing counts from the day USCIS received the I-907 (8 CFR 106.4(f)(2)).
     const from = c.i140I907ReceivedDate && c.i140I907ReceivedDate > filed ? c.i140I907ReceivedDate : filed;
-    return { kind: "within", limitDays: daysBetween(filed, addBusinessDays(from, days)), text: `${days} business days`, of: "within which premium processing has USCIS act on an I-140" };
+    return { kind: "within", limitDays: daysBetween(filed, premiumDeadline(from, days)), text: `${days} business days`, of: "within which premium processing has USCIS act on an I-140" };
   }
   const sub = kind.code ? range.subtypes.find((s) => s.code === kind.code) : undefined;
   if (sub) {

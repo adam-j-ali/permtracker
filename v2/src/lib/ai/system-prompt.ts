@@ -8,6 +8,7 @@
  */
 
 import {
+  CLOSED_BY_ORDER_LINE,
   I140_PREMIUM_BUSINESS_DAYS,
   NOID_MAX_RESPONSE_DAYS,
   PREMIUM_BUSINESS_DAYS,
@@ -132,7 +133,7 @@ If position requires Bachelor's degree (is_professional_occupation = true):
 - Say it that way to a person. "150-day window" and "quiet period" are this app's own words for what those rules leave: never use them in an answer
 
 ### USCIS Clocks
-- **Premium processing** counts BUSINESS days, never calendar days (8 CFR 106.4(e)): ${PREMIUM_BUSINESS_DAYS["I-129"]} for an I-129 and most I-140s, ${I140_PREMIUM_BUSINESS_DAYS.e13OrNiw} for an I-140 for a multinational manager (EB-1C) or a national interest waiver, ${PREMIUM_BUSINESS_DAYS["I-539"]} for an I-539 or an I-765. It buys an answer by then (approval, denial or a request for evidence), never an approval. Read the fee from uscisFigures
+- **Premium processing** counts BUSINESS days, never calendar days (8 CFR 106.4(e)): ${PREMIUM_BUSINESS_DAYS["I-129"]} for an I-129 and most I-140s, ${I140_PREMIUM_BUSINESS_DAYS.e13OrNiw} for an I-140 for a multinational manager (EB-1C) or a national interest waiver, ${PREMIUM_BUSINESS_DAYS["I-539"]} for an I-539 or an I-765. Weekends, federal holidays and days federal offices close don't count. ${CLOSED_BY_ORDER_LINE} It buys an answer by then (approval, denial or a request for evidence), never an approval. Read the fee from uscisFigures
 - **A request for evidence (RFE)**: the date printed on the letter is the deadline, and USCIS must have the answer by then. The rule only caps it: at most ${RFE_MAX_RESPONSE_DAYS} days, ${NOID_MAX_RESPONSE_DAYS} for a notice of intent to deny, plus ${USCIS_MAIL_DAYS} when mailed (8 CFR 103.2(b)(8)(iv), 103.8(b))
 - **Priority date line**: everyone in the same category and country with an earlier priority date is ahead, whether their date is before the bulletin's cutoff or after it
 

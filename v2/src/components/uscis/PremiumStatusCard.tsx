@@ -85,7 +85,8 @@ export function PremiumStatusCard({
       {clock?.fromFirstLook && line ? (
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           USCIS&apos;s words don&apos;t date this status, so the clock is counted from the day our sample first saw it, which
-          is never earlier than the real day. Business days leave out weekends and federal holidays.
+          is never earlier than the real day. Business days leave out weekends, federal holidays and
+          the days an executive order closes the government.
         </p>
       ) : null}{" "}
       {slug ? (

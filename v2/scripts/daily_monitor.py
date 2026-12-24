@@ -981,6 +981,32 @@ def tps_notice_lines(notices: list | None, held: set[str]) -> list[str]:
             for published, number, title in notices or [] if number not in held]
 
 
+CLOSINGS_URL = ("https://www.federalregister.gov/api/v1/documents.json?conditions%5Bterm%5D=%22closing+of+executive+departments%22"
+                "&conditions%5Bpresidential_document_type%5D%5B%5D=executive_order&order=newest&per_page=20"
+                "&fields%5B%5D=title&fields%5B%5D=executive_order_number&fields%5B%5D=signing_date&fields%5B%5D=html_url")
+
+
+def closing_order_lines(docs: list[dict], held: dict) -> list[str]:
+    """Executive orders closing the whole government that scripts/data/federal_closings.json doesn't have. The premium
+    processing clock skips those days, so a missing one ends a period, and says a fee is owed back, a day early. A
+    half-day closing still counts as a business day, so it's no line."""
+    known = {c["order"] for c in held["closings"]}
+    return [f"Executive Order {d.get('executive_order_number')} ({d.get('title')}) isn't in scripts/data/federal_closings.json: "
+            f"read {d.get('html_url')}, enter its whole days, then deploy Convex and the site"
+            for d in docs
+            if (d.get("signing_date") or "") >= held["from"] and str(d.get("executive_order_number")) not in known
+            and "closing of executive departments" in (d.get("title") or "").lower() and "half-day" not in (d.get("title") or "").lower()]
+
+
+def closing_orders() -> list[str]:
+    """closing_order_lines of the Federal Register's own list, or that it couldn't be read."""
+    held = json.loads((HERE / "data" / "federal_closings.json").read_text())
+    docs = http_json(CLOSINGS_URL).get("results") or []
+    if not docs:
+        raise ValueError("the Register's list came back empty")
+    return closing_order_lines(docs, held)
+
+
 # How near the whole a coverage figure's months together come to read as nearly all, and how many of its newest
 # months count (NEARLY_ALL and TOGETHER_MONTHS in figureScores.ts). Only the newest: the sample barely holds the
 # I-751 before it reached the online numbers (Nov 2022 to May 2023, 30% of USCIS's), and those months took its share
@@ -1214,6 +1240,14 @@ def data_section(now_ms: int) -> dict:
             status = "warn"
     except Exception as e:  # noqa: BLE001 - an unread line is said, never a crash of the section
         lines.append(f"The TPS notices couldn't be read ({type(e).__name__})")
+    # A day the government is closed by order moves every premium processing deadline across it.
+    try:
+        missing = closing_orders()
+        if missing:
+            lines.extend(missing)
+            status = "warn"
+    except Exception as e:  # noqa: BLE001 - an unread line is said, never a crash of the section
+        lines.append(f"The Federal Register's closing orders couldn't be read ({type(e).__name__})")
     if not moved or int(moved[0]) == 0:
         status = "warn"
         lines.append("No PERM status change recorded in 24 h: the sweep may not have written")
