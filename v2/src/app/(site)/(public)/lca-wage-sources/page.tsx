@@ -16,6 +16,7 @@ import { ROW_LINK } from "@/components/entities/caseRows";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ListPages } from "@/components/ui/list-pages";
 
 /**
  * Where an H-1B's prevailing wage comes from. Under 20 CFR 655.731(a)(2) a
@@ -58,6 +59,15 @@ const COLOR: Record<string, string> = {
   DBA: "bg-chart-sage",
   Other: "bg-card bg-hatch text-input",
 };
+
+/** A row's count drawn against the largest in its list; the number is printed beside the name. */
+function Share({ of, most }: { of: number; most: number }) {
+  return (
+    <span aria-hidden="true" className="mt-1 block h-3 w-full bg-tint">
+      <span className="block h-full bg-chart-blue" style={{ width: `${(of / most) * 100}%` }} />
+    </span>
+  );
+}
 
 export default async function LcaWageSourcesPage() {
   const doc = await getWageSources();
@@ -160,36 +170,40 @@ export default async function LcaWageSourcesPage() {
           <section className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0" aria-label="Surveys">
             <div>
               <h2 className="font-heading text-2xl font-bold">Survey publishers</h2>{" "}
-              <ol className="mt-3 divide-y divide-border/60">
+              <ol id="survey-publishers" className="mt-3 divide-y divide-border/60">
                 {doc.publishers.map((p) => (
                   <Fragment key={p.name}>
                     {" "}
-                    <li className="flex items-baseline gap-3 py-2 text-base">
-                      <span className="min-w-0">
+                    <li className="flex flex-wrap items-baseline gap-x-3 py-2 text-base">
+                      <span className="min-w-0 flex-1">
                         <span className="font-bold">{keepWhole(p.name)}</span>{" "}
                         {p.spellings.length > 1 ? (
                           <span className="block text-sm text-muted-foreground">{`as ${p.spellings.join("; ")}`}</span>
                         ) : null}
                       </span>{" "}
-                      <span className="ml-auto font-mono text-sm tabular-nums">{formatInt(p.n)}</span>
+                      <span className="ml-auto font-mono text-sm tabular-nums">{formatInt(p.n)}</span>{" "}
+                      <Share of={p.n} most={Math.max(...doc.publishers.map((x) => x.n))} />
                     </li>
                   </Fragment>
                 ))}
-              </ol>
+              </ol>{" "}
+              <ListPages listId="survey-publishers" total={doc.publishers.length} perPage={doc.publishers.length} phonePerPage={6} paramKey="publishers" noun="publishers" />
             </div>{" "}
             <div>
               <h2 className="font-heading text-2xl font-bold">Surveys named</h2>{" "}
-              <ol className="mt-3 divide-y divide-border/60">
+              <ol id="surveys-named" className="mt-3 divide-y divide-border/60">
                 {doc.surveys.slice(0, 15).map((s) => (
                   <Fragment key={s.name}>
                     {" "}
-                    <li className="flex items-baseline gap-3 py-2 text-base">
-                      <span className="min-w-0">{keepWhole(s.name)}</span>{" "}
-                      <span className="ml-auto font-mono text-sm tabular-nums">{formatInt(s.n)}</span>
+                    <li className="flex flex-wrap items-baseline gap-x-3 py-2 text-base">
+                      <span className="min-w-0 flex-1">{keepWhole(s.name)}</span>{" "}
+                      <span className="ml-auto font-mono text-sm tabular-nums">{formatInt(s.n)}</span>{" "}
+                      <Share of={s.n} most={Math.max(...doc.surveys.map((x) => x.n))} />
                     </li>
                   </Fragment>
                 ))}
-              </ol>
+              </ol>{" "}
+              <ListPages listId="surveys-named" total={Math.min(doc.surveys.length, 15)} perPage={15} phonePerPage={6} paramKey="surveys" noun="surveys" />
             </div>
           </section>
 
@@ -199,25 +213,28 @@ export default async function LcaWageSourcesPage() {
               LCAs whose prevailing wage came from a private survey, and that count&apos;s share of the employer&apos;s
               LCAs with a wage source on file.
             </p>
-            <ol className="mt-3 max-w-3xl divide-y divide-border/60">
+            <ol id="survey-employers" className="mt-3 max-w-3xl divide-y divide-border/60">
               {doc.employers.map((e) => (
                 <Fragment key={e.slug ?? e.name}>
                   {" "}
-                  <li className="flex items-baseline gap-3 py-2 text-base">
+                  <li className="flex flex-wrap items-baseline gap-x-3 py-2 text-base">
                     {e.slug ? (
-                      <Link href={entityHref("employer", e.slug)} className={`${ROW_LINK} min-w-0`}>
+                      <Link href={entityHref("employer", e.slug)} className={`${ROW_LINK} min-w-0 flex-1`}>
                         {e.name}
                       </Link>
                     ) : (
-                      <span className="min-w-0">{e.name}</span>
+                      <span className="min-w-0 flex-1">{e.name}</span>
                     )}{" "}
                     <span className="ml-auto font-mono text-sm tabular-nums">
                       {`${formatInt(e.survey)} (${formatShare(e.survey / e.lcas)})`}
-                    </span>
+                    </span>{" "}
+                    {/* The share of this employer's own applications that used a survey. */}
+                    <Share of={e.survey} most={e.lcas} />
                   </li>
                 </Fragment>
               ))}
-            </ol>
+            </ol>{" "}
+            <ListPages listId="survey-employers" total={doc.employers.length} perPage={doc.employers.length} phonePerPage={6} paramKey="employers" noun="employers" />
           </section>
 
           <FinePrint summary="What this counts" className="mt-10">
