@@ -34,6 +34,7 @@ function under(page: string, heading: string): string {
 const APPROVED: readonly (readonly [line: number, heading: string, text: string])[] = [
   [36, "Case Data", "We use the consulate only to estimate when your interview should be scheduled, from the State Department's public scheduling figures for that consulate, and to show you how long people there reported each step took"],
   [37, "id=\"community-timelines\"", "a request for evidence on the I-130 (the day it was dated and the day you answered), an I-129F for a fiancé(e), an O-1 petition and an I-751 (each filed and approved, and whether premium processing was used for the O-1), and an N-400 (filed, and the day of the oath)"],
+  [38, "Case Data", ", before your annual asylum fee falls due"],
   [39, "Reviews", "This browser keeps a key for the last review you sent from it, so you can change its words later. New words wait until we've read them, and the words we approved before stay on the site until then. If we don't show the new words, we delete them."],
   [39, "id=\"cookies-local-storage\"", "the keys that let you change a timeline, a consulate report or a review you saved (see Section 2)"],
   [40, "Case Data", "What we don't collect: your exact location, payment or bank details, and medical records. Our analytics estimate a country or a city from your IP address (Section 7). A wage or a medical exam date is kept only if you add it to your case."],

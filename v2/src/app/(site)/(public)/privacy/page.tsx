@@ -349,7 +349,7 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"On a DACA, TPS or asylum case, the dates you entered, to remind you before your recommended DACA " +
                     "renewal window opens, before your DACA ends, before your country’s TPS re-registration closes, and " +
-                    "before the day your asylum clock reaches 150 days, and to put your asylum clock’s days in your " +
+                    "before the day your asylum clock reaches 150 days, before your annual asylum fee falls due, and to put your asylum clock’s days in your " +
                     "Monday email. Reminders come by email and in your notifications. We send them only to you, never " +
                     "to someone else you’ve added to your reminders, and never to a calendar you connect"}
                 </KeepWhole>

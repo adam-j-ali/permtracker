@@ -680,6 +680,7 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   daca_ends: { noun: "DACA", verb: "ends" },
   tps_reregistration_closes: { noun: "TPS re-registration", verb: "closes" },
   asylum_work_permit_opens: { noun: "Day 150 on your asylum clock", verb: "is" },
+  asylum_annual_fee: { noun: "Annual asylum fee", verb: "due" },
   // An H-1B or H-2 case's dates, named as the central list names them (WORK_VISA_DEADLINE_LABELS)
   lca_filing_opens: { noun: "LCA filing", verb: "opens" },
   h1b_petition_filing_opens: { noun: "H-1B petition filing", verb: "opens" },

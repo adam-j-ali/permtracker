@@ -9,15 +9,16 @@
  */
 import { v, type Infer } from "convex/values";
 
-import { ASYLUM_USES_VERSION, CASE_USES_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_VERSION } from "./policyConsent";
+import { ASYLUM_FEE_VERSION, ASYLUM_USES_VERSION, CASE_USES_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_VERSION } from "./policyConsent";
 
 /** An OPT case's days and the first day to file the N-400, in reminders and on outside calendars; a pending step's
  * receipt date, for the inquiry reminder; on shared cases, the firm's name and the visa number's answer; and a DACA, TPS
  * or asylum case's days, in reminders and the Monday email. Then: people's reported times at a case's own consulate;
  * State's visa count for its country; the last day to file an I-730, from the grant day; an asylum case's appointments and
  * an I-130 interview on a connected calendar; the priority date in Telegram and the Chrome extension; when a step may be
- * decided on a case kept for someone else; and, in the Monday email, the week of the employers followed or on those cases. */
-export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays", "consulateTimes", "visaCount", "relativeWindow", "appointments", "priorityOutside", "clientEstimates", "employerWeek"] as const;
+ * decided on a case kept for someone else; in the Monday email, the week of the employers followed or on those cases; and the filing day of an asylum case, for a
+ * reminder before its annual fee falls due. */
+export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays", "consulateTimes", "visaCount", "relativeWindow", "appointments", "priorityOutside", "clientEstimates", "employerWeek", "asylumFee"] as const;
 export type SavedFactUse = (typeof SAVED_FACT_USES)[number];
 
 export const savedFactUseValidator = v.union(
@@ -34,6 +35,7 @@ export const savedFactUseValidator = v.union(
   v.literal("priorityOutside"),
   v.literal("clientEstimates"),
   v.literal("employerWeek"),
+  v.literal("asylumFee"),
 );
 
 /** One answer: what it was, when, and the policy version that named the use. */
@@ -53,6 +55,7 @@ export const savedFactAnswersValidator = v.object({
   priorityOutside: v.optional(answerValidator),
   clientEstimates: v.optional(answerValidator),
   employerWeek: v.optional(answerValidator),
+  asylumFee: v.optional(answerValidator),
 });
 
 export interface SavedFactAccount {
@@ -75,6 +78,7 @@ const SWITCH: Readonly<Record<SavedFactUse, string>> = {
   priorityOutside: "PRIORITY_DATE_OUTSIDE_OPEN",
   clientEstimates: "FIRM_ROAD_ESTIMATES_OPEN",
   employerWeek: "EMPLOYER_WEEK_OPEN",
+  asylumFee: "ASYLUM_FEE_REMINDER_OPEN",
 };
 
 /** The policy version whose text first names each use: an account that signed up under it, or a later one, agreed there. */
@@ -92,6 +96,7 @@ const NAMED_IN: Readonly<Record<SavedFactUse, string>> = {
   appointments: ASYLUM_USES_VERSION,
   clientEstimates: ASYLUM_USES_VERSION,
   employerWeek: ASYLUM_USES_VERSION,
+  asylumFee: ASYLUM_FEE_VERSION,
 };
 
 export function namedIn(use: SavedFactUse): string {

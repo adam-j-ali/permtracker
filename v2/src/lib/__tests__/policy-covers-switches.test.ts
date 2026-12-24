@@ -186,6 +186,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("On a DACA, TPS or asylum case, the dates you entered, to remind you before your recommended DACA renewal window opens"),
   },
   {
+    name: "ASYLUM_FEE_REMINDER_OPEN and ASYLUM_FEE_TEXT_LIVE (a reminder before the annual asylum fee falls due)",
+    // Convex settings (convex/lib/asylumFee.ts and policyConsent.ts), so the text stays whatever they say.
+    on: true,
+    heading: "Case Data",
+    says: phrase("before your annual asylum fee falls due"),
+  },
+  {
     name: "ASYLUM_RECEIPT_ALERTS_OPEN (the status alert for a person's own I-589)",
     // A Convex setting (convex/lib/caseReceipts.ts asylumReceiptAlertsOpen), so the text stays whatever it says.
     on: true,
