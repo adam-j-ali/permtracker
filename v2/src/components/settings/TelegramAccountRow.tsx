@@ -79,7 +79,7 @@ export function TelegramAccountRow() {
           <Button type="button" variant="outline" className="min-h-[44px]" onClick={unlink} loading={busy}>
             Disconnect Telegram
           </Button>{" "}
-          <SavedFactAsk uses={["priorityOutside"]} />
+          <SavedFactAsk uses={["priorityOutside", "filingDayOutside"]} />
         </>
       ) : made ? (
         <div className="object p-4" role="status">

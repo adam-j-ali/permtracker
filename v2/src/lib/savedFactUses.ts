@@ -75,4 +75,9 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     how: "We'd count the day from the I-589 filing date you've saved. Reminders come by email and in your notifications.",
     setting: "Reminders of the annual asylum fee",
   },
+  filingDayOutside: {
+    question: "Show the last day to file your I-140 in Telegram?",
+    how: "We'd count it from the day your PERM was certified and show it when you send /mine.",
+    setting: "The last day to file your I-140, in Telegram",
+  },
 };

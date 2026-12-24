@@ -475,6 +475,8 @@ export const MANAGING_MINE_REPLY = `${MANAGING_LINE}. To follow one of them here
 export interface MineRoad {
   title: string;
   step: string | null;
+  /** The last day to file its I-140, or that it's filed (savedFilingDay.ts). */
+  filing?: string;
   numbers: readonly { label: string; value: string }[];
   url: string;
 }
@@ -494,7 +496,7 @@ export function mineReply(a: {
   const roads = !a.waiting
     ? ["", MANAGING_LINE]
     : a.roads.length
-      ? a.roads.flatMap((r) => ["", r.step ? `${r.title}: ${r.step}` : r.title, ...r.numbers.map((n) => `${n.label} ${n.value}`), r.url])
+      ? a.roads.flatMap((r) => ["", r.step ? `${r.title}: ${r.step}` : r.title, ...(r.filing ? [r.filing] : []), ...r.numbers.map((n) => `${n.label} ${n.value}`), r.url])
       : ["", `Your account has no green card road yet. Add your case number or a receipt on your home page: ${HOME_URL}`];
   const alerts = a.alerts.length ? ["", "Emailed to you:", ...a.alerts.map((x) => `- ${x.detail}${x.note ? ` ${x.note}` : ""}`)] : [];
   const numbers = a.roads.some((r) => r.numbers.length > 0);

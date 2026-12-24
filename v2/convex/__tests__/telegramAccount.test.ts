@@ -332,6 +332,21 @@ describe("/mine", () => {
     expect(lastTo(CHAT)).toContain("Priority date Mar 3, 2019, kept from an earlier approved I-140");
   });
 
+  it("gives the last day to file the I-140 only while its switch is on and the account allows it", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-24T17:00:00Z"), toFake: ["Date"] });
+    const t = createTestContext();
+    const u = await makeUser(t);
+    await addCase(t, u, { ownRoad: true, caseNumber: PERM, caseStatus: "i140", eta9089CertificationDate: "2026-10-01" });
+    await chatSays(t, `/link ${(await codeFor(t, u)).code}`);
+    const mine = async () => (await chatSays(t, "/mine"), lastTo(CHAT));
+    expect(await mine()).not.toContain("to file the I-140");
+    vi.stubEnv("FILING_DAY_OUTSIDE_OPEN", "on");
+    expect(await mine()).not.toContain("to file the I-140");
+    await t.run((ctx) => ctx.db.patch(u, { savedFactUses: { filingDayOutside: { yes: true, at: 1, version: "2026-12-27" } } }));
+    expect(await mine()).toContain("Last day to file the I-140: March 29, 2027");
+    vi.useRealTimers();
+  });
+
   it("answers an unlinked chat with how to link", async () => {
     const t = createTestContext();
     await chatSays(t, "/mine");

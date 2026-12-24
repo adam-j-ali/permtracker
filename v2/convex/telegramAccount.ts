@@ -39,6 +39,7 @@ import {
 import { sideOf } from "./lib/audience";
 import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { digestRoadsOf } from "./lib/digestRoads";
+import { i140FilingDayLine } from "./lib/savedFilingDay";
 import { finalActionValidator, parseFinalActionChart } from "./lib/road/finalActionRead";
 import { withFinalAction, type FinalActionChart } from "./lib/road/visaFinalAction";
 import { SITE_URL } from "./lib/links";
@@ -232,7 +233,7 @@ export const unlinkFromChat = internalMutation({
  * person's own H-1B; and each of those as /mine follow would follow it. A K-1 case is never among them: it says someone
  * is engaged, and the Privacy Policy's words for it don't name Telegram.
  */
-function roadsOf(cases: readonly Doc<"cases">[], chart: FinalActionChart | null, priorityAllowed: boolean): { roads: MineRoad[]; numbers: Followable[] } {
+function roadsOf(cases: readonly Doc<"cases">[], chart: FinalActionChart | null, allowed: { priority: boolean; filingDay: boolean }): { roads: MineRoad[]; numbers: Followable[] } {
   // The visa step read from the newest Final Action chart, as the Monday email reads it; unread, it stays open.
   const live = withFinalAction(cases.filter((c) => c.isSample !== true && !isK1(c)), chart);
   const roads: MineRoad[] = [];
@@ -255,9 +256,10 @@ function roadsOf(cases: readonly Doc<"cases">[], chart: FinalActionChart | null,
     const line = category && country ? { label: "Visa bulletin line", value: lineName(category, country) } : null;
     if (line && category && country) numbers.push({ ...line, target: { kind: "bulletin", category, country } });
     // And the priority date it's counted from, while the account allows it here.
-    const priority = c && line ? savedPriorityDate(c, priorityAllowed) : null;
+    const priority = c && line ? savedPriorityDate(c, allowed.priority) : null;
     const inLine = line ? [line, ...(priority ? [{ label: "Priority date", value: priority }] : [])] : [];
-    roads.push({ title: r.title, step: r.step, numbers: [...held, ...inLine], url: `${SITE_URL}${r.href}` });
+    const filing = c ? i140FilingDayLine(c, easternDay(), allowed.filingDay) : null;
+    roads.push({ title: r.title, step: r.step, ...(filing ? { filing } : {}), numbers: [...held, ...inLine], url: `${SITE_URL}${r.href}` });
   }
   const visa = live.find((c) => c.ownVisa === true && c.caseStatus !== "closed");
   if (visa) {
@@ -314,7 +316,11 @@ export const mineFromChat = internalMutation({
           .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
           .take(CASES_READ)
       : [];
-    const { roads, numbers } = roadsOf(cases, parseFinalActionChart(a.finalAction), savedFactUseFor(await ctx.db.get("users", userId), "priorityOutside"));
+    const account = await ctx.db.get("users", userId);
+    const { roads, numbers } = roadsOf(cases, parseFinalActionChart(a.finalAction), {
+      priority: savedFactUseFor(account, "priorityOutside"),
+      filingDay: savedFactUseFor(account, "filingDayOutside"),
+    });
     const { follows } = await chatFollows(ctx, a.chatId);
 
     if (a.follow) return await say(await followNumbers(ctx, a, numbers, follows.map((f) => f.target)));
