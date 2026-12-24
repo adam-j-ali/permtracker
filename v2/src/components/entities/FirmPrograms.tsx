@@ -1,11 +1,15 @@
-import { Fragment } from "react";
 import Link from "next/link";
 
+import { BarRows, type BarRow } from "@/components/data/BarRows";
+import { ChapterFold } from "@/components/entities/ChapterFold";
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { FirmProgramLine, FirmPrograms as FirmProgramsData } from "@/lib/db/firmPrograms";
 import { entityHref } from "@/lib/entityPayload";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { KeepWhole } from "@/components/ui/keep-whole";
+
+/** The employers shown before the fold: the rest are one tap away. */
+const FIRST = 5;
 
 /**
  * A law firm's H-1B, wage-request and H-2A, H-2B and CW-1 work, beside its
@@ -28,6 +32,22 @@ function monthYear(iso: string | null): string | null {
 function Column({ label, noun, line }: { label: string; noun: string; line: FirmProgramLine }) {
   const from = monthYear(line.firstDecided);
   const to = monthYear(line.lastDecided);
+  const rows: BarRow[] = line.employers.map((e, i) => ({
+    key: `${e.slug ?? e.name}-${i}`,
+    label: e.slug ? (
+      <Link href={entityHref("employer", e.slug)} className={`${ROW_LINK} min-w-0`}>
+        {e.name}
+      </Link>
+    ) : (
+      e.name
+    ),
+    value: e.filings,
+    text: formatInt(e.filings),
+    tone: "blue",
+    tip: `${e.name}\n${formatInt(e.filings)} ${noun}`,
+  }));
+  // One scale for the whole list, so a folded bar reads against the ones above it.
+  const max = Math.max(1, ...line.employers.map((e) => e.filings));
   return (
     <div>
       <h4 className="text-sm font-bold text-muted-foreground">{label}</h4>{" "}
@@ -48,23 +68,12 @@ function Column({ label, noun, line }: { label: string; noun: string; line: Firm
       {line.employers.length ? (
         <>
           <p className="mt-4 text-sm font-bold">The employers it filed the most for</p>
-          <ol className="mt-1 divide-y divide-border/60">
-            {line.employers.map((e, i) => (
-              <Fragment key={`${e.slug ?? e.name}-${i}`}>
-                {" "}
-                <li className="flex items-baseline gap-3 py-1.5 text-base">
-                  {e.slug ? (
-                    <Link href={entityHref("employer", e.slug)} className={`${ROW_LINK} min-w-0`}>
-                      {e.name}
-                    </Link>
-                  ) : (
-                    <span className="min-w-0">{e.name}</span>
-                  )}{" "}
-                  <span className="ml-auto font-mono text-sm tabular-nums text-muted-foreground">{formatInt(e.filings)}</span>
-                </li>
-              </Fragment>
-            ))}
-          </ol>
+          <BarRows className="mt-2" label={`${label}: the employers it filed the most for`} max={max} rows={rows.slice(0, FIRST)} />{" "}
+          {rows.length > FIRST ? (
+            <ChapterFold summary={`${rows.length - FIRST} more employers`} className="mt-3">
+              <BarRows label={`${label}: more employers`} max={max} rows={rows.slice(FIRST)} />
+            </ChapterFold>
+          ) : null}
         </>
       ) : null}
     </div>
