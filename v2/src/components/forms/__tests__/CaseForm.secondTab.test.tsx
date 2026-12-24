@@ -20,6 +20,11 @@ vi.mock("convex/react", () => {
     useQuery: () => undefined,
   };
 });
+const said = vi.hoisted(() => [] as string[]);
+vi.mock("@/lib/toast", async (original) => {
+  const say = (m: string) => void said.push(m);
+  return { ...(await original<typeof import("@/lib/toast")>()), toast: { success: say, info: say, error: say, warning: say } };
+});
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }), usePathname: () => "/cases/x/edit" }));
 
 type Row = Record<string, unknown>;
@@ -71,6 +76,7 @@ async function opened(fields: Row) {
 describe("a case edited in two places at once", { timeout: 30000 }, () => {
   beforeEach(() => {
     server.update.mockReset();
+    said.length = 0;
     vi.stubGlobal("fetch", vi.fn(async () => new Response("[]", { status: 200 })));
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -87,6 +93,8 @@ describe("a case edited in two places at once", { timeout: 30000 }, () => {
     expect(after.notes).toMatchObject([{ id: "note-1" }]);
     expect(after.tags).toEqual(["urgent"]);
     expect(sent).toEqual({ internalCaseNumber: "A-77" });
+    // Nothing of theirs was replaced, so nothing is said about it.
+    expect(said).toEqual(["Case updated"]);
   });
 
   it("sends the dates the form worked out from a changed one, and what was cleared", async () => {
@@ -102,12 +110,18 @@ describe("a case edited in two places at once", { timeout: 30000 }, () => {
     expect(after.internalCaseNumber).toBeUndefined();
   });
 
-  it("wins where the same field was changed in both", async () => {
+  it("wins where the same field was changed in both, and says what it replaced", async () => {
     const c = await opened(FILED);
-    await c.elsewhere({ internalCaseNumber: "THEIRS" });
+    await c.elsewhere({ internalCaseNumber: "THEIRS", eta9089FilingDate: "2025-10-08" });
+    await c.refresh();
     c.type("internalCaseNumber", "MINE");
+    c.type("eta9089FilingDate", "2025-10-15");
     await c.save();
-    expect((await c.read()).internalCaseNumber).toBe("MINE");
+    expect(await c.read()).toMatchObject({ internalCaseNumber: "MINE", eta9089FilingDate: "2025-10-15" });
+    // The day it held is said; words are only named, as they can be a client's.
+    expect(said.at(-1)).toBe(
+      "This case was also changed somewhere else while you had it open. Your save replaced: Internal reference and ETA 9089 Filing Date (it was Oct 8, 2025).",
+    );
   });
 
   it("clears a day added elsewhere that can't stand beside the change", async () => {
@@ -120,6 +134,7 @@ describe("a case edited in two places at once", { timeout: 30000 }, () => {
     expect(after.pwdFilingDate).toBe("2025-07-01");
     expect(after.pwdDeterminationDate).toBeUndefined();
     expect(after.pwdExpirationDate).toBeUndefined();
+    expect(said.at(-1)).toContain("PWD Determination Date (it was Jun 2, 2025)");
   });
 
   it("sends the stage a person sets by hand in the form, with its switch", async () => {
