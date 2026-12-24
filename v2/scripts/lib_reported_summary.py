@@ -183,7 +183,12 @@ SIDE_STEPS = (
        denied=True, note="NIWs with and without premium together, counted from the filing."),
     _s("i485-denied", "I-485 filed to denied", "i485_receipt", "i485_decided", "side", denied=True),
 )
-PLACED_SIDE = tuple(s for s in SIDE_STEPS if s not in STATUS_STEPS)
+# The interview some relatives get on the I-130 itself, from timelines shared here (I130_INTERVIEW_OPEN).
+I130_INTERVIEW = _s("i130-interview", "I-130 filed to its interview", "i130_receipt", "i130_interview", "side")
+SIDE_STEPS = (*SIDE_STEPS, I130_INTERVIEW)
+# Figures named only once they have enough cases: never as "too few", and in no search row or reader's own time frame.
+QUIET_SIDE = (*STATUS_STEPS, I130_INTERVIEW)
+PLACED_SIDE = tuple(s for s in SIDE_STEPS if s not in QUIET_SIDE)
 # The steps an office's own summary carries (the I-485's), and a consulate's (its own two).
 OFFICE_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "i485" or x["id"] in ("i485-rfe-answer", "i485-rfe-decision", "i485j"))
 POST_STEPS = tuple(x["id"] for x in STEPS if x["group"] == "consular")
@@ -701,8 +706,8 @@ def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> d
         return fig
     return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today), "week": week(own, today),
             "steps": [figure(s) for s in STEPS if family or not s.get("family_only")],
-            # Under the floor, a work permit from asylum, TPS or parole isn't named at all, not even as "too few".
-            "side": [f for s in SIDE_STEPS if (f := step_figure(own, s, today))["median"] is not None or s not in STATUS_STEPS],
+            # Under the floor, a work permit from asylum, TPS or parole, or an I-130's interview, isn't named at all, not even as "too few".
+            "side": [f for s in SIDE_STEPS if (f := step_figure(own, s, today))["median"] is not None or s not in QUIET_SIDE],
             "waiting": waiting(own, today), "i140": i140_figures(own, today),
             **({"i130Months": i130_months(own, today)} if family else {})}
 

@@ -198,6 +198,8 @@ def timeline_record(row: dict) -> dict:
     if row.get("premium") is not None:
         premium = "after filing" if row.get("premiumOn") else ("yes" if row["premium"] else "none")
     approved = row.get("greenCardOn")
+    # A denial (communityTimeline.ts FIGURE_DATES): sent only while its switch is on, never beside the approval.
+    i140_denied, i485_denied = row.get("i140DeniedOn"), row.get("i485DeniedOn")
     rfe = _rfes_by_form(row)
     i140_rfe, i485_rfe = rfe.get("i140", {}), rfe.get("i485", {})
     return {
@@ -213,8 +215,9 @@ def timeline_record(row: dict) -> dict:
         "i130_decision": "approved" if row.get("i130ApprovedOn") else None,
         "perm_filed": row.get("permFiledOn"), "perm_decided": row.get("permCertifiedOn"),
         "perm_decision": "approved" if row.get("permCertifiedOn") else None,
-        "i140_receipt": row.get("i140FiledOn"), "i140_decided": row.get("i140ApprovedOn"),
-        "i140_decision": "approved" if row.get("i140ApprovedOn") else None,
+        "i130_interview": row.get("i130InterviewOn"),
+        "i140_receipt": row.get("i140FiledOn"), "i140_decided": row.get("i140ApprovedOn") or i140_denied,
+        "i140_decision": "approved" if row.get("i140ApprovedOn") else "denied" if i140_denied else None,
         "i140_premium_on": row.get("premiumOn") if premium == "after filing" else None,
         "i140_rfe_issued": i140_rfe.get("issuedOn"),
         "i140_rfe": "rfe" if "i140" in rfe else None,
@@ -229,8 +232,8 @@ def timeline_record(row: dict) -> dict:
         "biometrics": None if consular else row.get("biometricsOn"),
         "ead": row.get("eadOn"), "ap": row.get("apOn"), "transfer": row.get("officeMovedOn"),
         "interview": None if consular else row.get("interviewOn"),
-        "i485_decided": None if consular else approved,
-        "i485_decision": "approved" if approved and not consular else None,
+        "i485_decided": None if consular else approved or i485_denied,
+        "i485_decision": None if consular else "approved" if approved else "denied" if i485_denied else None,
         "card": row.get("cardArrivedOn"),
         # The days the National Visa Center created the case (or sent its welcome letter), the DS-260 went in and the
         # case was documentarily complete: Convex's export sends them only once the Privacy Policy names them (convex/lib/communityTimeline.ts NVC_TIMELINE_OPEN), and only abroad.

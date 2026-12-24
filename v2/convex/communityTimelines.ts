@@ -30,7 +30,11 @@ import {
   METRIC_MIN_N,
   recentApprovals,
   CONTACT_KINDS,
+  DENIED_DATES_OPEN,
+  deniedIn,
   DETAIL_DATES,
+  figureDates,
+  I130_INTERVIEW_OPEN,
   H4_DATES,
   H4_EAD_ROUTES,
   h4EadRoute,
@@ -171,6 +175,10 @@ const timelineInput = v.object({
   nvcFeesPaidOn: v.optional(v.union(v.string(), v.null())),
   ds260SubmittedOn: v.optional(v.union(v.string(), v.null())),
   nvcDocumentarilyCompleteOn: v.optional(v.union(v.string(), v.null())),
+  // FIGURE_DATES: every save refuses each while its switch is off.
+  i140DeniedOn: v.optional(v.union(v.string(), v.null())),
+  i485DeniedOn: v.optional(v.union(v.string(), v.null())),
+  i130InterviewOn: v.optional(v.union(v.string(), v.null())),
   interview: v.optional(v.union(v.string(), v.null())),
   interviewFor: v.optional(v.union(v.string(), v.null())),
   biometrics: v.optional(v.union(v.string(), v.null())),
@@ -254,11 +262,14 @@ function readCase(raw: string | undefined): string | undefined | null {
   return c.length <= 24 && PERM_CASE.test(c) ? c : null;
 }
 
+/** The figure dates taken now. Read at each call, as the switches are. */
+const openFigureDates = () => figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN);
+
 /**
  * The self-reported fields of a row, every one written so an edit can clear it: the lib's one list (the National Visa
  * Center's steps in it only while their switch is on), and four beside it. Read at each call, so the switch is too.
  */
-const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
+const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, openFigureDates()), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
 
 /** A row from before reviews existed has no status until `backfillStatus` runs; it was public then, so it reads as approved. */
 const statusOf = (r: Doc<"communityTimelines">) => r.status ?? "approved";
@@ -298,7 +309,7 @@ export const save = internalMutation({
     const caseNumber = readCase(a.caseNumber);
     if (caseNumber === null) return { ok: false, message: "That isn't a PERM case number. Leave the box empty if the case has none." };
     if (!HEX64.test(a.editKeyHash) || !HEX64.test(a.ipHash)) return { ok: false, message: "Malformed request." };
-    const checked = checkTimeline(a.input, isoToday(), NVC_TIMELINE_OPEN);
+    const checked = checkTimeline(a.input, isoToday(), NVC_TIMELINE_OPEN, undefined, undefined, openFigureDates());
     if (!checked.ok) return { ok: false, message: checked.message };
     const fields = checked.value;
     if (caseNumber !== undefined && fields.category !== undefined && !isPermCategory(fields.category)) {
@@ -541,6 +552,9 @@ function byPlace<T>(rows: readonly T[], placeOf: (row: T) => string | undefined)
 /** Approved and not hidden, a legacy row counting as approved. The one gate on every public read. */
 const shows = (r: Doc<"communityTimelines">) => isShown({ status: statusOf(r), hiddenAt: r.hiddenAt });
 
+/** A shown timeline its author chose to list. One with a denial counts in the figures and is on no list. */
+const listed = (r: Doc<"communityTimelines">) => r.public && !deniedIn(r);
+
 const countV = v.object({ id: v.string(), label: v.string(), count: v.number() });
 const updatesV = v.union(v.null(), v.object({ count: v.number(), codes: v.array(v.string()), lastDay: v.union(v.number(), v.null()) }));
 const contactsV = v.union(v.null(), v.object({ count: v.number(), kinds: v.array(v.string()) }));
@@ -658,7 +672,7 @@ export const board = query({
     const scanned = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
     const all = scanned.filter(shows);
     const records = all.map(asRecord);
-    const shared = all.filter((r) => r.public);
+    const shared = all.filter(listed);
     // A list opens by the people in it, never its rows: one person may share several cases.
     const open = peopleIn(shared) >= BOARD_OPENS_AT;
     const perOffice = byPlace(shared, (r) => r.fieldOffice);
@@ -745,7 +759,7 @@ export const office = query({
           .take(PER_OFFICE_READ)
       : [];
     const all = read.filter(shows);
-    const shared = all.filter((r) => r.public);
+    const shared = all.filter(listed);
     const open = peopleIn(shared) >= OFFICE_LIST_OPENS_AT;
     return {
       total: all.length,
@@ -819,6 +833,10 @@ const mergeRowV = v.object({
   nvcReceivedOn: v.optional(v.string()),
   ds260SubmittedOn: v.optional(v.string()),
   nvcDocumentarilyCompleteOn: v.optional(v.string()),
+  /** FIGURE_DATES, each sent only while its switch is on. */
+  i140DeniedOn: v.optional(v.string()),
+  i485DeniedOn: v.optional(v.string()),
+  i130InterviewOn: v.optional(v.string()),
   /**
    * The account updates listed with a code (form, code, day), for the account codes' figures in the server's summary.
    * Always sent, empty when none, so the builder can tell this export from an older one.
@@ -838,7 +856,7 @@ export const exportForMerge = internalQuery({
     const rows = await ctx.db.query("communityTimelines").order("desc").take(SCAN_CAP);
     return rows.filter(shows).map((r) => ({
       id: r._id,
-      public: r.public,
+      public: listed(r),
       updatedAt: r.updatedAt,
       category: r.category,
       country: r.country,
@@ -879,6 +897,8 @@ export const exportForMerge = internalQuery({
             nvcDocumentarilyCompleteOn: r.nvcDocumentarilyCompleteOn,
           }
         : {}),
+      ...(DENIED_DATES_OPEN ? { i140DeniedOn: r.i140DeniedOn, i485DeniedOn: r.i485DeniedOn } : {}),
+      ...(I130_INTERVIEW_OPEN ? { i130InterviewOn: r.i130InterviewOn } : {}),
       accountEvents: (r.accountEvents ?? []).flatMap((e) => (e.code ? [{ on: e.on, form: e.form, code: e.code }] : [])),
     }));
   },
@@ -1096,6 +1116,7 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
     ...DATE_FIELDS.flatMap((f) => (r[f.id] ? [{ label: f.short as string, on: r[f.id] as string, verified: false }] : [])),
     // The National Visa Center's steps, shown to the owner only while their switch is on, like every other read.
     ...(NVC_TIMELINE_OPEN ? NVC_DATES.flatMap((f) => (r[f.id] ? [{ label: f.label as string, on: r[f.id] as string, verified: false }] : [])) : []),
+    ...openFigureDates().flatMap((f) => (r[f.id] ? [{ label: f.label as string, on: r[f.id] as string, verified: false }] : [])),
     ...DETAIL_DATES.flatMap((f) => (r[f.id] ? [{ label: f.label as string, on: r[f.id] as string, verified: false }] : [])),
     ...H4_DATES.flatMap((f) => {
       if (!r[f.id]) return [];
