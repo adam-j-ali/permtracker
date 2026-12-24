@@ -51,6 +51,19 @@ pages), and a first version that refitted every budget for the deploy ran
 past the deploy's 5-minute limit. It writes no report: the alarm and the
 morning report read their headroom from the last full run.
 
+IT STANDS ASIDE FOR A RELEASE, AND GOES SLOWLY (Dec 24 2026). Walking the
+caches reads the disk for 2 to 10 minutes, twice an hour. At 9:05 that morning
+it walked while a release was building against the same disk, page reads ran
+for 20 seconds and the pages queued behind them failed. A full run now waits
+while a release is building or going live (HOLD_MAX_S in all, never while the
+disk is under HOLD_FLOOR), and rests PAUSE_S after every BATCH pages. If the
+live slot changes under it, it starts over, so the folder that just went live
+is never emptied as the standby. `--standby-only` does neither: the deploy is
+waiting for it.
+The unit's `IOSchedulingClass=idle` and `IOWeight` never did anything: this
+disk's scheduler is `none` and io.cost is off, so nothing reads them.
+IOReadIOPSMax in the unit replaces them.
+
 Writes /srv/permtracker/health/prune.json, which the health job reports.
 `--dry-run` prints what it would remove and changes nothing.
 """
@@ -58,6 +71,7 @@ from __future__ import annotations
 
 import json
 import os
+import pwd
 import shutil
 import sys
 import time
@@ -81,6 +95,78 @@ PIECES = (".html", ".rsc", ".body", ".meta")
 # Pages rendered within two minutes of the unpack (the deploy's own health
 # check) count as the build's: never removed.
 MARGIN_S = 120
+
+
+# A full run waits this long in all for a release to finish: a build and its deploy take 17 to 23 minutes.
+HOLD_MAX_S = 25 * 60
+HOLD_CHECK_S = 15
+# Under this much free disk the cap neither waits nor rests: a full disk stops the database. Above the alarm's 25 GB
+# line, so the cap is already at work when the alarm would start it.
+HOLD_FLOOR = 28 * GB
+BATCH = 100
+PAUSE_S = 0.25
+# The user GitHub's release job signs in as. The job keeps one session open from the build's first read to its last.
+RELEASE_USER = "deploy"
+
+
+def releasing(proc: str = "/proc", uid: int | None = None) -> bool:
+    """Whether a release is building or going live: its job has an SSH session open. Anything unreadable is no."""
+    if uid is None:
+        try:
+            uid = pwd.getpwnam(RELEASE_USER).pw_uid
+        except KeyError:
+            return False
+    try:
+        pids = [p for p in os.listdir(proc) if p.isdigit()]
+    except OSError:
+        return False
+    for pid in pids:
+        try:
+            if os.stat(os.path.join(proc, pid)).st_uid == uid and read(os.path.join(proc, pid, "comm")).startswith("sshd"):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+class LiveChanged(Exception):
+    """A release went live during the run, so the folders' roles are no longer what this run read."""
+
+
+class Pace:
+    """Keeps a full run out of the way: it waits for a release, and rests between batches."""
+
+    def __init__(self) -> None:
+        self.live = ""
+        self.held = 0.0
+        self.seen = 0
+
+    def hold(self) -> None:
+        while self.held < HOLD_MAX_S and disk_free() >= HOLD_FLOOR and releasing():
+            if not self.held:
+                print("waiting: a release is building or going live", flush=True)
+            time.sleep(HOLD_CHECK_S)
+            self.held += HOLD_CHECK_S
+
+    def step(self) -> None:
+        """Called once for each page read or removed."""
+        self.seen += 1
+        if self.seen % BATCH:
+            return
+        self.hold()
+        if read(os.path.join(APP, "active")) != self.live:
+            raise LiveChanged
+        if disk_free() >= HOLD_FLOOR:
+            time.sleep(PAUSE_S)
+
+
+# Set for a full run only.
+PACE: Pace | None = None
+
+
+def step() -> None:
+    if PACE:
+        PACE.step()
 
 
 def read(path: str) -> str:
@@ -115,6 +201,7 @@ def _groups_under(root: str, deployed: float):
         for f in files:
             if not f.endswith(".meta"):
                 continue
+            step()
             stem = os.path.join(d, f[: -len(".meta")])
             try:
                 meta = os.stat(stem + ".meta")
@@ -150,6 +237,8 @@ def tree_size(path: str) -> int:
     total = 0
     for d, _dirs, files in os.walk(path):
         for f in files:
+            if f.endswith(".meta"):
+                step()
             try:
                 total += os.lstat(os.path.join(d, f)).st_size
             except OSError:
@@ -210,6 +299,30 @@ def drop_all(found: list, free: int) -> int:
 
 
 def main() -> int:
+    """One run, started over when a release goes live under it."""
+    global PACE
+    if "--standby-only" in sys.argv:
+        return run()
+    pace = Pace()
+    try:
+        for _ in range(3):
+            pace.hold()
+            pace.live = read(os.path.join(APP, "active"))
+            PACE = pace
+            try:
+                return run()
+            except LiveChanged:
+                print("a release went live during the run: starting over", flush=True)
+            finally:
+                PACE = None
+    finally:
+        if pace.held:
+            print(f"waited {pace.held / 60:.0f} min for a release")
+    print("the live slot kept changing: left for the next run", file=sys.stderr)
+    return 1
+
+
+def run() -> int:
     live = read(os.path.join(APP, "active"))
     # Each slot runs its release twice (blue/blue2, green/green2), the second
     # copy from its own <release>.w2 folder; both folders of the live slot are
@@ -247,6 +360,7 @@ def main() -> int:
         for _used, size, stem in pages:
             if total - planned <= budgets[role]:
                 break
+            step()
             freed += remove(stem)
             removed += 1
             planned += size
