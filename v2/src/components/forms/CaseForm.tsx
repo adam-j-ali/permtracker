@@ -247,6 +247,9 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     () => initializeFormData(mode, initialData),
     [mode, initialData]
   );
+  // What the form opened with. The page keeps reading the case, so `defaultValues` follows a change made elsewhere;
+  // the boxes don't, and a save compares them with this (changedCasePayload).
+  const [opened] = useState(defaultValues);
 
   const form = useForm<CaseFormData>({
     resolver: zod4Resolver(caseFormSchema as unknown as Parameters<typeof zod4Resolver<CaseFormData>>[0]),
@@ -597,6 +600,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const { isSubmitting, handleSubmit: submitHandler } = useFormSubmission({
     mode,
     caseId,
+    opened,
+    latest: defaultValues,
     onSuccess,
     markNavigating,
     setDateServerErrors,

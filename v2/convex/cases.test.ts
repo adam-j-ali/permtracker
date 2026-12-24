@@ -1346,26 +1346,29 @@ describe("Calendar Sync Integration", () => {
       expect(result?.pwdExpirationDate).toBe("2025-12-31");
     });
 
-    it("should NOT schedule calendar sync for non-deadline field changes", async () => {
+    it("syncs when what the calendar reads changed, whichever fields were sent, and not otherwise", async () => {
       const t = createTestContext();
       const user = await createUserWithGoogleConnected(t, "User 1");
-
+      const syncs = () =>
+        t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((f) => f.name.includes("syncCaseCalendarEvents")).length);
       const caseId = await user.mutation(api.cases.create, {
         employerName: "Test Corp",
         beneficiaryIdentifier: "John D.",
         positionTitle: "Engineer",
+        sundayAdFirstDate: "2025-07-06",
+        sundayAdSecondDate: "2025-07-13",
       });
       await finishScheduledFunctions(t);
-
-      // Update non-deadline field (should NOT trigger sync)
-      await user.mutation(api.cases.update, {
-        id: caseId,
-        employerName: "New Corp Name", // Non-deadline field
-      });
-      await finishScheduledFunctions(t);
-
-      const result = await user.query(api.cases.get, { id: caseId });
-      expect(result?.employerName).toBe("New Corp Name");
+      const saved = async (args: object) => {
+        const before = await syncs();
+        await user.mutation(api.cases.update, { id: caseId, ...args });
+        await finishScheduledFunctions(t);
+        return (await syncs()) - before;
+      };
+      // An ad's date moves the filing window; the name is in the event's title.
+      expect(await saved({ sundayAdSecondDate: "2025-07-20" })).toBe(1);
+      expect(await saved({ employerName: "New Corp Name" })).toBe(1);
+      expect(await saved({ recruitmentNotes: "Ran both ads", sundayAdSecondDate: "2025-07-20" })).toBe(0);
     });
 
     it("should NOT schedule calendar sync when case-level sync is disabled", async () => {

@@ -35,7 +35,7 @@ import {
   errorsToFieldMap,
   parseServerValidationError,
 } from "@/components/forms/case-form.helpers";
-import { prepareUpdatePayload } from "@/lib/forms/prepareUpdatePayload";
+import { changedCasePayload } from "@/lib/forms/changedCasePayload";
 import { ConvexError } from "convex/values";
 import { analytics } from "@/lib/analytics";
 import { captureError, trackValidationError } from "@/lib/sentry";
@@ -44,6 +44,10 @@ import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
 export interface UseFormSubmissionProps {
   mode: "add" | "edit";
   caseId?: Id<"cases">;
+  /** The values the form opened with: an edit sends only what differs from them. */
+  opened: CaseFormData;
+  /** The case as it stands now, in the form's shape (the page reads it live). */
+  latest: CaseFormData;
   onSuccess: (formDataOrCaseId: CaseFormData | Id<"cases">) => void | Promise<void>;
   markNavigating: () => void;
   setDateServerErrors: (errors: Record<string, string>) => void;
@@ -77,6 +81,8 @@ export interface UseFormSubmissionResult {
 export function useFormSubmission({
   mode,
   caseId,
+  opened,
+  latest,
   onSuccess,
   markNavigating,
   setDateServerErrors,
@@ -166,7 +172,7 @@ export function useFormSubmission({
 
           await updateMutation({
             id: caseId,
-            ...prepareUpdatePayload(currentFormData as Record<string, unknown>),
+            ...changedCasePayload(opened, currentFormData, latest),
           });
 
           analytics.capture("case_updated", { case_id: caseId });
@@ -249,6 +255,8 @@ export function useFormSubmission({
     [
       mode,
       caseId,
+      opened,
+      latest,
       updateMutation,
       onSuccess,
       markNavigating,
