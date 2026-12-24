@@ -34,6 +34,11 @@ export interface TypedQuestion {
 
 export const TYPED_QUESTIONS: readonly TypedQuestion[] = questionMap.typed;
 
+const LISTED_IDS: ReadonlySet<string> = new Set(TYPED_QUESTIONS.map((q) => q.id));
+
+/** The question's id when it's one on the list; undefined for one worked out from the line alone (a filing month's page). */
+export const listedId = (q: Pick<TypedQuestion, "id">): string | undefined => (LISTED_IDS.has(q.id) ? q.id : undefined);
+
 /** Names a reader types with a hyphen, a space or neither: "I-485", "i 485" and "i485" are one word here. */
 const JOINED = /\b(i|n|ds|eta|h|eb|f|k|l|o|cr|ir|c|ar) (\d{1,4}[a-z]{0,2})\b/g;
 

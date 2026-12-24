@@ -39,7 +39,7 @@ import { useCities } from "@/lib/search/cityList";
 import { useConsulates } from "@/lib/search/consulateList";
 import { shapedPage } from "@/lib/search/shapedPage";
 import { rankGroups, type RankGroup, type Rankable } from "@/lib/search/paletteRank";
-import { questionFor, readsAsQuestion, TYPED_QUESTIONS, type TypedQuestion } from "@/lib/search/questions";
+import { listedId, questionFor, readsAsQuestion, TYPED_QUESTIONS, type TypedQuestion } from "@/lib/search/questions";
 import { socTitleLabel, useSocTitles } from "@/lib/search/socTitleList";
 import { GROUPS } from "@/lib/siteMap";
 import { useNameSuggestions } from "@/components/search/DidYouMean";
@@ -50,7 +50,7 @@ import { KIND_NOUN } from "@/lib/search/suggestTypes";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { looksLikeReceipt, normaliseReceipt, readPartialReceipt } from "@/lib/uscis/receipt";
 import { receiptRangeOf } from "@/lib/search/receiptRange";
-import { trackPaletteSelected, trackSearchMiss, trackSearchSent, type SearchKind } from "@/lib/funnelEvents";
+import { trackPaletteSelected, trackQuestionOpened, trackSearchMiss, trackSearchSent, type SearchKind } from "@/lib/funnelEvents";
 import { readQuery } from "@/lib/universalQuery";
 import { easternDay } from "@convex/lib/time";
 import { longDate, monthYear } from "@convex/lib/months";
@@ -99,6 +99,8 @@ interface PaletteRow extends Rankable {
   keepsQuery?: boolean;
   /** What a search that ends on this row was: a name in DOL's data, or words that found a page. */
   kind: SearchKind;
+  /** The listed question this row answers, by its id. */
+  question?: string;
 }
 
 /**
@@ -140,6 +142,7 @@ const questionRow = (q: TypedQuestion): PaletteRow => ({
   label: q.says?.short ?? q.question,
   name: q.question,
   whole: true,
+  question: listedId(q),
 });
 
 /** The questions people ask, each row opening the place that answers it. */
@@ -792,9 +795,10 @@ export function SearchPalette({
                   <Command.Item
                     key={row.id}
                     value={row.id}
-                    onSelect={() =>
-                      go(row.href, row.label, typed === "" ? null : row.keepsQuery ? query : row.label, typed === "" ? undefined : row.kind)
-                    }
+                    onSelect={() => {
+                      trackQuestionOpened(row.question, "header");
+                      go(row.href, row.label, typed === "" ? null : row.keepsQuery ? query : row.label, typed === "" ? undefined : row.kind);
+                    }}
                     className={ROW}
                   >
                     {row.note === undefined ? (

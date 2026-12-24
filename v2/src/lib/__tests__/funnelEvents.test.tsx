@@ -11,10 +11,21 @@ import {
   hrefGroup,
   searchDestination,
   searchMissText,
+  trackQuestionOpened,
   trackSearchMiss,
   trackSearchSent,
   useAlertFormTelemetry,
 } from "../funnelEvents";
+
+describe("question_opened", () => {
+  beforeEach(() => capture.mockClear());
+
+  it("sends nothing while its switch is off, nor for a question that isn't on the list", () => {
+    trackQuestionOpened("premium-fee", "header", false);
+    trackQuestionOpened(undefined, "header", true);
+    expect(capture).not.toHaveBeenCalled();
+  });
+});
 
 describe("search_miss", () => {
   beforeEach(() => capture.mockClear());

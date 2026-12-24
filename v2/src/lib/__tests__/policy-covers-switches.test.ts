@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
-import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
+import { QUESTION_OPENED_ON, SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
@@ -222,8 +222,14 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
   {
     name: "SEARCH_MISS_ON",
     on: SEARCH_MISS_ON,
-    heading: "Searches that find nothing",
+    heading: "What people search for",
     says: /we record the words typed \(up to 60 characters\)/,
+  },
+  {
+    name: "QUESTION_OPENED_ON (which listed question a search opened)",
+    on: QUESTION_OPENED_ON,
+    heading: "What people search for",
+    says: phrase("we count which question on our list it was. We never record your words, or a date, form or place you typed with them."),
   },
   {
     name: "typed numbers watched (TypedReceiptBeacon)",
