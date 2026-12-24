@@ -37,7 +37,7 @@ export interface PossiblePermMatchProps {
     /** The same page, at its alert form. */
     watchUrl: string;
   }[];
-  /** DOL's feed prints the watched number on these filings, so they aren't a guess. */
+  /** DOL's feed prints the watched number on these filings (convex/lib/matchWords.ts says which kinds say so). */
   named?: boolean;
   unsubscribeUrl: string;
   prefsUrl?: string;

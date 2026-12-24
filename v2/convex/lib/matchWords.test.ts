@@ -87,17 +87,19 @@ describe("the words for a seasonal filing's next step", () => {
     expect(m.button).toBe("Open the H-2B application");
   });
 
-  it("says DOL names the number where its feed does, and still never says whose worker it's for", () => {
+  it("stays a possibility when DOL names the wage request, and doesn't claim the job title matched", () => {
     const m = matchMessage({ ...h2b, candidate: { ...h2b.candidate, named: true } });
-    expect(m.text).toContain("An H-2B application filed on your wage request");
-    expect(m.text).toContain("has filed an H-2B application that uses it:");
-    expect(m.text).toContain("DOL's record doesn't name any worker.");
+    expect(m.text).toContain("An H-2B application that may be yours");
+    expect(m.text).toContain("has filed an H-2B application that may follow it:");
+    expect(m.text).toContain("DOL's record doesn't name any worker, so we can't tell whether this is yours.");
+    expect(m.text).not.toContain("same job title");
   });
 
   it("speaks of a job order, never a wage, for an H-2A one", () => {
     const jo = { ...h2b, pwdCaseNumber: "JO-A-300-26300-000301", candidate: { ...h2b.candidate, caseNumber: "H-300-26310-000302", named: true } };
     const all = [matchPush(jo).title, matchPush(jo).body, matchMessage(jo).text, matchFooter(jo.pwdCaseNumber)].join("\n");
     expect(all).toContain("DOL approved job order JO-A-300-26300-000301 on October 5, 2026.");
+    expect(all).toContain("DOL's record names your job order on this application.");
     expect(all).not.toMatch(/\bwage\b/);
   });
 

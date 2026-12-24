@@ -98,9 +98,11 @@ export const sweep = internalAction({
           ownTitle: matchTitle(c.pwdCaseNumber, { named: candidate.named }),
           firmTitle: matchTitle(c.pwdCaseNumber, { named: candidate.named, firm: true }),
           message: `${matchLead({ pwdCaseNumber: c.pwdCaseNumber, issuedOn: f.issuedOn, employerName: f.employerName, named: candidate.named })}: ${candidate.caseNumber}, filed ${f.filedOn}. ${
-            candidate.named
-              ? "DOL's list of seasonal jobs names your number on it."
-              : `${step.id === "perm" ? "DOL doesn't say which wage request it uses until it decides" : "We can't tell which wage request it uses"}, so check the number before you add it to the case.`
+            candidate.named && step.id === "h2a"
+              ? "DOL's record names your job order on this application."
+              : candidate.named
+                ? "DOL's record doesn't name any worker, so check the number before you add it to the case."
+                : `${step.id === "perm" ? "DOL doesn't say which wage request it uses until it decides" : "We can't tell which wage request it uses"}, so check the number before you add it to the case.`
           }`,
         });
         if (went) told += 1;
