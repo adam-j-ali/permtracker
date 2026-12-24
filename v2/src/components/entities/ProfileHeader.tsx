@@ -91,7 +91,7 @@ export function ProfileHeader({
           >
             {keepWhole(name)}
           </h1>{" "}
-          {answer ? <p className="mt-3 max-w-2xl text-base leading-relaxed text-foreground sm:text-[1.0625rem]">{keepWhole(answer)}</p> : null}{" "}
+          {answer ? <p data-answer="" className="mt-3 max-w-2xl text-base leading-relaxed text-foreground sm:text-[1.0625rem]">{keepWhole(answer)}</p> : null}{" "}
           {note ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{keepWhole(note)}</p> : null}{" "}
           {share ? <div className="mt-3">{share}</div> : null}
         </div>{" "}
