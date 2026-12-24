@@ -116,6 +116,8 @@ function Answer({ typed, answer }: { typed: string; answer: EmbedCaseAnswer | nu
         <Row term="Case number" value={answer.caseNumber} noTranslate />
         <Row term="Filed" value={day(answer.filingDate)} />
         <Row term="Decided" value={day(answer.decisionDate)} />
+        {/* DOL hasn't printed its day yet, so the day is ours and says so. */}
+        {!answer.decisionDate && answer.seenDecidedOn ? <Row term="First seen in this status" value={`${day(answer.seenDecidedOn)}, by our check`} /> : null}
         <Row term="Employer" value={answer.employerName} noTranslate />
         <Row term="Job title" value={answer.jobTitle} />
       </dl>{" "}

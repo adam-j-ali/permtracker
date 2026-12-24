@@ -53,7 +53,7 @@ describe("the case pages' wording", async () => {
 
   it("names both dates for an open case, and only the status day for a decided one", () => {
     expect(statusSourceLine(open, fmt)).toBe("In this status since <2026-11-16>, checked with DOL <2026-11-23>");
-    expect(statusSourceLine({ ...open, isFinal: true }, fmt)).toBe("DOL showed this status on <2026-11-16>");
+    expect(statusSourceLine({ ...open, isFinal: true }, fmt)).toBe("Our check first saw this status on <2026-11-16>");
     expect(statusSourceLine({ ...open, sinceFirstSeen: true }, fmt)).toBe(
       "In this status since <2026-11-16> or earlier, checked with DOL <2026-11-23>",
     );

@@ -22,13 +22,16 @@ function appealLine({ since, until, days }: AppealSpan): string {
 export function StatusHistory({
   events,
   filedOn = null,
+  decided = null,
   today = easternDay(),
 }: {
   events: readonly StatusEvent[] | null;
   filedOn?: string | null;
+  /** DOL's own decision and its day, once its file prints them. */
+  decided?: { day: string; status: string } | null;
   today?: string;
 }) {
-  const steps = events ? statusHistory(events, filedOn) : [];
+  const steps = events ? statusHistory(events, filedOn, decided) : [];
   if (steps.length === 0) return null;
   const day = (d: string) => shortDate(d) ?? d;
   const now = steps.length - 1;
@@ -36,7 +39,7 @@ export function StatusHistory({
   return (
     <PageSection
       title="Every status DOL has shown"
-      lede={`Each change dated to the day DOL made it, as our checks saw it. Our dated record runs from ${day(HISTORY_FROM)}.`}
+      lede={`Each change is dated to the day our check first saw it, and a decision to DOL’s own day once DOL prints it. Our dated record runs from ${day(HISTORY_FROM)}.`}
       id="history"
     >
       {appeal ? <p className="mb-5 max-w-3xl text-base font-semibold">{appealLine(appeal)}</p> : null}{" "}
@@ -59,7 +62,7 @@ export function StatusHistory({
                 {i === now ? <span className="font-normal text-soft">{" "}(now)</span> : null}
               </span>{" "}
               {s.days !== null ? (
-                <span className="block text-sm text-soft">{`Held for ${formatInt(s.days)} ${s.days === 1 ? "day" : "days"}`}</span>
+                <span className="block text-sm text-soft">{s.days < 1 ? "Held for less than a day" : `Held for ${formatInt(s.days)} ${s.days === 1 ? "day" : "days"}`}</span>
               ) : null}
             </span>
           </li>

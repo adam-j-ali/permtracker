@@ -43,6 +43,7 @@ import { dolPwdQueue } from "@/lib/dolNow";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { statusRecordRows, statusSourceLine } from "@/lib/statusDates";
 import { prettyStatus } from "@/components/queue/stages";
+import { sameDecision, statusVerdict } from "@/lib/statusTone";
 import { softFail } from "@/lib/softRead";
 import { getSeenDecision } from "@/lib/db/statusHistory";
 import { SeenDecision } from "./SeenDecision";
@@ -322,8 +323,8 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
     return (
       <div>
         <AnswerPanel
-          verdict="Decided"
-          direction={granted ? "good" : "flat"}
+          verdict={publishedStatusLabel(record.status)}
+          direction={granted ? "good" : statusVerdict(record.status).direction}
           label={
             <>
               {form} <span translate="no">{record.caseNumber}</span>
@@ -438,21 +439,24 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
   const orderWait = /^JO-A-/i.test(row.caseNumber) && !done
     ? jobOrderView({ status: row.status, filed: filedDay, today: easternDay(), timing: await getJobOrderTiming() })
     : null;
-  const u = row.status.toUpperCase();
-  const granted = u === "FULL CERTIFICATION" || u === "PARTIAL CERTIFICATION" || u === "DETERMINATION ISSUED";
   const filed = formatDay(filedDay);
-  const share = dolShareWhen(row, record?.decisionDate);
+  // DOL's day dates the status its file records, never one the application moved to since.
+  const dated = { ...row, decidedOn: sameDecision(row.status, record?.status) ? record?.decisionDate : null };
+  const share = dolShareWhen(dated, fileDecided ? record?.decisionDate : dated.decidedOn);
   return (
     <div>
       <AnswerPanel
-        verdict={done ? "Decided" : "Waiting"}
-        direction={granted ? "good" : u === "DENIED" ? "bad" : "flat"}
+        {...(fileDecided && record
+          ? { verdict: publishedStatusLabel(record.status), direction: publishedGranted(record.status) ? "good" : statusVerdict(record.status).direction }
+          : done
+            ? statusVerdict(row.status)
+            : { verdict: "Waiting" })}
         label={
           <>
             {form} <span translate="no">{row.caseNumber}</span>
           </>
         }
-        source={statusSourceLine(row, formatDay)}
+        source={statusSourceLine(dated, formatDay)}
         actions={
           done ? undefined : (
             <div className="mt-6 border-t border-foreground/10 pt-6">
@@ -541,7 +545,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
             { label: "Job title", value: row.jobTitle ?? "Not given", raw: !!row.jobTitle },
             { label: "Case number", value: row.caseNumber, raw: true, mono: true },
             { label: "Filed with DOL", value: filed ?? "Unknown" },
-            ...statusRecordRows(row, formatDay),
+            ...statusRecordRows(dated, formatDay),
           ]}
         />{" "}
         {entry ? (

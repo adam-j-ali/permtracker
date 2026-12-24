@@ -221,6 +221,10 @@ describe("statusCheckAge", () => {
     });
   });
 
+  it("dates an evening check by its Eastern day, not the next one in UTC", () => {
+    expect(statusCheckAge("2026-12-23T01:10:00Z", "2026-12-22")).toEqual({ date: "2026-12-22", ageDays: 0, stale: false });
+  });
+
   it("accepts a bare date as well as a timestamp", () => {
     expect(statusCheckAge("2026-08-25", "2026-08-27")?.ageDays).toBe(2);
   });
