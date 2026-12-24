@@ -32,6 +32,14 @@ import { FoldCaret } from "@/components/data/Fold";
 /** "RIN 1615-AD27", or both numbers of a rule two agencies issued together. */
 const rinWords = (rule: RuleRecord): string => `RIN ${[rule.rin, ...(rule.alsoRins ?? [])].join(" and ")}`;
 
+/** The seal of the department a rule's RIN belongs to (USCIS, ICE and CBP are DHS's). */
+function sealFor(rin: string): { src: string; alt: string } {
+  const owner = agendaOwner(rin);
+  if (owner === "DOL") return { src: "/agency/dol-seal.png", alt: "Seal of the US Department of Labor" };
+  if (owner === "the State Department") return { src: "/agency/dos-seal.png", alt: "Seal of the US Department of State" };
+  return { src: "/agency/dhs-seal.png", alt: "Seal of the US Department of Homeland Security" };
+}
+
 /**
  * Rules on their way. A rule with something under way (at OIRA, on public
  * inspection, open for comment, taking effect, or a step in the last
@@ -70,7 +78,7 @@ const LINK = "pol-link link";
 function Track({ rule, today }: { rule: RuleRecord; today: string }) {
   const steps = buildTrack(rule, today);
   return (
-    <ol className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-7 lg:gap-2 [&>*]:min-w-0" aria-label="Steps">
+    <ol className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-7 lg:gap-2 [&>*]:min-w-0" aria-label="Steps">
       {steps.map((s) => (
         <li key={s.key} className="rule-li">
           <span
@@ -120,8 +128,11 @@ export function RuleCard({
   if (rule.proposedUrl) links.push({ href: rule.proposedUrl, label: "The proposed rule" });
   if (rule.finalUrl) links.push({ href: rule.finalUrl, label: "The final rule" });
   if (posted && count?.docketUrl) links.push({ href: count.docketUrl, label: "The posted comments" });
+  const seal = sealFor(rule.rin);
   return (
     <Tag className="border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6">
+      {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed seal from public/ */}
+      <img src={seal.src} alt={seal.alt} width={56} height={56} loading="lazy" className="mb-3 size-14 object-contain" />{" "}
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <span className="pol-meta">{rule.agency ?? "Agency not named"}</span>{" "}
         <span className="pol-meta">{rinWords(rule)}</span>{" "}
@@ -309,7 +320,7 @@ export function RulePipeline({
             />
           ))}
         </ol>{" "}
-        <ListPages listId="pipeline-list" total={ordered.length} perPage={Math.max(1, ordered.length)} phonePerPage={5} paramKey="rules" noun="rules" />
+        <ListPages listId="pipeline-list" total={ordered.length} perPage={Math.max(1, ordered.length)} phonePerPage={3} paramKey="rules" noun="rules" />
         </>
       )}{" "}
       {quiet.length > 0 ? (
