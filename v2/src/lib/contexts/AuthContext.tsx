@@ -28,6 +28,7 @@ import { clearRecentSearches } from "@/lib/search/recentSearches";
 import { clearSeen, deviceStore } from "@/lib/uscis/updatesSeen";
 import { forgetSignedIn } from "@/lib/search/ownNumbers";
 import { dropPasted } from "@/lib/uscis/pastedCarry";
+import type { SignOutWhy } from "@/lib/auth/signedOut";
 
 // ============================================================================
 // TYPES
@@ -42,13 +43,16 @@ interface AuthContextValue {
   /** Convenience getter for checking sign-out state */
   readonly isSigningOut: boolean;
 
+  /** Why, while signing out (src/lib/auth/signedOut.ts); null otherwise. */
+  readonly leavingWhy: SignOutWhy | null;
+
   /**
    * Begin sign-out process.
    * Transitions: idle → signingOut
-   * No-op if already signing out. "idle" is the inactivity sign-out: it keeps a half-entered case for the same person
-   * coming back to this tab (lib/forms/caseDraft.ts); any other takes it away.
+   * The first reason stays if already signing out. "idle" keeps a half-entered case for the same person coming back to
+   * this tab (lib/forms/caseDraft.ts); any other takes it away.
    */
-  beginSignOut: (why?: "idle") => void;
+  beginSignOut: (why: SignOutWhy) => void;
 
   /**
    * Mark sign-out as complete.
@@ -76,7 +80,8 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 // ============================================================================
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [authState, setAuthState] = useState<AuthState>("idle");
+  const [leavingWhy, setLeavingWhy] = useState<SignOutWhy | null>(null);
+  const authState: AuthState = leavingWhy ? "signingOut" : "idle";
 
   // Sync auth state to toast singleton for auth-aware toast suppression
   // This allows toasts to be suppressed even in async callbacks outside React
@@ -84,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     updateToastAuthState(authState === "signingOut");
   }, [authState]);
 
-  const beginSignOut = useCallback((why?: "idle") => {
+  const beginSignOut = useCallback((why: SignOutWhy) => {
     // Every sign-out passes here. The next person at this browser starts with no recent searches: they can hold
     // case numbers and the employers on the account's cases. The public boxes stop offering the account's own numbers.
     dropPasted();
@@ -98,28 +103,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearRecentSearches();
     clearSeen(deviceStore());
     forgetSignedIn();
-    setAuthState((current) => {
+    setLeavingWhy((current) => {
       // Only transition from idle to signingOut
-      if (current === "idle") {
-        // Reset PostHog identity so the next user isn’t attributed to the previous one
-        analytics.reset();
-        return "signingOut";
-      }
-      return current;
+      if (current) return current;
+      // Reset PostHog identity so the next user isn’t attributed to the previous one
+      analytics.reset();
+      return why;
     });
   }, []);
 
   const completeSignOut = useCallback(() => {
-    setAuthState("idle");
+    setLeavingWhy(null);
   }, []);
 
   const cancelSignOut = useCallback(() => {
-    setAuthState("idle");
+    setLeavingWhy(null);
   }, []);
 
   const value: AuthContextValue = {
     authState,
-    isSigningOut: authState === "signingOut",
+    isSigningOut: leavingWhy !== null,
+    leavingWhy,
     beginSignOut,
     completeSignOut,
     cancelSignOut,
@@ -142,18 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
  * @returns AuthContextValue with state and action functions
  * @throws Error if used outside of AuthProvider
  *
- * @example
- * const { isSigningOut, beginSignOut, cancelSignOut } = useAuthContext();
- *
- * const handleSignOut = async () => {
- *   beginSignOut();
- *   try {
- *     await signOut();
- *   } catch (error) {
- *     cancelSignOut();
- *     toast.error("Couldn’t sign out. Try again.");
- *   }
- * };
+ * Signing someone out goes through useLeave (src/hooks/useLeave.ts), never beginSignOut alone.
  */
 /** The same value, or null outside an AuthProvider (a component rendered bare in a test). */
 export function useAuthContextOptional(): AuthContextValue | null {

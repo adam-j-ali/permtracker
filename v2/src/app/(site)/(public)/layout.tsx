@@ -20,6 +20,7 @@
  */
 
 import { HashScrollHandler } from "@/components/ui/hash-scroll-handler";
+import { SignedInReading } from "@/components/session/SignedInReading";
 import { RefreshWhenStale } from "@/components/ui/refresh-when-stale";
 import { ViewportDiag } from "@/components/diag/ViewportDiag";
 import { DataShell } from "@/components/tools/DataShell";
@@ -42,6 +43,7 @@ export default async function PublicLayout({
       {/* A page left open (a phone tab, a home-screen app) asks for current
           figures when the reader comes back to it after 30 minutes. */}
       <RefreshWhenStale />
+      <SignedInReading />
 
       {/* Padded by the fixed header's height, the same token the auth group uses. */}
       <main

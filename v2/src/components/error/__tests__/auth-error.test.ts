@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { TIMEOUT_CONFIG } from "@/hooks/useInactivityTimeout";
+import { IDLE_CLOCK_KEY as KEY, IDLE_LIMIT_MS } from "@/lib/auth/idleClock";
 
 import { isLikelySessionTimeout } from "../auth-error";
-
-const KEY = "perm-tracker-last-activity";
 
 describe("isLikelySessionTimeout", () => {
   afterEach(() => localStorage.removeItem(KEY));
@@ -15,7 +13,7 @@ describe("isLikelySessionTimeout", () => {
   });
 
   it("is true once the idle sign-out's own time has passed", () => {
-    localStorage.setItem(KEY, String(Date.now() - TIMEOUT_CONFIG.INACTIVITY_TIMEOUT - 1000));
+    localStorage.setItem(KEY, String(Date.now() - IDLE_LIMIT_MS - 1000));
     expect(isLikelySessionTimeout()).toBe(true);
   });
 

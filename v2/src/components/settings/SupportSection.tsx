@@ -28,8 +28,8 @@ import { useState } from "react";
 import { useMutation, useConvex } from "convex/react";
 import { useRouter } from "next/navigation";
 import { api } from "@convex/_generated/api";
-import { useAuthActions } from "@convex-dev/auth/react";
-import { useAuthContext } from "@/lib/contexts/AuthContext";
+import { useLeave } from "@/hooks/useLeave";
+import { ACCOUNT_DELETION_DAYS } from "@/lib/auth/session";
 import { SettingsCard } from "./SettingsCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,7 +65,6 @@ import { readerToday } from "@/lib/readerToday";
 
 const SUPPORT_EMAIL = "support@permtracker.app";
 const DELETE_CONFIRMATION_TEXT = "DELETE";
-const GRACE_PERIOD_DAYS = 30;
 
 // ============================================================================
 // TYPES
@@ -99,8 +98,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
   const convex = useConvex();
 
   // Auth for sign out
-  const { signOut } = useAuthActions();
-  const { beginSignOut, cancelSignOut } = useAuthContext();
+  const leave = useLeave();
   const router = useRouter();
 
   // Mutations
@@ -134,30 +132,14 @@ export default function SupportSection({ profile }: SupportSectionProps) {
     setIsDeleting(true);
     try {
       await requestDeletion({});
-      toast.success(
-        `Account deletion scheduled. You have ${GRACE_PERIOD_DAYS} days to cancel. Sign in and go to Settings to cancel.`
-      );
       setConfirmDeleteOpen(false);
       setDeleteConfirmation("");
-
-      // Begin sign-out process to prevent query errors and show overlay
-      beginSignOut();
-      try {
-        await signOut();
-        pushWithProgress(router, "/login");
-      } catch (signOutError) {
-        console.error("Failed to sign out after deletion:", signOutError);
-        captureError(signOutError);
-        cancelSignOut();
-        // Still redirect since account is deleted
-        pushWithProgress(router, "/login");
-      }
+      // The sign-in page says how many days there are to change their mind.
+      await leave("deletion");
     } catch (error) {
       console.error("Failed to request account deletion:", error);
       captureError(error);
       toast.error(plainError(error, "The deletion couldn't be asked for just now. Nothing changed. Try again in a minute."));
-      // Note: Don’t call cancelSignOut() here - beginSignOut() hasn’t been called yet
-      // because we only reach this catch if requestDeletion() fails
     } finally {
       setIsDeleting(false);
     }
@@ -286,7 +268,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
       <SettingsCard
         title="Delete account"
         tone="danger"
-        description={`Permanently delete your account and all associated data. This action has a ${GRACE_PERIOD_DAYS}-day grace period before becoming irreversible.`}
+        description={`Permanently delete your account and all associated data. This action has a ${ACCOUNT_DELETION_DAYS}-day grace period before becoming irreversible.`}
       >
         {isDeletionScheduled && (
           <div className="space-y-3 border border-data-warn p-4 text-data-warn-ink">
@@ -327,7 +309,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
               <div className="text-muted-foreground text-sm space-y-3 pt-2">
                 <p>
                   This will schedule your account for permanent deletion. You’ll
-                  have <strong>{GRACE_PERIOD_DAYS} days</strong> to cancel this
+                  have <strong>{ACCOUNT_DELETION_DAYS} days</strong> to cancel this
                   action.
                 </p>{" "}
                 <p>After the grace period, the following will be permanently deleted:</p>

@@ -8,8 +8,7 @@
  * - Dot pattern background (30% opacity)
  * - Min-height screen with flex layout
  * - Container padding
- * - Sign-out loading overlay
- * - Inactivity timeout with warning modal
+ * - The session's keeper: the idle sign-out, its warning and the signing-out box
  */
 
 import Header from "@/components/layout/Header";
@@ -18,14 +17,12 @@ import ReengagementBanner from "@/components/layout/ReengagementBanner";
 import PolicyConsentBanner from "@/components/layout/PolicyConsentBanner";
 import AudienceBanner from "@/components/layout/AudienceBanner";
 import Footer from "@/components/layout/Footer";
-import SignOutOverlay from "@/components/layout/SignOutOverlay";
-import InactivityTimeoutProvider from "@/components/layout/InactivityTimeoutProvider";
+import { SessionKeeper } from "@/components/session/SessionKeeper";
 import { ChatWidgetConnected } from "@/components/chat/ChatWidgetConnected";
 import { DataClearance } from "@/components/security/DataClearance";
 import { PrivacyMask } from "@/components/security/PrivacyMask";
 import { PendingTermsHandler } from "@/components/auth/PendingTermsHandler";
 import { LoginTracker } from "@/components/auth/LoginTracker";
-import { SignedOutElsewhere } from "@/components/auth/SignedOutElsewhere";
 import { ReplayWindow } from "@/components/analytics/ReplayWindow";
 import { WarmAppQueries } from "@/components/app/WarmAppQueries";
 import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
@@ -48,7 +45,6 @@ export default function AuthenticatedLayout({
     // Convex, so this is where the cookie read belongs. See src/app/layout.tsx.
     <ConvexAuthNextjsServerProvider>
     <ConvexProviders>
-    <InactivityTimeoutProvider>
       {/* The privacy mask for screen sharing (src/lib/privacyMask.ts): the account's saved switch, the shortcut, the
           plain tab title and the note while it's on. The root layout's boot script masks a reload before it paints. */}
       <PrivacyMask />
@@ -72,8 +68,8 @@ export default function AuthenticatedLayout({
       {/* Record login once per browser session (covers all auth flows) */}
       <LoginTracker />
 
-      {/* A session ended in another tab or on another device: this tab goes to sign-in and back */}
-      <SignedOutElsewhere />
+      {/* The idle sign-out and its warning, a session ended elsewhere, and the one box all of them show */}
+      <SessionKeeper />
       <ReplayWindow />
 
       {/* The main pages' data, kept subscribed so moving between them is instant. */}
@@ -124,9 +120,6 @@ export default function AuthenticatedLayout({
         {/* Footer */}
         <Footer audience="app" />
 
-        {/* Sign-out loading overlay */}
-        <SignOutOverlay />
-
         {/* Chat Widget */}
         <ChatWidgetConnected />
 
@@ -137,7 +130,6 @@ export default function AuthenticatedLayout({
         {/* Multi-page product tour (renders null, manages Driver.js) */}
         <OnboardingTourWrapper />
       </OnboardingProvider>
-    </InactivityTimeoutProvider>
     </ConvexProviders>
     </ConvexAuthNextjsServerProvider>
   );

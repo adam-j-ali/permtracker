@@ -61,7 +61,7 @@ describe("useAuthContext", () => {
       const { result } = renderHook(() => useAuthContext(), { wrapper });
 
       act(() => {
-        result.current.beginSignOut();
+        result.current.beginSignOut("chosen");
       });
 
       expect(result.current.authState).toBe("signingOut");
@@ -73,7 +73,7 @@ describe("useAuthContext", () => {
 
       // First, begin sign out
       act(() => {
-        result.current.beginSignOut();
+        result.current.beginSignOut("chosen");
       });
       expect(result.current.authState).toBe("signingOut");
 
@@ -91,7 +91,7 @@ describe("useAuthContext", () => {
 
       // First, begin sign out
       act(() => {
-        result.current.beginSignOut();
+        result.current.beginSignOut("chosen");
       });
       expect(result.current.authState).toBe("signingOut");
 
@@ -109,13 +109,13 @@ describe("useAuthContext", () => {
 
       // Begin sign out
       act(() => {
-        result.current.beginSignOut();
+        result.current.beginSignOut("chosen");
       });
       expect(result.current.authState).toBe("signingOut");
 
       // Call beginSignOut again
       act(() => {
-        result.current.beginSignOut();
+        result.current.beginSignOut("chosen");
       });
 
       // State should still be signingOut (no error, no change)
@@ -125,7 +125,7 @@ describe("useAuthContext", () => {
     it("beginSignOut drops a pasted USCIS account waiting to be saved, so the next account here never sees it", () => {
       carryPasted([{ receipt: "IOE0000000000", form: "I-485", status: null, receivedOn: null, updates: [] } as never]);
       const { result } = renderHook(() => useAuthContext(), { wrapper });
-      act(() => result.current.beginSignOut());
+      act(() => result.current.beginSignOut("chosen"));
       expect(window.sessionStorage.getItem(PASTED_KEY)).toBeNull();
     });
 
@@ -136,7 +136,7 @@ describe("useAuthContext", () => {
       act(() => idle.result.current.beginSignOut("idle"));
       expect(window.sessionStorage.getItem(key)).toBe("{}");
       const byHand = renderHook(() => useAuthContext(), { wrapper });
-      act(() => byHand.result.current.beginSignOut());
+      act(() => byHand.result.current.beginSignOut("chosen"));
       expect(window.sessionStorage.getItem(key)).toBeNull();
     });
 
@@ -148,7 +148,7 @@ describe("useAuthContext", () => {
       const { result } = renderHook(() => useAuthContext(), { wrapper });
 
       act(() => {
-        result.current.beginSignOut();
+        result.current.beginSignOut("chosen");
       });
 
       expect(window.localStorage.getItem(RECENT_SEARCHES_KEY)).toBeNull();
@@ -163,7 +163,7 @@ describe("useAuthContext", () => {
       expect(readCarriedNumber("", now)).toEqual({ number: "G-100-26125-000077" });
 
       const byHand = renderHook(() => useAuthContext(), { wrapper });
-      act(() => byHand.result.current.beginSignOut());
+      act(() => byHand.result.current.beginSignOut("chosen"));
       expect(readCarriedNumber("", now)).toBeNull();
       expect(readCarried("", now)).toBeNull();
     });
@@ -201,7 +201,7 @@ describe("useAuthContext", () => {
 
       // After beginSignOut: signingOut -> isSigningOut is true
       act(() => {
-        result.current.beginSignOut();
+        result.current.beginSignOut("chosen");
       });
       expect(result.current.authState).toBe("signingOut");
       expect(result.current.isSigningOut).toBe(true);
