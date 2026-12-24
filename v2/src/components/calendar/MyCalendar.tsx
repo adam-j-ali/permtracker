@@ -33,7 +33,7 @@ interface CaseWindow extends RoadWindow {
   of: CaseName | null;
 }
 
-/** Reads one case's estimate (the case page's own) and hands it up, so the nearest can be shown first. Draws nothing. */
+/** Reads one case's estimate (the case page's own) and hands it up, so the nearest can be shown among the days ahead. Draws nothing. */
 function EstimateOf({ c, today, onRead }: { c: CalendarCase; today: string; onRead: (id: string, w: CaseWindow | null) => void }): null {
   const withVisa = useVisaCurrent(c.visa ? null : [c.row]);
   const w = useRoadWindow(withVisa(c.row), !c.visa);
@@ -99,7 +99,7 @@ function DayCard({ d, first, today }: { d: CalendarDay; first: boolean; today: s
 
 /**
  * The waiting side's calendar: the appointments and milestones of every live case the account keeps (accountCalendar),
- * each naming its case when there's more than one. The estimates and what's coming up first, each day with a link to add
+ * each naming its case when there's more than one. What's coming up first, estimates among it by date, each day with a link to add
  * it to the person's own calendar; then what already happened, year by year. The case manager's calendar of deadlines is
  * one link away.
  */
@@ -127,7 +127,11 @@ export function MyCalendar({
   // One heading a year: a heading a month stood over nearly every row, and each row already says its month and day.
   const byYear = new Map<string, CalendarDay[]>();
   for (const e of allPast ? past : past.slice(0, PAST_SHOWN)) byYear.set(e.date.slice(0, 4), [...(byYear.get(e.date.slice(0, 4)) || []), e]);
-  const firstIsDue = ahead[0]?.due === true;
+  // In date order, an estimate at the day it should be decided by, so a day already set is never under a later guess.
+  const comingUp = [
+    ...ahead.map((d) => ({ at: d.date, day: d, window: null })),
+    ...nearest.map((w) => ({ at: w.to, day: null, window: w })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
   return (
     <div className="space-y-10">
       {shown.map((c) => (
@@ -149,12 +153,13 @@ export function MyCalendar({
         </h2>{" "}
         {ahead.length > 0 || windows.length > 0 ? (
           <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-            {nearest.map((w, i) => (
-              <EstimateCard key={w.caseId} w={w} first={i === 0 && !firstIsDue} today={today} />
-            ))}
-            {ahead.map((d, i) => (
-              <DayCard key={d.key} d={d} first={i === 0 && windows.length === 0} today={today} />
-            ))}
+            {comingUp.map(({ day, window: w }, i) =>
+              day ? (
+                <DayCard key={day.key} d={day} first={i === 0} today={today} />
+              ) : (
+                <EstimateCard key={w.caseId} w={w} first={i === 0} today={today} />
+              ),
+            )}
           </ul>
         ) : (
           <p className="mt-4 bg-tint p-5 text-base">

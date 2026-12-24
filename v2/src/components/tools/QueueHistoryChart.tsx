@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { dayNumber } from "@/lib/time";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { DataView, ScopeSelect } from "./DataView";
+import { formatShareOf } from "@convex/lib/format";
 import { MONTH_ABBR, monthIndex } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -702,7 +703,7 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
                         formatMonth(p.month) ?? p.month,
                         `${p.decisions.toLocaleString("en-US")} decisions`,
                         c === null ? null : `${c > 0 ? "+" : ""}${c.toLocaleString("en-US")} on the month before`,
-                        windowTotal > 0 ? `${((p.decisions / windowTotal) * 100).toFixed(1)}% of the window` : null,
+                        windowTotal > 0 ? `${formatShareOf(p.decisions, windowTotal)} of the window` : null,
                       ]
                         .filter(Boolean)
                         .join("\n")}
@@ -784,7 +785,7 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
                       {" "}</td>
                       <td className="hidden px-3 py-2.5 text-right tabular-nums text-muted-foreground sm:table-cell">
                         {windowTotal > 0
-                          ? `${((p.decisions / windowTotal) * 100).toFixed(1)}%`
+                          ? formatShareOf(p.decisions, windowTotal)
                           : "—"}
                       {" "}</td>
                     </tr>

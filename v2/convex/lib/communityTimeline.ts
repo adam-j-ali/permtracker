@@ -347,19 +347,19 @@ export const MAX_PAPERS = new Set(PAPER_KINDS.map((k) => paperSlot(k.id))).size;
 export const PAPERS_OPEN = true as boolean;
 
 /**
- * Whether the later kinds (an I-130's evidence request, an I-129F, an O-1 petition, an I-751, an N-400) may be kept too. Off until the
+ * Whether the later kinds (an I-130's evidence request, an I-129F, an O-1 petition, an I-751, an N-400) may be kept too. On while the
  * Privacy Policy's "papers beside your case" names them (policy-covers-switches.test.ts). While off, the form doesn't
  * offer them and every save refuses them.
  */
-export const MORE_PAPERS_OPEN = false as boolean;
+export const MORE_PAPERS_OPEN = true as boolean;
 
 /**
- * Whether a work permit that rests on asylum, TPS or parole may be kept too. Off until the Privacy Policy's "papers
+ * Whether a work permit that rests on asylum, TPS or parole may be kept too. On while the Privacy Policy's "papers
  * beside your case" names them (policy-covers-switches.test.ts): such a paper says the person's footing here, so it has
  * a switch of its own. While off, the form doesn't offer them and every save refuses them. They count only in the
  * medians, never in a place's figure or a row of the search (scripts/lib_reported_summary.py STATUS_STEPS).
  */
-export const STATUS_PAPERS_OPEN = false as boolean;
+export const STATUS_PAPERS_OPEN = true as boolean;
 /** The kinds the form offers for a case. */
 export const paperKindsFor = (family: boolean, more: boolean = MORE_PAPERS_OPEN, status: boolean = STATUS_PAPERS_OPEN) =>
   PAPER_KINDS.filter((k) => (more || !k.later) && (status || !k.status) && !(family ? k.employment : k.family));

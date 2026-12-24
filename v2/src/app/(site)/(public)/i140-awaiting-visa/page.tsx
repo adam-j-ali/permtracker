@@ -333,7 +333,7 @@ export default async function I140AwaitingVisaPage() {
                   key: String(y.fy),
                   href: searchOn() ? searchRows("uscis-i140-class-country", { country: "India", preference: "ALL", fy: String(y.fy) }) : undefined,
                   label: `FY${y.fy}`,
-                  sub: `${n(y.approved)} approved, ${n(y.denied)} denied, ${n(y.pending)} pending${y.denialRate !== null ? `, ${(y.denialRate * 100).toFixed(1)}% of decided denied` : ""}`,
+                  sub: `${n(y.approved)} approved, ${n(y.denied)} denied, ${n(y.pending)} pending${y.denialRate !== null ? `, ${formatShareOf(y.denied, y.approved + y.denied)} of decided denied` : ""}`,
                   value: y.total,
                   text: all && all.total > 0 ? `${n(y.total)} (${formatShareOf(y.total, all.total)})` : n(y.total),
                   tone: "blue" as const,

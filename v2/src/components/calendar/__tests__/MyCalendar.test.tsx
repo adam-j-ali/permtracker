@@ -56,6 +56,23 @@ describe("the waiting side's calendar", () => {
     }
   });
 
+  it("puts a day already set above an estimate that ends later, and below one that ends sooner", () => {
+    const perm = { _id: "perm", _creationTime: 2, ownCase: true, caseBasis: "employment", eta9089FilingDate: "2026-04-14" };
+    const order = (to: string) => {
+      estimate.byCase.perm = { step: "perm", from: "2026-12-10", to, source: "estimate" };
+      const { container, unmount } = render(<MyCalendar cases={[ROAD, perm]} today="2026-12-09" onShowAll={() => {}} />);
+      const items = [...container.querySelectorAll("section:first-of-type > ul > li")].map((li) => (li.hasAttribute("data-likely-window") ? "estimate" : "interview"));
+      unmount();
+      return items;
+    };
+    try {
+      expect(order("2027-02-09")).toEqual(["interview", "estimate"]);
+      expect(order("2027-01-10")).toEqual(["estimate", "interview"]);
+    } finally {
+      delete estimate.byCase.perm;
+    }
+  });
+
   it("names each day's case when the account keeps more than one, and sends no asylum day to another calendar", () => {
     const child = { ...ROAD, _id: "child", _creationTime: 2, householdRole: "child", roadName: "Omar's card" };
     const asylum = { _id: "asylum", _creationTime: 3, ownCase: true, caseBasis: "asylum", i589FilingDate: "2026-07-28", asylumInterviewDate: "2027-02-01" };

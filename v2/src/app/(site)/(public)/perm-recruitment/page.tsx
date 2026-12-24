@@ -20,6 +20,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 /**
  * Where and when PERM employers recruit, nationally: DOL's Form 9089 Section H
@@ -175,16 +176,24 @@ export default async function PermRecruitmentPage() {
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
         <h1 className={PAGE_TITLE}>PERM recruitment: where employers recruit, and when</h1>{" "}
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          {doc
-            ? `From the ${formatInt(doc.cases)} decided PERM cases filed on DOL's current form${doc.asOf ? `, through ${longDate(doc.asOf)}` : ""}: the newspapers, the additional steps and the notice of filing.`
-            : "From DOL's own record of each PERM case's recruitment: the newspapers, the additional steps, the notice of filing and the timing."}
-        </p>{" "}
-        {doc ? (
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            It also shows how long before filing the recruiting began.
+        {doc?.lead.firstStep ? (
+          <p className="mt-4 text-lg leading-relaxed text-foreground">
+            {`Half of PERM cases started recruiting at least ${doc.lead.firstStep.p50} days before filing.`}
           </p>
-        ) : null}
+        ) : null}{" "}
+        {/* A phone keeps what the figures cover one tap away, so they're on the first screen. */}
+        <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">What these figures cover</span>}>
+          <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+            {doc
+              ? `From the ${formatInt(doc.cases)} decided PERM cases filed on DOL's current form${doc.asOf ? `, through ${longDate(doc.asOf)}` : ""}: the newspapers, the additional steps and the notice of filing.`
+              : "From DOL's own record of each PERM case's recruitment: the newspapers, the additional steps, the notice of filing and the timing."}
+          </p>{" "}
+          {doc ? (
+            <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+              It also shows how long before filing the recruiting began.
+            </p>
+          ) : null}
+        </PhoneFold>
       </header>
 
       {!doc ? (

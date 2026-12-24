@@ -18,6 +18,7 @@ import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { SplitBar } from "@/components/data/FigureVisual";
 import { PageSection } from "@/components/data/PageSection";
 import { VisaWaitTable } from "@/components/consular/VisaWaitTable";
 import { IndiaWaitMonths, type IndiaPost } from "@/components/consular/IndiaWaitMonths";
@@ -169,6 +170,17 @@ export default async function VisaWaitTimesPage() {
           icon={<CalendarCheckIcon weight="bold" className="text-primary-text" />}
           trend={quickMoved(data.history, quick, reading)}
           value={`${quick} of ${work.length}`}
+          visual={
+            work.length ? (
+              <SplitBar
+                parts={[
+                  { value: quick, tone: "good" },
+                  { value: work.length - quick, tone: "none" },
+                ]}
+                label={`${quick} of ${work.length} consulates have an interview within 15 days`}
+              />
+            ) : undefined
+          }
           note={`consulates, as of ${readingDate}`}
         />{" "}
         <Figure kind="official"

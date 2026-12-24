@@ -140,10 +140,10 @@ export function trackSearchMiss(raw: string, on: boolean = SEARCH_MISS_ON): void
 }
 
 /**
- * Whether opening an answer from a search box is counted. Off until /privacy carries "What people search for" with the
+ * Whether opening an answer from a search box is counted. On while /privacy carries "What people search for" with the
  * list of questions, which describes exactly what trackQuestionOpened sends.
  */
-export const QUESTION_OPENED_ON = false as boolean;
+export const QUESTION_OPENED_ON = true as boolean;
 
 /**
  * A question on the site's own list (scripts/data/question_map.json) was opened from a search box: its id there and the

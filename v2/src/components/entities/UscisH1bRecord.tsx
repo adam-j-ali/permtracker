@@ -13,6 +13,7 @@ import {
 } from "@/lib/uscisH1b";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
+import { formatShareOf } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -23,10 +24,6 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
  * workers on USCIS's first decision; the definitions and every exclusion are
  * USCIS's own (`lib/uscisH1b.ts`).
  */
-
-function pct(r: number): string {
-  return `${(r * 100).toFixed(r >= 0.995 || r < 0.005 ? 1 : 0)}%`;
-}
 
 export function UscisH1bRecord({
   record,
@@ -74,7 +71,7 @@ export function UscisH1bRecord({
         </div>{" "}
         <div className="bg-sage p-4 border-2 border-border">
           <p className="text-sm font-bold text-muted-foreground">Approved on first decision</p>{" "}
-          <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{rate === null ? "Too few" : pct(rate)}</p>{" "}
+          <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{rate === null ? "Too few" : formatShareOf(approved, approved + denied)}</p>{" "}
           {rate === null ? <p className="text-sm text-muted-foreground">Under 20 decisions that year.</p> : null}
         </div>
       </div>{" "}
@@ -92,7 +89,7 @@ export function UscisH1bRecord({
           const tip = [
             `FY${v.fy}`,
             `${formatInt(a)} approved, ${formatInt(d)} denied`,
-            r === null ? null : `${pct(r)} approved on first decision`,
+            r === null ? null : `${formatShareOf(a, a + d)} approved on first decision`,
             ...H1B_KINDS.filter((k) => v.approved[k.key] + v.denied[k.key] > 0).map(
               (k) => `${k.label}: ${formatInt(v.approved[k.key])} approved, ${formatInt(v.denied[k.key])} denied`,
             ),

@@ -55,6 +55,7 @@ import {
 } from "@/lib/uscisRfe";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatInt } from "@/lib/format";
 import { GuideNext } from "@/components/content/GuideNext";
 
@@ -249,7 +250,12 @@ export default async function UscisRfeRatesPage() {
         <h1 className={PAGE_TITLE}>
           <KeepWhole>{"USCIS RFE rates for H-1B, L-1, O-1 and other work visas"}</KeepWhole>
         </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground">
+          {keepWhole(`USCIS asked for more evidence on ${pct(h1b.now.rfeShare)} of the H-1B petitions it decided from ${span}.`)}
+        </p>{" "}
+        {/* A phone keeps what's counted here one tap away, so the figures are on the first screen. */}
+        <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">What&apos;s counted here</span>}>
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"How often USCIS asked for more evidence before deciding an I-129 work visa petition, every month " +
               "since"}
@@ -274,6 +280,7 @@ export default async function UscisRfeRatesPage() {
           people share count their RFEs by reason, and show how long the answer and the decision after it took once five
           timelines report one.
         </p>
+        </PhoneFold>
       </header>
 
       <section id="h1b-now" className="mt-10 scroll-mt-24" aria-labelledby="h1b-now-title" data-answer="">

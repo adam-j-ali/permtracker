@@ -15,12 +15,10 @@ import { ArrowRightIcon, ChartBarIcon, CurrencyDollarIcon, MagnifyingGlassIcon }
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PageBasics } from "@/components/data/PageBasics";
-import { AppWindow } from "@/components/marketing/AppWindow";
-import { CalculatorTour, OPENING } from "@/components/tools/CalculatorTour";
+import { CalculatorTour } from "@/components/tools/CalculatorTour";
 import { SITE_URL } from "@/lib/constants/site";
-import { CALCULATOR_PAGES, SECTIONS, pageName } from "@/lib/siteMap";
-import { keepWhole } from "@/components/ui/keep-whole";
-import { PhoneFold } from "@/components/ui/phone-fold";
+import { CALCULATOR_PAGES, pageName } from "@/lib/siteMap";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 
 // Its calculators run from the wage request to citizenship, the H-1B and OPT, so the title and H1 name more than PERM.
@@ -101,14 +99,16 @@ const EXPLORERS = [
 const EXPLORER_HREFS = new Set(EXPLORERS.map((e) => e.href));
 /** The calculators about the reader's own case: every calculator in the site map but the explorers. */
 const CASE_TOOLS = CALCULATOR_PAGES.filter((p) => !EXPLORER_HREFS.has(p.href));
-/** The five the page opens with: one for each long wait and the dates that must not be missed. */
-const START_WITH = [
-  "/tools/green-card-timeline",
-  "/tools/perm-timeline-calculator",
-  "/tools/perm-deadline-calculator",
-  "/tools/i485-queue-position",
-  "/tools/pwd-calculator",
-].flatMap((href) => SECTIONS.filter((p) => p.href === href));
+/** The field's pages that aren't calculators: a calculator among the explorers is listed once, with its question above. */
+const FIELD_PAGES = EXPLORERS.filter((e) => !CALCULATOR_PAGES.some((c) => c.href === e.href));
+
+/** What a calculator can't answer, and the page that does. */
+const ELSEWHERE = [
+  { href: "/perm-case-status", words: "Your case's status" },
+  { href: "/pwd-cases", words: "Wage requests by employer" },
+  { href: "/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1", words: "The day to marry by on a K-1" },
+];
+
 export default function CalculatorsPage() {
   const itemList = {
     "@context": "https://schema.org",
@@ -133,89 +133,28 @@ export default function CalculatorsPage() {
           PERM, green card and visa calculators
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          {CALCULATOR_PAGES.length} free calculators: {CASE_TOOLS.length} about your case and{" "}
-          {CALCULATOR_PAGES.length - CASE_TOOLS.length} about your field, on the government&apos;s data.
+          Pick your question. Each of the {CALCULATOR_PAGES.length} free calculators works from the government&apos;s own
+          rules and figures.
         </p>
       </header>
     </div>{" "}
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <section className="mt-8" data-answer="">
-        <h2 className="font-heading text-2xl font-bold">Start with these</h2>{" "}
-        <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] [&>*]:min-w-0">
-          <ul className="grid grid-cols-1 content-start gap-3 [&>*]:min-w-0">
-            {START_WITH.map((t) => (
-              <li key={t.href} className="border-2 border-border bg-card">
-                <Link href={t.href} className="group flex h-full min-h-11 items-center gap-3 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <span className="min-w-0">
-                    <span className="block text-base font-bold leading-snug group-hover:underline">{keepWhole(t.name)}</span>{" "}
-                    <span className="mt-1 block text-sm leading-snug text-muted-foreground">{keepWhole(t.does)}</span>
-                  </span>{" "}
-                  <ArrowRightIcon aria-hidden="true" weight="bold" className="ml-auto size-4 shrink-0 text-primary-text" />
-                </Link>{" "}
-              </li>
-            ))}
-          </ul>{" "}
-          <AppWindow url={OPENING.url} shots={OPENING.picture.shots} alt={OPENING.picture.alt} caption={OPENING.caption} />
-        </div>
-      </section>
-
-      {/* The hub's real job: route the reader's situation to the right
-          tool, in the order the process happens. */}
-      <section className="mt-10">
-        <PhoneFold until="md" title={<h2 className="font-heading text-2xl font-bold">Which one answers your question?</h2>}>
-        <div className="mt-6 relative overflow-x-auto">
-          <table className="w-full border-t-2 border-[var(--object-border)] text-left text-sm">
-            <thead className="dark border-b border-black bg-[#141414] text-foreground">
-              <tr>
-                <th scope="col" className="p-3 text-sm font-bold">Your situation{" "}</th>
-                <th scope="col" className="p-3 text-sm font-bold">Ask{" "}</th>
-                <th scope="col" className="p-3 text-sm font-bold">Use{" "}</th>
-              </tr>
-            </thead>
-            <tbody className="bg-card">
-              {[
-                // A person with a live wage request was routed to a queue count only.
-                // Their first question is where THEIR request is, and that is a lookup.
-                { s: "Wage request filed, nothing since", q: "Where is mine right now?", href: "/perm-case-status", tool: "Case status (takes P- numbers)" },
-                { s: "Wage request filed, no number for it", q: "What's the case number?", href: "/pwd-cases", tool: "Wage request search" },
-                { s: "Wage request filed, nothing since", q: "How many are ahead of mine?", href: "/tools/pwd-calculator", tool: "Wage request wait" },
-                { s: "Determination in hand, planning recruitment", q: "By when must we file?", href: "/tools/perm-deadline-calculator", tool: "Deadline calculator" },
-                { s: "ETA-9089 filed, waiting", q: "When will DOL decide?", href: "/tools/perm-timeline-calculator", tool: "PERM timeline calculator" },
-                { s: "PERM certified, I-140 next or pending", q: "How deep is USCIS's queue?", href: "/uscis-processing-times/i-140#queue", tool: "I-140 queue" },
-                { s: "A request for evidence from USCIS", q: "When must my answer arrive?", href: "/tools/rfe-response-deadline", tool: "USCIS RFE response deadline" },
-                { s: "I-140 approved, waiting on the bulletin", q: "Is my date current, how many are ahead of me, and when will it come current?", href: "/tools/i485-queue-position", tool: "Your place in the green card line" },
-                { s: "In the US on a K-1 visa", q: "By what day do we have to marry?", href: "/guides/marrying-a-us-citizen#the-day-to-marry-by-on-a-k-1", tool: "K-1 marriage date" },
-                { s: "Two-year green card from a marriage", q: "When do I file to remove the conditions?", href: "/tools/i751-filing-window", tool: "I-751 filing window" },
-                { s: "Ten-year green card about to expire", q: "When can I renew it?", href: "/tools/green-card-renewal", tool: "Green card renewal window" },
-                { s: "Green card in hand", q: "When can I apply for citizenship?", href: "/tools/n400-early-filing", tool: "N-400 early filing date" },
-                { s: "Deciding between EB-2 and EB-3", q: "Which line has fewer people ahead of my date?", href: "/tools/eb2-vs-eb3", tool: "EB-2 vs EB-3" },
-                { s: "Before the PERM", q: "Which employment green card could my job lead to?", href: "/tools/which-green-card", tool: "Which green card fits" },
-                { s: "Just starting, or planning ahead", q: "When will I get my green card, and what will it cost?", href: "/tools/green-card-timeline", tool: "Green card timeline and planner" },
-                { s: "Writing the job offer, before any of the above", q: "What does this role pay here?", href: "/perm-wages#explore", tool: "PERM wages by job" },
-                { s: "Weighing EB-2 against EB-3", q: "Which category is USCIS clearing?", href: "/tools/i140-trends", tool: "I-140 trends" },
-                { s: "On OPT, between jobs", q: "How many unemployment days have I used?", href: "/tools/cap-gap-calculator#opt-days", tool: "OPT unemployment days" },
-              ].map((r) => (
-                <tr key={r.href} className="border-t border-border/40">
-                  <td className="p-3">{keepWhole(r.s)}{" "}</td>
-                  <td className="p-3 text-muted-foreground">{keepWhole(r.q)}{" "}</td>
-                  <td className="p-3">
-                    <a href={r.href} className="link inline-flex min-h-11 items-center">
-                      {r.tool}
-                    </a>
-                  {" "}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        </PhoneFold>
-      </section>
-
-      <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">Every calculator, by step</h2>{" "}
+        <h2 className="font-heading text-2xl font-bold">What do you want to know?</h2>{" "}
         <div className="mt-4">
           <CalculatorTour />
-        </div>
+        </div>{" "}
+        {/* Three questions a calculator can't answer, each with the page that does. */}
+        <p className="mt-6 text-base font-semibold">Looking for something else?</p>{" "}
+        <ul className="flex flex-wrap gap-x-6 text-base">
+          {ELSEWHERE.map((e) => (
+            <li key={e.href}>
+              <Link href={e.href} className="link inline-flex min-h-11 items-center">
+                <KeepWhole>{e.words}</KeepWhole>
+              </Link>{" "}
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* A different shape from the calculator list on purpose. These take no
@@ -230,7 +169,7 @@ export default function CalculatorsPage() {
           category is ordinary.
         </p>
         <div className="mt-6 divide-y divide-border border-border bg-card border">
-          {EXPLORERS.map((t) => {
+          {FIELD_PAGES.map((t) => {
             const Icon = t.icon;
             return (
               <Link

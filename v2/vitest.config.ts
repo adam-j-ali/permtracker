@@ -310,6 +310,7 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/db/__tests__/changes.test.ts",
   "src/lib/db/__tests__/entityBrowse.test.ts",
   "src/lib/db/__tests__/liveEmployers.test.ts",
+  "src/lib/db/__tests__/lookupFilingDay.test.ts",
   "src/lib/db/__tests__/rfiBlend.test.ts",
   "src/lib/db/__tests__/consularPosts.test.ts",
   "src/lib/db/__tests__/visaIssuances.test.ts",

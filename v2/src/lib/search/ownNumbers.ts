@@ -34,10 +34,10 @@ export interface OwnNumber {
 }
 
 /**
- * Whether a lookup's result tells a signed-in reader the number is already theirs. Off until the Privacy Policy's
- * line for the mark names it (it says the boxes offer your numbers, and nothing yet of a result).
+ * Whether a lookup's result tells a signed-in reader the number is already theirs. On while the Privacy Policy's
+ * line for the mark names a lookup's result (privacy-own-numbers.test.ts).
  */
-export const OWN_RESULTS_OPEN: boolean = false;
+export const OWN_RESULTS_OPEN: boolean = true;
 
 /** The bulletin categories and countries a saved case's line can be in (convex/lib/perm/greenCard.ts). */
 export type OwnLineCategory = "EB1" | "EB2" | "EB3" | "EW3" | "EB4" | "EB5";

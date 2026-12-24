@@ -173,6 +173,12 @@ export async function H1bEmployersPage({ state }: { state: string }) {
       ))}
       <header className="max-w-3xl">
         <h1 className={PAGE_TITLE}>{keepWhole(heading)}</h1>{" "}
+        {/* The page's answer first: who certified the most, in the year the list opens on. */}
+        {year && view && listed[0] ? (
+          <p className="mt-4 text-lg leading-relaxed text-foreground">
+            {keepWhole(`${listed[0].name} had the most ${view.by === "lca" ? "certified H-1B LCAs" : "H-1B approvals"} in FY${year.fy}${state === NATION ? "" : ` in ${name}`}, with ${formatInt(view.by === "lca" ? listed[0].lcas : listed[0].uscisAppr)}.`)}
+          </p>
+        ) : null}{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>{"Who files the most H-1B work each fiscal year"}</KeepWhole>
           {state === NATION ? ", nationally and by state" : ""}, from DOL&apos;s certified LCAs and USCIS&apos;s

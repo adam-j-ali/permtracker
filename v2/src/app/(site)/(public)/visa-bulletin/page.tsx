@@ -74,17 +74,24 @@ import { SkipTheWait } from "@/components/tools/SkipTheWait";
 
 const TITLE = "The Next Visa Bulletin, From Every Past One";
 const DESCRIPTION =
-  "What every earlier bulletin for this month did, per category and country, beside the I-485 inventory ahead of each cutoff.";
+  "Pick your category and country to see if your priority date is current, how far the cutoff moved, and what past bulletins did in the same month.";
 
-export const metadata: Metadata = withSocialCard(
-  {
-    title: TITLE,
-    description: DESCRIPTION,
-    alternates: { canonical: "/visa-bulletin" },
-    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: "/visa-bulletin" },
-  },
-  "visa-bulletin",
-);
+/** The title names the newest month, as the heading does, in the words people search. The month's own page
+ *  (/visa-bulletin/[month]) lists every cutoff; this one is for checking your own date. */
+export async function generateMetadata(): Promise<Metadata> {
+  const series = await getVisaBulletinSeries().catch(softFail("visa-bulletin/page.generateMetadata", []));
+  const last = series[series.length - 1];
+  const title = last ? `${monthLabel(last.bulletinMonth)} Visa Bulletin: Check Your Date` : TITLE;
+  return withSocialCard(
+    {
+      title,
+      description: DESCRIPTION,
+      alternates: { canonical: "/visa-bulletin" },
+      openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, description: DESCRIPTION, url: "/visa-bulletin" },
+    },
+    "visa-bulletin",
+  );
+}
 
 // The bulletin changes monthly and the inventory monthly; a day bounds the
 // staleness far below either, and the bulletin ingest revalidates on demand.
