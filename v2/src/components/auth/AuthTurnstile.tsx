@@ -23,7 +23,7 @@
  *
  * Design:
  *   - Auto theme follows document.documentElement.classList ("dark")
- *   - Compact flexible size
+ *   - Flexible size, and compact where the space is narrower than the 300px a flexible widget needs
  *   - Graceful failure: exposes `onError` → parent can render retry state
  *
  * ONE TOKEN, ONE SEND: Cloudflare refuses a token it has already checked. A form gives the widget a new `key` as it
@@ -34,7 +34,7 @@
  */
 
 import { Turnstile } from "@marsidev/react-turnstile";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 // .trim() guards against stray whitespace (e.g., a trailing newline pasted
 // into an env file) that Cloudflare rejects with "Invalid input for parameter
@@ -100,6 +100,16 @@ export function AuthTurnstile({
     return () => observer.disconnect();
   }, []);
 
+  // Cloudflare's flexible widget is never narrower than 300px, so a card on a small phone takes the compact one
+  // (150 by 140). Measured once, before the first paint and before the widget exists, so it's built one time.
+  const box = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState<boolean | null>(null);
+  useLayoutEffect(() => {
+    const width = box.current?.clientWidth ?? 0;
+    setNarrow(width > 0 && width < 300);
+  }, []);
+  const shown = narrow ? "compact" : size;
+
   // One object for the widget's life: the library re-runs its script loader when this changes.
   const scriptOptions = useMemo(() => (onScriptError ? { onError: onScriptError } : undefined), [onScriptError]);
 
@@ -112,12 +122,13 @@ export function AuthTurnstile({
 
   return (
     <div
-      // A visible widget is 65px tall (Cloudflare's "flexible" size). Reserve
+      ref={box}
+      // A visible widget is 65px tall (Cloudflare's "flexible" size), 140px compact. Reserve
       // it, or the form grows by that much when Cloudflare's script lands and
       // the submit button jumps down under the reader's pointer.
       className={
         appearance === "always"
-          ? "flex min-h-[65px] justify-center"
+          ? `flex justify-center ${shown === "compact" ? "min-h-[140px]" : "min-h-[65px]"}`
           : "flex justify-center"
       }
       data-testid="turnstile-widget"
@@ -125,31 +136,33 @@ export function AuthTurnstile({
       role="group"
       aria-label={label}
     >
-      <Turnstile
-        siteKey={siteKey}
-        options={{
-          theme,
-          size,
-          appearance,
-          retry: "auto",
-          refreshExpired: "auto",
-          action,
-        }}
-        onSuccess={(token) => {
-          onVerify(token);
-        }}
-        onError={() => {
-          console.warn("[Turnstile] verification error");
-          onError?.();
-        }}
-        onExpire={() => {
-          console.warn("[Turnstile] token expired");
-          onExpire?.();
-        }}
-        onBeforeInteractive={onBeforeInteractive}
-        onUnsupported={onUnsupported}
-        scriptOptions={scriptOptions}
-      />
+      {narrow === null ? null : (
+        <Turnstile
+          siteKey={siteKey}
+          options={{
+            theme,
+            size: shown,
+            appearance,
+            retry: "auto",
+            refreshExpired: "auto",
+            action,
+          }}
+          onSuccess={(token) => {
+            onVerify(token);
+          }}
+          onError={() => {
+            console.warn("[Turnstile] verification error");
+            onError?.();
+          }}
+          onExpire={() => {
+            console.warn("[Turnstile] token expired");
+            onExpire?.();
+          }}
+          onBeforeInteractive={onBeforeInteractive}
+          onUnsupported={onUnsupported}
+          scriptOptions={scriptOptions}
+        />
+      )}
     </div>
   );
 }
