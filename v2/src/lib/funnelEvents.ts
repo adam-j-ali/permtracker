@@ -122,7 +122,7 @@ export function searchMissText(raw: string): string | null {
 }
 
 /**
- * On since Nov 25 2026, when the Privacy Policy's Product Analytics section gained "Searches that find nothing", which
+ * On since Nov 25 2026, when the Privacy Policy's Product Analytics section gained what is now "What people search for", which
  * describes exactly what this sends.
  */
 export const SEARCH_MISS_ON = true;
@@ -130,13 +130,28 @@ export const SEARCH_MISS_ON = true;
 /**
  * A site search found nothing: its kind ("words": a number, a receipt, a month or a day always has a row of its own)
  * and its words (searchMissText), once SEARCH_MISS_ON is on. A search whose words could name a filing or a person
- * isn't sent at all, as the Privacy Policy's "Searches that find nothing" says, and before_send drops it from a browser
+ * isn't sent at all, as the Privacy Policy's "What people search for" says, and before_send drops it from a browser
  * tied to an account (isLinkedSearchMiss).
  */
 export function trackSearchMiss(raw: string, on: boolean = SEARCH_MISS_ON): void {
   if (!on) return;
   const query = searchMissText(raw);
   if (query !== null) analytics.capture("search_miss", { kind: "words" satisfies SearchKind, query });
+}
+
+/**
+ * Whether opening an answer from a search box is counted. Off until /privacy carries "What people search for" with the
+ * list of questions, which describes exactly what trackQuestionOpened sends.
+ */
+export const QUESTION_OPENED_ON = false as boolean;
+
+/**
+ * A question on the site's own list (scripts/data/question_map.json) was opened from a search box: its id there and the
+ * box. Never the words typed, nor the date, form or place a worked-out answer was made from; a question that isn't on the
+ * list has no id (`listedId`) and isn't counted.
+ */
+export function trackQuestionOpened(id: string | undefined, surface: string, on: boolean = QUESTION_OPENED_ON): void {
+  if (on && id) analytics.capture("question_opened", { question: id, surface });
 }
 
 /**

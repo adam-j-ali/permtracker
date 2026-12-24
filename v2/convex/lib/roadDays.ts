@@ -16,7 +16,7 @@ import { asylumCourtClockOpen } from "./asylumCourt";
 import { asylumStanding, heldInCourt } from "./caseOutcomes";
 import { dacaRenewalIn, dacaRenewalWindow } from "./daca";
 import { WEEK_NOTE_LEAD_DAYS } from "./digestHelpers";
-import type { CalendarRoadDayType, RoadDayType } from "./roadDayWords";
+import type { CalendarRoadDayType, CaseRoadDayType } from "./roadDayWords";
 import { allowsUse, savedFactUseOpen, type SavedFactAccount } from "./savedFactUses";
 import { dayFromNumber, dayNumber, daysBetween } from "./time";
 import { reregisteredForCurrentPeriod, reregistrationWindow, tpsDesignationOf } from "./tps";
@@ -54,8 +54,8 @@ export function asylumDays(c: Facts, today: string, courtOpen: boolean = asylumC
 const workPermitFiled = (c: Facts) => held(c, "eadReceiptNumber") || held(c, "eadFilingDate") || held(c, "eadApprovalDate");
 
 /** Every day ahead a reminder may name, `today` included. `today` is the person's own day. */
-export function roadDays(c: Facts, today: string, courtOpen?: boolean): { type: RoadDayType; date: string }[] {
-  const out: { type: RoadDayType; date: string }[] = [];
+export function roadDays(c: Facts, today: string, courtOpen?: boolean): { type: CaseRoadDayType; date: string }[] {
+  const out: { type: CaseRoadDayType; date: string }[] = [];
   const basis = get(c, "caseBasis");
   if (basis === "daca" && !held(c, "i821dDenialDate") && !dacaRenewalIn(c)) {
     const w = dacaRenewalWindow(c, today);
@@ -89,7 +89,7 @@ export function calendarRoadDays(c: Facts, today: string, courtOpen?: boolean): 
 }
 
 /** Those falling today or on one of the person's reminder days. */
-export function roadDaysDue(c: Facts, today: string, reminderDays: readonly number[], courtOpen?: boolean): { type: RoadDayType; date: string; daysUntil: number }[] {
+export function roadDaysDue(c: Facts, today: string, reminderDays: readonly number[], courtOpen?: boolean): { type: CaseRoadDayType; date: string; daysUntil: number }[] {
   const on = new Set([0, ...reminderDays]);
   return roadDays(c, today, courtOpen).flatMap((d) => {
     const daysUntil = daysBetween(today, d.date);

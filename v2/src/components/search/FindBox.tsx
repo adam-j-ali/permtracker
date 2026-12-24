@@ -35,7 +35,7 @@ import { useNameSuggestions } from "@/components/search/DidYouMean";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useCyclingExample } from "@/hooks/useCyclingExample";
-import { trackLookup, trackSearchResultClicked } from "@/lib/funnelEvents";
+import { trackLookup, trackQuestionOpened, trackSearchResultClicked } from "@/lib/funnelEvents";
 import { formatInt } from "@/lib/format";
 import { hasEveryWord, normalizeText } from "@/lib/fuzzy";
 import { FIND_PATH, targetFor } from "@/lib/search/address";
@@ -296,6 +296,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
     // A picked name is kept by its name, at its page; a receipt is never kept (recordSearch refuses one).
     recordSearch({ label: o.label, href });
     trackSearchResultClicked("home-box", o.group || "action", at);
+    if (asked && o.id === `question ${asked.id}`) trackQuestionOpened(questions!.listedId(asked), source ?? "home-box");
     setDismissed(true);
     // A name's page is a full server render: the box says it heard the pick until the page arrives.
     setOpening(o.label);
@@ -353,6 +354,8 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
       onSubmit={(e) => {
         const typedNow = new FormData(e.currentTarget).get("q");
         if (source) trackLookup(source, typeof typedNow === "string" ? typedNow : "");
+        // The first row says the question the search will open: sending the box opens it.
+        if (asked && asQuestion) trackQuestionOpened(questions!.listedId(asked), source ?? "home-box");
         setDismissed(true);
       }}
     >

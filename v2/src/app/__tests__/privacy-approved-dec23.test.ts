@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { EXTENSION_PRIORITY_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
+import { EXTENSION_PRIORITY_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
 
 /**
  * The lines approved on December 23 and 24 2026, word for word, each under the heading it belongs to. Their features wait for
@@ -34,6 +34,7 @@ function under(page: string, heading: string): string {
 const APPROVED: readonly (readonly [line: number, heading: string, text: string])[] = [
   [36, "Case Data", "We use the consulate only to estimate when your interview should be scheduled, from the State Department's public scheduling figures for that consulate, and to show you how long people there reported each step took"],
   [37, "id=\"community-timelines\"", "a request for evidence on the I-130 (the day it was dated and the day you answered), an I-129F for a fiancé(e), an O-1 petition and an I-751 (each filed and approved, and whether premium processing was used for the O-1), and an N-400 (filed, and the day of the oath)"],
+  [38, "Case Data", ", before your annual asylum fee falls due"],
   [39, "Reviews", "This browser keeps a key for the last review you sent from it, so you can change its words later. New words wait until we've read them, and the words we approved before stay on the site until then. If we don't show the new words, we delete them."],
   [39, "id=\"cookies-local-storage\"", "the keys that let you change a timeline, a consulate report or a review you saved (see Section 2)"],
   [40, "Case Data", "What we don't collect: your exact location, payment or bank details, and medical records. Our analytics estimate a country or a city from your IP address (Section 7). A wage or a medical exam date is kept only if you add it to your case."],
@@ -42,7 +43,10 @@ const APPROVED: readonly (readonly [line: number, heading: string, text: string]
   [40, "id=\"thirdparty-services\"", "No data is sold, for money or anything else."],
   [41, "Case Data", ", and, if you turn it on for that case, to check its status with USCIS every hour and email you when it changes"],
   [42, "Case Data", "to show how many visas the State Department issued for that country in its newest month,"],
+  [43, "id=\"community-timelines\"", "If our Chrome extension saved updates from your USCIS account, you can add them to the timeline you share. We copy only each update's day, form and code, never the receipt number, and only when you tick the box for it and press Save."],
   [44, "id=\"case-numbers\"", "Which USCIS updates you've seen. On a case with updates from your USCIS account, your browser keeps the days and codes it showed you last time, so the next visit can mark the new ones. It never keeps a receipt number there, we never receive the list, and signing out clears it."],
+  [45, "id=\"searches-that-find-nothing\"", "When a search finds something, we never record its words"],
+  [45, "id=\"searches-that-find-nothing\"", "The site keeps a list of questions it answers, such as \"How much is premium processing, and which forms have it?\" When you search and open one of those answers, we count which question on our list it was. We never record your words, or a date, form or place you typed with them."],
   [46, "id=\"email-alerts\"", "If you follow an employer's H-1B filings, we keep your email address and the employer, to email you after a week in which it filed new H-1B applications with the Labor Department. You can stop it from any email or your email settings."],
   [47, "Case Data", "For your spouse's or child's H-4 status, if you add it beside your H-1B: the receipt number of their Form I-539, and the days it was filed, its biometrics, any request for evidence and the answer, and its decision, if you enter them. We use them only to show the case's steps, to estimate its wait from the day it was filed and the times USCIS posts, to check its status with USCIS and to remind you when an answer is due. They're never in our public figures, a firm's client page or the assistant"],
   [48, "Case Data", "How a case was decided, if you enter it: for an asylum case, whether the asylum office granted it, denied it or referred it to an immigration judge; and for any case in immigration court, the date on the Notice to Appear, the day the judge decided it and what the judge decided. We use them only to show the case's steps, to count how long it has been open and the days toward your work permit, and to show the last day to ask the judge to reopen a case decided at a missed hearing. They're never in our public figures, a firm's client page or the assistant"],
@@ -69,6 +73,10 @@ const APPROVED: readonly (readonly [line: number, heading: string, text: string]
 describe("the privacy lines approved on December 23 and 24 2026", () => {
   it.each(APPROVED)("line %i, %s: %s", (_line, heading, text) => {
     expect(under(PAGE, heading)).toContain(text);
+  });
+
+  it("names the shared timeline in the extension's reading line", () => {
+    expect(USCIS_READING_PRIVACY_LINE).toContain("use them to show your cases, alert you to changes and, only if you tick the box for it, add their days, forms and codes to a timeline you share");
   });
 
   it("prints the extension's line in its part of the policy and on its own page", () => {

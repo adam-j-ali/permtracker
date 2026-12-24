@@ -40,8 +40,18 @@ import { daysBetween } from "./time";
 export function noticesEnabled(env: string | undefined): boolean {
   return env === "on";
 }
-/** The consent's version: a new wording is a new version, and asks again. */
-export const USCIS_READING_CONSENT_VERSION = "2026-11-29";
+/**
+ * The consent's version: a new wording is a new version. This one's Privacy Policy line also names adding updates to a
+ * timeline the person shares.
+ */
+export const USCIS_READING_CONSENT_VERSION = "2026-12-24";
+
+/**
+ * The versions whose yes still reads an account. An older one never named the shared timeline, so it goes on covering
+ * what it did name; the timeline's own box is a yes of its own (convex/uscisAccountReads.ts `forTimeline`), and an
+ * extension installed before the new wording can still be turned on.
+ */
+export const USCIS_READING_VERSIONS: readonly string[] = ["2026-11-29", USCIS_READING_CONSENT_VERSION];
 
 /** The consent line, word for word as the extension shows it (.planning M-extension-reading-policy-draft.md). */
 export const USCIS_READING_CONSENT_TEXT =

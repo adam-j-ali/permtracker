@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
-import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
+import { QUESTION_OPENED_ON, SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
@@ -186,11 +186,25 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("On a DACA, TPS or asylum case, the dates you entered, to remind you before your recommended DACA renewal window opens"),
   },
   {
+    name: "ASYLUM_FEE_REMINDER_OPEN and ASYLUM_FEE_TEXT_LIVE (a reminder before the annual asylum fee falls due)",
+    // Convex settings (convex/lib/asylumFee.ts and policyConsent.ts), so the text stays whatever they say.
+    on: true,
+    heading: "Case Data",
+    says: phrase("before your annual asylum fee falls due"),
+  },
+  {
     name: "ASYLUM_RECEIPT_ALERTS_OPEN (the status alert for a person's own I-589)",
     // A Convex setting (convex/lib/caseReceipts.ts asylumReceiptAlertsOpen), so the text stays whatever it says.
     on: true,
     heading: "Case Data",
     says: phrase("if you turn it on for that case, to check its status with USCIS every hour and email you when it changes"),
+  },
+  {
+    name: "ACCOUNT_TIMELINE_OPEN (updates the extension saved, added to a timeline the person shares)",
+    // A Convex setting (convex/uscisAccountReads.ts forTimeline), so the text stays whatever it says.
+    on: true,
+    heading: "Timelines You Share",
+    says: phrase("never the receipt number, and only when you tick the box for it and press Save"),
   },
   {
     name: "TPS_FOLLOW_OPEN (emails about one country's TPS)",
@@ -215,8 +229,14 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
   {
     name: "SEARCH_MISS_ON",
     on: SEARCH_MISS_ON,
-    heading: "Searches that find nothing",
+    heading: "What people search for",
     says: /we record the words typed \(up to 60 characters\)/,
+  },
+  {
+    name: "QUESTION_OPENED_ON (which listed question a search opened)",
+    on: QUESTION_OPENED_ON,
+    heading: "What people search for",
+    says: phrase("we count which question on our list it was. We never record your words, or a date, form or place you typed with them."),
   },
   {
     name: "typed numbers watched (TypedReceiptBeacon)",

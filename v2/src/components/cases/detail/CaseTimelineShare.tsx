@@ -11,8 +11,12 @@
 
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { useQuery } from "convex/react";
 import { ImageSquareIcon, UsersThreeIcon } from "@phosphor-icons/react";
 
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
+import type { AccountEvent } from "@convex/lib/communityTimeline";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { Button } from "@/components/ui/button";
 import { timelineFromCase, timelineRoadOf, type CaseForTimeline } from "@/lib/caseTimelinePrefill";
@@ -24,8 +28,22 @@ const TimelinePicturePanel = dynamic(
   { ssr: false, loading: () => <p className="text-base">Drawing your timeline&hellip;</p> },
 );
 
-/** `own`: the person's own road (the waiting side's case page), said to them; otherwise a case they manage. */
-export function CaseTimelineShare({ caseData, own = false }: { caseData: CaseForTimeline; own?: boolean }) {
+type FormProps = Pick<React.ComponentProps<typeof ShareTimeline>, "prefill" | "road">;
+const Form = (props: FormProps & { accountUpdates?: readonly AccountEvent[] }) => (
+  <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" {...props} />
+);
+
+/** The form for the person's own case, with what our extension saved for it to offer; read once the form is asked for. */
+function OwnForm({ caseId, ...props }: FormProps & { caseId: Id<"cases"> }) {
+  const updates = useQuery(api.uscisAccountReads.forTimeline, { caseId });
+  return <Form {...props} accountUpdates={updates as AccountEvent[] | undefined} />;
+}
+
+/**
+ * `own`: the person's own road (the waiting side's case page), said to them; otherwise a case they manage. `caseId` goes
+ * with `own`: only their own case offers what their own USCIS account showed.
+ */
+export function CaseTimelineShare({ caseData, own = false, caseId }: { caseData: CaseForTimeline; own?: boolean; caseId?: Id<"cases"> }) {
   const prefill = useMemo(() => timelineFromCase(caseData, easternDay()), [caseData]);
   const road = timelineRoadOf(caseData);
   const [open, setOpen] = useState(false);
@@ -49,7 +67,7 @@ export function CaseTimelineShare({ caseData, own = false }: { caseData: CaseFor
         </p>{" "}
         {picture ? <TimelinePicturePanel form={prefill} /> : null}{" "}
         {open ? (
-          <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" prefill={prefill} road={road} />
+          own && caseId ? <OwnForm caseId={caseId} prefill={prefill} road={road} /> : <Form prefill={prefill} road={road} />
         ) : (
           <div className="flex flex-wrap gap-3">
             <Button variant="outline" className="min-h-11" onClick={() => setOpen(true)}>

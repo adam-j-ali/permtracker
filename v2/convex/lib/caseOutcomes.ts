@@ -132,6 +132,17 @@ export function heldInCourt(c: object): boolean {
 }
 
 /**
+ * Who counts the annual asylum fee on a filed, undecided claim: USCIS, or the court once the case is with a judge. Null
+ * when there's no such claim, and where a judge's decision stands.
+ */
+export function annualFeeBy(c: object): "uscis" | "court" | null {
+  const f = c as CaseOutcomeFacts & { i589FilingDate?: string | null };
+  if (!f.i589FilingDate || asylumStanding(f) !== "open") return null;
+  if (f.asylumJudgeDecisionDate && !(f.asylumRemandDate && f.asylumRemandDate >= f.asylumJudgeDecisionDate)) return null;
+  return heldInCourt(f) || f.asylumOfficeOutcome === "referred" || f.noticeToAppearDate ? "court" : "uscis";
+}
+
+/**
  * What an undecided asylum claim waits for next: a judge's decision once it's in court, else the interview until its
  * day has passed, then the asylum office's decision. Null once it's decided, and where a judge's order is saved with
  * no word of what it did for the claim.

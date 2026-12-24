@@ -87,6 +87,7 @@ import { employersWeek, employerWeekOpen } from "./lib/employerWeek";
 import { givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
+import { asylumFeeReminder, asylumFeeRemindersFor } from "./lib/asylumFee";
 import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
 import { savedFactSwitches, whileSwitchesOpen, type SavedFactSwitches } from "./lib/switchedDeadlines";
@@ -184,7 +185,7 @@ export const getCasesNeedingReminders = internalQuery({
 
     // An account's address (only when it's live and verified) and its newest
     // live profile, read once per account.
-    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: SavedFactSwitches; roadDays: boolean }>();
+    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: SavedFactSwitches; roadDays: boolean; asylumFee: boolean }>();
     const accountOf = async (userId: Id<"users">) => {
       const held = accounts.get(userId);
       if (held) return held;
@@ -203,7 +204,7 @@ export const getCasesNeedingReminders = internalQuery({
           break;
         }
       }
-      const account = { email, profile, switches: savedFactSwitches(user), roadDays: roadDaysFor(user) };
+      const account = { email, profile, switches: savedFactSwitches(user), roadDays: roadDaysFor(user), asylumFee: asylumFeeRemindersFor(user) };
       accounts.set(userId, account);
       return account;
     };
@@ -215,7 +216,7 @@ export const getCasesNeedingReminders = internalQuery({
       .withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined))) {
       if (caseDoc.caseStatus === "closed" || caseDoc.isSample === true) continue;
 
-      const { email: userEmail, profile, switches, roadDays } = await accountOf(caseDoc.userId);
+      const { email: userEmail, profile, switches, roadDays, asylumFee } = await accountOf(caseDoc.userId);
       // Skip if no email address
       if (!userEmail) continue;
 
@@ -338,9 +339,12 @@ export const getCasesNeedingReminders = internalQuery({
         }
       }
 
-      // A DACA, TPS or asylum case's days (lib/roadDays.ts), for an account that allows them: keyed by the day too.
-      if (roadDays) {
-        for (const d of roadDaysDue(caseDoc, getTodayInTimezone(userTz), reminderDays.map(Number))) {
+      // A DACA, TPS or asylum case's days (lib/roadDays.ts) and the annual asylum fee (lib/asylumFee.ts), each for an
+      // account that allows it: keyed by the day too.
+      if (roadDays || asylumFee) {
+        const today = getTodayInTimezone(userTz);
+        const onDays = reminderDays.map(Number);
+        for (const d of [...(roadDays ? roadDaysDue(caseDoc, today, onDays) : []), ...(asylumFee ? asylumFeeReminder(caseDoc, today, onDays) : [])]) {
           const key = `${caseDoc._id}:${d.type}:${d.date}:${d.daysUntil}`;
           if (existingKeys.has(key)) continue;
           existingKeys.add(key);

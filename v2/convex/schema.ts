@@ -3341,6 +3341,8 @@ export default defineSchema({
     evidence: v.optional(v.object({ open: v.boolean(), dueOn: v.optional(v.string()), on: v.string() })),
     firstReadAt: v.number(),
     readAt: v.number(),
+    /** When the Chrome extension last saved it; none for a receipt only ever pasted. */
+    extensionAt: v.optional(v.number()),
   })
     .index("by_user", ["userId"])
     .index("by_user_receipt", ["userId", "receipt"]),

@@ -70,4 +70,9 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     how: "It would say what DOL did that week with the cases of the employers you follow by email. If you manage cases for others, it would cover the employers on them too, found from their DOL case numbers.",
     setting: "Your employers' week in the Monday email",
   },
+  asylumFee: {
+    question: "Remind me before my annual asylum fee falls due?",
+    how: "We'd count the day from the I-589 filing date you've saved. Reminders come by email and in your notifications.",
+    setting: "Reminders of the annual asylum fee",
+  },
 };

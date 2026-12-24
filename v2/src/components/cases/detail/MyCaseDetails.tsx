@@ -113,7 +113,7 @@ import { useSavedFactUse } from "@/hooks/useSavedFactUse";
 import { asyleeRelativeFiled, asyleeRelativeWindow, holdsAsyleeRelative } from "@convex/lib/asyleeRelative";
 import { useStepDetailsOpen } from "@/hooks/useStepDetailsOpen";
 import { AsyleeRelativeNote } from "./AsyleeRelativeNote";
-import { asylumStanding } from "@convex/lib/caseOutcomes";
+import { annualFeeBy, asylumStanding } from "@convex/lib/caseOutcomes";
 import { COURT_CARD_STEPS } from "@convex/lib/courtHearings";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
 import { followableOffice, officeRow } from "@convex/lib/postedAlerts";
@@ -638,7 +638,7 @@ export function MyCaseDetails({
         <YourI539 caseId={caseId} caseData={caseData} today={today} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
       </section>
       <ShareYourCaseCard caseId={caseId} caseData={caseData} />
-      {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own />}{" "}
+      {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own caseId={caseId} />}{" "}
       {after}
     </>
   );
@@ -1625,7 +1625,15 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     const applied = ["eadReceiptNumber", "eadFilingDate", "eadApprovalDate"].some(valueOf);
     // Referred to a judge, the claim is still undecided and its clock still counts.
     const clock = filed && !applied && asylumStanding({ asylumDecisionDate: valueOf("asylumDecisionDate"), ...caseData }) === "open" ? asylumClock({ filedOn: filed, today: easternDay() }) : null;
-    if (!clock || clock.error || !clock.applyOn) return court ? <div className="mt-3">{court}</div> : null;
+    const feeAtUscis = caseData ? annualFeeBy(caseData) === "uscis" : false;
+    if (!clock || clock.error || !clock.applyOn) {
+      return (
+        <>
+          {feeAtUscis ? <SavedFactAsk uses={["asylumFee"]} className="mt-3" /> : null}{" "}
+          {court ? <div className="mt-3">{court}</div> : null}
+        </>
+      );
+    }
     return (
       <>
       <p className="mt-3 text-base leading-relaxed">
@@ -1638,7 +1646,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
           How the clock counts <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
         </Link>
       </p>{" "}
-      <SavedFactAsk uses={["roadDays"]} className="mt-3" />{" "}
+      <SavedFactAsk uses={feeAtUscis ? ["roadDays", "asylumFee"] : ["roadDays"]} className="mt-3" />{" "}
       {court ? <div className="mt-3">{court}</div> : null}
       </>
     );

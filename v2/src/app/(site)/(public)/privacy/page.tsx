@@ -349,7 +349,7 @@ export default function PrivacyPage() {
                 <KeepWhole>
                   {"On a DACA, TPS or asylum case, the dates you entered, to remind you before your recommended DACA " +
                     "renewal window opens, before your DACA ends, before your country’s TPS re-registration closes, and " +
-                    "before the day your asylum clock reaches 150 days, and to put your asylum clock’s days in your " +
+                    "before the day your asylum clock reaches 150 days, before your annual asylum fee falls due, and to put your asylum clock’s days in your " +
                     "Monday email. Reminders come by email and in your notifications. We send them only to you, never " +
                     "to someone else you’ve added to your reminders, and never to a calendar you connect"}
                 </KeepWhole>
@@ -1113,6 +1113,13 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"If our Chrome extension saved updates from your USCIS account, you can add them to the timeline you " +
+                    "share. We copy only each update's day, form and code, never the receipt number, and only when you " +
+                    "tick the box for it and press Save."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If you're signed in and press Save to my case, the updates you pasted (each update's day, form " +
                     "and code, and the receipt number they belong to) are saved to your own case, as if you had " +
                     "typed them in. If you manage cases for other people, or keep a case for your spouse or child, you " +
@@ -1668,13 +1675,18 @@ export default function PrivacyPage() {
             </p>{" "}
 
             <h3 id="searches-that-find-nothing" className="font-heading text-lg font-bold mt-6 mb-3">
-              Searches that find nothing
+              What people search for
             </h3>{" "}
             <p className="text-soft leading-relaxed">
               When a search on the site finds nothing, we record the words typed (up to 60 characters) so we can add
-              what people look for. We never record a search that finds something, and we drop any search that looks
-              like a case number, a receipt number, an email address or a long number. The words are kept with our
-              other usage counts and never tied to an account.
+              what people look for. When a search finds something, we never record its words, and we drop any search
+              that looks like a case number, a receipt number, an email address or a long number. The words are kept
+              with our other usage counts and never tied to an account.
+            </p>{" "}
+            <p className="text-soft leading-relaxed mt-4">
+              The site keeps a list of questions it answers, such as &quot;How much is premium processing, and which
+              forms have it?&quot; When you search and open one of those answers, we count which question on our list it
+              was. We never record your words, or a date, form or place you typed with them.
             </p>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">

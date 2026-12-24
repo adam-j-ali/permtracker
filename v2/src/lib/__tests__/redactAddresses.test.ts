@@ -187,7 +187,7 @@ describe("redactAddresses", () => {
   });
 });
 
-/** The Privacy Policy's "Searches that find nothing": the words are never tied to an account. */
+/** The Privacy Policy's "What people search for": the words are never tied to an account. */
 describe("a missed search", () => {
   it("goes only from a browser no account is tied to, and an unmarked one counts as tied", () => {
     const miss = (props: Record<string, unknown>) => isLinkedSearchMiss({ event: "search_miss", properties: { query: "green card for chefs", ...props } });
