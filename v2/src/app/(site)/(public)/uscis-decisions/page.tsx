@@ -18,6 +18,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
+import { DecisionsByDay } from "@/components/uscis/DecisionsByDay";
 import { DecisionTable } from "@/components/uscis/DecisionTable";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer } from "@/components/uscis/WeekAgainstLast";
@@ -343,6 +344,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               </div>
             ) : null}
           </section>{" "}
+          {overTime?.days ? <DecisionsByDay days={overTime.days} picked={ask.day} hrefFor={(d) => (days.includes(d) ? href({ day: d }) : null)} /> : null}{" "}
           <section aria-labelledby="list-title" className="mt-10">
             <h2 id="list-title" className="font-heading text-2xl font-bold">
               {`${formatInt(got.total)} ${got.total === 1 ? "case" : "cases"} ${groupWord}, ${dayName(ask.day)}`}
