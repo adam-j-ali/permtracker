@@ -330,8 +330,10 @@ const I485_POSTED_GROUP: Record<I485PostedRow["category"], string> = {
 };
 
 /** What USCIS's posted time for a step covers, in a sentence: a case's I-485 by the case's own basis. */
-export const postedGroup = (step: EstimateStep, c: EstimateCaseDates): string =>
-  step === "i485" ? I485_POSTED_GROUP[i485PostedRow(c as Record<string, unknown>).category] : WORDS[step].posted;
+export const postedGroup = (step: EstimateStep, c: EstimateCaseDates): string => {
+  const row = step === "i485" ? i485PostedRow(c as Record<string, unknown>) : null;
+  return row ? I485_POSTED_GROUP[row.category] : WORDS[step].posted;
+};
 
 /** "at its field offices", "at Service Center Operations (SCOPS)", "at the National Benefits Center". */
 const atPlace = (where: string): string =>
@@ -537,11 +539,12 @@ export function officialTimeFor(step: EstimateStep, figures: StepFiguresPayload,
   }
   if (step === "i485") {
     const row = i485PostedRow(c as Record<string, unknown>);
+    if (!row) return null;
     const posted = figures.i485Posted;
     const at = (office: string | null) => posted?.[i485PostedKey({ category: row.category, office })];
     if (posted) return (row.office ? postedAtOffice(row.office, at) : undefined) ?? at(null) ?? null;
     // An answer kept from before the times came by category holds one for its employment or family group alone.
-    return row.category === "131B" ? null : figures.steps.i485.official;
+    return row.category === "131B" || c.caseBasis === "k1" ? null : figures.steps.i485.official;
   }
   const country = typeof c.tpsCountry === "string" ? c.tpsCountry : "";
   if (step === "i821") return figures.tps?.i821[country] ?? null;

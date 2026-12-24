@@ -188,14 +188,17 @@ export interface I485PostedRow {
  * else at the one for all field offices together (postedAtOffice). USCIS posts one asylum-based time for every field
  * office; a family-based one at each field office, so a case with none saved names no office; and an employment-based
  * one twice, for all field offices together and for the service centers (11 and 47.5 months in its December 15 2026
- * posting), so a case with no office saved could sit in either.
+ * posting), so a case with no office saved could sit in either. A K-1's is a family-based one: Form I-485's instructions
+ * (09/18/26) put a person admitted as a fiancé(e) under "Family-Based Applicants". Null for the roads with no I-485 of
+ * their own (TPS, DACA, an O-1...), never another category's time.
  */
-export function i485PostedRow(c: CaseLike): I485PostedRow {
+export function i485PostedRow(c: CaseLike): I485PostedRow | null {
   const road = caseRoadOf({ caseBasis: c.caseBasis as never, ebCategory: c.ebCategory as never });
   const code = typeof c.i485FieldOffice === "string" ? c.i485FieldOffice.trim() : "";
   const isFieldOffice = code !== "" && !!officeByCode(code)?.state;
   if (road === "asylum") return { category: "131B", office: isFieldOffice ? code : null };
-  if (road === "family") return { category: "131A-FAM", office: isFieldOffice ? code : null };
+  if (road === "family" || road === "k1") return { category: "131A-FAM", office: isFieldOffice ? code : null };
+  if (road !== "perm" && road !== "petition") return null;
   return { category: "131A", office: isFieldOffice ? code : CENTER_CODES.has(code) ? SERVICE_CENTERS : null };
 }
 
@@ -245,7 +248,7 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
   const petition = petitionPostedRow(c);
   if (petition?.step === "i130") {
     const dates = RECEIPT_DATE_FIELDS.i130ReceiptNumber;
-    add("i130", petition.form, petition.category, null, [dates.receipt, dates.filed], ["i130ApprovalDate", "i130DenialDate"], i485PostedRow(c).office);
+    add("i130", petition.form, petition.category, null, [dates.receipt, dates.filed], ["i130ApprovalDate", "i130DenialDate"], i485PostedRow(c)?.office);
   } else if (petition?.step === "i140" && !i140PremiumCounts(c)) {
     const dates = RECEIPT_DATE_FIELDS.i140ReceiptNumber;
     add("i140", petition.form, petition.category, null, [dates.receipt, dates.filed], ["i140ApprovalDate", "i140DenialDate"]);
@@ -254,7 +257,7 @@ export function inquiryAsks(c: CaseLike, today: string): InquiryAsk[] {
   const i485Dates = RECEIPT_DATE_FIELDS.i485ReceiptNumber;
   const i485 = i485PostedRow(c);
   // A family I-485 is asked about at its own field office, so one with none saved isn't asked.
-  if (i485.category !== "131A-FAM" || i485.office) {
+  if (i485 && (i485.category !== "131A-FAM" || i485.office)) {
     add("i485", "I-485", i485.category, i485.office, [i485Dates.receipt, i485Dates.filed], ["i485DenialDate"]);
   }
   // The work permit and travel document filed with an I-485: the (c)(9) work permit and advance parole.

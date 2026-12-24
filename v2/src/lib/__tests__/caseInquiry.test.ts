@@ -44,6 +44,15 @@ describe("inquiryAsks: the posting each pending step reads", () => {
     expect(row("EB-3")).toBeNull();
   });
 
+  it("reads a K-1's I-485 as the family-based one it is, at its field office, and asks nothing for a road with none", () => {
+    const k1 = { caseBasis: "k1", i485ReceiptDate: "2026-02-10" };
+    expect(inquiryAsks({ ...k1, i485FieldOffice: "ATL" }, TODAY).filter((a) => a.step === "i485")).toEqual([
+      { step: "i485", form: "I-485", category: "131A-FAM", office: "ATL", receipt: "2026-02-10" },
+    ]);
+    expect(inquiryAsks(k1, TODAY).filter((a) => a.step === "i485")).toEqual([]);
+    expect(inquiryAsks({ ...k1, caseBasis: "i751" }, TODAY).filter((a) => a.step === "i485")).toEqual([]);
+  });
+
   it("leaves out an I-360, whose four posted categories the case can't tell apart", () => {
     expect(inquiryAsks({ ebCategory: "EB-4", i140FilingDate: "2026-02-08" }, TODAY)).toEqual([]);
   });
