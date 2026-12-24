@@ -328,7 +328,7 @@ export default async function ExtensionPage() {
                 </dt>{" "}
                 <dd className="space-y-3 text-base leading-relaxed text-soft">
                   {paragraphs(meaning).map((para) => (
-                    <p key={para}>{para}{" "}</p>
+                    <p key={para}>{keepWhole(para)}{" "}</p>
                   ))}
                 </dd>
               </div>
@@ -346,7 +346,7 @@ export default async function ExtensionPage() {
                 </summary>{" "}
                 <div className="space-y-3 px-4 pb-4 text-base leading-relaxed text-soft">
                   {paragraphs(meaning).map((para) => (
-                    <p key={para}>{para}{" "}</p>
+                    <p key={para}>{keepWhole(para)}{" "}</p>
                   ))}
                 </div>
               </details>
