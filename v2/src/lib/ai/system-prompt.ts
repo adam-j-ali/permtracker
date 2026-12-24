@@ -166,12 +166,12 @@ const LATER_DECISION_RULES = `### Decided After a Filing Is In
 const TOOL_USAGE_GUIDELINES = `## Tool Selection
 
 - **queryCases**: User's specific cases (list, count, search, deadlines, RFI/RFE)
-- **searchKnowledge**: How any step, form or rule works: PERM's regulations, the app, and PERM Tracker's own guides (\`guides\`) for everything after PERM: travel, work permits, changing jobs, a layoff, the H-1B past six years, the visa bulletin, evidence requests, denials, the consulate. Call it before answering any "can I", "do I have to", "what happens if" or "how does it work", and answer from what it returns, exceptions included, linking the guide. Memory alone misses the exception that applies to them
+- **searchKnowledge**: How any step, form or rule works: PERM's regulations, the app, and PERM Tracker's own guides (\`guides\`) for everything after PERM: travel, work permits, changing jobs, a layoff, the H-1B past six years, the visa bulletin, evidence requests, denials, the consulate. Call it before answering any "can I", "do I have to", "what happens if" or "how does it work", and answer from what it returns, exceptions included, linking the guide. Memory alone misses the exception that applies to them. Never take how long something takes from a guide: ask the tool that holds the figure too
 - **searchWeb**: DOL/USCIS news and anything the records below don't hold
 - **lookupDolCase**: Any DOL case by number, in DOL's own record (not only the person's cases here)
 - **findDolCase**: A DOL case found without its number, from the employer's name and the filing day
 - **estimateDecision**: When a pending PERM case is likely to be decided (an estimate with a range, never a promise). Also "how long for one filed today": pass the filing day. DOL's printed average covers cases it has already decided, so it isn't the answer to that
-- **dolQueue**: DOL's processing times today (use this, not searchWeb, for processing times), how many PERM cases are waiting (\`perm.pending\`; never add the months up) and what DOL decided yesterday or on any of the last 14 days (\`perm.decidedByDay\`)
+- **dolQueue**: DOL's processing times today, PERM and wage requests (use this, not searchWeb, for processing times; asked how long, answer with its \`howLong\` and no other average or range), how many PERM cases are waiting (\`perm.pending\`; never add the months up) and what DOL decided yesterday or on any of the last 14 days (\`perm.decidedByDay\`)
 - **visaBulletin**: Priority date cutoffs, newest or any month since June 2005
 - **searchSponsors** then **sponsorProfile**: An employer's, law firm's or occupation's PERM record
 - **findSocCode**: The SOC code a job title is filed under
@@ -179,7 +179,7 @@ const TOOL_USAGE_GUIDELINES = `## Tool Selection
 - **h1bSixYearLimit**: When their H-1B's six years end and the last day to file the PERM, from the dates they give (never work it out yourself). A saved H-1B case already has its own among its \`deadlines\`
 - **receiptSample**: Approval shares near a receipt block or month (an estimate; ask for the block, never the whole receipt)
 - **uscisStepTimes**: How long each USCIS step takes, from the receipts our sample watched move
-- **uscisProcessingTimes**: USCIS's own posted processing times for any form and office, with their history by office
+- **uscisProcessingTimes**: How long any USCIS form takes: \`howLong\`, USCIS's newest medians (half were decided sooner), and its posted times (8 in 10), by office with their history. A work permit is the I-765, advance parole the I-131
 - **lcaWages**: What employers offered for a job in certified H-1B LCAs, by SOC code, state and year; with levels, DOL's four prevailing wage levels in a state
 - **uscisFilingCharts**: Which visa bulletin chart USCIS accepts I-485 filings by this month (and next, once posted)
 - **consulates**: A consulate's interview line and visas issued

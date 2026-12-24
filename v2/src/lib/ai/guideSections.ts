@@ -104,11 +104,16 @@ function parts(text: string): string[] {
   return out;
 }
 
-/** An article's markup as reading text: pictures and videos go, a table's rows and a box's words stay. */
+/**
+ * An article's markup as reading text: pictures and videos go, a table's rows and a box's words stay. A picture's
+ * description holds the figures of the day it was taken, so it's never read as an answer; a part that prints today's
+ * figure on the page says so.
+ */
 function readable(mdx: string): string {
   return mdx
     .replace(/^import .*$/gm, "")
-    .replace(/<(?:Image|Screenshot|Video|video|img)\b[^>]*\/?>/g, "")
+    .replace(/<(?:Image|Screenshot|Video|video|img)[A-Za-z]*\s[^]*?\/>/g, "")
+    .replace(/<[A-Z][A-Za-z]*Now\b[^]*?\/>/g, "[today's figure, on the page]")
     .replace(/<\/?[A-Z][A-Za-z]*\b/g, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();

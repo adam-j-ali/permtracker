@@ -12,7 +12,7 @@ import { getStepPlaces } from "@/lib/db/reportedSummary";
 import { FAMILY_FORMS, placeStepsOf } from "@/lib/formSteps";
 import { captureError } from "@/lib/sentry";
 import { placeName, stepsAt, type PlaceRow, type StepAt } from "@/lib/stepPlaces";
-import { isCenter, officeCode, officeKey, officePlace, placeHref, sourceCodes, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
+import { ALL_FIELD_OFFICES, isCenter, officeCode, officeKey, officePlace, placeHref, sourceCodes, theOffice, USCIS_OFFICES, type UscisOffice } from "@/lib/uscisOffices";
 import { formName, readStepTimes, readUscisProcessingTimes } from "./figureReads";
 import type { ReadResult } from "./reads";
 
@@ -121,10 +121,16 @@ export async function readTimesAtPlace(ask: PlaceAsk): Promise<ReadResult<Record
     return null;
   };
   const posted = await part<Part>("USCIS's posted times", async () => {
-    const r = await first((code) => readUscisProcessingTimes({ form, office: code }));
-    if (!r) return null;
-    const times = r.data.times as { form: string; label: string; months: number | null; asPrinted: string | null; inquiryFrom: string | null }[];
-    return { source: r.meta.source, asOf: r.meta.asOf, page: r.meta.url, times: times.map((t) => ({ form: t.form, for: t.label, months: t.months, asPrinted: t.asPrinted, inquiryFrom: t.inquiryFrom })) };
+    const own = await first((code) => readUscisProcessingTimes({ form, office: code }));
+    // USCIS posts some kinds, the employment-based I-485 among them, once for every field office together.
+    const all = office && form && !isCenter(office) ? await readUscisProcessingTimes({ form, office: ALL_FIELD_OFFICES }) : null;
+    if (all && !all.ok && all.status !== 404) throw new Error(all.message);
+    const from = own ?? (all?.ok ? all : null);
+    if (!from) return null;
+    type Time = { form: string; label: string; months: number | null; asPrinted: string | null; inquiryFrom: string | null };
+    const said = (r: { data: Record<string, unknown> } | null, at: string) =>
+      ((r?.data.times ?? []) as Time[]).map((t) => ({ form: t.form, for: t.label, at, months: t.months, asPrinted: t.asPrinted, inquiryFrom: t.inquiryFrom }));
+    return { source: from.meta.source, asOf: from.meta.asOf, page: from.meta.url, times: [...said(own, "this office alone"), ...said(all?.ok ? all : null, "every field office together")] };
   });
   const sample = await part<Part>("our receipt sample", async () => {
     const r = await first((code) => readStepTimes({ form, office: code }));

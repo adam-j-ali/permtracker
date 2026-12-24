@@ -169,6 +169,7 @@ export const QueueSchema = z
           })
           .nullable()
           .describe("The filing month DOL is deciding now, by PERM Tracker's daily check of case statuses. Null when it can't be read."),
+        howLong: z.string().nullable().describe("How long a PERM case takes now, in words: the median wait of the cases DOL decided in the newest month, by our own count, then DOL's average over its last 30 days. Null when neither can be read."),
         oldestOpenMonth: z.string().nullable().describe("The oldest filing month that still has pending cases, as YYYY-MM."),
         pending: z.number().int().nullable().describe("PERM cases waiting for a decision, every filing month together. Null when the count can't be read."),
         decidedByDay: z
@@ -201,6 +202,7 @@ export const QueueSchema = z
     prevailingWage: z
       .looseObject({
         asOf: z.string().nullable().describe("The day DOL's prevailing wage processing times are dated."),
+        howLong: z.string().nullable().describe("How long a PERM wage request takes now, in words, by our daily check of DOL's case status, with the month DOL's table names for each wage source. Null when neither can be read."),
         queues: z
           .array(
             z.looseObject({

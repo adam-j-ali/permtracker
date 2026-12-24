@@ -27,6 +27,11 @@ import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getPermLine } from "@/lib/db/permLine";
 import { getObservedDays } from "@/lib/db/pulse";
 import { findFront } from "@/lib/liveQueue";
+import { dolAverageLine, dolNow, dolPwdNow, pwdSentence } from "@/lib/dolNow";
+import { formatMonth } from "@/lib/dolFormat";
+import { DAYS_A_MONTH } from "@/lib/programGlance";
+import { lineSentence, type PwdLine } from "@/lib/pwdLine";
+import type { WaitTrend } from "@/lib/pwdNow";
 
 import { certifiedShare } from "./share";
 import { LOOKS_YEARLY_NOTE, looksYearly } from "@/lib/wageFormat";
@@ -41,7 +46,7 @@ import { decidedInFileOnly } from "@/lib/seasonalDetails";
 import { isSeasonalApplication, isSeasonalWageRequest } from "@/lib/seasonalForms";
 import { awaitingFirstDecision, backtestSupport, estimateDay, timingView, viewEstimate } from "@/lib/seasonalTiming";
 import { getPwdEstimatorData } from "@/lib/db/estimate";
-import { getPwdDayData } from "@/lib/db/pwdDayQueue";
+import { getPermWaitTrend, getPwdDayData, getPwdLine } from "@/lib/db/pwdDayQueue";
 import { isOtherVisaRequest, pwdCaseDetermination } from "@/lib/pwdCaseEstimate";
 import { estimatePermCase, loadPermEstimateContext } from "@/lib/db/permEstimate";
 import { rfiEnteredOn } from "@/lib/db/rfiClock";
@@ -292,15 +297,36 @@ const SEASONAL_APPLICATIONS = [
 /** Two working weeks: enough for yesterday, the last working day and the same weekday before it. */
 const DECISION_DAYS_SENT = 14;
 
+type Snapshot = Awaited<ReturnType<typeof getProcessingTimes>>;
+
+/** "How long does PERM take now", as /perm-queue opens: the newest month's median, then DOL's newest average. */
+function permHowLong(pt: Snapshot, waits: WaitTrend | null): string | null {
+  const newest = waits?.months.at(-1);
+  const month = newest && newest.p50 > 0 ? formatMonth(newest.m) : null;
+  const ours = month ? `The cases DOL decided in ${month} had waited ${(newest!.p50 / DAYS_A_MONTH).toFixed(1)} months from filing at the median, by PERM Tracker's daily count.` : null;
+  const average = dolAverageLine(dolNow(pt));
+  return [ours, average && `${average}.`].filter(Boolean).join(" ") || null;
+}
+
+/** The same for a PERM wage request, as /tools/pwd-calculator opens, each wage source's month named. */
+function pwdHowLong(pt: Snapshot, line: PwdLine | null): string | null {
+  const n = dolPwdNow(pt);
+  if (!line && !n.frontier) return null;
+  const days = line ? `A PERM wage request takes about ${line.waitDays} days now. ${lineSentence(line, n)}` : pwdSentence(n);
+  return n.otherFrontier ? `${days} That month is for requests using DOL's own wage survey (OEWS); those using another wage source are on ${n.otherFrontier}.` : days;
+}
+
 export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> {
   // A backlog that can't be read is sent as null, never as an empty list that reads as "nothing pending".
   // The month by our own check is sent as null when it can't be read, never as DOL's last printed month.
-  const [pt, backlog, line, seasonalWaiting, days] = await Promise.all([
+  const [pt, backlog, line, seasonalWaiting, days, waits, pwdLine] = await Promise.all([
     getProcessingTimes(),
     getLiveBacklog().catch(softFail("api/reads.readQueue.getLiveBacklog", null)),
     getPermLine().catch(softFail("api/reads.readQueue.getPermLine", null)),
     getSeasonalWaiting().catch(softFail("api/reads.readQueue.getSeasonalWaiting", null)),
     getObservedDays(DECISION_DAYS_SENT).catch(softFail("api/reads.readQueue.getObservedDays", null)),
+    getPermWaitTrend().catch(softFail("api/reads.readQueue.getPermWaitTrend", null)),
+    getPwdLine().catch(softFail("api/reads.readQueue.getPwdLine", null)),
   ]);
   if (!pt) return { ok: false, status: 503, code: "unavailable", message: "DOL's processing times aren't loaded right now. Try again later." };
   return {
@@ -308,6 +334,7 @@ export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> 
     data: {
       perm: {
         asOf: pt.permAsOf,
+        howLong: permHowLong(pt, waits),
         // The filing month DOL is deciding, measured each day from DOL's own case statuses (lib/permLine.ts). DOL's
         // page stopped printing a month on Oct 31 2026, so `queues[].workingOnMonth` can be empty while this isn't.
         decidingNow: line ? { month: line.month, asOf: line.asOf, source: "PERM Tracker's daily check of DOL's case status" } : null,
@@ -328,6 +355,7 @@ export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> 
       },
       prevailingWage: {
         asOf: pt.pwdAsOf,
+        howLong: pwdHowLong(pt, pwdLine),
         queues: pt.pwdQueues,
         permRequestsPending: pt.pwdPermBacklog,
         permRequestsPendingTotal: pt.pwdPermBacklog ? pt.pwdPermBacklog.reduce((n, m) => n + m.remainingRequests, 0) : null,

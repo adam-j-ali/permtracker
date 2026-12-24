@@ -93,6 +93,13 @@ describe("how long at one place", () => {
     expect(JSON.stringify(r.data)).not.toContain("history");
   });
 
+  it("adds the times USCIS posts for every field office together, named as that", async () => {
+    const time = (label: string, months: number) => ({ ok: true, data: { times: [{ form: "I-485", label, months, asPrinted: null, inquiryFrom: null }] }, meta: { source: "USCIS", asOf: "2026-12-15", url: "x" } });
+    readUscisProcessingTimes.mockImplementation(async ({ office }: { office: string }) => (office === "FOD" ? time("Employment-based", 11) : office === "SFR" ? time("Family-based", 24) : NONE));
+    const r = await answer({ place: "SFR", form: "I-485" });
+    expect(r.data.uscisPosted).toMatchObject({ times: [{ for: "Family-based", at: "this office alone", months: 24 }, { for: "Employment-based", at: "every field office together", months: 11 }] });
+  });
+
   it("names a source that couldn't be read, and fails when none could", async () => {
     readStepTimes.mockRejectedValue(new Error("busy"));
     expect((await answer({ place: "SFR", form: "I-485" })).data).toMatchObject({ unreadable: ["our receipt sample"], nothingFrom: ["USCIS's posted times"] });
