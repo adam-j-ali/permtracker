@@ -27,7 +27,12 @@ import { caseChecksPerDay } from "@/lib/sweepSchedule";
 /** DOL's own case-status search: the source, and the authority for one case. */
 export const DOL_CASE_STATUS_URL = "https://flag.dol.gov/case-status-search";
 
-export function SourceNote({ className, compact = false }: { className?: string; compact?: boolean }) {
+export function SourceNote({ className, compact = false, note }: {
+  className?: string;
+  compact?: boolean;
+  /** One more line for the fold, on a page whose counts need it. */
+  note?: React.ReactNode;
+}) {
   const where = (
     <p>
       Anything undecided here is read from{" "}
@@ -47,7 +52,8 @@ export function SourceNote({ className, compact = false }: { className?: string;
           waiting.
         </p>{" "}
         <FinePrint summary="Where these come from" className="mt-1">
-          {where}
+          {where}{" "}
+          {note}
         </FinePrint>
       </div>
     );

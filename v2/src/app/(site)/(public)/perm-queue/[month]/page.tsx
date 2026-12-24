@@ -323,7 +323,16 @@ export default async function CohortPage({
           />
         ) : null}{" "}
         {since && pastDay ? <SinceDay className="mt-6" shift={since} since={pastDay.day} hrefFor={(status) => statusCasesHref(status, month)} /> : null}{" "}
-        <SourceNote compact className="mt-4" />
+        <SourceNote
+          compact
+          className="mt-4"
+          note={
+            <p>
+              A filing&apos;s month here is set by the filing day DOL&apos;s own service gives. Another site can show a
+              different count for the same month if it counts by case number or from a later file.
+            </p>
+          }
+        />
       </header>{" "}
 
       {detail && dolDecisions(detail.days) >= 50 ? <MonthActivity detail={detail} label={label} month={month} reading={reading} /> : null}{" "}
