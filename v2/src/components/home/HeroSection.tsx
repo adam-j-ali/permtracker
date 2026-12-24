@@ -182,7 +182,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
                   {/* The month is the way to its own page: every day of it, every status, who filed. */}
                   <Link
                     href={`/perm-queue/${board!.frontierMonth!.slice(0, 7)}`}
-                    className="relative inline-flex items-center gap-2 whitespace-nowrap px-2 text-primary-foreground before:absolute before:inset-x-0 before:bottom-[-0.02em] before:top-[0.06em] before:-z-10 before:bg-primary before:content-[''] hover:before:bg-primary-hover"
+                    className="relative inline-flex items-center gap-2 whitespace-nowrap -my-1 px-2 py-1 text-primary-foreground before:absolute before:inset-x-0 before:bottom-[calc(0.25rem-0.02em)] before:top-[calc(0.25rem+0.06em)] before:-z-10 before:bg-primary before:content-[''] hover:before:bg-primary-hover"
                   >
                     {front}
                     <ArrowRightIcon aria-hidden="true" weight="bold" className="size-[0.7em] shrink-0" />

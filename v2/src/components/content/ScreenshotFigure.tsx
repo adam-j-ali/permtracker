@@ -8,6 +8,7 @@
  * opens it full size.
  */
 
+import { keepWhole } from "@/components/ui/keep-whole";
 import { SiteImage } from "@/components/ui/site-image";
 import { Lightbox } from "@/components/ui/lightbox";
 
@@ -64,7 +65,7 @@ export default function ScreenshotFigure({
 
       {caption || credit ? (
         <figcaption className="mt-2 text-sm text-muted-foreground">
-          {caption}
+          {caption ? keepWhole(caption) : null}
           {caption && credit ? " " : null}
           {credit ? (
             // The credit on its own line, so it never reads as the caption's last sentence.
