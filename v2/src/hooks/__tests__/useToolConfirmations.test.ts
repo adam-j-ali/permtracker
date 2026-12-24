@@ -249,6 +249,24 @@ describe('useToolConfirmations', () => {
       expect(onExecutionError).toHaveBeenCalledWith('tool-call-123', 'Execution failed');
     });
 
+    it('hands over the cases that were deleted, even when others in the same delete failed', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ success: false, message: 'Deleted 1 of 2 cases; 1 failed.', deletedIds: ['case-1'] }),
+      });
+      const onCasesDeleted = vi.fn();
+      const { result } = renderHook(() => useToolConfirmations({ onCasesDeleted }));
+      act(() => {
+        result.current.registerConfirmation('tool-call-123', createPermissionRequestString({ toolName: 'bulkDeleteCases' }));
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+        await result.current.approve('tool-call-123');
+      });
+      expect(onCasesDeleted).toHaveBeenCalledExactlyOnceWith(['case-1']);
+      expect(result.current.getConfirmation('tool-call-123')?.status).toBe('error');
+    });
+
     it('transitions to error status on network error', async () => {
       mockFetch.mockRejectedValueOnce(new Error('Network error'));
 
