@@ -16,6 +16,7 @@ import {
   type NextEntry,
   type NextStatusesDoc,
 } from "@/lib/uscisNext";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * What usually comes next after a USCIS status, and how long, from the receipts our sample watched move
@@ -189,11 +190,13 @@ export function StatusKindNext({
           How we count it
         </a>
       </p>{" "}
-      <details className="mt-2">
-        <summary className="flex min-h-11 cursor-pointer items-center text-base font-bold">
+      <details className="group/fold mt-2">
+        <summary className="flex min-h-11 cursor-pointer items-center text-base font-bold gap-1.5">
           {listed.length < entries.length
             ? `The ${formatInt(listed.length)} forms and statuses we saw move most`
             : `Every form and status we saw move (${formatInt(entries.length)})`}
+          {" "}
+          <FoldCaret />
         </summary>
         <ul id={listId} className="mt-2 grid grid-cols-1 gap-2 [&>*]:min-w-0">
           {listed.map((e) => (

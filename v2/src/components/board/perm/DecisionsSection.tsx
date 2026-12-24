@@ -65,6 +65,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
 import { DECISIONS_DATASETS } from "./datasets";
+import { FoldCaret } from "@/components/data/Fold";
 export { DECISIONS_DATASETS };
 
 
@@ -216,9 +217,11 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
           <h2 className="font-heading text-2xl font-bold">
             The cases DOL moved, day by day
           </h2>{" "}
-          <details className="mt-2 max-w-3xl">
-            <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm font-bold underline decoration-2 underline-offset-4">
+          <details className="group/fold mt-2 max-w-3xl">
+            <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm font-bold underline decoration-2 underline-offset-4 gap-1.5">
               What each date gives you
+              {" "}
+              <FoldCaret />
             </summary>{" "}
             <p className="mt-1 text-base leading-relaxed text-soft">
             Pick any date back to{" "}

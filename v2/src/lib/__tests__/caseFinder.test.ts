@@ -96,8 +96,8 @@ describe("nearbyDaysFromCounts", () => {
   });
 });
 
-// The finder takes a window of days and any of an employer, a job title and a law firm (owner, Nov 10 2026:
-// "time range rather than exact date ... each optional, need to fill in at least one thing").
+// The finder takes a window of days and any of an employer, a job title and a law firm (the owner's call,
+// Nov 10 2026): a range rather than one day, each field optional, at least one of them filled.
 const TODAY = "2026-11-10";
 const EARLIEST = "2019-10-01";
 const ask = (over: Partial<{ employer: string; title: string; firm: string; from: string; to: string }> = {}) => ({

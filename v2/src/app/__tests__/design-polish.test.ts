@@ -87,6 +87,7 @@ describe("a control that drops the browser's outline shows focus another way", (
     "components/ui/dialog.tsx: DialogPrimitive.Content",
     "components/ui/lightbox.tsx: DialogPrimitive.Content",
     "components/chat/ChatHistory.tsx: DialogPrimitive.Content",
+    "components/session/SessionBox.tsx: Dialog.Content",
     // cmdk keeps focus in the palette's one field and marks the highlighted option with aria-selected.
     "components/ui/command.tsx: CommandPrimitive.Input",
     "components/ui/command.tsx: CommandPrimitive.Item",

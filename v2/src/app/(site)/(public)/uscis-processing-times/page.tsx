@@ -72,6 +72,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { FoldCaret } from "@/components/data/Fold";
 
 const TITLE = "USCIS Processing Times by Form (Median)";
 const DESCRIPTION =
@@ -581,10 +582,12 @@ export default async function UscisProcessingTimesPage() {
                   const rowsIn = forms.filter((r) => r.category === cat);
                   return (
                     <Fragment key={cat}>{" "}
-                    <details className="group bg-sage">
+                    <details className="group/fold group bg-sage">
                       <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 font-heading text-lg font-bold [&::-webkit-details-marker]:hidden">
                         <span>{cat}</span>{" "}
                         <span className="font-mono text-sm font-bold text-muted-foreground">{rowsIn.length} lines</span>
+                        {" "}
+                        <FoldCaret />
                       </summary>{" "}
                       <ScrollBox cue label="Every form USCIS reports" className="@container border-t border-border">
                         <table className="min-w-[760px] w-full text-sm">

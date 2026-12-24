@@ -12,6 +12,7 @@ import { PLAN_CATEGORIES, PLAN_COUNTRIES, type PlanCategory, type PlanCountry } 
 
 import { milestonesUpTo, planPatch, requiredMilestones, WHERE, type PlanUrlState, type WhereKey } from "./planUrl";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 export const FIELD =
   "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -128,8 +129,8 @@ export function CaseInputs({ state, set }: { state: PlanUrlState; set: (patch: R
         <FilingDateFinder className="mt-4" date={state.known.permFiled ?? ""} onDate={(d) => set(planPatch({ permFiled: d }))} source="green-card-planner" />
       ) : null}{" "}
       {more.length > 0 ? (
-        <details className="group mt-5 border-t-2 border-border pt-3" open={knownMore || undefined}>
-          <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold">I know more dates</summary>{" "}
+        <details className="group/fold group mt-5 border-t-2 border-border pt-3" open={knownMore || undefined}>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold gap-1.5">I know more dates{" "}<FoldCaret /></summary>{" "}
           <p className="text-sm text-soft">Each one replaces its estimate on the plan.</p>{" "}
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">{more.map(dateBox)}</div>
         </details>

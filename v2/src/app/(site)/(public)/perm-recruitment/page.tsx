@@ -21,6 +21,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * Where and when PERM employers recruit, nationally: DOL's Form 9089 Section H
@@ -297,10 +298,12 @@ export default async function PermRecruitmentPage() {
                 <Fragment key={st}>
                   {" "}
                   <li>
-                    <details className="border-b border-border/60">
+                    <details className="group/fold border-b border-border/60">
                       <summary className="flex min-h-11 cursor-pointer items-center gap-2 py-2 text-base">
                         <span className="font-semibold">{stateName(st)}</span>{" "}
                         <span className="ml-auto truncate text-sm text-muted-foreground">{papers[0]?.label ?? ""}</span>
+                        {" "}
+                        <FoldCaret />
                       </summary>
                       <PaperList papers={papers} className="pb-3" />
                     </details>

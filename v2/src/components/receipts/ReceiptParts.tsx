@@ -35,6 +35,7 @@ import { formName, shownStatus, type ReceiptBlockView, type ReceiptFigures, type
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { numberOrderNote, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
 import { toast } from "@/lib/toast";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** One receipt as caseReceipts.forCase and caseReceipts.mine list it: the query's own type, so the two can't drift. */
 export type AppReceipt = NonNullable<FunctionReturnType<typeof api.caseReceipts.mine>>["receipts"][number];
@@ -216,9 +217,11 @@ export function ReceiptBlockSummary({ block, receipt }: { block: ReceiptBlockVie
         <BlockMixBar mix={block.mix} size="sm" label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block} by status`} />
       </div>{" "}
       <p className="mt-2 text-base">{keepWhole(blockSentence(block))}</p>{" "}
-      <details className="group mt-2">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center font-semibold underline underline-offset-4 [&::-webkit-details-marker]:hidden">
+      <details className="group/fold group mt-2">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center font-semibold underline underline-offset-4 [&::-webkit-details-marker]:hidden gap-1.5">
           The block&rsquo;s full card
+          {" "}
+          <FoldCaret />
         </summary>
         <div className="mt-2">
           <BlockStatusCard

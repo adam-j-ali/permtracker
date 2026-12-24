@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowSquareOutIcon, CaretRightIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, WarningIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { BrandMark } from "@/components/ui/brand-mark";
 
 import { Button } from "@/components/ui/button";
@@ -61,7 +61,7 @@ export function TelegramAlert({ path, fields, explanation, className }: Telegram
   return (
     <details className={cn("group print:hidden", className)}>
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-soft hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-        <CaretRightIcon className="size-3.5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+        <CaretDownIcon className="size-3.5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
         Or a Telegram message
       </summary>{" "}
       <div className="pb-1 pl-5">

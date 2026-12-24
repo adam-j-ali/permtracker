@@ -54,6 +54,8 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/ai/__tests__/reachActions.test.ts",
   "src/hooks/__tests__/useCaseDeletedToast.test.tsx",
   "src/hooks/__tests__/useNotificationActions.test.ts",
+  // The sign-in library as patched, Convex mocked under it (Dec 24 2026).
+  "src/lib/auth/__tests__/renewal-errors-keep-the-session.test.ts",
   "src/hooks/__tests__/useGoogleSignIn.test.tsx",
   // The assistant's newest actions, Convex and DOL's record mocked (Dec 23 2026).
   "src/lib/ai/__tests__/moreActions.test.ts",
@@ -442,6 +444,8 @@ export default defineConfig({
           globals: true,
           setupFiles: "./vitest.setup.ts",
           testTimeout: 5000,
+          // Imported through Vite, so its own "next/server" resolves and its Convex calls are the mock's.
+          server: { deps: { inline: ["@convex-dev/auth"] } },
           isolate: true,
         },
       },

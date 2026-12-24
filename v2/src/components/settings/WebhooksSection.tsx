@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/lib/toast";
 import { SettingsCard } from "./SettingsCard";
+import { FoldCaret } from "@/components/data/Fold";
 
 const WATCH_KINDS = [
   { value: "case", label: "A case" },
@@ -388,8 +389,8 @@ function EndpointEvents({ endpointId, current }: { endpointId: string; current: 
   };
 
   return (
-    <details className="text-sm">
-      <summary className="min-h-[44px] cursor-pointer py-2 font-semibold">Change its events</summary>
+    <details className="group/fold text-sm">
+      <summary className="min-h-[44px] cursor-pointer py-2 font-semibold flex items-center gap-1.5">Change its events{" "}<FoldCaret /></summary>
       <fieldset className="mt-2">
         <legend className="sr-only">Events this endpoint receives</legend>
         <div className="grid grid-cols-1 gap-2 [&>*]:min-w-0">

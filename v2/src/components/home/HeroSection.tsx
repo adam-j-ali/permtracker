@@ -29,8 +29,8 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { PendingLink } from "@/components/ui/pending-link";
 
 /**
- * The home page's first screen answers before it explains (owner, Oct 27 2026:
- * "first thing should be answer and visual ... less landing page marketing"):
+ * The home page's first screen answers before it explains (the owner's call, Oct 27
+ * 2026: the answer and a picture come before anything that sells):
  *
  *   1. the answer, as the H1: which filing month DOL is deciding, the month itself opening its page;
  *   2. the one box: a case number, a receipt, an employer, a law firm or a job;

@@ -5,6 +5,7 @@ import { ChartTips } from "@/components/data/ChartTips";
 import { entityHref } from "@/lib/entityPayload";
 import { formatInt } from "@/lib/format";
 import type { MonthEmployer } from "@/lib/monthDetail";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * The employers that filed the most PERM cases in one filing month, each as
@@ -86,8 +87,8 @@ export function MonthEmployers({ label, top, total }: { label: string; top: read
         <Rows rows={shown} max={max} start={1} />
       </ChartTips>{" "}
       {rest.length > 0 ? (
-        <details className="mt-4">
-          <summary className="min-h-11 cursor-pointer py-2 text-base font-semibold">{`${formatInt(rest.length)} more`}</summary>{" "}
+        <details className="group/fold mt-4">
+          <summary className="min-h-11 cursor-pointer py-2 text-base font-semibold flex items-center gap-1.5">{`${formatInt(rest.length)} more`}{" "}<FoldCaret /></summary>{" "}
           <ChartTips label={`More employers that filed PERM cases in ${label}`} className="mt-3">
             <Rows rows={rest} max={max} start={SHOWN + 1} />
           </ChartTips>

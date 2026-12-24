@@ -14,6 +14,7 @@ import { MONTH_ABBR } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 import type { Program } from "@/lib/search/query";
 import { groupLabel } from "@/lib/search/words";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * The search as bars: one column per period at any grain, each split by status, counted by the day the cases were
@@ -196,9 +197,11 @@ export function PeriodView({
               The hatched bar is the period still under way: its count grows as {view.lens === "filed" ? "new filings show up in DOL's record" : "DOL decides more cases"}.
             </p>
           ) : null}
-          <details className="mt-4">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-semibold underline underline-offset-4">
+          <details className="group/fold mt-4">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-semibold underline underline-offset-4 gap-1.5">
               The figures, one row per period
+              {" "}
+              <FoldCaret />
             </summary>{" "}
             <div className="scroll-box relative mt-2 max-h-96 overflow-auto" role="region" aria-label="The figures by period" tabIndex={0}>
               <table className="w-full border-collapse text-sm">

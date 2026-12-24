@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CaretRightIcon } from "@phosphor-icons/react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { CopyButton } from "@/components/badges/BadgeCatalogue";
 
@@ -37,8 +37,8 @@ export function CiteThis({ dataThrough }: { dataThrough: string | null }) {
   return (
     <details className="group mt-1" onToggle={(e) => build(e.currentTarget.open)}>
       <summary className="fold-head">
-        <CaretRightIcon
-          className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        <CaretDownIcon
+          className="h-3.5 w-3.5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
           weight="bold"
           aria-hidden="true"
         />{" "}

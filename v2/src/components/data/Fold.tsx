@@ -34,7 +34,7 @@ export function Fold({
           {hint ? <span className="mt-0.5 block text-sm text-muted-foreground">{hint}</span> : null}
         </span>{" "}
         <CaretDownIcon
-          className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
+          className="size-5 shrink-0 text-muted-foreground group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
           aria-hidden="true"
         />
       </summary>{" "}
@@ -53,7 +53,7 @@ export function FoldCaret({ className }: { className?: string }) {
       weight="bold"
       aria-hidden="true"
       className={cn(
-        "size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open/fold:rotate-180 motion-reduce:transition-none",
+        "size-5 shrink-0 text-muted-foreground group-open/fold:rotate-180 transition-transform duration-200 motion-reduce:transition-none",
         className,
       )}
     />

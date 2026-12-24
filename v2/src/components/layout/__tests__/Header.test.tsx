@@ -23,6 +23,7 @@ vi.mock("convex/react", () => ({
 const mockSignOut = vi.fn();
 vi.mock("@convex-dev/auth/react", () => ({
   useAuthActions: () => ({ signOut: mockSignOut }),
+  useAuthToken: () => null,
 }));
 
 vi.mock("@/hooks", () => ({ useNotificationToasts: vi.fn() }));

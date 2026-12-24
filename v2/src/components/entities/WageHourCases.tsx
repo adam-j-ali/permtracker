@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { formatInt } from "@/lib/format";
@@ -105,7 +105,7 @@ export function WageHourCases({
 
       <details className="group mt-4">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
-          <CaretRightIcon aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+          <CaretDownIcon aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
           {summary.cases > summary.newest.length ? `The ${summary.newest.length} newest cases` : "Every case"}{" "}
         </summary>{" "}
         <ul className="divide-y divide-border/40 border-t border-border/40">

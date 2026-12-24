@@ -1,7 +1,7 @@
 /**
  * The card an article shows when it's shared, 1200x630, as a JPEG.
  *
- * Picture first (owner: share cards "not text heavy ... more visuals esp pics"): the article's own header fills
+ * Picture first (the owner's call: a share card shows more pictures than text): the article's own header fills
  * the card, the title sits on an ink band under it, and the wordmark is small in the band's corner.
  *   - A photograph is cut to the card around its middle (or the article's `imagePosition`). One whose licence asks
  *     for credit (any CC BY licence) carries its credit line, marked cropped; a public-domain photo carries none.

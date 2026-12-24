@@ -15,6 +15,7 @@ import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
 import { SOC_CODE_RE } from "@/lib/socCode";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { JobStateWages } from "./JobStateWages";
+import { FoldCaret } from "@/components/data/Fold";
 
 // Asked for by few, so its questions load only when opened.
 const LevelEstimator = dynamic(() => import("@/components/tools/LevelEstimator").then((m) => m.LevelEstimator));
@@ -99,8 +100,8 @@ export function JobLevelCard({
         )}{" "}
       {next && changing === null ? ask(next, () => onSkip(skipKey(next))) : null}{" "}
       {skipped.length > 0 ? (
-        <details className="mt-3">
-          <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base font-bold">Add what you skipped</summary>{" "}
+        <details className="group/fold mt-3">
+          <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base font-bold gap-1.5">Add what you skipped{" "}<FoldCaret /></summary>{" "}
           {skipped.map((f) => ask(f))}
         </details>
       ) : null}{" "}
@@ -113,8 +114,8 @@ export function JobLevelCard({
 function Estimate({ soc }: { soc: string }) {
   const [shown, setShown] = useState(false);
   return (
-    <details className="mt-3" onToggle={(e) => e.currentTarget.open && setShown(true)}>
-      <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base font-bold">Which wage level will DOL likely give this job?</summary>{" "}
+    <details className="group/fold mt-3" onToggle={(e) => e.currentTarget.open && setShown(true)}>
+      <summary className="link inline-flex min-h-11 cursor-pointer items-center text-base font-bold gap-1.5">Which wage level will DOL likely give this job?{" "}<FoldCaret /></summary>{" "}
       {shown ? <LevelEstimator soc={soc} /> : null}
     </details>
   );

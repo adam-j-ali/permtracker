@@ -1,6 +1,6 @@
 /**
- * How the article listings (guides, blog, changelog) sort and filter, beside their search box (owner, Nov 2
- * 2026: "content ... all should have filter and sort next to search"). Both live in the address (?sort=,
+ * How the article listings (guides, blog, changelog) sort and filter, beside their search box (the owner's call, Nov 2
+ * 2026: every listing filters and sorts next to its search). Both live in the address (?sort=,
  * ?for=), so a sorted or filtered list can be linked. Plain module: the listings and their tests read it.
  */
 

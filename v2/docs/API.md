@@ -2331,7 +2331,7 @@ Failures in steps 2 to 4 are recorded with `recordError` and never block the sig
 
 #### `recordActivity` (mutation)
 
-Set `lastActiveAt` to now on the signed-in user's profile. `InactivityTimeoutProvider` calls it on mount and then every 5 minutes while the app is open, for server-side inactivity checks.
+Set `lastActiveAt` to now on the signed-in user's profile. `SessionKeeper` calls it on mount and then every 5 minutes while the app is open, for server-side inactivity checks.
 
 ```typescript
 recordActivity(): Promise<void>

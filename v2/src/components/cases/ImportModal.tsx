@@ -47,6 +47,7 @@ import { CASE_STATUS_LABELS, formatProgressStatus } from "@convex/lib/notificati
 import { CASE_STATUSES, PROGRESS_STATUSES } from "@/lib/perm";
 import { DateInput, isValidDateString } from "@/components/forms/DateInput";
 import { editableRow, otherDates, rowDateFields, saveRowEdit } from "@/lib/import/rowEdit";
+import { FoldCaret } from "@/components/data/Fold";
 
 // ============================================================================
 // TYPES
@@ -587,8 +588,8 @@ export function ImportModal({
                           ))}
                         </ul>{" "}
                         {filled.length > 8 && (
-                          <details className="pl-8 text-sm text-foreground">
-                            <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground">and {filled.length - 8} more</summary>{" "}
+                          <details className="group/fold pl-8 text-sm text-foreground">
+                            <summary className="flex min-h-11 cursor-pointer items-center text-muted-foreground gap-1.5">and {filled.length - 8} more{" "}<FoldCaret /></summary>{" "}
                             <ul className="space-y-1">
                               {filled.slice(8).map((f) => (
                                 <li key={f.row} className="flex flex-wrap gap-x-2">
@@ -1097,9 +1098,11 @@ export function ImportModal({
                             ))}
                           </ul>{" "}
                           {parseResult.errors.length > 5 && (
-                            <details className="text-sm text-data-bad-ink">
-                              <summary className="flex min-h-11 cursor-pointer items-center">
+                            <details className="group/fold text-sm text-data-bad-ink">
+                              <summary className="flex min-h-11 cursor-pointer items-center gap-1.5">
                                 + {parseResult.errors.length - 5} more {parseResult.errors.length === 6 ? "error" : "errors"}
+                                {" "}
+                                <FoldCaret />
                               </summary>{" "}
                               <ul className="space-y-1">
                                 {parseResult.errors.slice(5).map((error, index) => (

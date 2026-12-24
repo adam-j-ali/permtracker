@@ -52,6 +52,7 @@ import { downloadIn } from '@/lib/cases/exportLink';
 import { InChatConfirmationCard } from './InChatConfirmationCard';
 import { ResultDownload } from './ResultDownload';
 import { ToolTrace } from './ToolTrace';
+import { FoldCaret } from "@/components/data/Fold";
 
 interface ToolCallCardProps {
   tool: string;
@@ -104,8 +105,8 @@ export function ToolCallCard({
   const duration =
     startTime && executedAt ? `${executedAt - startTime}ms` : executedAt ? '' : '';
 
-  // A finished step is one line, what it did and what it found, with its inputs folded under it (owner, Oct 31
-  // 2026: the cards were "too small and cramped"). A running step or one waiting for an OK keeps the full card.
+  // A finished step is one line, what it did and what it found, with its inputs folded under it (the owner's call, Oct 31
+  // 2026: a finished step's card was too small and cramped to read). A running step or one waiting for an OK keeps the full card.
   if (status !== 'pending') {
     const outcome = wasDenied
       ? 'Action denied by user'
@@ -116,7 +117,7 @@ export function ToolCallCard({
       <>
       <details
         className={cn(
-          'group border-l-4 bg-card',
+          'group group/fold border-l-4 bg-card',
           status === 'success' && 'border-l-primary',
           status === 'error' && !wasDenied && 'border-l-destructive',
           wasDenied && 'border-l-muted-foreground opacity-60',
@@ -137,6 +138,8 @@ export function ToolCallCard({
           <span className="ml-auto flex-shrink-0">
             <StatusIcon status={status} isDenied={wasDenied} />
           </span>
+          {" "}
+          <FoldCaret className='ml-auto size-4' />
         </summary>
         {argSummary.length > 0 || duration ? (
           <div className="flex flex-wrap gap-x-3 gap-y-1 px-2 pb-2 pl-8">

@@ -10,8 +10,8 @@ import { readTableView, tableViewPatch, type TableAddressShape, type TableView }
 import { clampPage, pageItems } from "@/lib/pageItems";
 
 /**
- * Numbered pages for a list held in full on the page (articles, a letter of names, notices). Owner, Oct 21 2026:
- * "pagination not endless scroll ... check any and everywhere proper ... good looking good working smooth".
+ * Numbered pages for a list held in full on the page (articles, a letter of names, notices). Long lists page rather
+ * than scroll without end, everywhere (the owner's call, Oct 21 2026).
  *
  * - The page lives in the address (`?page=3`), so a reload, a shared link and the Back button all land on it.
  *   The server renders page 1; the browser moves to the address's page as it starts.

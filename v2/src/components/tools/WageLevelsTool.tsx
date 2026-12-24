@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { WageProposalTable } from "@/components/tools/WageProposalTable";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * The four prevailing wage levels for one occupation in one area, read live
@@ -396,9 +397,11 @@ export function WageLevelsTool({
             </div>
           ) : null}
           {history.edc.some((y) => y.levels.some((v) => v != null)) ? (
-            <details className="bg-sage p-4 border-2 border-border">
-              <summary className="cursor-pointer font-bold">
+            <details className="group/fold bg-sage p-4 border-2 border-border">
+              <summary className="cursor-pointer font-bold flex items-center gap-1.5">
                 Universities and research employers (DOL&apos;s ACWIA table)
+                {" "}
+                <FoldCaret />
               </summary>{" "}
               <p className="mt-2 text-sm text-muted-foreground">
                 Institutions of higher education and their related or affiliated nonprofits, and nonprofit and

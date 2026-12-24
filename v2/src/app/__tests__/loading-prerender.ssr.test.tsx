@@ -44,7 +44,7 @@ vi.mock("convex/react", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useQuery: () => undefined,
   useQueries: () => ({}),
-  useMutation: () => async () => null,
+  useMutation: () => Object.assign(async () => null, { withOptimisticUpdate: () => async () => null }),
   useAction: () => async () => null,
   useConvex: () => ({}),
   useConvexAuth: () => ({ isLoading: true, isAuthenticated: false }),

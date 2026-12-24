@@ -1,0 +1,119 @@
+diff --git a/dist/nextjs/client.js b/dist/nextjs/client.js
+index abb411669cd0b35db9300102a1f9ba39f8abfab4..caf4e2fe69830e793c9befa77bbc26bc88e08c18 100644
+--- a/dist/nextjs/client.js
++++ b/dist/nextjs/client.js
+@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
+ import { AuthProvider } from "../react/client.js";
+ import { invalidateCache } from "./server/invalidateCache.js";
+ export function ConvexAuthNextjsClientProvider({ apiRoute, serverState, storage, storageNamespace, shouldHandleCode, verbose, children, }) {
+-    const call = useCallback(async (action, args) => {
++    const send = useCallback(async (action, args) => {
+         const params = { action, args };
+         const response = await fetch(apiRoute ?? "/api/auth", {
+             body: JSON.stringify(params),
+@@ -16,6 +16,19 @@ export function ConvexAuthNextjsClientProvider({ apiRoute, serverState, storage,
+         }
+         return await response.json();
+     }, [apiRoute]);
++    // A renewal is asked for again until it's answered: a rejection here leaves the Convex client's connection stopped.
++    const call = useCallback(async (action, args) => {
++        for (let tries = 0;; tries++) {
++            try {
++                return await send(action, args);
++            }
++            catch (error) {
++                if (action !== "auth:signIn" || args?.refreshToken === undefined)
++                    throw error;
++                await untilWorthAsking(Math.min(1000 * 2 ** tries, 30000));
++            }
++        }
++    }, [send]);
+     const authClient = useMemo(() => ({
+         authenticatedCall: call,
+         unauthenticatedCall: call,
+@@ -36,6 +49,20 @@ export function ConvexAuthNextjsClientProvider({ apiRoute, serverState, storage,
+             window.history.replaceState({}, "", url);
+         }, shouldHandleCode: shouldHandleCode, children: children }));
+ }
++/** The wait, cut short when the connection returns or the tab is looked at again. */
++function untilWorthAsking(ms) {
++    return new Promise((resolve) => {
++        const done = () => {
++            clearTimeout(timer);
++            window.removeEventListener("online", done);
++            document.removeEventListener("visibilitychange", done);
++            resolve();
++        };
++        const timer = setTimeout(done, ms);
++        window.addEventListener("online", done);
++        document.addEventListener("visibilitychange", done);
++    });
++}
+ function requireEnv(value, name) {
+     if (value === undefined) {
+         throw new Error(`Missing environment variable \`${name}\``);
+diff --git a/dist/nextjs/server/proxy.js b/dist/nextjs/server/proxy.js
+index fe819ee2f480988d171e02731c406aca80a3c49e..7b0f57252028dbdf69db3ed968394da141e9c3d9 100644
+--- a/dist/nextjs/server/proxy.js
++++ b/dist/nextjs/server/proxy.js
+@@ -53,11 +53,9 @@ export async function proxyAuthActionToConvex(request, options) {
+         catch (error) {
+             console.error(`Hit error while running \`auth:signIn\`:`);
+             console.error(error);
+-            logVerbose(`Clearing auth cookies`, verbose);
+-            // Send raw error message to client, just like Convex Action would
+-            const response = jsonResponse({ error: error.message }, 400);
+-            await setAuthCookies(response, null, cookieConfig);
+-            return response;
++            // Send raw error message to client, just like Convex Action would. The cookies stay: a session that is
++            // over answers with no tokens, never with an error.
++            return jsonResponse({ error: error.message }, 400);
+         }
+         if (result.redirect !== undefined) {
+             const { redirect } = result;
+diff --git a/dist/nextjs/server/request.js b/dist/nextjs/server/request.js
+index f5a3863e13ddc05ebd0aedc48bec80a438a990d9..56f8e1fc3f271e12a9eabcab0faa52bf16b4f1ff 100644
+--- a/dist/nextjs/server/request.js
++++ b/dist/nextjs/server/request.js
+@@ -94,9 +94,10 @@ async function getRefreshedTokens(options) {
+         return result.tokens;
+     }
+     catch (error) {
++        // An error says nothing about the session: keep its cookies for the next request.
+         console.error(error);
+-        logVerbose(`Failed to refresh tokens, returning null`, verbose);
+-        return null;
++        logVerbose(`Failed to refresh tokens, keeping them`, verbose);
++        return undefined;
+     }
+ }
+ function decodeToken(token) {
+diff --git a/dist/react/client.js b/dist/react/client.js
+index 818636ce0729004ac3c61e45b491f8b53695046a..98f050a1aa17bdc30df5f808f337f7784de7a916 100644
+--- a/dist/react/client.js
++++ b/dist/react/client.js
+@@ -54,24 +54,6 @@ export function AuthProvider({ client, serverState, onChange, shouldHandleCode,
+         setTokenState(newToken);
+         setIsLoading(false);
+     }, [storageSet, storageRemove]);
+-    useEffect(() => {
+-        const listener = async (e) => {
+-            if (isRefreshingToken) {
+-                // There are 3 different ways to trigger this pop up so just try all of
+-                // them.
+-                e.preventDefault();
+-                // This confirmation message doesn't actually appear in most modern
+-                // browsers but we tried.
+-                const confirmationMessage = "Are you sure you want to leave? Your changes may not be saved.";
+-                e.returnValue = true;
+-                return confirmationMessage;
+-            }
+-        };
+-        browserAddEventListener("beforeunload", listener);
+-        return () => {
+-            browserRemoveEventListener("beforeunload", listener);
+-        };
+-    });
+     useEffect(() => {
+         // We're listening for:
+         // 1. sibling tabs in case of localStorage

@@ -1,4 +1,4 @@
-import { CaretRightIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 /**
  * A caveat that is available without being in the way.
@@ -33,8 +33,8 @@ export function FinePrint({ summary, children, className }: FinePrintProps) {
   return (
     <details className={"group " + (className ?? "")}>
       <summary className="fold-head">
-        <CaretRightIcon
-          className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        <CaretDownIcon
+          className="h-3.5 w-3.5 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
           weight="bold"
           aria-hidden="true"
         />{" "}

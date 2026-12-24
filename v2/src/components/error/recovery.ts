@@ -181,7 +181,8 @@ const sentToServer = new Set<string>();
 
 /**
  * Tell our own server an error screen appeared, before it reloads or redirects
- * (owner, Oct 31 2026: the screen "disappears super quick ... it needs to log").
+ * (the owner's call,
+ * Oct 31 2026: the screen can go too fast to read, so it has to be logged).
  * PostHog is off for staff and Sentry isn't loaded on the sign-in pages, so this
  * is the one record that always exists. A beacon still goes out while the page
  * navigates away. Never throws.

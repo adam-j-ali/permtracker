@@ -6,7 +6,7 @@
  * - Stale deployment: reload to pick up new Server Action hashes
  */
 
-import { TIMEOUT_CONFIG } from "@/hooks/useInactivityTimeout";
+import { IDLE_LIMIT_MS, idleTimeLeft } from "@/lib/auth/idleClock";
 
 /** Errors that indicate session expiry, not real crashes */
 export const AUTH_ERROR_PATTERN = /not authenticated|User profile not found|Unauthenticated|could not verify identity/i;
@@ -22,23 +22,16 @@ export function isAuthError(message: string): boolean {
  *
  * When a laptop sleeps, JS timers freeze. On wake, Convex reconnects and
  * queries may throw before the inactivity timeout handler runs. This
- * catches that race: if last activity was at least the idle sign-out's time
- * ago (TIMEOUT_CONFIG.INACTIVITY_TIMEOUT), treat the error as a session
- * timeout and redirect gracefully. Read from the hook so the two can't
- * disagree: a copy of the old 15 minutes sent people to the sign-in page for
- * errors 15 to 30 minutes into an idle session that was still signed in.
+ * catches that race: once the idle clock (src/lib/auth/idleClock.ts) has run
+ * out, treat the error as a session timeout and redirect gracefully.
  */
 export function isLikelySessionTimeout(): boolean {
   try {
-    const stored = localStorage.getItem(TIMEOUT_CONFIG.STORAGE_KEY);
-    if (!stored) return false;
-    // A sign-in is activity too. The last-activity stamp is the previous
-    // session's until the idle timer's first run, so a page that failed on its
-    // first render after signing in read as hours idle and was sent back to the
-    // sign-in page (Oct 31 2026).
+    const now = Date.now();
+    // A sign-in is activity too. The clock is the previous session's until the app's first page starts it again, so a
+    // page that failed on its first render after signing in read as hours idle and was sent back to sign-in.
     const signedIn = Number(localStorage.getItem(LAST_LOGIN_KEY)) || 0;
-    const last = Math.max(parseInt(stored, 10) || 0, signedIn);
-    return Date.now() - last >= TIMEOUT_CONFIG.INACTIVITY_TIMEOUT;
+    return idleTimeLeft(now) <= 0 && now - signedIn >= IDLE_LIMIT_MS;
   } catch {
     return false;
   }

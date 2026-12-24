@@ -14,6 +14,7 @@ import type { CaseName } from "@/lib/myCase/whose";
 import { cn } from "@/lib/utils";
 import { longDate, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
+import { FoldCaret } from "@/components/data/Fold";
 
 /** A Google Calendar link that opens a new all-day event for one day; nothing is sent until the person saves. */
 export function googleCalendarHref(e: { words: string; date: string }): string {
@@ -171,9 +172,11 @@ export function MyCalendar({
           </p>
         )}{" "}
         {rest.length > 0 ? (
-          <details className="mt-4">
-            <summary className="link inline-flex min-h-11 cursor-pointer items-center font-semibold">
+          <details className="group/fold mt-4">
+            <summary className="link inline-flex min-h-11 cursor-pointer items-center font-semibold gap-1.5">
               {`${rest.length} more ${rest.length === 1 ? "estimate" : "estimates"}`}
+              {" "}
+              <FoldCaret />
             </summary>{" "}
             <ul className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
               {rest.map((w) => (

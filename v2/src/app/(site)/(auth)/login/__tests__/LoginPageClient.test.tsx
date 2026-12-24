@@ -15,7 +15,7 @@ const { signIn, lockOf, push, toastError, search } = vi.hoisted(() => ({
   toastError: vi.fn(),
 }));
 
-vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }) }));
+vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }), useAuthToken: () => null }));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: lockOf }),
   useMutation: () => vi.fn().mockResolvedValue(null),

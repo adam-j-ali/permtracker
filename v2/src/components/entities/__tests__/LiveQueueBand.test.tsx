@@ -34,8 +34,8 @@ describe("LiveQueueBand", () => {
     expect(
       screen.getByText("Waiting on a decision", { selector: "p" }),
     ).toBeInTheDocument();
-    // The tracker's own total isn't printed (owner, Nov 1 2026): the reader came
-    // for what is waiting, and "of 1,769 tracked" told them nothing they could use.
+    // The tracker's own total isn't printed (the owner's call, Nov 1 2026):
+    // the reader came for what is waiting, and the tracked total told them nothing they could use.
     expect(screen.queryByText(/1,769/)).not.toBeInTheDocument();
   });
 

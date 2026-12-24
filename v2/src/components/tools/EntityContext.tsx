@@ -10,6 +10,7 @@ import { formatInt } from "@/lib/format";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import { MIN_DECIDED_FOR_RATE } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * The context modules the 16,210 entity detail pages are built out of.
@@ -217,9 +218,11 @@ export function ReliabilityBand({
           ? `${formatInt(decided)} decided ${decided === 1 ? unit.replace(/s$/, "") : unit}: too few for an approval rate.`
           : `Over ${formatInt(decided)} decided ${unit}, this rate can't be told apart from the field in either direction.`}
       </p>{" "}
-      <details className="mt-1 max-w-3xl">
-        <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm font-bold underline decoration-2 underline-offset-4">
+      <details className="group/fold mt-1 max-w-3xl">
+        <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm font-bold underline decoration-2 underline-offset-4 gap-1.5">
           Why
+          {" "}
+          <FoldCaret />
         </summary>{" "}
         <p className="mt-1 text-base leading-relaxed text-soft">
           {withheld ? (
@@ -416,13 +419,14 @@ export function LimitsPanel({
     // click away, with the heading still in the outline; a reader meets the
     // heading and the count, not five paragraphs.
     <details
-      className={cn("group border-border bg-tint border", className)}
+      className={cn("group group/fold border-border bg-tint border", className)}
     >
       <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-4 px-5 py-3">
         <h3 className="font-heading text-lg font-bold">What these numbers don&apos;t say</h3>{" "}
         <span className="shrink-0 text-sm font-bold text-muted-foreground">
           {items.length} notes
-        </span>
+        </span>{" "}
+        <FoldCaret />
       </summary>{" "}
       <dl className="grid grid-cols-1 gap-5 border-t-2 border-border px-5 py-4 [&>*]:min-w-0 md:grid-cols-2">
         {items.map((i) => (
