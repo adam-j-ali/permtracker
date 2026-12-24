@@ -14,6 +14,7 @@
  * printed as D) stays withheld, not zero.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
 import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -303,20 +304,24 @@ export default async function I485ByFieldOfficePage() {
             ) : null}
           </section>{" "}
           {posted && fieldRows.length > 0 ? (
-            <section id="all-field-offices" className="mt-12 scroll-mt-24" aria-labelledby="all-field-offices-h">
-              <h2 id="all-field-offices-h" className="font-heading text-2xl font-bold">
-                All field offices together
-              </h2>{" "}
-              <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                {`USCIS posts some times for every field office at once, not office by office. Each is the time within which it finished 8 cases in 10, as of its ${formatAsOf(posted.published) ?? posted.published} posting.`}
-              </p>{" "}
-              <PostedFormsTable rows={fieldRows} label="Every form USCIS times for all field offices together" />{" "}
-              <p className="mt-2 text-base">
-                <a href="#every-office" className="link inline-flex min-h-11 items-center font-bold">
-                  See each office
-                </a>
-              </p>
-            </section>
+            <PhonePart title="All field offices together" className="max-sm:mt-3">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <section id="all-field-offices" className="mt-12 scroll-mt-24" aria-labelledby="all-field-offices-h">
+                  <h2 id="all-field-offices-h" className="font-heading text-2xl font-bold">
+                    All field offices together
+                  </h2>{" "}
+                  <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+                    {`USCIS posts some times for every field office at once, not office by office. Each is the time within which it finished 8 cases in 10, as of its ${formatAsOf(posted.published) ?? posted.published} posting.`}
+                  </p>{" "}
+                  <PostedFormsTable rows={fieldRows} label="Every form USCIS times for all field offices together" />{" "}
+                  <p className="mt-2 text-base">
+                    <a href="#every-office" className="link inline-flex min-h-11 items-center font-bold">
+                      See each office
+                    </a>
+                  </p>
+                </section>
+              </div>
+            </PhonePart>
           ) : null}
           <section id="busiest" className="mt-12 scroll-mt-24">
             <FigurePlate
@@ -419,10 +424,14 @@ export default async function I485ByFieldOfficePage() {
 
 
       <StepBothSources here="/i485-by-field-office" groups={["i485"]} />{" "}
-      <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
-        <FaqList items={FAQS} openFirst={false} />
-      </section>
+      <PhonePart title="FAQs" className="max-sm:mt-3">
+        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+          <section className="mt-12">
+            <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+            <FaqList items={FAQS} openFirst={false} />
+          </section>
+        </div>
+      </PhonePart>
 
       <PageBasics title="More questions"
         page="i485-by-field-office"
