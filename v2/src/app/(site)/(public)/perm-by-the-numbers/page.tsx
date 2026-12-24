@@ -51,6 +51,7 @@ import { yearOnYear } from "@/lib/pwdNow";
 import { ChartTips } from "@/components/data/ChartTips";
 import { Tile } from "@/components/numbers/Tile";
 import { ProgramGlance } from "@/components/numbers/ProgramGlance";
+import { SectionFold } from "@/components/ui/section-fold";
 import { getProgramGlance } from "@/lib/db/programGlance";
 import { getRfiClock } from "@/lib/db/rfiClock";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
@@ -377,6 +378,7 @@ export default async function PermByTheNumbersPage() {
         {sizeWaits ? (
           <Tile
             id="by-size"
+            foldOnPhone="Show the wait for each employer size"
             className="lg:col-span-12"
             figure={`${formatInt(Math.min(...sizeWaits.bands.map((b) => b.p50)))} to ${formatInt(Math.max(...sizeWaits.bands.map((b) => b.p50)))} days`}
             claim={`by employer size, for the cases DOL decided in ${monthYear(sizeWaits.month)}`}
@@ -402,6 +404,7 @@ export default async function PermByTheNumbersPage() {
         {stages && held.length > 0 ? (
           <Tile
             id="holds"
+            foldOnPhone="Show the employers with the most holds"
             className="lg:col-span-5"
             figure={formatInt(onHold)}
             claim="cases DOL has put on hold"
@@ -447,6 +450,7 @@ export default async function PermByTheNumbersPage() {
         {jobRows.length > 0 ? (
           <Tile
             id="jobs"
+            foldOnPhone="Show the jobs filed most"
             className="lg:col-span-6"
             claim="The jobs filed most"
             sub={`In the last ${RECENT_DAYS} days, as DOL prints the job title.`}
@@ -458,6 +462,7 @@ export default async function PermByTheNumbersPage() {
         {employerRows.length > 0 ? (
           <Tile
             id="employers"
+            foldOnPhone="Show the employers filing most"
             className="lg:col-span-6"
             claim="The employers filing most"
             sub={`In the last ${RECENT_DAYS} days. Each name opens the employer's record.`}
@@ -469,6 +474,7 @@ export default async function PermByTheNumbersPage() {
         {newEmployers.employers > 0 ? (
           <Tile
             id="new-employers"
+            foldOnPhone="Show the newest employers"
             className="lg:col-span-7"
             figure={formatInt(newEmployers.employers)}
             claim="employers new to PERM"
@@ -539,6 +545,7 @@ export default async function PermByTheNumbersPage() {
         {pwd ? (
           <Tile
             id="wage-requests"
+            foldOnPhone="Show the requests by filing month"
             className="lg:col-span-4"
             figure={formatInt(pwd.pending)}
             claim="PERM wage requests waiting"
@@ -558,6 +565,7 @@ export default async function PermByTheNumbersPage() {
         {lastStep && steps.length >= 2 ? (
           <Tile
             id="dol-page"
+            foldOnPhone="Show the months DOL's page reached"
             className="lg:col-span-4"
             figure={monthYear(lastStep.month)}
             claim={`the last month DOL's page showed, on ${longDate(lastStep.asOf)}`}
@@ -586,6 +594,7 @@ export default async function PermByTheNumbersPage() {
         {calendar.length > 0 ? (
           <Tile
             id="bulletins"
+            foldOnPhone="Show which months are in the table"
             className="md:col-span-2 lg:col-span-4"
             figure={formatInt(tally.held)}
             claim="visa bulletins in one table"
@@ -609,10 +618,8 @@ export default async function PermByTheNumbersPage() {
       <ProgramGlance groups={glance} />{" "}
 
       {sorter ? (
-        <section aria-labelledby="count-h" className="mt-16">
-          <h2 id="count-h" className="font-heading text-2xl font-bold">
-            How we count it
-          </h2>{" "}
+        <section aria-labelledby="count-h" className="mt-16 max-sm:mt-0">
+          <SectionFold headingId="count-h" title="How we count it" line="We ask DOL about every waiting case and add up its answers.">
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
             Our sweep asks DOL&rsquo;s case-status search about each case still waiting {caseChecksPerDay()}, 50 numbers
             at a time, and every {DAYTIME_CHECKS.everyMinutes} minutes in the day about the cases DOL is deciding. It
@@ -621,6 +628,7 @@ export default async function PermByTheNumbersPage() {
           <div className="mt-6">
             <CardSorterFigure run={sorter} />
           </div>
+          </SectionFold>
         </section>
       ) : null}{" "}
 

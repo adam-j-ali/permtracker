@@ -105,7 +105,7 @@ export default async function GreenCardTimelinePage() {
         </Link>
         .
       </p>
-      <StepBothSources here="/tools/green-card-timeline" groups={["pwd", "perm", "i140", "i485", "consular"]} />{" "}
+      <StepBothSources here="/tools/green-card-timeline" groups={["pwd", "perm", "i140", "i485", "consular"]} foldOnPhone />{" "}
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
         <FaqList items={FAQS} />

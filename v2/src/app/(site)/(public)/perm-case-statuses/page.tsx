@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PhoneFold } from "@/components/ui/phone-fold";
+import { SectionFold } from "@/components/ui/section-fold";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { FinePrint } from "@/components/data/FinePrint";
@@ -126,13 +128,45 @@ function ProgramSection({
   id,
   title,
   lede,
+  foldLine,
   children,
 }: {
   id: string;
   title: string;
   lede: ReactNode;
+  /** On a phone the banner is the handle of its statuses, saying what's inside. */
+  foldLine?: string;
   children: ReactNode;
 }) {
+  const body = (
+    <>
+      <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">{lede}</p>{" "}
+      <div className="mt-4 border-2 border-border bg-card shadow-hard-sm">{children}</div>
+    </>
+  );
+  if (foldLine) {
+    return (
+      <section id={id} aria-labelledby={`${id}-title`} className="mt-3 scroll-mt-28 sm:mt-14">
+        <PhoneFold
+          anchored
+          className="max-sm:border-b-2 max-sm:border-border"
+          title={
+            <hgroup className="min-w-0 flex-1 max-sm:py-2">
+              <h2 id={`${id}-title`} className="font-heading text-lg font-bold sm:text-2xl">
+                <span className="dark flex items-center gap-3 border-2 border-black bg-[#141414] px-5 py-4 text-foreground">
+                  <span aria-hidden="true" className="size-3.5 shrink-0 bg-primary" />
+                  <span>{keepWhole(title)}</span>
+                </span>
+              </h2>{" "}
+              <p className="mt-2 text-base leading-snug sm:hidden">{foldLine}</p>
+            </hgroup>
+          }
+        >
+          {body}
+        </PhoneFold>
+      </section>
+    );
+  }
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="mt-14 scroll-mt-28">
       <div className="dark flex items-center gap-3 border-2 border-black bg-[#141414] px-5 py-4 text-foreground">
@@ -141,8 +175,7 @@ function ProgramSection({
           {keepWhole(title)}
         </h2>
       </div>{" "}
-      <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">{lede}</p>{" "}
-      <div className="mt-4 border-2 border-border bg-card shadow-hard-sm">{children}</div>
+      {body}
     </section>
   );
 }
@@ -464,6 +497,7 @@ export default async function PermCaseStatusesPage() {
 
       <ProgramSection
         id="program-wage"
+        foldLine={`${PWD_STATUSES.length} statuses, each with what it means and how many cases carry it.`}
         title="Prevailing wage requests (ETA-9141)"
         lede={
           <>
@@ -483,6 +517,7 @@ export default async function PermCaseStatusesPage() {
 
       <ProgramSection
         id="program-lca"
+        foldLine={`${LCA_STATUSES.length} statuses, each with what it means and how many cases carry it.`}
         title="H-1B labor condition applications (ETA-9035)"
         lede={
           <>
@@ -503,6 +538,7 @@ export default async function PermCaseStatusesPage() {
 
       <ProgramSection
         id="program-h2"
+        foldLine={`${SEASONAL_STATUSES.length} statuses, each with what it means and how many cases carry it.`}
         title="H-2A and H-2B (ETA-9142A, ETA-9142B and their wage requests)"
         lede={
           <>
@@ -527,10 +563,8 @@ export default async function PermCaseStatusesPage() {
         </div>
       </ProgramSection>
 
-      <section aria-labelledby="stage-ages" className="mt-14 max-w-3xl">
-        <h2 id="stage-ages" className="font-heading text-2xl font-bold">
-          Where in a PERM case&apos;s life each status shows up
-        </h2>{" "}
+      <section aria-labelledby="stage-ages" className="mt-14 max-sm:mt-0 max-w-3xl">
+        <SectionFold headingId="stage-ages" title={"Where in a PERM case\u2019s life each status shows up"} line="How old a waiting case usually is at each status, November 1, 2026.">
         <p className="mt-3 text-base leading-relaxed text-soft">
           This is our scan of every pending case on November 1, 2026.{" "}
           <Link href="/perm-rfi-audit" className="link">
@@ -576,12 +610,11 @@ export default async function PermCaseStatusesPage() {
             denied. Read it as a map of where a status sits. It doesn&apos;t say how long a stage lasts.
           </p>
         </FinePrint>
+        </SectionFold>
       </section>
 
-      <section aria-labelledby="status-limits" className="mt-14 max-w-3xl">
-        <h2 id="status-limits" className="font-heading text-2xl font-bold">
-          What a status can&apos;t tell you
-        </h2>{" "}
+      <section aria-labelledby="status-limits" className="mt-14 max-sm:mt-0 max-w-3xl">
+        <SectionFold headingId="status-limits" title={"What a status can\u2019t tell you"} line="It carries no date, and a count doesn't say how long a case stays.">
         <ul className="mt-3 list-disc space-y-2 pl-6 text-base leading-relaxed text-soft">
           {STATUS_LIMITS.map((line) => (
             <li key={line}>{line}{" "}</li>
@@ -595,6 +628,7 @@ export default async function PermCaseStatusesPage() {
             .
           </li>
         </ul>
+        </SectionFold>
       </section>
 
       <section className="mt-14 max-w-3xl" aria-labelledby="status-faq">

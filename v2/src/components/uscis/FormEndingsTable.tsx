@@ -3,6 +3,7 @@ import Link from "next/link";
 import { keepWhole, KeepWhole } from "@/components/ui/keep-whole";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { SectionFold } from "@/components/ui/section-fold";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { formEndings, OTHER_FORMS } from "@/lib/uscis/formEndings";
@@ -15,10 +16,8 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
   const { rows, without } = formEndings(doc);
   if (!rows.length) return null;
   return (
-    <section id="how-cases-ended" className="mt-10 scroll-mt-24" aria-labelledby="how-cases-ended-h">
-      <h2 id="how-cases-ended-h" className="font-heading text-2xl font-bold">
-        How each form&apos;s cases have ended
-      </h2>{" "}
+    <section id="how-cases-ended" className="mt-10 max-sm:mt-0 scroll-mt-24" aria-labelledby="how-cases-ended-h">
+      <SectionFold headingId="how-cases-ended-h" title={"How each form\u2019s cases have ended"} line="Approved, denied and still open, counted for each form.">
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
         <KeepWhole>
           {`The online cases our sample has checked, each at its newest status, as of ${formatAsOf(doc.as_of)}. These are counts, not approval rates: we check some filing months far more fully than others.`}
@@ -57,6 +56,7 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
           Approvals and denials day by day
         </Link>
       </p>
+      </SectionFold>
     </section>
   );
 }
