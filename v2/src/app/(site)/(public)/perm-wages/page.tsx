@@ -280,10 +280,10 @@ export default async function PermWagesPage() {
             </PhonePart>
           ) : null}
 
-          <section id="all" className="mt-16 border-t-4 border-foreground pt-4">
+          <section id="all" className="mt-16 max-sm:mt-0 border-t-4 border-foreground pt-4 max-sm:border-t-0 max-sm:pt-0">
             <SectionFold
               headingId="all-occupations"
-              headingClass="text-3xl sm:text-4xl"
+              headingClass="sm:text-4xl"
               title={`All ${occupationCount.toLocaleString("en-US")} occupations`}
               line="Each job's cases and pay, to search, sort and download."
             >

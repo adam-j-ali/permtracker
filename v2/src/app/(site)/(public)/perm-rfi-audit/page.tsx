@@ -23,6 +23,7 @@
  *     transition, so there is no honest series to draw.
  */
 
+import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
@@ -605,12 +606,7 @@ function Section({
   foldLine?: string;
 }) {
   const heading = (
-    <h2 className="min-w-0 font-heading text-2xl font-bold leading-tight sm:text-3xl">
-      {title}
-      {foldOnPhone && foldLine ? (
-        <span data-line={foldLine} className="mt-1 block font-sans text-base font-normal leading-snug opacity-80 after:content-[attr(data-line)] sm:hidden" />
-      ) : null}
-    </h2>
+    <h2 className={cn("font-heading font-bold leading-tight sm:text-3xl", foldOnPhone ? "text-lg" : "text-2xl")}>{title}</h2>
   );
   const body = (
     <>
@@ -628,9 +624,18 @@ function Section({
     </>
   );
   return (
-    <section id={id} className="mt-14 scroll-mt-32 sm:mt-20">
+    <section id={id} className={cn("mt-14 scroll-mt-32 sm:mt-20", foldOnPhone && "max-sm:mt-3")}>
       {foldOnPhone ? (
-        <PhoneFold anchored title={heading}>
+        <PhoneFold
+          anchored
+          className="max-sm:border-b-2 max-sm:border-border"
+          title={
+            <hgroup className="min-w-0 flex-1 max-sm:py-2">
+              {heading}{" "}
+              {foldLine ? <p className="mt-1 text-base leading-snug text-soft sm:hidden">{foldLine}</p> : null}
+            </hgroup>
+          }
+        >
           {body}
         </PhoneFold>
       ) : (

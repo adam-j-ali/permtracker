@@ -146,18 +146,20 @@ function ProgramSection({
   );
   if (foldLine) {
     return (
-      <section id={id} aria-labelledby={`${id}-title`} className="mt-6 scroll-mt-28 sm:mt-14">
+      <section id={id} aria-labelledby={`${id}-title`} className="mt-3 scroll-mt-28 sm:mt-14">
         <PhoneFold
           anchored
+          className="max-sm:border-b-2 max-sm:border-border"
           title={
-            <h2 id={`${id}-title`} className="min-w-0 flex-1 font-heading text-2xl font-bold">
-              <span className="dark flex items-center gap-3 border-2 border-black bg-[#141414] px-5 py-4 text-foreground">
-                <span aria-hidden="true" className="size-3.5 shrink-0 bg-primary" />
-                <span>{keepWhole(title)}</span>
-              </span>
-              {/* Drawn by the stylesheet, so the heading's own words stay the heading's. */}
-              <span data-line={foldLine} className="mt-2 block font-sans text-base font-normal leading-snug after:content-[attr(data-line)] sm:hidden" />
-            </h2>
+            <hgroup className="min-w-0 flex-1 max-sm:py-2">
+              <h2 id={`${id}-title`} className="font-heading text-lg font-bold sm:text-2xl">
+                <span className="dark flex items-center gap-3 border-2 border-black bg-[#141414] px-5 py-4 text-foreground">
+                  <span aria-hidden="true" className="size-3.5 shrink-0 bg-primary" />
+                  <span>{keepWhole(title)}</span>
+                </span>
+              </h2>{" "}
+              <p className="mt-2 text-base leading-snug sm:hidden">{foldLine}</p>
+            </hgroup>
           }
         >
           {body}
@@ -561,7 +563,7 @@ export default async function PermCaseStatusesPage() {
         </div>
       </ProgramSection>
 
-      <section aria-labelledby="stage-ages" className="mt-14 max-w-3xl">
+      <section aria-labelledby="stage-ages" className="mt-14 max-sm:mt-0 max-w-3xl">
         <SectionFold headingId="stage-ages" title={"Where in a PERM case\u2019s life each status shows up"} line="How old a waiting case usually is at each status, November 1, 2026.">
         <p className="mt-3 text-base leading-relaxed text-soft">
           This is our scan of every pending case on November 1, 2026.{" "}
@@ -611,7 +613,7 @@ export default async function PermCaseStatusesPage() {
         </SectionFold>
       </section>
 
-      <section aria-labelledby="status-limits" className="mt-14 max-w-3xl">
+      <section aria-labelledby="status-limits" className="mt-14 max-sm:mt-0 max-w-3xl">
         <SectionFold headingId="status-limits" title={"What a status can\u2019t tell you"} line="It carries no date, and a count doesn't say how long a case stays.">
         <ul className="mt-3 list-disc space-y-2 pl-6 text-base leading-relaxed text-soft">
           {STATUS_LIMITS.map((line) => (

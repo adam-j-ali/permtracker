@@ -12,7 +12,7 @@ export function SectionFold({
   headingId,
   title,
   line,
-  headingClass = "text-2xl",
+  headingClass = "sm:text-2xl",
   children,
 }: {
   headingId: string;
@@ -25,12 +25,14 @@ export function SectionFold({
   return (
     <PhoneFold
       anchored
+      className="max-sm:mt-3 max-sm:border-b-2 max-sm:border-border"
       title={
-        <h2 id={headingId} className={cn("min-w-0 font-heading font-bold leading-tight", headingClass)}>
-          {title}
-          {/* Drawn by the stylesheet, so the heading's own words stay the heading's. */}
-          <span data-line={line} className="mt-1 block font-sans text-base font-normal leading-snug opacity-80 after:content-[attr(data-line)] sm:hidden" />
-        </h2>
+        <hgroup className="min-w-0 flex-1 max-sm:py-2">
+          <h2 id={headingId} className={cn("font-heading text-lg font-bold leading-tight", headingClass)}>
+            {title}
+          </h2>{" "}
+          <p className="mt-1 text-base leading-snug text-soft sm:hidden">{line}</p>
+        </hgroup>
       }
     >
       {children}

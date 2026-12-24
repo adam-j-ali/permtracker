@@ -16,7 +16,7 @@ export function FormEndingsTable({ doc }: { doc: SampleMonthsDoc }) {
   const { rows, without } = formEndings(doc);
   if (!rows.length) return null;
   return (
-    <section id="how-cases-ended" className="mt-10 scroll-mt-24" aria-labelledby="how-cases-ended-h">
+    <section id="how-cases-ended" className="mt-10 max-sm:mt-0 scroll-mt-24" aria-labelledby="how-cases-ended-h">
       <SectionFold headingId="how-cases-ended-h" title={"How each form\u2019s cases have ended"} line="Approved, denied and still open, counted for each form.">
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
         <KeepWhole>

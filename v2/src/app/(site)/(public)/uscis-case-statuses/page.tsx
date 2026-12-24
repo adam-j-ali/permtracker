@@ -141,15 +141,16 @@ export default async function UscisCaseStatusesPage() {
                 withdrawn purple), an ink band for the rest; the words name it, so colour never says it alone. */}
             <PhoneFold
               anchored
+              className="max-sm:border-b-2 max-sm:border-border"
               title={
-                <h2 id={`${g.key}-title`} className="min-w-0 flex-1 font-heading text-2xl font-bold">
-                  <span className={`block border-2 border-foreground px-3 py-2 ${headingBand(g.key)}`}>{keepWhole(g.name)}</span>
-                  {/* Drawn by the stylesheet: the sentence itself is in the part below. */}
-                  <span data-line={g.means} className="mt-2 block font-sans text-base font-normal leading-snug after:content-[attr(data-line)] sm:hidden" />
-                </h2>
+                <hgroup className="min-w-0 flex-1 max-sm:py-2">
+                  <h2 id={`${g.key}-title`} className={`border-2 border-foreground px-3 py-2 font-heading text-lg font-bold sm:text-2xl ${headingBand(g.key)}`}>
+                    {keepWhole(g.name)}
+                  </h2>{" "}
+                  <p className="mt-2 max-w-2xl text-base">{keepWhole(g.means)}</p>
+                </hgroup>
               }
             >
-            <p className="mt-2 max-w-2xl text-base">{keepWhole(g.means)}</p>{" "}
             <p className="mt-2 max-w-2xl text-base text-soft">
               <b className="text-foreground">What to do:</b> {keepWhole(g.next)}
             </p>{" "}
@@ -192,7 +193,7 @@ export default async function UscisCaseStatusesPage() {
         })}
       </div>{" "}
       <OpenOnHash />{" "}
-      <section id="usual-order" className="mt-10 scroll-mt-24" aria-labelledby="usual-order-h">
+      <section id="usual-order" className="mt-10 max-sm:mt-0 scroll-mt-24" aria-labelledby="usual-order-h">
         <SectionFold headingId="usual-order-h" title="The usual order" line="From received to decided, drawn step by step.">
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           Not every case has every step, and some skip straight to a decision. Tap a status for what it means.
@@ -201,7 +202,7 @@ export default async function UscisCaseStatusesPage() {
         </SectionFold>
       </section>{" "}
       {i130Road.length > 1 && nextDoc ? (
-        <section id="i130-road" className="mt-10 scroll-mt-24" aria-labelledby="i130-road-h">
+        <section id="i130-road" className="mt-10 max-sm:mt-0 scroll-mt-24" aria-labelledby="i130-road-h">
           <SectionFold headingId="i130-road-h" title={<KeepWhole>{"The I-130's usual road"}</KeepWhole>} line="What came next after the receipt, step by step.">
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
             <KeepWhole>
@@ -220,7 +221,7 @@ export default async function UscisCaseStatusesPage() {
       ) : null}{" "}
       {nextDoc
         ? formRoads.map((r) => (
-            <section key={r.form} id={r.id} className="mt-10 scroll-mt-24" aria-labelledby={`${r.id}-h`}>
+            <section key={r.form} id={r.id} className="mt-10 max-sm:mt-0 scroll-mt-24" aria-labelledby={`${r.id}-h`}>
               <SectionFold headingId={`${r.id}-h`} title={<KeepWhole>{r.title}</KeepWhole>} line="What came next after the receipt, step by step.">
               <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
                 <KeepWhole>

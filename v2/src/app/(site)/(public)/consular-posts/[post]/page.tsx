@@ -398,7 +398,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       ) : null}
 
       {classCounts.length ? (
-        <section className="mt-12" aria-labelledby="by-class-h">
+        <section className="mt-12 max-sm:mt-0" aria-labelledby="by-class-h">
           <SectionFold headingId="by-class-h" title="Immigrant visas by class" line="Which visa classes were issued here, month by month.">
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
             <KeepWhole>{"State's visa class codes, each with the category State files it in. A K-1 isn't an immigrant visa, so it isn't here."}</KeepWhole>

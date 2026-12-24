@@ -333,10 +333,10 @@ export default async function UscisReceiptBlocksPage() {
         // The chapter bar's "Pick a period" and the old #receipt-months both land here.
         <div id="pick" className="scroll-mt-24">
           {loaded && packed.length && monthsDoc ? (
-            <section id="receipt-months" className="mt-12 scroll-mt-24" aria-labelledby="months-title">
+            <section id="receipt-months" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="months-title">
               <SectionFold
                 headingId="months-title"
-                headingClass="text-3xl sm:text-4xl"
+                headingClass="sm:text-4xl"
                 title="Every receipt month"
                 line={
                   i485Reached
@@ -370,7 +370,7 @@ export default async function UscisReceiptBlocksPage() {
         loaded && meta ? (
           <>
             {moved && movesDoc ? (
-              <section id="moved-day" className="mt-12 scroll-mt-24" aria-labelledby="moved-title">
+              <section id="moved-day" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="moved-title">
                 <SectionFold headingId="moved-title" title={`What moved on ${movedOn}`} line={`${formatInt(movesDoc.total)} cases changed status, block by block.`}>
                 <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
                   {`The sample saw ${formatInt(movesDoc.total)} cases change status that day, in ${formatInt(moved.rows.length + movesDoc.more)} blocks. ${
@@ -409,11 +409,11 @@ export default async function UscisReceiptBlocksPage() {
             ) : null}
 
             {waits.length && monthsDoc ? (
-              <section id="how-long" className="mt-12 scroll-mt-24" aria-labelledby="wait-title">
+              <section id="how-long" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="wait-title">
                 <SectionFold
                   headingId="wait-title"
                   title={"How long half a month\u2019s cases take"}
-                  line={`${waits[0]!.v.name}: half decided within ${monthWaitText(waits[0]!.wait)}. Every form inside.`}
+                  line={`${waits[0]!.v.name}: half decided within ${monthWaitText(waits[0]!.wait)}. Open it for every form.`}
                 >
                 <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
                   {keepWhole(
@@ -458,7 +458,7 @@ export default async function UscisReceiptBlocksPage() {
             ) : null}
 
             {counted.length ? (
-              <section id="whole-blocks" className="mt-12 scroll-mt-24" aria-labelledby="whole-title">
+              <section id="whole-blocks" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="whole-title">
                 <SectionFold headingId="whole-title" title="Blocks with every number checked" line={`${formatInt(counted.length)} ${counted.length === 1 ? "block" : "blocks"}, each counted exactly.`}>
                 <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
                   Each of these blocks had all 100,000 receipt numbers checked, one at a time, so its figures count every
@@ -492,7 +492,7 @@ export default async function UscisReceiptBlocksPage() {
               </FigurePlate>
             </section>
 
-            <section id="every-block" className="mt-12 scroll-mt-24" aria-labelledby="all-title">
+            <section id="every-block" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="all-title">
               <SectionFold headingId="all-title" title="Every block with cases" line={`${formatInt(held.length)} online blocks, each with its own page.`}>
               <BlockLinkList
                 id="blocks"
@@ -507,7 +507,7 @@ export default async function UscisReceiptBlocksPage() {
             </section>
 
             {paperBlocks.length ? (
-              <section className="mt-12" aria-labelledby="paper-title">
+              <section className="mt-12 max-sm:mt-0" aria-labelledby="paper-title">
                 <SectionFold headingId="paper-title" title={"Paper filings\u2019 blocks"} line={`${formatInt(paperBlocks.length)} blocks of mailed filings.`}>
                 <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
                   A paper receipt&apos;s block is 10,000 numbers from one service center&apos;s count for a fiscal year.
