@@ -5,7 +5,7 @@
 import { VISA_READING_CONSENT_TEXT } from "../../../convex/lib/visaReadingConsent";
 import { visaStatus } from "../../../convex/lib/visaStatus";
 import { el } from "../view";
-import type { VisaPending } from "./control";
+import { RETRY_TIMES, type VisaPending, type VisaUnsaved } from "./control";
 
 export interface VisaReading {
   open: boolean;
@@ -18,9 +18,13 @@ export interface VisaHandlers {
   onOpenPage(): void;
   onOpenCases(): void;
   onPick(caseId: string, status: HTMLElement): void;
+  onTryAgain(button: HTMLButtonElement, status: HTMLElement): void;
 }
 
-export function visaCardEl(doc: Document, on: boolean, pending: VisaPending | null, h: VisaHandlers): HTMLElement {
+const TRYING_LINE = "Your last look isn't saved yet, because PERM Tracker couldn't be reached. The extension tries again once a minute for five minutes.";
+const GAVE_UP_LINE = "Your last look wasn't saved, because PERM Tracker couldn't be reached. It's kept here until you close Chrome.";
+
+export function visaCardEl(doc: Document, on: boolean, pending: VisaPending | null, h: VisaHandlers, unsaved: readonly VisaUnsaved[] = []): HTMLElement {
   const card = el(doc, "section", "card");
   card.setAttribute("aria-labelledby", "visa-h");
   const head = el(doc, "h3", undefined, "Your visa status");
@@ -51,6 +55,11 @@ export function visaCardEl(doc: Document, on: boolean, pending: VisaPending | nu
     return card;
   }
 
+  if (unsaved.length > 0) {
+    const gaveUp = unsaved.some((u) => u.tries >= RETRY_TIMES);
+    card.append(el(doc, "p", undefined, gaveUp ? GAVE_UP_LINE : TRYING_LINE));
+    if (gaveUp) card.append(button("go wide", "Try saving it again", (b) => h.onTryAgain(b, status)));
+  }
   if (pending?.read && pending.choose.length > 0) {
     const label = visaStatus(pending.read.status)?.label ?? "Your status";
     const ask = el(doc, "p", undefined, `State's page says ${label}. ${pending.message}`);
@@ -63,7 +72,7 @@ export function visaCardEl(doc: Document, on: boolean, pending: VisaPending | nu
       list.append(item);
     }
     card.append(ask, list);
-  } else {
+  } else if (unsaved.length === 0 || pending?.unknown) {
     card.append(el(doc, "p", undefined, pending?.message ?? "Check your status on State's page in this browser, and the result is saved to your case."));
   }
   if (pending?.unknown) card.append(button("go wide", "Open my cases", () => h.onOpenCases()));

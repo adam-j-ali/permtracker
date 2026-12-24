@@ -16,16 +16,20 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getCurrentUserIdOrNull } from "./lib/auth";
+import { bumpOutcome } from "./lib/authOutcomes";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import { caseInSentence } from "./lib/caseLabel";
 import { addDaysToISO } from "./lib/dateValidation";
 import { sessionNow } from "./lib/extensionSession";
 import { isNvcCaseNumber } from "./lib/perm/greenCard";
-import { easternDay } from "./lib/time";
+import { checkAndRecordRateLimit } from "./lib/rateLimit";
+import { MS_PER_DAY, easternDay } from "./lib/time";
 import { readUserCases } from "./lib/userCases";
 import { VISA_READING_CONSENT_VERSION } from "./lib/visaReadingConsent";
 import { visaStatus, type VisaKind, type VisaStatusKey } from "./lib/visaStatus";
 import {
+  VISA_NOTES_A_DAY,
+  VISA_NOTE_KINDS,
   lookRefusal,
   tightNumber,
   visaKindValidator,
@@ -311,6 +315,24 @@ export const saveFromExtension = mutation({
       message: holders.length > 1 ? "More than one of your cases holds that number. Pick the one this is for." : "None of your cases holds that number. Pick the one this is for.",
       choose: from.slice(0, CHOICES).map((c) => ({ id: c._id as string, label: caseInSentence(c, "Your case") })),
     };
+  },
+});
+
+/**
+ * State's page wasn't what the extension reads (lib/visaLooks.ts VISA_PAGE_NOTES): one more in the day's count, a few a
+ * day at most from one account. Past that it still answers ok, since the person has nothing to do about it.
+ */
+export const noteFromExtension = mutation({
+  args: { tokenHash: v.string(), what: v.union(v.literal("unknown-status"), v.literal("layout")) },
+  returns: offResult,
+  handler: async (ctx, { tokenHash, what }) => {
+    if (!visaStatusOpen()) return { ok: false, message: NOT_OPEN };
+    const session = await sessionNow(ctx, tokenHash);
+    if (!session) return { ok: false, message: SIGNED_OUT };
+    if (!(await activeConsent(ctx, session.userId))) return { ok: false, message: "Turn on reading your visa status first." };
+    const room = await checkAndRecordRateLimit(ctx, session.userId, "visa_page_note", { limit: VISA_NOTES_A_DAY, windowMs: MS_PER_DAY });
+    if (room.allowed) await bumpOutcome(ctx, VISA_NOTE_KINDS[what]);
+    return { ok: true, message: "Noted." };
   },
 });
 

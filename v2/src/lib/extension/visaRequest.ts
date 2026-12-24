@@ -1,3 +1,5 @@
+import { VISA_PAGE_NOTES, type VisaPageNote } from "@convex/lib/visaLooks";
+
 /**
  * The body of POST /api/extension/visa, read before anything else runs: a length cap, then JSON, then each field. Any
  * field outside the list refuses the whole request, so nothing the extension had no right to send (a passport number,
@@ -8,6 +10,7 @@ export const VISA_BODY_MAX = 1_000;
 export type VisaRequest =
   | { do: "consent"; version: string }
   | { do: "off"; deleteSaved: boolean }
+  | { do: "note"; what: VisaPageNote }
   | { do: "save"; status: string; kind?: "iv" | "niv"; statedOn?: string; createdOn?: string; caseNumber?: string; caseId?: string };
 
 const FIELDS = {
@@ -39,6 +42,10 @@ export function parseVisaRequest(text: string): VisaRequest | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const b = body as Record<string, unknown>;
   if (b.do === "off") return typeof b.deleteSaved === "boolean" && Object.keys(b).length === 2 ? { do: "off", deleteSaved: b.deleteSaved } : null;
+  if (b.do === "note") {
+    const what = VISA_PAGE_NOTES.find((n) => n === b.what);
+    return what && Object.keys(b).length === 2 ? { do: "note", what } : null;
+  }
   if (b.do === "consent") {
     const f = strings(b, FIELDS.consent);
     return f?.version ? { do: "consent", version: f.version } : null;

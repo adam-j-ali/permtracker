@@ -3072,7 +3072,7 @@ export default defineSchema({
    */
   authOutcomes: defineTable({
     day: v.string(),
-    /** One of RESET_OUTCOMES in convex/lib/authOutcomes.ts. */
+    /** One of RESET_OUTCOMES in convex/lib/resetOutcomes.ts, or of VISA_NOTE_KINDS in convex/lib/visaLooks.ts. */
     kind: v.string(),
     count: v.number(),
   }).index("by_day_kind", ["day", "kind"]),

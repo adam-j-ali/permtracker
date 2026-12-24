@@ -28,9 +28,10 @@ export const PERMISSIONS = ["storage", "activeTab", "scripting", "identity", "co
 /**
  * Reading the person's USCIS account, only when its switch is on (uscis/flags.ts): `alarms` for the six-hourly
  * check (and, with reading while the tab is closed, the ten-minute one), and the account's site as an OPTIONAL host
- * permission, asked for when the person turns reading on and never at install.
+ * permission, asked for when the person turns reading on and never at install. A visa status that couldn't be saved is
+ * tried again on an alarm too (visa/control.ts).
  */
-export const USCIS_PERMISSIONS = USCIS_READING_ENABLED ? (["alarms"] as const) : ([] as const);
+export const USCIS_PERMISSIONS = USCIS_READING_ENABLED || VISA_STATUS_READING ? (["alarms"] as const) : ([] as const);
 export const OPTIONAL_HOSTS = [
   ...(USCIS_READING_ENABLED ? [USCIS_MATCH] : []),
   // State's visa status page, the same way: asked for when the person turns that reading on (visa/flags.ts).

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * POST /api/extension/visa: a signed-in browser's reading of the visa status page the person is looking at. The body is
- * `{ "do": "consent", version }`, `{ "do": "save", status, … }` or `{ "do": "off", deleteSaved }`
+ * `{ "do": "consent", version }`, `{ "do": "save", status, … }`, `{ "do": "note", what }` or `{ "do": "off", deleteSaved }`
  * (src/lib/extension/visaRequest.ts); each goes to its function in convex/visaStatus.ts, which refuses every save while
  * Convex's VISA_STATUS_OPEN isn't "on". Nothing from the body is ever logged.
  */
@@ -33,6 +33,8 @@ export async function POST(request: Request): Promise<Response> {
       result = await fetchMutation(api.visaStatus.consentFromExtension, { tokenHash, version: req.version });
     } else if (req.do === "off") {
       result = await fetchMutation(api.visaStatus.turnOffFromExtension, { tokenHash, deleteSaved: req.deleteSaved });
+    } else if (req.do === "note") {
+      result = await fetchMutation(api.visaStatus.noteFromExtension, { tokenHash, what: req.what });
     } else {
       const { status, kind, statedOn, createdOn, caseNumber, caseId } = req;
       result = await fetchMutation(api.visaStatus.saveFromExtension, { tokenHash, status, kind, statedOn, createdOn, caseNumber, caseId });

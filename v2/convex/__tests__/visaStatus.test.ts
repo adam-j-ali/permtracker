@@ -233,6 +233,19 @@ describe("the extension's reading", () => {
     expect(await rows(t)).toEqual([]);
   });
 
+  it("counts a page it couldn't read a few times a day at most, only after the yes, and keeps no case or words", async () => {
+    const { t, yes } = await linked();
+    const note = (what: "layout" | "unknown-status") => t.mutation(api.visaStatus.noteFromExtension, { tokenHash: HASH, what });
+    const counts = () => t.run(async (ctx) => (await ctx.db.query("authOutcomes").collect()).map(({ day, kind, count }) => ({ day, kind, count })));
+    expect((await note("layout")).ok).toBe(false);
+    await yes();
+    for (const what of ["layout", "unknown-status", "layout", "layout", "layout"] as const) expect((await note(what)).ok).toBe(true);
+    const day = easternDay();
+    expect(await counts()).toEqual([{ day, kind: "visaLayout", count: 2 }, { day, kind: "visaUnknownStatus", count: 1 }]);
+    vi.stubEnv("VISA_STATUS_OPEN", "");
+    expect((await note("layout")).ok).toBe(false);
+  });
+
   it("takes back what it read and leaves what the person picked", async () => {
     const { t, me, add, yes, read } = await linked();
     const [a, b] = [await add(), await add()];

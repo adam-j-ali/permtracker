@@ -32,6 +32,17 @@ export const VISA_LOOK_REMINDER_NOTE =
 export const visaStatusKeyValidator = v.union(...VISA_STATUSES.map((s) => v.literal(s.key)));
 export const visaKindValidator = v.union(v.literal("iv"), v.literal("niv"));
 
+/**
+ * What the extension tells us when State's page isn't what it reads: a status with no name here, or a result with no
+ * status where it used to be. Only that it happened, counted by Eastern day (the `authOutcomes` counter) for the morning
+ * report: none of the page's words, and no case.
+ */
+export const VISA_PAGE_NOTES = ["unknown-status", "layout"] as const;
+export type VisaPageNote = (typeof VISA_PAGE_NOTES)[number];
+export const VISA_NOTE_KINDS = { "unknown-status": "visaUnknownStatus", layout: "visaLayout" } as const satisfies Record<VisaPageNote, string>;
+/** One account's notes that count in a day. */
+export const VISA_NOTES_A_DAY = 3;
+
 /** How a look came in: picked on the case, or read by the extension from the page the person was looking at. */
 export const visaLookSource = v.union(v.literal("typed"), v.literal("extension"));
 export type VisaLookSource = "typed" | "extension";
@@ -132,15 +143,19 @@ export function withoutExtensionLooks(history: readonly VisaLook[]): VisaLooks |
   return rowOf(joined, "");
 }
 
+/** The reminders end this many days after the last look. The Privacy Policy's line says "up to six months". */
+export const LOOK_REMINDERS_END_DAYS = 180;
+
 /**
  * Whether today is a day to remind the person to look again: every LOOK_AGAIN_DAYS days after their last look, while
- * the status can still change. A new look starts the week over.
+ * the status can still change and until LOOK_REMINDERS_END_DAYS have passed. A new look starts the week, and the six
+ * months, over.
  */
 export function lookAgainDue(row: { status: string; checkedOn: string }, today: string): boolean {
   const status = visaStatus(row.status);
   if (!status || status.final) return false;
   const days = daysBetween(row.checkedOn, today);
-  return days > 0 && days % LOOK_AGAIN_DAYS === 0;
+  return days > 0 && days < LOOK_REMINDERS_END_DAYS && days % LOOK_AGAIN_DAYS === 0;
 }
 
 /** The status in State's words. */

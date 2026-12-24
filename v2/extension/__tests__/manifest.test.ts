@@ -22,8 +22,8 @@ const manifest = buildManifest() as {
 };
 
 describe("the manifest", () => {
-  it("asks for storage, activeTab, scripting, identity and contextMenus, and alarms only with USCIS account reading", () => {
-    const reading = USCIS_READING_ENABLED ? ["alarms"] : [];
+  it("asks for storage, activeTab, scripting, identity and contextMenus, and alarms only with a reading of the person's own account", () => {
+    const reading = USCIS_READING_ENABLED || VISA_STATUS_READING ? ["alarms"] : [];
     expect([...manifest.permissions].sort()).toEqual(["activeTab", "contextMenus", "identity", "scripting", "storage", ...reading].sort());
   });
 

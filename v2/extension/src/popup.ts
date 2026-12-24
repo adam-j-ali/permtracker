@@ -29,7 +29,7 @@ import { clearBadge, forgetOnSignOut, keepConsent, keepSwitch, turnOff, turnOn }
 import { USCIS_ACCOUNT_HOME, USCIS_READING_ENABLED } from "./uscis/flags";
 import { loadState, nudgeDue, saveState } from "./uscis/reading";
 import { uscisCardEl, type UscisReading } from "./uscis/view";
-import { VISA_PENDING_KEY, loadPending, saveVisaRead, turnOffVisa, turnOnVisa, visaScriptOn } from "./visa/control";
+import { dropNote, loadPending, loadUnsaved, retryUnsaved, saveVisaRead, turnOffVisa, turnOnVisa, visaScriptOn } from "./visa/control";
 import { VISA_STATUS_PAGE, VISA_STATUS_READING } from "./visa/flags";
 import { visaCardEl, type VisaReading } from "./visa/view";
 
@@ -274,6 +274,7 @@ async function showVisa(out: HTMLElement, reading: VisaReading): Promise<void> {
   // Turned off in Settings: this browser's side is undone too.
   if (!reading.on && here) await turnOffVisa(visaDeps(), null, false);
   const pending = await loadPending(chrome.storage.session);
+  const unsaved = await loadUnsaved(chrome.storage.session);
   const card = visaCardEl(doc, reading.on && here, pending, {
     onTurnOn: (button, status) => {
       if (!token) return;
@@ -293,7 +294,7 @@ async function showVisa(out: HTMLElement, reading: VisaReading): Promise<void> {
     onOpenPage: () => void chrome.tabs.create({ url: VISA_STATUS_PAGE }),
     onOpenCases: () => {
       // Seen: the note and its mark go once the person is on their way to the case.
-      void chrome.storage.session.remove(VISA_PENDING_KEY).then(clearBadge);
+      void dropNote(chrome.storage.session).then(clearBadge);
       void chrome.tabs.create({ url: `${API_ORIGIN}/cases` });
     },
     onPick: (caseId, status) => {
@@ -305,7 +306,18 @@ async function showVisa(out: HTMLElement, reading: VisaReading): Promise<void> {
         if (!res.read) void clearBadge().then(showAccount);
       });
     },
-  });
+    onTryAgain: (button, status) => {
+      const t = token;
+      if (!t) return;
+      button.disabled = true;
+      status.textContent = "Saving…";
+      void retryUnsaved(visaDeps(), t, true).then(({ left }) => {
+        button.disabled = false;
+        if (left.length === 0) void clearBadge().then(showAccount);
+        else status.textContent = "It still couldn't be saved. Check your connection and try again.";
+      });
+    },
+  }, unsaved);
   const wrap = out.firstElementChild;
   const alerts = wrap?.querySelector('[aria-labelledby="alerts-h"]');
   if (alerts) alerts.before(card);

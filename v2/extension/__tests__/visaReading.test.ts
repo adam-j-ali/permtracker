@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TOKEN_KEY } from "../src/account";
-import { VISA_PENDING_KEY, fromVisaPage, saveVisaRead, turnOffVisa, turnOnVisa } from "../src/visa/control";
+import { RETRY_TIMES, VISA_PENDING_KEY, VISA_RETRY_ALARM, VISA_UNSAVED_KEY, dropNote, fromVisaPage, retryUnsaved, saveVisaRead, turnOffVisa, turnOnVisa } from "../src/visa/control";
 import { VISA_PAGES, VISA_READ_MESSAGE } from "../src/visa/flags";
 import { readVisaPage } from "../src/visa/page";
 import { visaCardEl } from "../src/visa/view";
@@ -42,7 +42,12 @@ describe("the result page", () => {
     expect(readVisaPage(page(result("Issued", "")))).not.toHaveProperty("kind");
   });
   it("says only that it's unknown when State shows a status we have no name for", () => {
-    expect(readVisaPage(page(result("Paused By Post")))).toBe("unknown");
+    expect(readVisaPage(page(result("Paused By Post")))).toBe("unknown-status");
+  });
+  it("says the layout changed when a result has no status where it used to be, and not on the form", () => {
+    expect(readVisaPage(page(result("Refused").replace("lblStatus\"", "lblOutcome\"")))).toBe("layout");
+    expect(readVisaPage(page('<span id="x_ucApplicationStatusView_lblNewDay">23-Dec-2026</span>'))).toBe("layout");
+    expect(readVisaPage(page('<span id="x_ucApplicationStatusView_lblHint">Case number</span><input id="Visa_Case_Number">'))).toBeNull();
   });
   it("is null on the form, and for words that aren't one of State's statuses", () => {
     expect(readVisaPage(page('<input id="Visa_Case_Number" value="ABC2026000001">'))).toBeNull();
@@ -54,6 +59,7 @@ describe("the result page", () => {
 function stub(answer: () => Response) {
   const session = new Map<string, unknown>();
   const message: ((m: unknown, s: unknown, r: () => void) => unknown)[] = [];
+  const alarm: ((a: { name: string }) => void)[] = [];
   const listen = { addListener: () => undefined };
   const area = (m: Map<string, unknown>) => ({
     get: async (k: string) => ({ [k]: structuredClone(m.get(k)) }),
@@ -63,7 +69,7 @@ function stub(answer: () => Response) {
   const chromeStub = {
     runtime: { id: ID, onMessage: { addListener: (f: (typeof message)[number]) => void message.push(f) }, onStartup: listen, onInstalled: listen, sendMessage: vi.fn(async () => undefined) },
     storage: { local: area(new Map([[TOKEN_KEY, TOKEN]])), session: area(session) },
-    alarms: { create: vi.fn(async () => undefined), get: vi.fn(async () => undefined), clear: vi.fn(async () => true), onAlarm: listen },
+    alarms: { create: vi.fn(async () => undefined), get: vi.fn(async () => undefined), clear: vi.fn(async () => true), onAlarm: { addListener: (f: (typeof alarm)[number]) => void alarm.push(f) } },
     notifications: { create: vi.fn(async () => ""), clear: vi.fn(async () => true), onClicked: listen, onButtonClicked: listen },
     action: { setBadgeText: vi.fn(async () => undefined), setBadgeBackgroundColor: vi.fn(async () => undefined), setBadgeTextColor: vi.fn(async () => undefined), setTitle: vi.fn(async () => undefined) },
     permissions: { request: vi.fn(async () => true), remove: vi.fn(async () => true) },
@@ -73,7 +79,7 @@ function stub(answer: () => Response) {
   const fetch = vi.fn(async (_url: string, _init?: RequestInit) => answer());
   vi.stubGlobal("chrome", chromeStub);
   vi.stubGlobal("fetch", fetch);
-  return { chrome: chromeStub, fetch, session, deps: { store: chromeStub.storage.session, fetch, version: "0" }, send: (m: unknown, s: unknown) => message.forEach((f) => f(m, s, () => undefined)) };
+  return { chrome: chromeStub, fetch, session, ring: () => alarm.forEach((f) => f({ name: VISA_RETRY_ALARM })), deps: { store: chromeStub.storage.session, fetch, version: "0" }, send: (m: unknown, s: unknown) => message.forEach((f) => f(m, s, () => undefined)) };
 }
 const says = (data: Record<string, unknown>, status = 200) => () => new Response(JSON.stringify({ data }), { status });
 const bodies = (f: { mock: { calls: unknown[][] } }) => f.mock.calls.map((c) => JSON.parse(String((c[1] as RequestInit).body)) as Record<string, unknown>);
@@ -105,14 +111,86 @@ describe("the service worker", () => {
 });
 
 describe("a status we have no name for", () => {
-  it("asks the person to pick one, and sends nothing anywhere", async () => {
-    const w = stub(says({ ok: true, message: "Saved." }));
+  it.each(["unknown-status", "layout"])("asks the person to pick one, and tells us only that it happened (%s)", async (what) => {
+    const w = stub(says({ ok: true, message: "Noted." }));
     vi.resetModules();
     await import("../src/background");
-    w.send({ type: VISA_READ_MESSAGE, read: "unknown" }, { url: "https://ceac.state.gov/CEACStatTracker/Status.aspx" });
+    w.send({ type: VISA_READ_MESSAGE, read: what }, { url: "https://ceac.state.gov/CEACStatTracker/Status.aspx" });
     await vi.waitFor(() => expect(w.chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: "?" }));
-    expect(w.fetch).not.toHaveBeenCalled();
+    expect(bodies(w.fetch)).toEqual([{ do: "note", what }]);
     expect(w.session.get(VISA_PENDING_KEY)).toMatchObject({ unknown: true, read: null });
+  });
+});
+
+describe("a look that can't be saved", () => {
+  const read = { status: "refused", caseNumber: NUMBER };
+  const from = { url: "https://ceac.state.gov/CEACStatTracker/Status.aspx" };
+
+  it("is tried again on the minute five times, then marked on the button and kept", async () => {
+    const w = stub(says({}, 503));
+    vi.resetModules();
+    await import("../src/background");
+    w.send({ type: VISA_READ_MESSAGE, read }, from);
+    for (let tries = 0; tries <= RETRY_TIMES; tries++) {
+      await vi.waitFor(() => expect(w.session.get(VISA_UNSAVED_KEY)).toEqual([{ read, tries }]));
+      if (tries < RETRY_TIMES) w.ring();
+    }
+    expect(w.chrome.alarms.create).toHaveBeenCalledTimes(RETRY_TIMES);
+    expect(w.chrome.alarms.create).toHaveBeenCalledWith(VISA_RETRY_ALARM, { delayInMinutes: 1 });
+    await vi.waitFor(() => expect(w.chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: "!" }));
+    w.ring();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(w.fetch).toHaveBeenCalledTimes(RETRY_TIMES + 1);
+  });
+
+  it("is saved by a later try, and a refusal of the look itself is never tried again", async () => {
+    let status = 503;
+    const w = stub(() => says({ ok: status === 200, message: status === 200 ? "Saved." : "No." }, status)());
+    w.fetch.mockRejectedValueOnce(new Error("offline"));
+    await saveVisaRead(w.deps, TOKEN, read);
+    expect(w.session.get(VISA_UNSAVED_KEY)).toEqual([{ read, tries: 0 }]);
+    status = 200;
+    expect(await retryUnsaved(w.deps, TOKEN)).toMatchObject({ left: [], last: { message: "Saved." } });
+    expect(w.session.has(VISA_UNSAVED_KEY)).toBe(false);
+    status = 422;
+    await saveVisaRead(w.deps, TOKEN, read);
+    expect(w.session.has(VISA_UNSAVED_KEY)).toBe(false);
+  });
+
+  it("says so in the popup, with a way to try again once the tries are spent", () => {
+    const onTryAgain = vi.fn();
+    const h = { onTurnOn: vi.fn(), onTurnOff: vi.fn(), onOpenPage: vi.fn(), onOpenCases: vi.fn(), onPick: vi.fn(), onTryAgain };
+    expect(visaCardEl(document, true, null, h, [{ read, tries: 1 }]).textContent).toContain("tries again once a minute");
+    const card = visaCardEl(document, true, null, h, [{ read, tries: RETRY_TIMES }]);
+    expect(card.textContent).toContain("wasn't saved");
+    [...card.querySelectorAll("button")].find((b) => b.textContent === "Try saving it again")!.click();
+    expect(onTryAgain).toHaveBeenCalledOnce();
+  });
+
+  it("marks the button when this browser's sign-in ran out", async () => {
+    const w = stub(says({ ok: true, message: "Saved." }));
+    await w.chrome.storage.local.remove(TOKEN_KEY);
+    vi.resetModules();
+    await import("../src/background");
+    w.send({ type: VISA_READ_MESSAGE, read }, from);
+    await vi.waitFor(() => expect(w.chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: "!" }));
+    expect(w.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("a family's looks, one after another", () => {
+  it("asks about each in turn, and never drops one for the next", async () => {
+    let data: Record<string, unknown> = { ok: true, message: "Pick.", choose: [{ id: "c1", label: "A" }] };
+    const w = stub(() => says(data)());
+    await saveVisaRead(w.deps, TOKEN, { status: "ready" });
+    await saveVisaRead(w.deps, TOKEN, { status: "refused" });
+    expect(w.session.get(VISA_PENDING_KEY)).toMatchObject({ read: { status: "refused" }, waiting: [{ read: { status: "ready" } }] });
+    data = { ok: true, message: "Saved." };
+    expect((await saveVisaRead(w.deps, TOKEN, { status: "refused" }, "c1")).message).toBe("Saved.");
+    expect(w.session.get(VISA_PENDING_KEY)).toMatchObject({ read: { status: "ready" }, choose: [{ id: "c1" }] });
+    expect(w.session.get(VISA_PENDING_KEY)).not.toHaveProperty("waiting");
+    await dropNote(w.deps.store);
+    expect(w.session.has(VISA_PENDING_KEY)).toBe(false);
   });
 });
 
@@ -154,7 +232,7 @@ describe("turning it on and off", () => {
 });
 
 describe("the popup's card", () => {
-  const h = () => ({ onTurnOn: vi.fn(), onTurnOff: vi.fn(), onOpenPage: vi.fn(), onOpenCases: vi.fn(), onPick: vi.fn() });
+  const h = () => ({ onTurnOn: vi.fn(), onTurnOff: vi.fn(), onOpenPage: vi.fn(), onOpenCases: vi.fn(), onPick: vi.fn(), onTryAgain: vi.fn() });
   it("turns on only after the consent line is ticked", () => {
     const x = h();
     const card = visaCardEl(document, false, null, x);

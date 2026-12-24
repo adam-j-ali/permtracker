@@ -10,7 +10,7 @@ import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import { easternDay } from "../lib/time";
 import { buildDefaultProfile } from "../lib/userDefaults";
-import { spamSection } from "../lib/dailyReportCompose";
+import { spamSection, visaPageSection } from "../lib/dailyReportCompose";
 
 const ADMIN = "admin@report-test.com";
 beforeEach(() => vi.stubEnv("ADMIN_EMAIL", ADMIN));
@@ -59,6 +59,22 @@ describe("dailyReport.facts", () => {
     const f = await t.query(internal.dailyReport.facts, {});
     expect(f.channels).toHaveLength(2);
     expect(f.channels.reduce((n, r) => n + r.sent, 0)).toBe(12);
+  });
+
+  it("counts yesterday's and today's visa pages the extension couldn't read", async () => {
+    const t = createTestContext();
+    const now = Date.now();
+    const [today, yesterday, older] = [0, 1, 2].map((n) => easternDay(now - n * 86_400_000));
+    await t.run(async (ctx) => {
+      await ctx.db.insert("authOutcomes", { day: today!, kind: "visaLayout", count: 2 });
+      await ctx.db.insert("authOutcomes", { day: yesterday!, kind: "visaUnknownStatus", count: 1 });
+      await ctx.db.insert("authOutcomes", { day: older!, kind: "visaLayout", count: 9 });
+    });
+    const f = await t.query(internal.dailyReport.facts, {});
+    expect(f.visaPage).toEqual([{ day: yesterday, what: "unknown-status", count: 1 }, { day: today, what: "layout", count: 2 }]);
+    const section = visaPageSection(f)!;
+    expect([section.status, section.lines.length]).toEqual(["warn", 2]);
+    expect(visaPageSection({ ...f, visaPage: [] })).toBeNull();
   });
 
   it("reads when the server last posted block counts and receipt results", async () => {

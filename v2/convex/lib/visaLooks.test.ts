@@ -71,6 +71,10 @@ describe("the reminder to look again", () => {
   it("comes each week after the last look, and not the day of it", () => {
     expect(["2026-12-01", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-15"].map((d) => due("refused", d))).toEqual([false, false, true, false, true]);
   });
+  it("ends at six months without a look", () => {
+    // 175 days is the last whole week before the 180th.
+    expect(["2027-05-25", "2027-06-01"].map((d) => due("refused", d))).toEqual([true, false]);
+  });
   it("never comes once the status can't change, or for one we don't know", () => {
     expect(due("issued", "2026-12-08")).toBe(false);
     expect(due("expired", "2026-12-08")).toBe(false);

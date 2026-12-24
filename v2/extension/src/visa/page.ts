@@ -6,6 +6,7 @@
  * Nothing here asks State's site for anything.
  */
 import { isNvcCaseNumber } from "../../../convex/lib/nvcNumber";
+import type { VisaPageNote } from "../../../convex/lib/visaLooks";
 import { readVisaStatus, readVisaStatusDay } from "../../../convex/lib/visaStatus";
 
 export interface VisaRead {
@@ -33,12 +34,20 @@ function kindOf(number: string, search: string): VisaRead["kind"] {
   return app === "iv" || app === "niv" ? app : undefined;
 }
 
-/** "unknown": State shows a status we have no name for. Its words go nowhere. */
-export function readVisaPage(doc: ParentNode, search = ""): VisaRead | "unknown" | null {
+/** A result is on the page with no status where it used to be: one of its other labels, or a day as State writes it. */
+function resultWithoutStatus(doc: ParentNode): boolean {
+  if (["lblCaseNo", "lblSubmitDate", "lblStatusDate"].some((end) => label(doc, end) !== "")) return true;
+  return Array.from(doc.querySelectorAll('span[id*="ApplicationStatusView"]')).some((n) => readVisaStatusDay(n.textContent) !== null);
+}
+
+export const isVisaPageNote = (v: unknown): v is VisaPageNote => v === "unknown-status" || v === "layout";
+
+/** The read, or which way it's a result we can't read (visaLooks.ts VISA_PAGE_NOTES), whose words go nowhere, or null. */
+export function readVisaPage(doc: ParentNode, search = ""): VisaRead | VisaPageNote | null {
   const said = label(doc, "lblStatus");
-  if (!said) return null;
+  if (!said) return resultWithoutStatus(doc) ? "layout" : null;
   const status = readVisaStatus(said);
-  if (!status) return label(doc, "lblCaseNo") ? "unknown" : null;
+  if (!status) return label(doc, "lblCaseNo") ? "unknown-status" : null;
   const statedOn = readVisaStatusDay(label(doc, "lblStatusDate"));
   const createdOn = readVisaStatusDay(label(doc, "lblSubmitDate"));
   const caseNumber = label(doc, "lblCaseNo").toUpperCase().replace(/[^A-Z0-9]/g, "");

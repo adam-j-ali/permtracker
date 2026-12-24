@@ -11,6 +11,11 @@ describe("parseVisaRequest", () => {
     expect(p({ do: "off", deleteSaved: true })).toEqual({ do: "off", deleteSaved: true });
     expect(p({ do: "save", status: "ready", statedOn: "2026-12-23", caseNumber: "ABC2026000001" })).toEqual({ do: "save", status: "ready", statedOn: "2026-12-23", caseNumber: "ABC2026000001" });
   });
+  it("reads a note of which way the page couldn't be read, and nothing beside it", () => {
+    expect(p({ do: "note", what: "layout" })).toEqual({ do: "note", what: "layout" });
+    expect(p({ do: "note", what: "unknown-status" })).toEqual({ do: "note", what: "unknown-status" });
+    for (const b of [{ what: "Paused By Post" }, {}, { what: "layout", status: "Paused" }]) expect(p({ do: "note", ...b })).toBeNull();
+  });
   it("refuses a field outside the list, one too long, and anything that isn't text", () => {
     for (const extra of [{ passport: "X1234567" }, { surname: "DOEEE" }, { message: "Dear" }, { toString: "x" }, { caseNumber: "ABC2026000001 JANE" }, { statedOn: 20261223 }]) {
       expect(p({ do: "save", status: "ready", ...extra })).toBeNull();
