@@ -347,7 +347,7 @@ export default async function UscisProcessingTimesPage() {
         <QuarterlyEmpty file="quarterly_all_forms" />
       ) : (
         <>
-          <section id="pick-a-form" aria-label="Pick your form" className="mt-6 scroll-mt-24">
+          <section id="pick-a-form" aria-label="Pick your form" className="mt-6 scroll-mt-24" data-answer="">
             <FormIndex forms={FORM_PAGES.map((f) => ({ form: f.form, slug: f.slug, figure: figureOf(f) }))} />{" "}
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               <KeepWhole>

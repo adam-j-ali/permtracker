@@ -58,8 +58,8 @@ export default function ContactPage() {
             lookup), and the form catches the rest. */}
         <h2 className="font-heading text-2xl font-bold">Where to send it</h2>
         <div className="mt-6 space-y-8">
-          {/* Email */}
-          <div className="flex items-start gap-4">
+          {/* Email: the page's answer, so it's on a phone's first screen. */}
+          <div className="flex items-start gap-4" data-answer="">
             <div className="flex size-12 shrink-0 items-center justify-center border-2 border-border bg-primary text-primary-foreground">
               <Mail className="h-6 w-6" />
             </div>{" "}
