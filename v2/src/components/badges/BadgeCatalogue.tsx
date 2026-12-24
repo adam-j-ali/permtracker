@@ -277,6 +277,11 @@ function PickerGroup({
   // A figure with no renderable variant at all is not shown: half a row would be worse than none.
   const shown = rows.filter((r) => variantFor(r));
   const [picked, setPicked] = useState(shown[0]?.kind);
+  /** The picked badge's line can sit under a phone's screen: it's brought into view, and a screen that shows it stays put. */
+  const pick = (kind: string) => {
+    setPicked(kind);
+    requestAnimationFrame(() => document.getElementById(`badge-line-${kind}`)?.scrollIntoView({ block: "nearest" }));
+  };
   const ground = theme === "dark" ? "bg-black" : "bg-white";
   return (
     <div className="mt-5">
@@ -291,7 +296,7 @@ function PickerGroup({
                 <button
                   type="button"
                   aria-pressed={on}
-                  onClick={() => setPicked(row.kind)}
+                  onClick={() => pick(row.kind)}
                   className={`flex h-full min-h-11 w-full flex-col items-center justify-between gap-2 border-2 p-2 ${on ? "border-primary outline outline-2 outline-offset-2 outline-primary" : "border-border"} bg-card`}
                 >
                   {/* Our own string from the renderer, which escapes its content; the badge's words stay out of the
@@ -312,7 +317,7 @@ function PickerGroup({
         const v = variantFor(row)!;
         const code = snippet(row, v, format, origin);
         return (
-          <div key={row.kind} hidden={row.kind !== picked} className="mt-4 border-2 border-border bg-tint p-4">
+          <div key={row.kind} id={`badge-line-${row.kind}`} hidden={row.kind !== picked} className="mt-4 border-2 border-border bg-tint p-4">
             <p className="font-heading text-lg font-bold">{keepWhole(row.label)}</p>{" "}
             <p className="mt-1 max-w-2xl text-base leading-relaxed text-soft">{keepWhole(row.meaning)}</p>{" "}
             {!row.styles.includes(style) ? (

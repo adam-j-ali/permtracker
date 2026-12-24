@@ -62,10 +62,10 @@ const OTHER_ROADS = [
   { form: "I-821D", id: "i821d-road", title: "The I-821D (DACA) usual road" },
 ] as const;
 
-/** A kind's heading band, by the status colour code; a kind with no colour of its own takes ink. */
 /** The kind's colour as a bar: the full colour, so the drawing reads on paper and in the dark (the heading's band is a tint). */
 const BAR_FILL: Record<string, string> = { good: "bg-data-good", bad: "bg-data-bad", wait: "bg-data-warn", withdrawn: "bg-chart-purple" };
 
+/** A kind's heading band, by the status colour code; a kind with no colour of its own takes ink. */
 function headingBand(kind: string): string {
   const tint = SAMPLE_GROUP_TINT[kind] ?? "flat";
   return tint === "flat" ? "bg-foreground text-background dark:bg-muted dark:text-foreground" : CASE_STATUS_FILL[tint];

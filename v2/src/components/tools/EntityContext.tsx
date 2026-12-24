@@ -310,7 +310,7 @@ export function PeerList({
             <span />{" "}
             <span className="text-base font-bold">{self.label}</span>{" "}
             <span className="whitespace-nowrap font-mono text-sm font-bold tabular-nums">{`${formatInt(self.total)} ${unit}`}</span>{" "}
-            {bar(self.total, "bg-primary")}
+            {bar(self.total, "bg-foreground")}
           </li>
         ) : null}{" "}
         {items.map((p) => (
