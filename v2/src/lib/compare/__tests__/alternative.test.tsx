@@ -30,6 +30,7 @@ describe("a tracker's own page", () => {
     for (const t of RIVALS) {
       expect(alternativeDescription(t).length, t.slug).toBeLessThanOrEqual(155);
       expect(alternativeTitle(t).length, t.slug).toBeLessThanOrEqual(60);
+      expect(alternativeAnswer(t).split(/\s+/).length, t.slug).toBeLessThanOrEqual(25);
       for (const text of [alternativeAnswer(t), ...alternativeFaq(t).map((f) => f.a)]) expect(text, t.slug).not.toMatch(/\.\.|undefined|\. ;|;\./);
     }
   });

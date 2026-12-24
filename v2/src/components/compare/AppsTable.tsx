@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import type { AppRow } from "@/lib/compare/appFilters";
+import type { AppRow } from "@/lib/compare/categories";
 
 const COLUMNS: readonly { key: "worksOn" | "cost" | "reads" | "alerts" | "languages" | "account" | "ads"; label: string }[] = [
   { key: "worksOn", label: "Works on" },

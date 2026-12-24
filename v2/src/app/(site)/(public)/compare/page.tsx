@@ -6,29 +6,31 @@
  * The one page that names other trackers (owner's call, Oct 27 2026). Search
  * Console showed people looking for them by name ("perm update tracker",
  * "perm timeline tracker") and meeting this site near the bottom of the first
- * page; this answers what they came to compare. The picture comes first: the
- * marks, then how fresh each site's data was, then each site in a few words,
- * then the case box. Every rival's mark rests on its own words, quoted and
- * linked in the list at the end.
+ * page; this answers what they came to compare. Pictures come first: a tile for
+ * each thing a site can do, with how many do it, and a card a site with its own
+ * homepage on it; then the grid of marks, how fresh each site's data was, and
+ * every site in one table. What a site does well, and does that this one
+ * doesn't, is on its own page. Every rival's mark rests on its own words, quoted
+ * and linked in the list at the end.
  */
 
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
 
-import { SiteImage } from "@/components/ui/site-image";
+import { TrackerFinder } from "@/components/compare/TrackerFinder";
+import { PhoneFold } from "@/components/ui/phone-fold";
+import { ScrollBox } from "@/components/ui/scroll-box";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { RivalEvidence } from "@/components/compare/RivalEvidence";
 import { FoldCaret } from "@/components/data/Fold";
-import { OpenOnHash } from "@/components/legal/OpenOnHash";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
-import { MarkIcon } from "@/components/compare/marks";
 import { MarkSprite } from "@/components/compare/MarkSprite";
 import { TrackerMatrix } from "@/components/compare/TrackerMatrix";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
-import { HOME_SHOTS } from "@/lib/compare/homeShots";
-import { APPS_NAME, APPS_PATH, dolFirst } from "@/lib/compare/categories";
+import { APPS_NAME, APPS_PATH, dolFirst, siteCards } from "@/lib/compare/categories";
+import { SITE_PICKS } from "@/lib/compare/finder";
 import { packRival, ROW_LABELS, shareUrls } from "@/lib/compare/packEvidence";
 import { RIVALS } from "@/lib/compare/rivals";
 import { checkedPhrase, compareFaq, GROUPS, PERM_TRACKER, readingDays, type Tracker } from "@/lib/compare/trackers";
@@ -38,6 +40,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { longDate as formatLongDate } from "@convex/lib/months";
 import { getSweepCoverage } from "@/lib/db/sweepCoverage";
 import { daysBetween, easternDay } from "@/lib/time";
+import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -66,48 +69,40 @@ export const revalidate = 86400;
 /** Every day a rival's marks were read, a question added later included, in words ("October 27 and 28, 2026"). */
 const checked = checkedPhrase(readingDays(RIVALS));
 
-/** The lists after the first one, folded so the first answers come first. The id is where a link opens one. */
-const LATER_GROUPS = GROUPS.slice(1).map((g) => ({ ...g, id: g.key === "greenCard" ? "green-card-sites" : `${g.key}-sites` }));
-
-/** Who each site suits, one row a site. */
+/** Every site in words, one row a site: the whole list for a reader or a machine that wants all of it. */
 function FitTable({ trackers }: { trackers: readonly Tracker[] }) {
   return (
-    <div className="mt-5 overflow-hidden border-2 border-border">
-      <table className="w-full border-collapse text-left text-base">
+    <ScrollBox label="Who each site suits, its data and its cost" className="mt-3 border-2 border-border">
+      <table className="w-full min-w-[56rem] border-collapse text-left text-base">
         <thead className="bg-tint">
           <tr>
-            <th scope="col" className="px-4 py-3 font-heading font-bold">Site{" "}</th>
-            <th scope="col" className="px-4 py-3 font-heading font-bold">Best for{" "}</th>
-            <th scope="col" className="hidden px-4 py-3 font-heading font-bold md:table-cell">Data from{" "}</th>
-            <th scope="col" className="hidden px-4 py-3 font-heading font-bold lg:table-cell">Cost{" "}</th>
+            <th scope="col" className="sticky left-0 w-36 bg-tint px-3 py-3 font-heading font-bold sm:w-52">Site{" "}</th>
+            <th scope="col" className="px-3 py-3 font-heading font-bold">Best for{" "}</th>
+            <th scope="col" className="px-3 py-3 font-heading font-bold">Data from{" "}</th>
+            <th scope="col" className="px-3 py-3 font-heading font-bold">Cost{" "}</th>
           </tr>
         </thead>
         <tbody>
           {trackers.map((t) => (
-            <tr key={t.slug} className={t.slug === PERM_TRACKER.slug ? "border-t-2 border-border bg-sage" : "border-t border-border/25"}>
-              <th scope="row" className="px-4 py-3 align-top font-semibold">
+            <tr key={t.slug} className="border-t border-border/25">
+              <th scope="row" className="sticky left-0 border-r-2 border-border bg-card px-3 py-2 align-top font-bold">
                 {t.slug === PERM_TRACKER.slug ? (
-                  <>{t.name}{" "}<span className="block text-sm font-normal text-soft">this site</span></>
+                  <span className="inline-flex min-h-11 items-center">{t.name}</span>
                 ) : (
-                  <Link href={`/compare/${t.slug}`} prefetch={false} className="link -my-3 inline-flex min-h-11 items-center">
+                  <Link href={`/compare/${t.slug}`} prefetch={false} className="link inline-flex min-h-11 items-center">
                     {t.name}
                   </Link>
                 )}{" "}
               </th>
-              <td className="px-4 py-3 align-top">{keepWhole(t.bestFor)}{" "}</td>
-              <td className="hidden px-4 py-3 align-top text-soft md:table-cell">{keepWhole(t.dataFrom)}{" "}</td>
-              <td className="hidden px-4 py-3 align-top text-soft lg:table-cell">{keepWhole(t.price)}{" "}</td>
+              <td className="px-3 py-4 align-top">{keepWhole(t.bestFor)}{" "}</td>
+              <td className="px-3 py-4 align-top">{keepWhole(t.dataFrom)}{" "}</td>
+              <td className="px-3 py-4 align-top">{keepWhole(t.price)}{" "}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollBox>
   );
-}
-
-/** A site's strengths, less any its "does that we don't" list already says (it opens with the same words). */
-function ownStrengths(t: Tracker): string[] {
-  return t.strengths.filter((s) => !t.beatsUs.some((b) => b.startsWith(s.slice(0, 25))));
 }
 
 function freshnessRows(trackers: readonly Tracker[]): BarRow[] {
@@ -130,26 +125,6 @@ function freshnessRows(trackers: readonly Tracker[]): BarRow[] {
     .sort((a, b) => (a.value ?? 0) - (b.value ?? 0));
 }
 
-/**
- * Which sites were read on which day, in words, for the pictures' caption:
- * "October 27, 2026 for PERM Update, ...; October 28, 2026 for H1BGrader, ...".
- * One day reads simply as that day.
- */
-/** The days the homepage pictures were taken, each with its sites: a picture's own day, not its marks'. */
-function shotDays(rivals: readonly Tracker[]): string {
-  const shown = rivals.filter((t) => HOME_SHOTS[t.slug]);
-  const dayOf = (t: Tracker) => HOME_SHOTS[t.slug]!.captured;
-  const days = [...new Set(shown.map(dayOf))].sort();
-  if (days.length === 1) return formatLongDate(days[0]!) ?? days[0]!;
-  return days
-    .map((d) => {
-      const names = shown.filter((t) => dayOf(t) === d).map((t) => t.name);
-      const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-      return `${formatLongDate(d) ?? d} for ${list}`;
-    })
-    .join("; ");
-}
-
 /** Our column as of this render: the day our sweep last finished against today, when its record can be read. */
 async function ourselfNow(): Promise<Tracker> {
   const sweep = await getSweepCoverage();
@@ -166,12 +141,22 @@ export default async function ComparePage() {
   // One packed copy for the grid and the evidence list: the same objects, so the page's data carries them once.
   const { rivals: packed, urls } = shareUrls(trackers.map(packRival));
   const fresh = freshnessRows(trackers);
+  const cards = siteCards("/perm-case-status");
   const faq = compareFaq(trackers);
   const faqSchema = getFAQPageSchema(faq);
   return (
     // Wider than most pages: the grid is the page's picture, and every site needs its column.
     <div className="mx-auto w-full max-w-[1320px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
       <JsonLdScript schema={faqSchema} />
+      <JsonLdScript
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: "PERM trackers and green card sites",
+          numberOfItems: cards.length,
+          itemListElement: cards.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, url: `${SITE_URL}${c.href}` })),
+        }}
+      />
       {/* Each mark's icon, once: every mark on the page points to it. */}
       <MarkSprite />
       {/* The side box's finder opens in the dock's panel, under both columns, at the page's width. */}
@@ -198,165 +183,63 @@ export default async function ComparePage() {
       </header>{" "}
       <FinderDockPanel className="mt-6" />
       </FinderDock>{" "}
-      {/* Who made the page and how each mark is backed: right under the answer and the box, never above them. */}
-      <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft">
-        Each tracks PERM cases or the green card steps around them, and the table says who each one suits. PERM
-        Tracker made this page, picked its questions and is one of the sites on it.
-      </p>{" "}
-      <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
-        Every mark on another
-        site rests on that site&apos;s own page, quoted at the end, as read on {checked}. Where another site does
-        something we don&apos;t, its entry says so.
-      </p>{" "}
-      <section aria-labelledby="fit" className="mt-12">
+      <section aria-labelledby="fit" className="mt-10 sm:mt-12">
         <h2 id="fit" className="font-heading text-2xl font-bold">
           Who each one suits
         </h2>{" "}
-        <FitTable trackers={dolFirst(trackers).filter((t) => t.group === GROUPS[0].key)} />
-        {LATER_GROUPS.map((g) => {
-          const later = dolFirst(trackers).filter((t) => t.group === g.key);
-          if (!later.length) return null;
-          return (
-            <details key={g.key} id={`${g.id}-answers`} className="group/fold mt-4 scroll-mt-24">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-2 [&::-webkit-details-marker]:hidden">
-                <h3 className="font-heading text-lg font-bold">
-                  {keepWhole(g.label)}: who each one suits ({later.length})
-                </h3>{" "}
-                <FoldCaret />
-              </summary>{" "}
-              <FitTable trackers={later} />
-            </details>
-          );
-        })}
+        <div className="mt-1">
+          <SearchParamsBoundary>
+            <TrackerFinder rows={cards} picks={SITE_PICKS} noun="sites" />
+          </SearchParamsBoundary>
+        </div>
       </section>{" "}
       <section aria-labelledby="grid" className="mt-14">
         <h2 id="grid" className="font-heading text-2xl font-bold">
           Side by side
         </h2>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          PERM Tracker made this page, picked its questions and is one of the sites on it. Every mark on another site rests
+          on that site&apos;s own page, quoted at the end, as read on {checked}.
+        </p>{" "}
         <div className="mt-5">
           <TrackerMatrix rows={ROW_LABELS} trackers={packed} groups={GROUPS} />
         </div>
       </section>{" "}
       {fresh.length > 1 ? (
         <section aria-labelledby="fresh" className="mt-14">
-          <h2 id="fresh" className="font-heading text-2xl font-bold">
-            How old each site&apos;s newest data was
-          </h2>{" "}
-          <p className="mt-2 text-base text-soft">
-            On the day each was read, by each site&apos;s own date stamp. Shorter is fresher.
-          </p>{" "}
-          <BarRows rows={fresh} label="How old each site's newest data was" className="mt-6" inline />
+          <PhoneFold
+            row
+            title={
+              <h2 id="fresh" className="font-heading text-xl font-bold sm:text-2xl">
+                How old each site&apos;s newest data was
+              </h2>
+            }
+          >
+            <p className="mt-2 text-base text-soft">
+              On the day each was read, by each site&apos;s own date stamp. Shorter is fresher.
+            </p>{" "}
+            <BarRows rows={fresh} label="How old each site's newest data was" className="mt-6" inline />
+          </PhoneFold>
         </section>
       ) : null}{" "}
       <section aria-labelledby="each" className="mt-14">
-        <OpenOnHash />
-        <h2 id="each" className="font-heading text-2xl font-bold">
-          Each site
-        </h2>{" "}
-        {/* One site a row, its picture beside its words once opened: every entry the same shape, so no
-            card sits alone on a row (owner, Oct 29 2026: the three-across cards left one
-            card by itself and ran to uneven heights). */}
-        {GROUPS.map((g) => {
-          const rivals = RIVALS.filter((t) => t.group === g.key);
-          if (!rivals.length) return null;
-          const later = LATER_GROUPS.find((l) => l.key === g.key);
-          const list = (
-              <ul aria-label={g.label} className="mt-4 space-y-6">
-                {rivals.map((t) => {
-                  const shot = HOME_SHOTS[t.slug];
-                  return (
-                    <li key={t.slug} className="min-w-0">
-                      {/* Shut until asked: what tells the sites apart stays on the face, the rest opens. The id sits
-                          on the fold, so a link from the table above opens it (OpenOnHash). */}
-                      <details id={`site-${t.slug}`} className="object group/fold scroll-mt-24">
-                        <summary className="flex cursor-pointer list-none items-start justify-between gap-4 p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
-                          <span className="min-w-0">
-                            <span className="block font-heading text-xl font-bold">{t.name}</span>{" "}
-                            <span className="mt-1 block text-base">
-                              <span className="font-semibold">Best for:</span> {keepWhole(t.bestFor)}{" "}
-                            </span>{" "}
-                            <span className="mt-2 inline-block bg-tint px-2.5 py-1 text-sm font-semibold">{keepWhole(t.price)}</span>
-                          </span>{" "}
-                          <FoldCaret className="mt-1" />
-                        </summary>{" "}
-                        <div className="grid grid-cols-1 border-t-2 border-foreground md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] [&>*]:min-w-0">
-                          {shot ? (
-                            <a
-                              href={t.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`${t.name}'s homepage (opens in a new tab)`}
-                              className="block border-b-2 border-foreground md:border-b-0 md:border-r-2"
-                            >
-                              <SiteImage
-                                src={shot.src}
-                                width={shot.width}
-                                height={shot.height}
-                                alt={shot.alt}
-                                sizes="(min-width: 768px) 320px, 100vw"
-                                className="block aspect-[16/10] h-auto w-full object-cover object-left-top md:aspect-auto md:h-full"
-                              />
-                            </a>
-                          ) : null}{" "}
-                          <div className="flex flex-col gap-4 p-5 sm:p-6">
-                            <p className="text-sm text-soft">
-                              {t.url.replace(/^https?:\/\//, "")}
-                              {t.operator ? <>, run by {t.operator}</> : null}. We read it on {formatLongDate(t.checkedOn) ?? t.checkedOn}.{" "}
-                            </p>{" "}
-                            <div className={t.beatsUs.length ? "grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0" : undefined}>
-                              {t.strengths.length ? (
-                                <div>
-                                  <p className="text-sm font-semibold text-soft">What it does well</p>{" "}
-                                  <ul className="mt-2 space-y-2 text-base">
-                                    {ownStrengths(t).map((s) => (
-                                      <li key={s} className="flex items-start gap-2.5">
-                                        <MarkIcon mark="yes" className="mt-0.5 size-5 shrink-0 [&_svg]:size-3" />
-                                        <span>{keepWhole(s)}{" "}</span>{" "}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              ) : null}{" "}
-                              {t.beatsUs.length ? (
-                                <div className="border-l-4 border-chart-blue pl-4">
-                                  <p className="text-sm font-semibold text-soft">What it does that we don&apos;t</p>{" "}
-                                  <ul className="mt-2 space-y-2 text-base">
-                                    {t.beatsUs.map((s) => (
-                                      <li key={s}>{keepWhole(s)}{" "}</li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              ) : null}
-                            </div>
-                          </div>
-                        </div>
-                      </details>
-                    </li>
-                  );
-                })}
-              </ul>
-          );
-          return later ? (
-            <details key={g.key} id={later.id} className="group/group mt-8 scroll-mt-24">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-2 [&::-webkit-details-marker]:hidden">
-                <h3 className="font-heading text-lg font-bold">
-                  {keepWhole(g.label)} ({rivals.length})
-                </h3>{" "}
-                <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 text-muted-foreground group-open/group:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />
-              </summary>{" "}
-              {list}
-            </details>
-          ) : (
+        <PhoneFold
+          row
+          title={
+            <h2 id="each" className="font-heading text-xl font-bold sm:text-2xl">
+              Every site in one table
+            </h2>
+          }
+        >
+          {GROUPS.map((g) => (
             <Fragment key={g.key}>
-              <h3 className="mt-8 font-heading text-lg font-bold">
-                {keepWhole(g.label)}{" "}
-              </h3>{" "}
-              {list}
+              <h3 className="mt-6 font-heading text-lg font-bold">{keepWhole(g.label)}</h3>{" "}
+              <FitTable trackers={dolFirst(trackers).filter((t) => t.group === g.key)} />
             </Fragment>
-          );
-        })}
+          ))}
+        </PhoneFold>{" "}
         <p className="mt-4 text-sm text-soft">
-          Each site&apos;s homepage as it opened on the day the picture was taken: {shotDays(RIVALS)}.
+          Each picture is the site&apos;s own homepage as it opened. Its page here gives the day.
         </p>
       </section>{" "}
       <section aria-labelledby="faq" className="mt-14">

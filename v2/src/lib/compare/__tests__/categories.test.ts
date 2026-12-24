@@ -1,12 +1,20 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import { keptBy } from "../appFilters";
-import { APP_TRACKERS, appRows, coversDol, dolFirst, monthlyPlans, nearest, PICKS } from "../categories";
+import { APP_TRACKERS, appCards, appRows, coversDol, dolFirst, monthlyPlans, nearest, PICKS, siteCards } from "../categories";
+import { keptBy } from "../finder";
 import { storesOf } from "../phones";
 import { money, PLANS } from "../plans";
 import { RIVALS } from "../rivals";
 
 describe("the comparisons by kind", () => {
+  it("counts the apps in the page's title", () => {
+    const page = readFileSync(join(process.cwd(), "src/app/(site)/(public)/compare/uscis-apps/page.tsx"), "utf8");
+    expect(page).toContain(`const TITLE = "${appRows().length} USCIS Case Tracker Apps Compared";`);
+  });
+
   it("puts in the app comparison exactly the green card trackers that read a USCIS case, every store app among them", () => {
     for (const t of RIVALS) expect(!!t.apps, t.slug).toBe(t.group === "greenCard" && t.cells.uscis.mark === "yes");
     for (const t of RIVALS) if (storesOf(t.slug)) expect(t.apps, t.slug).toBeDefined();
@@ -28,10 +36,16 @@ describe("the comparisons by kind", () => {
   });
 
   it("keeps a row only when it passes every pick", () => {
-    const rows = appRows();
-    expect(keptBy(rows, [])).toHaveLength(rows.length);
-    for (const r of keptBy(rows, ["android", "spanish"])) expect(r.android && r.spanish).toBe(true);
-    expect(keptBy(rows, ["spanish"]).some((r) => r.slug === "permtracker")).toBe(false);
+    const cards = appCards("/uscis-case-status");
+    expect(keptBy(cards, [])).toHaveLength(cards.length);
+    expect(keptBy(cards, ["android", "spanish"]).map((r) => r.slug)).toEqual(appRows().filter((r) => r.android && r.spanish).map((r) => r.slug));
+    expect(keptBy(cards, ["spanish"]).some((r) => r.ours)).toBe(false);
+  });
+
+  it("counts a site under a tile on /compare only for a mark that says yes, and lists every site once", () => {
+    const cards = siteCards("/perm-case-status");
+    expect(new Set(cards.map((r) => r.slug)).size).toBe(RIVALS.length + 1);
+    for (const t of RIVALS) expect(cards.find((r) => r.slug === t.slug)!.has.includes("wage"), t.slug).toBe(t.cells.wage.mark === "yes");
   });
 
   it("prices every app from its own price line, and nothing the line doesn't say", () => {

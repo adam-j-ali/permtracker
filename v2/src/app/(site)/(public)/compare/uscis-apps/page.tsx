@@ -7,8 +7,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AppPicks } from "@/components/compare/AppPicks";
-import { AppsFinder } from "@/components/compare/AppsFinder";
 import { AppsTable } from "@/components/compare/AppsTable";
+import { TrackerFinder } from "@/components/compare/TrackerFinder";
 import { BarRows } from "@/components/data/BarRows";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
@@ -16,7 +16,8 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { APP_TRACKERS, APPS_NAME, APPS_PATH, appRows, appsFaq, monthlyPlans, PICKS } from "@/lib/compare/categories";
+import { APP_TRACKERS, APPS_NAME, APPS_PATH, appCards, appRows, appsFaq, monthlyPlans, PICKS } from "@/lib/compare/categories";
+import { APP_PICKS } from "@/lib/compare/finder";
 import { STORES_READ } from "@/lib/compare/phones";
 import { money, PLANS } from "@/lib/compare/plans";
 import { checkedPhrase, nameList, PERM_TRACKER, readingDays } from "@/lib/compare/trackers";
@@ -28,7 +29,8 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { longDate } from "@convex/lib/months";
 
 const COUNT = APP_TRACKERS.length + 1;
-const TITLE = `USCIS Case Tracker Apps: ${COUNT} Compared`;
+// The count is typed so the title reads as one line in a search result; categories.test.ts holds it to the list.
+const TITLE = "20 USCIS Case Tracker Apps Compared";
 const DESCRIPTION = `${COUNT} USCIS case tracker apps and sites, each read on its own pages: which work on iPhone or Android, are free or in Spanish, and what a plan costs.`;
 /** Where this site's own card goes: the page that does what the others on this list do. */
 const OWN_HREF = "/uscis-case-status";
@@ -78,7 +80,7 @@ export default function UscisAppsPage() {
         </h2>{" "}
         <div className="mt-1">
           <SearchParamsBoundary>
-            <AppsFinder rows={rows} ownSlug={own} ownHref={OWN_HREF} />
+            <TrackerFinder rows={appCards(OWN_HREF)} picks={APP_PICKS} noun="apps" />
           </SearchParamsBoundary>
         </div>
       </section>{" "}
