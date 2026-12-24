@@ -75,6 +75,22 @@ describe("rankCandidates", () => {
     expect(r.likely).toBe("G-100-1");
   });
 
+  it("names no likely by the job title when the read was cut inside the tight window: another case may fit it too", () => {
+    const same = (n: number, jobTitle: string): MatchRow => ({ caseNumber: `G-100-25002-${String(n).padStart(6, "0")}`, status: "Pending", employer: "Acme", jobTitle, filingDate: "2025-01-02" });
+    const read = [same(1, "Data Engineer"), ...Array.from({ length: 59 }, (_, i) => same(i + 2, "Analyst"))];
+    // All 60 filed the same day: the 61st, unread, may be a second data engineer's.
+    expect(rankCandidates(read, "2025-01-02", "Data Engineer", { cut: true }).likely).toBeNull();
+    // Its place in the list stays: the case whose title fits still leads.
+    expect(rankCandidates(read, "2025-01-02", "Data Engineer", { cut: true }).candidates[0]!.caseNumber).toBe("G-100-25002-000001");
+    expect(rankCandidates(read, "2025-01-02", "Data Engineer").likely).toBe("G-100-25002-000001");
+  });
+
+  it("still names the likely case when the cut fell past the tight window, since every close case was read", () => {
+    const far = Array.from({ length: 59 }, (_, i): MatchRow => ({ caseNumber: `G-100-25040-${String(i).padStart(6, "0")}`, status: "Pending", employer: "Acme", jobTitle: "Analyst", filingDate: "2025-02-09" }));
+    const close: MatchRow = { caseNumber: "G-100-25002-000001", status: "Pending", employer: "Acme", jobTitle: "Data Engineer", filingDate: "2025-01-02" };
+    expect(rankCandidates([close, ...far], "2025-01-02", null, { cut: true }).likely).toBe("G-100-25002-000001");
+  });
+
   it("returns no likely and no candidates for an empty set", () => {
     expect(rankCandidates([], "2026-01-20")).toEqual({ candidates: [], likely: null });
   });

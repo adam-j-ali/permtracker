@@ -49,6 +49,22 @@ describe("suggestDolCase", () => {
     expect(args[args.length - 1]).toBe("2025-01-02");
   });
 
+  it("names no likely case for a big employer whose same-day filings fill the read, though one title fits", async () => {
+    rows.mockResolvedValue(
+      Array.from({ length: 60 }, (_, i) => ({
+        case_number: `G-100-25002-${String(i).padStart(6, "0")}`,
+        current_status: "Pending",
+        employer_name: "Acme Corp",
+        job_title: i === 0 ? "Data Engineer" : "Analyst",
+        filing_date: "2025-01-02",
+      })),
+    );
+    const user = await createAuthenticatedContext(createTestContext());
+    const got = await user.action(api.appCaseMatch.suggestDolCase, { employerName: "Acme Corp", filingDate: "2025-01-02", program: "perm", jobTitle: "Data Engineer" });
+    expect(got.likely).toBeNull();
+    expect(got.candidates[0]!.caseNumber).toBe("G-100-25002-000000");
+  });
+
   it("fails when DOL's record can't be read, never answering that no case matches", async () => {
     rows.mockRejectedValue(new Error("libsql HTTP 502 Bad Gateway"));
     const user = await createAuthenticatedContext(createTestContext());

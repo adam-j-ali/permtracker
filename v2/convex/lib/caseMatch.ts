@@ -46,6 +46,8 @@ export const MAX_CANDIDATES = 6;
 export const TIGHT_WINDOW_DAYS = 14;
 /** The SQL date window to pull before ranking in JS. */
 export const SEARCH_WINDOW_DAYS = 45;
+/** The most cases one read takes, nearest filing day first. */
+export const SEARCH_ROWS = 60;
 
 /**
  * A safe SQL `LIKE` term for an employer name, or null when the name has no
@@ -93,8 +95,15 @@ const titleFits = (row: MatchRow, saved: readonly string[]) => {
  * Rank the mirror rows by filing-date proximity and pick the lone close one. When several sit in the tight window,
  * the saved job title breaks the tie: the one close case whose title holds every telling word of it is likely, and
  * fitting cases lead the others filed the same distance away. A title that fits several, or none, names no likely.
+ * `cut`: the read (nearest day first) stopped at its limit. When its farthest row is still inside the tight window, a
+ * case it left out may fit as well, so none is likely.
  */
-export function rankCandidates(rows: readonly MatchRow[], filingDate: string, jobTitle?: string | null): MatchResult {
+export function rankCandidates(
+  rows: readonly MatchRow[],
+  filingDate: string,
+  jobTitle?: string | null,
+  { cut = false }: { cut?: boolean } = {},
+): MatchResult {
   const saved = titleWords(jobTitle);
   const fits = (r: MatchRow) => saved.length > 0 && titleFits(r, saved);
   const dated = rows.filter((r) => r.filingDate && daysBetweenOrNull(r.filingDate, filingDate) !== null);
@@ -104,6 +113,7 @@ export function rankCandidates(rows: readonly MatchRow[], filingDate: string, jo
   );
   const candidates = byClose.slice(0, MAX_CANDIDATES);
   const tight = byClose.filter((r) => daysApart(r.filingDate!, filingDate) <= TIGHT_WINDOW_DAYS);
+  if (cut && tight.length === byClose.length) return { candidates, likely: null };
   if (tight.length === 1) return { candidates, likely: tight[0]!.caseNumber };
   const fitting = tight.filter(fits);
   return { candidates, likely: fitting.length === 1 ? fitting[0]!.caseNumber : null };
