@@ -96,6 +96,15 @@ export async function deleteCaseMatches(ctx: MutationCtx, caseIds: readonly Id<"
   }
 }
 
+/** Delete the visa status kept on the given cases (convex/visaStatus.ts): run when a case is deleted. */
+export async function deleteCaseVisaStatuses(ctx: MutationCtx, caseIds: readonly Id<"cases">[]): Promise<void> {
+  for (const caseId of caseIds) {
+    for await (const r of ctx.db.query("visaStatuses").withIndex("by_case", (q) => q.eq("caseId", caseId))) {
+      await ctx.db.delete("visaStatuses", r._id);
+    }
+  }
+}
+
 /**
  * Delete the private calendar addresses of the given cases (convex/calendarFeeds.ts): run when a case is deleted, so a
  * subscribed calendar reads nothing from then on, as the Privacy Policy's section 11 says.
@@ -386,8 +395,8 @@ export async function purgeAllUserData(
     .collect();
   for (const row of telegramAccounts) await ctx.db.delete(row._id);
 
-  // What the extension read from the person's USCIS account, and the record of their yes to it.
-  for (const table of ["uscisAccountReads", "uscisReadingConsents"] as const) {
+  // What the extension read from the person's USCIS account, the visa status kept on their cases, and each yes to reading.
+  for (const table of ["uscisAccountReads", "uscisReadingConsents", "visaStatuses", "visaReadingConsents"] as const) {
     const rows = await ctx.db
       .query(table)
       .withIndex("by_user", (q) => q.eq("userId", userId))

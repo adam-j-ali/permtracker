@@ -26,4 +26,11 @@ describe("the deadline reminder switches each side sees", () => {
       expect(deadlineSwitchesFor(waiting, false, true).map((t) => t.label)).toContain("OPT and STEM OPT");
     }
   });
+
+  it("shows either side the visa status only once a case may keep one", () => {
+    for (const waiting of [true, false]) {
+      expect(deadlineSwitchesFor(waiting, false).map((t) => t.label)).not.toContain("Visa status");
+      expect(deadlineSwitchesFor(waiting, false, false, true).map((t) => t.label)).toContain("Visa status");
+    }
+  });
 });

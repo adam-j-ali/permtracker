@@ -34,6 +34,7 @@ async function decryptFeinForExport(fein: string | undefined): Promise<string | 
  * Returns a structured JSON object containing all user data:
  * - User record and profile
  * - All cases (with decrypted FEINs)
+ * - The visa status kept on each case
  * - All conversations and messages
  * - All notifications
  * - Audit log entries for this user
@@ -97,6 +98,12 @@ export const getFullAccountData = query({
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .collect();
 
+    // The visa status kept on each case, with every change (convex/visaStatus.ts)
+    const visaStatuses = await ctx.db
+      .query("visaStatuses")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+
     return {
       exportVersion: "1.0",
       exportDate: new Date().toISOString(),
@@ -118,6 +125,7 @@ export const getFullAccountData = query({
           }
         : null,
       cases: casesWithDecryptedFein,
+      visaStatuses,
       conversations: conversations.map((c) => ({
         ...c,
         messages: messages

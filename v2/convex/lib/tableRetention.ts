@@ -26,6 +26,8 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   recruitmentApplicants: { kind: "account", rule: "deleted with its case and the account" },
   recruitmentShares: { kind: "account", rule: "deleted with its case and the account, or when the link is turned off" },
   savedCaseMatches: { kind: "account", rule: "deleted with its case and the account" },
+  visaStatuses: { kind: "account", rule: "deleted by the person, with its case and with the account" },
+  visaReadingConsents: { kind: "account", rule: "the record of each yes to the extension reading State's status page; deleted with the account" },
   reminderRecipients: { kind: "account", rule: "deleted with its case and the account" },
   calendarFeeds: { kind: "account", rule: "deleted when turned off or replaced, with its case and with the account" },
   reminderRefusals: { kind: "record", rule: "kept: an address that asked not to be added again" },

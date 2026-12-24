@@ -6,8 +6,10 @@
  *
  * An immigration court hearing (lib/courtHearings.ts) isn't a PERM deadline:
  * an email of hearings alone says so, and one with both calls them case dates.
+ * So does the weekly reminder to look at a visa status again (lib/visaLooks.ts).
  */
 import { HEARING_REMINDER_LABEL } from "./courtHearings";
+import { VISA_LOOK_REMINDER_LABEL } from "./visaLooks";
 
 export interface DeadlineDigestWords {
   subject: string;
@@ -17,16 +19,21 @@ export interface DeadlineDigestWords {
 
 const needs = (n: number) => (n === 1 ? "needs" : "need");
 
-/** The words for a digest's rows: how many are overdue, and how many are court hearings (their row's name). */
+/** The words for a digest's rows: how many are overdue, how many are court hearings and how many visa statuses to look at (by their rows' names). */
 export function digestItemWords(items: readonly { urgency: string; deadlineType: string }[]): DeadlineDigestWords {
   return deadlineDigestWords(
     items.length,
     items.filter((i) => i.urgency === "overdue").length,
     items.filter((i) => i.deadlineType === HEARING_REMINDER_LABEL).length,
+    items.filter((i) => i.deadlineType === VISA_LOOK_REMINDER_LABEL).length,
   );
 }
 
-export function deadlineDigestWords(total: number, overdue: number, hearings: number = 0): DeadlineDigestWords {
+export function deadlineDigestWords(total: number, overdue: number, hearings: number = 0, looks: number = 0): DeadlineDigestWords {
+  if (looks > 0 && looks === total) {
+    const line = total === 1 ? "Time to look at your visa status again" : `Time to look at ${total} visa statuses again`;
+    return { subject: line, headline: line, preview: "A week or more since the last look at State's status page" };
+  }
   if (hearings > 0 && hearings === total) {
     const line = total === 1 ? "An immigration court hearing is coming up" : `${total} immigration court hearings are coming up`;
     return {
@@ -37,8 +44,9 @@ export function deadlineDigestWords(total: number, overdue: number, hearings: nu
   }
   const plural = total === 1 ? "" : "s";
   // What the subject and the preview call them, and what the headline does.
-  const named = hearings > 0 ? `case date${plural}` : `PERM deadline${plural}`;
-  const short = hearings > 0 ? `${total} case date${plural}` : `${total} deadline${plural}`;
+  const other = hearings + looks > 0;
+  const named = other ? `case date${plural}` : `PERM deadline${plural}`;
+  const short = other ? `${total} case date${plural}` : `${total} deadline${plural}`;
   if (overdue > 0 && overdue === total) {
     const is = total === 1 ? "is" : "are";
     return {

@@ -88,6 +88,7 @@ import { employersWeek, employerWeekOpen } from "./lib/employerWeek";
 import { givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
 import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
+import { VISA_LOOK_REMINDER_TYPE, lookAgainDue, visaStatusOpen } from "./lib/visaLooks";
 import { asylumFeeReminder, asylumFeeRemindersFor } from "./lib/asylumFee";
 import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
@@ -213,6 +214,12 @@ export const getCasesNeedingReminders = internalQuery({
       accounts.set(userId, account);
       return account;
     };
+
+    // The visa statuses people keep, by case (convex/visaStatus.ts): none while their switch is off.
+    const visaLooks = new Map<Id<"cases">, { status: string; checkedOn: string }>();
+    if (visaStatusOpen()) {
+      for await (const r of ctx.db.query("visaStatuses")) visaLooks.set(r.caseId, { status: r.status, checkedOn: r.checkedOn });
+    }
 
     // Every live case, oldest first. The onboarding sample case is demo data:
     // it never makes a reminder, a notification or an email.
@@ -344,6 +351,26 @@ export const getCasesNeedingReminders = internalQuery({
               userPrefs,
             });
           }
+        }
+      }
+
+      // A visa status that can still change, every week since the person last looked (lib/visaLooks.ts).
+      {
+        const look = visaLooks.get(caseDoc._id);
+        const today = getTodayInTimezone(userTz);
+        if (look && lookAgainDue(look, today) && !existingKeys.has(`${caseDoc._id}:${VISA_LOOK_REMINDER_TYPE}:${today}:0`)) {
+          reminders.push({
+            userId: caseDoc.userId,
+            caseId: caseDoc._id,
+            deadlineType: VISA_LOOK_REMINDER_TYPE,
+            deadlineDate: today,
+            daysUntilDeadline: 0,
+            employerName: caseDoc.employerName,
+            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+            ...givenNameOf(caseDoc),
+            userEmail,
+            userPrefs,
+          });
         }
       }
 

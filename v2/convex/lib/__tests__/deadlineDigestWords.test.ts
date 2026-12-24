@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deadlineDigestWords } from "../deadlineDigestWords";
+import { deadlineDigestWords, digestItemWords } from "../deadlineDigestWords";
 
 describe("deadlineDigestWords", () => {
   it("gives one deadline a singular verb (Oct 11 2026: '1 PERM deadline need your attention')", () => {
@@ -22,5 +22,11 @@ describe("deadlineDigestWords", () => {
       headline: "4 deadlines need attention, 1 overdue",
       preview: "1 overdue of 4 PERM deadlines",
     });
+  });
+  it("asks for a look at a visa status, and calls a mixed list case dates", () => {
+    const look = { urgency: "urgent", deadlineType: "Look at your visa status again" };
+    expect(digestItemWords([look]).subject).toBe("Time to look at your visa status again");
+    expect(digestItemWords([look, look]).headline).toBe("Time to look at 2 visa statuses again");
+    expect(digestItemWords([look, { urgency: "urgent", deadlineType: "RFE response due" }]).subject).toBe("2 case dates need your attention");
   });
 });

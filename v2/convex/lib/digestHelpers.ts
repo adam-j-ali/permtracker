@@ -18,6 +18,7 @@ import { digestItemWords } from "./deadlineDigestWords";
 import { HEARING_REMINDER_LABEL, HEARING_REMINDER_TYPE } from "./courtHearings";
 import { ASYLUM_INTERVIEW_LABEL, ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
 import { ROAD_DAY_LABELS, isRoadDayType } from "./roadDayWords";
+import { VISA_LOOK_REMINDER_LABEL, VISA_LOOK_REMINDER_TYPE } from "./visaLooks";
 
 // ============================================================================
 // TYPES
@@ -215,6 +216,7 @@ export function formatDeadlineType(deadlineType: string, requestForm?: string, j
   // A court hearing isn't a PERM deadline: it has its own name (lib/courtHearings.ts).
   if (deadlineType === HEARING_REMINDER_TYPE) return HEARING_REMINDER_LABEL;
   if (deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE) return ASYLUM_INTERVIEW_LABEL;
+  if (deadlineType === VISA_LOOK_REMINDER_TYPE) return VISA_LOOK_REMINDER_LABEL;
   if (isRoadDayType(deadlineType)) return ROAD_DAY_LABELS[deadlineType];
   // The central labels, so a digest row reads exactly like the dashboard.
   const label = DEADLINE_LABELS[deadlineType as DeadlineType] ?? deadlineType;

@@ -97,6 +97,12 @@ const DEADLINE_TYPES = [
     label: "Asylum interviews",
     description: "The day of an asylum interview, until the case is decided",
   },
+  // The weekly reminder to look at a visa status again, shown only once a case may keep one (visaStatusOpen).
+  {
+    key: "emailDeadlineReminderVisaStatus",
+    label: "Visa status",
+    description: "A week after your last look at State's visa status page, while the status can still change",
+  },
 ] as const;
 
 type DeadlineTypeKey = typeof DEADLINE_TYPES[number]["key"];
@@ -115,18 +121,20 @@ const WAITING_DEADLINE_KEYS: ReadonlySet<DeadlineTypeKey> = new Set([
   "emailDeadlineReminderOpt",
   "emailDeadlineReminderCourt",
   "emailDeadlineReminderAsylum",
+  "emailDeadlineReminderVisaStatus",
 ]);
 
 /**
  * The deadline switches a side sees: WAITING_DEADLINE_KEYS for the waiting side, every one for a case manager, and the
- * N-400's and OPT's only while their reminders are open (`n400Open`, `optOpen`).
+ * N-400's, OPT's and the visa status's only while each is open (`n400Open`, `optOpen`, `visaOpen`).
  */
-export function deadlineSwitchesFor(waiting: boolean, n400Open: boolean, optOpen = false): readonly (typeof DEADLINE_TYPES)[number][] {
+export function deadlineSwitchesFor(waiting: boolean, n400Open: boolean, optOpen = false, visaOpen = false): readonly (typeof DEADLINE_TYPES)[number][] {
   return DEADLINE_TYPES.filter(
     (t) =>
       (!waiting || WAITING_DEADLINE_KEYS.has(t.key)) &&
       (n400Open || t.key !== "emailDeadlineReminderN400") &&
-      (optOpen || t.key !== "emailDeadlineReminderOpt"),
+      (optOpen || t.key !== "emailDeadlineReminderOpt") &&
+      (visaOpen || t.key !== "emailDeadlineReminderVisaStatus"),
   );
 }
 
@@ -153,6 +161,7 @@ export interface NotificationPreferencesSectionProps {
     emailDeadlineReminderOpt: boolean | undefined;
     emailDeadlineReminderCourt: boolean | undefined;
     emailDeadlineReminderAsylum: boolean | undefined;
+    emailDeadlineReminderVisaStatus: boolean | undefined;
     emailStatusUpdates: boolean | undefined;
     emailWeeklyDigest: boolean | undefined;
     watchSavedCases: boolean | undefined;
@@ -165,6 +174,7 @@ export interface NotificationPreferencesSectionProps {
   n400RemindersOpen?: boolean;
   /** Whether an OPT case's days may be reminded yet (useOptRemindersOpen): their line shows then. */
   optRemindersOpen?: boolean;
+  visaStatusOpen?: boolean;
 }
 
 // ============================================================================
@@ -266,9 +276,10 @@ export default function NotificationPreferencesSection({
   userEmail,
   n400RemindersOpen = false,
   optRemindersOpen = false,
+  visaStatusOpen = false,
 }: NotificationPreferencesSectionProps): React.ReactElement {
   const waitingSide = useOnboardingOptional()?.side === "waiting";
-  const shownDeadlines = deadlineSwitchesFor(waitingSide, n400RemindersOpen, optRemindersOpen);
+  const shownDeadlines = deadlineSwitchesFor(waitingSide, n400RemindersOpen, optRemindersOpen, visaStatusOpen);
   // Email toggles state
   const [emailEnabled, setEmailEnabled] = useState(profile.emailNotificationsEnabled ?? true);
   const [deadlineReminders, setDeadlineReminders] = useState(profile.emailDeadlineReminders ?? true);
@@ -316,6 +327,7 @@ export default function NotificationPreferencesSection({
     emailDeadlineReminderOpt: profile.emailDeadlineReminderOpt ?? true,
     emailDeadlineReminderCourt: profile.emailDeadlineReminderCourt ?? true,
     emailDeadlineReminderAsylum: profile.emailDeadlineReminderAsylum ?? true,
+    emailDeadlineReminderVisaStatus: profile.emailDeadlineReminderVisaStatus ?? true,
   });
 
   // An iPhone or iPad delivers push only to a site opened from the home screen, so its Safari has no push at all.
