@@ -7,7 +7,7 @@
  */
 
 import type { Metadata } from "next";
-import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react/ssr";
+import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { withSocialCard } from "@/lib/socialCard";
 import { SplitColumns } from "@/components/data/SplitColumns";
 import { SectionIndex } from "@/components/legal/SectionIndex";
@@ -16,6 +16,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import Link from "next/link";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { FoldCaret } from "@/components/data/Fold";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
@@ -69,10 +70,10 @@ export default function TermsPage() {
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
         <SplitColumns asideFirst sticky aside={<SectionIndex sections={SECTIONS} side />}>
         <div className="prose prose-neutral dark:prose-invert max-w-none space-y-6">
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="agreement-to-terms" className="font-heading text-2xl font-bold m-0">1. Agreement to Terms</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               By accessing or using PERM Tracker (&quot;the Service&quot;), operated by{" "}
@@ -86,10 +87,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="description-of-service" className="font-heading text-2xl font-bold m-0">2. Description of Service</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               PERM Tracker is a website with two parts:
@@ -116,10 +117,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="user-accounts" className="font-heading text-2xl font-bold m-0">3. User Accounts</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">
@@ -181,10 +182,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="acceptable-use" className="font-heading text-2xl font-bold m-0">4. Acceptable Use</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               You agree to use the Service only for lawful purposes and in
@@ -246,10 +247,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="user-content" className="font-heading text-2xl font-bold m-0">5. User Content</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">Ownership</h3>{" "}
@@ -313,10 +314,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="intellectual-property" className="font-heading text-2xl font-bold m-0">6. Intellectual Property</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">Our Rights</h3>{" "}
@@ -403,10 +404,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="disclaimers" className="font-heading text-2xl font-bold m-0">7. Disclaimers</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed font-bold">
               THE SERVICE IS PROVIDED &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; WITHOUT
@@ -451,10 +452,10 @@ export default function TermsPage() {
             </div>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="limitation-of-liability" className="font-heading text-2xl font-bold m-0">8. Limitation of Liability</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed font-bold">
               TO THE MAXIMUM EXTENT PERMITTED BY LAW, PERM TRACKER SHALL NOT BE
@@ -476,10 +477,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="aipowered-features" className="font-heading text-2xl font-bold m-0">9. AI-Powered Features</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">
@@ -663,10 +664,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="indemnification" className="font-heading text-2xl font-bold m-0">10. Indemnification</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               You agree to indemnify, defend, and hold harmless PERM Tracker and
@@ -681,10 +682,10 @@ export default function TermsPage() {
             </ul>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="service-modifications-pricing" className="font-heading text-2xl font-bold m-0">11. Service Modifications & Pricing</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               We reserve the right to:
@@ -703,10 +704,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="termination" className="font-heading text-2xl font-bold m-0">12. Termination</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               We may terminate or suspend your access to the Service immediately,
@@ -728,10 +729,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="governing-law-dispute-resolution" className="font-heading text-2xl font-bold m-0">13. Governing Law &amp; Dispute Resolution</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               These Terms shall be governed by and construed in accordance with
@@ -767,10 +768,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="changes-to-terms" className="font-heading text-2xl font-bold m-0">14. Changes to Terms</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               We reserve the right to modify these Terms at any time. If we make
@@ -789,10 +790,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="severability" className="font-heading text-2xl font-bold m-0">15. Severability</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               If any provision of these Terms is found to be unenforceable or
@@ -802,10 +803,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="entire-agreement-assignment" className="font-heading text-2xl font-bold m-0">16. Entire Agreement &amp; Assignment</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               These Terms, together with our Privacy Policy, constitute the entire
@@ -822,10 +823,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border" id="attorney-privilege">
+          <details className="legal-section group group/fold border-b-2 border-border" id="attorney-privilege">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="attorneyclient-privilege-data-storage" className="font-heading text-2xl font-bold m-0">17. Attorney-Client Privilege & Data Storage</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">
@@ -916,10 +917,10 @@ export default function TermsPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="contact-us" className="font-heading text-2xl font-bold m-0">18. Contact Us</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               If you have any questions about these Terms of Service, please

@@ -8,7 +8,7 @@
 
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";
-import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react/ssr";
+import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { withSocialCard } from "@/lib/socialCard";
 import { SplitColumns } from "@/components/data/SplitColumns";
 import { SectionIndex } from "@/components/legal/SectionIndex";
@@ -27,6 +27,7 @@ import { EXTENSION_PRIORITY_PRIVACY_LINE, EXTENSION_TOKEN_PRIVACY_LINE, USCIS_RE
 import { USCIS_READING_ENABLED } from "../../../../../extension/src/uscis/flags";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { FoldCaret } from "@/components/data/Fold";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
@@ -82,10 +83,10 @@ export default function PrivacyPage() {
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
         <SplitColumns asideFirst sticky aside={<SectionIndex sections={SECTIONS} side />}>
         <div className="prose prose-neutral dark:prose-invert max-w-none space-y-6">
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="introduction" className="font-heading text-2xl font-bold m-0">1. Introduction</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               Welcome to PERM Tracker. PERM Tracker is operated by {LEGAL_NAME},{" "}
@@ -103,10 +104,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="information-we-collect" className="font-heading text-2xl font-bold m-0">2. Information We Collect</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">
@@ -1325,10 +1326,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="how-we-use-your-information" className="font-heading text-2xl font-bold m-0">3. How We Use Your Information</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               We use the information we collect to:
@@ -1357,10 +1358,10 @@ export default function PrivacyPage() {
             </ul>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="google-oauth-disclosure" className="font-heading text-2xl font-bold m-0">4. Google OAuth Disclosure</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               PERM Tracker uses Google OAuth as one of our authentication methods.
@@ -1404,10 +1405,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="data-storage-security" className="font-heading text-2xl font-bold m-0">5. Data Storage &amp; Security</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               Your data is stored securely using industry-standard practices:
@@ -1474,10 +1475,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="ai-chat-assistant" className="font-heading text-2xl font-bold m-0">6. AI Chat Assistant</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               PERM Tracker includes an AI-powered chat assistant to help you
@@ -1586,10 +1587,10 @@ export default function PrivacyPage() {
             </div>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="product-analytics" className="font-heading text-2xl font-bold m-0">7. Product Analytics</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               We use PostHog (PostHog, Inc.) for product analytics to understand
@@ -1746,10 +1747,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="error-monitoring-session-replay" className="font-heading text-2xl font-bold m-0">8. Error Monitoring &amp; Session Replay</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               We use Sentry (Functional Software, Inc.) to monitor application
@@ -1823,10 +1824,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="bot-fraud-prevention" className="font-heading text-2xl font-bold m-0">9. Bot &amp; Fraud Prevention</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               To protect our sign-up, password-reset, contact, review and consulate
@@ -1975,10 +1976,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="push-notifications" className="font-heading text-2xl font-bold m-0">10. Push Notifications</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               When you turn on browser notifications, your browser makes a
@@ -2095,10 +2096,10 @@ export default function PrivacyPage() {
             </ul>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="google-calendar-integration" className="font-heading text-2xl font-bold m-0">11. Google Calendar Integration</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               <KeepWhole>
@@ -2147,10 +2148,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="cookies-local-storage" className="font-heading text-2xl font-bold m-0">12. Cookies &amp; Local Storage</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               We use the following storage technologies:
@@ -2209,10 +2210,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="thirdparty-services" className="font-heading text-2xl font-bold m-0">13. Third-Party Services</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               We use the following third-party services to operate PERM Tracker:
@@ -2355,10 +2356,10 @@ export default function PrivacyPage() {
             </div>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="data-retention-deletion" className="font-heading text-2xl font-bold m-0">14. Data Retention &amp; Deletion</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4">
               <li>
@@ -2471,10 +2472,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="your-rights" className="font-heading text-2xl font-bold m-0">15. Your Rights</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               Depending on your location, you may have the following rights
@@ -2610,10 +2611,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="international-data-transfers" className="font-heading text-2xl font-bold m-0">16. International Data Transfers</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               Your data is primarily stored and processed in the United States.
@@ -2629,10 +2630,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="childrens-privacy" className="font-heading text-2xl font-bold m-0">17. Children&apos;s Privacy</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               An account requires you to be at least 18 (Terms of Service,
@@ -2643,10 +2644,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="uscis-case-status" className="font-heading text-2xl font-bold m-0">18. USCIS Case Status Lookups</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               The USCIS case status lookup lets you enter a receipt number and see what
@@ -2721,10 +2722,10 @@ export default function PrivacyPage() {
             </ul>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="changes-to-this-policy" className="font-heading text-2xl font-bold m-0">19. Changes to This Policy</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               We may update this Privacy Policy from time to time. We’ll notify
@@ -2762,10 +2763,10 @@ export default function PrivacyPage() {
             </p>
           </details>{" "}
 
-          <details className="legal-section group border-b-2 border-border">
+          <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
               <h2 id="contact-us" className="font-heading text-2xl font-bold m-0">20. Contact Us</h2>{" "}
-              <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
+              <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               If you have any questions about this Privacy Policy or our data
