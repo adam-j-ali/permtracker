@@ -43,3 +43,6 @@ export const USCIS_TIMES_PAGE_FAMILIES = [
   // Each form's month page prints that month's posting beside the reported cases.
   "/(site)/(public)/uscis-processing-times/[form]/[month]",
 ] as const;
+
+/** The article parts that print a posted time; every article using one is expired too, read from the articles. */
+export const USCIS_TIMES_PARTS = ["H4PostedNow"] as const;

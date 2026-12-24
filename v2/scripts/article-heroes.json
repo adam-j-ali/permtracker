@@ -2186,5 +2186,41 @@
     },
     "credit": "Screenshot of permtracker.app, December 24, 2026",
     "alt": "PERM Tracker's page for PERM cases filed in May 2026: 55% decided, 4,299 approved of 8,412 filed, drawn as one bar by status"
+  },
+  "guides/how-long-does-an-h4-extension-take": {
+    "photo": {
+      "file": "how-long-does-an-h4-extension-take.png",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Drawing: PERM Tracker",
+    "source": "https://permtracker.app/h-4-visa",
+    "alt": "Three drawings in a row joined by arrows: a folder with a form in it, a clock, and a stamp on an approved form"
+  },
+  "guides/which-employers-are-h1b-cap-exempt": {
+    "photo": {
+      "file": "which-employers-are-h1b-cap-exempt.png",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Drawing: PERM Tracker",
+    "source": "https://permtracker.app/h1b-cap-exempt-employers",
+    "alt": "Two drawings side by side: a stack of books, and an office building under a magnifying glass"
+  },
+  "guides/visa-interview-wait-at-your-consulate": {
+    "photo": {
+      "file": "visa-interview-wait-at-your-consulate.png",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Drawing: PERM Tracker",
+    "source": "https://permtracker.app/visa-wait-times",
+    "alt": "Two drawings side by side: a signpost with arrows pointing different ways, and a calendar with one day marked"
   }
 }
