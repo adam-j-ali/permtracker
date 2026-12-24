@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ScalesIcon } from "@phosphor-icons/react/ssr";
 import { FinePrint } from "@/components/data/FinePrint";
 import { DateTimeline } from "@/components/data/DateTimeline";
+import { BarRows } from "@/components/data/BarRows";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
@@ -59,6 +60,44 @@ const ORDER: DebarmentProgram[] = ["perm", "h1b", "h2a", "h2b"];
 /** "2026-09-11" to "Sep 11, 2026"; anything else prints as given. */
 const day = (iso: string) => shortDate(iso) ?? iso;
 
+/** The bars in force today, drawn: by program, and by the year each ends. A permanent one has no end year. */
+function InForce({ all, today }: { all: readonly Debarment[]; today: string }) {
+  const inForce = all.filter((d) => isActive(d, today));
+  const years = new Map<string, number>();
+  for (const d of inForce) {
+    const year = isPermanent(d.endDate) ? "Permanent" : d.endDate.slice(0, 4);
+    years.set(year, (years.get(year) ?? 0) + 1);
+  }
+  if (inForce.length === 0) return null;
+  const programs = ORDER.map((program) => ({
+    program,
+    name: PROGRAM_LABEL[program].split(" (")[0]!,
+    n: inForce.filter((d) => d.program === program).length,
+    listed: all.filter((d) => d.program === program).length,
+  }));
+  return (
+    <div className="mt-6 grid max-w-3xl grid-cols-1 gap-6 sm:grid-cols-2 [&>*]:min-w-0" data-answer="">
+      <div>
+        <h2 className="text-base font-bold">In force today, by program</h2>{" "}
+        <BarRows
+          className="mt-2"
+          label="Debarments in force today, by program"
+          rows={programs.map((r) => ({ key: r.program, label: keepWhole(r.name), value: r.n, text: `${formatInt(r.n)} of ${formatInt(r.listed)}`, tone: "blue" }))}
+        />
+      </div>{" "}
+      <div>
+        <h2 className="text-base font-bold">The year each ends</h2>{" "}
+        <BarRows
+          className="mt-2"
+          label="Debarments in force today, by the year the bar ends"
+          // A letter sorts after a digit, so "Permanent" comes last.
+          rows={[...years.keys()].sort().map((y) => ({ key: y, label: y, value: years.get(y)!, text: formatInt(years.get(y)!), tone: "blue" }))}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default async function DebarmentsPage() {
   const [all, summary] = await Promise.all([listDebarments(), getDebarmentsSummary()]);
   const today = easternDay();
@@ -110,6 +149,7 @@ export default async function DebarmentsPage() {
         </p>
       ) : (
         <>
+          <InForce all={all} today={today} />{" "}
           <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft" data-answer="">
             {formatInt(active)} debarments in force today of {formatInt(all.length)} on the lists
             {upcoming > 0
