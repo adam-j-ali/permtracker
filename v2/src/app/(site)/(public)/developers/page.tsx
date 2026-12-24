@@ -8,7 +8,32 @@
  */
 
 import type { Metadata } from "next";
-import { Fragment } from "react";
+import {
+  ArrowRightIcon,
+  BellRingingIcon,
+  BooksIcon,
+  BriefcaseIcon,
+  BroadcastIcon,
+  BuildingsIcon,
+  CalendarCheckIcon,
+  ClockCountdownIcon,
+  DatabaseIcon,
+  DownloadSimpleIcon,
+  EyeIcon,
+  GavelIcon,
+  GlobeHemisphereWestIcon,
+  KeyIcon,
+  ListMagnifyingGlassIcon,
+  MagnifyingGlassIcon,
+  PaperPlaneTiltIcon,
+  PlugsConnectedIcon,
+  ProhibitIcon,
+  QueueIcon,
+  SealCheckIcon,
+  TerminalWindowIcon,
+  UserCircleIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -68,6 +93,51 @@ function Code({ children }: { children: string }) {
   );
 }
 
+/** An icon for each family of endpoints, by the family's name; a new family gets the database. */
+const TAG_ICONS: ReadonlyArray<[RegExp, typeof DatabaseIcon]> = [
+  [/case/i, MagnifyingGlassIcon],
+  [/queue/i, QueueIcon],
+  [/tim/i, ClockCountdownIcon],
+  [/estimat|predict/i, CalendarCheckIcon],
+  [/employer|layoff|debar/i, BuildingsIcon],
+  [/firm|attorney/i, UsersThreeIcon],
+  [/wage|lca|job/i, BriefcaseIcon],
+  [/consul|visa|bulletin/i, GlobeHemisphereWestIcon],
+  [/court|immigration/i, GavelIcon],
+  [/report|communit/i, BroadcastIcon],
+  [/record|uscis/i, BooksIcon],
+  [/lookup|search/i, ListMagnifyingGlassIcon],
+  [/export/i, DownloadSimpleIcon],
+  [/webhook|watch/i, BellRingingIcon],
+  [/account/i, UserCircleIcon],
+];
+const tagIcon = (name: string) => TAG_ICONS.find(([re]) => re.test(name))?.[1] ?? DatabaseIcon;
+
+/** One figure drawn large beside what it counts. */
+function Stat({ icon: Icon, figure, words }: { icon: typeof DatabaseIcon; figure: string; words: string }) {
+  return (
+    <li className="flex items-center gap-3 border-2 border-border bg-card p-3">
+      <Icon className="size-14 shrink-0 text-data-info-ink" weight="duotone" aria-hidden="true" />{" "}
+      <span className="min-w-0">
+        <span className="block font-heading text-2xl font-bold tabular-nums">{figure}</span>{" "}
+        <span className="block text-base leading-snug text-soft">{words}</span>
+      </span>
+    </li>
+  );
+}
+
+/** The rest of an explanation, one press away. The words stay in the served page. */
+function More({ summary, children }: { summary: string; children: React.ReactNode }) {
+  return (
+    <details className="group/fold mt-2 max-w-2xl">
+      <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-bold [&::-webkit-details-marker]:hidden">
+        {summary} <FoldCaret />
+      </summary>{" "}
+      <div className="space-y-3 text-base leading-relaxed text-soft">{children}</div>
+    </details>
+  );
+}
+
 /** "1 minute", "5 minutes", "2 hours": a retry wait, said plainly. */
 function wait(ms: number): string {
   const minutes = Math.round(ms / 60_000);
@@ -113,6 +183,29 @@ export function verify(secret, headers, rawBody) {
 /** The newest versions stand open; the earlier ones wait behind one line. */
 const NEWEST_SHOWN = 3;
 
+/** Names and what each means, as a two-column table. */
+function Pairs({ label, heads, rows }: { label: string; heads: [string, string]; rows: ReadonlyArray<readonly [string, string]> }) {
+  return (
+    <table className="mt-4 w-full border-t-2 border-[var(--object-border)] text-left text-sm">
+      <caption className="sr-only">{label}</caption>
+      <thead className="bg-muted">
+        <tr>
+          <th scope="col" className="px-3 py-2 font-bold">{heads[0]}{" "}</th>
+          <th scope="col" className="px-3 py-2 font-bold">{heads[1]}{" "}</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border">
+        {rows.map(([name, what]) => (
+          <tr key={name} className="align-top">
+            <th scope="row" className="px-3 py-2 font-mono font-bold [overflow-wrap:anywhere]">{name}{" "}</th>
+            <td className="px-3 py-2 text-base leading-snug">{keepWhole(what)}{" "}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function Change({ change }: { change: (typeof API_CHANGES)[number] }) {
   return (
     <li className="border-2 border-border bg-card p-4">
@@ -131,9 +224,10 @@ function Change({ change }: { change: (typeof API_CHANGES)[number] }) {
 export default function DevelopersPage() {
   const free = API_PLANS.free;
   const plus = API_PLANS.plus;
-  const steps: Array<{ title: string; body: React.ReactNode; code: string }> = [
+  const steps: Array<{ title: string; icon: typeof KeyIcon; body: React.ReactNode; code: string }> = [
     {
       title: "Make a key",
+      icon: KeyIcon,
       body: (
         <>
           Sign in, then{" "}
@@ -147,11 +241,13 @@ export default function DevelopersPage() {
     },
     {
       title: "Call the API",
+      icon: TerminalWindowIcon,
       body: "Send the key in a header, from your server: browsers on other sites can't call it, which keeps keys out of web pages. Every answer names its source, its date and the page it came from.",
       code: `curl -H "Authorization: Bearer YOUR_KEY" \\\n${API_BASE}/queue`,
     },
     {
       title: "Or connect an assistant",
+      icon: PlugsConnectedIcon,
       body: "Add this address as a connector. It works without a key, and a key gives an assistant your own limits.",
       code: MCP_URL,
     },
@@ -201,7 +297,8 @@ export default function DevelopersPage() {
               <span className="flex size-9 shrink-0 items-center justify-center border-input bg-primary font-mono text-base font-bold border">
                 {i + 1}
               </span>{" "}
-              <span className="font-heading text-xl font-bold">{keepWhole(s.title)}</span>
+              <span className="font-heading text-xl font-bold">{keepWhole(s.title)}</span>{" "}
+              <s.icon className="ml-auto size-14 shrink-0" weight="duotone" aria-hidden="true" />
             </p>{" "}
             <p className="mt-3 text-base leading-relaxed text-soft">{s.body}</p>{" "}
             <Code>{s.code}</Code>{" "}
@@ -276,11 +373,15 @@ export default function DevelopersPage() {
         </p>{" "}
         {TAGS.map((tag) => {
           const rows = ENDPOINTS.filter((e) => e.tag === tag.name);
+          const Icon = tagIcon(tag.name);
           return (
-            <div key={tag.name} className="mt-8">
-              <h3 className="font-heading text-xl font-bold">{tag.name}</h3>{" "}
-              <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">{keepWhole(tag.description)}</p>{" "}
-              <ChapterFold summary={`${rows.length} ${rows.length === 1 ? "endpoint" : "endpoints"}: ${tag.name}`} className="mt-3">
+            <div key={tag.name} className="mt-6">
+              <h3 className="flex items-center gap-3 font-heading text-xl font-bold">
+                <Icon className="size-10 shrink-0" weight="duotone" aria-hidden="true" />{" "}
+                <span>{keepWhole(tag.name)}</span>
+              </h3>{" "}
+              <ChapterFold summary={`${rows.length} ${rows.length === 1 ? "endpoint" : "endpoints"}: ${tag.name}`} className="mt-2">
+              <p className="max-w-3xl text-base leading-relaxed text-soft">{keepWhole(tag.description)}</p>{" "}
               <ScrollBox cue label={`${tag.name} endpoints`} className="mt-3 border-t-2 border-[var(--object-border)]">
                 <table className="w-full text-left text-sm max-sm:block sm:min-w-[640px]">
                   <thead className="bg-muted max-sm:hidden">
@@ -340,15 +441,21 @@ export default function DevelopersPage() {
           Errors
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-          Every refusal is JSON with a stable code and a sentence saying what happened and what to do. The body is an RFC
-          9457 problem document: <code className="font-mono">type</code>, <code className="font-mono">title</code>,{" "}
-          <code className="font-mono">status</code>, <code className="font-mono">detail</code> and{" "}
-          <code className="font-mono">code</code>. The <code className="font-mono">error</code> object that version 1.0
-          sent is still inside it, unchanged, so code written against either keeps working. An address under{" "}
-          <code className="font-mono">/v1</code> that isn&rsquo;t an endpoint answers 404 with the code{" "}
-          <code className="font-mono">unknown_endpoint</code>, and a real endpoint asked with the wrong method answers 405
-          with no body.
+          Every refusal is JSON with a stable code and a sentence saying what happened and what to do.
         </p>{" "}
+        <More summary="The body, and a sample">
+          <p>
+            The body is an RFC 9457 problem document: <code className="font-mono">type</code>,{" "}
+            <code className="font-mono">title</code>, <code className="font-mono">status</code>,{" "}
+            <code className="font-mono">detail</code> and <code className="font-mono">code</code>. The{" "}
+            <code className="font-mono">error</code> object that version 1.0 sent is still inside it, unchanged, so code
+            written against either keeps working.
+          </p>{" "}
+          <p>
+            An address under <code className="font-mono">/v1</code> that isn&rsquo;t an endpoint answers 404 with the
+            code <code className="font-mono">unknown_endpoint</code>, and a real endpoint asked with the wrong method
+            answers 405 with no body.
+          </p>{" "}
         <Code>{`{
   "type": "https://permtracker.app/developers#error-rate-limited",
   "title": "Too many calls this minute",
@@ -357,7 +464,8 @@ export default function DevelopersPage() {
   "code": "rate_limited",
   "retryAfter": 42,
   "error": { "code": "rate_limited", "message": "...", "retryAfter": 42, "docs": "https://permtracker.app/developers" }
-}`}</Code>{" "}
+}`}</Code>
+        </More>{" "}
         <ScrollBox cue label="Error codes" className="mt-4 border-t-2 border-[var(--object-border)]">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-muted">
@@ -399,20 +507,13 @@ export default function DevelopersPage() {
           {/* A plug at its socket, decorative beside the section that describes keys. */}
           <BoldPicture name="plug" framed className="w-28 shrink-0 sm:w-40" />
         </div>{" "}
-        <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
-          {GRANTABLE_SCOPES.map((sc) => (
-            <Fragment key={sc}>
-              {" "}
-              <li className="bg-tint px-4 py-3 border-2 border-border">
-                <p className="font-mono text-sm font-bold">{sc}</p>{" "}
-                <p className="mt-1 text-sm text-soft">{SCOPE_LABELS[sc]}</p>
-              </li>
-            </Fragment>
-          ))}
+        <Pairs label="What each scope lets a key do" heads={["Scope", "It lets a key"]} rows={GRANTABLE_SCOPES.map((sc) => [sc, SCOPE_LABELS[sc]])} />{" "}
+        <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+          <Stat icon={CalendarCheckIcon} figure="30, 90, 365" words="days a key can last, or until you revoke it" />{" "}
+          <Stat icon={ArrowRightIcon} figure="24 hours" words="the old key keeps working after you rotate it" />{" "}
+          <Stat icon={ProhibitIcon} figure="1 minute" words="for a revoked key to stop, usually at once" />
         </ul>{" "}
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-          A key can last 30 days, 90, a year or until you revoke it. Rotating one gives you a new key at once and keeps
-          the old one working for 24 hours, so you can switch over. A revoked key stops within a minute, usually at once.
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
           GET <code className="font-mono">/v1/me</code> shows the key&rsquo;s scopes, its end and what&rsquo;s left today.
         </p>
       </section>
@@ -423,8 +524,10 @@ export default function DevelopersPage() {
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           A key that starts <code className="font-mono">pt_test_</code> answers every read and export from fixed sample
-          data in the same shape as the real thing, and nothing it does is counted. Use one for tests and CI. Its
-          sample cases are{" "}
+          data in the same shape as the real thing, and nothing it does is counted.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
+          Use one for tests and CI. Its sample cases are{" "}
           {SANDBOX_CASE_NUMBERS.map((n, i) => (
             <span key={n}>
               {i > 0 ? ", " : ""}
@@ -439,52 +542,59 @@ export default function DevelopersPage() {
         <h2 id="live" className="font-heading text-2xl font-bold">
           Exports and live DOL lookups
         </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-          <code className="font-mono">/v1/exports/cases</code> takes the case search&rsquo;s own parameters and returns
-          the whole answer, up to {formatInt(plus.exportRows)} rows on Plus, as JSON or CSV (cells a spreadsheet would run as
-          a formula are written as text). When more matched, X-Export-Truncated says so. An export counts as one call,
-          and its rows count toward {formatInt(plus.exportRowsPerDay)} export rows a day on Plus; X-Export-Rows-Left-Today
-          says what&rsquo;s left.
-        </p>{" "}
+        <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+          <Stat icon={DownloadSimpleIcon} figure={formatInt(plus.exportRows)} words="rows in one export on Plus" />{" "}
+          <Stat icon={DatabaseIcon} figure={formatInt(plus.exportRowsPerDay)} words="export rows a day on Plus" />{" "}
+          <Stat icon={BroadcastIcon} figure={formatInt(plus.liveLookupsPerDay)} words="live DOL lookups a day on Plus" />
+        </ul>{" "}
         <Code>{`curl -H "Authorization: Bearer YOUR_KEY" \
 "${API_BASE}/exports/cases?q=acme&state=CA&format=csv"`}</Code>{" "}
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-          Add <code className="font-mono">live=1</code> to a case lookup and a number our records don&rsquo;t hold yet
-          is asked of DOL right now, then kept, so the nightly sweep follows it. A case we hold answers from our record
-          and costs nothing. Plus has {formatInt(plus.liveLookupsPerDay)} a day, and every account together{" "}
-          {formatInt(API_LIVE_DAILY_CAP)}, so DOL never sees a spike from us. A refusal names the limit and when it
-          resets.
-        </p>
+        <More summary="How exports and live lookups count">
+          <p>
+            <code className="font-mono">/v1/exports/cases</code> takes the case search&rsquo;s own parameters and returns
+            the whole answer as JSON or CSV (cells a spreadsheet would run as a formula are written as text). When more
+            matched, X-Export-Truncated says so.
+          </p>{" "}
+          <p>
+            An export counts as one call, and its rows count toward the day&rsquo;s export rows;
+            X-Export-Rows-Left-Today says what&rsquo;s left.
+          </p>{" "}
+          <p>
+            Add <code className="font-mono">live=1</code> to a case lookup and a number our records don&rsquo;t hold yet
+            is asked of DOL right now, then kept, so the nightly sweep follows it. A case we hold answers from our record
+            and costs nothing.
+          </p>{" "}
+          <p>
+            Every account together gets {formatInt(API_LIVE_DAILY_CAP)} live lookups a day, so DOL never sees a spike
+            from us. A refusal names the limit and when it resets.
+          </p>
+        </More>
       </section>
 
       <section className="mt-12" aria-labelledby="webhooks">
         <h2 id="webhooks" className="font-heading text-2xl font-bold">
           How webhooks work
         </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-          Register an https endpoint in Settings or with POST <code className="font-mono">/v1/webhooks</code>, choose
-          its events, and watch case numbers or employers with POST <code className="font-mono">/v1/watches</code>. The
-          same call asks for a USCIS receipt alert or a receipt block follow, sent to your account&apos;s own address and
-          confirmed by email. Each delivery is a signed POST, the Standard Webhooks way, so any of its libraries can check
-          it.
-        </p>{" "}
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-          The receipt alerts and block follows your account confirms can reach your endpoints too. Ask for{" "}
-          <code className="font-mono">receipt.status_changed</code> or{" "}
-          <code className="font-mono">receipt_block.updated</code>, and each one comes beside its email, with the
-          receipt or the block and the news in words. It never carries an email address.
-        </p>{" "}
-        <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
-          {WEBHOOK_EVENTS.map((ev) => (
-            <Fragment key={ev}>
-              {" "}
-              <li className="bg-tint px-4 py-3 border-2 border-border">
-                <p className="font-mono text-sm font-bold">{ev}</p>{" "}
-                <p className="mt-1 text-sm text-soft">{WEBHOOK_EVENT_LABELS[ev]}</p>
-              </li>
-            </Fragment>
-          ))}
-        </ul>{" "}
+        <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+          <Stat icon={PaperPlaneTiltIcon} figure="1. Register" words="an https endpoint, in Settings or by the API" />{" "}
+          <Stat icon={EyeIcon} figure="2. Watch" words="case numbers, employers, receipts or receipt blocks" />{" "}
+          <Stat icon={SealCheckIcon} figure="3. Receive" words="a signed POST for each change" />
+        </ol>{" "}
+        <More summary="The calls, and receipt alerts">
+          <p>
+            Register with POST <code className="font-mono">/v1/webhooks</code>, choose its events, and watch case numbers
+            or employers with POST <code className="font-mono">/v1/watches</code>. The same call asks for a USCIS receipt
+            alert or a receipt block follow, sent to your account&apos;s own address and confirmed by email.
+          </p>{" "}
+          <p>Each delivery is a signed POST, the Standard Webhooks way, so any of its libraries can check it.</p>{" "}
+          <p>
+            The receipt alerts and block follows your account confirms can reach your endpoints too. Ask for{" "}
+            <code className="font-mono">receipt.status_changed</code> or{" "}
+            <code className="font-mono">receipt_block.updated</code>, and each one comes beside its email, with the
+            receipt or the block and the news in words. It never carries an email address.
+          </p>
+        </More>{" "}
+        <Pairs label="Webhook events" heads={["Event", "It's sent when"]} rows={WEBHOOK_EVENTS.map((ev) => [ev, WEBHOOK_EVENT_LABELS[ev]])} />{" "}
         <details className="group/fold mt-4 bg-tint px-4 py-3 border-2 border-border">
           <summary className="cursor-pointer py-2.5 font-bold flex items-center gap-1.5">A delivery, and how to check its signature{" "}<FoldCaret /></summary>
           <Code>{WEBHOOK_EXAMPLE}</Code>{" "}
@@ -497,11 +607,18 @@ export default function DevelopersPage() {
           <Code>{VERIFY_EXAMPLE}</Code>
         </details>{" "}
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-          Answer with any 2xx within 10 seconds. Anything else, a redirect included, is retried after{" "}
-          {RETRY_DELAYS_MS.slice(0, 6).map(wait).join(", ")} and at the 24-hour mark. After 24 hours the endpoint
-          pauses, we email you once, and events from the last 30 days wait for you to resume it. The delivery log in Settings keeps 30 days,
-          with a button to send any one again.
-        </p>
+          Answer with any 2xx within 10 seconds.
+        </p>{" "}
+        <More summary="Retries and the delivery log">
+          <p>
+            Anything else, a redirect included, is retried after {RETRY_DELAYS_MS.slice(0, 6).map(wait).join(", ")} and
+            at the 24-hour mark.
+          </p>{" "}
+          <p>
+            After 24 hours the endpoint pauses, we email you once, and events from the last 30 days wait for you to resume
+            it. The delivery log in Settings keeps 30 days, with a button to send any one again.
+          </p>
+        </More>
       </section>
 
       <section className="mt-12" aria-labelledby="assistants">
@@ -512,15 +629,29 @@ export default function DevelopersPage() {
           {MCP_TOOLS.length} read-only tools over the Model Context Protocol, covering every read endpoint. Each
           calls the same code as its endpoints, so an assistant and the API can&rsquo;t disagree.
         </p>{" "}
-        <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
-          {MCP_TOOLS.map((t) => (
-            <li key={t.name} className="bg-tint px-4 py-3 border-2 border-border">
-              <p className="font-mono text-sm font-bold">{t.name}</p>{" "}
-              <p className="mt-1 text-sm font-semibold leading-relaxed">{keepWhole(t.title)}</p>{" "}
-              <p className="mt-1 text-sm leading-relaxed text-soft">{keepWhole(t.summary)}</p>
-            </li>
-          ))}
+        <ul id="mcp-tools" className="mt-4 grid scroll-mt-24 grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
+          {MCP_TOOLS.map((t) => {
+            const Icon = tagIcon(t.name.replaceAll("_", " "));
+            return (
+              <li key={t.name} className="border-2 border-border bg-tint px-4 py-3">
+                <p className="flex items-center gap-3">
+                  <Icon className="size-8 shrink-0" weight="duotone" aria-hidden="true" />{" "}
+                  <span className="min-w-0">
+                    <span className="block text-base font-bold leading-snug">{keepWhole(t.title)}</span>{" "}
+                    <span className="block break-all font-mono text-sm text-soft">{t.name}</span>
+                  </span>
+                </p>{" "}
+                <details className="group/fold">
+                  <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
+                    What it answers <FoldCaret />
+                  </summary>{" "}
+                  <p className="text-sm leading-relaxed text-soft">{keepWhole(t.summary)}</p>
+                </details>
+              </li>
+            );
+          })}
         </ul>{" "}
+        <ListPages listId="mcp-tools" total={MCP_TOOLS.length} perPage={MCP_TOOLS.length} phonePerPage={6} paramKey="tools" noun="tools" />{" "}
         <details className="group/fold mt-4 bg-tint px-4 py-3 border-2 border-border">
           <summary className="cursor-pointer py-2.5 font-bold flex items-center gap-1.5">Older tool names{" "}<FoldCaret /></summary>
           <p className="mt-3 text-sm leading-relaxed text-soft">
