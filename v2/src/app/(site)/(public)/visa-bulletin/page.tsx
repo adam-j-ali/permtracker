@@ -58,7 +58,7 @@ import { getBulletinRead } from "@/lib/db/bulletinReadCheck";
 import { emailStamp } from "@/lib/time";
 import {
   sameMonthMoves,
-  type SameMonthMove, cutoffFaqs } from "@/lib/bulletinNext";
+  type SameMonthMove, cutoffFaqs, cutoffSentences } from "@/lib/bulletinNext";
 import type { CountryKey } from "@/lib/perm";
 import { MoreText } from "@/components/data/MoreText";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -259,6 +259,8 @@ export default async function VisaBulletinPage() {
     })),
   }));
 
+  const said = cutoffSentences(board);
+
   const pickRows = twoCountries.map((r) => {
     const move = latestMoves.find((s) => s.key === r.category)?.rows.find((m) => m.country === r.country)?.move ?? null;
     return { category: r.category, country: r.country, finalAction: r.finalAction, datesForFiling: r.datesForFiling, move: move ? moveLabel(move) : null };
@@ -280,6 +282,12 @@ export default async function VisaBulletinPage() {
         .
       </p>{" "}
       {pickRows.length > 0 ? <PickCutoff month={monthLabel(last.bulletinMonth)} rows={pickRows} /> : null}{" "}
+      {/* The same answer in words, for a reader who wants the bulletin and not one line of it. */}
+      {said ? (
+        <p className="mt-5 max-w-3xl text-base leading-relaxed">
+          <KeepWhole>{said}</KeepWhole>
+        </p>
+      ) : null}{" "}
 
       {latestMoves.some((s) => s.rows.some((r) => r.move)) ? (
         <>
