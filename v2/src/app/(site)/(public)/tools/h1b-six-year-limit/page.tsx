@@ -68,7 +68,9 @@ export default function H1bSixYearLimitPage() {
       <header>
         <PagePicture name="passport" />{" "}
         <h1 className={PAGE_TITLE}>
-          <KeepWhole>{"H-1B six-year limit and the PERM 365-day rule"}</KeepWhole>
+          <KeepWhole>{"H-1B"}</KeepWhole>{" "}
+          <span className="whitespace-nowrap">six-year</span>{" "}
+          <KeepWhole>{"limit and the PERM 365-day rule"}</KeepWhole>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>

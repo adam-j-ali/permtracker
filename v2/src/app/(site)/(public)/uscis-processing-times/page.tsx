@@ -314,6 +314,13 @@ export default async function UscisProcessingTimesPage() {
     return row?.pending != null ? { text: row.pending.toLocaleString("en-US"), says: "waiting" } : null;
   };
 
+  // On a phone every group of forms is folded, so the main forms of a work green card show their wait above the folds.
+  const leadForms = ["I-140", "I-485", "I-765", "I-131", "I-130", "N-400"].flatMap((form) => {
+    const page = FORM_PAGES.find((f) => f.form === form);
+    const figure = page ? figureOf(page) : null;
+    return page && figure ? [{ form, slug: page.slug, figure }] : [];
+  });
+
   const categories = [...new Set(forms.map((r) => r.category))].filter(Boolean);
   const factsheetSeries = historical
     ? FACTSHEET_SERIES.map((s) => {
@@ -348,6 +355,21 @@ export default async function UscisProcessingTimesPage() {
       ) : (
         <>
           <section id="pick-a-form" aria-label="Pick your form" className="mt-6 scroll-mt-24" data-answer="">
+            {leadForms.length > 0 ? (
+              <ul aria-label="Main forms" className="mb-4 grid grid-cols-3 border-l-2 border-t-2 border-border sm:hidden">
+                {leadForms.map((f) => (
+                  <Fragment key={f.form}>
+                    <li className="border-b-2 border-r-2 border-border bg-card">
+                      <Link href={`/uscis-processing-times/${f.slug}`} prefetch={false} className="flex h-full min-h-16 flex-col px-2 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                        <span className="whitespace-nowrap font-mono text-sm">{f.form}</span>{" "}
+                        <span className="whitespace-nowrap font-heading text-base font-bold leading-snug tabular-nums">{f.figure.text}</span>{" "}
+                        <span className="text-sm leading-snug text-soft">{f.figure.says}</span>
+                      </Link>
+                    </li>{" "}
+                  </Fragment>
+                ))}
+              </ul>
+            ) : null}{" "}
             <FormIndex forms={FORM_PAGES.map((f) => ({ form: f.form, slug: f.slug, figure: figureOf(f) }))} />{" "}
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               <KeepWhole>
