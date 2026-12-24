@@ -15,7 +15,8 @@ import { format, parseISO, differenceInDays } from "date-fns";
 import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIcon, PencilSimpleIcon, UsersIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
-import { isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, calculateFilingWindowFromCase, calculateRecruitmentWindowFromCase, pwdBearingFromCase, secondAdInJournal } from "@/lib/perm";
+import { countBusinessDays, isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, calculateFilingWindowFromCase, calculateRecruitmentWindowFromCase, pwdBearingFromCase, secondAdInJournal } from "@/lib/perm";
+import { readerToday } from "@/lib/readerToday";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, QUIET_PERIOD_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
 import { RuleHint } from "./RuleHint";
@@ -150,7 +151,17 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
   const secondPublication = journalAd ? caseData.sundayAdJournalName || "Professional journal" : caseData.sundayAdNewspaper;
   const recruitStartDate = getFirstRecruitmentDate(caseData);
   const recruitEndDate = getLastRecruitmentDate(caseData, caseData.isProfessionalOccupation ?? false);
-  const recruitmentComplete = isBasicRecruitmentComplete(caseData) && (!caseData.isProfessionalOccupation || isProfessionalRecruitmentComplete(caseData));
+  // A date can be entered ahead of its day, so nothing is done until the day is over: a posting or an order runs through
+  // its last day, an ad is out on its own.
+  const today = readerToday();
+  const ended = (last: string | null | undefined) => !!last && last < today;
+  const out = (day: string | null | undefined) => !!day && day <= today;
+  const datesIn = isBasicRecruitmentComplete(caseData) && (!caseData.isProfessionalOccupation || isProfessionalRecruitmentComplete(caseData));
+  const recruitmentComplete = datesIn && ended(recruitEndDate);
+  const noticeDays =
+    caseData.noticeOfFilingStartDate && caseData.noticeOfFilingEndDate
+      ? countBusinessDays(caseData.noticeOfFilingStartDate, caseData.noticeOfFilingEndDate)
+      : null;
 
   // The window the edit page counts (RecruitmentDeadlineIndicator), from the same rules: before the first step, the wage
   // determination's own days, which recruitment has to begin inside; after it, the first step to the day recruitment
@@ -210,7 +221,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                   <FlagIcon className="h-3.5 w-3.5" />
                   Job Order (SWA)
                 </h2>
-                {hasJobOrder && (
+                {hasJobOrder && ended(caseData.jobOrderEndDate) && (
                   <span className="head-badge">
                     <CheckIcon className="h-2.5 w-2.5" /> Done
                   </span>
@@ -271,7 +282,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                   <NewspaperIcon className="h-3.5 w-3.5" />
                   {journalAd ? "Sunday ad and journal ad" : "Sunday ads"}
                 </h2>
-                {hasSundayAds && caseData.sundayAdSecondDate && (
+                {hasSundayAds && out(caseData.sundayAdFirstDate) && out(caseData.sundayAdSecondDate) && (
                   <span className="head-badge">
                     <CheckIcon className="h-2.5 w-2.5" /> Done
                   </span>
@@ -327,7 +338,7 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                   <FileTextIcon className="h-3.5 w-3.5" />
                   Notice of filing
                 </h2>
-                {hasNOF && caseData.noticeOfFilingEndDate && (
+                {hasNOF && ended(caseData.noticeOfFilingEndDate) && (
                   <span className="head-badge">
                     <CheckIcon className="h-2.5 w-2.5" /> Done
                   </span>
@@ -337,9 +348,15 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                 {hasNOF ? (
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                     <div className="recruit-posting-info" style={{ marginBottom: 10, textAlign: "center" }}>
-                      10 consecutive business days,{" "}
-                      <span className="whitespace-nowrap">{fmtISOShort(caseData.noticeOfFilingStartDate)}</span> to{" "}
-                      <span className="whitespace-nowrap">{fmtISODate(caseData.noticeOfFilingEndDate)}</span>
+                      {noticeDays !== null ? (
+                        <>
+                          {noticeDays} business {noticeDays === 1 ? "day" : "days"},{" "}
+                          <span className="whitespace-nowrap">{fmtISOShort(caseData.noticeOfFilingStartDate)}</span> to{" "}
+                          <span className="whitespace-nowrap">{fmtISODate(caseData.noticeOfFilingEndDate)}</span>
+                        </>
+                      ) : (
+                        <>Posted from {fmtISODate(caseData.noticeOfFilingStartDate)}</>
+                      )}
                     </div>
                     {caseData.noticeOfFilingStartDate && caseData.noticeOfFilingEndDate && (
                       <NOFMiniCalendar start={caseData.noticeOfFilingStartDate} end={caseData.noticeOfFilingEndDate} />
@@ -382,6 +399,9 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                   <ShowAll maxHeight="20rem">
                   {methods.map((method, i) => {
                   const hasDate = !!(method.date || method.startDate || (method.subEntries && method.subEntries.length > 0));
+                  // Ticked once its last day is over; a date still ahead waits.
+                  const methodDays = [method.date, method.startDate, ...(method.subEntries ?? []).map((e) => e.date)].filter((d): d is string => !!d);
+                  const methodDone = hasDate && methodDays.every(out) && (!method.endDate || ended(method.endDate));
                   const dateDisplay = method.startDate && method.endDate
                     ? `${fmtISOShort(method.startDate)} to ${fmtISOShort(method.endDate)}`
                     : method.date
@@ -389,8 +409,8 @@ export function RecruitmentTab({ caseData, onUpload }: RecruitmentTabProps) {
                       : null;
                   return (
                     <div key={i} className="recruit-row">
-                      <div className={`recruit-icon ${hasDate ? "done" : "pending"}`}>
-                        {hasDate ? (
+                      <div className={`recruit-icon ${methodDone ? "done" : "pending"}`}>
+                        {methodDone ? (
                           <CheckIcon className="h-3.5 w-3.5" />
                         ) : (
                           <ClockIcon className="h-3.5 w-3.5" />

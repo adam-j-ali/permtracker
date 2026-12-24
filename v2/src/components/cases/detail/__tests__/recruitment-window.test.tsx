@@ -59,4 +59,18 @@ describe("the recruitment window on the case page", () => {
     expect(screen.getByText("Complete")).toBeInTheDocument();
     expect(screen.queryByText("Expired")).toBeNull();
   });
+
+  it("ticks nothing before its last day is over, and counts the notice's own business days", () => {
+    // Entered ahead: the ads are out, the notice is up through May 19 and the job order runs to June 5.
+    vi.setSystemTime(new Date("2026-05-19T16:00:00Z"));
+    const { unmount } = show(DONE);
+    expect(screen.getAllByText("Done")).toHaveLength(1);
+    expect(document.body.textContent).toContain("12 business days, May 4 to May 19, 2026");
+    expect(screen.queryByText("Complete")).toBeNull();
+    expect(document.body.textContent).toContain("(Projected)");
+    unmount();
+    vi.setSystemTime(new Date("2026-05-20T16:00:00Z"));
+    show(DONE);
+    expect(screen.getAllByText("Done")).toHaveLength(2);
+  });
 });

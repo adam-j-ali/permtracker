@@ -286,6 +286,24 @@ describe('validateETA9089', () => {
       expect(w[0].message).toContain('determination date');
     });
 
+    it('filed after the expiry with no recruitment step entered: a warning asking for the dates, never a block', () => {
+      const result = validateETA9089({
+        recruitment_start_date: null,
+        recruitment_end_date: null,
+        eta9089_filing_date: '2026-12-22',
+        pwd_expiration_date: '2026-08-31',
+        pwd_determination_date: '2026-06-02',
+        pwd_recruitment_start_date: null,
+        eta9089_certification_date: null,
+        eta9089_expiration_date: null,
+      });
+
+      expect(result.valid).toBe(true);
+      const w = result.warnings.filter((e) => e.ruleId === 'V-ETA-03');
+      expect(w).toHaveLength(1);
+      expect(w[0].message).toContain('add the recruitment dates');
+    });
+
     it('recruitment begun after the expiry fails', () => {
       const result = validateETA9089({
         recruitment_start_date: '2026-07-10',
