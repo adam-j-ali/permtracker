@@ -268,6 +268,15 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     fields: [DENIAL_FIELD],
   },
 
+  "Add the date on DOL's notice": {
+    type: "editable",
+    fields: [
+      DENIAL_FIELD,
+      { name: "eta9089ReconsiderationDate", label: "Reconsideration requested", type: "date", placeholder: "Select the date" },
+      { name: "eta9089ReconsiderationDeniedDate", label: "Date on DOL's notice", type: "date", placeholder: "Select the date" },
+    ],
+  },
+
   "Answer the audit": {
     type: "editable",
     fields: [

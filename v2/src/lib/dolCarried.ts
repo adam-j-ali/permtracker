@@ -6,6 +6,7 @@
  *
  * The app tracks PERM cases, so the button is on a PERM case (G-100 to G-400) and a PERM wage request (P-100) page.
  */
+import { dolReviewStanding } from "@convex/lib/perm/calculators/denialReview";
 import { calculatePWDExpiration } from "@/lib/perm";
 import { isSeasonalApplication, seasonalForm } from "@/lib/seasonalForms";
 import { WAGE_ISSUED_RE } from "@/lib/employerWageRequests";
@@ -128,6 +129,12 @@ export interface DolCarriedFields {
   h2CertificationDate?: string;
 }
 
+/** Whether a PERM's record shows an appeal of its denial under way, or DOL's notice keeping the denial. */
+export function appealOf(c: DolCarried): boolean {
+  const at = dolReviewStanding({ caseNumber: c.caseNumber, liveStatus: c.outcome });
+  return at === "reconsidering" || at === "request-balca" || at === "at-balca";
+}
+
 /**
  * The case fields a carried record fills. A PERM case's number is both the case's DOL number, which turns on its live
  * status, and its ETA 9089 number; a certification or denial day goes in its own field. A wage request issued gets its
@@ -143,7 +150,8 @@ export function dolCarriedFields(c: DolCarried): DolCarriedFields {
     out.eta9089CaseNumber = c.caseNumber;
     if (c.filed) out.eta9089FilingDate = c.filed;
     if (c.decided && /CERTIFIED/.test(outcome) && !/WITHDRAWN|EXPIRED/.test(outcome)) out.eta9089CertificationDate = c.decided;
-    if (c.decided && /DENIED/.test(outcome)) out.eta9089DenialDate = c.decided;
+    // An appeal follows a denial, and the day DOL's file prints for it is the denial's (readDolRecord sends no other).
+    if (c.decided && (/DENIED/.test(outcome) || appealOf(c))) out.eta9089DenialDate = c.decided;
   } else if (LCA_NUMBER.test(c.caseNumber)) {
     if (c.filed) out.lcaFilingDate = c.filed;
     // Once a certified LCA is withdrawn, DOL's file prints the withdrawal's day, not the certification's.

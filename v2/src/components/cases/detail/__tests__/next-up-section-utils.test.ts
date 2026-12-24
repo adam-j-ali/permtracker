@@ -316,6 +316,17 @@ describe("calculateNextAction", () => {
     expect(result!.action).toBe("Wait for I-140 decision");
   });
 
+  it("follows DOL's own record past a denial", () => {
+    const next = (liveStatus: string, more = {}) =>
+      calculateNextAction({ ...baseCaseData, ...recruitmentDone, caseStatus: "eta9089", caseNumber: "G-100-25300-123456", eta9089FilingDate: "2025-04-01", eta9089DenialDate: "2025-05-01", liveStatus, ...more })?.action;
+    expect(next("RECONSIDERATION APPEALS")).toBe("Wait for reconsideration");
+    expect(next("NORD ISSUED")).toBe("Add the date on DOL's notice");
+    expect(next("NORD ISSUED", { eta9089DenialDate: null })).toBe("Add the date on DOL's notice");
+    expect(next("BALCA APPEALS", { eta9089DenialDate: null })).toBe("Wait for BALCA decision");
+    expect(next("DENIED - BALCA DISMISSED")).toBe("Plan the next step");
+    expect(next("CERTIFIED")).toBe("Add the certification date");
+  });
+
   it("plans the next step for a denied I-140 whose time to appeal has passed", () => {
     const result = calculateNextAction({
       ...baseCaseData,

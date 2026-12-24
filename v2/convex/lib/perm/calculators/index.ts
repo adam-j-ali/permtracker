@@ -27,6 +27,7 @@ export { calculateI140FilingDeadline } from './i140';
 export { calculateRFIDueDate, rfiDueAfterReceivedChange } from './rfi';
 export {
   denialReviewStep,
+  denialStanding,
   denialReviewDeadline,
   calculateDenialReviewDeadline,
   calculateBalcaRequestDeadline,

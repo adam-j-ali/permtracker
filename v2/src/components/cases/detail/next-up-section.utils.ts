@@ -31,7 +31,7 @@ import {
   getReadyToFileDate,
   extractActiveDeadlines,
   buildDeadlineInput,
-  denialReviewStep,
+  denialStanding,
   denialReviewDeadline,
   type LooseDeadlineCaseData,
 } from "@/lib/perm";
@@ -124,7 +124,8 @@ export type NextActionName =
   | "Case complete" | "Respond to RFI" | "Respond to RFE"
   | "Answer the audit" | "Respond to denial" | "Wait for reconsideration" | "Request BALCA review"
   | "Wait for BALCA decision"
-  | "Add the determination date" | "Add the certification date" | "Add the denial date";
+  | "Add the determination date" | "Add the certification date" | "Add the denial date"
+  | "Add the date on DOL's notice";
 
 export interface NextAction {
   action: NextActionName;
@@ -569,9 +570,9 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
     return beforeTheEta9089(caseData, begun.pwd);
   }
 
-  // A denial, until a certification reverses it (calculators/denialReview.ts)
-  const denial = denialReviewStep(caseData);
-  if (denial && !petitionMade) {
+  // A denial, until a certification reverses it, by the case's dates or DOL's record (calculators/denialReview.ts)
+  const denial = denialStanding(caseData);
+  if (denial && denial !== "certified" && !petitionMade) {
     const due = denialReviewDeadline(caseData);
     const daysUntil = due ? calculateDaysUntil(due.date, easternDay()) : 0;
     switch (denial) {
@@ -590,6 +591,7 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
           urgency: "normal",
         };
       case "request-balca":
+        if (!due) return addTheDay("Add the date on DOL's notice", "DOL looked at the denial again and kept it. The date on its notice starts the 30 days to ask the appeals board (BALCA) for a review");
         return {
           action: "Request BALCA review",
           description: `Reconsideration upheld the denial. BALCA review due ${formatDaysText(daysUntil)}`,
@@ -601,6 +603,13 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
           action: "Wait for BALCA decision",
           description: "Awaiting BALCA's decision",
           icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
+          urgency: "normal",
+        };
+      case "over":
+        return {
+          action: "Plan the next step",
+          description: "The appeals board's decision is the last step at DOL, and the PERM stays denied. Ask an immigration attorney about a new application.",
+          icon: createElement(AlertTriangle, { className: "h-5 w-5" }),
           urgency: "normal",
         };
     }
@@ -657,7 +666,7 @@ export function nextUpSection(action: NextActionName, caseData: NextUpCaseData):
   const petition = isFamilyBased(caseData) ? "i130" : "i140";
   if (action === "Respond to RFI") return "eta9089";
   if (action === "Choose the green card path") return "greenCard";
-  if (action === "Plan the next step") return deniedPetition(caseData) ? petition : "greenCard";
+  if (action === "Plan the next step") return deniedPetition(caseData) ? petition : caseData.i485DenialDate ? "greenCard" : "eta9089";
   if (action === "Respond to RFE") {
     const entry = findActiveEntry(caseData.rfeEntries);
     const form = entry ? namedRfeForm(entry) : null;

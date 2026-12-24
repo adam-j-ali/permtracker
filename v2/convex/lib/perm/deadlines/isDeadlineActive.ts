@@ -23,7 +23,7 @@ import type {
 import { ALL_DEADLINE_TYPES, SUPERSESSION_REASONS } from "./types";
 import { isRecruitmentComplete } from "../recruitment/isRecruitmentComplete";
 import { pwdBearingFromCase } from "../dates/pwdValidity";
-import { denialReviewStep } from "../calculators/denialReview";
+import { denialStanding } from "../calculators/denialReview";
 import { rfeEntriesOn, rfeFormsFor } from "../rfeForms";
 import { casePremium } from "../calculators/casePremium";
 import { eta9089Filed, i140Filed } from "../filed";
@@ -431,7 +431,7 @@ function checkRfeActive(caseData: CaseDataForDeadlines): DeadlineActiveStatus {
  * The two denial deadlines are each active at one step of the denial path
  * (calculators/denialReview.ts): the first until reconsideration or BALCA
  * review is asked for, the second from a reconsideration that upheld the
- * denial until BALCA review is asked for. A certification ends both.
+ * denial until BALCA review is asked for. A certification ends both, and so does DOL's record showing the case past it.
  */
 function checkDenialStepActive(
   caseData: CaseDataForDeadlines,
@@ -443,9 +443,11 @@ function checkDenialStepActive(
   if (caseData.eta9089CertificationDate) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_CERTIFIED };
   }
-  const step = denialReviewStep(caseData);
-  if (step === activeAt) return { isActive: true };
-  if (step === "at-balca") {
+  const step = denialStanding(caseData);
+  // DOL's record can show the denial kept on reconsideration before the case holds its notice's day: nothing to count from.
+  if (step === activeAt && (activeAt === "request-review" || caseData.eta9089ReconsiderationDeniedDate)) return { isActive: true };
+  if (step === "certified") return { isActive: false, supersededReason: SUPERSESSION_REASONS.ETA9089_CERTIFIED };
+  if (step === "at-balca" || step === "over") {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.BALCA_REQUESTED };
   }
   if (activeAt === "request-balca") {
