@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
+import { asylumReminderChoice } from "@convex/lib/asylumInterview";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { useN400RemindersOpen } from "@/hooks/useN400RemindersOpen";
 import { useOptRemindersOpen } from "@/hooks/useOptRemindersOpen";
@@ -157,6 +158,7 @@ export function SettingsPageClient() {
               emailDeadlineReminderN400: profile?.emailDeadlineReminderN400,
               emailDeadlineReminderOpt: profile?.emailDeadlineReminderOpt,
               emailDeadlineReminderCourt: profile?.emailDeadlineReminderCourt,
+              emailDeadlineReminderAsylum: asylumReminderChoice(profile),
               emailStatusUpdates: profile?.emailStatusUpdates,
               emailWeeklyDigest: profile?.emailWeeklyDigest,
               watchSavedCases: profile?.watchSavedCases,

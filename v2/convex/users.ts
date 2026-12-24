@@ -16,6 +16,7 @@ import { formatDateForNotification } from "./lib/formatDate";
 import { CALENDAR_SYNC_PREFERENCES, calendarPreferencesOf, slotsForPreference } from "./lib/calendarTypes";
 import { MS_PER_DAY } from "./lib/time";
 import { isPushServiceUrl } from "./lib/pushHosts";
+import { asylumReminderChoice } from "./lib/asylumInterview";
 import { passwordForGoogleOnlyReset } from "./lib/accountLinks";
 
 /** The welcome email waits this long after the first sign-in, so setup has saved the account's side. */
@@ -482,6 +483,7 @@ export const updateUserProfile = mutation({
     emailDeadlineReminderN400: v.optional(v.boolean()),
     emailDeadlineReminderOpt: v.optional(v.boolean()),
     emailDeadlineReminderCourt: v.optional(v.boolean()),
+    emailDeadlineReminderAsylum: v.optional(v.boolean()),
     emailStatusUpdates: v.optional(v.boolean()),
     emailRfeAlerts: v.optional(v.boolean()),
     emailWeeklyDigest: v.optional(v.boolean()),
@@ -591,6 +593,16 @@ export const updateUserProfile = mutation({
     if (args.emailWeeklyDigest === true) {
       updateData.weeklyDigestSuppressedAt = undefined;
       updateData.reengagementNudgeSentAt = undefined;
+    }
+
+    // The asylum interview's switch reads the court's until it's set (asylumReminderChoice): the first change to the
+    // court's keeps the interview's where it stood, so one switch never moves the other.
+    if (
+      args.emailDeadlineReminderCourt !== undefined &&
+      args.emailDeadlineReminderAsylum === undefined &&
+      profile.emailDeadlineReminderAsylum === undefined
+    ) {
+      updateData.emailDeadlineReminderAsylum = asylumReminderChoice(profile) ?? true;
     }
 
     // Capture old doc for audit

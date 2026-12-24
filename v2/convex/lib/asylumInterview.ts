@@ -9,6 +9,16 @@ import { daysBetween } from "./time";
 export const ASYLUM_INTERVIEW_REMINDER_TYPE = "asylum_interview";
 export const ASYLUM_INTERVIEW_LABEL = "Asylum interview";
 
+/**
+ * Settings' own switch for the interview's reminder. Until it was split out, the court hearings' switch covered both, so
+ * an account that never set this one keeps the choice it made there. Undefined means on, like every deadline switch.
+ */
+export function asylumReminderChoice(
+  p: { emailDeadlineReminderAsylum?: boolean; emailDeadlineReminderCourt?: boolean } | null | undefined,
+): boolean | undefined {
+  return p?.emailDeadlineReminderAsylum ?? p?.emailDeadlineReminderCourt;
+}
+
 /** Days until the interview when today is one of its reminder days (or the day itself); null otherwise, or after it. */
 export function asylumInterviewReminderDue(
   c: { caseBasis?: string | null; asylumInterviewDate?: string | null; asylumDecisionDate?: string | null },

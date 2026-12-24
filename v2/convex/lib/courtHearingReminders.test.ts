@@ -60,10 +60,21 @@ describe("whether a hearing's reminder is emailed", () => {
   it("follows the email switch, Deadline reminders and its own switch, never another deadline's", () => {
     expect(shouldSendEmail("deadline_reminder", "urgent", prefs, "court_hearing")).toBe(true);
     const off = buildUserNotificationPrefs({ emailNotificationsEnabled: true, emailDeadlineReminders: true, emailDeadlineReminderCourt: false });
-    for (const kind of ["court_hearing", "asylum_interview"]) expect(shouldSendEmail("deadline_reminder", "urgent", off, kind)).toBe(false);
+    expect(shouldSendEmail("deadline_reminder", "urgent", off, "court_hearing")).toBe(false);
     expect(shouldSendEmail("deadline_reminder", "urgent", off, "pwd_expiration")).toBe(true);
     expect(shouldSendEmail("deadline_reminder", "urgent", { ...prefs, emailDeadlineReminders: false }, "court_hearing")).toBe(false);
     expect(shouldSendEmail("deadline_reminder", "urgent", { ...prefs, emailNotificationsEnabled: false }, "court_hearing")).toBe(false);
+  });
+
+  it("leaves the asylum interview to a switch of its own, which keeps the court's choice until it's set", () => {
+    const emailed = (own: { emailDeadlineReminderCourt?: boolean; emailDeadlineReminderAsylum?: boolean }) => {
+      const p = buildUserNotificationPrefs({ emailNotificationsEnabled: true, emailDeadlineReminders: true, ...own });
+      return ["court_hearing", "asylum_interview"].map((kind) => shouldSendEmail("deadline_reminder", "urgent", p, kind));
+    };
+    expect(emailed({})).toEqual([true, true]);
+    expect(emailed({ emailDeadlineReminderCourt: false })).toEqual([false, false]);
+    expect(emailed({ emailDeadlineReminderCourt: false, emailDeadlineReminderAsylum: true })).toEqual([false, true]);
+    expect(emailed({ emailDeadlineReminderAsylum: false })).toEqual([true, false]);
   });
 
   it("never goes to a case's second reminder recipient", () => {
