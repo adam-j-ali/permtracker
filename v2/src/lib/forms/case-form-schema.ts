@@ -734,6 +734,13 @@ export const FIELD_LABELS: Record<string, string> = {
   jobDescription: 'Job description',
   caseStatus: 'Stage',
   progressStatus: 'Progress Status',
+  caseNumber: 'DOL case number',
+  internalCaseNumber: 'Internal reference',
+  employerFein: 'Employer FEIN',
+  rfiEntries: 'RFIs',
+  rfeEntries: 'RFEs',
+  courtHearings: 'Court hearings',
+  additionalRecruitmentMethods: 'Additional recruitment methods',
 
   // PWD
   pwdFilingDate: 'PWD Filing Date',

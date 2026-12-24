@@ -1,5 +1,6 @@
 import { cascadeFieldChange } from "@/hooks/useFormCalculations";
-import { stripIncompleteRecruitmentEntries, type CaseFormData } from "./case-form-schema";
+import { getFieldLabel, stripIncompleteRecruitmentEntries, type CaseFormData } from "./case-form-schema";
+import { formatDateForDisplay } from "./date-constraints";
 import { prepareUpdatePayload } from "./prepareUpdatePayload";
 
 /** The stage, its progress and whether the person set them by hand: one choice, so they're sent together or not at all. */
@@ -19,6 +20,13 @@ function changedFields(before: CaseFormData, after: CaseFormData): Record<string
   return Object.fromEntries(Object.entries(payloadOf(after)).filter(([field, value]) => written(value) !== written(was[field])));
 }
 
+export interface CaseChange {
+  /** What to send to `cases.update`. */
+  payload: Record<string, unknown>;
+  /** The fields changed elsewhere since the form opened whose value this save replaces, with the value they held. */
+  replaced: { field: string; was: unknown }[];
+}
+
 /**
  * What the edit form sends: only what changed since it opened. A case can change while its form is open (a second tab,
  * the extension, the assistant, a status update), and a field the person never touched would put the older value back.
@@ -28,7 +36,7 @@ function changedFields(before: CaseFormData, after: CaseFormData): Record<string
  * stands: a field changed elsewhere that the person's change works out differently or can't stand beside (a denial
  * beside a new approval) follows the form's own rule, as it would with both changes made here.
  */
-export function changedCasePayload(opened: CaseFormData, now: CaseFormData, latest: CaseFormData = opened): Record<string, unknown> {
+export function changedCasePayload(opened: CaseFormData, now: CaseFormData, latest: CaseFormData = opened): CaseChange {
   const mine = changedFields(opened, now);
   const stageChanged = [...STAGE_FIELDS, "progressStatusOverride"].some((f) => f in mine);
   for (const f of STAGE_FIELDS) delete mine[f];
@@ -45,5 +53,25 @@ export function changedCasePayload(opened: CaseFormData, now: CaseFormData, late
       if (f in theirs && !(f in mine)) Object.assign(follows, { [f]: value });
     }
   }
-  return { ...mine, ...changedFields(latest, { ...latest, ...follows }) };
+  const payload = { ...mine, ...changedFields(latest, { ...latest, ...follows }) };
+
+  const replaced = Object.keys(payload)
+    .filter((f) => f !== "progressStatusOverride" && f in theirs && written(theirs[f]) !== written(payload[f]))
+    .map((field) => ({ field, was: theirs[field] }));
+  return { payload, replaced };
+}
+
+/**
+ * One line naming what a save replaced, or null. A date is said with the day it held, so it can be put back; any other
+ * value is only named, since it can be a client's.
+ */
+export function replacedSentence(replaced: CaseChange["replaced"]): string | null {
+  if (replaced.length === 0) return null;
+  const said = replaced.map(({ field, was }) => {
+    const day = typeof was === "string" && /^\d{4}-\d{2}-\d{2}$/.test(was) ? ` (it was ${formatDateForDisplay(was)})` : "";
+    return `${getFieldLabel(field)}${day}`;
+  });
+  const named = said.length > 3 ? [...said.slice(0, 3), `${said.length - 3} more`] : said;
+  const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
+  return `This case was also changed somewhere else while you had it open. Your save replaced: ${list}.`;
 }

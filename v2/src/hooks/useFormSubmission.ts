@@ -35,7 +35,7 @@ import {
   errorsToFieldMap,
   parseServerValidationError,
 } from "@/components/forms/case-form.helpers";
-import { changedCasePayload } from "@/lib/forms/changedCasePayload";
+import { changedCasePayload, replacedSentence } from "@/lib/forms/changedCasePayload";
 import { ConvexError } from "convex/values";
 import { analytics } from "@/lib/analytics";
 import { captureError, trackValidationError } from "@/lib/sentry";
@@ -170,13 +170,13 @@ export function useFormSubmission({
             throw new Error("Cannot update case without ID");
           }
 
-          await updateMutation({
-            id: caseId,
-            ...changedCasePayload(opened, currentFormData, latest),
-          });
+          const { payload, replaced } = changedCasePayload(opened, currentFormData, latest);
+          await updateMutation({ id: caseId, ...payload });
 
           analytics.capture("case_updated", { case_id: caseId });
           toast.success("Case updated");
+          const told = replacedSentence(replaced);
+          if (told) toast.info(told, { duration: 10000 });
           try {
             markNavigating();
             await onSuccess(caseId);

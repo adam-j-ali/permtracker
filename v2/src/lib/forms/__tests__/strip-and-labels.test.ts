@@ -184,7 +184,7 @@ describe('getFieldLabel', () => {
 
   it('falls back to Title Case for unknown fields', () => {
     expect(getFieldLabel('someWeirdField')).toBe('Some Weird Field');
-    expect(getFieldLabel('caseNumber')).toBe('Case Number');
+    expect(getFieldLabel('jobOrderState')).toBe('Job Order State');
   });
 
   it('handles single-word unknown fields', () => {
