@@ -12,8 +12,11 @@ import {
   PERM_CASE,
   isPermCategory,
   mergeIntoTimeline,
+  updatesToAdd,
   validateTimeline,
   withoutStrayDetails,
+  withoutUpdates,
+  type AccountEvent,
   type TimelineInput,
   type TimelineStatus,
 } from "@/lib/communityTimeline";
@@ -64,6 +67,8 @@ import {
  *   from USCIS's account terms and the developer portal's affidavit: active consent, deletion, no sale). It starts
  *   unticked, says what's kept and how to delete it, starts unticked again for each new reading, and Save sends
  *   nothing until it's ticked. It's this form's own save, never a second way in.
+ * - `accountUpdates` are what our extension saved from the person's USCIS account. A box, unticked to start, copies each
+ *   one's day, form and code into the form, and unticking takes them out; the save itself is the ordinary one.
  *
  * Renders nothing when the build has no backend to post to.
  */
@@ -84,6 +89,9 @@ const copy = async (text: string): Promise<boolean> => {
   }
 };
 
+/** One list for every form that offers none. */
+const NO_UPDATES: readonly AccountEvent[] = [];
+
 const fullDay = (iso: string) => shortDate(iso) ?? iso;
 
 export function ShareTimeline({
@@ -99,6 +107,7 @@ export function ShareTimeline({
   onSaved,
   picture = true,
   consent = null,
+  accountUpdates = NO_UPDATES,
   className,
 }: {
   /** The form's anchor: "share" on most pages; a page with two forms gives the second its own (ids are global). */
@@ -134,6 +143,8 @@ export function ShareTimeline({
    * Unticked to start, and again for each new `prefill`.
    */
   consent?: { label: string; note: string } | null;
+  /** The updates the extension saved for this case (convex/uscisAccountReads.ts `forTimeline`), offered behind a box. */
+  accountUpdates?: readonly AccountEvent[];
   className?: string;
 }) {
   const uid = useId();
@@ -166,6 +177,8 @@ export function ShareTimeline({
   const consented = tickedAt !== null;
   // The yes is asked only while the form holds a reading to save.
   const asked = prefill !== null ? consent : null;
+  // The updates the extension's box put in the form, and when it was ticked; null while it isn't.
+  const [added, setAdded] = useState<{ updates: AccountEvent[]; at: number } | null>(null);
   // Known at build time on both sides (NEXT_PUBLIC_CONVEX_URL), so the server draws the form too: on the timelines
   // page it sits under the lede, and a form that appeared only after the scripts ran pushed the figures down.
   const [usable] = useState(canShare);
@@ -194,6 +207,7 @@ export function ShareTimeline({
     // A saved timeline loads after the form drew: what the reader found joins it rather than being lost.
     const loaded = { ...empty, ...mine.input };
     setForm(prefill ? mergeIntoTimeline(loaded, prefill) : loaded);
+    setAdded(null);
     setCaseNumber(mine.caseNumber ?? "");
     // A returning author's form stays folded, so the page's own figures stay in view; a pasted code opens it, and so
     // does a case's own page, which is about that timeline.
@@ -228,6 +242,18 @@ export function ShareTimeline({
 
   const check = useMemo(() => validateTimeline(form), [form]);
   if (!usable) return null;
+  const offered = added !== null || updatesToAdd(form, accountUpdates).length > 0;
+  const tickUpdates = (on: boolean) => {
+    if (on) {
+      const updates = updatesToAdd(form, accountUpdates);
+      setForm((f) => mergeIntoTimeline(f, { accountEvents: updates }));
+      setAdded({ updates, at: Date.now() });
+    } else if (added) {
+      setForm((f) => withoutUpdates(f, added.updates));
+      setAdded(null);
+    }
+    if (state.kind !== "sending") setState({ kind: "idle" });
+  };
 
   const set = <K extends keyof TimelineInput>(k: K, v: TimelineInput[K]) => {
     // A category that no longer takes the NIW and EB-1 details takes them out of the form with it.
@@ -253,12 +279,13 @@ export function ShareTimeline({
     }
     const k = key ?? newKey();
     setState({ kind: "sending" });
-    const reply = await saveTimeline(k, typed || null, form, asked !== null && tickedAt !== null ? tickedAt : undefined);
+    const reply = await saveTimeline(k, typed || null, form, asked !== null && tickedAt !== null ? tickedAt : added?.at);
     if (reply.ok) {
       rememberKey(k, typed || null);
       setKey(k);
       setSaved(true);
       setStatus(reply.status);
+      setAdded(null);
       onSaved?.();
     }
     setState({ kind: reply.ok ? "done" : "refused", message: reply.message });
@@ -275,6 +302,7 @@ export function ShareTimeline({
       setStatus(undefined);
       setDol(null);
       setForm(empty);
+      setAdded(null);
       setCaseNumber("");
       onSaved?.();
     }
@@ -336,24 +364,17 @@ export function ShareTimeline({
             review={saved ? "saved" : prefill}
             beforeFinish={
               asked !== null ? (
-                <div className="border-2 border-border bg-background p-4">
-                  <label className="flex min-h-11 items-start gap-3 text-base">
-                    <input
-                      type="checkbox"
-                      className="mt-1 size-5 shrink-0 accent-primary"
-                      checked={consented}
-                      aria-describedby={`${uid}-consent-note`}
-                      onChange={(e) => {
-                        setTickedAt(e.target.checked ? Date.now() : null);
-                        if (state.kind !== "sending") setState({ kind: "idle" });
-                      }}
-                    />{" "}
-                    <b className="font-semibold">{keepWhole(asked.label)}</b>
-                  </label>{" "}
-                  <p id={`${uid}-consent-note`} className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {keepWhole(asked.note)}
-                  </p>
-                </div>
+                <TickBox
+                  id={`${uid}-consent-note`}
+                  words={asked}
+                  checked={consented}
+                  onChange={(on) => {
+                    setTickedAt(on ? Date.now() : null);
+                    if (state.kind !== "sending") setState({ kind: "idle" });
+                  }}
+                />
+              ) : offered ? (
+                <TickBox id={`${uid}-updates-note`} words={UPDATES_BOX} checked={added !== null} disabled={loading || state.kind === "sending"} onChange={tickUpdates} />
               ) : null
             }
             finish={
@@ -433,6 +454,34 @@ export function ShareTimeline({
           )}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** The box for what our extension saved, as the Privacy Policy's "Timelines You Share" says it. */
+const UPDATES_BOX = {
+  label: "Add the updates our Chrome extension saved from my USCIS account",
+  note: "We copy only each update's day, form and code, never the receipt number, and only when you press Save. Remove my timeline deletes them with it.",
+} as const;
+
+/** One yes beside Save, unticked to start: its words, and the line on what's kept. */
+function TickBox({ id, words, checked, disabled, onChange }: { id: string; words: { label: string; note: string }; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="border-2 border-border bg-background p-4">
+      <label className="flex min-h-11 items-start gap-3 text-base">
+        <input
+          type="checkbox"
+          className="mt-1 size-5 shrink-0 accent-primary"
+          checked={checked}
+          disabled={disabled}
+          aria-describedby={id}
+          onChange={(e) => onChange(e.target.checked)}
+        />{" "}
+        <b className="font-semibold">{keepWhole(words.label)}</b>
+      </label>{" "}
+      <p id={id} className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        {keepWhole(words.note)}
+      </p>
     </div>
   );
 }

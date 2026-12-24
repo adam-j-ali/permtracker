@@ -20,6 +20,7 @@ import {
   MAX_READS,
   OFFICE_FIELD,
   USCIS_READING_CONSENT_VERSION,
+  USCIS_READING_VERSIONS,
   cleanRead,
   easternStamp,
   estimateNow,
@@ -36,6 +37,7 @@ import {
   type AccountEstimate,
 } from "./lib/uscisAccountReads";
 import { receiptsOfCase } from "./lib/caseReceipts";
+import { eventFormOf, MAX_ACCOUNT_EVENTS } from "./lib/communityTimeline";
 import { placeOnChosen, placeRead, type CaseLike } from "./lib/uscisAccountPlace";
 import { updateLines } from "./lib/uscisAccountUpdates";
 import { openRoads } from "./lib/roadSwitches";
@@ -119,7 +121,7 @@ async function activeConsent(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"u
     .order("desc")
     .take(1);
   const row = rows[0];
-  return row && row.offAt === undefined && row.version === USCIS_READING_CONSENT_VERSION ? row : null;
+  return row && row.offAt === undefined && USCIS_READING_VERSIONS.includes(row.version) ? row : null;
 }
 
 async function readsOf(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"uscisAccountReads">[]> {
@@ -260,6 +262,7 @@ export async function saveReads(
       ...(caseId ? { caseId } : {}),
       ...(filled.length > 0 ? { filled } : {}),
       readAt: now,
+      ...(how.paste ? {} : { extensionAt: now }),
       ...(statusChanged ? { previousStatus: existing!.status, changedAt: now } : {}),
       ...(stamp ? { stamp } : {}),
       ...(silent ? { silentAt: [...(existing?.silentAt ?? []), silent].slice(-20) } : {}),
@@ -452,7 +455,7 @@ export const consentFromExtension = mutation({
     if (!open()) return NOT_OPEN;
     const session = await sessionNow(ctx, args.tokenHash);
     if (!session) return SIGNED_OUT;
-    if (args.version !== USCIS_READING_CONSENT_VERSION) {
+    if (!USCIS_READING_VERSIONS.includes(args.version)) {
       return { ok: false, message: "This extension asks with old wording. Update it and try again." };
     }
     if (!(await activeConsent(ctx, session.userId))) {
@@ -592,6 +595,36 @@ export const updatesMine = query({
       return [{ receipt: r.receipt, lines, readAt: r.readAt, ...(estimate ? { estimate } : {}), ...(evidence ? { evidence } : {}) }];
     });
     return { doors, receipts };
+  },
+});
+
+/**
+ * The updates the Chrome extension saved for the receipts on the person's own case, for the timeline they share: each
+ * one's day, form and code and nothing else, never the receipt number. The share form offers them behind a box that
+ * starts unticked (src/components/community/ShareTimeline.tsx). Left out: what came from a paste (it has its own box and
+ * its own line), an update USCIS made with no notice, and one on a form a timeline doesn't record.
+ *
+ * Empty until the Privacy Policy names it: ACCOUNT_TIMELINE_OPEN=on.
+ */
+export const forTimeline = query({
+  args: { caseId: v.id("cases") },
+  returns: v.array(v.object({ on: v.string(), form: v.string(), code: v.optional(v.string()) })),
+  handler: async (ctx, args) => {
+    if (process.env.ACCOUNT_TIMELINE_OPEN !== "on") return [];
+    const userId = await getCurrentUserIdOrNull(ctx);
+    const c = userId ? await ctx.db.get(args.caseId) : null;
+    if (!userId || !c || c.userId !== userId || c.deletedAt !== undefined || c.isSample === true || !isOwnCase(c)) return [];
+    const held = new Set(receiptsOfCase(c).map((r) => r.receipt));
+    return (await readsOf(ctx, userId))
+      .flatMap((r) => {
+        const form = eventFormOf(r.form);
+        // The extension reads an account's whole list, so what's dated after its last reading came some other way.
+        const until = r.extensionAt === undefined ? null : easternDay(r.extensionAt);
+        if (!held.has(r.receipt) || !form || !until) return [];
+        return r.updates.filter((u) => u.on <= until).map((u) => ({ on: u.on, form, ...(u.code ? { code: u.code } : {}) }));
+      })
+      .sort((a, b) => a.on.localeCompare(b.on))
+      .slice(-MAX_ACCOUNT_EVENTS);
   },
 });
 

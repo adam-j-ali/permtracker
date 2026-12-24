@@ -200,6 +200,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("if you turn it on for that case, to check its status with USCIS every hour and email you when it changes"),
   },
   {
+    name: "ACCOUNT_TIMELINE_OPEN (updates the extension saved, added to a timeline the person shares)",
+    // A Convex setting (convex/uscisAccountReads.ts forTimeline), so the text stays whatever it says.
+    on: true,
+    heading: "Timelines You Share",
+    says: phrase("never the receipt number, and only when you tick the box for it and press Save"),
+  },
+  {
     name: "TPS_FOLLOW_OPEN (emails about one country's TPS)",
     // A Convex setting, so the text stays whatever it says (convex/lib/policyAlerts.ts tpsFollowOpen).
     on: true,

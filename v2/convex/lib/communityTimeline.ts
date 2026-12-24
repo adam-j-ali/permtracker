@@ -428,6 +428,11 @@ export const EVENT_FORMS = [
   { id: "i485j", label: "I-485 Supplement J" },
 ] as const;
 export type EventFormId = (typeof EVENT_FORMS)[number]["id"];
+/** The form an update sits on, by the name USCIS gives it ("I-485"), or null for one a timeline doesn't record. */
+export function eventFormOf(form: string | null | undefined): EventFormId | null {
+  const id = (form ?? "").toLowerCase().replace(/-/g, "");
+  return EVENT_FORMS.find((f) => f.id === id)?.id ?? null;
+}
 /** The forms that belong to an adjustment in the US, so never to a consular timeline. */
 const ADJUSTMENT_FORMS: readonly EventFormId[] = ["i485", "i765", "i131", "i485j"];
 
@@ -1522,14 +1527,34 @@ export function mergeIntoTimeline(form: TimelineInput, add: TimelineInput): Time
     const have = out[k];
     if (have === undefined || have === null || have === "") (out as Record<string, unknown>)[k] = v;
   }
-  const key = (e: { on?: string | null; form?: string | null; code?: string | null }) =>
-    `${e.on ?? ""}|${e.form ?? ""}|${(e.code ?? "").trim().toUpperCase()}`;
   const events = new Map<string, NonNullable<TimelineInput["accountEvents"]>[number]>();
   // The person's own copy of an update wins over the one handed in.
-  for (const e of [...(form.accountEvents ?? []), ...(add.accountEvents ?? [])]) if (!events.has(key(e))) events.set(key(e), e);
+  for (const e of [...(form.accountEvents ?? []), ...(add.accountEvents ?? [])]) if (!events.has(eventKey(e))) events.set(eventKey(e), e);
   const merged = [...events.values()].sort((a, b) => (a.on ?? "").localeCompare(b.on ?? "")).slice(-MAX_ACCOUNT_EVENTS);
   if (merged.length > 0) out.accountEvents = merged;
   return out;
+}
+
+const eventKey = (e: { on?: string | null; form?: string | null; code?: string | null }) =>
+  `${e.on ?? ""}|${e.form ?? ""}|${(e.code ?? "").trim().toUpperCase()}`;
+
+/**
+ * The updates of `from` a form could still take: on a form its route has, not already in it, and no more of the newest
+ * than there's room for, so none of the person's own is pushed out.
+ */
+export function updatesToAdd(form: TimelineInput, from: readonly AccountEvent[]): AccountEvent[] {
+  const own = form.accountEvents ?? [];
+  const have = new Set(own.map(eventKey));
+  const room = MAX_ACCOUNT_EVENTS - own.length;
+  const fits = from.filter((e) => !have.has(eventKey(e)) && !(form.route === "consular" && e.form !== undefined && ADJUSTMENT_FORMS.includes(e.form)));
+  return room > 0 ? fits.sort((a, b) => a.on.localeCompare(b.on)).slice(-room) : [];
+}
+
+/** A form without the updates a box put in it, when the person unticks it: their own stay. */
+export function withoutUpdates(form: TimelineInput, added: readonly AccountEvent[]): TimelineInput {
+  const gone = new Set(added.map(eventKey));
+  const left = (form.accountEvents ?? []).filter((e) => !gone.has(eventKey(e)));
+  return { ...form, accountEvents: left.length > 0 ? left : null };
 }
 
 /**

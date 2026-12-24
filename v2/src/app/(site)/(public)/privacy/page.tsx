@@ -1113,6 +1113,13 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"If our Chrome extension saved updates from your USCIS account, you can add them to the timeline you " +
+                    "share. We copy only each update's day, form and code, never the receipt number, and only when you " +
+                    "tick the box for it and press Save."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"If you're signed in and press Save to my case, the updates you pasted (each update's day, form " +
                     "and code, and the receipt number they belong to) are saved to your own case, as if you had " +
                     "typed them in. If you manage cases for other people, or keep a case for your spouse or child, you " +

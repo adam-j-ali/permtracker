@@ -638,7 +638,7 @@ export function MyCaseDetails({
         <YourI539 caseId={caseId} caseData={caseData} today={today} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
       </section>
       <ShareYourCaseCard caseId={caseId} caseData={caseData} />
-      {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own />}{" "}
+      {caseData.isSample === true ? null : <CaseTimelineShare caseData={caseData as unknown as CaseForTimeline} own caseId={caseId} />}{" "}
       {after}
     </>
   );

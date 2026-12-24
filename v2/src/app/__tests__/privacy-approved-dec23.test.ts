@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { EXTENSION_PRIORITY_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
+import { EXTENSION_PRIORITY_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
 
 /**
  * The lines approved on December 23 and 24 2026, word for word, each under the heading it belongs to. Their features wait for
@@ -43,6 +43,7 @@ const APPROVED: readonly (readonly [line: number, heading: string, text: string]
   [40, "id=\"thirdparty-services\"", "No data is sold, for money or anything else."],
   [41, "Case Data", ", and, if you turn it on for that case, to check its status with USCIS every hour and email you when it changes"],
   [42, "Case Data", "to show how many visas the State Department issued for that country in its newest month,"],
+  [43, "id=\"community-timelines\"", "If our Chrome extension saved updates from your USCIS account, you can add them to the timeline you share. We copy only each update's day, form and code, never the receipt number, and only when you tick the box for it and press Save."],
   [44, "id=\"case-numbers\"", "Which USCIS updates you've seen. On a case with updates from your USCIS account, your browser keeps the days and codes it showed you last time, so the next visit can mark the new ones. It never keeps a receipt number there, we never receive the list, and signing out clears it."],
   [45, "id=\"searches-that-find-nothing\"", "When a search finds something, we never record its words"],
   [45, "id=\"searches-that-find-nothing\"", "The site keeps a list of questions it answers, such as \"How much is premium processing, and which forms have it?\" When you search and open one of those answers, we count which question on our list it was. We never record your words, or a date, form or place you typed with them."],
@@ -72,6 +73,10 @@ const APPROVED: readonly (readonly [line: number, heading: string, text: string]
 describe("the privacy lines approved on December 23 and 24 2026", () => {
   it.each(APPROVED)("line %i, %s: %s", (_line, heading, text) => {
     expect(under(PAGE, heading)).toContain(text);
+  });
+
+  it("names the shared timeline in the extension's reading line", () => {
+    expect(USCIS_READING_PRIVACY_LINE).toContain("use them to show your cases, alert you to changes and, only if you tick the box for it, add their days, forms and codes to a timeline you share");
   });
 
   it("prints the extension's line in its part of the policy and on its own page", () => {
