@@ -154,6 +154,14 @@ SCOTUS = "Supreme Court of the United States"
 SCOTUS_QUERY = "(" + " OR ".join(f'"{t}"' for t in (*TERMS, "Immigration and Nationality Act")) + ")"
 SCOTUS_STRICT = re.compile(STRICT.pattern[:-2] + r"|immigration and nationality act)$", re.I)
 SCOTUS_TYPE = "Court filing"
+# WHO THE CASE IS WITH decides it. The first answer (Dec 23 2026) held 49 cases, and about 40 were a sentence for a
+# crime (every judgment form quotes the statute), a private suit, or a contract's "EB-3". A case about the rules names
+# the office that makes them. The Labor Department and its Secretary are in every kind of labor case, so theirs counts
+# only on a visa word, never on the statute's name.
+SCOTUS_PARTY = re.compile(
+    r"Homeland Security|Citizenship and Immigration|Immigration and Customs|Customs and Border|(Secretary|Department) of State"
+    r"|President of the United States|\b(Mullin|Noem|Rubio|Trump)\b", re.I)
+SCOTUS_LABOR = re.compile(r"(Secretary|Department) of Labor|\bSonderling\b", re.I)
 
 ATTORNEY_GENERAL = re.compile(r"\bAttorney General\b", re.I)
 
@@ -282,7 +290,9 @@ def keep_result(item: dict) -> tuple[bool, str]:
             return False, "a petition for review of a removal order"
         if not any(SCOTUS_STRICT.match(m) for m in item["words"]):
             return False, "the visa words aren't in the matched passage"
-        return True, ""
+        if SCOTUS_PARTY.search(name) or (SCOTUS_LABOR.search(name) and any(STRICT.match(m) for m in item["words"])):
+            return True, ""
+        return False, "not with an office that makes immigration rules"
     if item.get("refugee"):
         if ATTORNEY_GENERAL.search(rest):
             return False, "a petition for review of a removal order"
