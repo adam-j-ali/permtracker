@@ -72,8 +72,8 @@ export function AccountEstimate({ estimate: e, today }: { estimate: PastedEstima
           </KeepWhole>
         </p>{" "}
         {e.receipt === null ? (
-          <p className="mt-3 border-l-4 border-data-info pl-3 text-base">
-            This answer doesn&apos;t name its case, so it can&apos;t be saved by itself. Paste the address you opened on the line above it, and it can.
+          <p className="mt-3 text-base">
+            This answer doesn&apos;t name its case. To save it, paste the address it came from on the line above it.
           </p>
         ) : null}{" "}
         {page ? (

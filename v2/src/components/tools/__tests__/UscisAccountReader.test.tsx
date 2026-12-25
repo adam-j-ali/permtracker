@@ -209,7 +209,7 @@ describe("the USCIS account reader", () => {
     // The answer's own keys, as people post it.
     const answer = JSON.stringify({ data: { display_text: "Interview scheduled", milestone: 24, milestone_days_remaining: 6, ordered_display_text: ["Attend biometrics appointment (if necessary)", "Interview scheduled", "Case decision", "Attend oath ceremony (if approved)"], overall: 93, overall_days_remaining: 75, start_date: "2026-01-21", time_until_case_decision: "3 Months", time_until_next_milestone: "1 Week", outside_normal_processing_time: false, gpt_call_failed: false }, error: null });
     fireEvent.change(box, { target: { value: answer } });
-    expect(screen.getByText(/doesn't name its case, so it can't be saved by itself/)).toBeTruthy();
+    expect(screen.getByText(/doesn't name its case. To save it, paste the address/)).toBeTruthy();
     fireEvent.change(box, { target: { value: `https://my.uscis.gov/account/case-service/api/cases/N-400/processing_times/IOE0000000012\n${answer}` } });
     expect(screen.queryByText(/doesn't name its case/)).toBeNull();
     expect(screen.getByRole("button", { name: "Save to my case" })).toBeTruthy();
