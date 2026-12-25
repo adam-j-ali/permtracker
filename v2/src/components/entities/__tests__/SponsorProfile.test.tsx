@@ -13,7 +13,9 @@ describe("SponsorProfile", () => {
     );
     expect(screen.getByText("98.7%")).toBeInTheDocument();
     expect(screen.getByText("of 15,987 USCIS decisions")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Higher than 51% of the 5,742 sponsors with 20 or more USCIS decisions." })).toBeInTheDocument();
+    expect(screen.getByText("Higher than 51% of the 5,742 sponsors with 20 or more USCIS decisions.")).toBeInTheDocument();
+    // The bar is the rate the big number prints, never the rank.
+    expect(document.querySelector<HTMLElement>("[data-tip] > div")?.style.width).toBe("98.67%");
     expect(screen.getByText("It declared itself a willful violator on 4 LCAs.")).toBeInTheDocument();
   });
 
@@ -26,6 +28,7 @@ describe("SponsorProfile", () => {
     const { container } = render(
       <SponsorProfile parts={[{ id: "lca_24m", label: "H-1B LCAs certified in the last 24 months", value: 2191, n: 2191, pct: 0.9989, of: 27859 }]} facts={[]} />,
     );
+    expect(container.querySelector("[data-tip]")).toBeNull(); // a count has no whole to draw it against
     expect(container.textContent).not.toMatch(/\bgrade\b|\brating\b|out of 10/i);
   });
 });

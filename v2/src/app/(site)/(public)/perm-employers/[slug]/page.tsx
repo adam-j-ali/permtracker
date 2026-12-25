@@ -1310,11 +1310,11 @@ export default async function EmployerPage({
             <>
               Each bar counts sponsors at that value. Sponsors with fewer than{" "}
               {dist.minDecided} decided cases are left out of the population,
-              because a rate over a handful of cases lands wherever the handful
+              because a median over a handful of cases lands wherever the handful
               landed.
             </>
           }
-          outOfCohortNote={`This sponsor has ${formatInt(reliability.decided)} decided cases, so its median days is marked but left unranked, and no approval rate is drawn at all.`}
+          outOfCohortNote={`This sponsor has ${formatInt(reliability.decided)} decided cases, so its median days is marked but left unranked.`}
         />{" "}
           </PhonePart>{" "}
         {/* The peers either side carry the rank's neighbours, so no separate ladder. */}

@@ -633,12 +633,11 @@ export default async function AttorneyPage({
             <>
               Each bar counts firms at that value. Firms with fewer than{" "}
               {dist.minDecided} decided cases are left out of the population,
-              because a rate over a handful of cases lands wherever the handful
+              because a median over a handful of cases lands wherever the handful
               landed.
             </>
           }
-          inCohortNote="The line marks this one. Approval rates pile up against 100%, so read the ties in the label rather than the position of the line."
-          outOfCohortNote={`This firm has ${formatInt(reliability.decided)} decided cases, so its median days is marked but left unranked, and no approval rate is drawn at all.`}
+          outOfCohortNote={`This firm has ${formatInt(reliability.decided)} decided cases, so its median days is marked but left unranked.`}
         />
         {/* The wait against the firms ranked nearest, and the two either side by volume, side by side. */}
         <div className="mt-8 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">

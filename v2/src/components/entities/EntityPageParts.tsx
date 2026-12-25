@@ -10,7 +10,7 @@
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { sparkInk } from "@/lib/figureTrend";
-import { formatApprovalRate, formatInt } from "@/lib/format";
+import { formatApprovalRate, formatDays, formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { FieldDistribution } from "@/lib/db/entities";
 import type { FacetRow } from "@/lib/db/entityDetail";
@@ -369,9 +369,9 @@ export function waitNote(lines: { perm: WaitLine | null; pwd: WaitLine | null })
 const MIN_COHORT_FOR_PLATE = 8;
 
 /**
- * Where the subject sits among every entity of its kind with enough decided
- * cases to carry a rate: approval and median days, plus any measure the page
- * puts `first`. Entities under the bar are left out of the population, and a
+ * Where the subject's median days sit among every entity of its kind with enough decided cases to carry a rate, plus
+ * any measure the page puts `first`. Approval has no field of its own: nearly every entity is at 100%, so it was one
+ * spike, and its rank read against the average beside it as a contradiction. Entities under the bar are left out of the population, and a
  * subject under it is marked but not ranked.
  */
 export function FieldPositionPlate({
@@ -396,7 +396,7 @@ export function FieldPositionPlate({
   lead: ReactNode;
   inCohortNote?: string;
   outOfCohortNote: string;
-  /** A measure drawn before approval and days. */
+  /** A measure drawn before days. */
   first?: ReactNode;
 }) {
   if (dist.cohort < MIN_COHORT_FOR_PLATE) return null;
@@ -417,19 +417,8 @@ export function FieldPositionPlate({
       source="DOL PERM disclosure files"
       className="mt-8"
     >
-      <div className={`grid [&>*]:min-w-0 grid-cols-1 gap-8 ${first ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+      <div className={`grid [&>*]:min-w-0 grid-cols-1 gap-8 ${first ? "md:grid-cols-2" : "max-w-2xl"}`}>
         {first}
-        <FieldPosition
-          population={dist.approval}
-          value={inCohort ? reliability.ratePct : null}
-          valueLabel={
-            reliability.ratePct == null ? "not shown" : formatApprovalRate(reliability.ratePct / 100)
-          }
-          measure="Approval rate"
-          betterWhen="higher"
-          format={(x) => `${x.toFixed(0)}%`}
-          note={`under ${dist.minDecided} decided`}
-        />
         {/* The days figure is real whatever the case count is, so the
             marker is drawn even for a subject outside the population. What
             is withheld is the PERCENTILE, because a percentile is a claim
@@ -441,7 +430,8 @@ export function FieldPositionPlate({
           valueLabel={medianDays == null ? "—" : `${Math.round(medianDays)} days`}
           measure="Median days to decision"
           betterWhen="lower"
-          format={(x) => `${Math.round(x)}d`}
+          format={(x) => formatDays(Math.round(x))}
+          counts={plural}
           note={`middle of ${formatInt(reliability.decided)} decided, too few to rank`}
         />
       </div>

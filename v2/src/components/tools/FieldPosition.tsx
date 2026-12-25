@@ -66,6 +66,8 @@ export interface FieldPositionProps {
   aheadVerb?: string;
   /** Shown in place of a percentile when no percentile may be claimed. */
   note?: ReactNode;
+  /** What each bar counts, over the tallest one: "sponsors". */
+  counts?: string;
   className?: string;
 }
 
@@ -83,6 +85,7 @@ export function FieldPosition({
   subjectInPopulation = true,
   aheadVerb = "ahead of",
   note,
+  counts: counted = "in the field",
   className,
 }: FieldPositionProps) {
   const clean = population.filter((n) => Number.isFinite(n));
@@ -146,7 +149,8 @@ export function FieldPosition({
       </div>
 
       {/* The field, as its own distribution. */}
-      <ChartTips label={`${measure}, across the field`} className="mt-2">
+      <p className="mt-2 text-sm tabular-nums text-muted-foreground">{`${peak.toLocaleString("en-US")} ${counted}`}</p>{" "}
+      <ChartTips label={`${measure}, across the field`} className="mt-1">
       <div className="relative flex h-14 items-end gap-px border-b-2 border-border">
         {counts.map((c, i) => {
           const binMid = min + ((i + 0.5) / BINS) * (max - min);
