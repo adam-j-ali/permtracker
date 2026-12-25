@@ -31,7 +31,8 @@ import { ClientAccountsBesideFirm } from "@/components/cases/shared/AccountBesid
 import { ClientLinkCard, ShareYourCaseCard } from "./ClientLinkCard";
 import { isOwnCaseMarked } from "@convex/lib/clientCaseLinks";
 import { JobDescriptionCard, type JobDescEditProps } from "./JobDescriptionCard";
-import { caseRoadOf, isRecruitmentComplete, petitionFormOf } from "@/lib/perm";
+import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
+import { caseRoadOf, isRecruitmentComplete, petitionFormOf, type CaseBasis } from "@/lib/perm";
 import { I130Card } from "./GreenCardTab";
 import { I140PetitionCard } from "./I140Tab";
 import { cn } from "@/lib/utils";
@@ -319,7 +320,7 @@ export function OverviewTab({
 
       {/* The case's deadline reminders for a second person; the sample case sends none. */}
       {caseData.isSample !== true && (
-        <ReminderRecipientCard caseId={caseId} closed={caseData.caseStatus === "closed"} />
+        <ReminderRecipientCard caseId={caseId} closed={caseData.caseStatus === "closed"} employer={road !== "family" && !PERSONAL_ONLY_BASES.has(road as CaseBasis)} />
       )}
 
       {/* The case shared with the client's own account, read-only (convex/clientCaseLinks.ts); never the sample case. A
