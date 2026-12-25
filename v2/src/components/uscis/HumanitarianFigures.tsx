@@ -1,6 +1,7 @@
 import { searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
 import { BarRows } from "@/components/data/BarRows";
+import { formatShareOf } from "@/lib/format";
 import { barRow, cell, countWords } from "@/components/uscis/figurePoints";
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
 import type { FigurePoint } from "@/components/uscis/UscisFigureChart";
@@ -55,12 +56,16 @@ export function PetitionsByYear({ family, data }: { family: HumanitarianFamily; 
   const denied = at("denied");
   if (!lead || !approved || !denied) return null;
   const words = WORDS[family];
+  // The U visa's yearly columns barely move after the first year, so its share is said and its years are a table.
+  const flat = family === "u_visa";
+  const [yes, no] = [cell(approved).value, cell(denied).value];
+  const share = flat && yes !== null && no !== null && yes + no > 0 ? ` ${formatShareOf(yes, yes + no)} of those decided were approved.` : "";
   return (
     <UscisFigurePart
       id={words.id}
       title={words.title}
-      answer={`In ${lead.label}, USCIS approved ${countWords(approved)} and denied ${countWords(denied)} ${words.noun}. A fiscal year runs from October to September.`}
-      chart={{ kind: "bars", label: `${words.noun} each fiscal year`, periodName: "Fiscal year", noun: "petitions", series: SERIES, points }}
+      answer={`In ${lead.label}, USCIS approved ${countWords(approved)} and denied ${countWords(denied)} ${words.noun}.${share} A fiscal year runs from October to September.`}
+      chart={{ kind: flat ? "table" : "bars", label: `${words.noun} each fiscal year`, periodName: "Fiscal year", noun: "petitions", series: SERIES, points }}
       source={{ label: words.source, href: DATA_PAGE, quarterEnd: data.report.quarterEnd }}
     />
   );
