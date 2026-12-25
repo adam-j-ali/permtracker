@@ -21,7 +21,6 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import {
   HOLD_STATUS,
   QUEUE_STATUS,
-  SHARE_FLOOR,
   breakdownParts,
   dayHoldSentence,
   heldRanking,
@@ -32,7 +31,6 @@ import {
   holdSentence,
   nationalShare,
   rankByReview,
-  rankByShare,
   type EmployerStageRow,
   type HoldDay,
 } from "@/lib/employerStages";
@@ -225,7 +223,6 @@ export default async function EmployersUnderReviewPage() {
         .sort((a, b) => b[1] - a[1])
     : [];
   const byReview = doc ? rankByReview(doc.employers, 10) : [];
-  const byShare = doc ? rankByShare(doc.employers, 10) : [];
   const days = doc ? movesByDay(doc.holdMoves) : [];
   const newest = days[0] && doc && daysBetween(days[0].date, doc.asOf) <= NEWS_DAYS ? days[0] : null;
   const followFirst = newest?.moves.find((m) => m.dir === "on" && m.slug) ?? null;
@@ -492,7 +489,7 @@ export default async function EmployersUnderReviewPage() {
             <h2 className={CARD_TITLE}>Most cases outside the normal queue</h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               By count. The biggest filers lead this list because they file the
-              most. The share list below corrects for size.
+              most. Each row prints the share of the employer&apos;s own pending cases.
             </p>{" "}
             <ChartTips label="Pending cases outside the normal queue, by employer" className="mt-4">
             <ol className="divide-y divide-border border-y-2 border-border">
@@ -523,58 +520,6 @@ export default async function EmployersUnderReviewPage() {
                       const since = holdSincePhrase(r, doc.logFrom);
                       return since ? <span className="mt-0.5 block text-sm text-muted-foreground">{`${since.charAt(0).toUpperCase()}${since.slice(1)}.`}</span> : null;
                     })()}
-                  </span>{" "}
-                  <span className="flex flex-col items-end">
-                    <span className="font-heading text-lg font-bold tabular-nums">{formatShare(r.share)}</span>{" "}
-                    {r.slug ? (
-                      <Link
-                        href={`${entityHref("employer", r.slug)}#follow`}
-                        className="link inline-flex min-h-[44px] items-center text-sm"
-                        aria-label={`Follow ${r.name}`}
-                      >
-                        Follow
-                      </Link>
-                    ) : null}
-                  </span>
-                </li>
-                </Fragment>
-              ))}
-            </ol>
-            </ChartTips>
-          </section>{" "}
-
-          <section className="mt-10">
-            <h2 className={CARD_TITLE}>Highest share of their own queue</h2>{" "}
-            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-              Employers with at least {SHARE_FLOOR} pending cases, ranked by the
-              share outside the normal queue. Below that floor a share is noise:
-              two of two isn&apos;t a pattern.
-            </p>{" "}
-            <ChartTips label="Share of each employer's queue outside the normal queue" className="mt-4">
-            <ol className="divide-y divide-border border-y-2 border-border">
-              {byShare.map((r, i) => (
-                <Fragment key={r.slug ?? r.name}>{" "}
-                <li className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-3">
-                  <span className="font-mono text-sm text-muted-foreground">{i + 1}</span>{" "}
-                  <span>
-                    {r.slug ? (
-                      <Link href={entityHref("employer", r.slug)} className="link">
-                        {r.name}
-                      </Link>
-                    ) : (
-                      <span className="font-bold">{r.name}</span>
-                    )}{" "}
-                    <span className="text-sm text-muted-foreground">
-                      {`${formatInt(r.review)} of ${formatInt(r.pending)} pending${breakdown(r)}`}
-                    </span>{" "}
-                    <span className="mt-2 block max-w-sm">
-                      <StatusRibbon
-                        size="sm"
-                        name={r.name}
-                        parts={ribbonParts(r)}
-                        label={ribbonLegend(ribbonParts(r)).map((l) => l.text).join("; ")}
-                      />
-                    </span>
                   </span>{" "}
                   <span className="flex flex-col items-end">
                     <span className="font-heading text-lg font-bold tabular-nums">{formatShare(r.share)}</span>{" "}
