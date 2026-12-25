@@ -1,4 +1,5 @@
 import { MONTH_NAMES, shiftMonth } from "@convex/lib/months";
+import { MoreText } from "@/components/data/MoreText";
 import { easternDay } from "@convex/lib/time";
 import { EarlierMonthFolds } from "@/components/bulletin/EarlierMonthFolds";
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
@@ -235,11 +236,13 @@ export default async function FamilyBulletinPage() {
             ? `How far each family cutoff has moved, and when it went back, in ${board.bulletinCount} bulletins from ${formatMonth(board.firstMonth)} to ${formatMonth(board.lastMonth)}.`
             : "The family charts are being read from the bulletin archive. Check back shortly."}
         </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
+        <MoreText gist="Spouses, parents and unmarried children under 21 of citizens have no cutoff." className="mt-3">
+<p className="text-base leading-relaxed text-soft">
           <KeepWhole>
             {"The spouse, parent or unmarried child under 21 of a U.S. citizen isn't in these charts. A visa number is always available to them, so there's no cutoff to wait for."}
           </KeepWhole>
-        </p>{" "}
+        </p>
+</MoreText>{" "}
       </header>
 
       {board ? (

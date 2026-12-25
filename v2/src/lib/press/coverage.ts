@@ -3,6 +3,8 @@
  * near its source line (CitedBy) and names it in its structured data (coverageSchema). Each entry links the story at
  * its own outlet, never a copy on an aggregator, and only once the story is published.
  */
+import { longDate, monthYear } from "@convex/lib/months";
+
 export interface Coverage {
   /** The outlet as it names itself. */
   outlet: string;
@@ -16,7 +18,7 @@ export interface Coverage {
   /** Written by the site's own people: a list of stories says so beside the headline. */
   byUs?: true;
   href: string;
-  /** The day it was published, Eastern (YYYY-MM-DD). */
+  /** The day it was published, Eastern (YYYY-MM-DD), or its month (YYYY-MM) where the outlet prints no day on it. */
   published: string;
   /** The site's pages whose figures the story used. */
   pages: readonly string[];
@@ -49,7 +51,18 @@ export const COVERAGE: readonly Coverage[] = [
     published: "2026-11-25",
     pages: ["/perm-layoff-disclosures", "/perm-employers/under-review"],
   },
+  {
+    outlet: "Reuters",
+    story: "India dominates US PERM applications",
+    about: "its chart of PERM applications by the applicants' citizenship",
+    href: "https://www.reuters.com/graphics/USA-VANCE/egvbgljanpq/media-embed.html",
+    published: "2026-10",
+    pages: ["/perm-countries"],
+  },
 ];
+
+/** When a story ran, in words: "November 25, 2026", or "October 2026" where only its month is known. */
+export const publishedWords = (c: Pick<Coverage, "published">): string => longDate(c.published) ?? monthYear(c.published) ?? c.published;
 
 /** The stories that used a page's figures, newest first. */
 export function coverageOf(path: string): Coverage[] {

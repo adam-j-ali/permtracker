@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MoreText } from "@/components/data/MoreText";
 import { Fragment } from "react";
 import Link from "next/link";
 
@@ -187,13 +188,15 @@ export default async function PermRecruitmentPage() {
         ) : null}{" "}
         {/* The answer as one line for a chat, its day and this page typed out. */}
         {doc?.lead.firstStep && doc.asOf ? (
+          <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">Share this line</span>}>
           <ShareLine
-            className="mt-4"
+            className="mt-2"
             quiet
             line={`Half of PERM cases started recruiting at least ${doc.lead.firstStep.p50} days before filing, on DOL's record through ${longDate(doc.asOf)}. permtracker.app/perm-recruitment`}
             day={doc.asOf}
             event="answer_line_shared"
           />
+          </PhoneFold>
         ) : null}{" "}
         {/* A phone keeps what the figures cover one tap away, so they're on the first screen. */}
         <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">What these figures cover</span>}>
@@ -237,9 +240,11 @@ export default async function PermRecruitmentPage() {
             </p>
             <TimingChart lead={doc.lead} />{" "}
             {wage ? (
-              <p className="mt-6 max-w-3xl text-base leading-relaxed">
+              <MoreText gist={`From wage determination to filing: a median of ${formatInt(wage.pwdToPerm.p50)} days.`} className="mt-6">
+<p className="text-base leading-relaxed">
                 {`From the wage determination to the PERM filing took a median of ${formatInt(wage.pwdToPerm.p50)} days, across the ${formatInt(wage.linked)} cases DOL's two files join. Half took ${formatInt(wage.pwdToPerm.p25)} to ${formatInt(wage.pwdToPerm.p75)} days. Those wage determinations were issued from ${longDate(wage.window.from)} to ${longDate(wage.window.to)}. An employer's or law firm's own figure is on its page once 10 of its cases join.`}
               </p>
+</MoreText>
             ) : null}
             <h3 className="mt-10 font-heading text-lg font-bold">When the first step ran</h3>{" "}
             <BarRows

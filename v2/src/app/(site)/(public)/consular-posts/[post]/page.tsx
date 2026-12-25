@@ -613,12 +613,7 @@ function EmbassyNoticeList({ data }: { data: EmbassyNotices }) {
             ))}
           </ol>
         </PhoneFold>
-      ) : (
-        <EmptyState title="Its notices will list here" heading="h3" icon={<MegaphoneSimpleIcon weight="bold" />} className="mt-4">
-          The embassy hasn&apos;t posted a notice on consular operations or immigrant visas in the last year that this site
-          has read. Its own site, linked below, has everything it posts.
-        </EmptyState>
-      )}{" "}
+      ) : null}{" "}
       <a
         href={own}
         target="_blank"

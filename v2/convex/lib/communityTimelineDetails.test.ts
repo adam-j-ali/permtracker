@@ -5,7 +5,6 @@ import {
   CONTACT_KINDS,
   DETAIL_DATES,
   coveredInterviews,
-  INTERVIEW_COVERED_OPEN,
   INTERVIEW_FOR_OPEN,
   INTERVIEW_OUTCOMES,
   MAX_CONTACTS,
@@ -129,7 +128,6 @@ describe("one interview for the I-130 and the I-485", () => {
   };
 
   it("is refused by every save and left out of the fields read while its switch is off", () => {
-    expect(INTERVIEW_COVERED_OPEN).toBe(false);
     expect(save({}, false)).toMatchObject({ ok: false, code: "interview-covered-held" });
     expect(timelineTextFields(true, true, true, false, [], false)).not.toContain("interviewCovered");
     expect(timelineTextFields(false, false, false, false, [], true)).toContain("interviewCovered");

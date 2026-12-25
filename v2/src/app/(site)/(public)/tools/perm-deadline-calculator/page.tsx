@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MoreText } from "@/components/data/MoreText";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -110,12 +111,14 @@ export default function PermDeadlineCalculatorPage() {
         <h2 className="font-heading text-2xl font-bold">
           Working these out once is the easy part
         </h2>{" "}
-        <p className="mt-3 leading-relaxed text-muted-foreground">
+        <MoreText gist="Move one date and PERM Tracker recalculates the rest and warns you." className="mt-3">
+<p className="leading-relaxed text-muted-foreground">
           The hard part is a year later, when a determination date moves and
           every date after it moves with it. PERM Tracker recalculates the whole
           chain when anything changes and warns you before each
           deadline.
         </p>
+</MoreText>
         <Link
           href="/signup"
           className={buttonVariants({ variant: "outline", size: "lg", className: "mt-6" })}
