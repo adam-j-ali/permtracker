@@ -66,7 +66,7 @@ export function WeekdayShape({
             </div>
             <div className="mt-1 h-4 w-full border-input bg-background border">
               <div
-                // See WageLadderRow: --primary fails the 3:1 graphic floor
+                // --primary fails the 3:1 graphic floor
                 // in light mode, the -ink variant passes and is identical in dark.
                 className="h-full bg-data-good-ink"
                 style={{ width: `${(p.mean / max) * 100}%` }}

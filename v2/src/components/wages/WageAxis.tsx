@@ -91,7 +91,7 @@ export function WageAxis({
               )}
               style={{ left: `${at(v)}%` }}
             >
-              {moneyShort(v)}
+              {v === 0 ? "$0" : moneyShort(v)}
             </span>
           </span>
         );

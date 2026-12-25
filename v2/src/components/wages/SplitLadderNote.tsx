@@ -1,4 +1,4 @@
-import { isComplete, widestStep, RUNG_LABEL, type Ladder } from "@/lib/wageLadder";
+import { isComplete, widestStep, RUNG_LABEL, type Ladder, type Rung } from "@/lib/wageLadder";
 import { formatDollars } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MoreText } from "@/components/data/MoreText";
@@ -27,6 +27,9 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * naming whichever states happened to qualify when it was written.
  */
 
+/** "the median", "the 25th percentile". */
+const rungWords = (r: Rung) => (r === "p50" ? "the median" : `the ${RUNG_LABEL[r]} percentile`);
+
 /** Below this the rungs climb evenly enough that a median describes the set. */
 export const SPLIT_RATIO = 2.5;
 
@@ -53,13 +56,12 @@ export function SplitLadderNote({
   const first = split[0]!;
 
   return (
-    <MoreText gist={"A ladder that jumps is two populations sharing one row."}>
+    <MoreText gist={"In a few rows the middle wage fits neither group of jobs."}>
       <p className={cn("text-sm leading-relaxed text-muted-foreground", className)}>
-        A few ladders jump rather than climb, and a jump is the signature of two
-        populations sharing one row. {keepWhole(first.ladder.label)} rises{" "}
-        {first.step.ratio.toFixed(1)} times between the{" "}
-        {RUNG_LABEL[first.step.from].toLowerCase()} and the{" "}
-        {RUNG_LABEL[first.step.to].toLowerCase()}, from{" "}
+        In a few rows the pay jumps instead of climbing, which is what two groups of jobs
+        sharing one row looks like. {keepWhole(first.ladder.label)} rises{" "}
+        {first.step.ratio.toFixed(1)} times between {rungWords(first.step.from)} and{" "}
+        {rungWords(first.step.to)}, from{" "}
         {formatDollars(first.ladder[first.step.from] as number)} to{" "}
         {formatDollars(first.ladder[first.step.to] as number)}
         {split.length > 1 ? (
@@ -72,8 +74,7 @@ export function SplitLadderNote({
             jump too
           </>
         ) : null}
-        . A median taken across a jump falls inside it, describing a wage few of
-        the filings behind it actually offer.
+        . The middle wage of such a row falls in or beside the jump, so few of its filings offer it.
       </p>
     </MoreText>
   );

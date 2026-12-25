@@ -58,7 +58,8 @@ import {
 } from "@/lib/entityPage";
 import { getDisclosureSummary, getFreshness } from "@/lib/db/publicData";
 import { getLadderByYear, getOccupationStateLadders } from "@/lib/db/wages";
-import { LadderCombViews, LadderYearViews } from "@/components/wages/LadderViews";
+import { JobStates } from "@/components/entities/JobStates";
+import { PayYearViews } from "@/components/wages/PayViews";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PartyMix, PlaceMix, RecruitmentMix } from "@/components/entities/FilingMakeup";
 import { FilingsSearch } from "@/components/entities/FilingsSearch";
@@ -67,7 +68,6 @@ import { HistoryMakeup, historyYears } from "@/components/entities/HistoryMakeup
 import { historyMakeup, workerFacets } from "@/lib/db/employerHistory";
 import { CURRENT_PERIOD, CURRENT_SINCE } from "@/lib/permEras";
 import { aliasTarget, entityFacets, stateFacetCoverage, type FacetRow, type StateFacetCoverage } from "@/lib/db/entityDetail";
-import { EntityStateMap } from "@/components/entities/EntityStateMap";
 import { canDrawStateMap, mapStates, type MapEra } from "@/lib/stateMap";
 import { stateName } from "@/lib/usStateNames";
 import { comparables, fieldDistribution, getBySlug } from "@/lib/db/entities";
@@ -365,7 +365,7 @@ export default async function OccupationPage({
       : null,
   ].filter((e): e is MapEra => e !== null && canDrawStateMap(e.states, true));
   const showMap = eras.length > 0;
-  const hasWhere = showMap || Boolean(facets.state || facets.city);
+  const hasWhere = showMap || stateLadders.length >= 2 || Boolean(facets.state || facets.city);
 
   const chapters: ChapterItem[] = [
     { id: "pay", label: "What it pays" },
@@ -466,7 +466,7 @@ export default async function OccupationPage({
       <Chapter
         id="pay"
         title="What it pays"
-        dek="Where its median offer sits among every occupation, then the whole ladder of certified offers by year and by state."
+        dek="Where its median offer sits among every occupation, then what its certified offers paid year by year."
       >
       <FieldPositionPlate
         singular="occupation"
@@ -499,34 +499,17 @@ export default async function OccupationPage({
           rungs below it while still clearing the prevailing wage. */}
       {ladderYears.length >= 2 ? (
         <FigurePlate
-          title="The wage ladder, year by year"
+          title="What it paid, year by year"
           subject={`${displayTitle(row)}, certified offers`}
-          caption="A median answers whether pay moved. The whole ladder answers which part of it moved, and those aren't the same question: a distribution can hold its middle while its top stretches away."
+          caption="The four figures under the chart say which part of the pay moved: the middle can hold still while the top climbs."
           source="DOL PERM disclosure files, certified cases only"
           className="mt-10"
         >
-          <LadderYearViews
-            label={`${displayTitle(row)} wage ladder by year`}
+          <PayYearViews
+            label={`${displayTitle(row)} middle wage by year`}
             years={ladderYears}
           />
         </FigurePlate>
-      ) : null}
-
-      {stateLadders.length >= 2 ? (
-        <ChapterFold summary="The same job, state by state" hint={`${stateLadders.length} states, each with its own range`} anchored className="mt-10">
-        <FigurePlate
-          title="The same job, state by state"
-          subject={`${stateLadders.length} states filing enough of this occupation to publish a ladder`}
-          caption="One SOC code, one federal process, and a wage range that moves with the state. A state is included only when it files enough certified cases of this occupation to support seven percentiles. The rest are left out, so no state is drawn from too few cases."
-          source="DOL PERM disclosure files, certified cases only"
-        >
-          <LadderCombViews
-            label={`${displayTitle(row)} wage ladder by state`}
-            subjectLabel="State"
-            ladders={stateLadders}
-          />
-        </FigurePlate>
-        </ChapterFold>
       ) : null}
 
       </Chapter>
@@ -535,22 +518,24 @@ export default async function OccupationPage({
         <Chapter
           id="where"
           title="Where it's filed"
-          dek={`The worksite state on its filings ${CURRENT_PERIOD}, with the median certified offer in each state that files enough of it for one.`}
+          dek={`The worksite state on its filings ${CURRENT_PERIOD}, and what it pays in each state that files enough of it to say.`}
         >
-          {/* The map is the picture; the busiest states and cities sit beside it on a wide screen and under it on a phone. */}
-          <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:[&>*:only-child]:col-span-2">
-            {showMap ? <EntityStateMap eras={eras} label="Filings by worksite state" /> : null}
-            {facets.state || facets.city ? (
-              <PlaceMix
-                states={facets.state ?? []}
-                cities={facets.city ?? []}
-                total={row.total}
-                period={CURRENT_PERIOD}
-                title="The busiest states and cities"
-                mapHref={showMap ? "#where" : undefined}
-              />
-            ) : null}
-          </div>
+          <JobStates
+            eras={eras}
+            pay={stateLadders}
+            places={
+              facets.state || facets.city ? (
+                <PlaceMix
+                  states={facets.state ?? []}
+                  cities={facets.city ?? []}
+                  total={row.total}
+                  period={CURRENT_PERIOD}
+                  title="The busiest states and cities"
+                  mapHref={showMap ? "#where" : undefined}
+                />
+              ) : null
+            }
+          />
         </Chapter>
       ) : null}
 

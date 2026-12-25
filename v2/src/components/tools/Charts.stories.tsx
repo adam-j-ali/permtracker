@@ -5,7 +5,7 @@ import { DailyDecisionsChart } from "./DailyDecisionsChart";
 import { DataView } from "./DataView";
 import { QueueTape } from "./QueueTape";
 import { RateBars } from "./RateBars";
-import { StateWageSpread } from "./StateWageSpread";
+import { StatePay } from "./StatePay";
 
 /** Two of the tools' charts: decisions each day, drawn by week, and rates against a baseline with their margins.
  *  Sample figures only. */
@@ -47,7 +47,7 @@ const STATES = ["CA", "TX", "NY", "WA", "NJ", "IL", "MA", "GA"];
 
 export const WagesByState: Story = {
   render: () => (
-    <StateWageSpread
+    <StatePay
       nounPlural="cases"
       minCases={30}
       rows={STATES.map((state, i) => {

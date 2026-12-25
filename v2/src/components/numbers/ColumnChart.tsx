@@ -84,14 +84,15 @@ export function ColumnChart({
   gapKey = "No record for this period",
   partialKey = "Still filling",
   markKey = "A year earlier",
+  nameEach = false,
 }: {
   columns: readonly Column[];
   tone?: ColumnTone;
   /** What the chart shows: the keyboard announcement, the image label and the table caption. */
   label: string;
   /** The tick under the first and the last column. */
-  first: string;
-  last: string;
+  first?: string;
+  last?: string;
   /** "cases", "RFIs": the table's value heading. */
   unit: string;
   className?: string;
@@ -115,6 +116,8 @@ export function ColumnChart({
   partialKey?: string;
   /** The key's words and the table's heading for the columns' marks, shown only when a column has one. */
   markKey?: string;
+  /** Print every column's label under it, for a chart of a few wide columns; `first` and `last` aren't used then. */
+  nameEach?: boolean;
 }) {
   if (columns.length === 0) return null;
   const max = Math.max(1, scaleMax ?? 0, ...columns.filter((c) => !c.gap).map((c) => c.value), ...columns.map((c) => c.mark ?? 0));
@@ -233,10 +236,21 @@ export function ColumnChart({
           })}
         </div>
       </ChartTips>{" "}
-      <div className="mt-2 flex justify-between gap-4 text-sm tabular-nums text-muted-foreground">
-        <span>{first}</span>{" "}
-        <span>{last}</span>
-      </div>{" "}
+      {nameEach ? (
+        <div aria-hidden="true" className="mt-2 flex gap-[3px] text-center text-sm font-semibold tabular-nums">
+          {columns.map((c) => (
+            <Fragment key={c.key}>
+              {" "}
+              <span className="min-w-0 flex-1">{c.label}</span>
+            </Fragment>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-2 flex justify-between gap-4 text-sm tabular-nums text-muted-foreground">
+          <span>{first}</span>{" "}
+          <span>{last}</span>
+        </div>
+      )}{" "}
       {columns.some((c) => c.gap) || columns.some((c) => c.partial) || marked ? (
         <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground" aria-label="Key">
           {columns.some((c) => c.gap) ? (

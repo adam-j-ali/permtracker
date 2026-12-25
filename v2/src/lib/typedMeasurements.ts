@@ -315,7 +315,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/components/tools/RateBars.tsx", FLOOR, "RATE_FLOORS", "DEFAULT_RATE_FLOOR"),
   ...not("src/components/tools/planner/PlanTimeline.tsx", DESIGN, "MIN_BAR_PCT", "TODAY_CLEARANCE_PCT"),
   ...not("src/components/ui/refresh-when-stale.tsx", STALE, "STALE_AFTER_MS"),
-  ...not("src/components/wages/LadderByYear.tsx", CUT_OFF, "COMPOSITION_RATIO"),
+  ...not("src/components/wages/PayByYear.tsx", CUT_OFF, "COMPOSITION_RATIO"),
   ...not("src/components/wages/SplitLadderNote.tsx", CUT_OFF, "SPLIT_RATIO"),
   ...not("convex/lib/communityTimeline.ts", FLOOR, "METRIC_MIN_N"),
   ...not("convex/lib/uscisWatch.ts", OUR_WORK, "MAX_RECEIPTS_ON_SAVED_CASES"),

@@ -12,6 +12,7 @@
  * percentile; publicData.ts owns the one copy of that SQL.
  */
 import { deniedShareOfDecisions } from "@convex/lib/approval";
+import { formatDollars, formatInt } from "@convex/lib/format";
 import { wilsonInterval } from "@convex/lib/wilson";
 
 /** The seven rungs, low to high, as the table stores them. */
@@ -54,18 +55,6 @@ export interface Ladder {
  */
 export function isComplete(l: Ladder): boolean {
   return RUNGS.every((r) => l[r] !== null);
-}
-
-/** The lowest and highest rung across a set, for a SHARED axis. */
-export function ladderExtent(ladders: readonly Ladder[]): [number, number] | null {
-  const lo: number[] = [];
-  const hi: number[] = [];
-  for (const l of ladders) {
-    if (l.p5 !== null) lo.push(l.p5);
-    if (l.p95 !== null) hi.push(l.p95);
-  }
-  if (lo.length === 0 || hi.length === 0) return null;
-  return [Math.min(...lo), Math.max(...hi)];
 }
 
 /**
@@ -344,4 +333,30 @@ export function worstBand(bands: readonly WageBandRate[]): WageBandRate | null {
   return known.reduce((a, b) =>
     (b.deniedPct as number) > (a.deniedPct as number) ? b : a,
   );
+}
+
+/** Every percentile a row's bar doesn't draw, for its readout: the name, the middle wage, the middle half, the tails, the count. */
+export function payTip(l: Ladder, unit: string): string {
+  const pair = (words: string, a: number | null, b: number | null) => (a === null || b === null ? null : `${words}: ${formatDollars(a)} to ${formatDollars(b)}`);
+  return [
+    l.label,
+    l.p50 === null ? null : `Middle wage: ${formatDollars(l.p50)}`,
+    pair("Middle half", l.p25, l.p75),
+    pair("Middle 80%", l.p10, l.p90),
+    pair("Middle 90%", l.p5, l.p95),
+    l.mean === null ? null : `Average: ${formatDollars(l.mean)}`,
+    `${formatInt(l.count)} ${unit}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** What a set of pay bars says in one line: its lowest and highest middle wage. `at` joins a figure to its row ("in Ohio", "for Economists"). */
+export function payRange(rows: readonly Pick<Ladder, "label" | "p50">[], at: "in" | "for"): string | null {
+  const paid = rows.filter((r): r is { label: string; p50: number } => r.p50 !== null).sort((a, b) => a.p50 - b.p50);
+  const low = paid[0];
+  const high = paid.at(-1);
+  if (!low || !high) return null;
+  if (low.p50 === high.p50) return `The middle wage is ${formatDollars(low.p50)} ${at} ${low.label}.`;
+  return `The middle wage runs from ${formatDollars(low.p50)} ${at} ${low.label} to ${formatDollars(high.p50)} ${at} ${high.label}.`;
 }

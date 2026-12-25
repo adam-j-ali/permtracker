@@ -1,22 +1,18 @@
-import { Fragment } from "react";
-
 import {
   RUNGS,
   RUNG_LABEL,
   isComplete,
-  ladderExtent,
+  moneyShort,
+  payTip,
   type Ladder,
 } from "@/lib/wageLadder";
 import { formatDollars } from "@/lib/format";
-import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
-
-import { WageAxis } from "./WageAxis";
-import { WageLadderKey, WageLadderRow } from "./WageLadderRow";
-import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { ColumnChart } from "@/components/numbers/ColumnChart";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 /**
- * One subject's ladder in each fiscal year it has one, on a shared axis.
+ * One subject's middle wage in each fiscal year, a column a year from $0, the newest in lime.
  *
  * A median per year answers "did pay move". The whole ladder per year answers
  * "which part of it moved", and those are different: Software Developers'
@@ -35,7 +31,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 /** Above this ratio between the largest and smallest year, say so. */
 export const COMPOSITION_RATIO = 2;
 
-export interface LadderByYearProps {
+export interface PayByYearProps {
   /** Oldest first. Years with an incomplete ladder are dropped. */
   years: Ladder[];
   /** What one row's count counts. */
@@ -43,20 +39,13 @@ export interface LadderByYearProps {
   className?: string;
 }
 
-export function LadderByYear({
+export function PayByYear({
   years,
   unit = "certified cases",
   className,
-}: LadderByYearProps) {
+}: PayByYearProps) {
   const drawable = years.filter(isComplete);
-  const extent = ladderExtent(drawable);
-  if (drawable.length < 2 || !extent) return null;
-
-  const [lo, hi] = extent;
-  const domain: [number, number] = [
-    Math.max(0, Math.floor((lo * 0.92) / 5_000) * 5_000),
-    Math.ceil((hi * 1.04) / 5_000) * 5_000,
-  ];
+  if (drawable.length < 2) return null;
 
   const first = drawable[0]!;
   const last = drawable[drawable.length - 1]!;
@@ -72,31 +61,25 @@ export function LadderByYear({
 
   return (
     <div className={className}>
-      <WageLadderKey className="mb-6" />{" "}
-      <ChartTips label="Wage percentiles by year">
-      <ol className="m-0 list-none p-0">
-        {drawable.map((l) => (
-          // Keyed Fragment with a trailing space: React puts NOTHING between
-          // array items, so each row's text glues to the next one's for every
-          // extractor that walks the DOM.
-          <Fragment key={l.key}>
-          <li className="border-t-2 border-border py-3 first:border-t-0 first:pt-0">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <p className="text-sm font-bold">
-                {keepWhole(l.label)}
-              </p>{" "}
-              <p className="font-mono text-sm font-bold tabular-nums text-muted-foreground">
-                {formatDollars(l.p50 as number)} median,{" "}
-                {l.count.toLocaleString("en-US")} {unit}
-              </p>
-            </div>
-            <WageLadderRow ladder={l} domain={domain} className="mt-1" />
-          </li>{" "}
-          </Fragment>
-        ))}
-      </ol>
-      </ChartTips>
-      <WageAxis domain={domain} className="mt-1" />
+      <p className="text-base font-semibold" data-answer="">
+        <KeepWhole>{`The middle wage was ${formatDollars(last.p50 as number)} in ${last.label}, against ${formatDollars(first.p50 as number)} in ${first.label}.`}</KeepWhole>
+      </p>{" "}
+      <ColumnChart
+        className="mt-3 max-w-xl"
+        tone="green"
+        label="The middle wage by fiscal year"
+        unit="Middle wage in dollars"
+        showMax={false}
+        nameEach
+        columns={drawable.map((l) => ({
+          key: l.key,
+          label: l.label,
+          value: l.p50 as number,
+          top: drawable.length > 4 ? moneyShort(l.p50 as number) : formatDollars(l.p50 as number),
+          now: l === last,
+          tip: payTip(l, unit),
+        }))}
+      />{" "}
 
       {/* Rung by rung, so a reader can see which part of the distribution
           actually moved rather than inferring it from two medians. */}
@@ -138,7 +121,7 @@ export function LadderByYear({
       ) : (
         <FinePrint summary="How each year is counted" className="mt-4">
           <p>
-            Each row is that fiscal year&apos;s certified filings, counted on
+            Each column is that fiscal year&apos;s certified filings, counted on
             their own. A percentile is over the year, so a year resting on far fewer
             cases is a thinner measurement than one with more.
           </p>

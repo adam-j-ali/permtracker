@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { MAX_CITY } from "@/lib/wagePlaceFilters";
 import { SECTOR_GROUPS, sectorGroup } from "@/lib/naicsSectors";
 import { formatDollars, formatInt } from "@/lib/format";
-import { StateWageSpread } from "@/components/tools/StateWageSpread";
+import { StatePay } from "@/components/tools/StatePay";
 import { choiceVariants } from "@/components/ui/choice";
 // A type only: BLS's crosswalk itself stays on the server.
 import type { EarlierSocCode } from "@/lib/socCrosswalk";
@@ -600,7 +600,7 @@ export function SalaryExplorer({
             ) : null}
 
             {data.byState.length > 0 ? (
-              <StateWageSpread rows={data.byState} nounPlural={nounPlural} minCases={MIN_FOR_MEDIAN} />
+              <StatePay rows={data.byState} nounPlural={nounPlural} minCases={MIN_FOR_MEDIAN} />
             ) : null}
           </>
         ) : null}
