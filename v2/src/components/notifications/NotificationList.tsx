@@ -37,10 +37,10 @@ import { BoldPicture } from "@/components/ui/bold-picture";
 import { handleOperationError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { safeFormatDistanceToNow } from "@/lib/utils/date";
-import { ArrowsClockwiseIcon, CalendarIcon, CheckIcon, CircleNotchIcon, ClockIcon, InfoIcon, TrashIcon as Trash2, WarningIcon } from "@phosphor-icons/react/ssr";
-import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { CheckIcon, CircleNotchIcon, TrashIcon as Trash2 } from "@phosphor-icons/react/ssr";
 import type { Id } from "@convex/_generated/dataModel";
 import type { NotificationTabType } from "./NotificationTabs";
+import { NOTIFICATION_ICONS } from "./notificationIcons";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { goodNewsSeen, isGoodNews } from "@/lib/reviews/goodNews";
@@ -97,15 +97,6 @@ const PRIORITY_INK: Record<NotificationPriority, string> = {
   high: "text-data-warn-ink",
   normal: "text-muted-foreground",
   low: "text-muted-foreground",
-};
-
-const NOTIFICATION_ICONS: Record<NotificationType, PhosphorIcon> = {
-  deadline_reminder: CalendarIcon,
-  status_change: ArrowsClockwiseIcon,
-  rfe_alert: WarningIcon,
-  rfi_alert: WarningIcon,
-  auto_closure: ClockIcon,
-  system: InfoIcon,
 };
 
 // Date grouping helper

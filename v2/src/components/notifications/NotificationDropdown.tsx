@@ -23,7 +23,7 @@
 
 import { useState, useEffect } from "react";
 import { handleOperationError } from "@/lib/errors";
-import { ArrowRightIcon, ArrowsClockwiseIcon, CalendarIcon, CheckIcon, CircleNotchIcon, ClockIcon, InfoIcon, WarningIcon, XIcon, type Icon as PhosphorIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CheckIcon, CircleNotchIcon, XIcon } from "@phosphor-icons/react";
 
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { useQuery } from "convex/react";
@@ -37,6 +37,7 @@ import { safeFormatDistanceToNow } from "@/lib/utils/date";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import type { Id } from "@convex/_generated/dataModel";
+import { NOTIFICATION_ICONS } from "./notificationIcons";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { goodNewsSeen, isGoodNews } from "@/lib/reviews/goodNews";
@@ -79,16 +80,6 @@ interface Notification {
     caseStatus?: string;
   } | null;
 }
-
-/** Icon mapping for notification types */
-const NOTIFICATION_ICONS: Record<NotificationType, PhosphorIcon> = {
-  deadline_reminder: CalendarIcon,
-  status_change: ArrowsClockwiseIcon,
-  rfe_alert: WarningIcon,
-  rfi_alert: WarningIcon,
-  auto_closure: ClockIcon,
-  system: InfoIcon,
-};
 
 /**
  * Get urgency color based on priority
