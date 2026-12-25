@@ -18,6 +18,7 @@
  * a pile and a pace into "months to your decision", and a cell USCIS withholds stays withheld.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
@@ -582,6 +583,17 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
 
   // Field offices only: postedMonths and ownNow are both null on a center's page.
   const postedShown = postedMonths !== null || ownNow !== null;
+  // A part closed on a phone carries its answer on its line, and no line where there's no figure.
+  const famStep = famSummary?.steps.find((st) => st.id === "i485-gc" && st.median !== null) ?? famSummary?.steps.find((st) => st.median !== null);
+  const famStepLine = famStep ? `${famStep.label}: a median of ${formatDays(famStep.median!)}.` : undefined;
+  const humLine = humNow && humNow.pending !== null ? `${formatInt(humNow.pending)} waiting on ${day(humNow.quarterEnd)}.` : undefined;
+  const formMonths = officeForms.flatMap((r) => (r.posted === null ? [] : [r.posted])).sort((a, b) => a - b);
+  const formsLine = formMonths.length
+    ? formMonths[0] === formMonths.at(-1)
+      ? `USCIS posts ${monthsPhrase(formMonths[0]!)}.`
+      : `From ${monthsPhrase(formMonths[0]!)} to ${monthsPhrase(formMonths.at(-1)!)}, by form.`
+    : undefined;
+
   // Each group's first-screen figures: USCIS's posted time, then how long people here report the steps took.
   const empAnswer = postedMonths !== null || answerSteps.length > 0;
   const famAnswer = ownNow !== null || famAnswerSteps.length > 0;
@@ -1026,14 +1038,18 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
                   </>
                 ) : null}{" "}
                 {famStepsMeasured ? (
-                  <div className="mt-8">
-                    <h3 className="font-heading text-xl font-bold">How long each step took, as people report it</h3>{" "}
-                    <div className="mt-5">
-                      <ShareFirstGate>
-                        <StepsByStage shareHref="#share" steps={famSummary!.steps} stages={[{ groups: ["i485"], title: "Each step of a family-based I-485" }]} />
-                      </ShareFirstGate>
+                  <PhonePart row title="How long each step took, as people report it" line={famStepLine}>
+                    <div className="max-sm:[&>div]:mt-3 max-sm:[&>div>h3]:sr-only">
+                      <div className="mt-8">
+                        <h3 className="font-heading text-xl font-bold">How long each step took, as people report it</h3>{" "}
+                        <div className="mt-5">
+                          <ShareFirstGate>
+                            <StepsByStage shareHref="#share" steps={famSummary!.steps} stages={[{ groups: ["i485"], title: "Each step of a family-based I-485" }]} />
+                          </ShareFirstGate>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  </PhonePart>
                 ) : null}{" "}
                 <FinePrint summary="What these figures mean" className="mt-3">
                   <p>
@@ -1050,47 +1066,55 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             ) : null}
 
             {ownNow ? (
-              <section id="posted-time" className="mt-12 scroll-mt-24">
-                <h2 className="font-heading text-2xl font-bold">The processing time USCIS posts</h2>{" "}
-                <div className="mt-4 max-w-3xl">
-                  <PostedHistory
-                    label={`USCIS's posted time for family-based I-485s at ${office.name}, every posting since ${formatAsOf(ownPosted[0]![0])}`}
-                    series={[
-                      {
-                        form: "I-485",
-                        subtype: "131A-FAM",
-                        office: office.code,
-                        label: null,
-                        officeLabel: office.name,
-                        points: ownPosted,
-                        name: `Family-based, ${office.name}`,
-                      },
-                    ]}
+              <PhonePart row title="The processing time USCIS posts" line={`${monthsPhrase(ownNow[1])} for family-based I-485s, in USCIS's ${day(ownNow[0])} posting.`}>
+                <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <section id="posted-time" className="mt-12 scroll-mt-24">
+                  <h2 className="font-heading text-2xl font-bold">The processing time USCIS posts</h2>{" "}
+                  <div className="mt-4 max-w-3xl">
+                    <PostedHistory
+                      label={`USCIS's posted time for family-based I-485s at ${office.name}, every posting since ${formatAsOf(ownPosted[0]![0])}`}
+                      series={[
+                        {
+                          form: "I-485",
+                          subtype: "131A-FAM",
+                          office: office.code,
+                          label: null,
+                          officeLabel: office.name,
+                          points: ownPosted,
+                          name: `Family-based, ${office.name}`,
+                        },
+                      ]}
+                    />
+                  </div>{" "}
+                  {/* Beside its line: an email when USCIS posts a different time for this office (convex/postedAlerts.ts). */}
+                  <PostedFollowForm
+                    form="I-485"
+                    office={{ code: office.code, name: office.name }}
+                    source="i485-field-office-page"
+                    className="mt-5 max-w-3xl border-2 border-border bg-card p-5"
                   />
-                </div>{" "}
-                {/* Beside its line: an email when USCIS posts a different time for this office (convex/postedAlerts.ts). */}
-                <PostedFollowForm
-                  form="I-485"
-                  office={{ code: office.code, name: office.name }}
-                  source="i485-field-office-page"
-                  className="mt-5 max-w-3xl border-2 border-border bg-card p-5"
-                />
-              </section>
+                </section>
+                </div>
+              </PhonePart>
             ) : null}
           </OfficeGroupPanel>
         ) : null}
 
         {humHeld && humNow ? (
           <OfficeGroupPanel groups={["employment", "family"]}>
-            <OfficeFormSection
-              id="humanitarian"
-              title="Humanitarian-based I-485s here"
-              what="I-485s in USCIS's humanitarian group"
-              office={theOffice(office)}
-              here={{ now: humNow, before: before ? humQuarters[humQuarters.length - 2]! : null }}
-              history={humQuarters}
-              counted="USCIS says its humanitarian-based applications include asylee, refugee, Indochinese, and Cuban refugee. It counts them together, so asylees aren't shown on their own."
-            />
+            <PhonePart row title="Humanitarian-based I-485s here" line={humLine}>
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <OfficeFormSection
+                  id="humanitarian"
+                  title="Humanitarian-based I-485s here"
+                  what="I-485s in USCIS's humanitarian group"
+                  office={theOffice(office)}
+                  here={{ now: humNow, before: before ? humQuarters[humQuarters.length - 2]! : null }}
+                  history={humQuarters}
+                  counted="USCIS says its humanitarian-based applications include asylee, refugee, Indochinese, and Cuban refugee. It counts them together, so asylees aren't shown on their own."
+                />
+              </div>
+            </PhonePart>
           </OfficeGroupPanel>
         ) : null}{" "}
 
@@ -1149,16 +1173,20 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         ) : null}{" "}
 
         {officeForms.length > 0 && posted ? (
-          <section id="every-form" className="mt-12 scroll-mt-24" aria-labelledby="every-form-h">
-            <h2 id="every-form-h" className="font-heading text-2xl font-bold">
-              Every form USCIS times here
-            </h2>{" "}
-            <p className="mt-2 max-w-3xl text-base text-muted-foreground">
-              USCIS&apos;s posted time at {office.name} for each form it lists here, posted {formatAsOf(posted.published)}: the time
-              within which it finished 8 cases in 10.
-            </p>{" "}
-            <PostedFormsTable rows={officeForms} label={`Every form USCIS times at ${office.name}`} />
-          </section>
+          <PhonePart row title="Every form USCIS times here" line={formsLine}>
+            <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <section id="every-form" className="mt-12 scroll-mt-24" aria-labelledby="every-form-h">
+              <h2 id="every-form-h" className="font-heading text-2xl font-bold">
+                Every form USCIS times here
+              </h2>{" "}
+              <p className="mt-2 max-w-3xl text-base text-muted-foreground">
+                USCIS&apos;s posted time at {office.name} for each form it lists here, posted {formatAsOf(posted.published)}: the time
+                within which it finished 8 cases in 10.
+              </p>{" "}
+              <PostedFormsTable rows={officeForms} label={`Every form USCIS times at ${office.name}`} />
+            </section>
+            </div>
+          </PhonePart>
         ) : null}{" "}
 
         {lastPosted && posted ? (
