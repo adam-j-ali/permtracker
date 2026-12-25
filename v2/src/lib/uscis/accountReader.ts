@@ -82,7 +82,7 @@ const FORM_IN_TEXT = /\b([IN])-?(\d{3})([A-Z])?\b/i;
  */
 const LISTED = new Set<string>([...ACCOUNT_CODES, ...OBSERVED_CODES]);
 /** A clock time beside a line's date, and a receipt number as it's written or masked. */
-const TIME_IN_TEXT = /\b\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?\b/gi;
+const TIME_IN_TEXT = /\b\d{1,2}:\d{2}[:\d]{0,3} ?(?:[AP]M)?\b/gi;
 const RECEIPT_IN_TEXT = /\b[A-Z]{3}[\dX*]{10}\b/gi;
 
 /**
@@ -90,7 +90,7 @@ const RECEIPT_IN_TEXT = /\b[A-Z]{3}[\dX*]{10}\b/gi;
  * a two-letter code can't be an everyday word, so the whole government list counts ("I-765  DA  07/20/2026").
  */
 function loneCode(line: string, day: string): string | null {
-  const rest = line.replace(day, " ").replace(RECEIPT_IN_TEXT, " ").replace(FORM_IN_TEXT, " ").replace(TIME_IN_TEXT, " ").replace(/[,;:|\t]+/g, " ").trim();
+  const rest = line.replace(day, " ").replace(/\s+/g, " ").replace(RECEIPT_IN_TEXT, " ").replace(FORM_IN_TEXT, " ").replace(TIME_IN_TEXT, " ").replace(/[,;:|\t]+/g, " ").trim();
   return /^[A-Z][A-Z0-9]{1,5}$/.test(rest) && accountCode(rest) ? rest : null;
 }
 

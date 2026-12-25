@@ -143,7 +143,6 @@ export default async function SelfPetitionPage() {
   ]);
   const paths = snapshot ? selfPetitionPaths(snapshot.subtypes) : [];
   const niw = paths.find((p) => p.code === "NIW");
-  const eb1a = paths.find((p) => p.code === "E11");
   const withPerm = paths.find((p) => p.code === "E21");
   const quarter = snapshot ? quarterName(snapshot.asOfQuarter) : null;
   const reports = summary ? selfPetitionReports(summary.i140) : [];
