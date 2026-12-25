@@ -106,10 +106,10 @@ export function FilingMonthBars({
           <div aria-hidden="true" className="mt-1.5 flex gap-1 sm:gap-2">
             {shown.map((m, i) => (
               <Fragment key={m.month}>
-                <span className="min-w-0 flex-1 text-center text-sm tabular-nums text-muted-foreground">
-                  {/* A phone's column is about 26px: the month's first letter there, its three letters from sm up. */}
-                  <span className="sm:hidden">{MONTH_SHORT(m.month).charAt(0)}</span>{" "}
-                  <span className="hidden sm:inline">{MONTH_SHORT(m.month)}</span>{" "}
+                <span className="@container min-w-0 flex-1 text-center text-sm tabular-nums text-muted-foreground">
+                  {/* By the column's own width, not the screen's: three letters where they fit on one line, else the first. */}
+                  <span className="@min-[1.75rem]:hidden">{MONTH_SHORT(m.month).charAt(0)}</span>{" "}
+                  <span className="hidden @min-[1.75rem]:inline">{MONTH_SHORT(m.month)}</span>{" "}
                   {i === 0 || m.month.endsWith("-01") ? (
                     <span className="block text-muted-foreground">&rsquo;{m.month.slice(2, 4)}</span>
                   ) : null}
