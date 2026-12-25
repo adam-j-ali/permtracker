@@ -296,7 +296,7 @@ describe("I485QueuePosition", () => {
 
   it("describes the bar in text for anyone not reading the drawing", () => {
     renderTool();
-    const bar = screen.getByRole("img");
+    const bar = screen.getByRole("img", { name: /cells were withheld by USCIS/ });
     expect(bar).toHaveAttribute("aria-label", expect.stringContaining("cells were withheld by USCIS"));
   });
 });
