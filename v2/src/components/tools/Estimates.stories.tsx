@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { AnswerNext } from "./AnswerNext";
+import { AnswerDate, AnswerNext } from "./AnswerNext";
 import { PwdLikelySection } from "./PwdLikelySection";
 
 /** A case's estimate and how far along it is, and the level DOL will likely give a job from the employer's past
@@ -10,18 +10,20 @@ const meta = {
   component: AnswerNext,
   parameters: { layout: "padded" },
   tags: ["autodocs"],
-  args: { date: null, caseNumber: "G-100-26030-700001", program: "perm" },
+  args: { caseNumber: "G-100-26030-700001", program: "perm" },
 } satisfies Meta<typeof AnswerNext>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const WithADate: Story = {
-  args: {
-    date: "Around October 26, 2027",
-    progress: { daysLeft: 120, daysPassed: 300, totalDays: 420, passedPct: 71 },
-    note: "Worked out from the sample case's filing date and the pace of recent decisions.",
-  },
+  render: () => (
+    <AnswerDate
+      date="October 26, 2027"
+      progress={{ daysLeft: 120, daysPassed: 300, totalDays: 420, passedPct: 71 }}
+      note="Worked out from the sample case's filing date and the pace of recent decisions."
+    />
+  ),
 };
 
 export const NoDateYet: Story = {

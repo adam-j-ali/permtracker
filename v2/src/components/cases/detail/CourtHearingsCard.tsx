@@ -95,7 +95,7 @@ export function CourtHearingsCard({ caseData, onEdit }: { caseData: CaseDetailDa
           <span className="font-semibold">Court:</span>{" "}
           {court ? (
             <Link href={`${COURTS_PATH}/${court}`} className="font-semibold underline underline-offset-4">
-              {courtName ?? court}
+              {courtName ?? "Your court's page"}
             </Link>
           ) : (
             <span className="text-soft">Not set</span>

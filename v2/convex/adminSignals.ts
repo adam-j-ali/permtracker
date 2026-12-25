@@ -234,7 +234,8 @@ export const getSignals = query({
     // every collect() below is bounded by the size of the product itself.
     const users = await ctx.db.query("users").order("desc").take(USERS_SHOWN);
     const living = users.filter((u) => !u.deletedAt);
-    const recentUsers = living.slice(0, 20).map((u) => ({
+    // Every account read, not the newest few: the panel's own pager and rows-per-page choice cut the list.
+    const recentUsers = living.map((u) => ({
       email: u.email ?? "(no email)",
       createdAt: u._creationTime,
     }));

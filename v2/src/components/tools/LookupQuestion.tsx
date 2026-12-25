@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { choiceVariants } from "@/components/ui/choice";
 import { analytics } from "@/lib/analytics";
@@ -52,9 +52,12 @@ export function LookupQuestion({
           <p className="mt-1 text-sm text-muted-foreground">One tap, optional. It isn&apos;t joined to this case number.</p>{" "}
           <div className="mt-3 flex flex-wrap gap-2">
             {LOOKUP_ANSWERS.map((a) => (
-              <button key={a.id} type="button" onClick={() => answer(a.id)} className={cn(choiceVariants({ on: false }), "min-h-11")}>
-                {a.label}
-              </button>
+              <Fragment key={a.id}>
+                {" "}
+                <button type="button" onClick={() => answer(a.id)} className={cn(choiceVariants({ on: false }), "min-h-11")}>
+                  {a.label}
+                </button>
+              </Fragment>
             ))}{" "}
             <button
               type="button"

@@ -17,7 +17,7 @@
 import * as React from "react";
 import { Fragment } from "react";
 import type { ContentType, PostSummary } from "@/lib/content/types";
-import { topicsFor } from "@/lib/content/topics";
+import { topicsFor, type Topic } from "@/lib/content/topics";
 import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 import ContentGrid from "./ContentGrid";
 import ContentSearch from "./ContentSearch";
@@ -27,6 +27,7 @@ import { clampPage, Pagination, usePageParam, usePerPage, useQueryParam } from "
 import { SelectInput } from "@/components/forms/SelectInput";
 import { AUDIENCES, SORTS, audienceOf, forAudience, sortOf, sortPosts, sortedHeading } from "@/lib/content/listing";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { cn } from "@/lib/utils";
 
 /** Articles a page (the owner's call, Oct 21 2026). */
 export const PER_PAGE = 12;
@@ -104,21 +105,9 @@ export default function ContentListing({ posts, type }: ContentListingProps) {
 
   return (
     <div ref={top} id="articles" className="scroll-mt-28 space-y-10">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div role="group" aria-label="Topics" className="flex flex-wrap gap-2">
-          <TopicButton pressed={active === null} onClick={() => setActive(null)} label="All topics" count={audiencePosts.length} />{" "}
-          {topics.map((t) => (
-            <Fragment key={t.id}>
-              {" "}
-              <TopicButton
-                pressed={active === t.id}
-                onClick={() => setActive(active === t.id ? null : t.id)}
-                label={t.label}
-                count={counts.get(t.id) ?? 0}
-              />
-            </Fragment>
-          ))}
-        </div>{" "}
+      {/* The search first, then the topics: on a phone or a tablet the topics are this list's own picture tiles, and the
+          stacked cards above the listing (TopicStack) stay with a computer's screen. */}
+      <div className="flex flex-col gap-4 lg:flex-row-reverse lg:items-start lg:justify-between">
         <div className="grid w-full shrink-0 grid-cols-2 gap-x-3 gap-y-2 lg:w-[24rem] [&>*]:min-w-0">
           <div className="col-span-2">
             <ContentSearch value={search} onChange={setSearch} />
@@ -139,6 +128,21 @@ export default function ContentListing({ posts, type }: ContentListingProps) {
               options={SORTS.map((o) => ({ value: o.id, label: o.label }))}
             />
           </label>
+        </div>{" "}
+        <div role="group" aria-label="Topics" className="flex flex-wrap gap-2 max-lg:grid max-lg:grid-cols-2 sm:max-lg:grid-cols-4 max-lg:[&>*]:min-w-0">
+          <TopicButton pressed={active === null} onClick={() => setActive(null)} label="All topics" count={audiencePosts.length} />{" "}
+          {topics.map((t) => (
+            <Fragment key={t.id}>
+              {" "}
+              <TopicButton
+                pressed={active === t.id}
+                onClick={() => setActive(active === t.id ? null : t.id)}
+                label={t.label}
+                picture={t.picture}
+                count={counts.get(t.id) ?? 0}
+              />
+            </Fragment>
+          ))}
         </div>
       </div>
 
@@ -194,17 +198,20 @@ export default function ContentListing({ posts, type }: ContentListingProps) {
   );
 }
 
-function TopicButton({ pressed, onClick, label, count }: { pressed: boolean; onClick: () => void; label: string; count: number }) {
+function TopicButton({ pressed, onClick, label, count, picture }: { pressed: boolean; onClick: () => void; label: string; count: number; picture?: Topic["picture"] }) {
   return (
     <button
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={choiceVariants({ on: pressed })}
+      className={cn(choiceVariants({ on: pressed }), "max-lg:flex max-lg:items-center max-lg:justify-start max-lg:gap-2 max-lg:px-2 max-lg:py-1.5 max-lg:text-left", !picture && "max-lg:col-span-full max-lg:px-4")}
     >
-      {label}{" "}
-      {/* On the pressed (lime) button the count takes the button's ink: grey on lime read 3.03:1. */}
-      <span className={pressed ? "text-sm" : "text-sm text-muted-foreground"}>{count}</span>
+      {picture ? <BoldPicture name={picture} className="w-12 shrink-0 lg:hidden" /> : null}{" "}
+      <span className="min-w-0">
+        {keepWhole(label)}{" "}
+        {/* On the pressed (lime) button the count takes the button's ink: grey on lime read 3.03:1. */}
+        <span className={pressed ? "text-sm" : "text-sm text-muted-foreground"}>{count}</span>
+      </span>
     </button>
   );
 }

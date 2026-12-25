@@ -12,7 +12,7 @@ export type DashboardPart =
   | "summary"
   | "activity";
 
-const MANAGING: readonly DashboardPart[] = ["deadlines", "countAsk", "receipts", "watches", "shared", "onboarding", "summary", "activity"];
+const MANAGING: readonly DashboardPart[] = ["deadlines", "countAsk", "shared", "onboarding", "summary", "activity", "receipts", "watches"];
 // The case manager's stage-count tiles and recent activity are built for many cases; the green card home already says
 // where the person is, what's next and their alerts, so the waiting side has neither. Its deadline list shows only
 // when the road has a deadline (DeadlineHeroWidget's hideWhenEmpty).
@@ -22,7 +22,8 @@ const WAITING: readonly DashboardPart[] = ["home", "countAsk", "deadlines", "sha
 
 /**
  * Someone waiting on their own green card comes for "Your green card", their receipts and what they follow; someone
- * managing cases comes for the deadlines, the stage counts and the recent activity. The side comes from the account
+ * managing cases comes for the deadlines, the stage counts and the recent activity, so those sit above the receipt and
+ * follow lists, which grow long. The side comes from the account
  * (sideOf, convex/lib/audience.ts).
  */
 export function dashboardOrder(side: Side): readonly DashboardPart[] {
