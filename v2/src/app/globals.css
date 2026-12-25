@@ -390,6 +390,10 @@ html:has(.chapter-ground) {
 .fold-live[open] > summary * {
   color: inherit;
 }
+/* The caret follows its own fold: a fold inside an open one would otherwise read as open. */
+details[open] > summary > .phonefold-caret {
+  rotate: 180deg;
+}
 
 /* A link in running text: green ink, always underlined (so it never rests on
    colour alone), the underline thickening on hover. The one link style for
