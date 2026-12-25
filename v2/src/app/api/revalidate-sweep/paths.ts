@@ -65,6 +65,7 @@ export const SWEEP_PAGES = [
   "/green-card-timelines",
   "/ceac-visa-status",
   "/nvc-processing-times",
+  "/embed/nvc-times",
   "/h1b-lottery-odds",
   "/perm-cases",
   "/perm-recruitment",
