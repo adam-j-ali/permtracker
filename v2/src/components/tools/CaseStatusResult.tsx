@@ -1,5 +1,7 @@
+import { LiveTag } from "@/components/data/LiveTag";
 import { DecidedPath, decidedSpan } from "@/components/tools/DecidedPath";
 import { LinePicture } from "@/components/tools/LinePicture";
+import { checkStamp } from "@/lib/live";
 import { dolStatusSpec } from "@/lib/shareSpecs";
 import Link from "next/link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
@@ -652,7 +654,14 @@ function Answer({
       verdict={verdict}
       direction={direction}
       label={<span translate="no">{caseNumber}</span>}
-      source={sourceBits.length > 0 ? sourceBits.join(", ") : undefined}
+      source={
+        sourceBits.length > 0 ? (
+          <>
+            {isFinal ? null : <LiveTag at={checkStamp(check?.date)} className="mr-2" />}
+            {sourceBits.join(", ")}
+          </>
+        ) : undefined
+      }
       picture={span && status ? <DecidedPath span={span} status={span.own ? (decided?.status ?? status) : status} /> : tape}
       pictureFirst={span !== null}
       // A pending case's date and its email box come before the picture of the line: the email is what a

@@ -406,10 +406,11 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
     currentFy: fiscalYearOf(easternDay()),
     wait: null,
   });
-  const updated = employerOwnDate(record.lastChanged, await getDateSources());
+  const sources = await getDateSources();
+  const updated = employerOwnDate(record.lastChanged, sources);
   return (
     <>
-      <SiteBreadcrumbs date={updated} />
+      <SiteBreadcrumbs date={updated} checkedAt={sources.readAt?.perm} />
       {/* The breadcrumb bar ends at "Employers", so the trail ending in this
           page's own name is emitted here, as the published page does. */}
       <CrumbData path={`${BASE}/${slug}`} name={record.name} />{" "}
@@ -735,10 +736,11 @@ export default async function EmployerPage({
       ]);
     const liveWeek = await getEmployerWeek(slug).catch(softFail("perm-employers/[slug]/page.getEmployerWeek", null));
     const liveMonths = await getEmployerMonths(slug).catch(softFail("perm-employers/[slug]/page.getEmployerMonths", null));
-    const updated = employerOwnDate(await liveOnlyLastChanged(slug), await getDateSources());
+    const sources = await getDateSources();
+    const updated = employerOwnDate(await liveOnlyLastChanged(slug), sources);
     return (
       <>
-        <SiteBreadcrumbs date={updated} />
+        <SiteBreadcrumbs date={updated} checkedAt={sources.readAt?.perm} />
         <CrumbData path={`${BASE}/${slug}`} name={live.record.name} />
         <UnpublishedEmployer
           share={<ShareButtons title={`${live.record.name}: PERM cases`} url={`${BASE}/${slug}`} />}
@@ -1128,10 +1130,11 @@ export default async function EmployerPage({
   };
 
   // The template's day or the newest day any live case changed, the newer: its sitemap entry reads the same rule.
-  const updated = publishedEmployerDate(await getEmployerLiveChanged(slug), await getDateSources());
+  const sources = await getDateSources();
+  const updated = publishedEmployerDate(await getEmployerLiveChanged(slug), sources);
   return (
     <>
-    <SiteBreadcrumbs date={updated} />
+    <SiteBreadcrumbs date={updated} checkedAt={sources.readAt?.perm} />
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={schema} />{" "}
       {answers.length > 0 ? <JsonLdScript schema={getFAQPageSchema(answers)} /> : null}

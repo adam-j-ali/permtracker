@@ -1,3 +1,4 @@
+import { LiveTag } from "@/components/data/LiveTag";
 import { DecidedBar } from "@/components/board/BoardParts";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { Tile } from "@/components/numbers/Tile";
@@ -74,6 +75,7 @@ export function LcaTodaySection({ reading, days, filedByDay, flow }: LcaTodayPro
             {reading.today ? (
               <div>
                 <p className="text-sm font-bold">
+                  <LiveTag at={reading.asOf} className="mr-2" />
                   {`Today, ${dayName(reading.today.date)}${reading.asOf !== null ? `, read at ${clockLabel(reading.asOf)}` : ""}`}
                 </p>{" "}
                 <div className="mt-2">

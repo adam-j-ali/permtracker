@@ -12,6 +12,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircleIcon, QuestionIcon, WarningCircleIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 
+import { LiveTag } from "@/components/data/LiveTag";
 import { PageSection } from "@/components/data/PageSection";
 import { STATE_TONE, SourceStatusTable } from "@/components/data/SourceStatusTable";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -61,15 +62,17 @@ interface Part {
   name: string;
   state: SourceState;
   text: string;
+  /** When it was last read, for the Live tag. */
+  at: number;
 }
 
 /** The server's own report, said plainly: running, a problem it flagged, or quiet since its last report. */
 function serverPart(report: Awaited<ReturnType<typeof getServerReport>>): Part | null {
   if (!report) return null;
   const at = checkedLabel(report.reportedAt);
-  if (report.quiet) return { name: "The site's server", state: "overdue", text: `Its own check hasn't reported since ${at}.` };
-  if (report.needsLook) return { name: "The site's server", state: "quiet", text: `Running. Its own check flagged a problem at ${at}.` };
-  return { name: "The site's server", state: "current", text: `Running. Its own check runs every 10 minutes and last reported at ${at}.` };
+  if (report.quiet) return { name: "The site's server", state: "overdue", at: report.reportedAt, text: `Its own check hasn't reported since ${at}.` };
+  if (report.needsLook) return { name: "The site's server", state: "quiet", at: report.reportedAt, text: `Running. Its own check flagged a problem at ${at}.` };
+  return { name: "The site's server", state: "current", at: report.reportedAt, text: `Running. Its own check runs every 10 minutes and last reported at ${at}.` };
 }
 
 export default async function StatusPage() {
@@ -90,6 +93,7 @@ export default async function StatusPage() {
           name: "PERM case checks",
           // The colour is the registry's own state for the case record, the row the table lists as Per-case statuses.
           state: caseRecord ? sourceState(caseRecord) : "undated",
+          at: checks.newest,
           text: `DOL's record ${checkedPhrase(checks)}.`,
         }
       : null,
@@ -117,7 +121,7 @@ export default async function StatusPage() {
               <div key={p.name}>
                 <dt className="flex items-center gap-2 text-base font-bold">
                   <span aria-hidden="true" className={`inline-block size-3 shrink-0 ${STATE_TONE[p.state]}`} />{" "}
-                  {p.name}
+                  {p.name} {p.state === "overdue" ? null : <LiveTag at={p.at} />}
                 </dt>{" "}
                 <dd className="mt-1 text-base leading-relaxed text-soft">{p.text}</dd>
               </div>

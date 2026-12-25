@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
+import { checkStamp } from "@/lib/live";
 import { getPermLine } from "@/lib/db/permLine";
 
+import { LiveTag } from "@/components/data/LiveTag";
 import { EmbedFrame, embedMetadata } from "@/components/embed/EmbedFrame";
 import { prettyStatus } from "@/components/queue/stages";
 import { CaseNumberAnatomy } from "@/components/tools/CaseNumberAnatomy";
@@ -121,7 +123,10 @@ function Answer({ typed, answer }: { typed: string; answer: EmbedCaseAnswer | nu
         <Row term="Employer" value={answer.employerName} noTranslate />
         <Row term="Job title" value={answer.jobTitle} />
       </dl>{" "}
-      <p className="mt-3 text-sm text-muted-foreground">{sourceLine(answer)}</p>{" "}
+      <p className="mt-3 text-sm text-muted-foreground">
+        <LiveTag at={checkStamp(answer.checkedAt)} className="mr-2" />
+        {sourceLine(answer)}
+      </p>{" "}
       <p className="mt-2">
         <a href={full} className="link text-sm">
           The full record on PERM Tracker

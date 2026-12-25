@@ -71,10 +71,11 @@ export default async function PermUpdatesDayPage({ params }: { params: Promise<P
     );
   }
   // Dated by the day itself (updatesDayDate): the template's day said "Updated November 11" over Nov 19's counts.
-  const updated = updatesDayDate(load.props.day, load.props.final, await getDateSources());
+  const sources = await getDateSources();
+  const updated = updatesDayDate(load.props.day, load.props.final, sources);
   return (
     <>
-      <SiteBreadcrumbs date={updated} />
+      <SiteBreadcrumbs date={updated} checkedAt={load.props.final ? null : sources.readAt?.perm} />
       <CrumbData path={`/perm-updates/${load.props.day}`} name={`PERM decisions, ${longDate(load.props.day)}`} />{" "}
       <DailyUpdateView {...load.props} />
       <div className="mx-auto max-w-[1200px] px-4 pb-12 sm:px-6">

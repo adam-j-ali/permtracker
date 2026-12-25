@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react/ssr";
 
+import { LiveTag } from "@/components/data/LiveTag";
 import { DecisionPeriods } from "@/components/pulse/DecisionPeriods";
 import type { ActivityDay } from "@/lib/activityStats";
 import type { DecisionViews } from "@/lib/decisionPeriods";
@@ -96,6 +97,7 @@ export function PermPulse({ days, checkedAt, showLink = true, variant = "band", 
         </h2>{" "}
         {checkedAt ? (
           <p className="text-sm text-muted-foreground">
+            <LiveTag at={checkedAt} className="mr-2" />
             Checked against DOL {checkedLabel(checkedAt)}
           </p>
         ) : null}

@@ -1,3 +1,4 @@
+import type { LiveTimes } from "@/lib/live";
 import PAGE_DATES from "@/lib/sitemap/page-dates.json";
 
 /**
@@ -52,7 +53,10 @@ export type DateSource =
   /** The day DOL's Wage and Hour cases run to. */
   | "wageCases";
 
-export type DateSources = { readonly [K in DateSource]?: string | null };
+export type DateSources = { readonly [K in DateSource]?: string | null } & {
+  /** When each self-refreshing source was last read, for the "Live" tag beside the day (src/lib/live.ts). */
+  readonly readAt?: LiveTimes;
+};
 
 /** For a route missing from page-dates.json: stale rather than false. */
 const FALLBACK = "2026-08-24";

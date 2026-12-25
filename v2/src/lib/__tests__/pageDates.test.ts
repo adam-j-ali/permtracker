@@ -161,7 +161,7 @@ describe("the date table", () => {
       "src/components/h1b/H1bEmployersPage.tsx",
     ]) {
       const src = readFileSync(path.join(ROOT, file), "utf8");
-      expect(src, file).toMatch(/<SiteBreadcrumbs date=\{updated\} \/>/);
+      expect(src, file).toMatch(/<SiteBreadcrumbs date=\{updated\}(?: checkedAt=\{[^}]+\})? \/>/);
       expect(src, file).toMatch(/(?:pageDate|employerOwnDate|bulletinMonthDate)\(/);
     }
   });

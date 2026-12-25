@@ -6,9 +6,11 @@ import { latestPostDate } from "@/lib/content";
 import { easternDay } from "@convex/lib/time";
 import type { DateSources } from "@/lib/pageDates";
 
-import { one } from "./client";
+import { one, rows } from "./client";
 import { getFreshness } from "./publicData";
-import { getSweepCoverage } from "./sweepCoverage";
+import type { LiveTimes } from "@/lib/live";
+
+import { getCheckTimes, getSweepCoverage } from "./sweepCoverage";
 import { softFail } from "@/lib/softRead";
 
 /**
@@ -52,11 +54,11 @@ function postsDay(): string | null {
  * A read that fails, however it fails, leaves its source out, and is recorded under its source's name: every public
  * page reads these, so one that threw would take the whole site's pages with it.
  */
-async function safely(source: string, read: () => Promise<string | null>): Promise<string | null> {
+async function safely<T = string>(source: string, read: () => Promise<T | null>): Promise<T | null> {
   try {
     return await read();
   } catch (error) {
-    return softFail<string | null>(`dateSources.${source}`, null)(error);
+    return softFail<T | null>(`dateSources.${source}`, null)(error);
   }
 }
 
@@ -73,17 +75,28 @@ async function refusalsDay(): Promise<string | null> {
  * asks it: the 4.5 MB blocks document holds the same day, but SQLite parses it whole for one field (19 ms against
  * 5 ms, 716 times an hour; the server's readings, Nov 30 2026). The load writes both with the same day.
  */
-async function uscisSampleDay(): Promise<string | null> {
-  const r = await one<{ d: string | null }>("SELECT json_extract(json, '$.as_of') AS d FROM perm_docs WHERE key = 'uscis_sample'");
-  return r?.d ? String(r.d) : null;
+async function uscisSample(): Promise<{ day: string; at: number | null } | null> {
+  const r = await one<{ d: string | null; at: number | string | null }>(
+    "SELECT json_extract(json, '$.as_of') AS d, json_extract(json, '$.loaded_at') AS at FROM perm_docs WHERE key = 'uscis_sample'",
+  );
+  return r?.d ? { day: String(r.d), at: stamp(r.at) } : null;
+}
+
+const stamp = (at: number | string | null | undefined): number | null => (Number(at) > 0 ? Number(at) : null);
+
+/** When DOL's other three programs were last asked, from the newest runs alone: about 30 are recorded a day. */
+async function programsReadAt(): Promise<Pick<LiveTimes, "pwd" | "lca" | "seasonal">> {
+  const got = await rows<{ program: string; at: number | string | null }>(
+    "SELECT program, MAX(finished_at) AS at FROM sweep_runs WHERE id > (SELECT MAX(id) FROM sweep_runs) - 60 AND program IN ('pwd', 'lca', 'seasonal') GROUP BY program",
+  );
+  return Object.fromEntries(got.map((r) => [r.program, stamp(r.at)]));
 }
 
 /** The Eastern day people's reported timelines were last summed: the summary's own integer stamp, no JSON parsed. */
-async function reportedDay(): Promise<string | null> {
+async function reportedAt(): Promise<number | null> {
   try {
     const r = await one<{ at: number | string | null }>("SELECT built_at AS at FROM reported_summary WHERE key = 'all'");
-    const ms = Number(r?.at);
-    return Number.isFinite(ms) && ms > 0 ? easternDay(ms) : null;
+    return stamp(r?.at);
   } catch (e) {
     if (/no such table/i.test(String(e))) return null;
     throw e;
@@ -91,7 +104,7 @@ async function reportedDay(): Promise<string | null> {
 }
 
 export const getDateSources = cache(async (): Promise<DateSources> => {
-  const [dol, sweep, corpus, bulletin, consular, nvc, refusals, uscisSample, reported, wageCases] = await Promise.all([
+  const [dol, sweep, corpus, bulletin, consular, nvc, refusals, sample, reported, wageCases, checks, programs] = await Promise.all([
     safely("dol", dolAsOf),
     safely("sweep", async () => (await getSweepCoverage())?.finishedOn ?? null),
     safely("corpus", async () => (await getFreshness())["perm-cases"]?.asOf ?? null),
@@ -99,9 +112,17 @@ export const getDateSources = cache(async (): Promise<DateSources> => {
     safely("consular", async () => (await getFreshness())["iv-scheduling"]?.asOf ?? null),
     safely("nvc", async () => (await getFreshness())["nvc-timeframes"]?.asOf ?? null),
     safely("refusals", refusalsDay),
-    safely("uscisSample", uscisSampleDay),
-    safely("reported", reportedDay),
+    safely("uscisSample", uscisSample),
+    safely("reported", reportedAt),
     safely("wageCases", async () => (await getFreshness())["whd-cases"]?.asOf ?? null),
+    safely("checks", getCheckTimes),
+    safely("programs", programsReadAt),
   ]);
-  return { dol, sweep, corpus, bulletin, consular, nvc, refusals, uscisSample, reported, wageCases, posts: postsDay() };
+  return {
+    dol, sweep, corpus, bulletin, consular, nvc, refusals, wageCases,
+    uscisSample: sample?.day ?? null,
+    reported: reported === null ? null : easternDay(reported),
+    posts: postsDay(),
+    readAt: { perm: checks?.newest ?? null, uscis: sample?.at ?? null, reported, ...programs },
+  };
 });

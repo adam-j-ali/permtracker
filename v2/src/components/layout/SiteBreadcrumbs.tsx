@@ -4,15 +4,18 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { CaretLeftIcon, CaretRightIcon, ClockIcon } from "@phosphor-icons/react";
 
+import { LiveTag, useLive } from "@/components/data/LiveTag";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { isArticlePath } from "@/lib/breadcrumbNames";
 import { breadcrumbSchema, breadcrumbTrail, trailEndsAtPage, trailNamesPage } from "@/lib/breadcrumbs";
+import { LIVE_SOURCE } from "@/lib/live";
 import { isDataPath } from "@/lib/siteMap";
 import { SITE_URL } from "@/lib/constants/site";
 import { SCHEMA_IDS } from "@/lib/structuredData";
 import { OWN_DATE, OWN_PAGE_NODE, pageDate, routeOf, STATES_ITS_DATE, type DateSources } from "@/lib/pageDates";
 import { cn } from "@/lib/utils";
 import { longDate, monthDay } from "@convex/lib/months";
+import { checkedLabel, clockLabel, easternDay } from "@convex/lib/time";
 
 /**
  * The breadcrumb bar under the header on every public page but the home page.
@@ -35,12 +38,15 @@ import { longDate, monthDay } from "@convex/lib/months";
  * layout passes the data days in `sources`. A page whose day only it can
  * work out (an employer, a bulletin month, the H-1B rankings) renders its own
  * copy with `date`, and the layout's copy steps aside there as on articles.
+ *
+ * A page whose figures refresh by themselves (LIVE_SOURCE) also carries the "Live" tag and the time of the last read.
  */
 export function SiteBreadcrumbs({
   pageName,
   inColumn = false,
   date,
   sources,
+  checkedAt,
 }: {
   pageName?: string;
   /** Inside the data shell's content column: no centring of its own, so the
@@ -50,8 +56,14 @@ export function SiteBreadcrumbs({
   date?: string;
   /** The data days, from the layout, for `pageDate`. */
   sources?: DateSources;
+  /** When the page's own live figures were read (epoch ms), from a page that passes its `date`. */
+  checkedAt?: number | null;
 } = {}) {
   const pathname = usePathname();
+  const readRoute = routeOf(pathname);
+  const source = readRoute ? LIVE_SOURCE[readRoute] : undefined;
+  const readAt = checkedAt ?? (source ? sources?.readAt?.[source] : null) ?? null;
+  const live = useLive(readAt);
   if (!pageName && isArticlePath(pathname)) return null;
   const route = routeOf(pathname);
   const ownCopy = Boolean(pageName) || date !== undefined;
@@ -128,14 +140,29 @@ export function SiteBreadcrumbs({
         </ol>
       </nav>{" "}
       {day ? (
-        // On a phone a clock stands for the word, so the link up shows whole beside it; screen readers still hear it.
-        <p className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground sm:block">
-          <ClockIcon aria-hidden="true" className="size-3.5 sm:hidden" />
+        // On a phone the tag, or a clock, stands for the word, and a live page prints the time alone, so the link up
+        // keeps its room beside it; screen readers still hear it all.
+        <p className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground">
+          {live ? <LiveTag at={readAt} className="mr-1" /> : <ClockIcon aria-hidden="true" className="size-3.5 sm:hidden" />}{" "}
           <span className="max-sm:sr-only">Updated</span>{" "}
           <time dateTime={updated!}>
-            <span className="sm:hidden">{monthDay(updated!) ?? day}</span>{" "}
+            <span className={live ? "sr-only sm:hidden" : "sm:hidden"}>{monthDay(updated!) ?? day}</span>{" "}
             <span className="hidden sm:inline">{day}</span>
-          </time>{" "}
+          </time>
+          {/* The time of the read, on the page's own day; a page whose day is another says when it was checked. */}
+          {readAt ? (
+            easternDay(readAt) === updated ? (
+              <span className="sm:-ml-1">
+                <span className={live ? "max-sm:sr-only" : undefined}>, </span>
+                {clockLabel(readAt)}
+              </span>
+            ) : (
+              <span className="sm:-ml-1">
+                <span className="max-sm:sr-only">{`, checked ${checkedLabel(readAt)}`}</span>
+                {live ? <span aria-hidden="true" className="sm:hidden">{clockLabel(readAt)}</span> : null}
+              </span>
+            )
+          ) : null}
         </p>
       ) : null}
     </div>

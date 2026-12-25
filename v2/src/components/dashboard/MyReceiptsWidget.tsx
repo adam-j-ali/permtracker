@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
+import { LiveTag } from "@/components/data/LiveTag";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { CardPicture } from "@/components/ui/page-picture";
 import { formPicture } from "@/lib/dayPictures";
@@ -37,6 +38,7 @@ import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
+import { checkStamp } from "@/lib/live";
 import { formName, reachedLine, shownStatus, type ReceiptFigures } from "@/lib/myReceipts";
 import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
 import { PagedList } from "@/components/ui/paged-list";
@@ -108,6 +110,7 @@ export function MyReceiptRow({
         <p className="flex flex-wrap items-center gap-2 text-sm">
           {shown ? <ReceiptStatusBadge grp={shown.grp} /> : null}{" "}
           <span className={state === "failed" || sampleUnreadable ? "text-data-warn-ink" : ""}>{statusWords}</span>{" "}
+          {shown ? <LiveTag at={checkStamp(shown.checkedDay)} /> : null}{" "}
           {unread ? <CheckNow receipt={item.receipt} /> : null}
         </p>
         </div>

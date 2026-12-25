@@ -2,6 +2,7 @@
 
 import { CheckIcon } from "@phosphor-icons/react";
 
+import { LiveTag } from "@/components/data/LiveTag";
 import { choiceVariants } from "@/components/ui/choice";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { checkedLabel } from "@/lib/time";
@@ -50,7 +51,7 @@ export function StatusMix({
         <span className="font-mono text-4xl font-bold tabular-nums sm:text-5xl">{total === null ? "…" : formatInt(total)}</span>{" "}
         <span className="text-lg text-soft">{total === 1 ? "case matches" : "cases match"}</span>
       </p>{" "}
-      {updatedAt ? <p className="mt-1 text-sm text-soft">Statuses as of {checkedLabel(updatedAt)}</p> : null}{" "}
+      {updatedAt ? <p className="mt-1 text-sm text-soft"><LiveTag at={updatedAt} className="mr-2" />Statuses as of {checkedLabel(updatedAt)}</p> : null}{" "}
       {whole > 0 ? (
         <div aria-hidden="true" className="mt-4 flex h-7 w-full overflow-hidden border-2 border-input bg-muted">
           {shown.map((g) => {

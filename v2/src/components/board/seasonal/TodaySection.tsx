@@ -1,3 +1,4 @@
+import { LiveTag } from "@/components/data/LiveTag";
 import { DecidedBar } from "@/components/board/BoardParts";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { Tile } from "@/components/numbers/Tile";
@@ -116,7 +117,10 @@ export function SeasonalTodaySection({
           <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
             {reading.last ? (
               <div>
-                <p className="text-sm font-bold">{`${lastLabel({ day: reading.last.date })}${readAt}`}</p>{" "}
+                <p className="text-sm font-bold">
+                  <LiveTag at={reading.asOf} className="mr-2" />
+                  {`${lastLabel({ day: reading.last.date })}${readAt}`}
+                </p>{" "}
                 <div className="mt-2">
                   <DayFigure day={reading.last} what={nouns} />
                 </div>
