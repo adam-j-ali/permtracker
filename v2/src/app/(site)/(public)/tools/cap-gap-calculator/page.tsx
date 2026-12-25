@@ -173,6 +173,7 @@ export default function CapGapCalculatorPage() {
       <ToolPageFooter
         currentHref="/tools/cap-gap-calculator"
         reading={[
+          { href: "/opt-tracker", label: "OPT tracker", note: "USCIS's posted time and the counts" },
           { href: "/opt-employers", label: "OPT and CPT employers", note: "who hires students, by school year" },
           { href: "/tools/h1b-lottery-odds-calculator", label: "H-1B lottery calculator", note: "an offer's chance in the draw" },
           { href: "/tools/h1b-six-year-limit", label: "H-1B six-year limit", note: "and the 240-day rule while an extension waits" },

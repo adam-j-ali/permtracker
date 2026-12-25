@@ -66,6 +66,7 @@ export type DataSection =
   | "layoff-answers"
   | "case-alerts"
   | "opt-employers"
+  | "opt-tracker"
   | "employers-under-review"
   | "layoffs"
   | "debarments"
@@ -334,6 +335,7 @@ export const SECTIONS: DataNavSection[] = [
   s("tps", "Asylum, TPS and DACA", "TPS countries and dates", "/tps"),
   s("daca", "Asylum, TPS and DACA", "DACA renewal", "/daca"),
 
+  s("opt-tracker", "Students and OPT", "OPT tracker", "/opt-tracker"),
   s("opt-employers", "Students and OPT", "OPT and CPT employers", "/opt-employers"),
   t("cap-gap", "Students and OPT", "Cap-gap and OPT days", "/tools/cap-gap-calculator", "How far a pending H-1B carries status and OPT."),
   // A student's next step after OPT is the H-1B draw (the step's links lead there), so the one-offer odds sit here

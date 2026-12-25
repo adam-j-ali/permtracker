@@ -882,6 +882,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "The EB-1 green card's three kinds (EB-1A extraordinary ability, EB-1B outstanding researcher or academic, EB-1C multinational executive or manager): USCIS's posted I-140 time for each with its posting date, the share of decided petitions USCIS approved from its quarterly counts, who files and what shows someone qualifies from 8 CFR 204.5(h), (i) and (j), the newest visa bulletin's EB-1 final action date for each country and how it moved, and people's reported waits.",
   },
   {
+    path: "/opt-tracker",
+    sitemap: 138,
+    llms: "data",
+    about:
+      "OPT and STEM OPT work permits, category (c)(3): USCIS's posted time with its posting date and every posting over time, the applications filed, approved, denied and waiting by quarter from USCIS's counts, a receipt check, DHS's listed rule on practical training, and who hires students from ICE's lists.",
+  },
+  {
     path: "/h-4-visa",
     sitemap: 36,
     llms: "data",

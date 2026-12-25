@@ -20,6 +20,7 @@ export const USCIS_QUARTERLY_PAGES = [
   // TPS and DACA print their form's quarter (the I-821 and I-821D medians).
   "/tps",
   "/daca",
+  "/opt-tracker",
   // Every program at a glance: each USCIS form's tile prints its quarter's median.
   "/perm-by-the-numbers",
   "/",
@@ -29,6 +30,7 @@ export const USCIS_QUARTERLY_PAGES = [
   "/green-card-timelines",
   "/ceac-visa-status",
   "/nvc-processing-times",
+  "/embed/nvc-times",
   "/i140-awaiting-visa",
   // Approved family petitions waiting behind the family cutoffs.
   "/visa-bulletin/family",

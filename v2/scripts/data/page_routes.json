@@ -191,6 +191,30 @@
     "/~offline"
   ],
   "added": {
+    "/embed/cap-gap": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts the cap-gap calculator in: the same answer as its page, with a link back, kept out of search."
+    },
+    "/embed/cspa-age": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts the CSPA age calculator in: the same answer as its page, with a link back, kept out of search."
+    },
+    "/embed/i751-window": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts the I-751 filing window in: the same answer as its page, with a link back, kept out of search."
+    },
+    "/embed/n400-early-filing": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts the early N-400 filing day in: the same answer as its page, with a link back, kept out of search."
+    },
+    "/embed/nvc-times": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts NVC's processing times in: the same answer as its page, with a link back, kept out of search."
+    },
+    "/embed/uscis-rfe-deadline": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts the USCIS evidence request deadline in: the same answer as its page, with a link back, kept out of search."
+    },
     "/uscis-case-statuses/[status]": {
       "day": "2026-12-24",
       "reason": "What does <status> mean, and what comes next? One USCIS status by its own words: what it means, what to do and what came next for the cases watched, form by form."
@@ -258,6 +282,10 @@
     "/h-4-visa": {
       "day": "2026-12-22",
       "reason": "How long does an H-4 EAD take, and how is the H-4 filed? USCIS's posted times for the H-4 work permit both ways and the H-4 extension, people's reported days, who qualifies and receipt tracking. The I-765 and I-539 pages hold one form each among many categories."
+    },
+    "/opt-tracker": {
+      "day": "2026-12-24",
+      "reason": "Where is my OPT, and how long does it take? USCIS's posted (c)(3) time over every posting, the OPT and STEM OPT applications filed, approved and waiting by quarter, the receipt check, DHS's listed practical training rule and who hires students. The I-765 page holds (c)(3) as one part among many categories."
     },
     "/niw-processing-time": {
       "day": "2026-12-09",

@@ -53,6 +53,7 @@ export const USCIS_SAMPLE_PAGES = [
   "/green-card-timelines",
   "/ceac-visa-status",
   "/nvc-processing-times",
+  "/embed/nvc-times",
   // Its weekly approvals by filing month, and what became of each filing week.
   "/daca",
   "/uscis-case-status",
