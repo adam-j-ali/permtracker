@@ -17,6 +17,7 @@ import { FEE_SCHEDULE } from "@/lib/perm";
 import { withSocialCard } from "@/lib/socialCard";
 import { feeWords, type FeeLine } from "@/lib/uscisFormFacts";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /**
  * "USCIS filing fees": every form's fee in one table, paper beside online. The green card fees page adds up one
@@ -116,6 +117,7 @@ export default function UscisFilingFeesPage() {
   const i485 = { paper: S.i485Adult, online: S.i485AdultOnline };
   const i130 = { paper: S.i130Paper, online: S.i130Online };
   const n400 = { paper: S.n400Paper, online: S.n400Online };
+  const answer = `The I-485 costs an adult ${feeWords(i485)}. The I-130 is ${feeWords(i130)}, and the N-400 is ${feeWords(n400)}.`;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -124,10 +126,9 @@ export default function UscisFilingFeesPage() {
         <PagePicture name="coins" />{" "}
         <h1 className={PAGE_TITLE}>{NAME}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
-          {keepWhole(
-            `The I-485 costs an adult ${feeWords(i485)}. The I-130 is ${feeWords(i130)}, and the N-400 is ${feeWords(n400)}.`,
-          )}
+          {keepWhole(answer)}
         </p>{" "}
+        <AnswerShare line={answer} path="/uscis-filing-fees" />{" "}
         <MoreText gist={`From USCIS's fee schedule, edition ${S.edition}. Check its page before you pay.`} className="mt-3">
           <p className="text-base leading-relaxed text-muted-foreground">
             {keepWhole("Every fee below is from USCIS's own ")}

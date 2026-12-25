@@ -31,6 +31,7 @@ import { softFail } from "@/lib/softRead";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
 import { SplitBar } from "@/components/data/FigureVisual";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 // EOIR posts its case file once a month; the page is built from the stored figures and read again daily.
 export const revalidate = 86400;
@@ -93,6 +94,7 @@ export default async function ImmigrationJudgesPage() {
     variableMeasured: ["Decisions in removal cases", "Decision outcome", "Removal orders in absentia"],
   });
 
+  const answer = `${formatInt(judges.length)} immigration judges decided removal cases in FY${fy}, ${formatInt(decisions)} decisions in all. Each judge's page has how those decisions ended.`;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -101,8 +103,9 @@ export default async function ImmigrationJudgesPage() {
         <PagePicture name="gavel" />{" "}
         <h1 className={PAGE_TITLE}>Immigration judges</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
-          {`${formatInt(judges.length)} immigration judges decided removal cases in FY${fy}, ${formatInt(decisions)} decisions in all. Each judge's page has how those decisions ended.`}
-        </p>
+          {answer}
+        </p>{" "}
+        <AnswerShare line={answer} path="/immigration-judges" />
       </header>{" "}
       <FigureRow className="mt-10">
         <Figure

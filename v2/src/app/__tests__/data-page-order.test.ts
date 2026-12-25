@@ -75,8 +75,8 @@ describe("a consulate's page", () => {
     expect(src).toMatch(/reportedCases === null \? \(\s*<NoteBanner/);
   });
 
-  it("says what will show where State has nothing, never a bare grey line", () => {
-    expect(src).toMatch(/\) : \(\s*<EmptyState\s+title="Its scheduling months will show here"/);
+  it("says nothing where State has no months for a post, never a box or a bare grey line", () => {
+    expect(src).not.toContain("Its scheduling months will show here");
     // An embassy that posted nothing keeps its link and nothing else.
     expect(src).toMatch(/\) : null\}\{" "\}\s*<a\s+href=\{own\}/);
     expect(src).not.toMatch(/<p className="mt-\d+[^"]*text-muted-foreground">\s*State&apos;s scheduling table doesn&apos;t list/);

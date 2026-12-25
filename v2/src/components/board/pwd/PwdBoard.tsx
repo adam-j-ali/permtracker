@@ -47,6 +47,7 @@ import { MonthBoard } from "@/components/queue/MonthBoard";
 import { homeMonths } from "@/lib/homeMonths";
 import { longDate } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /**
  * The wage request board (U1 stage 4, Dec 2026): one page for where DOL is in the PERM wage request line, what it
@@ -196,6 +197,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
       yourCase={
         <>
           <UniversalCaseBox className="max-w-2xl" source="pwd-cases" program="pwd" flatFinder />{" "}
+          {where ? <AnswerShare line={where} path="/pwd-cases" /> : null}{" "}
           <SectionNext
             label="Follow by email"
             steps={[

@@ -60,6 +60,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 const TITLE = "I-485 by Field Office: Processing Time";
 const DESCRIPTION =
@@ -230,6 +231,10 @@ export default async function I485ByFieldOfficePage() {
   const fieldApproved = sumMeasure(fieldOffices, "empApproved");
   const centerApproved = sumMeasure(serviceCenters, "empApproved");
 
+  const answer =
+    postedMonths !== null && posted
+      ? `USCIS posts ${monthsPhrase(postedMonths)} for an employment-based I-485 at every field office, as of ${formatAsOf(posted.published) ?? posted.published}.`
+      : null;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={datasetSchema} />
@@ -241,11 +246,12 @@ export default async function I485ByFieldOfficePage() {
           <KeepWhole>{"I-485 by field office: processing time"}</KeepWhole>
         </h1>{" "}
         {/* The answer first: USCIS's one posted time for every field office, with its posting's day. */}
-        {postedMonths !== null && posted ? (
+        {answer ? (
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
-            {keepWhole(`USCIS posts ${monthsPhrase(postedMonths)} for an employment-based I-485 at every field office, as of ${formatAsOf(posted.published) ?? posted.published}. Find your office below.`)}
+            {keepWhole(`${answer} Find your office below.`)}
           </p>
         ) : null}{" "}
+        {answer ? <AnswerShare line={answer} path="/i485-by-field-office" /> : null}{" "}
         <p className={postedMonths !== null ? "mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground" : "mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground"}>
           What each USCIS office received, decided and still holds
           {data ? ` in ${quarterLabel(data.fy, data.quarter)}` : ""}, employment-based first.

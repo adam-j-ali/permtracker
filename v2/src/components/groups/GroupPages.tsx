@@ -42,6 +42,7 @@ import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { lowerFirst, formatWholeShare } from "@convex/lib/format";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /**
  * The shared body of the six browse routes (an index and a detail page per
@@ -375,6 +376,7 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
         }).map((a) => ({ ...a, question: scrubWithheldText(a.question), answer: scrubWithheldText(a.answer) }))
       : [];
   const faqSchema = answers.length ? getFAQPageSchema(answers.map((a) => ({ q: a.question, a: a.answer }))) : null;
+  const answerLine = groupAnswer(kind, g);
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={breadcrumb} />
@@ -384,7 +386,8 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
       <ProfileHeader
         eyebrow={EYEBROW[kind](g.key)}
         name={c.detailH1(g.label)}
-        answer={groupAnswer(kind, g)}
+        answer={answerLine}
+        share={<AnswerShare line={`${c.detailH1(g.label)}: ${answerLine}`} path={`${GROUP_PATH[kind]}/${slug}`} />}
         aside={<CaseNextStep question={ask} source={`${kind}-page`} />}
         figures={
           <section aria-label="Its record in three figures">

@@ -17,7 +17,7 @@ import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowSquareOutIcon, BriefcaseIcon, CalendarBlankIcon, HeartIcon, MegaphoneSimpleIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
+import { ArrowSquareOutIcon, BriefcaseIcon, HeartIcon, MegaphoneSimpleIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { WorkVisasAtPost } from "@/components/consular/WorkVisasAtPost";
@@ -30,7 +30,6 @@ import { PostReportedCases } from "@/components/community/PostReportedCases";
 import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
 import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { EmptyState } from "@/components/data/EmptyState";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { InterviewEstimate } from "@/components/consular/InterviewEstimate";
 import { searchOn } from "@/lib/search/switch";
@@ -299,16 +298,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
             );
           })}
         </FigureRow>
-      ) : (
-        <EmptyState
-          title="Its scheduling months will show here"
-          icon={<CalendarBlankIcon weight="bold" />}
-          action={{ href: "/consular-posts", label: "See every post State lists" }}
-          className="mt-8 max-w-3xl"
-        >
-          State&apos;s scheduling table doesn&apos;t list {post.name}, so there&apos;s no month to show for it yet.
-        </EmptyState>
-      )}
+      ) : null}
 
       {/* With visas issued, the line to share below says this same sentence. */}
       {issuedFact ? null : (

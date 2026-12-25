@@ -102,6 +102,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { easternDay } from "@convex/lib/time";
 import { FIRM_FOLLOW_PROMISE } from "@convex/lib/firmFollow";
 import { EmployerFollowForm } from "@/components/employers/EmployerFollowForm";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /**
  * THIRTY DAYS, AND THE REASON IS THE SOURCE'S CADENCE.
@@ -447,6 +448,7 @@ export default async function AttorneyPage({
     { id: "notes", label: "Notes" },
   ];
 
+  const answerLine = `${formatInt(row.total)} PERM ${row.total === 1 ? "case" : "cases"} decided ${CURRENT_PERIOD} in DOL's files, ${formatInt(row.certified)} of them certified.`;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={schema} />
@@ -459,7 +461,8 @@ export default async function AttorneyPage({
       <ProfileHeader
         eyebrow={`PERM law firm, #${formatInt(row.rank)} of ${formatInt(kindTotal)} by cases`}
         name={row.name}
-        answer={`${formatInt(row.total)} PERM ${row.total === 1 ? "case" : "cases"} decided ${CURRENT_PERIOD} in DOL's files, ${formatInt(row.certified)} of them certified.`}
+        answer={answerLine}
+        share={<AnswerShare line={`${row.name}: ${answerLine}`} path={`/perm-attorneys/${row.slug}`} />}
         facts={facts}
         tags={tags}
         recordLead="Also on this page"

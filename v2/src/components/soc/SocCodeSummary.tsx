@@ -63,18 +63,16 @@ export function SocCodeSummary({
           note={f ? `of ${formatInt(f.decided)} decided` : null}
           missing={f ? `Fewer than ${MIN_DECIDED_FOR_RATE} decided cases` : "No PERM case under this code yet"}
         />{" "}
-        <div className="bg-tint px-4 py-3">
-          <p className="text-sm font-semibold">How employers title it</p>{" "}
-          {titles.length ? (
+        {titles.length ? (
+          <div className="bg-tint px-4 py-3">
+            <p className="text-sm font-semibold">How employers title it</p>{" "}
             <BarRows
               className="mt-2"
               label={`Titles employers filed under ${profile.soc}`}
               rows={titles.map((t) => ({ key: t.title, label: t.title, value: t.share, text: profile.codeFilings > 0 ? formatShareOf(t.filings, profile.codeFilings) : `${formatInt(t.filings)} filings` }))}
             />
-          ) : (
-            <p className="mt-1 text-sm text-soft">No filed titles under this code yet.</p>
-          )}
-        </div>
+          </div>
+        ) : null}
       </div>
       <p className="border-t-2 border-border px-4 py-3 text-sm leading-relaxed">
         {/* Ends on the link: a period after its tap-sized box wrapped onto a line of its own on a phone. */}

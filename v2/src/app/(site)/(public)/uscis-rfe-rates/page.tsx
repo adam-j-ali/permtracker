@@ -60,6 +60,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatInt } from "@/lib/format";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 const TITLE = "USCIS RFE Rates: H-1B, L-1, O-1 and More";
 const DESCRIPTION =
@@ -244,6 +245,7 @@ export default async function UscisRfeRatesPage() {
     h1bSpan: span,
   };
 
+  const answer = `USCIS asked for more evidence on ${pct(h1b.now.rfeShare)} of the H-1B petitions it decided from ${span}.`;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -255,8 +257,9 @@ export default async function UscisRfeRatesPage() {
           <KeepWhole>{"USCIS RFE rates for H-1B, L-1, O-1 and other work visas"}</KeepWhole>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground">
-          {keepWhole(`USCIS asked for more evidence on ${pct(h1b.now.rfeShare)} of the H-1B petitions it decided from ${span}.`)}
+          {keepWhole(answer)}
         </p>{" "}
+        <AnswerShare line={answer} path="/uscis-rfe-rates" />{" "}
         {/* A phone keeps what's counted here one tap away, so the figures are on the first screen. */}
         <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">What&apos;s counted here</span>}>
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">

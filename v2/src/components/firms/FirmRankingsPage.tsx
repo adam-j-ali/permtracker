@@ -52,6 +52,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "lca-disclosure"] as const;
@@ -381,6 +382,7 @@ export async function FirmRankingsPage({ state }: { state: string }) {
           <PagePicture name="podium" />{" "}
           <h1 className={PAGE_TITLE}>{keepWhole(heading)}</h1>{" "}
           {answer ? <p className="mt-4 text-lg font-semibold leading-relaxed text-foreground" data-answer="">{answer}</p> : null}{" "}
+          {answer ? <AnswerShare line={answer} path={path} /> : null}{" "}
           {/* 25 words with a three-word place, so it holds the page shape even when the answer above can't be read and
               this is the opening line. The firm-named rule is in the method note and the FAQ. */}
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">

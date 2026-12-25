@@ -33,6 +33,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import type { RuleRecord } from "@convex/lib/ruleSteps";
 import { easternDay } from "@convex/lib/time";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /**
  * "How long does an H-4 EAD take?" The first screen is USCIS's posted times for the H-4 spouse's work permit (both ways
@@ -109,6 +110,7 @@ export default async function H4VisaPage() {
     },
   ];
 
+  const answer = h4Lead(ead, day);
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -121,8 +123,10 @@ export default async function H4VisaPage() {
           <KeepWhole>{NAME}</KeepWhole>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
-          {keepWhole(h4Lead(ead, day))}
-        </p>
+          {keepWhole(answer)}
+        </p>{" "}
+        {/* Only the sentence with both posted times travels. */}
+        {["with-i539", "alone"].every((key) => ead?.rows.some((r) => r.key === key)) ? <AnswerShare line={answer} path="/h-4-visa" /> : null}
       </header>
 
       {published ? (
