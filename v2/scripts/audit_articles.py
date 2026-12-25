@@ -278,6 +278,10 @@ def main():
                                       "or list a screenshot that is the point in HERO_SCREENSHOTS with its reason"))
             if not re.search(r"\]\((/[\w\-/#?=&.]*)\)", body):
                 problems.append((rel, "links to nothing of ours: name the page or article that does the step"))
+            # One closing box an article: the layout draws it, so the body ends on words and a link, never a second box.
+            last = body.rfind("<ProductCTA")
+            if last != -1 and not re.search(r"^## ", body[last:], re.M):
+                problems.append((rel, "ends on a ProductCTA box over the layout's closing box: say it in a sentence with its link"))
             if not inbound.get(f.stem):
                 problems.append((rel, "no other article or page links to it: add a sentence in the closest article"))
 
