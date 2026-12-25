@@ -418,7 +418,7 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
   court("court-appeals", "Appeals waiting", "/immigration-appeals", "Appeals waiting at the Board of Immigration Appeals, counted from EOIR's case file.", "appeals waiting at the Board of Immigration Appeals"),
 
   // ---- USCIS and State --------------------------------------------------
-  median("i140", "I-140", "i-140", "Every I-140"),
+  median("i140", "I-140", "i-140", "an I-140"),
   median("i485", "I-485, job-based", "i-485", "an employment-based I-485"),
   median("i130", "I-130", "i-130", "an I-130"),
   median("i765", "I-765 with I-485", "i-765", "a work permit filed with a pending I-485"),
