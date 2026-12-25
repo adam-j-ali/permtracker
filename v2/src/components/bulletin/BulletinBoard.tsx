@@ -299,7 +299,7 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
                         ? `${Math.abs(c.movedDays).toLocaleString("en-US")} cutoff days ${c.movedDays < 0 ? "lost" : "gained"} over ${c.spanMonths} ${c.spanMonths === 1 ? "month" : "months"}`
                         : null,
                       c.retrogressions.length > 0
-                        ? `Went back or shut ${c.retrogressions.length} ${c.retrogressions.length === 1 ? "time" : "times"}`
+                        ? `Went back or was unavailable ${c.retrogressions.length} ${c.retrogressions.length === 1 ? "time" : "times"}`
                         : null,
                     ]
                       .filter(Boolean)
