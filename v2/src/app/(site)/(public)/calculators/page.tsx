@@ -135,8 +135,8 @@ export default function CalculatorsPage() {
           PERM, green card and visa calculators
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Pick your question. Each of the {CALCULATOR_PAGES.length} free calculators works from the government&apos;s own
-          rules and figures.
+          Give your dates or your category and get an answer about your own case, from {CALCULATOR_PAGES.length} free
+          calculators that work from the government&apos;s own rules and figures.
         </p>
       </header>
     </div>{" "}
