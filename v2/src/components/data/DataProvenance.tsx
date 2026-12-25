@@ -32,6 +32,9 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * reads them from the live pages each morning and names any page a day or
  * more behind the date the database holds.
  */
+/** The most datasets the open line names: twelve with their dates ran to 620px of small print on a phone. */
+const NAMED = 4;
+
 export async function DataProvenance({
   datasets,
   className,
@@ -54,6 +57,8 @@ export async function DataProvenance({
   if (rows.length === 0) return null;
   const stale = rows.filter((r) => r.stale);
   const fresh = rows.filter((r) => !r.stale);
+  // One more than the line holds is still named: "and 1 more" says less than its name.
+  const named = fresh.length > NAMED ? fresh.slice(0, NAMED - 1) : fresh;
   const covered = rows.flatMap((r) => {
     const text = coverageFor(r.dataset);
     return text ? [{ dataset: r.dataset, text }] : [];
@@ -71,7 +76,7 @@ export async function DataProvenance({
       ))}{" "}
       {/* One line: what each dataset runs to, how the figures are counted, how to report a mistake. */}
       <p className="text-sm text-muted-foreground">
-        {fresh.map((r, i) => (
+        {named.map((r, i) => (
           <Fragment key={r.dataset}>
             {i > 0 ? ", " : ""}
             <span className="font-semibold text-soft" {...stamped(r)}>
@@ -80,6 +85,7 @@ export async function DataProvenance({
             {when(r)}
           </Fragment>
         ))}
+        {fresh.length > named.length ? `, and ${fresh.length - named.length} more sources, each with its date below` : ""}
         {fresh.length > 0 ? ". " : ""}
         <Link href="/methodology" className="link">
           How these figures are counted
@@ -112,7 +118,8 @@ export async function DataProvenance({
             {fresh.map((r) => (
               <Fragment key={r.dataset}>
                 {" "}
-                <p>
+                {/* A source the line above leaves out carries its stamp here, so the morning's check still reads it. */}
+                <p {...(named.includes(r) ? {} : stamped(r))}>
                   <span className="font-bold text-soft">{keepWhole(label(r.dataset))}:</span> {keepWhole(r.source)}
                   {r.asOf || isNewsFeed(r.dataset) ? <>,{when(r, "data through")}</> : null}, {r.cadence.toLowerCase()}
                 </p>

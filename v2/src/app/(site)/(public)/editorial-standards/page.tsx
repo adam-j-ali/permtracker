@@ -29,6 +29,7 @@ import { agencyNames } from "@/lib/sourceAgencies";
 import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { MoreText } from "@/components/data/MoreText";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 export const dynamic = "force-static";
@@ -55,23 +56,29 @@ const STANDARDS = [
     title: "Every figure names where it comes from",
     body: (
       <>
-        Most figures come from government records, from {agencyNames()}. The Department of Labor&apos;s case-status
-        service is read {caseChecksPerDay()} for every pending case, and every {DAYTIME_CHECKS.everyMinutes} minutes
-        through DOL&apos;s working day for the cases it&apos;s deciding. DOL&apos;s quarterly disclosure files give
-        decided cases and their wages. DOL&apos;s published processing times, the State Department&apos;s visa bulletins
-        and USCIS&apos;s reports are among the official sources. Some{" "}
-        figures come from what people report about their own cases, such as the{" "}
+        Most figures come from government records. Some come from what people report about their own cases, such as the{" "}
         <Link href="/green-card-timelines" className="link">
           green card timelines
         </Link>
-        , and those pages say the figures are self-reported. Regulations are quoted as the eCFR prints them. Each figure
-        carries the date it covers, and the{" "}
-        <Link href="/methodology" className="link">
-          methodology
-        </Link>{" "}
-        says how each is counted.
+        , and those pages say the figures are self-reported. Each figure carries the date it covers.
       </>
     ),
+    more: {
+      gist: <>DOL&apos;s case record is read {caseChecksPerDay()}.</>,
+      rest: (
+        <>
+          The records are from {agencyNames()}. The Department of Labor&apos;s case-status service is read {caseChecksPerDay()}{" "}
+          for every pending case, and every {DAYTIME_CHECKS.everyMinutes} minutes through DOL&apos;s working day for the
+          cases it&apos;s deciding. DOL&apos;s quarterly disclosure files give decided cases and their wages. DOL&apos;s
+          published processing times, the State Department&apos;s visa bulletins and USCIS&apos;s reports are among the
+          official sources. Regulations are quoted as the eCFR prints them. The{" "}
+          <Link href="/methodology" className="link">
+            methodology
+          </Link>{" "}
+          says how each figure is counted.
+        </>
+      ),
+    },
   },
   {
     id: "live",
@@ -156,7 +163,12 @@ export default function EditorialStandardsPage() {
               </span>{" "}
               <div>
                 <h2 className={CARD_TITLE}>{keepWhole(s.title)}</h2>{" "}
-                <p className="mt-2 text-base leading-relaxed text-soft">{s.body}</p>
+                <p className="mt-2 text-base leading-relaxed text-soft">{s.body}</p>{" "}
+                {"more" in s ? (
+                  <MoreText gist={s.more.gist} className="mt-1">
+                    {s.more.rest}
+                  </MoreText>
+                ) : null}
               </div>
             </li>
           </Fragment>
