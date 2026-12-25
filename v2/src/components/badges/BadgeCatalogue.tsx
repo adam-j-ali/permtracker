@@ -436,6 +436,7 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
             <span className="sr-only">Find a badge </span>{" "}
             <input
               type="search"
+              autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Try queue, I-140 or India"
