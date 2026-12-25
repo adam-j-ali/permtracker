@@ -133,7 +133,8 @@ export function BrowseIndexGrid({
     // The letters with their counts are the A to Z index's answer: the first-screen check counts them.
     <ul data-answer=""
       className={cn(
-        "grid list-none grid-cols-2 gap-3 p-0 [&>*]:min-w-0 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6",
+        // 27 tiles: the last spans a phone's two columns so it isn't alone, and four across keeps a count on one line.
+        "grid list-none grid-cols-2 gap-3 p-0 [&>*]:min-w-0 [&>li:last-child]:col-span-2 sm:grid-cols-3 sm:[&>li:last-child]:col-span-1 lg:grid-cols-4",
         className,
       )}
     >
@@ -165,7 +166,7 @@ export function BrowseIndexGrid({
                     {bucketLabel(b)}
                   </span>{" "}
                   <span className="mt-1 font-mono text-sm font-bold tabular-nums text-muted-foreground">
-                    {formatInt(n)} {plural}
+                    {formatInt(n)} {n === 1 ? plural.replace(/s$/, "") : plural}
                   </span>{" "}
                   <span aria-hidden="true" className="mt-2 block h-1.5 bg-sage">
                     <span className="block h-full bg-primary" style={{ width: `${Math.max(3, (n / max) * 100)}%` }} />

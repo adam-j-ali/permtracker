@@ -22,7 +22,8 @@ KEEPING OUT OF THE WAY. Two requests at a time and at most four a second, from 9
 the 8:10 PM sweep and before the 1 to 5 AM deploys, backups and the 4:10 AM sweep. Before each page it waits while
 a deploy is under way, a DOL sweep is running or the server's load is past one and a half per CPU. A refusal (429
 or 503) is asked again after the wait the server names, and a page the front door kept refusing counts as
-"unread". A night that runs out of time leaves the rest to the next nights, which read any page more than a week old
+"unread". Every night opens with the pages that failed last time: an employer page's turn comes once in 35 nights, and
+three that timed out on Dec 6 and 12 2026 were still in the report on Dec 25, loading fine. A night that runs out of time leaves the rest to the next nights, which read any page more than a week old
 after their own seventh, the oldest first.
 
 STATE lives in the database (lib_db): `site_audit_pages` (one row per page, its latest read) and `site_audit_links`
@@ -142,6 +143,7 @@ MAX_HOPS = 5
 TIMEOUT_S = 60
 CHECKPOINT = 200                     # pages written to the database at a time
 READ_PAGE = 5000                     # rows a read asks for at a time
+FAILED_FIRST = 500                   # pages that failed last time, asked again at the start of a night
 UNTIL = "00:45"
 MAX_MINUTES = 240
 
@@ -196,13 +198,17 @@ def night_of(day: dt.date, cycle: int = NIGHTS) -> int:
 
 
 def plan_night(sitemap: list[str], last_read: dict[str, int], day: dt.date, now_ms: int, *,
-               stragglers: bool = True) -> tuple[list[str], list[str]]:
-    """Tonight's slice of each cycle in sitemap order, then the pages a missed night left behind, the never-read and
-    oldest first: a page is behind once its read is older than its own cycle and a night's window."""
+               stragglers: bool = True, failed: frozenset[str] = frozenset()) -> tuple[list[str], list[str]]:
+    """The pages that answered with an error or a refusal last time, then tonight's slice of each cycle in sitemap order,
+    then the pages a missed night left behind, the never-read and oldest first: a page is behind once its read is older
+    than its own cycle and a night's window."""
     nights = {c: night_of(day, c) for c in (NIGHTS, LONG_NIGHTS)}
     cycles = {p: cycle_of(p) for p in sitemap}
     on = {p: slice_of(p) == nights[cycles[p]] for p in sitemap}
-    tonight = [p for p in sitemap if on[p]]
+    again = [p for p in sitemap if p in failed][:FAILED_FIRST]
+    on.update(dict.fromkeys(again, True))
+    first = set(again)
+    tonight = again + [p for p in sitemap if on[p] and p not in first]
     if not stragglers:
         return tonight, []
     late = {c: now_ms - (c * DAY_MS + 6 * 3_600_000) for c in (NIGHTS, LONG_NIGHTS)}
@@ -1023,7 +1029,8 @@ def run_night(db, up: Upstream, *, day: dt.date, seconds: float, workers: int = 
     ensure_tables(db)
     sitemap = read_sitemap(upstream_text(up))
     reads = load_reads(db)
-    tonight, behind = plan_night(sitemap, {p: r[0] for p, r in reads.items()}, day, started_ms)
+    failed = frozenset(p for p, r in reads.items() if "error" in r[1] or "refused" in r[1])
+    tonight, behind = plan_night(sitemap, {p: r[0] for p, r in reads.items()}, day, started_ms, failed=failed)
     todo = tonight + behind
     if limit is not None:
         todo = todo[:limit]

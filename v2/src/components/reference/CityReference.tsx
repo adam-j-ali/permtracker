@@ -174,14 +174,14 @@ export async function CityReference({
         >
           <PayBands bands={bands} scale="auto" label={`Market pay and DOL wage levels in ${label}`} />
           <div className="mt-6 relative overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-left text-base">
+            <table className="w-full text-left text-base sm:min-w-[40rem]">
               <caption className="sr-only">Market pay and DOL wage levels for the jobs filed most here{" "}</caption>
               <thead>
                 <tr className="border-b-2 border-border text-sm text-muted-foreground">
                   <th className="py-2 pr-4 font-bold">Job{" "}</th>
                   <th className="py-2 pr-4 text-right font-bold">BLS median{" "}</th>
                   {["I", "II", "III", "IV"].map((l) => (
-                    <th key={l} className="py-2 pr-4 text-right font-bold">
+                    <th key={l} className="hidden py-2 pr-4 text-right font-bold sm:table-cell">
                       {`Level ${l}`}{" "}
                     </th>
                   ))}
@@ -200,10 +200,14 @@ export async function CityReference({
                         ) : (
                           b.label
                         )}{" "}
+                        {/* A phone has no room for four more columns, so the levels sit under the job. */}
+                        <span className="block text-sm tabular-nums text-muted-foreground sm:hidden">
+                          {["I", "II", "III", "IV"].map((l, i) => `Level ${l} ${b.levels?.[i] != null ? formatDollars(b.levels[i] as number) : "not given"}`).join(", ")}
+                        </span>
                       </td>
                       <td className="py-2 pr-4 text-right tabular-nums">{b.median != null ? formatDollars(b.median) : "—"}{" "}</td>
                       {[0, 1, 2, 3].map((i) => (
-                        <td key={i} className="py-2 pr-4 text-right tabular-nums">
+                        <td key={i} className="hidden py-2 pr-4 text-right tabular-nums sm:table-cell">
                           {b.levels?.[i] != null ? formatDollars(b.levels[i] as number) : "—"}{" "}
                         </td>
                       ))}

@@ -336,7 +336,7 @@ describe("QuietHoursSection", () => {
         <QuietHoursSection profile={defaultProfile} />
       );
 
-      expect(screen.getByText(/Quiet hours are disabled/)).toBeInTheDocument();
+      expect(screen.getByText(/Quiet hours are off/)).toBeInTheDocument();
     });
 
     it("hides disabled warning when quiet hours on", async () => {
@@ -345,7 +345,7 @@ describe("QuietHoursSection", () => {
       );
 
       await waitFor(() => {
-        expect(screen.queryByText(/Quiet hours are disabled/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Quiet hours are off/)).not.toBeInTheDocument();
       });
     });
 

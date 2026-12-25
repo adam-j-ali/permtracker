@@ -86,7 +86,7 @@ function MonthTile({ month: m, tall, base }: { month: HomeMonth; tall: number; b
           DOL is here
         </span>
       ) : null}{" "}
-      <span className="month-name">
+      <span className="board-month">
         {name} <span className="xl:block xl:font-normal">{year}</span>
       </span>{" "}
       <span className="month-share">{shareTick(m)}</span>{" "}

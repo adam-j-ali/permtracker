@@ -12,6 +12,7 @@ import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { ListPages } from "@/components/ui/list-pages";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -95,7 +96,7 @@ function ProgramBlock({ p, first, last }: { p: WhdBoardProgram; first: number; l
         className="mt-6"
       />{" "}
       <h3 className="mt-8 font-heading text-lg font-bold">The largest {keepWhole(p.program)} back wages</h3>{" "}
-      <ol className="mt-2 divide-y divide-border/40 border-y-2 border-border">
+      <ol id={`${id}-top`} className="mt-2 divide-y divide-border/40 border-y-2 border-border">
         {p.top.map((r) => (
           <Fragment key={r.caseId}>
             {" "}
@@ -119,7 +120,8 @@ function ProgramBlock({ p, first, last }: { p: WhdBoardProgram; first: number; l
             </li>
           </Fragment>
         ))}
-      </ol>
+      </ol>{" "}
+      <ListPages listId={`${id}-top`} total={p.top.length} perPage={p.top.length} phonePerPage={5} paramKey={id} noun="cases" />
     </section>
   );
 }

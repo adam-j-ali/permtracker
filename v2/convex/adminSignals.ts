@@ -47,8 +47,8 @@ const QUEUE_SHORT: Record<DolQueue, string> = {
 const SUBSCRIPTIONS_SHOWN = 500;
 /** Newest accounts the panel shows. */
 const USERS_SHOWN = 200;
-/** Profiles read to join onto those accounts. */
-const PROFILES_READ = 1000;
+/** Profiles read to count who signed in this week and to join onto those accounts: every one, with room to grow. */
+const PROFILES_READ = 5000;
 /** Accounts read to count who accepted the policy version in force: past this the count says it's partial. */
 const POLICY_ACCOUNTS_READ = 5000;
 /** Newest in-app case additions the panel shows. */

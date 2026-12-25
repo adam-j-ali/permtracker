@@ -247,8 +247,8 @@ subject, text = alarm.compose([("disk", "start", "20.0 GB free")], healthy(disk_
 check("the email names the trouble in its subject", "the disk is filling" in subject, subject)
 _, cleared = alarm.compose([("disk", "clear", "66.9 GB free")], healthy(disk_free_gb=66.6, cache_headroom_gb=30.6), 5.4,
                            [], T0)
-check("a clear says which way the disk is moving, and where the cap stops it",
-      "falling 5.4 GB an hour" in cleared and "leave about 36 GB free" in cleared, cleared)
+check("an all-clear gives no trend, and says where the cap stops the caches",
+      "falling" not in cleared and "leave about 36 GB free" in cleared, cleared)
 # Oct 10 2026, 3:37 PM EDT: "back to normal (the disk is filling)" with
 # "CLEARED: the disk is filling. ... full in about 12 hours" read as still filling.
 clear_subject, _ = alarm.compose([("disk", "clear", "66.5 GB free, falling 5.4 GB an hour: full in about 12 hours")],

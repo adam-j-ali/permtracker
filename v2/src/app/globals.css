@@ -2192,7 +2192,7 @@ html.privacy-mask [data-private] ::placeholder {
   :where(.step-rows > tr) { @apply border-b border-border max-sm:align-top; }
   :where(.step-rows > tr > th) { @apply py-1.5 pr-3 font-normal max-sm:w-full; }
   :where(.step-rows > tr > td) { @apply py-1.5 text-right; }
-  .month-name { @apply whitespace-nowrap font-heading text-base font-bold leading-tight sm:text-sm xl:order-4 xl:mt-1.5 xl:text-center xl:text-sm xl:leading-tight; }
+  .board-month { @apply whitespace-nowrap font-heading text-base font-bold leading-tight sm:text-sm xl:order-4 xl:mt-1.5 xl:text-center xl:text-sm xl:leading-tight; }
   .month-share { @apply whitespace-nowrap text-right font-mono text-sm font-semibold leading-tight tabular-nums xl:order-2 xl:self-center xl:mb-1 xl:text-center; }
   .month-bar { @apply col-span-2 flex h-3 w-full border-2 border-foreground xl:order-3 xl:h-[calc(var(--tall)*9rem)] xl:min-h-1 xl:flex-col-reverse; }
   .wall-month { @apply flex min-h-11 items-center truncate text-sm underline underline-offset-2; }
