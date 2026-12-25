@@ -7,7 +7,7 @@
  * 2025 and 1 on Dec 26 2025, against about 400 on the days around them. USCIS works through some of them (9,963
  * approvals dated Dec 24 2026 in our sample), so its boards keep them.
  */
-import closed from '../../../../scripts/data/federal_closings.json';
+import closed from '../../../../scripts/data/federal_closings.json' with { type: 'json' };
 import { federalHolidayName, isBusinessDay } from './holidays';
 
 const CLOSED_BY_ORDER: ReadonlySet<string> = new Set(closed.closings.map((c) => c.day));

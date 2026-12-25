@@ -34,7 +34,8 @@ const buttonStyles = cva(
         default: "h-11 md:h-10 px-4 py-2 has-[>svg]:px-3",
         sm: "h-11 md:h-9 gap-1.5 px-3 has-[>svg]:px-2.5",
         xs: "h-10 md:h-8 gap-1 px-2 text-sm has-[>svg]:px-1.5",
-        lg: "h-12 px-6 text-base has-[>svg]:px-4",
+        // The narrowest phones (320px) take the smaller type: a long label at 16px runs past its card there.
+        lg: "h-12 px-6 text-base max-[359px]:text-sm has-[>svg]:px-4",
         icon: "size-11 md:size-10",
         "icon-sm": "size-11 md:size-9",
         "icon-xs": "size-10 md:size-8",

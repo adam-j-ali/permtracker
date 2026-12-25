@@ -58,6 +58,9 @@ done
 "$PY" scripts/audit_commit_messages.py --range "$base..HEAD" > /dev/null 2>&1 \
   || { echo "FAILED audit_commit_messages.py"; "$PY" scripts/audit_commit_messages.py --range "$base..HEAD" 2>&1 | tail -20; exit 1; }
 node scripts/every_test_file_runs.mjs
+# The browser flows run only against a built site, in the deploy. Listing them (2 s) loads every file they import, so one
+# Node can't read (a data file imported without its type) stops the push here, before a 20-minute build finds it.
+pnpm -s exec playwright test --list > /dev/null 2>&1 || { echo "FAILED playwright test --list"; pnpm -s exec playwright test --list 2>&1 | tail -20; exit 1; }
 # The placeholder audit measures text in the built Inter file, which a build or the dev server leaves in
 # .next. The deploy's workflow runs it after its build; with a font on disk it runs here first, so a
 # placeholder that doesn't fit, or one on a box that never shows it, fails before the push (Nov 9 2026:
