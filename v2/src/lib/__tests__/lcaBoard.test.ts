@@ -127,6 +127,11 @@ describe("lcaToday", () => {
     expect(friday.last).toMatchObject({ date: "2026-11-25" });
     expect(lcaToday(days, null, est("2026-12-09", 9)).last).toBeNull();
   });
+
+  it("keeps a day closed by executive order: DOL certifies LCAs through it (1,515 on Dec 24 2026)", () => {
+    const eve = lcaDays([{ t: est("2026-12-23", 5, 47), to: "CERTIFIED", n: 1587 }, { t: est("2026-12-24", 5, 47), to: "CERTIFIED", n: 1515 }], "2026-12-24");
+    expect(lcaToday(eve, est("2026-12-24", 5, 50), est("2026-12-25", 9)).last).toMatchObject({ date: "2026-12-24", certified: 1515 });
+  });
 });
 
 describe("lcaReadAt", () => {

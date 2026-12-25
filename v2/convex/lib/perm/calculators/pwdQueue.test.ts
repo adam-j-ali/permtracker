@@ -262,6 +262,14 @@ describe('estimatePwdDay', () => {
     }
   });
 
+  it('walks past a day federal offices are closed by order, as past a holiday', () => {
+    // Counted Thu Dec 24 2026, the queue as DOL left it Wednesday: 750 ahead at 500 a day is 2 working days. The 24th is
+    // closed by order and the 25th is Christmas, so Mon 28 and Tue 29.
+    const r = estimatePwdDay({ filingDate: '2026-07-02', today: '2026-12-24', queue: { asOf: '2026-12-24', byDay: [['2026-07-01', 750]], pace } });
+    if (r.kind !== 'estimate') throw new Error('expected a date');
+    expect([r.workdays, r.date]).toEqual([2, '2026-12-29']);
+  });
+
   it('never dates a request before today: a passed date is the next day DOL works', () => {
     // Counted Thursday; read on Saturday: Wednesday's queue's first case is due "any day now".
     const r = ask('2026-06-30', { today: '2026-10-10' });
@@ -293,6 +301,14 @@ describe('measureWorkdayPace', () => {
     const p = measureWorkdayPace(days);
     expect(p?.perWorkday).toBe(800);
     expect(p?.workdaysUsed).toBe(14);
+  });
+
+  it('leaves a day closed by order out of the days, and keeps its few decisions in the pace', () => {
+    // Four weeks to Thu Dec 24 2026, DOL's offices closed by order: 4 requests left the line that day.
+    const days = run('2026-11-27', Array(28).fill(0)).map((d) => ({ ...d, n: d.date === '2026-12-24' ? 4 : isBusinessDay(d.date) ? 600 : 0 }));
+    const p = measureWorkdayPace(days);
+    expect(p?.workdaysUsed).toBe(19);
+    expect(p?.perWorkday).toBeCloseTo(600 + 4 / 19, 9);
   });
 
   it('refuses a window with no decisions', () => {

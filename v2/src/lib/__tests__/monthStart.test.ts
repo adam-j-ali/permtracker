@@ -180,6 +180,20 @@ describe("estimateNextStart", () => {
     expect(inside || businessDaysApart(est.from, actual) <= 1 || businessDaysApart(est.to, actual) <= 1).toBe(true);
   });
 
+  it("counts no working day on a day federal offices are closed by order, in the pace or in the dates", () => {
+    // The fixture's days and starts, five weeks later: Nov 19 2026, a Thursday, stands on Christmas Eve.
+    const later = (d: string) => new Date(Date.parse(`${d}T12:00:00Z`) + 35 * 86_400_000).toISOString().slice(0, 10);
+    const known = series.map((r) => ({ ...r, day: later(r.day) }));
+    const starts = findMonthStarts(series).map((s) => ({ ...s, day: later(s.day) }));
+    const last = known.filter((r) => r.day === "2026-12-24" && r.month === "2026-03")[0]!;
+    const est = estimateNextStart({ series: known, starts, live: last });
+    if (est?.state !== "estimate") throw new Error("no estimate");
+    const base = known.find((r) => r.month === "2026-03" && r.day === "2026-12-21")!;
+    // March began Dec 22 on this calendar: the 22nd and the 23rd worked, the 24th didn't.
+    expect(est.pace).toBe(Math.round((last.decided - base.decided) / 2));
+    expect(est.from! > "2026-12-25").toBe(true);
+  });
+
   it("grades only the starts after a day, over the evenings that gave a date", () => {
     // March alone: Nov 12 said Nov 20 to 24 (three working days late), Nov 13 said Nov 18 to 23 (one), Nov 16 held it.
     expect(gradeNextStarts(series, "2026-11-10")).toMatchObject({ readings: 3, typicalMiss: 1, withinOne: 2, starts: [{ month: "2026-03" }] });

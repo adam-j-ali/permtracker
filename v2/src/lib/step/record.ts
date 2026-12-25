@@ -16,7 +16,7 @@
  * Plain module, so the unit project tests it and the client picker imports it.
  */
 
-import { isWorkday } from "@/lib/decisionPeriods";
+import { worksOn, type WorkdayRule } from "@/lib/decisionPeriods";
 import { dayFromNumber, dayNumber } from "@/lib/time";
 import { monthFromIndex, monthIndex } from "@convex/lib/months";
 
@@ -42,8 +42,8 @@ export interface SeriesWire {
   days: string;
   /** first's month to the month before dayFrom, one entry a month, the same way. */
   months: string;
-  /** Count DOL's working days: a weekend, a federal holiday or a day of the 2025 shutdown is a day DOL didn't work. */
-  workdays: boolean;
+  /** How its days count (WorkdayRule): by DOL's working days, a weekend, a holiday or a shutdown day is one it didn't work. */
+  workdays: WorkdayRule;
   soFar: SoFarWire | null;
 }
 
@@ -107,7 +107,7 @@ export interface StepSeries {
   first: string;
   last: string | null;
   dayFrom: string;
-  workdays: boolean;
+  workdays: WorkdayRule;
   soFar: SoFarWire | null;
   /** A day's values from dayFrom to last, or null where none is held. */
   day: (day: string) => number[] | null;
@@ -161,7 +161,7 @@ export function dayState(s: StepSeries, day: string, today: string): DayState {
   if (day < s.first) return "before";
   if (s.last === null || day > s.last) return "not-published";
   if (day < s.dayFrom) return "by-month";
-  if (s.workdays && !isWorkday(day)) return "off";
+  if (s.workdays && !worksOn(day, s.workdays)) return "off";
   return s.day(day) ? "counted" : "missing";
 }
 
@@ -183,7 +183,7 @@ export interface Tally {
  */
 export function tallySpan(s: StepSeries, start: string, end: string): Tally | { refused: "by-month" } {
   const t: Tally = { start, end, values: new Array<number>(s.width).fill(0), workdays: 0, days: 0, missing: 0 };
-  const counts = (d: string) => (s.workdays ? isWorkday(d) : true);
+  const counts = (d: string) => (s.workdays ? worksOn(d, s.workdays) : true);
   let d = start;
   if (d < s.dayFrom) {
     const monthsEnd = end < s.dayFrom ? end : addDays(s.dayFrom, -1);

@@ -18,7 +18,9 @@ seen from noon on (the 5-minute check of watched cases) was decided that day.
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Callable
 
 from lib_db import ET
@@ -91,9 +93,19 @@ def is_federal_holiday(d: date) -> bool:
     return d in _holidays_of(d.year) or (d.month == 12 and d in _holidays_of(d.year + 1))
 
 
-def is_dol_workday(d: date) -> bool:
-    """A weekday that isn't a federal holiday (isBusinessDay)."""
+def is_business_day(d: date) -> bool:
+    """A weekday that isn't a federal holiday (isBusinessDay): what a legal count counts, and a day DOL certifies LCAs."""
     return d.weekday() < 5 and not is_federal_holiday(d)
+
+
+_CLOSED = frozenset(date.fromisoformat(c["day"]) for c in json.loads(
+    (Path(__file__).resolve().parent / "data" / "federal_closings.json").read_text())["closings"])
+
+
+def is_dol_workday(d: date) -> bool:
+    """A day federal offices were open (federalOfficesOpen, dates/closings.ts): a business day no executive order closed.
+    DOL's PERM, wage request and H-2 work all but stops on an ordered closing; its LCAs don't."""
+    return is_business_day(d) and d not in _CLOSED
 
 
 def decided_on(seen_ms: int) -> date:

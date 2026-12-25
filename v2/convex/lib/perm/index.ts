@@ -398,6 +398,7 @@ export {
   measurePace,
   estimateByPace,
   estimatePwdQueue,
+  dolDaysAfter,
   monthInDolTable,
   estimatePwdDay,
   estimatePwdDetermination,

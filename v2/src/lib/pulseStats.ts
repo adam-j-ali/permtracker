@@ -22,7 +22,7 @@
  * before when it saw them before 7 AM Eastern).
  */
 import { certifiedShareOfOutcomes } from "@convex/lib/approval";
-import { dolClosedName, dolClosedWords, federalOfficesOpen } from "@/lib/perm";
+import { dolClosedName, dolClosedWords, federalOfficesOpen, isBusinessDay } from "@/lib/perm";
 import { daysBetween } from "@/lib/time";
 
 import {
@@ -60,6 +60,15 @@ function byDate(days: readonly ActivityDay[]): ActivityDay[] {
 /** A day DOL decides cases: Monday to Friday, not a federal holiday nor a day closed by executive order. */
 export function isDolWorkday(iso: string): boolean {
   return federalOfficesOpen(iso);
+}
+
+/**
+ * A day DOL certifies LCAs: Monday to Friday, not a federal holiday. An executive order that closes federal offices
+ * doesn't stop them: DOL's own file dates 1,457 LCA decisions Dec 24 2025 and 1,537 Dec 26 2025, a usual day's, and our
+ * check saw 1,515 certified on Dec 24 2026. Its PERM, wage request and H-2 work all but stopped on the same days.
+ */
+export function isLcaWorkday(iso: string): boolean {
+  return isBusinessDay(iso);
 }
 
 /** The same weekday in the `weeks` before `date`, oldest first, the days DOL was closed left out. */

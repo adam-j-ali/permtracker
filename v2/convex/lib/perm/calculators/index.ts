@@ -123,6 +123,7 @@ export {
 } from './decisionPace';
 export {
   estimatePwdQueue,
+  dolDaysAfter,
   monthInDolTable,
   estimatePwdDay,
   estimatePwdDetermination,

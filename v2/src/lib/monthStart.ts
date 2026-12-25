@@ -1,7 +1,7 @@
 import type { BacklogMonth } from "@/lib/backlogMonths";
 import { HOLD_STATUS } from "@/lib/employerStages";
 import { shiftDay } from "@/lib/filingsByDay";
-import { addBusinessDays, countBusinessDays, isBusinessDay } from "@/lib/perm";
+import { countBusinessDays, dolDaysAfter, federalOfficesOpen } from "@/lib/perm";
 import { ANALYST_REVIEW } from "@/lib/searchStages";
 import { shiftMonth } from "@convex/lib/months";
 
@@ -128,7 +128,7 @@ export function findMonthStarts(series: readonly MonthDay[]): MonthStart[] {
       if (!before || !now) continue;
       const jump = now.decided - now.withdrawn - (before.decided - before.withdrawn);
       if (jump < START_JUMP) {
-        if (isBusinessDay(days[i]!)) quiet++;
+        if (federalOfficesOpen(days[i]!)) quiet++;
         continue;
       }
       // The first jump decides it: a month first seen moving has no start on the record.
@@ -201,8 +201,8 @@ export type NextStart =
  * that: what each start in the record did. Null when there is no start on
  * record or no live figures for the current month.
  *
- * The pace divides by working days from the federal calendar rather than by
- * days that carry a decision (dolPace.ts's businessDayPace): the census
+ * The pace divides by working days from the federal calendar (days federal offices were open) rather than by
+ * days that carry a decision: the census
  * records some decisions on weekends and a few on holidays, and counting those
  * as working days halved February's pace on Nov 16 2026.
  */
@@ -244,11 +244,11 @@ export function estimateNextStart({
   // The soonest start comes when the month is down to the most any recent start had left, the latest at the fewest.
   const needLow = Math.max(0, live.inLine - inLineHigh);
   const needHigh = Math.max(0, live.inLine - inLineLow);
-  if (needHigh === 0) return { ...shared, state: "due", from: addBusinessDays(asOf, 1) };
+  if (needHigh === 0) return { ...shared, state: "due", from: dolDaysAfter(asOf, 1) };
 
   const pace = currentPace(series, days, latest, asOf);
   const startAfter = (need: number) =>
-    pace === null ? null : addBusinessDays(need === 0 ? asOf : addBusinessDays(asOf, Math.ceil(need / pace)), 1);
+    pace === null ? null : dolDaysAfter(need === 0 ? asOf : dolDaysAfter(asOf, Math.ceil(need / pace)), 1);
   return { ...shared, state: "estimate", needLow, needHigh, pace, from: startAfter(needLow), to: startAfter(needHigh) };
 }
 
@@ -280,7 +280,7 @@ export function gradeNextStarts(series: readonly MonthDay[], since: string = COU
   for (const start of findMonthStarts(series).filter((s) => s.day > since)) {
     const before = misses.length;
     for (const day of days) {
-      if (day >= start.day || day < shiftDay(start.day, -GRADE_DAYS) || !isBusinessDay(day)) continue;
+      if (day >= start.day || day < shiftDay(start.day, -GRADE_DAYS) || !federalOfficesOpen(day)) continue;
       const known = series.filter((r) => r.day <= day);
       const live = known.find((r) => r.day === day && r.month === start.previous) ?? null;
       const est = estimateNextStart({ series: known, starts: findMonthStarts(known), live });
@@ -303,7 +303,7 @@ export function gradeNextStarts(series: readonly MonthDay[], since: string = COU
 
 /** Working days after `from` up to and including `to`: 1 for neighbours. */
 function workingDaysAfter(from: string, to: string): number {
-  return Math.max(0, countBusinessDays(from, to) - (isBusinessDay(from) ? 1 : 0));
+  return Math.max(0, countBusinessDays(from, to, federalOfficesOpen) - (federalOfficesOpen(from) ? 1 : 0));
 }
 
 /** The current month's decisions per working day since it began, over at most PACE_DAYS. */
@@ -316,7 +316,7 @@ function currentPace(series: readonly MonthDay[], days: readonly string[], lates
   const to = series.find((r) => r.day === asOf && r.month === latest.month);
   if (!from || !to) return null;
   // Counted from the day after the base: the base's own figures are the end of that day.
-  const workdays = countBusinessDays(shiftDay(base, 1), asOf);
+  const workdays = countBusinessDays(shiftDay(base, 1), asOf, federalOfficesOpen);
   const gained = to.decided - from.decided;
   if (workdays < PACE_MIN_DAYS || gained <= 0) return null;
   return Math.round(gained / workdays);

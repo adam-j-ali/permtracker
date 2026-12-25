@@ -559,8 +559,8 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
                 <b className="font-semibold text-foreground">{formatDay(dated.earliest)}</b> and{" "}
                 <b className="font-semibold text-foreground">{formatDay(dated.latest)}</b>.{" "}
                 {formatInt(dated.requestsAhead)} PERM wage requests filed before this one are still in process, and DOL
-                has been finishing about {formatInt(Math.round(dated.pace))} on each day it works (weekdays that
-                aren&apos;t federal holidays).
+                has been finishing about {formatInt(Math.round(dated.pace))} on each day it works (weekdays
+                that aren&apos;t federal holidays or days off by executive order).
                 {dayData?.tested
                   ? ` Tested on ${formatInt(dayData.tested.decided)} requests DOL has since decided, the date was ${
                       dayData.tested.typicalMissDays === 0

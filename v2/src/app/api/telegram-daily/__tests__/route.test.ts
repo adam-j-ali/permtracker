@@ -82,6 +82,19 @@ describe("POST /api/telegram-daily", () => {
     expect(lca.text).toMatch(/Checked once a day, early in the morning, so today's come tomorrow/);
   });
 
+  it("names Christmas Eve's LCAs on Christmas, a day DOL's other work was closed by order", async () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-25T15:00:00Z"), toFake: ["Date"] });
+    try {
+      reads.getLcaDayReading.mockImplementation(async (d: string) =>
+        d === "2026-12-25" ? { day: d, certified: 0, denied: 0, withdrawn: 0, read: false } : { day: d, certified: 9, denied: 0, withdrawn: 0, read: true },
+      );
+      const body = (await (await call()).json()) as { parts: { part: string; text: string }[] };
+      expect(body.parts.find((p) => p.part === "lca")!.text).toContain("Thursday, December 24");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("gives H-2 its newest whole day, and USCIS its newest day with decisions, when today's aren't read yet", async () => {
     // A morning's H-2 moves are the working day before's decisions: the DOL day before. The sample's USCIS decisions
     // load overnight.

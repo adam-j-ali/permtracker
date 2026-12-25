@@ -15,6 +15,7 @@ import { getNewestBulletin } from "@/lib/db/bulletin";
 import { listPolicyNotices } from "@/lib/db/policyNotices";
 import { getDayDecisions, getDecisionDays } from "@/lib/db/uscisDecisions";
 import { getLcaDayReading } from "@/lib/db/lcaBoard";
+import { isLcaWorkday } from "@/lib/pulseStats";
 import { lastWorkdayBefore } from "@/lib/todaySoFar";
 import { getBlockReceivedSpans } from "@/lib/db/uscisSample";
 import { summariseDay } from "@/lib/dailyUpdate";
@@ -60,7 +61,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const lcaRead = await getLcaDayReading(day).catch(softFail("telegram-daily.lcaDay", null));
   if (lcaRead) {
     const total = lcaRead.certified + lcaRead.denied + lcaRead.withdrawn;
-    const prior = lcaRead.read || total > 0 ? null : lastWorkdayBefore(day);
+    const prior = lcaRead.read || total > 0 ? null : lastWorkdayBefore(day, isLcaWorkday);
     const shown = prior ? await getLcaDayReading(prior).catch(softFail("telegram-daily.lcaDayBefore", null)) : lcaRead;
     if (shown) {
       programs.lca = { certified: shown.certified, denied: shown.denied, withdrawn: shown.withdrawn };

@@ -15,7 +15,7 @@
  * Plain module, so the unit project tests it and the client picker imports it.
  */
 
-import { isWorkday } from "@/lib/decisionPeriods";
+import { isWorkday, worksOn, type WorkdayRule } from "@/lib/decisionPeriods";
 import { periodLabel, periodOf, sameTimeLastYear, shiftPeriod, type Period } from "@/lib/search/periods";
 import { dayFromNumber, dayNumber } from "@/lib/time";
 import { shortDate } from "@convex/lib/months";
@@ -243,9 +243,9 @@ export function writePick(p: Pick, b: PickBounds): Record<(typeof PICK_KEYS)[num
  * DOL's working day before `day`; it never runs past the longest closure on record. The day a comparison sets beside a
  * working day, so a record that counts today so far carries this day counted to the same time.
  */
-export function workdayBefore(day: string): string {
+export function workdayBefore(day: string, rule: WorkdayRule = true): string {
   let d = addDays(day, -1);
-  for (let i = 0; i < 60 && !isWorkday(d); i++) d = addDays(d, -1);
+  for (let i = 0; i < 60 && !worksOn(d, rule); i++) d = addDays(d, -1);
   return d;
 }
 
@@ -255,7 +255,7 @@ export function workdayBefore(day: string): string {
  * weekdays line up (the decisions chart's rule, src/lib/decisionPeriods.ts). A record of filings counts every
  * calendar day. "Pick another" with nothing picked yet reads as the period before.
  */
-export function againstOf(p: Pick, workdays: boolean): Period | null {
+export function againstOf(p: Pick, workdays: WorkdayRule): Period | null {
   if (p.vs === "off") return null;
   if (p.vs === "other" && p.other) return p.other;
   if (p.vs === "year") {
@@ -267,13 +267,13 @@ export function againstOf(p: Pick, workdays: boolean): Period | null {
   }
   // A working day is set beside the working day before it; a weekend or a holiday beside the same day a week before.
   if (workdays && p.period.grain === "day") {
-    return periodOf(isWorkday(p.period.start) ? workdayBefore(p.period.start) : addDays(p.period.start, -7), "day");
+    return periodOf(worksOn(p.period.start, workdays) ? workdayBefore(p.period.start, workdays) : addDays(p.period.start, -7), "day");
   }
   return shiftPeriod(p.period, -1);
 }
 
 /** "Nov 2026, compared with Oct 2026", or the period alone with the comparison off. */
-export function pickWords(p: Pick, workdays: boolean): string {
+export function pickWords(p: Pick, workdays: WorkdayRule): string {
   const against = againstOf(p, workdays);
   return against ? `${periodLabel(p.period)}, compared with ${periodLabel(against)}` : periodLabel(p.period);
 }

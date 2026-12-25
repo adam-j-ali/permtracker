@@ -26,6 +26,7 @@ import { countBusinessDays, isBusinessDay } from "@/lib/perm";
 import type { FlowSpan } from "@/lib/pwdNow";
 import { periodLabel, periodOf, sameTimeLastYear, shiftPeriod, type Period } from "@/lib/search/periods";
 import { clockLabel, dayFromNumber, dayNumber, easternDay } from "@/lib/time";
+import { isLcaWorkday } from "@/lib/pulseStats";
 import { dayName, lastWorkdayBefore } from "@/lib/todaySoFar";
 import { monthDay } from "@convex/lib/months";
 
@@ -164,7 +165,7 @@ export function lcaToday(days: readonly LcaDay[], asOf: number | null, now: numb
   const byDate = new Map(days.map((d) => [d.date, d]));
   // The morning pass has read today's batch once our check's newest pass is today's.
   const read = asOf !== null && easternDay(asOf) === day;
-  const want = lastWorkdayBefore(day);
+  const want = lastWorkdayBefore(day, isLcaWorkday);
   return {
     now,
     day,

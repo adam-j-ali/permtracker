@@ -224,8 +224,8 @@ export function NextMonthStart({
             small month. Its last estimate named Friday, Nov 20, three working days after the real start on Tuesday, Nov 17.
           </p>{" "}
           <p>
-            The pace is {now}&rsquo;s decisions per working day since it began, over the last week at most. Weekends
-            and federal holidays aren&rsquo;t working days.
+            The pace is {now}&rsquo;s decisions per working day since it began, over the last week at most. Weekends,
+            federal holidays and days off by executive order aren&rsquo;t working days.
           </p>{" "}
           <p>
             We ran it on the record as it stood each working day in the two weeks before the last three starts. It
