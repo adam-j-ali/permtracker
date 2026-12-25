@@ -269,7 +269,9 @@ export async function H1bEmployersPage({ state }: { state: string }) {
         </p>{" "}
         <p>
           The marks on a row: <Link href="/glossary#h1b-dependent"><KeepWhole>{"H-1B dependent"}</KeepWhole></Link> when most of the year&apos;s
-          LCAs declared it; PERM cases <Link href="/perm-employers/under-review">DOL has on hold</Link> today; WARN{" "}
+          LCAs declared it (in fiscal 2026,{" "}
+          <Link href="/blog/h1b-enforcement-and-accountability-act">99.5% of such filings claimed the exemption</Link>{" "}
+          from its extra promises); PERM cases <Link href="/perm-employers/under-review">DOL has on hold</Link> today; WARN{" "}
           <Link href="/layoffs">layoff notices</Link> in the last two years; an active{" "}
           <Link href="/debarments">debarment</Link>; and a willful violation only when most of the year&apos;s LCAs
           declared one.

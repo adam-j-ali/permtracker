@@ -89,7 +89,7 @@ function CaseFacts({ c, filed, firm }: { c: DayCase; filed: boolean; firm: boole
     facts.push({
       key: "wage-request",
       node: (
-        <IntentLink href={caseHref(c.wageRequest)} className="link">
+        <IntentLink href={caseHref(c.wageRequest)} className="link inline-flex min-h-11 items-center sm:min-h-0">
           Wage request {c.wageRequest}
         </IntentLink>
       ),
@@ -99,7 +99,7 @@ function CaseFacts({ c, filed, firm }: { c: DayCase; filed: boolean; firm: boole
     facts.push({
       key: "named-by",
       node: (
-        <IntentLink href={caseHref(c.caseNumber)} className="link">
+        <IntentLink href={caseHref(c.caseNumber)} className="link inline-flex min-h-11 items-center sm:min-h-0">
           {namedByLabel(c.namedBy)}
         </IntentLink>
       ),
@@ -107,7 +107,7 @@ function CaseFacts({ c, filed, firm }: { c: DayCase; filed: boolean; firm: boole
   }
   if (facts.length === 0) return null;
   return (
-    <span className="flex flex-wrap gap-x-4 text-sm text-soft">
+    <span className="flex flex-wrap items-center gap-x-4 text-sm text-soft">
       {facts.map((f) => (
         <Fragment key={f.key}>
           <span>{f.node}</span>{" "}
