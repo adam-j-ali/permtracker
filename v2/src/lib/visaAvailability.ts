@@ -116,6 +116,7 @@ export function i485FilingSentence({
   country,
   priorityDate,
   today,
+  pathPicked = true,
 }: {
   bulletins: readonly BulletinMonth[];
   charts: readonly ChartMonth[] | null;
@@ -123,6 +124,8 @@ export function i485FilingSentence({
   country: CountryKey;
   priorityDate: string;
   today: string;
+  /** False while the case hasn't said US or consulate: only someone in the United States can file an I-485. */
+  pathPicked?: boolean;
 }): string | null {
   const thisMonth = today.slice(0, 7);
   const verdicts = (charts ?? [])
@@ -134,7 +137,7 @@ export function i485FilingSentence({
   const open = verdicts.find((v) => v.can);
   if (open) {
     const when = open.month === thisMonth ? "now" : `from ${longDate(`${open.month}-01`)}`;
-    return `You can file your I-485 ${when}: for ${monthYear(open.month)}, USCIS accepts filings by the ${open.chart} chart, and your priority date is current on it.`;
+    return `${pathPicked ? "You" : "If you're in the United States, you"} can file your I-485 ${when}: for ${monthYear(open.month)}, USCIS accepts filings by the ${open.chart} chart, and your priority date is current on it.`;
   }
   const newest = bulletins.map((b) => b.bulletinMonth).sort().at(-1);
   const unnamed = newest && newest > last.month ? ` USCIS hasn't named its chart for ${monthYear(newest)} yet.` : "";

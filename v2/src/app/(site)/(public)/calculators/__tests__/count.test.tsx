@@ -13,7 +13,7 @@ import CalculatorsPage from "../page";
 describe("the calculators page's count", () => {
   it("opens with the site map's number of calculators", () => {
     render(<CalculatorsPage />);
-    const lede = screen.getByText(/calculators that work from/);
+    const lede = screen.getByText(/calculators on the government/);
     expect((lede.textContent ?? "").match(/\d+/g)!.map(Number)).toEqual([CALCULATOR_PAGES.length]);
   });
 

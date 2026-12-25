@@ -6,6 +6,7 @@ import { Fragment, useState, useEffect, useRef } from "react";
 import { useNavigationLoading } from "@/hooks/useNavigationLoading";
 import { useQuery } from "convex/react";
 import { useLeave } from "@/hooks/useLeave";
+import { afterUnsavedWork } from "@/lib/forms/unsavedGuard";
 import { CaretDownIcon, ChatTextIcon, CircleNotchIcon, EyeSlashIcon, GearIcon as Settings, ListIcon as Menu, SignOutIcon, XIcon } from "@phosphor-icons/react";
 import { usePrivacyMask } from "@/components/security/PrivacyMask";
 import { PRIVACY_MASK_SHORTCUT, privacyMaskLabel } from "@/lib/privacyMask";
@@ -117,7 +118,7 @@ function UserMenu({ userName, onFeedback }: UserMenuProps) {
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          onSelect={() => void leave("chosen")}
+          onSelect={() => afterUnsavedWork(() => void leave("chosen"))}
           className="flex min-h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-muted"
         >
           <SignOutIcon className="size-4" />
@@ -360,7 +361,7 @@ export default function Header(): React.ReactElement {
                 <button
                   onClick={() => {
                     setIsMobileMenuOpen(false);
-                    void leave("chosen");
+                    afterUnsavedWork(() => void leave("chosen"));
                   }}
                   className="flex min-h-12 w-full items-center gap-3 text-left text-lg text-soft"
                 >

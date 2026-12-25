@@ -59,7 +59,8 @@ describe("To do now: the one thing to do on the person's own road", () => {
 
   it("with no deadline: asking USCIS once the case is past normal processing, then filing the I-485 once the date is current", () => {
     expect(doNowOf({ _id: "c1" }, TODAY, [ask("now")], true)).toEqual({ label: "You can ask USCIS about your I-485 now", href: "/tools/uscis-case-inquiry" });
-    expect(doNowOf({ _id: "c1" }, TODAY, [ask("later")], true)).toEqual({ label: "Your priority date is current: you can file your I-485", href: "/cases/c1" });
+    expect(doNowOf({ _id: "c1", greenCardPath: "adjustment" } as never, TODAY, [ask("later")], true)).toEqual({ label: "Your priority date is current: you can file your I-485", href: "/cases/c1" });
+    expect(doNowOf({ _id: "c1" }, TODAY, [ask("later")], true)?.label).toBe("Your priority date is current: if you're in the United States, you can file your I-485");
     expect(doNowOf({ _id: "c1", i485FilingDate: "2026-11-01" }, TODAY, [ask("later")], true)).toBeNull();
   });
 

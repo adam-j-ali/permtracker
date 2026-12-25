@@ -127,8 +127,10 @@ export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInq
   if (askable) return { label: `You can ask USCIS about your ${askable.form} now`, href: "/tools/uscis-case-inquiry" };
 
   // A consular case never files an I-485: its documents go to NVC, and the consulate issues the visa.
-  if (lineCurrent && greenCardPathOf(c as never) !== "consular" && !i485Filed(c)) {
-    return { label: "Your priority date is current: you can file your I-485", href };
+  const path = greenCardPathOf(c as never);
+  if (lineCurrent && path !== "consular" && !i485Filed(c)) {
+    // Until the case says US or consulate, the I-485 is only for someone in the United States.
+    return { label: `Your priority date is current: ${path ? "" : "if you're in the United States, "}you can file your I-485`, href };
   }
   return null;
 }

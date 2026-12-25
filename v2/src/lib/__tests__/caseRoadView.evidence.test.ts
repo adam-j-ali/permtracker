@@ -253,6 +253,12 @@ describe("whether an unfiled I-485 can be filed, once State has printed next mon
     expect(ask([JAN, DEC], "2026-12-30", "2014-06-01")).toMatch(/^You can file your I-485 now: for December 2026, /);
   });
 
+  it("says it holds inside the United States while the case hasn't said US or consulate", () => {
+    expect(
+      i485FilingSentence({ bulletins, charts: [JAN, DEC], category: "EB2", country: "india" as never, priorityDate: "2014-06-01", today: "2026-12-30", pathPicked: false }),
+    ).toMatch(/^If you're in the United States, you can file your I-485 now: for December 2026, /);
+  });
+
   it("claims nothing from a notice that's a month old, or one that couldn't be read", () => {
     expect(ask([DEC], "2027-01-02")).toBeNull();
     expect(ask([{ month: "2026-12", chart: null }], "2026-12-23")).toBeNull();

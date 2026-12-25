@@ -203,7 +203,7 @@ export function priorityDateWords(c: HomeCaseInput, reading: LineReading | null,
     currentForFiling: current.datesForFiling,
     whatItMeans:
       bulletinSentence({ path: path ?? undefined, i485Filed: i485Filed(c as never), month, current }) ??
-      i485FilingSentence({ bulletins, charts, category: line.category, country: line.country, priorityDate: own.date, today }),
+      i485FilingSentence({ bulletins, charts, category: line.category, country: line.country, priorityDate: own.date, today, pathPicked: !!path }),
     ...(current.finalAction ? {} : { whoIsAhead: `Everyone in ${name} whose priority date is earlier than ${yours}, those after the cutoff included.${people ? ` That's ${rangeText(people.peopleAhead.low, people.peopleAhead.high)} people, families counted, worked out from what USCIS and the State Department publish.` : ""}` }),
   };
 }

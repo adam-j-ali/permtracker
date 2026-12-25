@@ -277,7 +277,7 @@ export function BulletinLineCard({ caseData, where = "in the case form" }: { cas
             current: { finalAction: finalAction.isCurrent, datesForFiling: datesForFiling.isCurrent },
           })
         : line && priority && category && column
-          ? i485FilingSentence({ bulletins: bulletinsOf(line), charts: uscisCharts, category, country: column, priorityDate: priority.date, today: easternDay() })
+          ? i485FilingSentence({ bulletins: bulletinsOf(line), charts: uscisCharts, category, country: column, priorityDate: priority.date, today: easternDay(), pathPicked: path !== undefined })
           : null;
 
   return (

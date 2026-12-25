@@ -28,6 +28,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { guardUnsaved } from "@/lib/forms/unsavedGuard";
+
 export interface UseUnsavedChangesOptions {
   /**
    * Initial dirty state (default: false)
@@ -227,6 +229,7 @@ export function useUnsavedChanges(
         // Plain Back lands on this page's own first entry, so the way out is past it and the guard's copy.
         // Opened straight on the form there's nothing before it, and the dashboard is the way out.
         if (window.history.length > 2) window.history.go(-2);
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load, like every other way out of a form
         else window.location.assign("/dashboard");
       });
     };
@@ -274,6 +277,18 @@ export function useUnsavedChanges(
 
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
+  }, [isDirty, isSubmitting, disabled]);
+
+  // Signing out by hand isn't a link: the account menu asks through this form's dialog while there's work to lose.
+  useEffect(() => {
+    if (!isDirty || isSubmitting || disabled) return;
+    return guardUnsaved((leave) => {
+      setShouldShowDialog(true);
+      setPendingNavigation(() => () => {
+        navigationInitiatedRef.current = true;
+        leave();
+      });
+    });
   }, [isDirty, isSubmitting, disabled]);
 
   // Set dirty state

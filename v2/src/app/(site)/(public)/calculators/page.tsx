@@ -136,7 +136,7 @@ export default function CalculatorsPage() {
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Give your dates or your category and get an answer about your own case, from {CALCULATOR_PAGES.length} free
-          calculators that work from the government&apos;s own rules and figures.
+          calculators on the government&apos;s own rules and figures.
         </p>
       </header>
     </div>{" "}
