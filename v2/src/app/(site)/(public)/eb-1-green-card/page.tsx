@@ -35,6 +35,7 @@ import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { shiftMonth } from "@convex/lib/months";
 import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /**
  * "How long does an EB-1 take, and who qualifies?" The first screen is USCIS's posted I-140 time for each of the three
@@ -138,7 +139,8 @@ export default async function Eb1Page() {
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {keepWhole(lead)}
-        </p>
+        </p>{" "}
+        <AnswerShare line={lead} path="/eb-1-green-card" />
       </header>
 
       <FigureRow className="mt-6">
