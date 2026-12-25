@@ -148,7 +148,6 @@ export function useUnsavedChanges(
 
   // Track if we're handling a popstate navigation
   const isHandlingPopstateRef = useRef(false);
-  const pendingPopstateUrlRef = useRef<string | null>(null);
 
   // Track isSubmitting in a ref so cleanup can access current value
   const isSubmittingRef = useRef(isSubmitting);
@@ -208,8 +207,8 @@ export function useUnsavedChanges(
       // Re-check refs — markNavigating() or disabled may have changed since effect setup
       if (navigationInitiatedRef.current || isSubmittingRef.current || disabledRef.current) return;
 
-      // Store the URL user was trying to go to (will be the URL after popstate)
-      pendingPopstateUrlRef.current = window.location.href;
+      // Where Back landed: this page's own first entry, or an address further back.
+      const wanted = window.location.href;
 
       // Push state back to prevent navigation
       window.history.pushState({ unsavedChangesGuard: true }, "", currentUrl);
@@ -217,13 +216,18 @@ export function useUnsavedChanges(
       // Show dialog and set callback to actually navigate
       setShouldShowDialog(true);
       setPendingNavigation(() => () => {
+        // The person chose to leave: no second question from the browser.
+        navigationInitiatedRef.current = true;
         isHandlingPopstateRef.current = true;
-        // Navigate to the URL user originally wanted
-        if (pendingPopstateUrlRef.current) {
-          window.location.href = pendingPopstateUrlRef.current;
-        } else {
-          window.history.back();
+        // A jump further back than this page lands on another address: go there.
+        if (wanted !== currentUrl) {
+          window.location.assign(wanted);
+          return;
         }
+        // Plain Back lands on this page's own first entry, so the way out is past it and the guard's copy.
+        // Opened straight on the form there's nothing before it, and the dashboard is the way out.
+        if (window.history.length > 2) window.history.go(-2);
+        else window.location.assign("/dashboard");
       });
     };
 
