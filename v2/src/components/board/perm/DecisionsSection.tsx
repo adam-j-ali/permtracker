@@ -50,6 +50,7 @@ import { getCoverageWindows, type CoverageWindows } from "@/lib/db/decidedDays";
 import { getLiveMirrorSize } from "@/lib/db/publicData";
 import {
   fillZeros,
+  checksAfterFile,
   outcomeByQuarter,
   pace,
   weekdayExtremes,
@@ -168,12 +169,13 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
   // corpus, so a day with no row is a day DOL decided nothing. The live scan
   // is contiguous and needs no fill.
   const record: ActivityDay[] = fillZeros(disclosure?.days ?? []);
+  // The days only our check holds: DOL's newest file covers the check's first weeks too.
+  const liveOnly = checksAfterFile(record, live?.days ?? []);
   const weekends = weekendDaysWorked(weekdayProfile(record));
-  const quarters = outcomeByQuarter([...record, ...(live?.days ?? [])]);
+  const quarters = outcomeByQuarter([...record, ...liveOnly]);
   const extremes = weekdayExtremes(record, 5);
   const idleWeekdays = zeroWeekdays(record);
-  // DOL's file, then our own daily check from the day it began: two records, never one line.
-  const held = [record, live?.days ?? []].filter((d) => d.length > 0);
+  const held = [record, liveOnly].filter((d) => d.length > 0);
   const recordTotal = record.reduce((a, b) => a + b.total, 0);
 
   const schema = datasetSchemaFor(SITE_URL, DECISIONS_DATASETS, {
@@ -327,15 +329,12 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
       ) : null}
 
       {series.length > 0 ? (
-        <FinePrint summary="The break, and October 2025" className="mt-4">
-          <p>
-            The quarterly disclosure file ends{" "}
-            {fileEnds ?? "with its last quarter"} and our
-            daily check of DOL&apos;s case status begins{" "}
-            {dateWords(live?.days[0]?.date) ?? "later"}
-            {gapDays !== null ? `. Drawing those ${gapDays} days as zero` : ". Drawing that gap as zero"}{" "}
-            would invent a second national stoppage that never happened.
-          </p>{" "}
+        <FinePrint summary={gapDays && gapDays > 0 ? "The break, and October 2025" : "October 2025"} className="mt-4">
+          {gapDays && gapDays > 0 ? (
+            <p>
+              {`The quarterly disclosure file ends ${fileEnds ?? "with its last quarter"} and our daily check of DOL's case status begins ${dateWords(firstObserved) ?? "later"}. The ${gapDays} days between them were counted by neither, so they're left out.`}
+            </p>
+          ) : null}{" "}
           <p>
             October 2025 ended when DOL announced on the 31st that it had{" "}
             <a
