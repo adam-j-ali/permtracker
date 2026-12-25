@@ -70,9 +70,9 @@ The site runs on an Oracle server behind Cloudflare (since Sep 28 2026; runbook
 [`v2/scripts/oracle/README.md`](v2/scripts/oracle/README.md)). Vercel is retired.
 
 - **Site:** a push to `main` runs `Oracle build and deploy`. It builds at once, and
-  goes live only in the 1 to 5 AM Eastern window (the server's 2 AM run ships main
-  when the site changed; `gh workflow run oracle-deploy.yml -f when=now` for an
-  urgent fix). Every deploy empties the page cache, so they're batched.
+  goes live with `gh workflow run oracle-deploy.yml -f when=now`, at most once an
+  hour, once the change is ready. A push nobody releases goes live in the server's
+  2 AM run. Every deploy empties the page cache, so they're batched.
 - **Convex:** `pnpm convex:deploy` from `v2/`, by hand, once GitHub's suite is green: it refuses an
   unclean, unpushed or untested commit and records the commit it deployed (`DEPLOYED_COMMIT`; rollback in
   `v2/scripts/oracle/README.md`).
