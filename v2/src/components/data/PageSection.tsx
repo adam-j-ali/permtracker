@@ -57,7 +57,7 @@ export function PageSection({
             lined ? (
               <hgroup className="min-w-0 flex-1">
                 {heading}{" "}
-                <p className="mt-1 text-base leading-snug text-soft sm:hidden">{foldLine}</p>
+                <p className="mt-1 text-base leading-snug text-soft sm:hidden">{foldLine ? keepWhole(foldLine) : null}</p>
               </hgroup>
             ) : (
               heading

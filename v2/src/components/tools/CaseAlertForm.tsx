@@ -198,7 +198,7 @@ export function CaseAlertForm({
       className={cn("print:hidden", className)}
     >
       <label htmlFor={inputId} className="block font-heading text-lg font-bold leading-snug text-foreground">
-        {step ? <KeepWhole>{`Email me when ${step.next} may follow this ${step.first}`}</KeepWhole> : <>Email me when DOL changes this {noun}&apos;s status</>}
+        {step ? <KeepWhole>{`Email me when ${step.next} may follow this ${step.first}`}</KeepWhole> : <KeepWhole>{`Email me when DOL changes this ${noun}'s status`}</KeepWhole>}
       </label>{" "}
       <p className="mt-1 text-sm leading-relaxed text-foreground">
         {step

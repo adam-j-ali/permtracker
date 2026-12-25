@@ -56,7 +56,7 @@
 import { chromium, firefox, webkit } from "playwright-core";
 
 import { coveredText } from "./lib_covered_text.mjs";
-import { PROGRAM_NAME_SOURCE, pastTheEdge, splitNames } from "./lib_phone_checks.mjs";
+import { PROGRAM_NAME_SOURCE, pastTheEdge, sentenceInPieces, splitNames } from "./lib_phone_checks.mjs";
 import { sendAuditKeyOnCheckedRoutes } from "./lib_audit_routes.mjs";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -260,6 +260,7 @@ async function sweepOne(page, open, errors, width, entry) {
   const past = await page.evaluate(pastTheEdge, width);
   const covered = (await page.evaluate(coveredText)).map((c) => `${width}: ${c}`);
   const split = (await page.evaluate(splitNames, PROGRAM_NAME_SOURCE)).map((s) => `${width}: ${s}`);
+  const pieces = await page.evaluate(sentenceInPieces, PROGRAM_NAME_SOURCE);
   const spills = []; // at the wide sizes, in Safari's and Firefox's engines
   if (width === WIDTHS[0]) {
     for (const wide of WIDE) {
@@ -274,9 +275,9 @@ async function sweepOne(page, open, errors, width, entry) {
     }
     await page.setViewportSize({ width, height: 844 });
   }
-  if (r.overflow > 0 || past.length || r.smallN || r.tapsN || covered.length || (SPLIT_BLOCKS && split.length) || spills.length || (ENGINE && errors.length)) bad++;
+  if (r.overflow > 0 || past.length || r.smallN || r.tapsN || covered.length || pieces.length || (SPLIT_BLOCKS && split.length) || spills.length || (ENGINE && errors.length)) bad++;
   console.log(
-    `${width} ${p}  overflow=${r.overflow}px  past=${past.length}  small=${r.smallN}  taps=${r.tapsN}  covered=${covered.length}  split=${split.length}${ENGINE ? `  wide=${spills.length}  errors=${errors.length}` : ""}  (${secs} s)`,
+    `${width} ${p}  overflow=${r.overflow}px  past=${past.length}  small=${r.smallN}  taps=${r.tapsN}  covered=${covered.length}  split=${split.length}  pieces=${pieces.length}${ENGINE ? `  wide=${spills.length}  errors=${errors.length}` : ""}  (${secs} s)`,
   );
   for (const c of r.culprit.slice(-3)) console.log(`    wide: ${c}`);
   for (const e of past.slice(0, 4)) console.log(`    past: ${e}`);
@@ -284,6 +285,7 @@ async function sweepOne(page, open, errors, width, entry) {
   for (const t of r.taps) console.log(`    tap: ${t}`);
   for (const c of covered.slice(0, 6)) console.log(`    covered: ${c}`);
   for (const s of split.slice(0, 6)) console.log(`    split: ${s}`);
+  for (const s of pieces.slice(0, 6)) console.log(`    in pieces: ${s}`);
   for (const s of spills.slice(0, 6)) console.log(`    at a wide size: ${s}`);
   if (ENGINE) for (const x of errors.slice(0, 4)) console.log(`    script error: ${x}`);
   if (process.env.SHOTS && width === 390) await page.screenshot({ path: `${process.env.SHOTS}/${p.replace(/\W+/g, "_") || "home"}-${width}.png` });

@@ -144,7 +144,7 @@ def checks(base: str, extra: list[str] | None = None, sha: str | None = None) ->
         {"key": "axe", "title": "Accessibility (axe, WCAG AA)", "cmd": ["node", "scripts/audit_axe.mjs", base, *swept, *workers], "limit": 900},
         {"key": "phone", "title": "Phone widths (overflow, text size, tap size, split names)", "cmd": ["node", "scripts/phone_sweep.mjs", base, *swept, *workers], "limit": 900,
          # A page with nothing wrong prints a line too; the report keeps the lines with findings.
-         "clean": r"overflow=0px\s+(past=0\s+)?small=0\s+taps=0(\s+covered=0)?(\s+split=0)?(\s+\([\d.]+ s\))?\s*$"},
+         "clean": r"overflow=0px\s+(past=0\s+)?small=0\s+taps=0(\s+covered=0)?(\s+split=0)?(\s+pieces=0)?(\s+\([\d.]+ s\))?\s*$"},
         # A figure reading 0, a link that leads nowhere, a long list with no pager, a page far longer on a phone. It
         # warns and never fails a page for them (exit 1 only when a page didn't load).
         {"key": "controls", "title": "Zeros, dead links, long lists, phone length", "cmd": ["node", "scripts/audit_controls.mjs", base, *pages, *workers], "limit": 300,

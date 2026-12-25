@@ -389,12 +389,13 @@ export const mdxComponents: MDXComponents = {
       {children}
     </ol>
   ),
-  // A link that is the whole item stands alone on its line, so on a phone it gets the 44px tap floor.
+  // A link that is the whole item stands alone on its line, so on a phone it gets the 44px tap floor: by padding, since a
+  // flex box lays the words around a kept-whole name ("I-140") side by side.
   li: ({ children, ...props }) => (
     <li
       className={
         isValidElement<{ href?: string }>(children) && children.props.href
-          ? "leading-relaxed text-soft max-sm:[&>a]:inline-flex max-sm:[&>a]:min-h-11 max-sm:[&>a]:items-center"
+          ? "leading-relaxed text-soft max-sm:[&>a]:block max-sm:[&>a]:py-[9px]"
           : "leading-relaxed text-soft"
       }
       {...props}

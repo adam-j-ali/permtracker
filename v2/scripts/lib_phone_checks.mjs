@@ -1,5 +1,5 @@
 /**
- * Two of the phone sweep's checks, each run inside the page (Playwright's page.evaluate), so each function
+ * Three of the phone sweep's checks, each run inside the page (Playwright's page.evaluate), so each function
  * holds everything it uses: nothing from this module's scope reaches the page.
  *
  * - `pastTheEdge(edge)`: elements in <main> whose right edge passes the screen's and that no box clips or
@@ -8,6 +8,8 @@
  *   page's search chip, Nov 23 2026). This names the spill whatever body does.
  * - `splitNames(source)`: a program or form name drawn across two lines ("CW-" then "1"). The pattern is
  *   src/lib/programNames.json's, the one KeepWhole and the articles' plugin use; it's passed in as a string.
+ * - `sentenceInPieces(source)`: a sentence laid out as side-by-side columns, because a flex row makes a box of each run of
+ *   text around a kept-whole name ("Approved | I-140 | , no visa number"). Every article's related list did, Dec 25 2026.
  */
 import programNames from "../src/lib/programNames.json" with { type: "json" };
 
@@ -77,6 +79,23 @@ export function splitNames(source) {
       const around = text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, " ").trim();
       if (lines(rects) > 1) found.push(`${m[0]} in ${label(el)} "${around}"`);
     }
+  }
+  return [...new Set(found)];
+}
+
+export function sentenceInPieces(source) {
+  const name = new RegExp(`^(?:${source})$`);
+  const main = document.querySelector("main");
+  if (!main) return [];
+  const found = [];
+  for (const span of main.querySelectorAll("span")) {
+    const row = span.parentElement;
+    if (!row || !name.test((span.textContent || "").trim())) continue;
+    const cs = getComputedStyle(row);
+    if (!cs.display.includes("flex") || cs.flexDirection.startsWith("column")) continue;
+    if (![...row.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (row.getBoundingClientRect().height === 0 && row.closest("details:not([open])")) continue;
+    found.push(`${row.tagName.toLowerCase()} "${(row.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60)}"`);
   }
   return [...new Set(found)];
 }

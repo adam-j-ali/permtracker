@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PROGRAM_NAME_SOURCE as SITE_SOURCE } from "@/lib/programNames";
-import { PROGRAM_NAME_SOURCE, pastTheEdge, splitNames } from "../../../scripts/lib_phone_checks.mjs";
+import { PROGRAM_NAME_SOURCE, pastTheEdge, sentenceInPieces, splitNames } from "../../../scripts/lib_phone_checks.mjs";
 
 /**
- * The phone sweep's two page checks (scripts/lib_phone_checks.mjs), with the layout a browser would give
+ * The phone sweep's page checks (scripts/lib_phone_checks.mjs), with the layout a browser would give
  * stubbed in: happy-dom draws nothing, so each box and each run of text is placed by hand. What these hold is
  * the judgement (which spill counts, what a split is); the probe page, scripts/fixtures/phone_sweep_probe.html,
  * holds the measuring in a real browser.
@@ -118,5 +118,26 @@ describe("splitNames", () => {
     document.body.innerHTML = "<header>H-1B</header><main><p>No names.</p></main>";
     lay({ "H-1B": 2 });
     expect(splitNames(PROGRAM_NAME_SOURCE)).toEqual([]);
+  });
+});
+
+describe("sentenceInPieces", () => {
+  const link = (style: string) =>
+    `<main><a href="/x" style="${style}">Approved <span>I-140</span>, no visa number</a></main>`;
+
+  it("names a sentence a flex row lays out as columns", () => {
+    document.body.innerHTML = link("display: inline-flex");
+    expect(sentenceInPieces(PROGRAM_NAME_SOURCE)).toEqual(['a "Approved I-140, no visa number"']);
+  });
+
+  it("passes the same sentence in a block, in a column, and a row holding only the name", () => {
+    for (const html of [
+      link("display: block"),
+      link("display: flex; flex-direction: column"),
+      '<main><a href="/x" style="display: flex"><span>I-140</span></a></main>',
+    ]) {
+      document.body.innerHTML = html;
+      expect(sentenceInPieces(PROGRAM_NAME_SOURCE)).toEqual([]);
+    }
   });
 });

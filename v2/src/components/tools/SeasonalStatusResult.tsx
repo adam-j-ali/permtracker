@@ -506,7 +506,7 @@ export async function SeasonalLookup({ caseNumber }: { caseNumber: string }) {
           </>
         ) : (
           <>
-            {entry?.summary ?? null}{" "}
+            {entry ? keepWhole(entry.summary) : null}{" "}
             {undated ? <SeenDecision status={row.status} seen={seen} filedOn={filedDay} daily={false} drawn={span !== null} /> : null}
           </>
         )}

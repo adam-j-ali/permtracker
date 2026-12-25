@@ -37,7 +37,7 @@ def main() -> int:
         failures.append(f"a clean line that counts covered text is left out of the report (got {rc['tail']})")
     # Nov 23 2026: each line also counts what runs past the edge and the names split across lines; a clean line
     # with past=0 and split=0 is still clean, and a line with either is kept with its finding under it.
-    full = [f"390 /page-{i}  overflow=0px  past=0  small=0  taps=0  covered=0  split=0  (2.{i} s)" for i in range(4)]
+    full = [f"390 /page-{i}  overflow=0px  past=0  small=0  taps=0  covered=0  split=0  pieces=0  (2.{i} s)" for i in range(4)]
     full += ["390 /chip  overflow=0px  past=1  small=0  taps=0  covered=0  split=0  (2.9 s)", '    past: li. right=560 "Software"']
     full += ["320 /form  overflow=0px  past=0  small=0  taps=0  covered=0  split=1  (2.8 s)", "    split: 320: CW-1 in p.mt-1"]
     script_f = "import sys\n" + "".join(f"print({ln!r})\n" for ln in full) + "sys.exit(1)\n"
