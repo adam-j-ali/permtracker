@@ -184,9 +184,10 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           How we count
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">
-          We look up millions of online receipt numbers on USCIS&apos;s Case Status page, each about every two days, and count an
-          approval on the day its notice gives. Paper cases aren&apos;t included, and the newest days are still filling. USCIS
-          reports its own total for a month about three weeks after it ends.
+          We look up millions of receipt numbers on USCIS&apos;s Case Status page, each about every two days, and count an
+          approval on the day its notice gives. Most of them start with IOE, USCIS&apos;s online system, and fewer are paper
+          numbers. We don&apos;t check every case, and the newest days are still filling. USCIS reports its own total for a
+          month about three weeks after it ends.
         </p>{" "}
         <p className="mt-2 text-base">
           <Link href="/uscis-decisions" className="link inline-flex min-h-11 items-center">

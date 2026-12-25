@@ -30,7 +30,7 @@ const text = async (form: string) => render(await FormApprovalsPage({ params: Pr
 
 it("counts the decisions by the letters on the receipt, and says IOE names no office", async () => {
   const said = (await text("i-485"))!.replace(/\u2011/g, "-");
-  expect(said).toContain("From December 1, 2026 to December 19, 2026, we saw USCIS decide 24,178 I-485s. The letters show how a case came in, and they don't tell you which office has it now.");
+  expect(said).toContain("From December 1, 2026 to December 19, 2026, we saw USCIS decide 24,178 I-485s. The letters show where the receipt number came from, and they don't tell you which office has the case now.");
   expect(said).toContain(`60 approved, 19 denied. ${tooFewWords("share", 79, "decisions")}`);
   expect(said).toContain("IOE is USCIS's online system and names no office.");
   expect(await text("i-130")).not.toContain("letters on the receipt");

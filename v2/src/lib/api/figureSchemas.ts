@@ -465,7 +465,7 @@ export const UscisMonthSoFarSchema = z
     form: z.string().describe("The form counted, e.g. I-485."),
     month: z.string().describe("The month counted, as YYYY-MM."),
     countedTo: z.string().describe("The newest day counted, as YYYY-MM-DD. The newest days are still filling: see stillBeingCounted."),
-    approved: count("Online cases approved in the month so far, by the date on USCIS's notice. USCIS's own total is higher: paper cases aren't here."),
+    approved: count("Cases our sample saw approved in the month so far, by the date on USCIS's notice. USCIS's own total is higher: we don't check every case."),
     denied: count("Online cases denied in the month so far."),
     workingDaysInMonth: count("Weekdays in the month that aren't federal holidays."),
     approvedPerWorkingDay: z.number().int().nullable().describe("Approvals per working day over the finished days. Null early in a month."),
@@ -481,7 +481,7 @@ export const UscisMonthSoFarSchema = z
       .looseObject({
         from: z.string().describe("The first of the newest seven days we have finished counting, as YYYY-MM-DD."),
         to: z.string().describe("The last of them, as YYYY-MM-DD."),
-        approved: count("Online cases our sample saw approved in those seven days."),
+        approved: count("Cases our sample saw approved in those seven days."),
         approvedWeekBefore: count("Approved in the seven days before, also finished, so the two compare."),
         denied: count("Denied in the seven days."),
         deniedWeekBefore: count("Denied in the seven days before, counted the same way."),
@@ -511,7 +511,7 @@ export const UscisDecisionsSchema = z
       .looseObject({
         from: day("The first day counted"),
         to: day("The last day counted"),
-        approved: count("Online cases our sample saw approved, by the date on USCIS's notice. Paper cases aren't here."),
+        approved: count("Cases our sample saw approved, by the date on USCIS's notice. We don't check every case."),
         denied: count("Online cases our sample saw denied."),
         stillBeingCounted: z.boolean().describe("True when days still being counted are in it: their decisions are still turning up."),
       })
@@ -592,7 +592,7 @@ export const UscisDecisionsSchema = z
           .describe("The most decided first. It isn't a ranking of offices."),
       })
       .nullable()
-      .describe("The form's decisions in the last 28 finished days by the letters on the receipt, whatever the time frame. The letters show how a case came in, never which office has it. Null when the form has under 100 decisions or only one set of letters."),
+      .describe("The form's decisions in the last 28 finished days by the letters on the receipt, whatever the time frame. The letters show where the receipt number came from, never which office has it. Null when the form has under 100 decisions or only one set of letters."),
     dailyMoves: z
       .looseObject({
         from: day("The first finished day counted"),
