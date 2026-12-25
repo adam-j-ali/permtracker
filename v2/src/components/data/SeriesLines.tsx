@@ -148,7 +148,8 @@ export function SeriesLines({
           ))}
         </div>{" "}
         <ChartTips label={label} scroll="" startAtEnd>
-          <div className="relative" style={{ minWidth: n * slot }}>
+          {/* No transition: reduced motion's near-zero one would leave the old width standing while the box scrolls to its end. */}
+          <div className="relative transition-none" style={{ minWidth: n * slot }}>
             <div className="relative h-56">
               {lines.map((v) => (
                 <span key={v} aria-hidden="true" className={cn("absolute inset-x-0 border-t", v === 0 ? "border-t-2 border-foreground" : "border-foreground/20")} style={{ top: `${y(v)}%` }} />
