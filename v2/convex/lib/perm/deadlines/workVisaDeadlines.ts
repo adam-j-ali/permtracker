@@ -19,6 +19,7 @@ import { casePremium, premiumDeadlineLabel } from "../calculators/casePremium";
 import type { PremiumForm } from "../calculators/premiumClock";
 import { cw1ApplicationOpens, cw1GraceEnd, h2aApplicationDue, h2aJobOrderWindow, h2bApplicationWindow, h2DeficiencyResponseDue, h2AppealDue, h2ThreeYearEnd } from "../calculators/h2";
 import { requestDueLabel, requestNoticeOf, rfeEntriesOn, WORK_VISA_RFE_FORMS, type RequestNotice, type RfeEntryForm } from "../rfeForms";
+import { requestsLeft } from "../openRequests";
 import { caseTypeOf, h1bDeniedOn, type CaseType, type WorkVisaTextField } from "../workVisa";
 
 export const WORK_VISA_DEADLINE_TYPES = [
@@ -239,7 +240,7 @@ export function workVisaDeadlines(c: WorkVisaDeadlineCase, today: string): WorkV
       out.push({ type: "premium_action_due", label: premiumDeadlineLabel(premium.form), date: by, daysUntil: daysBetween(today, by), premiumForm: premium.form });
     }
     for (const form of WORK_VISA_RFE_FORMS) {
-      const open = rfeEntriesOn(c.rfeEntries, form).find((e) => e.receivedDate && !e.responseSubmittedDate);
+      const open = requestsLeft(c, rfeEntriesOn(c.rfeEntries, form)).find((e) => e.receivedDate && !e.responseSubmittedDate);
       const due = held(open?.responseDueDate, "responseDueDate");
       if (open && due && !denied) {
         const notice = requestNoticeOf(open);

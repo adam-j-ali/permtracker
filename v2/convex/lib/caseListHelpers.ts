@@ -23,6 +23,7 @@ import { caseTypeOf } from "./perm/workVisa";
 import { auditAsOne } from "./perm/deadlines/auditAnswer";
 import { petitionFormOf } from "./perm/greenCard";
 import { requestNoun, type RequestNotice } from "./perm/rfeForms";
+import { dolRequestsLeft, requestsLeft } from "./perm/openRequests";
 import { easternDay } from "./time";
 import { givenNameOf } from "./caseLabel";
 import { workVisaDeadlines, type WorkVisaDeadlineCase } from "./perm/deadlines/workVisaDeadlines";
@@ -294,10 +295,10 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     isPinned: caseData.isPinned ?? false,
     isProfessionalOccupation: caseData.isProfessionalOccupation,
     // An audit logged as a request too is said once, as the audit.
-    hasActiveRfi: (auditAsOne(caseData).rfiEntries ?? []).some(
+    hasActiveRfi: dolRequestsLeft(caseData, auditAsOne(caseData).rfiEntries ?? []).some(
       (e: { receivedDate?: string; responseSubmittedDate?: string }) => !!e.receivedDate && !e.responseSubmittedDate
     ),
-    hasActiveRfe: (caseData.rfeEntries ?? []).some(
+    hasActiveRfe: requestsLeft(caseData, caseData.rfeEntries ?? []).some(
       (e: { receivedDate?: string; responseSubmittedDate?: string }) => !!e.receivedDate && !e.responseSubmittedDate
     ),
     liveStatus: caseData.liveStatus,
@@ -564,7 +565,9 @@ export interface ReopenStatusResult {
  * // { caseStatus: "i140", progressStatus: "filed" }
  */
 export function determineReopenStatus(caseData: CaseDataForReopenStatus): ReopenStatusResult {
-  const s = calculateAutoStatus({ ...caseData, i140DenialDate: undefined, i130DenialDate: undefined });
+  // A request the denial ended stays ended.
+  const rfeEntries = caseData.rfeEntries && requestsLeft(caseData, caseData.rfeEntries);
+  const s = calculateAutoStatus({ ...caseData, rfeEntries, i140DenialDate: undefined, i130DenialDate: undefined });
   // With neither denial left the rule closes nothing; the guard keeps the type honest.
   const petition = isFamilyBased(caseData) ? "i130" : "i140";
   return { caseStatus: s.caseStatus === "closed" ? petition : s.caseStatus, progressStatus: s.progressStatus };

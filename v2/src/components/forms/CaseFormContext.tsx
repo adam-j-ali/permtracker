@@ -31,6 +31,7 @@ import {
   FormProvider,
   useFormContext,
   type UseFormReturn,
+  useWatch,
 } from "react-hook-form";
 import { zod4Resolver } from "@/lib/forms/zod4-resolver";
 import {
@@ -40,6 +41,7 @@ import {
   type RFEEntry,
 } from "@/lib/forms/case-form-schema";
 import { newEntryId } from "@convex/lib/ids";
+import { REQUEST_ENDED_BY } from "@convex/lib/perm/openRequests";
 import { rfeFormOf, type RfeEntryForm } from "@convex/lib/perm/rfeForms";
 import { DEFAULT_FORM_DATA, initializeFormData } from "./case-form.helpers";
 
@@ -330,6 +332,12 @@ function useRequestArray(kind: RequestKind): RequestArray {
     throw new Error("useRequestEntryArray must be used within RequestArraysProvider (CaseForm or CaseFormProvider)");
   }
   return arrays[kind];
+}
+
+/** The form's values that can end a request (convex/lib/perm/openRequests.ts), as they stand now. */
+export function useRequestFacts(): object {
+  const values: readonly unknown[] = useWatch({ name: [...REQUEST_ENDED_BY] });
+  return Object.fromEntries(REQUEST_ENDED_BY.map((f, i) => [f, values[i]]));
 }
 
 /**

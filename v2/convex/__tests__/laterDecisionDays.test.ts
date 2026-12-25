@@ -90,7 +90,7 @@ describe("what a decision ends", () => {
     const asked = (x: object) => due(x).filter((d) => d.type === "rfe_due").length;
     expect(asked(c)).toBe(1);
     expect(asked({ ...c, eadDenialDate: "2026-12-01" })).toBe(0);
-    expect(asked({ ...c, eadDenialDate: "2026-12-01", eadApprovalDate: "2026-12-10" })).toBe(1);
+    expect(asked({ ...c, eadDenialDate: "2026-12-01", eadApprovalDate: "2026-12-10" })).toBe(0);
     expect(asked({ ...c, eadDenialDate: "2026-12-01", rfeEntries: [request("I-485")] })).toBe(1);
   });
 

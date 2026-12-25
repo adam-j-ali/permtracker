@@ -132,6 +132,9 @@ describe('buildCaseUpdate', () => {
     if ('kind' in both) throw new Error('expected a change');
     expect(both.args.rfeEntries).toHaveLength(2);
     expect(buildCaseUpdate(params({ addRfe: { receivedDate: '2026-10-01', responseDueDate: '2026-12-27' } }), openI140)).toMatchObject({ kind: 'answer' });
+    // One the petition's approval ended doesn't stand in the way of the next.
+    const ended = buildCaseUpdate(params({ addRfe: { receivedDate: '2026-10-01', responseDueDate: '2026-12-27' } }), { ...openI140, i140ApprovalDate: '2026-09-20' });
+    expect('kind' in ended ? null : ended.args.rfeEntries).toHaveLength(2);
     // With both open, an answer date without a form asks which.
     const twoOpen = caseDoc({ rfeEntries: [
       { id: 'rfe_1', receivedDate: '2026-09-01', responseDueDate: '2026-11-27', createdAt: 1 },

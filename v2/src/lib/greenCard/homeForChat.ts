@@ -10,6 +10,7 @@ import { greenCardPathOf } from "@convex/lib/perm";
 import { i539AnswerDue } from "@convex/lib/i539";
 import { i485Filed } from "@convex/lib/perm/filed";
 import { bulletinLineOf, hasNoGreenCard, isCaseBasis, isFamilyBased, PERSONAL_ONLY_BASES, PERSONAL_ONLY_FIELDS, petitionFormOf, withoutPersonalOnlyDetails } from "@convex/lib/perm/greenCard";
+import { requestsLeft } from "@convex/lib/perm/openRequests";
 import { REQUEST_NOTICE_NAMES, requestNoticeOf, rfeFormOf, rfeFormWords, type RfeEntryForm } from "@convex/lib/perm/rfeForms";
 import { GET as bulletinLine } from "@/app/api/bulletin-line/route";
 import { GET as consularScheduling } from "@/app/api/consular-scheduling/route";
@@ -96,23 +97,26 @@ export function requestWords(c: HomeCaseInput, today: string): string {
   const entries = (c as { rfeEntries?: readonly SavedRequest[] | null }).rfeEntries ?? [];
   // The person's own I-539 keeps its request apart from the case's (convex/lib/i539.ts).
   const own = i539AnswerDue(c as never);
-  if (own && own >= today && !entries.some((e) => !e.responseSubmittedDate)) {
+  if (own && own >= today && !requestsLeft(c, [...entries]).some((e) => !e.responseSubmittedDate)) {
     return `Request for evidence on file: your I-539, answer by ${longDate(own) ?? own}, ${inDays(own, today)}. The day on the letter is the one that counts.`;
   }
   if (entries.length === 0) {
     // A saved reading of their USCIS account can hold one, and it isn't read here: the case page shows it with its day.
     return "No request for evidence was typed on this case. One seen in a saved copy of their USCIS account isn't read here: if so, their case page shows it with the last day to answer, so say to look there. If a letter came, it names the last day: offer to add it, then give the general rule.";
   }
-  const ahead = entries
+  // Without one its form's decision ended (convex/lib/perm/openRequests.ts).
+  const left = requestsLeft(c, [...entries]);
+  const ahead = left
     .filter((e) => !e.responseSubmittedDate && !!e.responseDueDate && e.responseDueDate >= today)
     .sort((x, y) => x.responseDueDate!.localeCompare(y.responseDueDate!))
     .map((e) => `${sentName(e)} on file: your ${rfeFormWords(rfeFormOf(e), petitionFormOf(c as never))}, answer by ${longDate(e.responseDueDate) ?? e.responseDueDate}, ${inDays(e.responseDueDate!, today)}.`);
   if (ahead.length > 0) return `${ahead.join(" ")} The day on the letter is the one that counts.`;
-  const open = entries.filter((e) => !e.responseSubmittedDate);
+  const open = left.filter((e) => !e.responseSubmittedDate);
   if (open.some((e) => !e.responseDueDate)) return "This case holds a request with no answer saved, and its last day isn't saved: the letter names it.";
   const late = open.map((e) => e.responseDueDate!).sort().at(-1);
   if (late) return `This case holds a request with no answer saved, and its last day, ${longDate(late) ?? late}, has passed. If it was answered, that day can be added.`;
-  const answered = entries.map((e) => e.responseSubmittedDate!).sort().at(-1)!;
+  const answered = entries.map((e) => e.responseSubmittedDate ?? "").sort().at(-1);
+  if (!answered) return "This case holds a request with no answer saved, and nothing is due on it: USCIS has decided that form since.";
   return `This case's request was answered on ${longDate(answered) ?? answered}. No other is saved.`;
 }
 

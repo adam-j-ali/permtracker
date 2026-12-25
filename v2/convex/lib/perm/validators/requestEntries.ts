@@ -1,6 +1,7 @@
 import { LATER_DECISIONS_CLOSED, LATER_DECISIONS_OPEN } from '../../laterDecisions';
 import { requestNoticeOf, REVOCABLE_FORMS, RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormOf, rfeFormWords } from '../rfeForms';
 import { petitionFormOf, type EbCategory } from '../greenCard';
+import { dolRequestsLeft, requestsLeft } from '../openRequests';
 
 /**
  * One open request at a time, as perm_flow.md has it: a new RFI is added once the one before it is answered, and a new
@@ -21,7 +22,7 @@ export interface RequestEntryProblem {
   message: string;
 }
 
-const open = (entries: readonly Entry[]) => entries.filter((e) => e.receivedDate && !e.responseSubmittedDate).length;
+const waiting = (entries: readonly Entry[]) => entries.filter((e) => e.receivedDate && !e.responseSubmittedDate).length;
 
 /** Whether a case can't keep one of these: a notice it doesn't already hold while the switch is off, or one to revoke what isn't a petition. */
 function noticeProblem(e: Entry, kept: readonly Entry[]): string | null {
@@ -46,16 +47,21 @@ export function importableRequests<T extends Entry>(entries: readonly T[] | null
   return { kept, leftOut };
 }
 
-/** `kept` is what the case holds before this save, so a notice it already has is never refused. */
+/**
+ * `kept` is what the case holds before this save, so a notice it already has is never refused, and a decision already on
+ * it ends a request as it does everywhere (../openRequests.ts).
+ */
 export function requestEntryProblems(c: { rfiEntries?: readonly Entry[] | null; rfeEntries?: readonly Entry[] | null; ebCategory?: string | null }, kept: { rfeEntries?: readonly Entry[] | null } = {}): RequestEntryProblem[] {
   const out: RequestEntryProblem[] = [];
-  if (open(c.rfiEntries ?? []) > 1) {
+  // The decisions as this save leaves them: what it sends, else what the case holds.
+  const facts = { ...kept, ...Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined)) };
+  if (waiting(dolRequestsLeft(facts, [...(c.rfiEntries ?? [])])) > 1) {
     out.push({ ruleId: 'V-RFI-06', field: 'rfiEntries', message: 'Only one RFI can be open at a time. Add the day the earlier one was answered first.' });
   }
   const refused = (c.rfeEntries ?? []).flatMap((e) => noticeProblem(e, kept.rfeEntries ?? []) ?? [])[0];
   if (refused) out.push({ ruleId: 'V-RFE-08', field: 'rfeEntries', message: refused });
   for (const form of RFE_ENTRY_FORMS) {
-    if (open(rfeEntriesOn(c.rfeEntries, form)) > 1) {
+    if (waiting(requestsLeft(facts, rfeEntriesOn(c.rfeEntries, form))) > 1) {
       out.push({ ruleId: 'V-RFE-07', field: 'rfeEntries', message: `Only one RFE on the ${rfeFormWords(form, petitionFormOf({ ebCategory: (c.ebCategory ?? undefined) as EbCategory | undefined }))} can be open at a time. Add the day the earlier one was answered first.` });
     }
   }

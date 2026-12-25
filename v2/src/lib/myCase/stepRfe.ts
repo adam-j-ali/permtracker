@@ -11,7 +11,7 @@ import { longDate } from "@convex/lib/months";
 import { OWN_FILING_RFE_OPEN } from "@convex/lib/ownFilingRfe";
 import { h1bDeniedOn } from "@convex/lib/perm/workVisa";
 import { RFE_FILED_FIELD } from "@convex/lib/perm/validators/rfe";
-import { caseTypeOf, isISODateString, latestResponseDay, requestNoticeOf, REVOCABLE_FORMS, RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormFiledOn, rfeFormOf, validateRFE, type RequestNotice, type RfeEntryForm } from "@/lib/perm";
+import { caseTypeOf, isISODateString, latestResponseDay, requestNoticeOf, requestsLeft, REVOCABLE_FORMS, RFE_ENTRY_FORMS, rfeEntriesOn, rfeFormFiledOn, rfeFormOf, validateRFE, type RequestNotice, type RfeEntryForm } from "@/lib/perm";
 
 /** An RFE entry as the case stores it and its update takes it. */
 export interface StoredRfeEntry {
@@ -151,10 +151,11 @@ const APPROVED: Partial<Record<StepRfeForm, { on: string; ended: string }>> = {
 /**
  * What the step can take now, in the order it's asked: a request or a notice of intent to deny on a filing with USCIS,
  * a notice of intent to revoke on a petition it approved, and the two notices only while they can be kept
- * (convex/lib/laterDecisions.ts). None while the form's last one is unanswered: a form has one open at a time.
+ * (convex/lib/laterDecisions.ts). None while the form's last one waits for an answer (openRequests.ts): a form has one
+ * open at a time.
  */
 export function stepSentChoices(form: StepRfeForm, c: Record<string, unknown>): StepSent[] {
-  const open = rfeEntriesOn(storedRfeEntries(c.rfeEntries), form).some((e) => !e.responseSubmittedDate);
+  const open = requestsLeft(c, rfeEntriesOn(storedRfeEntries(c.rfeEntries), form)).some((e) => !e.responseSubmittedDate);
   if (open) return [];
   if (stepRfePending(form, c)) return LATER_DECISIONS_OPEN ? ["rfe", "deny"] : ["rfe"];
   const kind = petitionKind(form, c);

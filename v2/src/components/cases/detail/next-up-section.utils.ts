@@ -19,8 +19,10 @@ import {
   isFamilyBased,
   needsLaborCertification,
   namedRfeForm,
+  dolRequestsLeft,
   requestDueLabel,
   requestNoticeOf,
+  requestsLeft,
   type RequestNotice,
   type RfeEntryForm,
   type CaseStatus,
@@ -204,7 +206,8 @@ interface ResponseEntry {
 }
 
 /**
- * Find the first active (unanswered) entry from a list of RFI/RFE entries.
+ * Find the first active (unanswered) entry from a list of RFI/RFE entries, already without the ones a decision ended
+ * (convex/lib/perm/openRequests.ts).
  * An entry is active if it has a receivedDate but no responseSubmittedDate.
  */
 function findActiveEntry<T extends ResponseEntry>(
@@ -498,7 +501,7 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   }
 
   // Check for active RFI/RFE first (highest priority). With an audit open too, the sooner of the two is next.
-  const activeRfi = findActiveEntry(caseData.rfiEntries);
+  const activeRfi = findActiveEntry(dolRequestsLeft(caseData, caseData.rfiEntries ?? []));
   const audit = openAudit(caseData, easternDay());
   if (activeRfi) {
     if (audit && activeRfi.responseDueDate && audit.due < activeRfi.responseDueDate) return answerTheAudit(audit.due);
@@ -512,7 +515,7 @@ export function calculateNextAction(asStored: NextUpCaseData): NextAction | null
   }
 
   // The open request names its form when the entry does (rfeForms.ts)
-  const activeRfe = findActiveEntry(caseData.rfeEntries);
+  const activeRfe = findActiveEntry(requestsLeft(caseData, caseData.rfeEntries ?? []));
   if (activeRfe) {
     const daysUntil = calculateDaysUntil(activeRfe.responseDueDate);
     return {
@@ -697,7 +700,7 @@ export function nextUpSection(action: NextActionName, caseData: NextUpCaseData):
   if (action === "Choose the green card path") return "greenCard";
   if (action === "Plan the next step") return deniedPetition(caseData) ? petition : caseData.i485DenialDate ? "greenCard" : "eta9089";
   if (action === "Respond to RFE" || action === "Answer USCIS's notice") {
-    const entry = findActiveEntry(caseData.rfeEntries);
+    const entry = findActiveEntry(requestsLeft(caseData, caseData.rfeEntries ?? []));
     const form = entry ? namedRfeForm(entry) : null;
     return !form ? petition : form === "I-130" || form === "I-129F" ? "i130" : form === "I-140" ? "i140" : "greenCard";
   }

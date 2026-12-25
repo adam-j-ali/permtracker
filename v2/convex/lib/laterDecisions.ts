@@ -166,19 +166,3 @@ export function laterDenialOn(field: LaterDenialField, c: object): string | null
   const approved = dayOf(c, DENIAL_OF[field].approved);
   return on && !(approved && approved >= on) ? on : null;
 }
-
-/**
- * A case's requests and notices without the ones a later decision ended unanswered: one that came before USCIS denied the
- * filing it was on, and a notice of intent to revoke once the approval is revoked. The same list when the case holds none
- * of those days.
- */
-export function requestsLeft<T extends { form?: string | null; notice?: string | null; receivedDate?: string | null; responseSubmittedDate?: string | null }>(c: object, entries: T[]): T[] {
-  const revoked = petitionRevokedOn(c);
-  const denials = (Object.keys(DENIAL_OF) as LaterDenialField[]).flatMap((f) => {
-    const on = laterDenialOn(f, c);
-    return on ? [{ on, form: DENIAL_OF[f].form as string }] : [];
-  });
-  if (!revoked && denials.length === 0) return entries;
-  const before = (e: T, on: string) => !e.responseSubmittedDate && (!e.receivedDate || e.receivedDate <= on);
-  return entries.filter((e) => !(revoked && requestNoticeOf(e) === "revoke" && before(e, revoked)) && !denials.some((d) => d.form === e.form && before(e, d.on)));
-}
