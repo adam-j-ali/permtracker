@@ -12,7 +12,7 @@ vi.mock("../client", () => ({ rows: (...a: unknown[]) => rows(...a) }));
 vi.mock("../searchStatusSince", () => ({ withStatusSince: async <T,>(_p: string, list: T[]) => list, sweepDayOf: async () => null }));
 vi.mock("../entityLinks", () => ({ keepLinkableSlugs: async <T,>(list: T[]) => list }));
 
-const { getFiledOnProgram } = await import("../filingDay");
+const { getDayPage, getFiledOnProgram } = await import("../filingDay");
 
 const live = (over: Record<string, unknown> = {}) => ({
   case_number: "G-100-26030-000001", current_status: "CERTIFIED", employer_name: "Acme Corp", employer_slug: "acme-corp",
@@ -135,5 +135,41 @@ describe("a day's H-2B and CW-1 wage requests", () => {
     await getFiledOnProgram("2026-01-30", "pwd");
     const pwd = rows.mock.calls.map(([sql]) => String(sql).replace(/\s+/g, " "));
     expect(pwd[1]).toContain("FROM pwd_cases p WHERE p.received_date = ? AND p.case_number < 'P-400-'");
+  });
+});
+
+describe("what the day page reads", () => {
+  const sqls = () => rows.mock.calls.map((c) => String(c[0]));
+  const lists = () => sqls().filter((s) => isLive(s, "pwd_case_status"));
+  const withPerm = (perm: unknown[]) =>
+    answer((sql) =>
+      isLive(sql, "perm_case_status") ? perm
+      : sql.includes("COUNT(*)") && sql.includes("pwd_case_status") ? [{ n: "614" }]
+      : isLive(sql, "pwd_case_status") ? [live({ case_number: "P-100-26030-000001" })]
+      : [],
+    );
+
+  it("counts a day's wage requests and leaves their list to its tab when the day has PERM cases", async () => {
+    withPerm([live()]);
+    const got = await getDayPage("2026-01-30");
+    expect(got.perm).toHaveLength(1);
+    expect(got.pwd).toBeUndefined();
+    expect(got.pwdCount).toBe(614);
+    expect(lists()).toHaveLength(0);
+    // The count is of the list's own rows: the live ones, and the file's that are neither live nor H-2B or CW-1.
+    const count = sqls().find((s) => s.includes("COUNT(*)"))!;
+    expect(count).toMatch(/NOT EXISTS \(SELECT 1 FROM pwd_case_status s WHERE s\.case_number = p\.case_number\)/);
+    expect(count).toContain("p.case_number < 'P-400-'");
+  });
+
+  it("reads the wage requests with the page when the day has no PERM case, since they're what it opens on", async () => {
+    withPerm([]);
+    const got = await getDayPage("2026-01-30");
+    expect(got.pwd?.map((c) => c.caseNumber)).toEqual(["P-100-26030-000001"]);
+  });
+
+  it("throws when the count can't be read, never a day with none", async () => {
+    answer((sql) => (sql.includes("COUNT(*)") ? new Error("db down") : isLive(sql, "perm_case_status") ? [live()] : []));
+    await expect(getDayPage("2026-01-30")).rejects.toThrow("db down");
   });
 });

@@ -248,6 +248,30 @@ describe("FiledOnDay, every program and both sources", () => {
     expect(caseLinks().map((a) => a.textContent)).toEqual(["G-100-26015-200002", "G-100-26015-200001"]);
   });
 
+  it("loads the wage requests when their tab is opened, and counts them before that", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ cases: [mk(9, { caseNumber: "P-100-26015-300000", status: "IN PROCESS" })], capped: false }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const { unmount } = render(<FiledOnDay perm={[mk(1)]} dayLabel="x" day="2026-01-15" counts={{ pwd: 614 }} />);
+      expect(caseLinks()).toHaveLength(1);
+      expect(fetchMock).not.toHaveBeenCalled();
+      const tab = screen.getByRole("button", { name: "Wage requests 614" });
+      await act(async () => {
+        fireEvent.click(tab);
+      });
+      expect(String(fetchMock.mock.calls.at(-1)![0])).toBe("/api/filed-on?day=2026-01-15&program=pwd");
+      expect(await screen.findByRole("link", { name: "P-100-26015-300000" })).toBeInTheDocument();
+      unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("offers the LCA and seasonal tabs only with a day, and loads one when opened", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ cases: [mk(5, { caseNumber: "I-200-26015-400000", employer: "Infosys" })], capped: false }), {

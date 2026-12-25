@@ -9,8 +9,8 @@ import { easternDay } from "@convex/lib/time";
 /**
  * GET /api/filed-on?day=YYYY-MM-DD&program=perm|pwd|lca|seasonal: one program's filings for
  * one day, DOL's live record and its published files together (src/lib/db/filingDay.ts). The
- * day page renders PERM cases and wage requests on the server and asks here for the rest when
- * a reader opens them.
+ * day page renders PERM cases on the server (the wage requests on a day with none) and asks here for the rest when a
+ * reader opens them.
  *
  * A day before FILINGS_FROM or after today answers 404 without a read, a malformed day or an
  * unknown program 400, a failed read 503: never an empty day. Statuses move with each sweep, so
