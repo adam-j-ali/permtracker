@@ -193,7 +193,7 @@ export function LcaWageCard({ wages }: { wages: CaseWages }) {
         {keepWhole(`The LCA offers ${formatDollars(offered)} a year. That's ${placeWords(placed.percentile)} ${formatInt(placed.n)} certified LCAs for ${wages.title ?? wages.soc} ${where}.`)}
       </p>{" "}
       <div data-private>
-        <OfferStrip placed={placed} offer={offered} name="This LCA" />
+        <OfferStrip placed={placed} offer={offered} name="This job's wage" />
       </div>{" "}
       <p className="mt-2 text-sm text-soft">{"From DOL's LCA files, every fiscal year we hold together, so older and lower wages count too."}</p>{" "}
       <p className="mt-2">
