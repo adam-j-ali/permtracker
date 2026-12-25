@@ -42,6 +42,7 @@ import { getSampleMeta } from "@/lib/db/uscisSample";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { ListPages } from "@/components/ui/list-pages";
 
 const TITLE = "Press and Data for Journalists";
 const DESCRIPTION =
@@ -189,7 +190,7 @@ export default async function PressPage() {
         <h2 id="press-topics" className="font-heading text-2xl font-bold sm:text-3xl">
           What you can report on
         </h2>{" "}
-        <ul className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+        <ul id="press-topic-list" className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {TOPICS.map((t, i) => (
             <li key={t.href}>
               <Link
@@ -216,7 +217,8 @@ export default async function PressPage() {
               </Link>{" "}
             </li>
           ))}
-        </ul>
+        </ul>{" "}
+        <ListPages listId="press-topic-list" total={TOPICS.length} phonePerPage={4} paramKey="topics" noun="topics" />
       </section>{" "}
 
       <section aria-labelledby="press-more" className="mt-20">
@@ -230,8 +232,10 @@ export default async function PressPage() {
         <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
           {MORE_DATA.map((d) => (
             <li key={d.href} className="flex flex-col border-2 border-border bg-card p-5 shadow-hard-sm">
-              <d.Icon aria-hidden="true" weight="duotone" className="mb-3 size-14 text-primary-ink" />{" "}
-              <h3 className="font-heading text-lg font-bold">{keepWhole(d.name)}</h3>{" "}
+              <div className="flex items-center gap-3 sm:block">
+                <d.Icon aria-hidden="true" weight="duotone" className="size-10 shrink-0 text-primary-ink sm:mb-3 sm:size-14" />{" "}
+                <h3 className="font-heading text-lg font-bold">{keepWhole(d.name)}</h3>
+              </div>{" "}
               <Link href={d.href} className={`${link} inline-flex min-h-11 items-center`}>
                 {keepWhole(pageName(d.href) ?? d.name)}
               </Link>{" "}
