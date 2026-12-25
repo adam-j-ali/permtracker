@@ -247,7 +247,7 @@ export default async function ImmigrationAppealsPage() {
         <FigurePlate
           title="Appeals decided so far"
           subject="By the three months they were filed in, removal cases"
-          caption="A newer appeal has had less time to be decided, so the columns fall toward today."
+          caption="A newer appeal has had less time to be decided, so its share is lower."
           source={SOURCE}
           className="mt-5"
         >

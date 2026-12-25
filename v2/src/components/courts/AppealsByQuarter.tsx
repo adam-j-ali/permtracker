@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * How many of the appeals filed in each quarter are decided so far. The reader picks the quarter they filed in, from
- * the box or a column, and whether the person is detained; both picks are in the address.
+ * How many of the appeals filed in each quarter are decided so far. The reader picks the quarter they filed in, and whether the person is detained; both picks are in the address.
  */
-import { ColumnChart } from "@/components/numbers/ColumnChart";
+import { ListPages } from "@/components/ui/list-pages";
+import { QuarterTable } from "@/components/uscis/QuarterLoadParts";
 import { ViewToggle } from "@/components/tools/ViewToggle";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { APPEALS_PATH, quarterCount, quarterMonths, type AppealQuarter, type Held } from "@/lib/eoirAppeals";
+import { quarterCount, quarterMonths, type AppealQuarter, type Held } from "@/lib/eoirAppeals";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { FIELD_BOX } from "@/lib/fieldBox";
 
@@ -26,11 +26,6 @@ export function AppealsByQuarter({ quarters, asOf }: { quarters: AppealQuarter[]
   const picked = quarters.find((q) => q.quarter === asked) ?? quarters[Math.max(0, quarters.length - 4)];
   if (!picked) return null;
   const now = quarterCount(picked, held);
-  const columnHref = (quarter: string) => {
-    const to = new URLSearchParams({ filed: quarter });
-    if (held !== "all") to.set("held", held);
-    return `${APPEALS_PATH}?${to.toString()}#by-quarter`;
-  };
   return (
     <>
       <div className="flex flex-wrap items-end gap-4">
@@ -55,27 +50,20 @@ export function AppealsByQuarter({ quarters, asOf }: { quarters: AppealQuarter[]
           ? `${formatInt(now.decided)} of the ${formatInt(now.filed)} appeals filed ${quarterMonths(picked.quarter)}${WHO[held]} were decided by ${asOf}: ${formatShareOf(now.decided, now.filed)}.`
           : `No appeals${WHO[held]} were filed ${quarterMonths(picked.quarter)}.`}
       </p>{" "}
-      <ColumnChart
-        className="mt-5"
-        tone="green"
-        label="Share of each quarter's appeals decided so far"
-        unit="% decided"
-        showMax={false}
-        scaleMax={100}
-        first={quarterMonths(quarters[0]!.quarter)}
-        last={quarterMonths(quarters[quarters.length - 1]!.quarter)}
-        columns={quarters.map((q) => {
+      {/* A table, not columns: a newer appeal has had less time, so columns only ever fell toward today. */}
+      <QuarterTable label="Each quarter's appeals and how many are decided so far" head={["Filed", "Decided", "Appeals"]} bodyId="appeal-quarters">
+        {[...quarters].reverse().map((q) => {
           const c = quarterCount(q, held);
-          return {
-            key: q.quarter,
-            label: quarterMonths(q.quarter),
-            value: c.filed > 0 ? Math.round((1000 * c.decided) / c.filed) / 10 : 0,
-            now: q.quarter === picked.quarter,
-            tip: `Filed ${quarterMonths(q.quarter)}\n${c.filed > 0 ? formatShareOf(c.decided, c.filed) : "None"} decided\n${formatInt(c.decided)} of ${formatInt(c.filed)}`,
-            href: columnHref(q.quarter),
-          };
+          return (
+            <tr key={q.quarter} className="border-t border-border">
+              <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">{quarterMonths(q.quarter)}{" "}</th>
+              <td className="px-2 sm:px-3 py-2 text-right font-bold tabular-nums">{c.filed > 0 ? formatShareOf(c.decided, c.filed) : "None filed"}{" "}</td>
+              <td className="px-2 sm:px-3 py-2 text-right tabular-nums">{formatInt(c.filed)}{" "}</td>
+            </tr>
+          );
         })}
-      />
+      </QuarterTable>{" "}
+      <ListPages listId="appeal-quarters" total={quarters.length} perPage={8} phonePerPage={6} paramKey="quarters" noun="quarters" />
     </>
   );
 }
