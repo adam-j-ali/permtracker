@@ -15,7 +15,7 @@ import { getNewestBulletin } from "@/lib/db/bulletin";
 import { listPolicyNotices } from "@/lib/db/policyNotices";
 import { getDayDecisions, getDecisionDays } from "@/lib/db/uscisDecisions";
 import { getLcaDayReading } from "@/lib/db/lcaBoard";
-import { isLcaWorkday } from "@/lib/pulseStats";
+import { isLcaWorkday } from "@/lib/perm";
 import { lastWorkdayBefore } from "@/lib/todaySoFar";
 import { getBlockReceivedSpans } from "@/lib/db/uscisSample";
 import { summariseDay } from "@/lib/dailyUpdate";

@@ -26,7 +26,7 @@ export {
 } from './holidays';
 
 // The days federal offices are shut, ordered closings with the holidays
-export { dolClosedName, dolClosedWords, federalOfficesOpen } from './closings';
+export { dolClosedName, dolClosedWords, federalOfficesOpen, isLcaWorkday } from './closings';
 
 // Filing window calculations
 export {

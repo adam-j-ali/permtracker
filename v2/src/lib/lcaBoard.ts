@@ -26,7 +26,7 @@ import { countBusinessDays, isBusinessDay } from "@/lib/perm";
 import type { FlowSpan } from "@/lib/pwdNow";
 import { periodLabel, periodOf, sameTimeLastYear, shiftPeriod, type Period } from "@/lib/search/periods";
 import { clockLabel, dayFromNumber, dayNumber, easternDay } from "@/lib/time";
-import { isLcaWorkday } from "@/lib/pulseStats";
+import { isLcaWorkday } from "@/lib/perm";
 import { dayName, lastWorkdayBefore } from "@/lib/todaySoFar";
 import { monthDay } from "@convex/lib/months";
 

@@ -21,7 +21,7 @@
 
 import { chartMonths } from "@/lib/filingMonths";
 import { worksOn } from "@/lib/decisionPeriods";
-import { isLcaWorkday } from "@/lib/pulseStats";
+import { isLcaWorkday } from "@/lib/perm";
 import { lcaDayOf, lcaDays, wholeMonthDays, type LcaDay, type LcaMoveRow } from "@/lib/lcaBoard";
 import { lastWholeMonth } from "@/lib/pwdBoardMonths";
 import { dayFromNumber, dayNumber } from "@/lib/time";
