@@ -37,6 +37,8 @@ export interface ReadUpdate {
   /** The Eastern day the update shows. */
   on: string;
   code: string | null;
+  /** The moment, when the data gives a time with its zone. Only for a reader that asks (`times`): no save carries it. */
+  at?: number;
 }
 
 export interface ReadCase {
@@ -61,6 +63,8 @@ export interface ReadCase {
 
 export interface ReadOptions {
   fullReceipts?: boolean;
+  /** Keep each update's moment, for the page to show the time beside the day. */
+  times?: boolean;
 }
 
 export interface ReadResult {
@@ -131,6 +135,21 @@ export function easternDay(raw: unknown): string | null {
   return day !== null && isCalendarDay(day) && day >= EARLIEST_DAY ? day : null;
 }
 
+// eslint-disable-next-line security/detect-unsafe-regex -- fixed-width digits with bounded optional parts; linear
+const ZONED_TIME = /\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})$/i;
+/** Midnight in the data's own zone is how a day with no time gets written. */
+// eslint-disable-next-line security/detect-unsafe-regex -- fixed-width digits with bounded optional parts; linear
+const MIDNIGHT = /[T ]00:00(?::00(?:\.0+)?)?\s*(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})$/i;
+
+/** The moment a stamp names: a time with its zone. Null for a bare day, a midnight, or a time with no zone. */
+export function momentOf(raw: unknown): number | null {
+  if (typeof raw !== "string") return null;
+  const s = raw.trim();
+  if (!ZONED_TIME.test(s) || MIDNIGHT.test(s)) return null;
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? t : null;
+}
+
 const codeOf = (raw: unknown): string | null => {
   if (typeof raw !== "string") return null;
   const c = raw.trim().toUpperCase();
@@ -190,14 +209,18 @@ const statusOf = (raw: unknown): string | null => {
 };
 
 /** One update from an object, when it carries a code and a date. */
-function updateOf(o: Record<string, unknown>): ReadUpdate | null {
+function updateOf(o: Record<string, unknown>, times = false): ReadUpdate | null {
   let code: string | null = null;
   let on: string | null = null;
+  let at: number | null = null;
   for (const [k, v] of withoutPerson(o)) {
     if (code === null && isCodeKey(k)) code = codeOf(v);
-    if (on === null && isDateKey(k)) on = easternDay(v);
+    if (on === null && isDateKey(k)) {
+      on = easternDay(v);
+      if (on !== null && times) at = momentOf(v);
+    }
   }
-  return code !== null && on !== null ? { on, code } : null;
+  return code !== null && on !== null ? { on, code, ...(at === null ? {} : { at }) } : null;
 }
 
 function readJson(value: unknown, opts: ReadOptions = {}): ReadCase[] {
@@ -211,7 +234,7 @@ function readJson(value: unknown, opts: ReadOptions = {}): ReadCase[] {
     const o = node as Record<string, unknown>;
     const own = withoutPerson(o);
     let here = inherited;
-    const update = updateOf(o);
+    const update = updateOf(o, opts.times);
     const receiptRaw = own.map(([, v]) => v).find((v) => typeof v === "string" && RECEIPT.test(v.toUpperCase()));
     const formRaw = own.find(([k, v]) => isFormKey(k) && typeof v === "string" && FORM.test(v.trim()))?.[1] as string | undefined;
     // A case is an object naming a receipt or a form and carrying no code itself; an update may repeat its case's
@@ -295,7 +318,7 @@ function tidy(found: ReadCase[]): ReadCase[] {
   return merged
     .map((c) => {
       const seen = new Map(c.updates.map((u) => [`${u.on}|${u.code ?? ""}`, u]));
-      return { ...c, updates: [...seen.values()].sort((a, b) => a.on.localeCompare(b.on) || (a.code ?? "").localeCompare(b.code ?? "")) };
+      return { ...c, updates: [...seen.values()].sort((a, b) => a.on.localeCompare(b.on) || (a.at ?? 0) - (b.at ?? 0) || (a.code ?? "").localeCompare(b.code ?? "")) };
     })
     .filter((c) => c.updates.length > 0 || c.receipt !== null);
 }
@@ -352,6 +375,8 @@ export interface AccountStep {
   kind: "received" | "update" | "touch";
   on: string;
   code: string | null;
+  /** The moment, when the account gives one. */
+  at?: number;
   /** The status colour's group, from the step the code names. A code that names none waits. */
   group: string;
   /** Days since USCIS received it, or since its first update when the paste gives no received day. */
@@ -362,16 +387,16 @@ export interface AccountStep {
  * One case's updates by date, as the page draws them. `silentOn` is the day USCIS last touched it when that's newer than
  * its newest update. It stays in the browser like the rest of the reading, and never joins the sample's figures.
  */
-export function accountSteps(c: ReadCase, silentOn: string | null = null): AccountStep[] {
+export function accountSteps(c: ReadCase, silentOn: string | null = null, silentAt: number | null = null): AccountStep[] {
   const updates = [...c.updates].sort((a, b) => a.on.localeCompare(b.on));
   const start = c.receivedOn ?? updates[0]?.on ?? null;
-  const step = (kind: AccountStep["kind"], on: string, code: string | null, group: string): AccountStep => ({
-    kind, on, code, group, afterDays: start && on >= start ? daysBetween(start, on) : null,
+  const step = (kind: AccountStep["kind"], on: string, code: string | null, group: string, at?: number | null): AccountStep => ({
+    kind, on, code, ...(at ? { at } : {}), group, afterDays: start && on >= start ? daysBetween(start, on) : null,
   });
   return [
     ...(c.receivedOn ? [step("received", c.receivedOn, null, "waiting")] : []),
-    ...updates.map((u) => step("update", u.on, u.code, STEP_GROUP[(u.code ? ACCOUNT_CODE_STEP[u.code] : undefined) ?? "other"] ?? "waiting")),
-    ...(silentOn ? [step("touch", silentOn, null, "waiting")] : []),
+    ...updates.map((u) => step("update", u.on, u.code, STEP_GROUP[(u.code ? ACCOUNT_CODE_STEP[u.code] : undefined) ?? "other"] ?? "waiting", u.at)),
+    ...(silentOn ? [step("touch", silentOn, null, "waiting", silentAt)] : []),
   ];
 }
 
