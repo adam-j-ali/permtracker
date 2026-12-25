@@ -12,6 +12,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { choiceVariants } from "@/components/ui/choice";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PagePicture } from "@/components/ui/page-picture";
 import { ListPages } from "@/components/ui/list-pages";
 import { NextList, NextStatusMethod, windowLine } from "@/components/uscis/NextStatuses";
 import { headingBand } from "@/components/uscis/statusBand";
@@ -128,6 +129,7 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
       <JsonLdScript schema={term} />
       <CrumbData path={path} name={title} />
       <header className="pt-10 sm:pt-12">
+        <PagePicture name="signpost" />{" "}
         <h1 className={PAGE_TITLE}>{keepWhole(title)}</h1>{" "}
         <p className={`mt-4 inline-block border-2 border-foreground px-3 py-1.5 font-heading text-lg font-bold ${headingBand(group.key)}`}>
           {keepWhole(group.name)}
@@ -214,18 +216,20 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
       {bars.length ? (
         <section className="mt-10" aria-labelledby="sat-title">
           <h2 id="sat-title" className="font-heading text-2xl font-bold">
-            How long people sat at it
+            How long it lasted
           </h2>{" "}
-          <p className="mt-2 text-base text-soft">The median days to each form&apos;s commonest next status.</p>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+            {`The median days to each form's commonest next status, for the cases we saw enter and leave this one in the last ${formatDays(doc.days)}. A form whose cases usually stay longer has no bar.`}
+          </p>{" "}
           <BarRows rows={bars} label="Median days at this status, by form" className="mt-4" />
         </section>
       ) : null}{" "}
       {onRoad ? (
         <section className="mt-10" aria-labelledby="road-title">
           <h2 id="road-title" className="font-heading text-2xl font-bold">
-            <KeepWhole>{`Where it sits on the ${roadForm}'s usual road`}</KeepWhole>
+            <KeepWhole>{`Where it sits on the usual ${roadForm} road`}</KeepWhole>
           </h2>{" "}
-          <StatusPath steps={road} label={`The ${roadForm}'s usual road, step by step`} />
+          <StatusPath steps={road} label={`The usual ${roadForm} road, step by step`} />
         </section>
       ) : null}{" "}
       <section className="mt-10" aria-labelledby="more-title">

@@ -28,13 +28,23 @@ import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   BankIcon,
+  BellRingingIcon,
   BriefcaseIcon,
+  CalendarCheckIcon,
+  ChatCircleTextIcon,
   FileXIcon,
   HourglassIcon,
+  MagnifyingGlassIcon,
+  PathIcon,
   ScalesIcon,
+  ShareNetworkIcon,
+  SignpostIcon,
+  StackIcon,
+  UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 
 import { SiteImage } from "@/components/ui/site-image";
+import { AgencyMark } from "@/components/about/AgencyMark";
 import { SourcePages } from "@/components/about/SourcePages";
 import { RecordStrip } from "@/components/home/RecordStrip";
 import { AppWindow, type WindowShots } from "@/components/marketing/AppWindow";
@@ -72,6 +82,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { GROUPS, LEARN_PAGES, PAGE_NAMES, SECTIONS, type SitePage } from "@/lib/siteMap";
 import { monthYear } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SOURCE_AGENCIES } from "@/lib/sourceAgencies";
 
 const TITLE = "About PERM Tracker";
 const DESCRIPTION =
@@ -101,13 +112,12 @@ function monthLabel(ym: string): string {
 
 const LINK = "link";
 
-/**
- * The public case lookup: the guide's header capture cut to the page itself,
- * since the header carries a wide plain margin that left it small in the window.
- */
+/** The public case lookup's answer, in both themes: a real waiting case, captured on the day its caption names. */
 const CASE_PAGE: WindowShots = {
-  light: { src: "/images/about/case-page.webp", width: 1162, height: 794 },
-  dark: { src: "/images/about/case-page.webp", width: 1162, height: 794 },
+  light: { src: "/images/about/case-page-light.webp", width: 1784, height: 1068 },
+  dark: { src: "/images/about/case-page-dark.webp", width: 1784, height: 1068 },
+  narrowLight: { src: "/images/about/case-page-light-phone.webp", width: 732, height: 1200 },
+  narrowDark: { src: "/images/about/case-page-dark-phone.webp", width: 732, height: 1200 },
 };
 
 const HALVES = [
@@ -115,11 +125,17 @@ const HALVES = [
     key: "waiting",
     Icon: HourglassIcon,
     title: "Waiting on a case",
-    line: "Look up a PERM, wage request, LCA, H-2A, H-2B or CW-1 number, pending ones included, or a USCIS receipt, and get an email when it moves. No account needed. A free account lays out your whole road from a case number or your filing dates: where you are, what's normal for people like you, and what comes next.",
+    does: [
+      { Icon: MagnifyingGlassIcon, text: "Look up any PERM, wage request, H-1B LCA, H-2A, H-2B or CW-1 case, or a USCIS receipt. No account needed." },
+      { Icon: UsersThreeIcon, text: "See how many cases are ahead of yours and when it's likely to be decided." },
+      { Icon: BellRingingIcon, text: "Get an email, a browser notification or a Telegram message when it moves." },
+      { Icon: SignpostIcon, text: "See where every step stands: each USCIS form, the visa bulletin, the National Visa Center and each consulate." },
+      { Icon: PathIcon, text: "With a free account, follow your own road from your own dates: where you are, what's usual, and what comes next." },
+    ],
     url: "permtracker.app/perm-case-status",
     shots: CASE_PAGE,
-    alt: "A PERM case looked up on permtracker.app: DOL's status in plain English and the estimated decision date",
-    caption: "A real case, looked up on October 11, 2026.",
+    alt: "A PERM case looked up on permtracker.app: DOL's status in plain English, the cases still ahead of it, the estimated decision date and the box that emails you when it changes",
+    caption: "A real case, looked up on December 24, 2026.",
     links: [
       { href: "/perm-case-status", label: "Look up a case" },
       { href: "/case-search", label: "Find one by employer" },
@@ -129,7 +145,13 @@ const HALVES = [
     key: "practice",
     Icon: BriefcaseIcon,
     title: "Running a practice",
-    line: "A free deadline app for attorneys, paralegals and HR teams: every date under 20 CFR 656 worked out per case, with reminders and calendar sync.",
+    does: [
+      { Icon: CalendarCheckIcon, text: "Every date under 20 CFR 656 worked out per case, and worked out again when one changes." },
+      { Icon: StackIcon, text: "PERM, H-1B and H-2 cases together, with each client's USCIS receipts beside them." },
+      { Icon: BellRingingIcon, text: "Reminders by email and push, calendar sync and a weekly summary." },
+      { Icon: ShareNetworkIcon, text: "A page to share with a client that shows only their own case." },
+      { Icon: ChatCircleTextIcon, text: "Spreadsheets in and out, and an assistant that answers from your caseload." },
+    ],
     url: "permtracker.app/dashboard",
     shots: TOUR_SHOTS.hub,
     alt: "The Deadlines panel in the PERM Tracker app: each case's next date, sorted into overdue, this week, this month and later",
@@ -139,13 +161,6 @@ const HALVES = [
       { href: "/signup", label: "Start free" },
     ],
   },
-] as const;
-
-const SOURCES = [
-  { agency: "Department of Labor", what: "Every case's status, pending included, and the quarterly files with the wage" },
-  { agency: "USCIS", what: "I-140 and I-485 counts, processing times, and the receipt statuses our daily sample reads" },
-  { agency: "State Department", what: "Every visa bulletin since October 2014, most back to June 2005, and each consulate's interview scheduling" },
-  { agency: "Justice Department (EOIR)", what: "The immigration courts' monthly case file" },
 ] as const;
 
 /**
@@ -163,10 +178,13 @@ const COVERAGE: ReadonlyArray<{ title: string; pages: readonly SitePage[] }> = [
 
 const PAGES = [
   { href: "/perm-case-status", label: "PERM case status" },
-  { href: "/perm-queue#wait", label: "Processing times" },
-  { href: "/perm-wages", label: "Wages by occupation" },
-  { href: "/perm-queue#decisions", label: "Decisions, day by day" },
+  { href: "/perm-queue#wait", label: "PERM processing times" },
+  { href: "/uscis-processing-times", label: "USCIS processing times" },
+  { href: "/uscis-receipt-blocks", label: "USCIS receipt blocks" },
   { href: "/visa-bulletin", label: "The visa bulletin" },
+  { href: "/consular-posts", label: "Every consulate" },
+  { href: "/immigration-courts", label: "Immigration courts" },
+  { href: "/perm-wages", label: "Wages by occupation" },
 ] as const;
 
 /** The domain's own two dates, then the changelog's entries, each linked. */
@@ -178,6 +196,7 @@ const MILESTONES: readonly { when: string; what: string; href?: string }[] = [
   { when: "2026-10", what: "Open data, a free API, and H-2A, H-2B and CW-1", href: "/changelog/open-data-api-and-seasonal-visas" },
   { when: "2026-11", what: "USCIS receipts, receipt blocks to follow, and family-based timelines", href: "/changelog/follow-a-receipt-block" },
   { when: "2026-12", what: "Your own green card road, and one search for every case", href: "/changelog/your-own-road-and-one-case-search" },
+  { when: "2026-12", what: "The National Visa Center week by week, and what USCIS did each day", href: "/changelog/national-visa-center-week-by-week" },
 ];
 
 const NOT_THIS = [
@@ -189,7 +208,7 @@ const NOT_THIS = [
   {
     Icon: BankIcon,
     title: "Not the government",
-    line: "It reads what DOL, USCIS and the State Department publish, and can't see inside DOL beyond that.",
+    line: "It reads what the government publishes, and can't see inside an agency beyond that.",
   },
   {
     Icon: FileXIcon,
@@ -336,7 +355,15 @@ export default async function AboutPage() {
                 <h.Icon aria-hidden="true" className="size-7 shrink-0 text-primary-text" />{" "}
                 <h3 className="font-heading text-2xl font-bold">{keepWhole(h.title)}</h3>
               </div>{" "}
-              <p className="mt-3 max-w-xl text-base leading-relaxed text-soft">{keepWhole(h.line)}</p>{" "}
+              <ul className="mt-4 grid max-w-xl grid-cols-1 gap-3 [&>*]:min-w-0">
+                {h.does.map((d) => (
+                  <Fragment key={d.text}>
+                    <li className="flex gap-3 text-base leading-snug">
+                      <d.Icon aria-hidden="true" className="mt-px size-6 shrink-0 text-primary-text" /> <span>{keepWhole(d.text)}</span>
+                    </li>{" "}
+                  </Fragment>
+                ))}
+              </ul>{" "}
               <ul className="mt-5 flex flex-wrap gap-3">
                 {h.links.map((l) => (
                   <Fragment key={l.href}>
@@ -385,22 +412,25 @@ export default async function AboutPage() {
         <SectionHead
           id="sources"
           title="Where every figure comes from"
-          line="Four federal agencies, each read as often as it publishes, with DOL asked on the spot for a case we don’t hold yet. The green card timelines add what people report about their own cases, marked self-reported. Each figure carries its source and its date."
+          line="Government records, each read as often as they’re published. The green card timelines add what people report about their own cases, marked self-reported. Each figure carries its source and its date."
         />{" "}
         <div className="mt-10">
           <SourcePages />
         </div>{" "}
-        <div className="mt-12 grid grid-cols-1 items-stretch gap-4 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1.2fr)_auto_minmax(0,0.8fr)_auto_minmax(0,1fr)]">
-          <ol className="grid grid-cols-1 gap-3">
-            {SOURCES.map((s) => (
-              <Fragment key={s.agency}>
-                <li className="bg-tint p-4 border-2 shadow-hard-sm border-border">
-                  <span className="block font-heading text-lg font-bold">{s.agency}</span>{" "}
-                  <span className="mt-1 block text-sm leading-snug text-muted-foreground">{keepWhole(s.what)}</span>
+        <div className="mt-12 grid grid-cols-1 items-stretch gap-4 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1.9fr)_auto_minmax(0,0.75fr)_auto_minmax(0,0.95fr)]">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+            {SOURCE_AGENCIES.map((a) => (
+              <Fragment key={a.key}>
+                <li className="flex gap-3 border-2 border-border bg-tint p-3">
+                  <AgencyMark agency={a.key} />{" "}
+                  <span className="min-w-0">
+                    <span className="block font-heading text-base font-bold leading-snug">{keepWhole(a.name)}</span>{" "}
+                    <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{keepWhole(a.what)}</span>
+                  </span>
                 </li>{" "}
               </Fragment>
             ))}
-          </ol>{" "}
+          </ul>{" "}
           <span aria-hidden="true" className="grid place-items-center py-1">
             <ArrowRightIcon className="hidden size-8 lg:block" weight="bold" />
             <ArrowDownIcon className="size-8 lg:hidden" weight="bold" />
@@ -446,7 +476,7 @@ export default async function AboutPage() {
       {/* Since when: the domain's own dates, then the changelog's. */}
       <section aria-labelledby="since" className="mt-24">
         <SectionHead id="since" title="Since when" />{" "}
-        <ol className="relative mt-10 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-5 lg:gap-4">
+        <ol className="relative mt-10 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-4 lg:gap-x-4 lg:gap-y-10">
           {MILESTONES.map((m, i) => (
             <Fragment key={`${m.when} ${m.what}`}>
               <li className="relative pl-10 lg:pl-0 lg:pt-10">
@@ -454,7 +484,8 @@ export default async function AboutPage() {
                 {i < MILESTONES.length - 1 ? (
                   <span
                     aria-hidden="true"
-                    className="absolute left-[9px] top-5 -bottom-6 w-0.5 bg-border lg:left-5 lg:-right-4 lg:top-[9px] lg:bottom-auto lg:h-0.5 lg:w-auto"
+                    // Four to a row on a computer, so the line stops at each row's last marker.
+                    className={`${i % 4 === 3 ? "lg:hidden " : ""}absolute left-[9px] top-5 -bottom-6 w-0.5 bg-border lg:left-5 lg:-right-4 lg:top-[9px] lg:bottom-auto lg:h-0.5 lg:w-auto`}
                   />
                 ) : null}
                 <span
@@ -525,7 +556,19 @@ export default async function AboutPage() {
           ))}
         </ul>{" "}
         <p className="mt-8 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          The domain was registered in {monthLabel(FOUNDED)}.
+          Writing a story? Figures and pictures you can use are on{" "}
+          <Link href="/press" className="link inline-flex min-h-11 items-center">
+            the press page
+          </Link>
+          . Something wrong here?{" "}
+          <Link href="/contact" className="link inline-flex min-h-11 items-center">
+            Tell us
+          </Link>{" "}
+          and it goes on{" "}
+          <Link href="/changelog/corrections" className="link inline-flex min-h-11 items-center">
+            the public corrections list
+          </Link>
+          .
         </p>
       </section>
     </div>
