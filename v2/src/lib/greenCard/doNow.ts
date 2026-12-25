@@ -3,7 +3,7 @@
  * first: a request for information or evidence, or DOL's audit, by its due day, filing the I-140 before the PERM certification runs out
  * (calculateI140FilingDeadline, the one rule), or asking for a denied PERM to be reviewed within its 30 days
  * (denialReviewDeadline, the one rule). With no deadline: fixing two saved dates that can't both be right, then asking USCIS about a case once it's outside normal processing
- * (caseInquiry's answer), then filing the I-485 once the priority date is current. Nothing when there's nothing to do.
+ * (caseInquiry's answer), then filing the I-485 once USCIS takes one for the priority date. Nothing when there's nothing to do.
  * The deadlines alone (`roadDeadlines`) are what the case page and the calendar show too. Pure, so the tests read it
  * directly.
  */
@@ -15,6 +15,7 @@ import { longDate } from "@convex/lib/months";
 import type { DolReviewStanding } from "@convex/lib/perm/calculators/denialReview";
 
 import type { StepInquiry } from "@/lib/caseInquiry";
+import { immediateRelative } from "@/lib/caseRoadView";
 
 export interface DoNow {
   label: string;
@@ -46,6 +47,9 @@ export interface DoNowCase extends Omit<FiledInput, "caseBasis"> {
   i539RfeAnsweredDate?: string | null;
   i539ApprovalDate?: string | null;
   i539DenialDate?: string | null;
+  familyCategory?: string | null;
+  /** The day an I-485 for the case's priority date can go in (src/lib/visaAvailability.ts withVisaCurrent). */
+  i485OpensOn?: string | null;
 }
 
 /** A dated thing to do on the road: what, and the last day for it. */
@@ -117,7 +121,8 @@ export function deadlineLine(d: RoadDeadline, today: string): string {
   return `${d.what} by ${longDate(d.due) ?? d.due}, ${inDays(d.due, today)}`;
 }
 
-export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInquiry[], lineCurrent: boolean, datesClash: string | null = null): DoNow | null {
+/** `petitionDone`: the road is past its petition, at the visa or the I-485. */
+export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInquiry[], petitionDone: boolean, datesClash: string | null = null): DoNow | null {
   const href = `/cases/${c._id}`;
   const soonest = roadDeadlines(c, today)[0];
   if (soonest) return { label: deadlineLine(soonest, today), href };
@@ -131,9 +136,11 @@ export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInq
 
   // A consular case never files an I-485: its documents go to NVC, and the consulate issues the visa.
   const path = greenCardPathOf(c as never);
-  if (lineCurrent && path !== "consular" && !i485Filed(c)) {
+  // An immediate relative has no line, so nothing opens or closes.
+  const opens = immediateRelative(c as never) ? today : iso(c.i485OpensOn);
+  if (petitionDone && opens && path !== "consular" && !i485Filed(c)) {
     // Until the case says US or consulate, the I-485 is only for someone in the United States.
-    return { label: `Your priority date is current: ${path ? "" : "if you're in the United States, "}you can file your I-485`, href };
+    return { label: `${path ? "You" : "If you're in the United States, you"} can file your I-485 ${opens <= today ? "now" : `from ${longDate(opens)}`}`, href };
   }
   return null;
 }

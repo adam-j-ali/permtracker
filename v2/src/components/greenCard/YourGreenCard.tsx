@@ -91,8 +91,6 @@ export function YourGreenCard({
   roadKey?: string | null;
 }) {
   const Top = headingAs;
-  const Sub = headingAs === "h1" ? "h2" : "h3";
-  const Inner = Sub === "h2" ? "h3" : "h4";
   const sample = data.sample === true;
   // A step on the person's own road that cleared since they last looked: never on a sample road.
   const { milestone, close } = useMilestone(sample ? null : roadKey, data.road);
@@ -100,7 +98,7 @@ export function YourGreenCard({
   const places = data.places ?? [];
   // What the line and the month did since the person last looked, kept in this browser (never on a sample road). Read
   // once here: the hero shows the line's move, and the month's goes with whichever part shows the month's share.
-  const permPlace = places.find((p) => p.key === "perm" || p.key === "pwd");
+  const permPlace = dolPlace(data);
   const moves = useSinceLastLook(sample ? null : data.numbers.map((n) => n.number), {
     ahead: permPlace?.ahead ? readFigure(permPlace.ahead.figure) : null,
     decided: decidedOf(data.peers),
@@ -121,9 +119,14 @@ export function YourGreenCard({
   // Under the journey map, which says the road is done, a finished road with nothing of its own to show adds nothing.
   const rest = showNumbers || showAlerts || !!data.doNow || !!data.peers || !!data.employer || data.next.length > 0 || places.length > 0;
   if (mapAbove && finished && !rest && !milestone) return null;
+  // With no answer to head, the parts below stand on their own headings.
+  const headed = !!milestone || !heroIsEmpty(data, mapAbove);
+  const Sub = headingAs === "h1" || !headed ? "h2" : "h3";
+  const Inner = Sub === "h2" ? "h3" : "h4";
   return (
     <div className="space-y-12">
       {/* The heading sits with its answer card, closer than the blocks after it. */}
+      {headed ? (
       <div className="space-y-5">
       <header>
         <div className="flex flex-wrap items-center gap-3">
@@ -149,7 +152,8 @@ export function YourGreenCard({
       {milestone ? <MilestoneCard m={milestone} showNext={false} onClose={close} headingAs={Sub} /> : null}{" "}
 
       <Hero data={data} next={next} sample={sample} withRoad mapAbove={mapAbove} moves={moves} />
-      </div>{" "}
+      </div>
+      ) : null}{" "}
 
       {/* The one thing to do now comes straight after the answer, before any figure. */}
       {data.doNow ? (
@@ -304,6 +308,15 @@ export function YourGreenCard({
   );
 }
 
+/** The person's place in DOL's line, for the step they're at. */
+const dolPlace = (data: GreenCardHomeData) => (data.places ?? []).find((p) => p.key === "perm" || p.key === "pwd");
+
+/** Under the journey map, which has the step and its days, the answer card may have nothing left to say. */
+function heroIsEmpty(data: GreenCardHomeData, mapAbove: boolean): boolean {
+  const place = dolPlace(data);
+  return mapAbove && !data.nowLine && !place?.ahead && !place?.behind && !place?.lines.length && !data.inquiries?.length;
+}
+
 /**
  * The answer, first and largest: the person's step, when it's likely to end and what comes after, with the figures
  * that place them beside it. A lime edge marks it as theirs.
@@ -328,7 +341,7 @@ export function Hero({
   // The step the road is at: the furthest of several under way (stepAt).
   const atStep = stepAt(data.road);
   const at = atStep ? data.road.indexOf(atStep) : -1;
-  const perm = (data.places ?? []).find((p) => p.key === "perm" || p.key === "pwd");
+  const perm = dolPlace(data);
   const decided = decidedOf(data.peers);
   // Under the journey map each part is said once: the map has the days, "People like you" the month's share and its
   // move, and "What's next" the next step with its window.
@@ -346,7 +359,7 @@ export function Hero({
   const stepper = withRoad && !mapAbove;
   const inquiries = data.inquiries ?? [];
   const heroInquiries = stepper ? [] : inquiries;
-  if (mapAbove && !data.nowLine && figures.length === 0 && !nextShown && !(perm && perm.lines.length > 0) && heroInquiries.length === 0) return null;
+  if (heroIsEmpty(data, mapAbove)) return null;
   return (
     <section
       aria-label={sample ? "Where the sample case is" : "Where you are"}

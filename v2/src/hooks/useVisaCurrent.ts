@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { BulletinLine } from "@/lib/bulletinLineHistory";
 import { dataFetch } from "@/lib/net/dataFetch";
-import type { UscisChart } from "@/lib/uscisCharts";
-import { lineKeyOf, withVisaCurrent, type LineReading } from "@/lib/visaAvailability";
+import { lineKeyOf, withVisaCurrent, type ChartMonth, type LineReading } from "@/lib/visaAvailability";
+import { easternDay } from "@convex/lib/time";
 
 /**
  * The visa bulletin read for each line the given cases stand in (/api/bulletin-line, the route the public bulletin
@@ -16,6 +16,8 @@ import { lineKeyOf, withVisaCurrent, type LineReading } from "@/lib/visaAvailabi
 export function useVisaCurrent(cases: readonly object[] | null | undefined): <T extends object>(c: T) => T {
   const keys = [...new Set((cases ?? []).map((c) => lineKeyOf(c)).filter((k): k is string => k !== null))].sort().join(",");
   const [read, setRead] = useState<Readonly<Record<string, LineReading>>>({});
+  // Today, Eastern, read once on mount: the clock is never read while rendering.
+  const [today] = useState(() => easternDay(Date.now()));
   const asked = useRef(new Set<string>());
   const mounted = useRef(true);
 
@@ -34,8 +36,8 @@ export function useVisaCurrent(cases: readonly object[] | null | undefined): <T 
       dataFetch(`/api/bulletin-line?set=${set}&category=${category}&country=${country}`)
         .then(async (r) => {
           if (!r.ok) throw new Error(`bulletin line ${r.status}`);
-          const body = (await r.json()) as { line?: BulletinLine; uscisChart?: { month: string; chart: UscisChart | null } | null };
-          if (mounted.current) setRead((prev) => ({ ...prev, [key]: { line: body.line ?? null, uscisChart: body.uscisChart ?? null } }));
+          const body = (await r.json()) as { line?: BulletinLine; uscisChart?: ChartMonth | null; uscisCharts?: ChartMonth[] | null };
+          if (mounted.current) setRead((prev) => ({ ...prev, [key]: { line: body.line ?? null, uscisChart: body.uscisChart ?? null, uscisCharts: body.uscisCharts ?? null } }));
         })
         .catch(() => {
           // Unread, the step stays unticked; a later render asks again.
@@ -46,6 +48,6 @@ export function useVisaCurrent(cases: readonly object[] | null | undefined): <T 
 
   return useCallback(<T extends object>(c: T): T => {
     const key = lineKeyOf(c);
-    return key && read[key] ? withVisaCurrent(c, read[key]!) : c;
-  }, [read]);
+    return key && read[key] ? withVisaCurrent(c, read[key]!, today) : c;
+  }, [read, today]);
 }

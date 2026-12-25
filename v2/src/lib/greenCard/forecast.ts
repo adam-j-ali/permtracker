@@ -1,6 +1,6 @@
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { stationName } from "@/lib/greenCard/stationName";
-import { roadEstimateLines, roadStepAsks, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
+import { immediateRelative, roadEstimateLines, roadStepAsks, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import { bestWindow, officialTimeFor, postedGroup, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
@@ -32,6 +32,7 @@ import {
   type QueueDating,
 } from "@/lib/perm";
 import { i140PremiumCounts, premiumDeadline } from "@convex/lib/perm/calculators/premiumClock";
+import { i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { casePlaceHref } from "@/lib/placeInLine";
@@ -344,8 +345,6 @@ export interface Forecast {
   nvc: NvcOwnDay | null;
   next: HomeNextStep[];
   places: HomePlace[];
-  /** The case is at the bulletin's step and its priority date is current in the newest bulletin. */
-  lineCurrent: boolean;
   /** Two saved dates that can't both be right, named; the steps get their dates once one is fixed. */
   datesClash: string | null;
 }
@@ -387,16 +386,12 @@ export function homeForecast(input: ForecastInput): Forecast {
       nowWindow = { started: nvc.sent, startedAs: nvc.key === "cases" ? "Received" : "Sent", from: nvc.reach.from, to: nvc.reach.to, likely: nvc.reach.on };
   }
   // A step the case page's estimate couldn't date (an RFI, an appeal) gets no window of the planner's either.
-  let lineCurrent = false;
   if (!nowLine && nowId && dol.step !== nowId) {
     const d = planDated(nowId, run, main, dol);
     const w = asWindow(d, today);
     const end = STEP_END[nowId];
     if (nowId === "visa") {
-      if (run.kind === "plan" && run.plan.current && d.note !== NO_COUNTRY && d.note !== NO_CATEGORY) {
-        nowLine = "Your priority date is current in the newest bulletin.";
-        lineCurrent = true;
-      }
+      if (run.kind === "plan" && run.plan.current && d.note !== NO_COUNTRY && d.note !== NO_CATEGORY) nowLine = "Your priority date is current in the newest bulletin.";
       else if (w) {
         nowLine = `Likely current ${w}.`;
         if (d.window) nowWindow = { started, from: d.window.low, to: d.window.high, likely: null };
@@ -411,6 +406,12 @@ export function homeForecast(input: ForecastInput): Forecast {
       nowLine = `Likely ${END_WORD[nowId]} ${w}.`;
       if (d.window) nowWindow = { started, from: d.window.low, to: d.window.high, likely: null };
     }
+  }
+  // Past the bulletin with no I-485 in: why the way is open. What to do about it is the to-do's (doNow.ts).
+  if (!nowLine && nowId === "i485" && !i485Filed(main as FiledInput)) {
+    const reading = main.visaFinalAction;
+    if (immediateRelative(main)) nowLine = "A visa number is always available to an immediate relative, so there's no line to wait in.";
+    else if (reading?.isCurrent) nowLine = `Your priority date is current in the ${(reading.bulletinMonth && monthYear(reading.bulletinMonth)) ?? "newest"} bulletin.`;
   }
   // The visa step with nothing to read it by says what it needs (caseRoadView's note).
   if (!nowLine && now?.note) nowLine = now.note;
@@ -428,7 +429,7 @@ export function homeForecast(input: ForecastInput): Forecast {
       return { label: stationName(s), window: asWindow(d, today), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 
-  return { nowLine, nowWindow, nvc, next, places: placesFor(input, dol, run, nowId), lineCurrent, datesClash: run.kind === "none" ? (run.clash ?? null) : null };
+  return { nowLine, nowWindow, nvc, next, places: placesFor(input, dol, run, nowId), datesClash: run.kind === "none" ? (run.clash ?? null) : null };
 }
 
 /** The person's place in DOL's line for the step they're at, and in the green card line once a priority date can be. */

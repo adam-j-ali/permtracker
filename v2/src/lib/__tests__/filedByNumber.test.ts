@@ -68,7 +68,7 @@ describe("to do now", () => {
   });
 
   it("stops offering the I-485 once the case holds it by a receipt", () => {
-    const c = { _id: "c1", i140FilingDate: "2026-01-05" };
+    const c = { _id: "c1", i140FilingDate: "2026-01-05", i485OpensOn: TODAY };
     expect(doNowOf(c, TODAY, [], true)?.label).toContain("you can file your I-485");
     for (const held of [{ i485ReceiptNumber: RECEIPT }, { eadReceiptNumber: RECEIPT }]) expect(doNowOf({ ...c, ...held }, TODAY, [], true)).toBeNull();
   });

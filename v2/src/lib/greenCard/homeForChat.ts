@@ -38,7 +38,7 @@ import { softFail } from "@/lib/softRead";
 import { SITE_URL } from "@/lib/constants/site";
 import { stepFiguresQuery } from "@/lib/stepFiguresRequest";
 import { easternDay } from "@/lib/time";
-import { bulletinSentence, i485FilingSentence, lineKeyOf, withVisaCurrent, type LineReading } from "@/lib/visaAvailability";
+import { bulletinSentence, chartsOf, i485FilingSentence, lineKeyOf, withVisaCurrent, type LineReading } from "@/lib/visaAvailability";
 
 import { buildGreenCardHome, mainCaseOf, type HomeCaseInput, type HomeInput, type HomeReceiptInput } from "./build";
 import { deadlineLine, inDays, roadDeadlines, type DoNowCase } from "./doNow";
@@ -196,7 +196,7 @@ export function priorityDateWords(c: HomeCaseInput, reading: LineReading | null,
   const month = monthYear(finalAction.asOfBulletin) ?? finalAction.asOfBulletin;
   const path = greenCardPathOf(c as never);
   const current = { finalAction: finalAction.isCurrent, datesForFiling: datesForFiling.isCurrent };
-  const charts = reading.uscisChart ? [reading.uscisChart] : null;
+  const charts = chartsOf(reading);
   return {
     yours,
     line: name,
@@ -273,7 +273,7 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
     ? held.map((r) => ({ receipt: r.receipt, form: r.form, watch: r.watch, caseId: r.caseId, field: r.field }))
     : followed.map((f) => ({ receipt: f.receipt, form: figures?.figures[f.receipt]?.form ?? "USCIS", watch: f.watch }));
   const home = buildGreenCardHome({
-    cases: main ? [visa ? withVisaCurrent(main, visa) : main] : [],
+    cases: main ? [visa ? withVisaCurrent(main, visa, today) : main] : [],
     allCases: road.kind === "case" ? road.every : [],
     receipts,
     figures: figures?.figures ?? {},
