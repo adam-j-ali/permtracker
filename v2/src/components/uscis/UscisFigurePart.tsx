@@ -48,7 +48,7 @@ export function UscisFigurePart({
       {children}{" "}
       <p className="mt-3 text-sm text-muted-foreground">
         <a href={source.href} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-11 items-center">
-          <KeepWhole>{`${source.label}, report through ${longDate(source.quarterEnd) ?? source.quarterEnd}`}</KeepWhole>
+          <KeepWhole>{`${source.label}, through ${longDate(source.quarterEnd) ?? source.quarterEnd}`}</KeepWhole>
         </a>
       </p>
     </section>

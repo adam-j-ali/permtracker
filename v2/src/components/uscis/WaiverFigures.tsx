@@ -92,7 +92,8 @@ export function WaiverFigures({ form, data }: { form: "I-601" | "I-212" | "I-612
       return row ? { ...row, href: rowsOf(item) } : null;
     })
     .filter((r) => r !== null)
-    .sort((a, b) => b.decided - a.decided);
+    // Highest share first; a form with too few decisions for a share comes after them, by its count.
+    .sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || b.decided - a.decided);
   const all = rowOf("all", "Every waiver form together", undefined, data.history);
 
   return (

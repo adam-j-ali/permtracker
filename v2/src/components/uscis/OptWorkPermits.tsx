@@ -102,9 +102,9 @@ export function OptWorkPermits({ quarters, search = false }: { quarters: OptQuar
               const c = last.kinds[k.code];
               return (
                 <tr key={k.code} className="border-t border-border">
-                  <th scope="row" className="px-3 py-2 font-semibold">{keepWhole(k.label)}{" "}</th>
+                  <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">{keepWhole(k.label)}{" "}</th>
                   {[c?.received, c?.approved, c?.denied, c?.pending].map((n, i) => (
-                    <td key={i} className="px-3 py-2 text-right tabular-nums">
+                    <td key={i} className="px-2 sm:px-3 py-2 text-right tabular-nums">
                       {count(n ?? null)}{" "}
                     </td>
                   ))}

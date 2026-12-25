@@ -121,7 +121,7 @@ export function PremiumClock({ everyForm = false }: { everyForm?: boolean }) {
             "Business days leave out weekends and federal holidays. " +
               CLOSED_BY_ORDER_LINE +
               " Neither does a day federal offices close for weather, and no calculator can know one in advance.",
-            "Proposed, not in force: on December 15, 2026, DHS proposed 30 business days for E11 and E12 petitions, a clock that starts only once every prerequisite is in, and a biometrics or interview notice counting as USCIS acting (Federal Register document 2026-25482; comments until February 13, 2027). This clock follows today's rule.",
+            "Proposed, not in force: on December 15, 2026, DHS proposed 30 business days for E11 and E12 petitions, a clock that starts only once every prerequisite is in, and a biometrics or interview notice counting as USCIS acting (Federal Register document 2026-25482; comments due by February 16, 2027). This clock follows today's rule.",
           ]}
         />
       </div>

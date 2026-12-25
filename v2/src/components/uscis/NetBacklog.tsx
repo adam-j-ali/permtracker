@@ -13,7 +13,7 @@ import type { BacklogSeries } from "@/lib/uscisLoads";
 import { longDate } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
 
-const CELL = "px-3 py-2 text-right tabular-nums";
+const CELL = "px-2 sm:px-3 py-2 text-right tabular-nums";
 const shown = (n: number | null) => (n === null ? "Not tracked" : formatInt(n));
 
 /** USCIS's net backlog each quarter, and by form on the last quarter picked. `pages` names the forms with a page. */
@@ -26,6 +26,8 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
         .filter((r) => r.value !== null)
         .sort((a, b) => b.value! - a.value!)
     : [];
+  const counted = picked.filter((q) => q.total !== null);
+  const ends = counted.length > 1 ? ([counted[0]!, counted[counted.length - 1]!] as const) : null;
   return (
     <div>
       <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every quarter held" label="Pick the quarters shown" />{" "}
@@ -33,6 +35,11 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
         <p className="mt-4 text-base">{NO_QUARTER}</p>
       ) : (
         <>
+          {ends ? (
+            <p className="mt-4 max-w-3xl text-lg font-semibold leading-relaxed">
+              {`${formatInt(ends[1].total!)} cases at the end of FY${ends[1].fy} Q${ends[1].quarter}, against ${formatInt(ends[0].total!)} at the end of FY${ends[0].fy} Q${ends[0].quarter}.`}
+            </p>
+          ) : null}{" "}
           <ColumnChart
             className="mt-4 max-w-3xl"
             label="USCIS's net backlog at each quarter's end, every form"
@@ -51,7 +58,7 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
           <QuarterTable label="Net backlog and applications not yet opened, each quarter" head={["Quarter", "Net backlog", "Not yet opened"]}>
             {[...picked].reverse().map((q) => (
               <tr key={q.month} className="border-t border-border">
-                <th scope="row" className="px-3 py-2 font-semibold whitespace-nowrap">{`FY${q.fy} Q${q.quarter}`}{" "}</th>
+                <th scope="row" className="px-2 sm:px-3 py-2 font-semibold whitespace-nowrap">{`FY${q.fy} Q${q.quarter}`}{" "}</th>
                 <td className={CELL}>{shown(q.total)}{" "}</td>
                 <td className={CELL}>{shown(q.frontlog)}{" "}</td>
               </tr>
@@ -66,7 +73,7 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
             <QuarterTable textColumns={2} label={`Net backlog by form on ${longDate(last.end)}`} head={["Form", "Line", "Net backlog"]}>
               {byForm.map((r) => (
                 <tr key={`${r.form}|${r.title}`} className="border-t border-border">
-                  <th scope="row" className="px-3 py-2 font-semibold whitespace-nowrap">
+                  <th scope="row" className="px-2 sm:px-3 py-2 font-semibold whitespace-nowrap">
                     {pages[r.form] ? (
                       <Link href={pages[r.form]!} className="link inline-flex min-h-11 items-center">
                         {r.form}
@@ -75,7 +82,7 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
                       keepWhole(r.form)
                     )}{" "}
                   </th>
-                  <td className="px-3 py-2">{keepWhole(r.title)}{" "}</td>
+                  <td className="px-2 sm:px-3 py-2">{keepWhole(r.title)}{" "}</td>
                   <td className={CELL}>{shown(r.value)}{" "}</td>
                 </tr>
               ))}

@@ -19,6 +19,7 @@ import { HearingLinks } from "@/components/courts/HearingLinks";
 import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
 import { BarRows, StackedBar } from "@/components/data/BarRows";
 import { SeriesLines } from "@/components/data/SeriesLines";
+import { throughFy } from "@/lib/eoirYears";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { SITE_URL } from "@/lib/constants/site";
@@ -118,6 +119,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
   const decisions = outcomes.reduce((a, o) => a + o.n, 0);
   const share = eoirShare({ subject: `The ${heading(c)}`, title: `How decisions ended at the ${heading(c)}`, fy, outcomes: c.outcomes, asOf, address: `${SITE_URL}${courtHref(c)}` });
   const years = fiscalYears(c);
+  const drawn = throughFy(years, Number, doc.fy);
   const waitingFor = waitRows(c);
   const sameState = courts.filter((x) => x.state && x.state === c.state && x.slug !== c.slug).slice(0, 6);
   const name = heading(c);
@@ -272,14 +274,17 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
             { key: "received", label: "Received", look: "yellow" },
             { key: "decided", label: "Decided", look: "green" },
           ]}
-          points={years.map((y) => ({
+          points={drawn.whole.map((y) => ({
             key: y,
             label: `Fiscal year ${y}`,
             tick: `FY${y.slice(2)}`,
             href: courtYearHref(y, { court: c.code }),
             values: { received: c.received_by_fy[y] ?? 0, decided: c.completed_by_fy[y] ?? 0 },
           }))}
-        />
+        />{" "}
+        {drawn.later.map((y) => (
+          <p key={y} className="mt-3 text-base">{`FY${y} so far: ${formatInt(c.received_by_fy[y] ?? 0)} received and ${formatInt(c.completed_by_fy[y] ?? 0)} decided.`}</p>
+        ))}
       </FigurePlate>{" "}
       {c.asylum && c.asylum.decided > 0 ? (
         <p className="mt-10 max-w-3xl text-base leading-relaxed">

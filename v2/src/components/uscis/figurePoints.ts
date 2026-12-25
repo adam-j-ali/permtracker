@@ -61,7 +61,7 @@ export function shareTrend(now: number, before: number | null, when: string): Fi
 }
 
 /** "USCIS approved 27% of the VAWA self-petitions it decided: 1,527 approved and 4,152 denied", or null without a share. */
-export function shareSentence(p: FigurePoint, noun: string): string | null {
+export function shareSentence(p: Pick<FigurePoint, "cells">, noun: string): string | null {
   const share = shareApproved(p);
   return share === null
     ? null
