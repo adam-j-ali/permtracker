@@ -1730,139 +1730,139 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 <p className="mt-2 mb-4 max-w-2xl text-base leading-relaxed text-soft">
                   {keepWhole(`Half of each quarter's decided ${page.form}s took less time than this. ${first && last ? `${quarterLabel(first.fy, first.quarter)} to ${quarterLabel(last.fy, last.quarter)}.` : ""}`)}
                 </p>{" "}
-            <ul className={lines.length > 1 ? "grid grid-cols-1 gap-6 md:grid-cols-2" : "grid grid-cols-1"}>
-              {lines.map(({ line, points }) => (
-                <Fragment key={line.key}>
-                  <li className="object min-w-0 p-4 sm:p-5">
-                    <p className="font-heading text-lg font-bold">{keepWhole(line.label)}{" "}</p>{" "}
-                    <ColumnChart
-                      columns={medianColumns(points, quarterHref)}
-                      label={`${page.form}, ${line.label}: median months to a decision, each quarter`}
-                      first={slotShort(points[0]!.slot)}
-                      last={slotShort(points[points.length - 1]!.slot)}
-                      unit="months"
-                      showMax={false}
-                      topsFrom={lines.length > 1 ? "xl" : "sm"}
-                      className="mt-3"
-                    />
-                  </li>
-                </Fragment>
-              ))}
-            </ul>{" "}
-            {gaps.length > 0 ? (
-              <p className="mt-3 text-sm text-soft">
-                A dashed frame is a quarter whose workbook no one kept: USCIS keeps only its last four quarters, and the
-                Internet Archive holds no copy of {gaps.map((g) => slotShort(g)).join(" or ")}.
-              </p>
-            ) : null}
+                <ul className={lines.length > 1 ? "grid grid-cols-1 gap-6 md:grid-cols-2" : "grid grid-cols-1"}>
+                  {lines.map(({ line, points }) => (
+                    <Fragment key={line.key}>
+                      <li className="object min-w-0 p-4 sm:p-5">
+                        <p className="font-heading text-lg font-bold">{keepWhole(line.label)}{" "}</p>{" "}
+                        <ColumnChart
+                          columns={medianColumns(points, quarterHref)}
+                          label={`${page.form}, ${line.label}: median months to a decision, each quarter`}
+                          first={slotShort(points[0]!.slot)}
+                          last={slotShort(points[points.length - 1]!.slot)}
+                          unit="months"
+                          showMax={false}
+                          topsFrom={lines.length > 1 ? "xl" : "sm"}
+                          className="mt-3"
+                        />
+                      </li>
+                    </Fragment>
+                  ))}
+                </ul>{" "}
+                {gaps.length > 0 ? (
+                  <p className="mt-3 text-sm text-soft">
+                    A dashed frame is a quarter whose workbook no one kept: USCIS keeps only its last four quarters, and the
+                    Internet Archive holds no copy of {gaps.map((g) => slotShort(g)).join(" or ")}.
+                  </p>
+                ) : null}
               </>
             )}{" "}
             <div id={page.noTime ? undefined : "workload"} className="scroll-mt-24">
-            <h3 className="mt-8 font-heading text-xl font-bold">Received, decided and waiting</h3>{" "}
-            <p className="mt-2 mb-4 max-w-2xl text-base leading-relaxed text-soft">{keepWhole(`Every ${page.form} line together, each quarter.`)}</p>{" "}
-            <ul className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {(
-                [
-                  ["Received", "received", "green", "received"],
-                  ["Decided", "completed", "blue", "decided"],
-                  ["Waiting at the quarter's end", "pending", "yellow", "waiting"],
-                ] as const
-              ).map(([title, key, tone, noun]) => (
-                <Fragment key={key}>
-                  <li className="object min-w-0 p-4 sm:p-5">
-                    <p className="font-heading text-lg font-bold">{title}{" "}</p>{" "}
-                    <ColumnChart
-                      columns={countColumns(totals.map((t) => ({ slot: t.slot, value: t[key] })), noun, quarterHref)}
-                      tone={tone}
-                      label={`${page.form}: ${title.toLowerCase()}, each quarter`}
-                      first={first ? slotShort(first) : ""}
-                      last={last ? slotShort(last) : ""}
-                      unit={noun}
-                      className="mt-3"
-                    />
-                  </li>
-                </Fragment>
-              ))}
-            </ul>{" "}
-            {owed.length > 0 ? (
-              <p className="mt-4 max-w-3xl text-base leading-relaxed">
-                <KeepWhole>
-                  {`USCIS's net backlog of ${page.form}s on ${longDate(owed[0]!.asOf)}: ${backlogWords(owed)}, cases pending past its target time.`}
-                </KeepWhole>{" "}
-                <Link href="/uscis-processing-times#backlog" className="link font-semibold">
-                  Every form&apos;s backlog
-                </Link>
-              </p>
-            ) : null}{" "}
-            <PhonePart shutOn="wide" title="Every quarter" line={tableLine}>
-            <h3 className="mt-8 font-heading text-xl font-bold sm:sr-only">Every quarter</h3>{" "}
-            <PagedTable
-              className="mt-3"
-              label={`${page.form}, quarter by quarter`}
-              noun="quarters"
-              caption={<caption className="sr-only">{`${page.form}: received, approved, denied, decided and waiting each quarter, from USCIS's quarterly workbook`}</caption>}
-              tableClassName="w-full min-w-[640px] border-collapse text-left text-base"
-              headClassName="dark border-b border-black bg-[#141414] text-foreground"
-              bodyClassName="figure-rows bg-card"
-              boxClassName="border-t-2 border-[var(--object-border)]"
-              columns={[
-                { key: "quarter", label: "Quarter", className: "px-3 py-3 text-sm font-bold", keys: heldQuarters.map((t) => `${t.slot.fy}-${t.slot.quarter}`), descending: true },
-                { key: "received", label: "Received", className: FIGURE_TH, keys: heldQuarters.map((t) => t.received), descending: true },
-                { key: "approved", label: "Approved", className: FIGURE_TH, keys: heldQuarters.map((t) => t.approved), descending: true },
-                { key: "denied", label: "Denied", className: FIGURE_TH, keys: heldQuarters.map((t) => t.denied), descending: true },
-                { key: "decided", label: "Decided", className: FIGURE_TH, keys: heldQuarters.map((t) => t.completed), descending: true },
-                { key: "waiting", label: "Waiting", className: FIGURE_TH, keys: heldQuarters.map((t) => t.pending), descending: true },
-                ...(medians.size > 0
-                  ? [{ key: "median", label: "Median months", className: FIGURE_TH, keys: heldQuarters.map((t) => medians.get(`${t.slot.fy}-${t.slot.quarter}`) ?? null) } satisfies PagedColumn]
-                  : []),
-              ]}
-              rows={heldQuarters.map((t) => {
-                const midMonths = medians.get(`${t.slot.fy}-${t.slot.quarter}`);
-                return (
-                  <tr key={slotShort(t.slot)}>
-                    <th scope="row" className="whitespace-nowrap">{slotShort(t.slot)}{" "}</th>
-                    <td>{monthCount(t.received)}{" "}</td>
-                    <td>{monthCount(t.approved)}{" "}</td>
-                    <td>{monthCount(t.denied)}{" "}</td>
-                    <td>{monthCount(t.completed)}{" "}</td>
-                    <td className="font-bold">{monthCount(t.pending)}{" "}</td>
-                    {medians.size > 0 ? (
-                      <td>{midMonths === undefined ? "Not given" : monthsLabel(midMonths)}{" "}</td>
-                    ) : null}
-                  </tr>
-                );
-              })}
-            />{" "}
-            {medians.size > 0 && lines.length > 1 ? (
-              <p className="mt-2 text-sm text-soft">{keepWhole(`Median months are for ${lead!.line.label}.`)}</p>
-            ) : null}{" "}
-            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-              <CsvLink
-                filename={`uscis-${page.slug}-by-quarter.csv`}
-                csv={toCsv(
-                  {
-                    filename: "",
-                    header: ["Fiscal quarter", "Received", "Approved", "Denied", "Completed", "Pending at the quarter's end", ...(medians.size > 0 ? ["Median months"] : [])],
-                    row: (t: (typeof heldQuarters)[number]) => [
-                      `FY${t.slot.fy} Q${t.slot.quarter}`,
-                      t.received,
-                      t.approved,
-                      t.denied,
-                      t.completed,
-                      t.pending,
-                      ...(medians.size > 0 ? [medians.get(`${t.slot.fy}-${t.slot.quarter}`) ?? null] : []),
-                    ],
-                  },
-                  heldQuarters,
-                )}
-              />{" "}
-              <Link href={searchRows("uscis-form-quarters", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
-                {keepWhole(`Every ${page.form} quarter in the search`)}
-              </Link>
+              <h3 className="mt-8 font-heading text-xl font-bold">Received, decided and waiting</h3>{" "}
+              <p className="mt-2 mb-4 max-w-2xl text-base leading-relaxed text-soft">{keepWhole(`Every ${page.form} line together, each quarter.`)}</p>{" "}
+              <ul className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                {(
+                  [
+                    ["Received", "received", "green", "received"],
+                    ["Decided", "completed", "blue", "decided"],
+                    ["Waiting at the quarter's end", "pending", "yellow", "waiting"],
+                  ] as const
+                ).map(([title, key, tone, noun]) => (
+                  <Fragment key={key}>
+                    <li className="object min-w-0 p-4 sm:p-5">
+                      <p className="font-heading text-lg font-bold">{title}{" "}</p>{" "}
+                      <ColumnChart
+                        columns={countColumns(totals.map((t) => ({ slot: t.slot, value: t[key] })), noun, quarterHref)}
+                        tone={tone}
+                        label={`${page.form}: ${title.toLowerCase()}, each quarter`}
+                        first={first ? slotShort(first) : ""}
+                        last={last ? slotShort(last) : ""}
+                        unit={noun}
+                        className="mt-3"
+                      />
+                    </li>
+                  </Fragment>
+                ))}
+              </ul>{" "}
+              {owed.length > 0 ? (
+                <p className="mt-4 max-w-3xl text-base leading-relaxed">
+                  <KeepWhole>
+                    {`USCIS's net backlog of ${page.form}s on ${longDate(owed[0]!.asOf)}: ${backlogWords(owed)}, cases pending past its target time.`}
+                  </KeepWhole>{" "}
+                  <Link href="/uscis-processing-times#backlog" className="link font-semibold">
+                    Every form&apos;s backlog
+                  </Link>
+                </p>
+              ) : null}{" "}
+              <PhonePart shutOn="wide" title="Every quarter" line={tableLine}>
+                <h3 className="mt-8 font-heading text-xl font-bold sm:sr-only">Every quarter</h3>{" "}
+                <PagedTable
+                  className="mt-3"
+                  label={`${page.form}, quarter by quarter`}
+                  noun="quarters"
+                  caption={<caption className="sr-only">{`${page.form}: received, approved, denied, decided and waiting each quarter, from USCIS's quarterly workbook`}</caption>}
+                  tableClassName="w-full min-w-[640px] border-collapse text-left text-base"
+                  headClassName="dark border-b border-black bg-[#141414] text-foreground"
+                  bodyClassName="figure-rows bg-card"
+                  boxClassName="border-t-2 border-[var(--object-border)]"
+                  columns={[
+                    { key: "quarter", label: "Quarter", className: "px-3 py-3 text-sm font-bold", keys: heldQuarters.map((t) => `${t.slot.fy}-${t.slot.quarter}`), descending: true },
+                    { key: "received", label: "Received", className: FIGURE_TH, keys: heldQuarters.map((t) => t.received), descending: true },
+                    { key: "approved", label: "Approved", className: FIGURE_TH, keys: heldQuarters.map((t) => t.approved), descending: true },
+                    { key: "denied", label: "Denied", className: FIGURE_TH, keys: heldQuarters.map((t) => t.denied), descending: true },
+                    { key: "decided", label: "Decided", className: FIGURE_TH, keys: heldQuarters.map((t) => t.completed), descending: true },
+                    { key: "waiting", label: "Waiting", className: FIGURE_TH, keys: heldQuarters.map((t) => t.pending), descending: true },
+                    ...(medians.size > 0
+                      ? [{ key: "median", label: "Median months", className: FIGURE_TH, keys: heldQuarters.map((t) => medians.get(`${t.slot.fy}-${t.slot.quarter}`) ?? null) } satisfies PagedColumn]
+                      : []),
+                  ]}
+                  rows={heldQuarters.map((t) => {
+                    const midMonths = medians.get(`${t.slot.fy}-${t.slot.quarter}`);
+                    return (
+                      <tr key={slotShort(t.slot)}>
+                        <th scope="row" className="whitespace-nowrap">{slotShort(t.slot)}{" "}</th>
+                        <td>{monthCount(t.received)}{" "}</td>
+                        <td>{monthCount(t.approved)}{" "}</td>
+                        <td>{monthCount(t.denied)}{" "}</td>
+                        <td>{monthCount(t.completed)}{" "}</td>
+                        <td className="font-bold">{monthCount(t.pending)}{" "}</td>
+                        {medians.size > 0 ? (
+                          <td>{midMonths === undefined ? "Not given" : monthsLabel(midMonths)}{" "}</td>
+                        ) : null}
+                      </tr>
+                    );
+                  })}
+                />{" "}
+                {medians.size > 0 && lines.length > 1 ? (
+                  <p className="mt-2 text-sm text-soft">{keepWhole(`Median months are for ${lead!.line.label}.`)}</p>
+                ) : null}{" "}
+                <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+                  <CsvLink
+                    filename={`uscis-${page.slug}-by-quarter.csv`}
+                    csv={toCsv(
+                      {
+                        filename: "",
+                        header: ["Fiscal quarter", "Received", "Approved", "Denied", "Completed", "Pending at the quarter's end", ...(medians.size > 0 ? ["Median months"] : [])],
+                        row: (t: (typeof heldQuarters)[number]) => [
+                          `FY${t.slot.fy} Q${t.slot.quarter}`,
+                          t.received,
+                          t.approved,
+                          t.denied,
+                          t.completed,
+                          t.pending,
+                          ...(medians.size > 0 ? [medians.get(`${t.slot.fy}-${t.slot.quarter}`) ?? null] : []),
+                        ],
+                      },
+                      heldQuarters,
+                    )}
+                  />{" "}
+                  <Link href={searchRows("uscis-form-quarters", { form: page.form })} className="link inline-flex min-h-11 items-center font-semibold">
+                    {keepWhole(`Every ${page.form} quarter in the search`)}
+                  </Link>
+                </div>
+              </PhonePart>
             </div>
-            </PhonePart>
-            </div>
-          </PageSection>
+          </PageSection>{" "}
           {optNow ? (
             <PageSection foldOnPhone
               id="opt"
