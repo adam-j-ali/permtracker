@@ -9,7 +9,7 @@
  * numbers are listed only on the block pages, which are kept out of search engines.
  */
 import { MONTH_NAMES, shiftMonth, weekdayName } from "@convex/lib/months";
-import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
+import { federalHolidayName, isBusinessDay } from "@convex/lib/perm/dates/holidays";
 import { receiptBlock } from "@convex/lib/receiptBlocks";
 import { dayFromNumber, dayNumber, daysBetween } from "@convex/lib/time";
 import { toCsv } from "@/lib/lists/csv";
@@ -86,9 +86,18 @@ export function maskReceipt(receipt: string): string {
 
 const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? v[0] ?? "" : v ?? "").trim();
 
+/**
+ * The day the plain page opens on: the newest working day whose decisions have all turned up (`finished`,
+ * settledThrough), since a day still being counted lists a handful of cases. The newest day listed when none is.
+ */
+export function openingDay(days: readonly string[], finished: string | null): string {
+  const whole = finished ? days.filter((d) => d <= finished) : [];
+  return whole.find(isBusinessDay) ?? whole[0] ?? days[0] ?? "";
+}
+
 /** The page's address read: an unknown day, group, form or center is the default, never an error. */
-export function readDecisionsAsk(q: Readonly<Record<string, string | string[] | undefined>>, days: readonly string[]): DecisionsAsk {
-  const day = days.includes(one(q.day)) ? one(q.day) : days[0] ?? "";
+export function readDecisionsAsk(q: Readonly<Record<string, string | string[] | undefined>>, days: readonly string[], opens: string = days[0] ?? ""): DecisionsAsk {
+  const day = days.includes(one(q.day)) ? one(q.day) : opens;
   const g = one(q.group).toLowerCase();
   const group = g === "all" || (DECISION_GROUPS as readonly string[]).includes(g) ? (g as DecisionGroup | "all") : "approved";
   const form = sampleFormParam(one(q.form));
@@ -106,8 +115,8 @@ export function readDecisionsAsk(q: Readonly<Record<string, string | string[] | 
 }
 
 /**
- * The day an address asks for when it's a real day the page no longer lists (past the days kept): the page shows the
- * newest day instead and says so, never another day without a word.
+ * The day an address asks for when it's a real day the page no longer lists (past the days kept): the page shows its
+ * opening day instead and says so, never another day without a word.
  */
 export function goneDay(q: Readonly<Record<string, string | string[] | undefined>>, days: readonly string[]): string | null {
   const d = one(q.day);
@@ -235,7 +244,7 @@ export function pickDecisions(rows: readonly DecisionRow[], ask: DecisionsAsk, s
 }
 
 /** The page's address with `change` applied: only what differs from the defaults, and a new filter at page 1. */
-export function decisionsHref(ask: DecisionsAsk, change: Partial<DecisionsAsk>, days: readonly string[]): string {
+export function decisionsHref(ask: DecisionsAsk, change: Partial<DecisionsAsk>, days: readonly string[], opens: string | undefined = days[0]): string {
   const next = { ...ask, ...change };
   if (!("page" in change)) next.page = 1;
   const p = new URLSearchParams();
@@ -247,10 +256,10 @@ export function decisionsHref(ask: DecisionsAsk, change: Partial<DecisionsAsk>, 
   if (next.desc !== descFirst(next.sort)) p.set("dir", next.desc ? "desc" : "asc");
   if (next.per !== DECISIONS_PER[0]) p.set("per", String(next.per));
   if (next.page > 1) p.set("page", String(next.page));
-  // The plain page is the newest day. A link that picks a day, or carries any other choice, names its day, the newest
-  // too, so one shared or kept shows the day it was made on rather than whichever day is newest when it's opened.
+  // The plain page is its opening day. A link that picks a day, or carries any other choice, names its day, that one
+  // too, so one shared or kept shows the day it was made on rather than whichever day the page opens on by then.
   const rest = p.toString();
-  const day = next.day && (next.day !== days[0] || rest || "day" in change) ? `day=${next.day}` : "";
+  const day = next.day && (next.day !== opens || rest || "day" in change) ? `day=${next.day}` : "";
   const s = [day, rest].filter(Boolean).join("&");
   return s ? `${DECISIONS_PATH}?${s}` : DECISIONS_PATH;
 }
@@ -261,7 +270,7 @@ export function decisionsHref(ask: DecisionsAsk, change: Partial<DecisionsAsk>, 
  * any new filter.
  */
 export function decisionsFormFields(ask: DecisionsAsk, days: readonly string[], field: "month" | "form" = "month"): [string, string][] {
-  const query = decisionsHref(ask, { [field]: null }, days).split("?")[1] ?? "";
+  const query = decisionsHref(ask, { [field]: null, day: ask.day }, days).split("?")[1] ?? "";
   return [...new URLSearchParams(query)];
 }
 

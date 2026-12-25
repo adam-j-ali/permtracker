@@ -8,6 +8,7 @@ import {
   goneDay,
   monthsNewestFirst,
   isDecisionMove,
+  openingDay,
   maskReceipt,
   pickDecisions,
   quietDays,
@@ -109,6 +110,31 @@ describe("pickDecisions", () => {
   });
 });
 
+describe("openingDay", () => {
+  // Wed Dec 23 back to Thu Dec 17, 2026.
+  const WEEK = ["2026-12-23", "2026-12-22", "2026-12-21", "2026-12-20", "2026-12-19", "2026-12-18", "2026-12-17"];
+
+  it("is the newest working day whose decisions have all turned up", () => {
+    expect(openingDay(WEEK, "2026-12-19")).toBe("2026-12-18");
+    expect(openingDay(WEEK, "2026-12-21")).toBe("2026-12-21");
+  });
+
+  it("is a finished weekend day when no finished working day is listed, and the newest day when none is finished", () => {
+    expect(openingDay(["2026-12-21", "2026-12-20"], "2026-12-20")).toBe("2026-12-20");
+    expect(openingDay(WEEK, "2026-12-10")).toBe("2026-12-23");
+    expect(openingDay(WEEK, null)).toBe("2026-12-23");
+    expect(openingDay([], null)).toBe("");
+  });
+
+  it("is the plain page, while a pick of the newest day names it", () => {
+    const ask = readDecisionsAsk({}, WEEK, "2026-12-18");
+    expect(ask.day).toBe("2026-12-18");
+    expect(decisionsHref(ask, {}, WEEK, "2026-12-18")).toBe("/uscis-decisions");
+    expect(decisionsHref(ask, { day: "2026-12-23" }, WEEK, "2026-12-18")).toBe("/uscis-decisions?day=2026-12-23");
+    expect(decisionsHref({ ...ask, day: "2026-12-23" }, {}, WEEK, "2026-12-18")).toBe("/uscis-decisions?day=2026-12-23");
+  });
+});
+
 describe("decisionsHref", () => {
   it("writes only what differs from the defaults, and names the day once anything is picked", () => {
     const base = readDecisionsAsk({}, DAYS);
@@ -140,7 +166,8 @@ describe("isDecisionMove", () => {
 describe("the month form (any receipt month, not only the six busiest)", () => {
   it("carries the other choices as hidden fields, from the same rule as the links, and starts at page 1", () => {
     const base = readDecisionsAsk({}, DAYS);
-    expect(decisionsFormFields(base, DAYS)).toEqual([]);
+    // Always the day the reader was on, since the plain page may open on another one by the time it's sent.
+    expect(decisionsFormFields(base, DAYS)).toEqual([["day", "2026-12-05"]]);
     const asked = { ...base, day: "2026-12-04", group: "denied" as const, center: "IOE", month: "2026-03", page: 4 };
     expect(decisionsFormFields(asked, DAYS)).toEqual([["day", "2026-12-04"], ["group", "denied"], ["center", "IOE"]]);
   });

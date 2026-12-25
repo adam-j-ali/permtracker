@@ -45,6 +45,7 @@ import {
   decisionsFormFields,
   decisionsHref,
   goneDay,
+  openingDay,
   monthsNewestFirst,
   pickDecisions,
   quietDays,
@@ -117,25 +118,28 @@ function Choice({ href, picked, children }: { href: string; picked: boolean; chi
 /** Everything that reads the day's decisions: streamed behind the page's own skeleton (DecisionsShell.tsx). */
 async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }) {
   const q = await searchParams;
-  const days = await getDecisionDays();
-  const ask = readDecisionsAsk(q, days);
+  const [days, overTime] = await Promise.all([
+    getDecisionDays(),
+    getFormDecisions(EVERY_FORM).catch(softFail("uscisDecisions.overTime", null)),
+  ]);
+  const finished = overTime?.days ? settledThrough(overTime.days) : null;
+  const opens = openingDay(days, finished);
+  const ask = readDecisionsAsk(q, days, opens);
   const gone = goneDay(q, days);
-  const [rows, spans, weekdays, weeks, overTime, countedForms, moves, rfe, letters] = await Promise.all([
+  const [rows, spans, weekdays, weeks, countedForms, moves, rfe, letters] = await Promise.all([
     ask.day ? getDayDecisions(ask.day) : Promise.resolve([]),
     getDecisionSpans().catch(softFail("uscisDecisions.spans", {})),
     getWeekdays().catch(softFail("uscisDecisions.weekdays", null)),
     getTwoWeeks().catch(softFail("uscisDecisions.weeks", null)),
-    getFormDecisions(EVERY_FORM).catch(softFail("uscisDecisions.overTime", null)),
     getDecisionForms().catch(softFail("uscisDecisions.countedForms", [])),
     getDailyMoves().catch(softFail("uscisDecisions.moves", null)),
     getSampleRfe().catch(softFail("uscisDecisions.rfe", null)),
     getDecisionLetters().catch(softFail("uscisDecisions.letters", null)),
   ]);
   const got = pickDecisions(rows, ask, spans);
-  const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days);
+  const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days, opens);
   const today = easternDay();
   const weekSaid = weekAnswer(weeks, ask.form);
-  const finished = overTime?.days ? settledThrough(overTime.days) : null;
   const dayName = (d: string) => (d === today ? "Today so far" : dayWords(d));
   const quiet = quietDaysSentence(quietDays(days, today));
   const groupWord = ask.group === "all" ? "decided" : (SAMPLE_GROUP_WORD[ask.group] ?? ask.group).toLowerCase();
@@ -177,7 +181,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                 <li key={d}>
                   {" "}
                   <Choice href={href({ day: d })} picked={d === ask.day}>
-                    {dayName(d)}
+                    {finished && d > finished && d !== today ? `${dayName(d)}, so far` : dayName(d)}
                   </Choice>
                 </li>
               ))}
