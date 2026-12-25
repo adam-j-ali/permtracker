@@ -523,8 +523,8 @@ export default async function PermCaseStatusesPage() {
         title="H-1B labor condition applications (ETA-9035)"
         lede={
           <>
-            An LCA is certified or returned within seven working days, so the live index holds almost nothing
-            pending.
+            An LCA is certified or returned within seven working days, so few are pending at any
+            time.
             {lca?.asOf
               ? ` Counts are from DOL's live index as of ${formatAsOf(lca.asOf)}.`
               : " The counts are missing today: their summary couldn't be read."}

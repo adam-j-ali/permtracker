@@ -333,6 +333,14 @@ describe("the person's place in line", () => {
 describe("each number against the usual for its form and step", () => {
   const receipt = (r: string, form: string, field?: string, caseId = "c140"): HomeReceiptInput => ({ receipt: r, form, watch: null, caseId, field });
 
+  it("counts a PERM with no typed date from the day on DOL's record, a day before an evening filing's number", () => {
+    const at = (extra: object) =>
+      home({ cases: [{ _id: "p", caseStatus: "eta9089", caseBasis: "employment", caseNumber: "G-100-26015-000000", ...extra }], plan: PLAN }).numbers[0]!.compare;
+    expect(at({ dolFiledOn: "2026-01-14" })).toMatch(/^329 days in/);
+    expect(at({ dolFiledOn: "2026-01-14", eta9089FilingDate: "2026-01-10" })).toMatch(/^333 days in/);
+    expect(at({})).toMatch(/^328 days in/);
+  });
+
   it("puts a PERM's days beside what DOL's newest decisions had waited, dated", () => {
     const waiting = home({ cases: [{ _id: "p", caseStatus: "eta9089", caseBasis: "employment", caseNumber: "G-100-26015-000000", eta9089FilingDate: "2026-01-15" }], plan: PLAN });
     expect(waiting.numbers[0]!.compare).toBe(

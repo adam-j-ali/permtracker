@@ -80,6 +80,9 @@ export const casesTable = defineTable({
   // it). For a case at RFI ISSUED it's the RFI clock's start, as perm_case_events gives the public page.
   liveStatusChangedAt: v.optional(v.number()),
   liveStatusIsFinal: v.optional(v.boolean()),
+  // The Eastern day DOL's record says the watched number was filed (YYYY-MM-DD), written by the sweep alone. It never
+  // fills a filing date the person enters: it stands in where they gave none (src/lib/dolWait.ts).
+  dolFiledOn: v.optional(v.string()),
   // The per-case watch toggle. Absent means on: a case with a DOL number
   // watches itself unless this is false or the account's global switch
   // (userProfiles.watchSavedCases) is off.

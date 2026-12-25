@@ -158,7 +158,7 @@ function Record({ action, records }: { action: EnforcementAction; records: Reado
             </Link>{" "}
             {r ? (
               <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 tabular-nums">
-                <dt className="text-muted-foreground">Decided PERM filings</dt>{" "}
+                <dt className="text-muted-foreground">Decided in DOL&apos;s quarterly files</dt>{" "}
                 <dd className="text-right font-semibold">{r.perm === null ? "none" : formatInt(r.perm)}</dd>{" "}
                 <dt className="text-muted-foreground">Newest PERM filing</dt>{" "}
                 <dd className="text-right font-semibold">{r.lastPerm ? shortDate(r.lastPerm) : "none"}</dd>{" "}

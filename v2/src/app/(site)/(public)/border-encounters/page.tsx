@@ -18,6 +18,7 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { BORDER_ENCOUNTERS_PATH, cbpYearEarlier, countryName, regionName } from "@/lib/cbpEncounters";
+import { stateName } from "@/lib/usStateNames";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getCbpByLaw, getCbpEncounters } from "@/lib/db/cbpEncounters";
@@ -112,7 +113,7 @@ export default async function BorderEncountersPage() {
   const stateRows: BarRow[] = doc.states.map((s) => ({
     key: s.state,
     href: rowsOf("state", s.state, states),
-    label: <span className="font-semibold">{s.state}</span>,
+    label: <span className="font-semibold">{stateName(s.state)}</span>,
     value: s.n,
     text: formatInt(s.n),
     tone: "yellow",

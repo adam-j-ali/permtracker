@@ -417,8 +417,7 @@ export async function BrowseLetterBody({
             >
               ranked table
             </Link>{" "}
-            searches every {cfg.singular} in the corpus, including the ones too
-            small for a page of their own.
+            searches every {cfg.singular} by name.
           </p>
         </div>
         <div >

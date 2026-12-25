@@ -18,7 +18,7 @@ async function seed() {
   });
   await finishScheduledFunctions(t);
   await t.run(async (ctx) => {
-    await ctx.db.patch(caseId, { liveStatus: "ANALYST REVIEW", liveStatusSeenAt: 1, liveStatusChangedAt: 1, liveStatusIsFinal: false });
+    await ctx.db.patch(caseId, { liveStatus: "ANALYST REVIEW", liveStatusSeenAt: 1, liveStatusChangedAt: 1, liveStatusIsFinal: false, dolFiledOn: "2025-11-19" });
   });
   const live = async () => {
     const c = await t.run(async (ctx) => ctx.db.get(caseId));
@@ -27,6 +27,7 @@ async function seed() {
       liveStatusSeenAt: c!.liveStatusSeenAt,
       liveStatusChangedAt: c!.liveStatusChangedAt,
       liveStatusIsFinal: c!.liveStatusIsFinal,
+      dolFiledOn: c!.dolFiledOn,
     };
   };
   return { owner, caseId, live };
@@ -41,6 +42,7 @@ describe("changing a saved case's DOL number", () => {
       liveStatusSeenAt: undefined,
       liveStatusChangedAt: undefined,
       liveStatusIsFinal: undefined,
+      dolFiledOn: undefined,
     });
   });
 

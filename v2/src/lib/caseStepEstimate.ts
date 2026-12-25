@@ -60,6 +60,8 @@ export interface CaseStepInput {
   /** DOL's live status for `caseNumber`, and whether it is a final decision. */
   liveStatus?: string | null;
   liveStatusIsFinal?: boolean | null;
+  /** The day DOL's record says `caseNumber` was filed. */
+  dolFiledOn?: string | null;
   /** The day our sweep saw the case enter RFI, when known (server read); else null. */
   rfiEnteredOn?: string | null;
   /** The case holds a step after DOL (an I-140, an I-485, NVC): it waits on DOL no longer, so nothing is estimated. */
@@ -98,6 +100,8 @@ export interface CaseStepCase extends Omit<FiledInput, "caseBasis"> {
   liveStatusIsFinal?: boolean | null;
   /** ms: when the sweep saw the case move into its live status (never a first look); the RFI clock's start at RFI. */
   liveStatusChangedAt?: number | null;
+  /** The day DOL's record says the watched number was filed. */
+  dolFiledOn?: string | null;
   nvcReceivedDate?: string | null;
   nvcCaseNumber?: string | null;
 }
@@ -133,6 +137,7 @@ export function caseStepInputOf(c: CaseStepCase, corpus: AppCaseCorpus | null, t
     eta9089DenialDate: c.eta9089DenialDate,
     liveStatus: c.liveStatus,
     liveStatusIsFinal: c.liveStatusIsFinal,
+    dolFiledOn: c.dolFiledOn,
     rfiEnteredOn: rfiDayOf(c),
     pastDol: pastDol(c),
     today,

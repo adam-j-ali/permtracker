@@ -22,6 +22,8 @@ export interface DolWaitCase extends Omit<FiledInput, "caseBasis"> {
   eta9089DenialDate?: string | null;
   liveStatus?: string | null;
   liveStatusIsFinal?: boolean | null;
+  /** The day DOL's record says the watched number was filed (convex/appCaseWatch.ts). */
+  dolFiledOn?: string | null;
 }
 
 /** A step after DOL's, held on the case: an I-140 or I-485 filed, by its day, its number or a decision, or NVC's case made. */
@@ -34,17 +36,24 @@ function decodeDay(num: string | null | undefined): string | null {
   return parseCaseNumber(num)?.filingDate ?? null;
 }
 
+const sameNumber = (a: string | null | undefined, b: string | null | undefined): boolean =>
+  !!a && !!b && parseCaseNumber(a)?.caseNumber === parseCaseNumber(b)?.caseNumber;
+
 /**
- * The day each DOL filing was made: the entered date first, then the day in the step's own number, then the day in the
- * watched number when it's that program's.
+ * The day each DOL filing was made: the entered date first, then the day on DOL's record of the number, then the day in
+ * the number itself (the step's own, else the watched one when it's that program's). The number's day is a UTC one, so an
+ * evening filing's is a day late; DOL's record gives the Eastern day (convex/lib/filingDay.ts). That day is the watched
+ * number's, so it never dates a step whose own number is another.
  */
 export function dolFiledDays(c: DolWaitCase): { perm: string | null; pwd: string | null } {
   const watched = c.caseNumber?.trim() || null;
   const program = watched ? programOf(watched) : null;
-  return {
-    perm: c.eta9089FilingDate?.trim() || decodeDay(c.eta9089CaseNumber) || (program === "perm" ? decodeDay(watched) : null),
-    pwd: c.pwdFilingDate?.trim() || decodeDay(c.pwdCaseNumber) || (program === "pwd" ? decodeDay(watched) : null),
+  const dayOf = (step: "perm" | "pwd", typed: string | null | undefined, own: string | null | undefined): string | null => {
+    const onNumber = decodeDay(own) || (program === step ? decodeDay(watched) : null);
+    const recorded = program === step && (!decodeDay(own) || sameNumber(own, watched)) ? c.dolFiledOn : null;
+    return typed?.trim() || recorded || onNumber;
   };
+  return { perm: dayOf("perm", c.eta9089FilingDate, c.eta9089CaseNumber), pwd: dayOf("pwd", c.pwdFilingDate, c.pwdCaseNumber) };
 }
 
 /**

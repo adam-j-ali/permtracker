@@ -991,6 +991,7 @@
   "uscis_sample_two_weeks": "dataset:uscis-sample",
   "uscis_sample_weekdays": "dataset:uscis-sample",
   "uscis_sample_history_load": "run:ingest_uscis_sample.py:history:4",
+  "uscis_premium_speed": "run:ingest_uscis_sample.py:history:4",
   "uscis_sample_next": "run:ingest_uscis_sample.py:history:4",
   "uscis_sample_premium": "run:ingest_uscis_sample.py:history:4",
   "uscis_sample_rfe": "run:ingest_uscis_sample.py:history:4",

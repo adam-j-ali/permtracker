@@ -245,7 +245,7 @@ export default async function NvcWaitingListPage() {
                   <h2 id="countries" className={SECTION_TITLE}>
                     Employment-based, by country, {dateLabel(newest.asOf)}
                   </h2>{" "}
-                  <ul className="mt-4 grid grid-cols-1 gap-2 [&>*]:min-w-0 sm:grid-cols-2">
+                  <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 [&>*]:min-w-0 sm:grid-cols-2">
                     {wl.employmentByCountry.map((c) => (
                       <Fragment key={c.country}>
                         {" "}

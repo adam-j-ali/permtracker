@@ -155,7 +155,7 @@ export default async function ImmigrationJudgesPage() {
         </h2>{" "}
         {busiest[0] ? (
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-            {`${busiest[0].name} decided the most removal cases in FY${fy}: ${formatInt(busiest[0].decisions)}.`}
+            {`${busiest[0].display} decided the most removal cases in FY${fy}: ${formatInt(busiest[0].decisions)}.`}
           </p>
         ) : null}{" "}
         <BarRows
@@ -166,7 +166,7 @@ export default async function ImmigrationJudgesPage() {
             key: j.slug,
             label: (
               <Link href={judgeHref(j)} className="link inline-block">
-                {j.name}
+                {j.display}
               </Link>
             ),
             sub: courtOf(j.court),

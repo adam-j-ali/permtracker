@@ -101,16 +101,18 @@ function Shell({
   );
 }
 
+const filings = (n: number) => `${formatInt(n)} ${n === 1 ? "filing" : "filings"}`;
+
 /**
  * A row's filing count, linked to those filings when the page knows where they are: "3,420 filings" on
  * Microsoft's page opens Microsoft's Software Developers filings in the case search. 44px on a phone.
  */
 function Count({ row, href, bare = false }: { row: FacetRow; href?: (row: FacetRow) => string | null; bare?: boolean }) {
-  const text = bare ? formatInt(row.n) : `${formatInt(row.n)} filings`;
+  const text = bare ? formatInt(row.n) : filings(row.n);
   const to = href?.(row);
   if (!to) return <>{text}</>;
   return (
-    <IntentLink href={to} className={ROW_LINK} aria-label={`${formatInt(row.n)} filings for ${row.label}, case by case`}>
+    <IntentLink href={to} className={ROW_LINK} aria-label={`${filings(row.n)} for ${row.label}, case by case`}>
       {text}
     </IntentLink>
   );
@@ -508,7 +510,7 @@ export function IndustryMix({
     >
       <p className="font-heading text-xl font-bold leading-tight">{keepWhole(lead.label)}</p>{" "}
       <p className="mt-1.5 text-sm tabular-nums text-muted-foreground">
-        NAICS {lead.codes.join(", ")}, {formatInt(lead.n)} filings
+        NAICS {lead.codes.join(", ")}, {filings(lead.n)}
       </p>
       {rest.length > 0 ? (
         <ul className="mt-4 space-y-2 border-t-2 border-border pt-3">

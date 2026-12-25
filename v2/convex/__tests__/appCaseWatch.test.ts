@@ -52,7 +52,7 @@ function hranaResult(rows: Record<string, string | number | null>[]) {
 }
 
 /** The mirror the sweep reads: case number to its current row. Tests set it. */
-let MIRROR: Map<string, { status: string; isFinal: boolean }> = new Map();
+let MIRROR: Map<string, { status: string; isFinal: boolean; submitted?: string; filed?: string }> = new Map();
 
 function installFetch() {
   global.fetch = (async (url: unknown, init?: { body?: string }) => {
@@ -69,7 +69,7 @@ function installFetch() {
         const rows: Record<string, string | number | null>[] = [];
         for (const [num, row] of MIRROR) {
           if (table && tableOf(num) !== table) continue;
-          rows.push({ case_number: num, current_status: row.status, is_final: row.isFinal ? 1 : 0 });
+          rows.push({ case_number: num, current_status: row.status, is_final: row.isFinal ? 1 : 0, submitted_date: row.submitted ?? null, filing_date: row.filed ?? null });
         }
         return hranaResult(rows);
       });
@@ -185,6 +185,63 @@ describe("the saved case joins the watched set", () => {
     await makeCase(t, u, { caseNumber: "G-100-26100-111111" });
 
     expect(await watchedNumbers(t)).not.toContain("G-100-26100-111111");
+  });
+});
+
+describe("the sweep keeps the day DOL's record says a number was filed", () => {
+  // Day 100 of 2026 is April 10 in the number (UTC); 9:30 PM Eastern the evening before is April 9.
+  const N = "G-100-26100-111111";
+  const evening = { status: "ANALYST REVIEW", isFinal: false, submitted: "2026-04-10T01:30:00", filed: "2026-04-10" };
+
+  it("takes the Eastern day at the first look, and leaves the person's own date alone", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t);
+    const blank = await makeCase(t, u, { caseNumber: N });
+    const typed = await makeCase(t, u, { caseNumber: N, eta9089FilingDate: "2026-04-08" });
+    MIRROR.set(N, evening);
+    await sweep(t);
+    expect((await getCase(t, blank))?.dolFiledOn).toBe("2026-04-09");
+    expect((await getCase(t, blank))?.eta9089FilingDate).toBeUndefined();
+    expect((await getCase(t, typed))?.eta9089FilingDate).toBe("2026-04-08");
+  });
+
+  it("reads a winter evening an hour further from UTC", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t);
+    const c = await makeCase(t, u, { caseNumber: "G-100-26015-111111" });
+    MIRROR.set("G-100-26015-111111", { ...evening, submitted: "2026-01-15T00:30:00", filed: "2026-01-15" });
+    await sweep(t);
+    expect((await getCase(t, c))?.dolFiledOn).toBe("2026-01-14");
+  });
+
+  it("writes nothing while DOL has no answer", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t);
+    const c = await makeCase(t, u, { caseNumber: N });
+    await sweep(t);
+    expect((await getCase(t, c))?.dolFiledOn).toBeUndefined();
+  });
+
+  it("takes it silently for a new case whose status was noted as it was added, and when an older one moves", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
+      const t = createTestContext();
+      const u = await makeUser(t);
+      const older = await makeCase(t, u, { caseNumber: N, liveStatus: "ANALYST REVIEW" });
+      vi.setSystemTime(new Date("2026-12-26T12:00:00Z"));
+      const fresh = await makeCase(t, u, { caseNumber: N, liveStatus: "ANALYST REVIEW" });
+      MIRROR.set(N, evening);
+      await sweep(t);
+      expect((await getCase(t, fresh))?.dolFiledOn).toBe("2026-04-09");
+      expect((await getCase(t, older))?.dolFiledOn).toBeUndefined();
+      expect(await notifications(t)).toHaveLength(0);
+      MIRROR.set(N, { ...evening, status: "RFI ISSUED" });
+      await sweep(t);
+      expect((await getCase(t, older))?.dolFiledOn).toBe("2026-04-09");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -506,9 +563,9 @@ describe("the watchable read is bounded (collectWatchableCases)", () => {
     const res = await t.query(internal.appCaseWatch.watchableCases, {});
     expect(res.capped).toBe(false);
     expect(res.rows).toEqual([
-      { caseId: live1, userId: u, caseNumber: "G-100-26100-111111", liveStatus: undefined, wantsCertificationDay: true },
+      { caseId: live1, userId: u, caseNumber: "G-100-26100-111111", liveStatus: undefined, wantsCertificationDay: true, wantsFiledDay: true },
       // A wage request has no certification day to take.
-      { caseId: live2, userId: u, caseNumber: "P-100-26100-444444", liveStatus: "IN PROCESS", wantsCertificationDay: false },
+      { caseId: live2, userId: u, caseNumber: "P-100-26100-444444", liveStatus: "IN PROCESS", wantsCertificationDay: false, wantsFiledDay: true },
     ]);
   });
 

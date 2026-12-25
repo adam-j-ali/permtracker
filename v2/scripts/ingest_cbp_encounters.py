@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib_days import today_et  # noqa: E402
 from lib_db import Database, record_run, stamp_freshness, write_doc  # noqa: E402
 from lib_gov_data import fetch, robots_allowed  # noqa: E402
+from lib_month_lines import month_end  # noqa: E402
 from lib_reference import sync_rows  # noqa: E402
 
 SCRIPT = "ingest_cbp_encounters.py"
@@ -190,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         rows = [(k[0], k[1], k[2], k[3], k[4], k[5], k[6], n) for k, n in cells.items()]
         sync_rows(db, TABLE, COLS[:6], COLS, rows, pause_s=0.2)
         write_doc(db, DOC, doc)
-        stamp_freshness(db, DATASET, as_of=f"{last['month']}-01", source=PAGE, cadence="Monthly", note=note[:500],
+        stamp_freshness(db, DATASET, as_of=month_end(last["month"]), source=PAGE, cadence="Monthly", note=note[:500],
                         max_age_days=MAX_AGE_DAYS)
         return 0 if record_run(db, SCRIPT, status="ok", rows_written=len(rows), note=note[:300], started_at=started) else 1
     except Refusal as exc:

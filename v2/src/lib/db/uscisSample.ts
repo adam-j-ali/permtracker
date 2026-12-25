@@ -10,6 +10,7 @@ import { parseSlice, SLICE_MAX } from "@convex/lib/receiptSlices";
 import type { IssuedRun } from "@/lib/uscisIssued";
 import type { NextStatusesDoc } from "@/lib/uscisNext";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
+import type { PremiumSpeedDoc } from "@/lib/premiumSpeed";
 import type { SampleRfeDoc } from "@/lib/rfeSample";
 import type { BlockFigures, SampleBlocksDoc, SampleMonthsDoc } from "@/lib/uscisSample";
 import { withNewestCheck, type RoadVisit, type StepTimesDoc } from "@/lib/uscisSteps";
@@ -182,6 +183,9 @@ export const getSampleNext = cache(async (): Promise<NextStatusesDoc | null> => 
 
 /** How often USCIS meets the premium clock, by form ('uscis_sample_premium', the history load); null before the first. */
 export const getSamplePremium = cache(async (): Promise<PremiumClocksDoc | null> => doc<PremiumClocksDoc>("uscis_sample_premium"));
+
+/** How many business days premium I-140s take ('uscis_premium_speed', the history load); null before the first. */
+export const getPremiumSpeed = cache(async (): Promise<PremiumSpeedDoc | null> => doc<PremiumSpeedDoc>("uscis_premium_speed"));
 
 /** How many cases showed a request for evidence, by form ('uscis_sample_rfe', the history load); null before the first. */
 export const getSampleRfe = cache(async (): Promise<SampleRfeDoc | null> => doc<SampleRfeDoc>("uscis_sample_rfe"));

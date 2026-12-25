@@ -8,7 +8,8 @@ import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getReported
 import { softFail } from "@/lib/softRead";
 import { getMonthSoFar } from "@/lib/db/uscisDecisions";
 import { caseMonth } from "@/lib/uscisMonthPace";
-import { getSampleMonths } from "@/lib/db/uscisSample";
+import { getPremiumSpeed, getSampleMonths } from "@/lib/db/uscisSample";
+import { premiumSpeed } from "@/lib/premiumSpeed";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getN400OfficeQuarters, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { officeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
@@ -48,7 +49,7 @@ export async function GET(request: Request) {
     }
   };
   // USCIS's quarterly counts, only for the road whose step shows them: a field office's N-400s, the I-821D's median, the I-130's two.
-  const [posted, sample, summary, officeSummary, n400Rows, formQuarter, month] = await Promise.all([
+  const [posted, sample, summary, officeSummary, n400Rows, formQuarter, month, speed] = await Promise.all([
     read("posted", getUscisPosted),
     read("sample", getSampleMonths),
     read("reported", reportedOf),
@@ -56,6 +57,7 @@ export async function GET(request: Request) {
     quarterly === "n400" && known ? getN400OfficeQuarters(known.code).catch(softFail("step-estimates.n400Quarter", null)) : Promise.resolve(null),
     quarterly === "daca" || quarterly === "family" ? getUscisFormQuarter().catch(softFail("step-estimates.formQuarter", null)) : Promise.resolve(null),
     getMonthSoFar().catch(softFail("step-estimates.month", null)),
+    getPremiumSpeed().then(premiumSpeed).catch(softFail("step-estimates.premiumSpeed", null)),
   ]);
   const here = n400Rows ? officeFormHere(n400Rows) : null;
   const counts = ({ fy, quarter, received, approved, denied, pending }: OfficeFormQuarter) => ({ fy, quarter, received, approved, denied, pending });
@@ -79,7 +81,7 @@ export async function GET(request: Request) {
     formQuarter,
   });
   return NextResponse.json(
-    { ok: true, ...figures, thisMonth: { i485: caseMonth(month, "I-485"), ead: caseMonth(month, "I-765"), ap: caseMonth(month, "I-131") } },
+    { ok: true, ...figures, premiumI140: speed ? [speed.low, speed.high] : null, thisMonth: { i485: caseMonth(month, "I-485"), ead: caseMonth(month, "I-765"), ap: caseMonth(month, "I-131") } },
     // The sources change at most a few times a day; a figure an hour behind is the most a reader sees.
     { headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } },
   );

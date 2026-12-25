@@ -131,7 +131,7 @@ import { decisionsReach } from "@/lib/decisionsOverTime";
 import { getFiledMonths, getFormDecisions, getFormPace, getMonthLines, getOpenOdds, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { bestLine, formOdds, OPEN_ODDS_PATH } from "@/lib/openOdds";
 import { officeByCode, placeHref } from "@/lib/uscisOffices";
-import { getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
+import { getPremiumSpeed, getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
 import { ServiceCenters } from "@/components/uscis/ServiceCenters";
 import type { PremiumClocksDoc } from "@/lib/premiumSample";
 import { premiumDatasetSchema } from "@/lib/premiumDataset";
@@ -181,6 +181,7 @@ import { I130_MOVED_ID, I130_MOVED_QUESTION, i130Move, i130MovedAnswer } from "@
 import { I130CategoryNote, IR_F2A_ANCHOR, IR_F2A_FAQ, IrOrF2a } from "@/components/uscis/I130Categories";
 import { FormFacts } from "@/components/uscis/FormFacts";
 import { PremiumSample } from "@/components/uscis/PremiumSample";
+import { PremiumSpeedLine } from "@/components/uscis/PremiumSpeed";
 import { I140Queue, I140_QUEUE_FAQS } from "@/components/uscis/I140Queue";
 import { I140PremiumWorth } from "@/components/uscis/I140PremiumWorth";
 import { FaqList } from "@/components/tools/FaqList";
@@ -578,6 +579,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   ]);
   // The I-140 queue's own count, for its closed line: the same read the section makes. A failed read loses only the line.
   const queue = page.form === "I-140" ? await getI140Snapshot(86400).catch(softFail("uscis-processing-times/[form]/page.queueLine", null)) : null;
+  // How many business days a premium I-140 takes, for its one line. A failed read loses only the line.
+  const premiumSpeed = page.form === "I-140" ? await getPremiumSpeed().catch(softFail("uscis-processing-times/[form]/page.premiumSpeed", null)) : null;
   const newestBacklog = backlogRows.at(-1)?.asOf;
   const owed = backlogRows.filter((r) => r.asOf === newestBacklog && r.measure === "net_backlog" && r.form === page.form && r.value !== null);
   const pending = packPendingDays(pendingRows);
@@ -1594,6 +1597,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </PhonePart>
           ) : null}{" "}
           {/* A form USCIS offers premium on: how often it meets that clock in our sample (PremiumSample). */}
+          <PremiumSpeedLine doc={premiumSpeed} className="mt-8 max-w-3xl text-base leading-relaxed" />{" "}
           <PremiumSample form={page.form} />{" "}
           {shareWords ? (
             <ShareLine
