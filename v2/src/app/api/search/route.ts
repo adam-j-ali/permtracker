@@ -69,9 +69,11 @@ export const revalidate = 0;
 const bad = (error: string) => NextResponse.json({ error }, { status: 400, headers: { "Cache-Control": "no-store" } });
 
 /** The site's database client: statements naming the case index go to its own database, names withheld are masked. */
-const read: Reader = (sql, args, table) => sourced(SOURCE_NAMES[table], rows(sql, args));
+const read: Reader = (sql, args, table, withinMs) =>
+  sourced(SOURCE_NAMES[table], rows(sql, args, withinMs ? { deadlineMs: withinMs } : {}));
 /** The chip counts' reader: a shorter deadline, so a slow count frees its read slot early (chipCountsWithin). */
-const countRead: Reader = (sql, args, table) => sourced(SOURCE_NAMES[table], rows(sql, args, { deadlineMs: CHIP_COUNT_BUDGET_MS }));
+const countRead: Reader = (sql, args, table, withinMs = CHIP_COUNT_BUDGET_MS) =>
+  sourced(SOURCE_NAMES[table], rows(sql, args, { deadlineMs: Math.min(withinMs, CHIP_COUNT_BUDGET_MS) }));
 
 /** What each index is called when it can't be read: a person's words, never a table's name. */
 const SOURCE_NAMES: Record<IndexTable, string> = {

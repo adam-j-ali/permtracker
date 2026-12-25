@@ -29,6 +29,8 @@ import {
   planOtherDate,
   planSeries,
   planWordCount,
+  RANGE_FETCH_MAX,
+  rangeRowids,
   sortedHere,
   sortKeyOf,
   sortRefusal,
@@ -43,7 +45,8 @@ import { sortWalkBuilt, type IndexNames } from "./sortIndexes";
 import { byExpiry } from "./wageExpiry";
 
 type Arg = string | number;
-export type Reader = (sql: string, args: Arg[], table: IndexTable) => Promise<Record<string, unknown>[]>;
+/** `withinMs`: the longest this read may take, for one the search can answer without. */
+export type Reader = (sql: string, args: Arg[], table: IndexTable, withinMs?: number) => Promise<Record<string, unknown>[]>;
 
 /** A row of the case index, as the search shows it. */
 export interface SearchRow {
@@ -157,19 +160,41 @@ export function compareRows(sort: Sort, a: SearchRow, b: SearchRow): number {
   return desc ? -order : order;
 }
 
+/**
+ * A read stopped at its deadline (lib/db/localReads.ts, server-only: this file is also in the browser's bundle, so it's
+ * matched by its words, never imported).
+ */
+const pastDeadline = (e: unknown): boolean => e instanceof Error && e.message.startsWith("database query deadline");
+
+/** How long the count that tells a common word from a rare one may read (wordsOver). */
+export const WORDS_COUNT_MS = 3000;
+
 /** One page of cases and the total, across every table the search reads. */
 /**
  * Whether a search's words match more than `cap` cases in `table`. The exact words are counted first: their matches are
  * a part of the prefix's, so an exact count over the line settles it without the prefix count, which builds a common
  * word's whole match list before counting (Dec 8 2026, live: "software"* 1.9 s to 2,001; the exact words 0.06 s).
  * Under the line (a rare word, or one still being typed), the prefix count decides, as before.
+ *
+ * Only a common word's count is slow, so one still running after WORDS_COUNT_MS is over the line: it had held the
+ * search to the 20 s deadline and failed it (Dec 24 2026, live).
  */
 async function wordsOver(q: SearchQuery, table: IndexTable, cap: number, read: Reader): Promise<boolean> {
   const exact = planWordCount(q, table, cap, true);
   if (!exact) return false;
-  if (num((await read(exact.sql, exact.args, table))[0]?.n ?? 0) > cap) return true;
+  const over = async (plan: { sql: string; args: Arg[] }) => {
+    try {
+      return num((await read(plan.sql, plan.args, table, WORDS_COUNT_MS))[0]?.n ?? 0) > cap;
+    } catch (e) {
+      if (!pastDeadline(e)) throw e;
+      // One that spent its time waiting for a reader says nothing of the word, so it's asked again with the usual time.
+      const ran = Number(/ran (\d+\.\d) s/.exec((e as Error).message)?.[1] ?? 0);
+      return ran * 1000 >= WORDS_COUNT_MS / 2 || num((await read(plan.sql, plan.args, table))[0]?.n ?? 0) > cap;
+    }
+  };
+  if (await over(exact)) return true;
   const prefix = planWordCount(q, table, cap);
-  return !!prefix && num((await read(prefix.sql, prefix.args, table))[0]?.n ?? 0) > cap;
+  return !!prefix && (await over(prefix));
 }
 
 /** Whether a search's words match more than BROAD_WORDS cases in `table` (see ListShape in plan.ts). */
@@ -248,7 +273,10 @@ export async function listFor(
     const names = built?.[table];
     const fetched = planList(q, table, false, false, false, false, names);
     const total = num((await read(fetched.countSql, fetched.countArgs, table))[0]?.n ?? 0);
-    const walk = total > (walkTestsFromIndex(q, table) ? SORT_WALK_FROM : SORT_FETCH_MAX);
+    // A short range's cases lie near each other in the file, so many more are fetched and sorted: a walk of a column
+    // that few of them have reads it whole (Dec 25 2026, live: a month of LCAs too new for DOL to have published a wage).
+    const fetchMax = walkTestsFromIndex(q, table) ? SORT_WALK_FROM : rangeRowids(q, table, names) ? RANGE_FETCH_MAX : SORT_FETCH_MAX;
+    const walk = total > fetchMax;
     // Walking an index that isn't built would sort every match: the search keeps its default order instead.
     if (walk && names && !sortWalkBuilt(q, table, names)) throw new SortNotBuilt(SORT_NOT_BUILT);
     return { plan: walk ? planList(q, table, false, false, false, true, names) : fetched, total };
@@ -460,9 +488,7 @@ export async function chipCountsWithin(q: SearchQuery, field: FacetField, read: 
   try {
     return await chipCountsOf(q, field, read);
   } catch (e) {
-    // The read's deadline (lib/db/localReads.ts, server-only: this file is also in the browser's bundle, so it's matched
-    // by its words, never imported).
-    if (e instanceof Error && e.message.startsWith("database query deadline")) return null;
+    if (pastDeadline(e)) return null;
     throw e;
   }
 }
