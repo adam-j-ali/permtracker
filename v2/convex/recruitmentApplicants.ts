@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { getCurrentUserId, verifyOwnership } from "./lib/auth";
+import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
 import { isISODateString } from "./lib/perm/types";
 import {
   APPLICANT_REASON_MAX,
@@ -94,7 +94,7 @@ export const listForCase = query({
   args: { caseId: v.id("cases") },
   returns: v.array(applicantV),
   handler: async (ctx, args) => {
-    await getCurrentUserId(ctx);
+    if (!(await getCurrentUserIdOrNull(ctx))) return [];
     const caseDoc = await ctx.db.get(args.caseId);
     await verifyOwnership(ctx, caseDoc, "case");
     return await ctx.db

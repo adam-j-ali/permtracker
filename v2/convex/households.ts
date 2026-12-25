@@ -10,7 +10,7 @@ import { v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { getCurrentUserId } from "./lib/auth";
+import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { caseOneLine, givenNameOf, whoseCaseTitle, yourCaseOfKind, shownWorker } from "./lib/caseLabel";
 import { CASE_RECEIPT_FIELDS, receiptFormOn } from "./lib/caseReceipts";
 import { readWithMainFacts } from "./lib/derivativeRead";
@@ -131,7 +131,8 @@ export const forCase = query({
   ),
   handler: async (ctx, args) => {
     if (!HOUSEHOLD_OPEN) return null;
-    const userId = await getCurrentUserId(ctx);
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return null;
     const c = await owned(ctx, userId, args.caseId);
     if (!c) return null;
     const main = (c.householdOf ? await owned(ctx, userId, c.householdOf) : null) ?? c;
@@ -170,7 +171,8 @@ export const possibleOthers = query({
     more: v.boolean(),
   }),
   handler: async (ctx, args) => {
-    const userId = await getCurrentUserId(ctx);
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return { matches: [], more: false };
     const c = await owned(ctx, userId, args.caseId);
     if (!c || !canMatch(c)) return { matches: [], more: false };
     const read = await readUserCases(ctx, userId, MATCH_READ_MAX);

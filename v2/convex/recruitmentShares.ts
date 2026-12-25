@@ -25,7 +25,7 @@ import { openIdentity } from "./lib/accountLock";
 import { action, internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { extractUserIdFromAction, getCurrentUserId } from "./lib/auth";
+import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { SITE_URL } from "./lib/links";
 import { APPLICANTS_PER_CASE_MAX } from "./lib/perm/recruitment/applicantReport";
 import { sharedRecruitmentRecord } from "./lib/perm/recruitment/sharedRecord";
@@ -134,7 +134,8 @@ export const forCase = query({
   args: { caseId: v.id("cases") },
   returns: v.union(v.null(), v.object({ createdAt: v.number(), lastViewedOn: nullableString })),
   handler: async (ctx, { caseId }) => {
-    const userId = await getCurrentUserId(ctx);
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return null;
     const caseDoc = await ctx.db.get("cases", caseId);
     if (!caseDoc || caseDoc.userId !== userId) return null;
     const live = (await linksOf(ctx, caseId)).find((l) => l.turnedOffAt === undefined);

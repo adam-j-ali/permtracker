@@ -18,7 +18,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, httpAction, internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
-import { extractUserIdFromAction, getCurrentUserId } from "./lib/auth";
+import { extractUserIdFromAction, getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { calendarSyncCase } from "./lib/caseDates";
 import { caseTitle } from "./lib/caseLabel";
 import { caseNameOf, isOwnRow } from "./lib/caseWhose";
@@ -57,7 +57,8 @@ export const listMine = query({
     v.object({ caseId: v.id("cases"), name: v.string(), employerName: v.string(), beneficiaryIdentifier: v.string(), onSince: v.union(v.number(), v.null()) }),
   ),
   handler: async (ctx) => {
-    const userId = await getCurrentUserId(ctx);
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return [];
     const on = new Map<string, number>();
     for await (const f of ctx.db.query("calendarFeeds").withIndex("by_user", (q) => q.eq("userId", userId))) {
       on.set(f.caseId, f.createdAt);

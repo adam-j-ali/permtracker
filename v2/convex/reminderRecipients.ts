@@ -66,7 +66,7 @@ import {
 import { admitConfirmation, confirmationWouldWait } from "./confirmationQueue";
 import { dropReminderRetries, dropRetries } from "./lib/alertOutboxStore";
 import { BUDGETS, REMINDER_INVITES_PER_ACCOUNT, noteRefusal, windowFor } from "./lib/alertBudgets";
-import { getCurrentUserId, isEmailVerified } from "./lib/auth";
+import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { canonicalAddress } from "./lib/canonicalAddress";
 import { formatDateForDisplay, formatRelativeDays } from "./lib/digestHelpers";
 import { deadlineDigestWords } from "./lib/deadlineDigestWords";
@@ -273,7 +273,8 @@ export const forCase = query({
     }),
   ),
   handler: async (ctx, { caseId }) => {
-    const userId = await getCurrentUserId(ctx);
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return null;
     const caseDoc = await ctx.db.get("cases", caseId);
     if (!caseDoc || caseDoc.userId !== userId) return null;
     const row = (await rowsOf(ctx, caseId))[0];
