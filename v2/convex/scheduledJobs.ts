@@ -91,6 +91,7 @@ import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./li
 import { isLockedByAdmin } from "./lib/suspension";
 import { nvcNewlyReached } from "../src/lib/nvcOwnDay";
 import { NVC_DAY_TYPES, nvcDayNoticeOpen, nvcReadingValidator, nvcReadingsOf, nvcWeekLine } from "./lib/nvcDayNotice";
+import { caseNoticesDue, noticeUsesFor, type NoticeUses } from "./lib/caseNotices";
 import { VISA_LOOK_REMINDER_TYPE, lookAgainDue, visaStatusOpen } from "./lib/visaLooks";
 import { asylumFeeReminder, asylumFeeRemindersFor } from "./lib/asylumFee";
 import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
@@ -123,6 +124,8 @@ interface DeadlineReminder {
   journalAd?: boolean;
   deadlineDate: string; // ISO date string
   daysUntilDeadline: number;
+  /** What a notice about the person's own case is kept as told by (lib/caseNotices.ts). */
+  noticeKey?: string;
   employerName: string;
   beneficiaryIdentifier: string;
   /** The name its owner gave the case: the owner's own mail and notifications alone (lib/caseLabel.ts). */
@@ -195,7 +198,7 @@ export const getCasesNeedingReminders = internalQuery({
 
     // An account's address (only when it's live and verified) and its newest
     // live profile, read once per account.
-    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: SavedFactSwitches; roadDays: boolean; asylumFee: boolean }>();
+    const accounts = new Map<Id<"users">, { email: string | undefined; profile: Doc<"userProfiles"> | undefined; switches: SavedFactSwitches; roadDays: boolean; asylumFee: boolean; notices: NoticeUses }>();
     const accountOf = async (userId: Id<"users">) => {
       const held = accounts.get(userId);
       if (held) return held;
@@ -214,7 +217,7 @@ export const getCasesNeedingReminders = internalQuery({
           break;
         }
       }
-      const account = { email, profile, switches: savedFactSwitches(user), roadDays: roadDaysFor(user), asylumFee: asylumFeeRemindersFor(user) };
+      const account = { email, profile, switches: savedFactSwitches(user), roadDays: roadDaysFor(user), asylumFee: asylumFeeRemindersFor(user), notices: noticeUsesFor(user) };
       accounts.set(userId, account);
       return account;
     };
@@ -232,7 +235,7 @@ export const getCasesNeedingReminders = internalQuery({
       .withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined))) {
       if (caseDoc.caseStatus === "closed" || caseDoc.isSample === true) continue;
 
-      const { email: userEmail, profile, switches, roadDays, asylumFee } = await accountOf(caseDoc.userId);
+      const { email: userEmail, profile, switches, roadDays, asylumFee, notices } = await accountOf(caseDoc.userId);
       // Skip if no email address
       if (!userEmail) continue;
 
@@ -387,6 +390,26 @@ export const getCasesNeedingReminders = internalQuery({
             userId: caseDoc.userId,
             caseId: caseDoc._id,
             deadlineType: NVC_DAY_TYPES[reached.key],
+            deadlineDate: today,
+            daysUntilDeadline: 0,
+            employerName: caseDoc.employerName,
+            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+            ...givenNameOf(caseDoc),
+            userEmail,
+            userPrefs,
+          });
+        }
+      }
+
+      // The notices about the person's own case (lib/caseNotices.ts), each told once.
+      if (!isLockedByAdmin(profile)) {
+        const today = getTodayInTimezone(userTz);
+        for (const { type, key } of caseNoticesDue(caseDoc, notices, sideOf(profile) === "waiting", today)) {
+          reminders.push({
+            userId: caseDoc.userId,
+            caseId: caseDoc._id,
+            deadlineType: type,
+            noticeKey: key,
             deadlineDate: today,
             daysUntilDeadline: 0,
             employerName: caseDoc.employerName,

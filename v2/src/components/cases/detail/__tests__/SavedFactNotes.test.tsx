@@ -83,3 +83,24 @@ describe("the last day to file an I-730", () => {
     expect(day()).toBe(true);
   });
 });
+
+describe("the reminders after an immigrant visa is issued", () => {
+  const ISSUED = { caseBasis: "employment", ebCategory: "EB-3", greenCardPath: "consular", caseStatus: "consular", i140ApprovalDate: "2026-02-02", ds260SubmittedDate: "2026-04-01", consularInterviewDate: "2026-11-20", visaIssuedDate: "2026-12-01" };
+  const ASK = { name: "Remind me to pay the immigrant fee and travel before my visa expires?" };
+
+  it("are asked about under the fee and the travel, on the person's own case, until they've entered", () => {
+    account.mine = answers.ask("visaIssued");
+    const asked = show(ISSUED);
+    expect(screen.getByText(/Pay USCIS's immigrant fee online/)).toBeInTheDocument();
+    expect(screen.getByRole("group", ASK)).toBeInTheDocument();
+    asked.unmount();
+    for (const facts of [{ usEntryDate: "2026-12-20" }, { householdRole: "spouse" }, { visaIssuedDate: undefined }]) {
+      const { unmount } = show({ ...ISSUED, ...facts });
+      expect(screen.queryByRole("group", ASK), JSON.stringify(facts)).toBeNull();
+      unmount();
+    }
+    account.mine = answers.no("visaIssued");
+    show(ISSUED);
+    expect(screen.queryByRole("group", ASK)).toBeNull();
+  });
+});

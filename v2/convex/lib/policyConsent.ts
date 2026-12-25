@@ -63,6 +63,9 @@ export const ASYLUM_FEE_VERSION = "2026-12-26";
 /** The version that first names one more: the last day to file the I-140 in Telegram (lib/savedFilingDay.ts). */
 export const FILING_DAY_VERSION = "2026-12-27";
 
+/** The version that first names one more: the reminders after an immigrant visa is issued (lib/caseNotices.ts). */
+export const VISA_ISSUED_VERSION = "2026-12-28";
+
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
 export const POLICY_CONSENT_VERSION = LATER_DATES_VERSION;
 
@@ -78,6 +81,7 @@ const TEXTS = [
   ["ASYLUM_USES_TEXT_LIVE", ASYLUM_USES_VERSION],
   ["ASYLUM_FEE_TEXT_LIVE", ASYLUM_FEE_VERSION],
   ["FILING_DAY_TEXT_LIVE", FILING_DAY_VERSION],
+  ["VISA_ISSUED_TEXT_LIVE", VISA_ISSUED_VERSION],
 ] as const;
 
 export function signupPolicyVersion(): string {

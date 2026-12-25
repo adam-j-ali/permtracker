@@ -541,6 +541,8 @@ export const casesTable = defineTable({
   nvcCaseNumber: v.optional(v.string()),
   // The National Visa Center steps the owner has been told NVC reached, each once (convex/nvcDayNotices.ts).
   nvcDaysTold: v.optional(v.array(nvcStepValidator)),
+  // The notices about the case its owner has been told, by key, each once (convex/caseNotices.ts).
+  noticesTold: v.optional(v.array(v.string())),
   // The name the person gave their own case ("Mom's green card"), shown wherever the case is named (roadNameOf).
   roadName: v.optional(v.string()),
   // The days the person's own passport, I-94 and visa stamp end (convex/lib/personalDocDates.ts), for their road,
