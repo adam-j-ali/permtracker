@@ -43,6 +43,7 @@ import {
   formStages,
   h2aShortFrom,
   programDays,
+  waitingSince,
   programFiledBars,
   programMonths,
   programVisas,
@@ -239,10 +240,8 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
 
     // Waiting now: every form's filings since the board's first month. DOL's service still reads IN PROCESS on H-2B
     // applications filed years ago, whose seasons are long over; they're counted apart, never as waiting.
-    const inWindow = (d: string) => since !== null && d >= since;
     const waitingRows = reads ? programDays(reads.inProcess, program, ALL_ROLES) : [];
-    const waitingNow = waitingRows.filter(([d]) => inWindow(d)).reduce((n, [, c]) => n + c, 0);
-    const stale = waitingRows.filter(([d]) => !inWindow(d)).reduce((n, [, c]) => n + c, 0);
+    const { waiting: waitingNow, older: stale } = waitingSince(waitingRows, since);
     const heldNow = reads ? programDays(reads.filed, program, ALL_ROLES).reduce((n, [, c]) => n + c, 0) : 0;
     const split = heldNow > 0 ? waitingSplit({ total: heldNow, pending: waitingNow, decided: heldNow - waitingNow }, nouns) : undefined;
 
