@@ -18,7 +18,7 @@ import {
   getSampleSteps,
   type ReceiptVisits,
 } from "@/lib/db/uscisSample";
-import { AROUND_SPAN } from "@/components/uscis/AroundNumbers";
+import { AROUND_SPAN } from "@/lib/aroundSpan";
 import { RECEIPT_LAST_STATUS_SHOWN, orderGroups } from "@/lib/uscisSample";
 import { blockOfReceipt, receiptFigures, type MyReceiptsPayload, type ReceiptSources } from "@/lib/myReceipts";
 

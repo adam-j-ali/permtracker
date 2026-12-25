@@ -26,6 +26,8 @@ import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer } from "@/components/
 import { WeekdayDecisions } from "@/components/uscis/WeekdayDecisions";
 import { EVERY_FORM, decisionsReach } from "@/lib/decisionsOverTime";
 import { getDayDecisions, getDailyMoves, getDecisionDays, getDecisionForms, getDecisionSpans, getFormDecisions, getTwoWeeks, getWeekdays } from "@/lib/db/uscisDecisions";
+import { getSampleRfe } from "@/lib/db/uscisSample";
+import { evidenceShares } from "@/lib/rfeSample";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -111,7 +113,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const days = await getDecisionDays();
   const ask = readDecisionsAsk(q, days);
   const gone = goneDay(q, days);
-  const [rows, spans, weekdays, weeks, overTime, countedForms, moves] = await Promise.all([
+  const [rows, spans, weekdays, weeks, overTime, countedForms, moves, rfe] = await Promise.all([
     ask.day ? getDayDecisions(ask.day) : Promise.resolve([]),
     getDecisionSpans().catch(softFail("uscisDecisions.spans", {})),
     getWeekdays().catch(softFail("uscisDecisions.weekdays", null)),
@@ -119,6 +121,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
     getFormDecisions(EVERY_FORM).catch(softFail("uscisDecisions.overTime", null)),
     getDecisionForms().catch(softFail("uscisDecisions.countedForms", [])),
     getDailyMoves().catch(softFail("uscisDecisions.moves", null)),
+    getSampleRfe().catch(softFail("uscisDecisions.rfe", null)),
   ]);
   const got = pickDecisions(rows, ask, spans);
   const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days);
@@ -386,7 +389,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               </h2>{" "}
               <p className="mt-2 max-w-2xl text-base leading-relaxed">Pick a form and a time frame.</p>{" "}
               <div className="mt-4">
-                <DecisionsOverTime standing={overTime} forms={countedForms} />
+                <DecisionsOverTime standing={overTime} forms={countedForms} others={countedForms} evidence={evidenceShares(rfe)} />
               </div>
             </section>
           ) : null}{" "}

@@ -20,6 +20,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
     since_on: "2026-11-20",
   }),
   getCasesAround: async () => around.rows,
+  getMovesAround: async () => [{ receipt: "IOE0000000040", grp: "waiting" }],
   blockPlace: async (_r: string, form?: string | null) => ({ place: 60, checked: form ? ahead.checked : 0, open: form ? ahead.open : 0 }),
 }));
 vi.mock("@/lib/uscisSample", async (importOriginal) => ({
@@ -55,7 +56,8 @@ describe("a typed receipt's note from the sample", () => {
     ];
     const { container } = render(await ReceiptSampleNote({ receipt: "IOE0000000030" }));
     const text = container.textContent ?? "";
-    expect(text).toContain("our sample checked 30: 5 approved, 25 waiting. The nearest:");
+    expect(text).toContain("Of the 500 numbers around yours, 250 on each side, our sample checked 30: 5 approved, 25 waiting.");
+    expect(text).toContain("From Nov 18 to Nov 24 we saw 1 of them change: 1 to another step.");
     // A phone shows the nearest three each side as cards, a short list; the table keeps the twenty.
     expect(container.querySelectorAll("ul li")).toHaveLength(6);
     const listed = [...container.querySelectorAll("tbody th")].map((th) => th.textContent?.trim());
