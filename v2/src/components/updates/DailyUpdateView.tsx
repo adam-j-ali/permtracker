@@ -183,6 +183,8 @@ export function DailyUpdateView({
   const weekday = weekdayName(day) ?? "";
   const dayLabel = longDate(day) ?? day;
   const closed = dolClosedName(day);
+  // A usual weekday says nothing about a day DOL was closed.
+  const compare = final && !closed;
   const nextCheck = final ? null : nextCheckLabel(now);
   // Today, in the daytime reads' hours: the counts rise every quarter hour, so the next full read isn't the news.
   const daytime = !final && day === easternDay(now) && daytimeChecksRunning(now);
@@ -248,28 +250,28 @@ export function DailyUpdateView({
           tone="ink"
           icon={<CheckCircleIcon weight="bold" />}
           value={formatInt(counts.certified)}
-          trend={final ? (trendAgainst(perm.certified, usual.certified, weekday, "good") ?? undefined) : undefined}
+          trend={compare ? (trendAgainst(perm.certified, usual.certified, weekday, "good") ?? undefined) : undefined}
           note={final ? undefined : reading && soFar ? soFarLabel(soFar, now) : "so far"}
         />{" "}
         <Figure kind="measured"
           label="Denied"
           icon={<XCircleIcon weight="bold" />}
           value={formatInt(counts.denied)}
-          trend={final ? (trendAgainst(perm.denied, usual.denied, weekday, "bad") ?? undefined) : undefined}
+          trend={compare ? (trendAgainst(perm.denied, usual.denied, weekday, "bad") ?? undefined) : undefined}
           note={final ? undefined : "so far"}
         />{" "}
         <Figure kind="measured"
           label="Withdrawn"
           icon={<HandPalmIcon weight="bold" />}
           value={formatInt(counts.withdrawn)}
-          trend={final ? (trendAgainst(perm.withdrawn, usual.withdrawn, weekday, "info") ?? undefined) : undefined}
+          trend={compare ? (trendAgainst(perm.withdrawn, usual.withdrawn, weekday, "info") ?? undefined) : undefined}
           note={final ? "by the employer" : "so far, by the employer"}
         />{" "}
         <Figure kind="measured"
           label="Letters sent"
           icon={<EnvelopeSimpleIcon weight="bold" />}
           value={formatInt(perm.asked)}
-          trend={final ? (trendAgainst(perm.asked, usual.asked, weekday, "bad") ?? undefined) : undefined}
+          trend={compare ? (trendAgainst(perm.asked, usual.asked, weekday, "bad") ?? undefined) : undefined}
           note="an RFI, an audit or a notice to the employer"
         />
       </FigureRow>{" "}
