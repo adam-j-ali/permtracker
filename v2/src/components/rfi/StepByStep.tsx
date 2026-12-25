@@ -155,7 +155,7 @@ function ReplyThenDecision({ reply, after }: { reply: number; after: number }) {
 
 /** The middle half in words, where both ends are known. */
 const middleHalf = (d: { p25: number | null; p75: number | null }) =>
-  d.p25 === null || d.p75 === null ? "" : ` The middle half took ${d.p25 === d.p75 ? "" : `${formatInt(d.p25)} to `}${formatDays(d.p75)}.`;
+  d.p25 === null || d.p75 === null ? "" : d.p25 === d.p75 ? ` At least half took exactly ${formatDays(d.p75)}.` : ` The middle half took ${formatInt(d.p25)} to ${formatDays(d.p75)}.`;
 
 export function RfiJourney({
   stats,

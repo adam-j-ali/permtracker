@@ -5,6 +5,7 @@ import type { OutcomeQuarter } from "@/lib/activityStats";
 import { PagedTable } from "@/components/ui/paged-table";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { quarterMonths } from "@/lib/uscisQuarterlyShape";
 
 /**
  * What happened to the cases DOL decided, quarter by quarter.
@@ -36,8 +37,14 @@ const SERIES = [
   { key: "withdrawnPct", label: "Withdrawn by the employer", bg: "bg-data-purple-ink" },
 ] as const;
 
+/** "Oct to Dec 2026" for a calendar quarter's key ("2026-Q4"), which is the next fiscal year's first quarter. */
+const when = (key: string) => {
+  const [year, q] = [Number(key.slice(0, 4)), Number(key.slice(6))];
+  return q === 4 ? quarterMonths(year + 1, 1) : quarterMonths(year, q + 1);
+};
+
 const tip = (q: OutcomeQuarter) =>
-  `${q.quarter}\n${q.deniedPct.toFixed(2)}% denied\n${q.withdrawnPct.toFixed(2)}% withdrawn\n${q.certifiedPct.toFixed(1)}% certified\n${q.total.toLocaleString("en-US")} decided`;
+  `${when(q.quarter)}\n${q.deniedPct.toFixed(2)}% denied\n${q.withdrawnPct.toFixed(2)}% withdrawn\n${q.certifiedPct.toFixed(1)}% certified\n${q.total.toLocaleString("en-US")} decided`;
 
 export function OutcomeMix({
   quarters,
@@ -66,8 +73,8 @@ export function OutcomeMix({
                     <span aria-hidden="true" className={`h-3 w-8 border border-input ${s.bg}`} />{" "}
                     <span>{keepWhole(s.label)}</span>
                   </p>{" "}
-                  <p className="font-mono text-sm tabular-nums text-muted-foreground">
-                    {`${newest[s.key].toFixed(2)}% in ${newest.quarter}. Lowest ${low[s.key].toFixed(2)}% (${low.quarter}), highest ${high[s.key].toFixed(2)}% (${high.quarter})`}
+                  <p className="text-sm tabular-nums text-muted-foreground">
+                    {`${newest[s.key].toFixed(2)}% in ${when(newest.quarter)}. Lowest ${low[s.key].toFixed(2)}% (${when(low.quarter)}), highest ${high[s.key].toFixed(2)}% (${when(high.quarter)})`}
                   </p>
                 </div>{" "}
                 <div className="mt-2 flex h-24 items-end gap-[2px] border-b-2 border-border sm:gap-1">
@@ -125,7 +132,7 @@ export function OutcomeMix({
           })()}
           rows={[...quarters].reverse().map((q) => (
             <tr key={q.quarter} className="border-t border-border/40">
-              <th scope="row" className="px-3 py-1.5 font-mono font-bold">{q.quarter}{" "}</th>
+              <th scope="row" className="px-3 py-1.5 whitespace-nowrap font-bold">{when(q.quarter)}{" "}</th>
               <td className="px-3 py-1.5">{q.certifiedPct.toFixed(1)}% certified{" "}</td>
               <td className="px-3 py-1.5">{q.deniedPct.toFixed(2)}%{" "}</td>
               <td className="px-3 py-1.5">{q.withdrawnPct.toFixed(2)}%{" "}</td>

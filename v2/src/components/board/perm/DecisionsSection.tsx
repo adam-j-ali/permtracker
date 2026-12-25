@@ -359,7 +359,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
         <FigurePlate
           title="What happened to them"
           subject="Share of decided cases, by calendar quarter"
-          caption="Denial and withdrawal have moved in opposite directions. Neither is explained here: a share of decisions can't separate a change in how DOL adjudicates from a change in who's filing."
+          caption="These shares don't say why: a share of decisions can't separate a change in how DOL adjudicates from a change in who's filing."
           source="DOL PERM disclosure files and flag.dol.gov"
           className="mt-10"
         >
