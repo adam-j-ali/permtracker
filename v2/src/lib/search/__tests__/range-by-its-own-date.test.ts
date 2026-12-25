@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { listFor } from "../engine";
-import { planFacets, planOtherDate, RANGE_FETCH_MAX } from "../plan";
+import { planFacets, planList, planOtherDate, RANGE_FETCH_MAX } from "../plan";
 import { EMPTY_QUERY, type SearchQuery, type Sort } from "../query";
 import { makeIndex, makeSortIndexes, type Row } from "./fixture";
 
@@ -89,6 +89,34 @@ describe("a filing range listed in the order of decisions", () => {
     expect(asked[0]).toContain("case_search_daily");
     expect(total).not.toBeNull();
     expect(pathOf(plan.sql, plan.args)).toMatch(/SEARCH case_search USING INDEX case_search_walk_filed \(filed_on>\? AND filed_on<\?\)/);
+  });
+
+  it("counts a withheld employer's cases the same through the daily counts as through the walk", async () => {
+    const held = { employer: { slugs: ["held-co"], names: ["B Company 1"], cases: [] } } as SearchQuery["withheld"];
+    for (const list of [LISTS[0]!, LISTS[1]!, LISTS[4]!]) {
+      const q = { ...EMPTY_QUERY, ...list, sort: "decided-desc" as const, withheld: held };
+      const { plan, total } = await listFor(q, "case_search", read);
+      const walked = planList(q, "case_search");
+      const count = async (p: typeof plan) => Number((await read(p.countSql, p.countArgs))[0]!.n);
+      const n = total ?? (await count(plan));
+      expect(n, JSON.stringify(list)).toBe(await count(walked));
+      // A first letter leaves the withheld name's rows out; without one they stay, masked, and are counted.
+      if (list.letters) expect(n).toBeLessThan(whole(list, "1").length);
+      else expect(n).toBe(whole(list, "1").length);
+    }
+  });
+
+  it("answers the same without the date's index, naming none that isn't built", async () => {
+    const bare = { case_search: new Set(["case_search_sort_employer"]) };
+    for (const sort of ["decided-desc", "employer-asc"] as const) {
+      const q = { ...EMPTY_QUERY, ...LISTS[0], sort, per: 100 };
+      const kept = await listFor(q, "case_search", read);
+      const soft = await listFor(q, "case_search", read, bare);
+      expect(kept.plan.sql).toContain("INDEXED BY");
+      expect(soft.plan.sql + soft.plan.countSql).not.toContain("INDEXED BY");
+      expect(await read(soft.plan.sql, soft.plan.args)).toEqual(await read(kept.plan.sql, kept.plan.args));
+      expect(Number((await read(soft.plan.countSql, soft.plan.countArgs))[0]!.n)).toBe(kept.total);
+    }
   });
 
   it("keeps the walk along the list's own date when that range holds fewer cases, or the other holds too many", () => {

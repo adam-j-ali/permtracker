@@ -391,7 +391,7 @@ function letterCount(q: SearchQuery, table: IndexTable): { countSql: string; cou
  * that date's own index whatever the list's order, or no index at all when null. The program is a test on each entry,
  * since SQLite otherwise reads every case of the program (rangeWalk's lesson, for any order, count or chip).
  */
-function rangeLed(q: SearchQuery, table: IndexTable): "filed" | "decided" | null {
+function rangeLed(q: SearchQuery, table: IndexTable): Lens | null {
   if (table === "uscis_search" || !q.programs.length || q.groups.length || !datesAndLetters(q)) return null;
   const short = (from: string | null, to: string | null) => {
     const days = daysBetweenOrNull(from, to);
@@ -405,7 +405,8 @@ const datesAndLetters = (q: SearchQuery): boolean =>
   countsOnly({ ...q, filedFrom: null, filedTo: null, decidedFrom: null, decidedTo: null, letters: [] });
 
 /** A table read through one date's own index, which holds the program and status group a walk tests. */
-const throughDate = (table: IndexTable, date: "filed" | "decided") => `${table} INDEXED BY ${table}_walk_${date}`;
+const throughDate = (table: IndexTable, date: Lens) => `${table} INDEXED BY ${dateIndex(table, date)}`;
+const dateIndex = (table: IndexTable, date: Lens) => `${table}_walk_${date}`;
 
 /** The most cases a range on the other date is fetched for and sorted (planOtherDate). */
 export const RANGE_FETCH_MAX = 100_000;
@@ -417,6 +418,8 @@ export interface OtherDatePlan {
   exact: boolean;
   /** Whether the range is the cheaper way in, by those two counts. */
   fits: (n: number, own: number | null) => boolean;
+  /** The index the plan names: a statement naming one that isn't built fails, so the engine looks first. */
+  index: string;
   plan: ListPlan;
 }
 
@@ -444,6 +447,7 @@ export function planOtherDate(q: SearchQuery, table: IndexTable): OtherDatePlan 
   return {
     days: { sql: `SELECT ${n.sql} AS n, ${mine ? mine.sql : "NULL"} AS own`, args: [...n.args, ...(mine?.args ?? [])] },
     exact: !mine && !q.letters.length,
+    index: dateIndex(table, other),
     fits: (held, ownHeld) => held <= RANGE_FETCH_MAX && (ownHeld === null || held < ownHeld),
     plan: {
       sql: `SELECT * ${from} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`,
@@ -928,9 +932,11 @@ export function planList(
   /** Broad words walk the dates; false lets another filter's index lead, the words a test on each case it reads. */
   walkWords = broadWords,
   sortWalk = false,
+  /** The table's built indexes, when known: a date's index that isn't there yet is never named (rangeLed). */
+  built?: ReadonlySet<string>,
 ): ListPlan {
   const sort = listedSort(q);
-  if (bySortIndex(q, table)) return planSorted(q, table, sort, sortWalk);
+  if (bySortIndex(q, table)) return planSorted(q, table, sort, sortWalk, built);
   // A search filtered by nothing but programs and statuses, or by states, occupations or visas that match many, walks
   // the date index: with a date range or any other filter, that filter's own index is the narrow way in (Dec 2 2026,
   // live: 13 s walked, 0.01 s by the index).
@@ -1110,13 +1116,14 @@ function wordsByGroup(q: SearchQuery, table: IndexTable, omit: FacetField | unde
  * the ones without it, by case number. Two parts in one statement, each cut to the page's end, so the order is the
  * fetched one exactly.
  */
-function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boolean): ListPlan {
+function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boolean, built?: ReadonlySet<string>): ListPlan {
   const col = SORT_COLUMNS[sortKeyOf(sort)];
   const has = col.tables.includes(table);
   const walk = sortWalk && q.numbers === null && !idOf(q.text);
   // Sorted by an employer's or a firm's name: the withheld ones of that kind are left out of the rows and the count.
   const sorted = has ? nameSortKind(sort) : null;
-  const range = rangeLed(q, table);
+  const led = rangeLed(q, table);
+  const range = led && (!built || built.has(dateIndex(table, led))) ? led : null;
   const fetching = range ? { datesFirst: true, broadWords: false } : undefined;
   const where = whereOf(q, table, undefined, walk ? { datesFirst: false, broadWords: false, sortWalk: true } : fetching, sorted);
   const counting = walk ? whereOf(q, table, undefined, fetching, sorted) : where;
