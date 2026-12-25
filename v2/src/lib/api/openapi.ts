@@ -1314,7 +1314,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     tag: "Account",
     path: "/health",
     summary: "Check the API is up",
-    description: "Answers ok when the API is serving, with the description's version and where the docs are. No key, never counted, and it reads no records, so it says the API is up and nothing about any one dataset's freshness (each answer's meta.asOf says that).",
+    description: "Answers ok when the API is serving, with the description's version and where the docs are. No key, never counted, and it reads no records, so it says the API is up and nothing about any one dataset's freshness (each answer's meta.asOf says that). https://permtracker.app/status shows whether the site has been answering over time.",
     example: "/health",
     counted: false,
     keyless: true,

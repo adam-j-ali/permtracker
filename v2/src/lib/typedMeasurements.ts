@@ -303,6 +303,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/lib/queueAhead.ts", FLOOR, "LINE_SHARE_MIN"),
   ...not("src/lib/waitSummary.ts", FLOOR, "EMPLOYER_MIN_DECISIONS"),
   ...not("src/lib/greenCard/window.ts", DESIGN, "PAST_SHARE"),
+  ...not("convex/lib/uptime.ts", DESIGN, "CHECKED_SHARE", "PERCENT_FROM_DAYS"),
   ...not("src/components/uscis/WaiverFigures.tsx", FLOOR, "SHARE_MIN_DECIDED"),
   ...not("src/components/content/JourneyNow.tsx", DESIGN, "VISA_SHARE", "UNREAD_SHARE"),
   ...not("src/components/data/ChartTips.tsx", DESIGN, "EDGE_SHARE"),
