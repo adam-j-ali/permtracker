@@ -534,6 +534,9 @@ export default async function PermRfiAuditPage() {
           <Limits funnelTracked={funnel?.totalTracked ?? null} auditQueue={auditQueue} auditAsOf={dol?.permAsOf ?? null} />
         </Section>
 
+        <StepBothSources here="/perm-rfi-audit" groups={["perm"]} foldOnPhone />{" "}
+        <PageBasics page="perm-rfi-audit" />{" "}
+        <GuidesFor page="/perm-rfi-audit" skip={["perm-appeal-reconsideration-balca", "perm-rfi-response-time"]} />{" "}
         {/*
           TWO KINDS OF CLAIM ON ONE PAGE, AND THE READER HAS TO BE ABLE TO TELL
           THEM APART. The regulation citations are first-party federal text
@@ -569,9 +572,6 @@ export default async function PermRfiAuditPage() {
               .
             </p>
           </FinePrint>{" "}
-          <StepBothSources here="/perm-rfi-audit" groups={["perm"]} foldOnPhone />{" "}
-          <PageBasics page="perm-rfi-audit" />{" "}
-          <GuidesFor page="/perm-rfi-audit" skip={["perm-appeal-reconsideration-balca", "perm-rfi-response-time"]} />{" "}
           <DataProvenance
             datasets={["perm-case-status", "rfi-funnel", "processing-times"]}
             className="mt-4 border-t-2 border-border pt-3"

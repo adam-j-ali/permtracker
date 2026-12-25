@@ -176,8 +176,8 @@ export function PayBands({
           {bands.map((b) => (
             <li key={b.key} className="grid grid-cols-1 gap-1 sm:grid-cols-[13rem_1fr] sm:items-center sm:gap-4 [&>*]:min-w-0">
               <div className="min-w-0">
-                <div className="truncate text-base font-bold">{keepWhole(b.label)}</div>
-                {b.sub ? <div className="truncate text-sm text-muted-foreground">{b.sub}</div> : null}
+                <div className="break-words text-base font-bold">{keepWhole(b.label)}</div>
+                {b.sub ? <div className="break-words text-sm text-muted-foreground">{b.sub}</div> : null}
               </div>{" "}
               <Track band={b} domain={perRow ? (bandDomain([b]) ?? domain) : domain} ends={perRow} />
             </li>

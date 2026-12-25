@@ -157,7 +157,7 @@ export function StageWeekBars({ weeks, label }: { weeks: readonly WeekExits[]; l
         <div aria-hidden="true" className="mt-1.5 flex gap-1 sm:gap-2">
           {weeks.map((w, i) => (
             <Fragment key={w.weekStart}>
-              <span className="min-w-0 flex-1 text-center text-sm tabular-nums text-muted-foreground">
+              <span className="flex min-w-0 flex-1 justify-center whitespace-nowrap text-sm tabular-nums text-muted-foreground">
                 {/* Every other week on a phone, where a column is about 24px wide. */}
                 <span className={i % 2 === weeks.length % 2 ? "hidden sm:inline" : undefined}>{day(w.weekStart)}</span>
               </span>{" "}

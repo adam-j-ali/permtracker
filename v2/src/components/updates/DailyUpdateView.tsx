@@ -217,7 +217,8 @@ export function DailyUpdateView({
               {holiday ? `. ${holiday}: DOL ${final ? "was" : "is"} closed` : final ? "" : ". DOL is still working this day"}
             </p>{" "}
             <PagePicture name="news" />{" "}
-            <h1 className={PAGE_TITLE}>PERM decisions, {dayLabel}</h1>
+            {/* The month stays on its day's line. */}
+            <h1 className={PAGE_TITLE}>PERM decisions, {dayLabel.replace(" ", "\u00a0")}</h1>
           </header>{" "}
           {/* The search comes first: most people land here asking about one case. */}
           <CaseLookupForm className="mt-5 max-w-2xl" compact label="Case number or employer" names help={null} source="perm-updates" flatFinder />
