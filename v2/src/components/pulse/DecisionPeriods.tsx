@@ -190,8 +190,8 @@ export function DecisionPeriods({
         <p className="mt-5 max-w-3xl text-base leading-relaxed">{standingLine(views.weekStanding)}</p>
       ) : null}{" "}
 
-      <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
-        <figure className="m-0 flex flex-col bg-card p-5 lg:col-span-2 border-2 shadow-hard-sm border-border">
+      <div className="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-3 [&>*]:min-w-0">
+        <figure className="m-0 flex flex-col bg-card p-5 xl:col-span-2 border-2 shadow-hard-sm border-border">
           <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
             <span className="text-base font-semibold">{title}</span>{" "}
             <OutcomeKey />
