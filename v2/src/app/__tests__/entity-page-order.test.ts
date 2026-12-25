@@ -163,7 +163,9 @@ describe("the job page", () => {
   it("draws where it's filed right after What it pays, with each state's median offer where a ladder exists", () => {
     expect(increasing(positions(src, ['id="pay"', 'id="where"', 'id="who"']))).toBe(true);
     const where = block(src, 'id="where"', "</Chapter>");
-    expect(where).toContain("<EntityStateMap eras={eras}");
+    expect(where).toContain("<JobStates");
+    expect(where).toContain("eras={eras}");
+    expect(where).toContain("pay={stateLadders}");
     expect(where).toContain("<PlaceMix");
     expect(block(src, 'id="who"', "</Chapter>")).not.toContain("<PlaceMix");
     expect(src).toMatch(/extra: `Median certified offer here: \$\{formatDollars\(median\)\} a year`/);
