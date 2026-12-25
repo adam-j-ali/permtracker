@@ -1,0 +1,12 @@
+[Unit]
+Description=Schedule for permtracker-uscis@uscis-history-count
+# The sample's history file read and counted at 12:20 AM Eastern (Dec 25 2026), after the evening's last file has come
+# and the receipt index's evening build is usually over, so the 1:50 AM load's history step starts at its writes. Its
+# 70-minute limit ends it by 1:30 AM. Not Persistent: missed, the night's load counts the file itself.
+[Timer]
+OnCalendar=*-*-* 00:20:00 America/New_York
+Persistent=false
+Unit=permtracker-uscis@uscis-history-count.service
+
+[Install]
+WantedBy=timers.target

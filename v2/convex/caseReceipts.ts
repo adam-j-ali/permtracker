@@ -337,7 +337,7 @@ export async function turnOnWatch(
   if (!held) return false;
   const now = Date.now();
   // The status the receipt shows now, when the checker has read it, is the baseline: the first email is a change.
-  const confirmed = { confirmedAt: now, confirmationOwed: undefined, lastAlertedStatus: held.status, alertDue: undefined };
+  const confirmed = { confirmedAt: now, confirmationOwed: undefined, lastAlertedStatus: held.status, lastAlertedOn: held.uscisOn, alertDue: undefined };
   if (existing) await ctx.db.patch(existing._id, confirmed);
   else await ctx.db.insert("uscisWatches", { email, receipt, createdAt: now, source, ...confirmed });
   return true;

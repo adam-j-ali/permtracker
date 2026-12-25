@@ -35,17 +35,16 @@ action="${1:-status}"; rel="${2:-}"
 # running for an instant rollback; its second copy stops and frees its memory.
 port_of(){ case "$1" in blue) echo 3001 ;; green) echo 3002 ;; blue2) echo 3011 ;; green2) echo 3012 ;; esac; }
 other_of(){ [ "$1" = blue ] && echo green || echo blue; }
-# The second copy's own folder (<release>.w2). It shares the release's read-only files by hard link and holds its own
-# real copies of the two folders Next writes while it runs (the prerendered pages it refreshes in place, and its
-# cache), so the two copies never write one file. A full copy cost 3.3 GB a release (Dec 14 2026); this costs the
-# 2.1 GB of pages.
+# The second copy's own folder (<release>.w2). It shares the release's files by hard link, the built pages too, and
+# has its own of the two folders Next writes while it runs, so the two copies never write one file: .next/cache (a real
+# copy) and .next/server/route-cache (left out, so it starts with none and fills it itself). Since Next 16.3 a refreshed
+# page goes to route-cache and .next/server/app is only read (src/lib/__tests__/built-pages-only-read.test.ts holds that
+# for the installed version). A full copy cost 3.3 GB a release, and a copy of the built pages 2.1 GB (Dec 25 2026).
 copy_second(){ # $1 the release folder, $2 its second copy
   rm -rf "$2"
   ionice -c3 nice cp -al "$1" "$2"
-  for d in .next/server/app .next/cache; do
-    [ -e "$1/$d" ] || continue
-    rm -rf "${2:?}/$d"; ionice -c3 nice cp -a "$1/$d" "$2/$d"
-  done
+  rm -rf "${2:?}/.next/server/route-cache" "${2:?}/.next/cache"
+  if [ -e "$1/.next/cache" ]; then ionice -c3 nice cp -a "$1/.next/cache" "$2/.next/cache"; fi
 }
 ensure_env(){ # $1 copy: blue2/green2 need a PORT file like blue's and green's
   local f="$A/env/$1.env"

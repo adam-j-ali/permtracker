@@ -51,6 +51,19 @@ export function receiptChangeLines(a: { receipt: string; form: string | null | u
   return [`${a.receipt}${a.form ? ` (${a.form})` : ""}`, `Was: ${a.from}`, `Now: ${a.to}`];
 }
 
+/** The first sentence when only the date is new. `on` is the new day, spelled out. */
+export function receiptDateSentence(on: string): string {
+  return `USCIS put a new date, ${on}, on the same status.`;
+}
+
+/** What a new date does and doesn't say, under it. */
+export const RECEIPT_DATE_NOTE = "Your status hasn't changed, and USCIS doesn't say why the date did.";
+
+/** One receipt's new date: the receipt and its form, the status it's still in, then the date before and the date now. */
+export function receiptDateLines(a: { receipt: string; form: string | null | undefined; status: string; from: string; to: string }): string[] {
+  return [`${a.receipt}${a.form ? ` (${a.form})` : ""}`, `Status: ${a.status}`, `Date before: ${a.from}`, `Date now: ${a.to}`, RECEIPT_DATE_NOTE];
+}
+
 /**
  * A bulletin line's move: which bulletin and which line, then before and now. `month` is the bulletin's "YYYY-MM";
  * `from` and `to` are the cells as State printed them.
