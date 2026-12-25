@@ -259,6 +259,10 @@
       "day": "2026-12-07",
       "reason": "Which USCIS cases were approved today? Every case the sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, service center and the month its receipt was issued, each linked to its block."
     },
+    "/uscis-first-in-first-out": {
+      "day": "2026-12-24",
+      "reason": "Does USCIS go first in, first out, and why was someone who filed after me approved first? For a form and filing month: of the cases still waiting when the last weeks began, how many were approved in them, beside every other filing month. /uscis-decisions/<form> counts the approvals by filing month without the cases left waiting, and the form's processing-time page says how much of each month is decided so far."
+    },
     "/self-petition": {
       "day": "2026-12-04",
       "reason": "Can I get a green card without an employer? The two employment categories a person files for themselves, with no job offer and no PERM (the EB-2 national interest waiver and EB-1A), how often USCIS approves each against EB-2 with a PERM, the tests, the chooser opened on no employer, people's reported self-petitions, and what a founder sponsoring themselves through their own company faces. No other page answers it: the chooser lists categories, the NIW guide compares one path with PERM."

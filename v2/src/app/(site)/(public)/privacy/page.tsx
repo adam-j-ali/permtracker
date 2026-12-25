@@ -1002,7 +1002,8 @@ export default function PrivacyPage() {
                     "travel document, a Supplement J approval, an interview, the green card, the day premium " +
                     "processing was requested, the move to a field office, the card’s arrival) and a few choices " +
                     "from fixed lists, such as your category, your country, whether the case is the main " +
-                    "applicant’s or a spouse’s or child’s, whether the interview was held or waived, the USCIS " +
+                    "applicant’s or a spouse’s or child’s, whether the interview was held or waived, and whether one " +
+                    "interview covered both the I-130 and the I-485, the USCIS " +
                     "office handling your I-485 and the service center that took it in. You can also add the " +
                     "updates your own USCIS account showed: the day, the form and the code, and what you did to " +
                     "move the case (a service request, an Emma chat, a call, a congressional inquiry, the CIS " +
@@ -2684,7 +2685,8 @@ export default function PrivacyPage() {
               <KeepWhole>
                 {"We read people's posts about their own cases in public Reddit communities and in Telegram groups, " +
                   "WhatsApp groups and Discord servers about green cards, and keep only the dates, categories, offices " +
-                  "and consulates they give, with a one-way code in place of the poster, never a name, a username, a " +
+                  "and consulates they give, and whether biometrics or an interview was held, waived or reused, " +
+                  "with a one-way code in place of the poster, never a name, a username, a " +
                   "phone number or the words of a post. " +
                   "We also read people’s posts about a visa held under section 221(g) in a Telegram group about them, " +
                   "for work, student and visitor visas as well as immigrant ones. From those we keep only the kind of " +

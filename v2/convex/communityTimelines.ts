@@ -43,6 +43,8 @@ import {
   biometricsShare,
   BIOMETRICS_OUTCOME_OPEN,
   familyInterviewShare,
+  coveredInterviews,
+  INTERVIEW_COVERED_OPEN,
   INTERVIEW_FOR_OPEN,
   PAPERS_OPEN,
   BIOMETRICS_OUTCOMES,
@@ -189,6 +191,7 @@ const timelineInput = v.object({
   holdReason: v.optional(v.union(v.string(), v.null())),
   interview: v.optional(v.union(v.string(), v.null())),
   interviewFor: v.optional(v.union(v.string(), v.null())),
+  interviewCovered: v.optional(v.union(v.string(), v.null())),
   biometrics: v.optional(v.union(v.string(), v.null())),
   contacts: v.optional(
     v.union(v.array(v.object({ on: v.optional(v.union(v.string(), v.null())), kind: v.optional(v.union(v.string(), v.null())) })), v.null()),
@@ -277,7 +280,7 @@ const openFigureDates = () => figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN
  * The self-reported fields of a row, every one written so an edit can clear it: the lib's one list (the National Visa
  * Center's steps in it only while their switch is on), and four beside it. Read at each call, so the switch is too.
  */
-const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, openFigureDates()), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
+const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, openFigureDates(), INTERVIEW_COVERED_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
 
 /** A row from before reviews existed has no status until `backfillStatus` runs; it was public then, so it reads as approved. */
 const statusOf = (r: Doc<"communityTimelines">) => r.status ?? "approved";
@@ -646,6 +649,8 @@ export const board = query({
     interviews: v.union(v.null(), v.object({ answered: v.number(), waived: v.number() })),
     /** Of the held interviews that say who they were for, how many saw a whole family (lib `familyInterviewShare`). */
     familyInterviews: v.optional(v.object({ answered: v.number(), family: v.number() })),
+    /** Timelines that say one interview covered the I-130 and the I-485 (lib `coveredInterviews`). */
+    coveredInterviews: v.optional(v.number()),
     /** Of the I-485s that say how biometrics went, how many were reused or waived (lib `biometricsShare`). */
     biometrics: v.optional(v.object({ answered: v.number(), reused: v.number(), waived: v.number() })),
     /** After a third FTA0 on the I-485: who got a card, who is still waiting (lib `thirdFta0`). */
@@ -713,6 +718,7 @@ export const board = query({
       // Like every figure on the page, the interview share leaves the query only past the median's floor.
       interviews: ((x) => (x.answered >= METRIC_MIN_N ? x : null))(interviewShare(records)),
       ...((x) => (INTERVIEW_FOR_OPEN && x.answered >= METRIC_MIN_N ? { familyInterviews: x } : {}))(familyInterviewShare(records)),
+      ...((n) => (INTERVIEW_COVERED_OPEN && n >= METRIC_MIN_N ? { coveredInterviews: n } : {}))(coveredInterviews(records)),
       ...((x) => (BIOMETRICS_OUTCOME_OPEN && x.answered >= METRIC_MIN_N ? { biometrics: x } : {}))(biometricsShare(records)),
       waiting: whoIsWaiting(records),
       // The week ends on the page's day only when that is today or yesterday in Eastern time; any other day gets

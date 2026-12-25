@@ -783,6 +783,13 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "Every case the site's sample saw USCIS approve, deny or send an evidence request on each of the last days, read on USCIS's own Case Status page, by form, service center (online or a paper lockbox) and the month its receipt was issued. Each receipt shows as its block, linked to the block's page. A page for each of the I-485, I-140, I-765, I-131, I-130, I-129 and I-539 at /uscis-decisions/<form> counts the month so far: approvals and denials each day, the pace per working day beside USCIS's own count for its newest whole month, and the approved cases by the month they were filed.",
   },
   {
+    path: "/uscis-first-in-first-out",
+    sitemap: 139,
+    llms: "data",
+    about:
+      "Whether USCIS decides cases in the order they were filed, answered by form and filing month: of the cases the site's sample saw still waiting when the last four weeks began, how many were approved in them and how many ended another way, for every month with at least 100 waiting. It covers the I-485, I-130, N-400, I-140, I-765, I-131, I-751 and other forms with at least 200 approvals in the span, sets the filing months moving fastest beside the same months a year earlier, and lists what can hold an older case. A record of what happened to each group, never a forecast for one case.",
+  },
+  {
     path: "/h1b-lottery-odds",
     sitemap: 20,
     card: "h1b-lottery-odds",

@@ -902,6 +902,25 @@ export function searchCodes(query: string): readonly AccountCodeInfo[] {
   return [...exact, ...rest, ...byWords];
 }
 
+/** What kind of event a code is, from the step its meaning names; null where the meaning names none. */
+const KIND_OF_STEP: Partial<Record<StepKey, string>> = {
+  received: "Filing",
+  biometrics: "Biometrics",
+  evidence: "Evidence request",
+  "evidence-answered": "Evidence answer",
+  transfer: "Transfer",
+  "interview-ready": "Interview",
+  interview: "Interview",
+  "interview-done": "Interview",
+  approved: "Approval",
+  card: "Card",
+};
+export function codeKind(code: string | null | undefined): string | null {
+  const step = code ? ACCOUNT_CODE_STEP[code] : undefined;
+  if (step) return KIND_OF_STEP[step] ?? null;
+  return accountCode(code)?.government?.includes("DATABASE CHECKS") ? "Database checks" : null;
+}
+
 /**
  * The step on a receipt's road each code stands for, where its meaning names one: the person's own steps, from their
  * own account, shown on their road and never in the sample's figures. A code with no settled meaning, or one that

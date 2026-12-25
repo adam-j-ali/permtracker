@@ -104,7 +104,7 @@ export function UscisAccountReader() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-foreground pb-3">
               <div>
                 <p className="text-base font-semibold">{foundLine(reading.found.length, updates)}</p>{" "}
-                <p className="text-sm text-muted-foreground">Every day here is the day in Eastern time.</p>
+                <p className="text-sm text-muted-foreground">Every day and time here is Eastern.</p>
               </div>{" "}
               {canSave || updates > 0 ? (
                 <a href={`#${uid}-keep`} className="link inline-flex min-h-11 items-center text-base">

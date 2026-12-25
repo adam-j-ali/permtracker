@@ -1,0 +1,28 @@
+import Link from "next/link";
+
+import { keepWhole } from "@/components/ui/keep-whole";
+import { getOpenOdds } from "@/lib/db/uscisDecisions";
+import { oddsHeadline, oddsLine, oddsOf, OPEN_ODDS_PATH } from "@/lib/openOdds";
+import { softFail } from "@/lib/softRead";
+
+/**
+ * Under a receipt that's still waiting: of the cases of its form filed the same month that were waiting too, how many
+ * USCIS approved in the last weeks. A record of the group, never a forecast. Nothing for a failed read or a small month.
+ */
+export async function OddsLikeYours({ form, month }: { form: string; month: string }) {
+  const doc = await getOpenOdds().catch(softFail("OddsLikeYours", null));
+  const mine = oddsOf(doc, form, month);
+  if (!doc || !mine) return null;
+  return (
+    <section className="mt-8 border-2 border-border bg-card p-5 sm:p-6" aria-labelledby="odds-like-yours">
+      <h2 id="odds-like-yours" className="font-heading text-xl font-bold">
+        {keepWhole(`${form}s filed with yours`)}
+      </h2>{" "}
+      <p className="mt-3 font-heading text-3xl font-bold">{oddsHeadline(doc, mine)}</p>{" "}
+      <p className="mt-2 max-w-2xl text-base leading-relaxed">{keepWhole(oddsLine(doc, form, mine))}</p>{" "}
+      <Link href={`${OPEN_ODDS_PATH}?form=${form}&filed=${month}`} className="link mt-1 inline-flex min-h-11 items-center font-semibold">
+        Is USCIS going in order? Compare your month
+      </Link>
+    </section>
+  );
+}

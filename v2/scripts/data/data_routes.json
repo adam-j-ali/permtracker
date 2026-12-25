@@ -101,6 +101,14 @@
       "callers": ["embed/wage-levels"],
       "why": "The wage level tool's level estimate asks it, and the tool is a frame."
     },
+    {
+      "nginx": "wage-codes",
+      "paths": ["/api/wage-codes"],
+      "challenge": true,
+      "hiddenIn": {
+        "embed/wage-levels": "The frame shows the wage tool alone: the section that asks this sits outside the part it frames, so a refused read changes nothing there."
+      }
+    },
     { "nginx": "visa-refusals", "paths": ["/api/visa-refusals"], "challenge": true },
     {
       "nginx": "wage-levels(/areas|/history)?",

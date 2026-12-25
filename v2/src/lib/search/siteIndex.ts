@@ -115,6 +115,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/lca-wage-sources": "prevailing wage source survey oes radford aon mercer willis towers watson cba union h-1b lca",
   "/uscis-case-statuses": "uscis case status meaning what does my status mean case was received actively reviewed approved rfe denied rejected card produced",
   "/uscis-receipt-blocks": "receipt block blocks ioe paper eac wac lin src msc nbc ysc lockbox service center uscis processing which block approvals i-485 i485 i-765 ead i-131 sample case status",
+  "/uscis-first-in-first-out": "first in first out fifo order received queue skipped why approved before me later filers newer cases still waiting odds chance my month i-485 i-130 n-400 i-140 i-765",
   "/uscis-rfe-rates": "rfe request for evidence rate rates h-1b h1b l-1 l1 o-1 tn h-2a h-2b i-129 uscis denial",
   "/visa-wait-times": "visa appointment interview wait time times consulate embassy stamping h-1b h1b l-1 f-1 b1 b2 visitor student india hyderabad chennai mumbai new delhi kolkata",
   "/nvc-processing-times": "nvc processing times national visa center timeframes time frame how long wait time case creation document review documentarily qualified complete dq backlog public inquiry response welcome letter ds-260 ds260 ceac this week",

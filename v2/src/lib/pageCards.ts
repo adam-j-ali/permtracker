@@ -133,6 +133,7 @@ export const PAGE_CARD_ALT = {
   "terms": "Terms of service. The terms for using PERM Tracker, its data and its case management.",
   "visa-bulletin": "The next visa bulletin. When past bulletins first appeared (by day of the month before) and what every earlier bulletin for this month did, since October 2014.",
   "extension": "PERM Tracker for Chrome. A free extension that shows an employer's PERM green card and H-1B record from DOL's files on the job posting.",
+  "uscis-first-in-first-out": "Is USCIS first in, first out? Pick a form and a filing month to see how many of the people still waiting were just approved.",
   "opt-tracker": "OPT tracker. USCIS's posted time for OPT and STEM OPT work permits, and how many are filed, approved and waiting each quarter.",
   "opt-employers": "Top OPT and CPT employers. The employers with the most F-1 students on OPT, STEM OPT and CPT, from ICE's own top-200 lists.",
   "app": "The PERM Tracker app. How to add it to the home screen of an iPhone or Android phone, or install it on a computer. Each step is drawn.",

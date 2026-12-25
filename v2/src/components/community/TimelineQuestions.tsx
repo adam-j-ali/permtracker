@@ -25,8 +25,11 @@ import {
   INTERVIEW_OUTCOMES,
   NVC_DATES,
   BIOMETRICS_OUTCOME_OPEN,
+  INTERVIEW_COVERED,
+  INTERVIEW_COVERED_OPEN,
   INTERVIEW_FOR,
   INTERVIEW_FOR_OPEN,
+  takesInterviewCovered,
   PAPERS_OPEN,
   PAPER_KINDS,
   BIOMETRICS_OUTCOMES,
@@ -71,6 +74,7 @@ import {
   CONSULATE_HINT,
   HoldReasonPick,
   figureDatesOn,
+  InterviewCoveredTick,
   InterviewForPick,
   pickInterview,
 } from "./TimelineFormFields";
@@ -237,11 +241,11 @@ function planFor(form: TimelineInput, c: Context): Item[] {
           abroad
             ? {
                 key: "interview",
-                fields: ["interview", "interviewFor", "interviewOn", "greenCardOn"],
+                fields: ["interview", "interviewFor", "interviewCovered", "interviewOn", "greenCardOn"],
                 pair: { filing: "interviewOn", decision: "greenCardOn", words: ["interview day", "visa day"] },
                 after,
               }
-            : { key: "interview", fields: ["interview", "interviewFor", "interviewOn"], after },
+            : { key: "interview", fields: ["interview", "interviewFor", "interviewCovered", "interviewOn"], after },
         );
         // Once the visa has its day, the passport and the entry that follow it.
         if (abroad && figureDatesOn(c.route, c.basis).some((f) => f.kind === "consulate") && (has(form, "greenCardOn") || ARRIVAL_FIELDS.some((f) => has(form, f)))) {
@@ -765,7 +769,8 @@ export function TimelineQuestions({
                 }}
                 className="mt-1.5 max-w-xs"
               />{" "}
-              <InterviewForPick uid={uid} form={form} set={set} className="mt-4" />
+              <InterviewForPick uid={uid} form={form} set={set} className="mt-4" />{" "}
+              <InterviewCoveredTick form={form} set={set} className="mt-4" />
             </div>
           ) : null;
         if (!visa) {
@@ -970,6 +975,7 @@ export function TimelineQuestions({
         return [
           ...row("The interview", label(INTERVIEW_OUTCOMES, form.interview)),
           ...row("Who the interview was for", INTERVIEW_FOR_OPEN ? label(INTERVIEW_FOR, form.interviewFor) : null),
+          ...row("What it covered", INTERVIEW_COVERED_OPEN && takesInterviewCovered(form) ? label(INTERVIEW_COVERED, form.interviewCovered) : null),
           ...day("interviewOn"),
           ...(i.pair ? day("greenCardOn", "Visa issued") : []),
         ];

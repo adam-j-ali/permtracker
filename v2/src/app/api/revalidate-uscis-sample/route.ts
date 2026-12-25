@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import { BLOCK_PATHS_MAX, blockPagePath, USCIS_SAMPLE_PAGE_FAMILIES, USCIS_SAMPLE_PAGES } from "./paths";
+import { forgetDecisions } from "@/lib/db/uscisDecisions";
 import { secretMatches } from "@/lib/secretMatch";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -36,6 +37,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     for (const path of unique) revalidatePath(path);
     return NextResponse.json({ revalidated: unique.length, paths: unique, now: Date.now() });
   }
+  forgetDecisions();
   for (const path of USCIS_SAMPLE_PAGES) revalidatePath(path);
   for (const family of USCIS_SAMPLE_PAGE_FAMILIES) revalidatePath(family, "page");
   return NextResponse.json({ revalidated: USCIS_SAMPLE_PAGES.length + USCIS_SAMPLE_PAGE_FAMILIES.length, now: Date.now() });

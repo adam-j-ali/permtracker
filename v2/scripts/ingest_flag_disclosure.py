@@ -95,6 +95,7 @@ import lca_history_totals  # noqa: E402
 import lca_history_rollups  # noqa: E402
 from lib_flag_serials import SEASONAL_WAGE_REQUEST_FROM  # noqa: E402
 import lca_numbers  # noqa: E402
+import lib_wage_codes  # noqa: E402
 from lib_naics import normalize_naics  # noqa: E402
 from lib_gov_data import (  # noqa: E402
     BROWSER_HEADERS,
@@ -1215,6 +1216,20 @@ def write_summary_doc(db: Database, program: str, table: str) -> dict:
     return doc
 
 
+def write_wage_codes(db: Database, tally: lib_wage_codes.Tally, name: str) -> None:
+    """What DOL set for each job code employers suggested, from the newest wage-request file (/tools/wage-levels)."""
+    doc = tally.to_doc(name, file_fiscal_year(name))
+    if not doc["requests"]:
+        raise SystemExit(f"FATAL: {name} loaded, but no PERM request in it holds both the suggested job code and the "
+                         "one DOL set. DOL may have renamed a column (lib_wage_codes.COLUMNS); the stored figures stay.")
+    held = read_doc(db, lib_wage_codes.DOC_KEY)
+    if not lib_wage_codes.replaces(held, doc):
+        log(f"  job codes set: {doc['requests']:,} requests is too few to replace FY{held['fiscalYear']}'s; kept")
+        return
+    write_doc(db, lib_wage_codes.DOC_KEY, doc)
+    log(f"  job codes set: {doc['requests']:,} PERM requests, {doc['kept']:,} kept, {len(doc['codes'])} codes shown")
+
+
 def ensure_columns(db: Database, table: str) -> None:
     """Add any column in `COLUMNS` the live table is missing.
 
@@ -1492,6 +1507,11 @@ def main() -> int:
         record_run(db, script, status="ok", note="the older H-1B files' firm and willful counts", started_at=started)
         return 0
 
+    # The wage-request file also says which job code each employer suggested: read for its count, never kept on a case.
+    codes = lib_wage_codes.Tally() if args.program == "pw" else None
+    if codes:
+        cfg = lib_wage_codes.with_columns(cfg)
+
     with tempfile.TemporaryDirectory() as tmp:
         newest_name: str | None = None
         needs_lookup = False
@@ -1601,8 +1621,11 @@ def main() -> int:
             guard = Fingerprint()
             for row in iter_cases(path, cfg, stats):
                 guard.see(row)
+                if codes:
+                    codes.see(row)
                 if shown < args.dump_rows:
-                    print("ROW " + json.dumps(row, sort_keys=True, separators=(",", ":")), flush=True)
+                    kept = {k: v for k, v in row.items() if k not in lib_wage_codes.COLUMNS}
+                    print("ROW " + json.dumps(kept, sort_keys=True, separators=(",", ":")), flush=True)
                     shown += 1
             guard.resolved = stats.resolved
             fp = guard.to_doc()
@@ -1616,6 +1639,10 @@ def main() -> int:
             log(f"guard impossible  {fp['badShare']:.2%} {fp['bad']}")
             for finding in sanity_findings(fp):
                 log(f"guard SANITY      {finding}")
+            if codes:
+                doc = codes.to_doc(name, file_fiscal_year(name))
+                log(f"job codes set     {doc['requests']:,} PERM requests, {doc['kept']:,} kept, "
+                    f"{len(doc['codes'])} codes shown, {len(json.dumps(doc)):,} bytes")
             log("DRY RUN: nothing written")
             return 0
 
@@ -1750,6 +1777,11 @@ def main() -> int:
                                note=f"{name} unchanged (sha256 match, history)",
                                started_at=started)
                     return 0
+                # The first run after these figures were added, or one whose write failed: the file is read again.
+                if codes and (read_doc(db, lib_wage_codes.DOC_KEY) or {}).get("file") != name:
+                    for row in iter_cases(path, cfg, ParseStats()):
+                        codes.see(row)
+                    write_wage_codes(db, codes, name)
                 stamp_freshness(db, cfg["freshness"], as_of=prior.get("asOf"),
                                 source=cfg["source"], cadence="Quarterly",
                                 note=f"{have:,} cases, {name} (unchanged)",
@@ -1770,7 +1802,10 @@ def main() -> int:
         pre = ParseStats()
         for row in iter_cases(path, cfg, pre):
             guard.see(row)
-        guard.resolved = pre.resolved
+            if codes:
+                codes.see(row)
+        # The suggested code isn't a column of the load, so an older layout without it still loads.
+        guard.resolved = [c for c in pre.resolved if c not in lib_wage_codes.COLUMNS]
         fingerprint = guard.to_doc()
         baseline = read_doc(db, load_record_key(args.program)) or {}
         findings = sanity_findings(fingerprint)
@@ -1846,6 +1881,12 @@ def main() -> int:
                        note=f"{name}: {stats.kept:,} cases (history)", started_at=started)
             log(f"loaded {name}; freshness left on the newest quarter")
             return 0
+        if codes:
+            try:
+                write_wage_codes(db, codes, name)
+            except BaseException as exc:  # noqa: BLE001 - the audit row must name the failure
+                record_run(db, script, status="failed", rows_written=written, note=str(exc)[:200], started_at=started)
+                raise
         stamp_freshness(db, cfg["freshness"], as_of=stats.last_decided or None,
                         source=cfg["source"], cadence="Quarterly",
                         note=f"{stats.kept:,} cases, {name}",

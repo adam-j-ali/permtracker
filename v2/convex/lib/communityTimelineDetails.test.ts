@@ -4,6 +4,8 @@ import {
   BIOMETRICS_OUTCOME_OPEN,
   CONTACT_KINDS,
   DETAIL_DATES,
+  coveredInterviews,
+  INTERVIEW_COVERED_OPEN,
   INTERVIEW_FOR_OPEN,
   INTERVIEW_OUTCOMES,
   MAX_CONTACTS,
@@ -114,6 +116,38 @@ describe("who the interview was for", () => {
     const held = { ...base, interview: "held" as const };
     const rows = [rec({ ...held, interviewFor: "family" }), rec({ ...held, interviewFor: "own" }), rec(held), rec({ ...held, interviewFor: "family", hiddenAt: 1 })];
     expect(familyInterviewShare(rows)).toEqual({ answered: 2, family: 1 });
+  });
+});
+
+describe("one interview for the I-130 and the I-485", () => {
+  const family = { ...base, category: "family-ir", i130FiledOn: "2025-10-01", i140FiledOn: undefined, i140ApprovedOn: undefined, interview: "held", interviewCovered: "both" };
+  const save = (over: Record<string, unknown>, open = true) => validateTimeline({ ...family, ...over }, TODAY, true, true, true, true, true, false, [], open);
+  const kept = (over: Record<string, unknown>) => {
+    const r = save(over);
+    expect(r, JSON.stringify(over)).toMatchObject({ ok: true });
+    return r.ok ? r.value.interviewCovered : "refused";
+  };
+
+  it("is refused by every save and left out of the fields read while its switch is off", () => {
+    expect(INTERVIEW_COVERED_OPEN).toBe(false);
+    expect(save({}, false)).toMatchObject({ ok: false, code: "interview-covered-held" });
+    expect(timelineTextFields(true, true, true, false, [], false)).not.toContain("interviewCovered");
+    expect(timelineTextFields(false, false, false, false, [], true)).toContain("interviewCovered");
+  });
+
+  it("is kept on a family-based timeline finishing in the US whose interview was held, and leaves its day alone", () => {
+    expect(save({ interviewOn: "2026-06-01" })).toMatchObject({ ok: true, value: { interviewOn: "2026-06-01", interviewCovered: "both" } });
+    expect(kept({ interview: "waived" })).toBeUndefined();
+    expect(kept({ interview: undefined })).toBeUndefined();
+    // The form hides the tick when the road changes, so an answer from before is let go, never a refusal nobody can clear.
+    expect(kept({ category: "eb2", i130FiledOn: undefined })).toBeUndefined();
+    expect(kept({ route: "consular", i485FiledOn: undefined })).toBeUndefined();
+    expect(save({ interviewCovered: "one" })).toMatchObject({ ok: false });
+  });
+
+  it("counts the timelines that say so, a hidden one aside", () => {
+    const row = { ...family, interview: "held" as const, interviewCovered: "both" as const, category: "family-ir" as const };
+    expect(coveredInterviews([rec(row), rec({ ...row, interviewCovered: undefined }), rec({ ...row, hiddenAt: 1 })])).toBe(1);
   });
 });
 

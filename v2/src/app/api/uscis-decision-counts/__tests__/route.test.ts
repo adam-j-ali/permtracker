@@ -4,7 +4,7 @@ const one = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/client", () => ({ one, rows: vi.fn() }));
 
-import { resetDecisionReadsForTests } from "@/lib/db/uscisDecisions";
+import { forgetDecisions } from "@/lib/db/uscisDecisions";
 import { GET } from "../route";
 
 const ask = (form: string) => GET(new Request(`http://localhost/api/uscis-decision-counts?form=${form}`));
@@ -13,7 +13,7 @@ const DAYS = JSON.stringify({ form: "I-90", from: "2026-12-01", to: "2026-12-02"
 describe("one form's decision counts", () => {
   beforeEach(() => {
     one.mockReset();
-    resetDecisionReadsForTests();
+    forgetDecisions();
   });
 
   it("reads the form's own document by its key", async () => {

@@ -42,6 +42,8 @@ export const USCIS_SAMPLE_PAGES = [
   "/uscis-case-statuses",
   // How often the I-140, I-485, I-765 and I-130 showed a request for evidence (the history load's uscis_sample_rfe).
   "/uscis-rfe-rates",
+  // Who was approved out of the cases still waiting, by filing month.
+  "/uscis-first-in-first-out",
   // How often USCIS meets the premium clock (the history load's uscis_sample_premium).
   "/premium-processing",
   // Every program at a glance: the receipts tile prints the newest month the sample saw half decided.
