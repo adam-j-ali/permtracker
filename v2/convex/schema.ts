@@ -337,6 +337,9 @@ export default defineSchema({
     // attackers never reach this point. Set to true once the post-signup emails
     // have been sent successfully. See convex/users.ts:recordMyLogin.
     postSignupEmailsSent: v.optional(v.boolean()),
+    // When the welcome email was claimed, by the first sign-in or, when no browser reported one, by the server
+    // (convex/users.ts welcomeIfUnreported). Whichever comes first sends it, once.
+    welcomeSentAt: v.optional(v.number()),
 
     // Timestamps
     createdAt: v.number(),

@@ -1,4 +1,5 @@
-import { query, mutation, action, internalMutation } from "./_generated/server";
+import { query, mutation, action, internalMutation, type MutationCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { openIdentity } from "./lib/accountLock";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -21,6 +22,24 @@ import { passwordForGoogleOnlyReset } from "./lib/accountLinks";
 
 /** The welcome email waits this long after the first sign-in, so setup has saved the account's side. */
 const WELCOME_DELAY_MS = 2 * 60 * 1000;
+/** How long the server waits for a browser to report an account's first sign-in before it sends the welcome itself. */
+const WELCOME_FALLBACK_MS = 20 * 60 * 1000;
+/** An account older than this gets no welcome from the server: one that late would only confuse. */
+const WELCOME_FALLBACK_MAX_AGE_MS = MS_PER_DAY;
+
+/** Claim the account's one welcome email and schedule it. False when it was claimed before or there's no address. */
+async function claimWelcome(ctx: MutationCtx, profile: Doc<"userProfiles">): Promise<boolean> {
+  if (profile.welcomeSentAt !== undefined) return false;
+  const user = await ctx.db.get(profile.userId);
+  if (!user?.email || user.deletedAt !== undefined) return false;
+  await ctx.db.patch(profile._id, { welcomeSentAt: Date.now() });
+  await ctx.scheduler.runAfter(WELCOME_DELAY_MS, internal.welcomeEmail.sendWelcomeEmail, {
+    to: user.email,
+    userName: user.name || user.email.split("@")[0] || "there",
+    userId: profile.userId,
+  });
+  return true;
+}
 
 const log = loggers.auth;
 
@@ -275,7 +294,10 @@ export const ensureUserProfileInternal = internalMutation({
       .unique();
 
     if (existingProfile) {
-      // Profile already exists, nothing to do
+      // A sign-in to an account whose first one no browser has reported yet: look again later.
+      if (existingProfile.welcomeSentAt === undefined && !existingProfile.postSignupEmailsSent) {
+        await ctx.scheduler.runAfter(WELCOME_FALLBACK_MS, internal.users.welcomeIfUnreported, { userId: args.userId });
+      }
       return existingProfile._id;
     }
 
@@ -295,9 +317,35 @@ export const ensureUserProfileInternal = internalMutation({
     // NOTE: Welcome email + admin notification are intentionally NOT sent here.
     // They fire from recordMyLogin on the first successful authenticated login,
     // which requires OTP verification — defeats signup-spam attacks that never
-    // verify. See postSignupEmailsSent flag on userProfiles schema.
+    // verify. See postSignupEmailsSent flag on userProfiles schema. A browser that
+    // never reports that login (a Google sign-in landing on a public page, a tab
+    // closed at once) is covered by the look below, which asks for the same proof.
+    await ctx.scheduler.runAfter(WELCOME_FALLBACK_MS, internal.users.welcomeIfUnreported, { userId: args.userId });
 
     return profileId;
+  },
+});
+
+/**
+ * The welcome email for a new account whose first sign-in no browser reported. Only for an address that's proven (a
+ * Google sign-in, or a password account whose code was entered), a day old at most, once.
+ */
+export const welcomeIfUnreported = internalMutation({
+  args: { userId: v.id("users") },
+  returns: v.boolean(),
+  handler: async (ctx, { userId }) => {
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", userId))
+      .unique();
+    if (!profile || profile.postSignupEmailsSent || profile.deletedAt !== undefined || profile.suspendedAt !== undefined) return false;
+    if (Date.now() - profile._creationTime > WELCOME_FALLBACK_MAX_AGE_MS) return false;
+    const accounts = await ctx.db
+      .query("authAccounts")
+      .withIndex("userIdAndProvider", (q) => q.eq("userId", userId))
+      .take(5);
+    if (!accounts.some((a) => a.provider === "google" || a.emailVerified)) return false;
+    return claimWelcome(ctx, profile);
   },
 });
 
@@ -364,24 +412,14 @@ export const recordMyLogin = mutation({
       // Mark immediately (idempotency — concurrent logins won't double-send)
       await ctx.db.patch(profile._id, { postSignupEmailsSent: true });
 
-      const user = await ctx.db.get(userId);
-
-      // Welcome email
-      if (user?.email) {
-        try {
-          const displayName = user.name || user.email.split("@")[0] || "there";
-          // Two minutes on, so the side picked at sign-up has been saved as the role by the time it's read.
-          await ctx.scheduler.runAfter(WELCOME_DELAY_MS, internal.welcomeEmail.sendWelcomeEmail, {
-            to: user.email,
-            userName: displayName,
-            userId,
-          });
-        } catch (welcomeError) {
-          log.error("Failed to schedule welcome email on first login", {
-            error: welcomeError instanceof Error ? welcomeError.message : String(welcomeError),
-          });
-          await recordError(ctx, "mutation", "users.recordMyLogin.welcome", welcomeError, { userId });
-        }
+      // Welcome email, two minutes on, so the side picked at sign-up has been saved as the role by the time it's read.
+      try {
+        await claimWelcome(ctx, profile);
+      } catch (welcomeError) {
+        log.error("Failed to schedule welcome email on first login", {
+          error: welcomeError instanceof Error ? welcomeError.message : String(welcomeError),
+        });
+        await recordError(ctx, "mutation", "users.recordMyLogin.welcome", welcomeError, { userId });
       }
 
       // Signup-burst tripwire — restores the abuse signal the removed per-signup
@@ -419,7 +457,7 @@ export const recordMyLogin = mutation({
           await ctx.scheduler.runAfter(0, internal.analytics.captureServerEvent, {
             event: "signup_verified",
             distinctId: profile._id,
-            email: user?.email,
+            email: (await ctx.db.get(userId))?.email,
           });
         }
       } catch (analyticsError) {
