@@ -21,9 +21,10 @@ const MOVED: Record<string, string> = {
 
 /**
  * The newest status changes the sample saw in a block or a receipt range (getBlockMoves), each dated by the day the
- * sample first saw it, or a line saying none were seen yet.
+ * sample first saw it. With none seen there is nothing to show.
  */
 export function SampleMoves({ moves }: { moves: readonly BlockMove[] }) {
+  if (moves.length === 0) return null;
   return (
     <section className="mt-10" aria-labelledby="moves-title">
       <h2 id="moves-title" className="font-heading text-2xl font-bold">
@@ -32,24 +33,17 @@ export function SampleMoves({ moves }: { moves: readonly BlockMove[] }) {
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">
         Each is dated by the day the sample first saw it. USCIS may have made the change a few days before.
       </p>{" "}
-      {moves.length ? (
-        <ul className="mt-4 max-w-2xl space-y-2 text-base">
-          {moves.map((m) => (
-            <Fragment key={`${m.on_day}-${m.form}-${m.to_grp}`}>
-              <li className="border-l-4 border-border pl-3">
-                <span className="font-bold">{formatAsOf(m.on_day)}:</span>{" "}
-                {formatInt(m.n)} {keepWhole(m.form ?? "case")}
-                {m.n === 1 ? "" : "s"} {MOVED[m.to_grp] ?? "changed status"}
-              </li>{" "}
-            </Fragment>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-          No status changes seen here yet. The sample checks the pending cases it drew at random again each week, so moves
-          appear as it does.
-        </p>
-      )}
+      <ul className="mt-4 max-w-2xl space-y-2 text-base">
+        {moves.map((m) => (
+          <Fragment key={`${m.on_day}-${m.form}-${m.to_grp}`}>
+            <li className="border-l-4 border-border pl-3">
+              <span className="font-bold">{formatAsOf(m.on_day)}:</span>{" "}
+              {formatInt(m.n)} {keepWhole(m.form ?? "case")}
+              {m.n === 1 ? "" : "s"} {MOVED[m.to_grp] ?? "changed status"}
+            </li>{" "}
+          </Fragment>
+        ))}
+      </ul>
     </section>
   );
 }

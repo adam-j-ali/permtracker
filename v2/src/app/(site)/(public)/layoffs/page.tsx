@@ -120,19 +120,14 @@ export default async function LayoffsPage() {
         </SearchParamsBoundary>
       ) : null}{" "}
 
-      <section className="mt-10">
-        {matched.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No notice held matches a PERM sponsor by name.</p>
-        ) : (
-          <>
+      {matched.length > 0 ? (
+        <section className="mt-10">
             {matched.length < totals.matched ? (
               <p className="mb-4 text-base text-muted-foreground">
                 {`The table holds the newest ${formatInt(matched.length)} of ${formatInt(totals.matched)} sponsor notices. Its search and filters read those.`}
               </p>
             ) : null}{" "}
             <PackedWarnTable notices={packNotices(matched)} />
-          </>
-        )}{" "}
         <p className="mt-4 text-sm text-muted-foreground">
           {matched.length < totals.matched
             ? `The table lists the newest ${matched.length.toLocaleString("en-US")} of the ${totals.matched.toLocaleString("en-US")} notices matched to a sponsor,`
@@ -141,6 +136,7 @@ export default async function LayoffsPage() {
           employer, site or county, filter by state, kind, size or year, and sort on any column.
         </p>
       </section>
+      ) : null}
 
       {industries.sectors.length > 0 ? (
         <SearchParamsBoundary>
