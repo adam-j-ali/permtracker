@@ -105,6 +105,17 @@ def main() -> int:
                 got = f"error: {exc}"
             check(f"USING COVERING INDEX {index} " in got, f"the ledger's {table} {label} opens no row ({got})")
 
+    # One occupation's yearly wages (`getLcaWageStats`, src/lib/db/lcaWages.ts), whatever else narrows them: no filing
+    # is opened. The read names no index, so the planner has to choose it over the job's date index.
+    for label, narrow in (("alone", ""), ("certified", " AND case_status = 'CERTIFIED'"),
+                          ("in a state", " AND case_status = 'CERTIFIED' AND worksite_state = 'TX'"),
+                          ("in a state and year", " AND case_status = 'CERTIFIED' AND worksite_state = 'TX' "
+                                                  "AND fiscal_year = 2026")):
+        sql = (f"SELECT ({ANNUAL_WAGE_SQL}) AS wage FROM lca_cases WHERE wage IS NOT NULL AND wage > 0 AND "
+               f"({ANNUAL_WAGE_SQL}) BETWEEN {lo} AND {hi} AND substr(soc_code, 1, 7) = '15-1252'{narrow}")
+        got = " | ".join(r[3] for r in ledger.execute("EXPLAIN QUERY PLAN " + sql).fetchall())
+        check("USING COVERING INDEX lca_cases_soc_wage " in got, f"an occupation's wages {label} open no row ({got})")
+
     # An employer's open cases on the three live tables: counted from the index of open cases alone, no row opened
     # (openIndex, src/lib/db/employerPrograms.ts). Its employer index opened every case the employer ever had: 10,484
     # rows for 198 open LCAs, Dec 25 2026.
