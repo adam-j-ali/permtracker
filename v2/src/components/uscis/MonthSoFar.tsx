@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BarRows } from "@/components/data/BarRows";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -72,28 +73,58 @@ function columns(pace: MonthPace): Column[] {
   });
 }
 
-/** Every day of the month, and the working days that explain why two months aren't alike. */
+/** The count beside the month before's same dates: "12% more than", "about the same as". */
+function against(now: number, before: number): string {
+  const percent = before > 0 ? Math.round(((now - before) / before) * 100) : 0;
+  if (before === 0 || percent === 0) return "about the same as";
+  return percent > 0 ? `${percent}% more than` : `${-percent}% fewer than`;
+}
+
+/** This month beside the month before, over the same dates; day by day until the month before is held. */
 export function MonthDays({ pace, official }: { pace: MonthPace; official: OfficialMonth | null }) {
+  const same = pace.sameDays;
+  const span = (month: string, through: number) => `${monthDay(`${month}-01`)} to ${through}`;
   return (
     <section id={PACE_ID} aria-labelledby="pace-title" className="mt-12 max-w-3xl scroll-mt-24">
       <h2 id="pace-title" className={H2}>
         Is USCIS faster or slower this month?
       </h2>{" "}
-      <p className="mt-2 text-base leading-relaxed">
-        {official
-          ? `Compare working days, not dates: ${monthYear(pace.month)} has ${pace.workdays}, and ${monthYear(official.month)} had ${official.workdays}. USCIS's own count works out to ${formatInt(Math.round(official.approved / official.workdays))} each working day that month${pace.perWorkday ? `, and we've counted ${formatInt(pace.perWorkday)} this month among the cases we check` : ""}.`
-          : `${monthYear(pace.month)} has ${pace.workdays} working days.`}
-      </p>{" "}
-      <ColumnChart
-        columns={columns(pace)}
-        tone="green"
-        label={`${pace.form}s approved each day of ${monthYear(pace.month)}`}
-        first={monthDay(pace.days[0]!.day) ?? ""}
-        last={monthDay(pace.to) ?? ""}
-        unit="approved"
-        className="mt-4"
-        partialKey="Still being counted"
-      />{" "}
+      {same ? (
+        <>
+          <p className="mt-2 text-lg font-semibold leading-relaxed">
+            <KeepWhole>{`${against(same.now.approved, same.before.approved)} ${monthYear(same.before.month)} over the same dates, the 1st to the ${ordinal(same.through)}.`.replace(/^a/, "A")}</KeepWhole>
+          </p>{" "}
+          <BarRows
+            className="mt-4"
+            label={`${pace.form}s approved from the 1st to the ${ordinal(same.through)}, two months`}
+            rows={[same.now, same.before].map((m, i) => ({
+              key: m.month,
+              label: span(m.month, same.through),
+              sub: `${m.workdays} working ${m.workdays === 1 ? "day" : "days"}`,
+              value: m.approved,
+              text: `${formatInt(m.approved)} approved`,
+              tone: i === 0 ? "green" : "blue",
+            }))}
+          />
+        </>
+      ) : null}{" "}
+      {official ? (
+        <p className="mt-3 text-base leading-relaxed">
+          {`USCIS's own count for all of ${monthYear(official.month)} works out to ${formatInt(Math.round(official.approved / official.workdays))} each working day${pace.perWorkday ? `, and we've counted ${formatInt(pace.perWorkday)} a working day this month among the cases we check` : ""}.`}
+        </p>
+      ) : null}{" "}
+      {same ? null : (
+        <ColumnChart
+          columns={columns(pace)}
+          tone="green"
+          label={`${pace.form}s approved each day of ${monthYear(pace.month)}`}
+          first={monthDay(pace.days[0]!.day) ?? ""}
+          last={monthDay(pace.to) ?? ""}
+          unit="approved"
+          className="mt-4"
+          partialKey="Still being counted"
+        />
+      )}{" "}
       <p className="mt-3 text-sm text-muted-foreground">
         <KeepWhole>{["Each day is the date on USCIS's notice.", noticeDays(pace)].filter(Boolean).join(" ")}</KeepWhole>
       </p>

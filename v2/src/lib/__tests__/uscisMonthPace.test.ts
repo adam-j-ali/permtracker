@@ -85,3 +85,22 @@ describe("which weekdays the notices are dated", () => {
     expect(noticeDays(monthPace(doc(), "I-485")!)).toBeNull(); // one finished Monday isn't a pattern
   });
 });
+
+describe("this month beside the month before", () => {
+  it("counts both from the 1st to the last finished day, with each month's working days", () => {
+    // Arrange: November held whole, 50 approvals a day.
+    const before = { month: "2026-11", to: "2026-11-30", forms: { "I-485": { days: Array.from({ length: 30 }, (): [number, number] => [50, 0]), filed: {}, undated: 0 } } };
+
+    // Act
+    const same = monthPace({ ...doc(), before }, "I-485")!.sameDays!;
+
+    // Assert: December's 13th and 14th are still filling, so both sides stop at the 12th.
+    expect(same.through).toBe(12);
+    expect(same.now).toEqual({ month: "2026-12", approved: 930, workdays: 9 });
+    expect(same.before).toEqual({ month: "2026-11", approved: 600, workdays: 8 }); // Veterans Day is the 11th
+  });
+
+  it("says nothing until the month before is held", () => {
+    expect(monthPace(doc(), "I-485")!.sameDays).toBeNull();
+  });
+});

@@ -79,6 +79,30 @@ export interface MonthPace {
   perWorkday: number | null;
   /** Where the month ends if every working day left keeps that pace, to the nearest hundred, or null. */
   projected: number | null;
+  /** This month's finished days beside the same dates of the month before, or null until that month is held. */
+  sameDays: SameDays | null;
+}
+
+export interface SameDays {
+  /** The last day of the month both sides are counted to. */
+  through: number;
+  now: { month: string; approved: number; workdays: number };
+  before: { month: string; approved: number; workdays: number };
+}
+
+/** Both months counted from the 1st to the last day this month has finished with, or null without both. */
+function sameDaysOf(doc: MonthSoFarDoc, form: string, days: readonly PaceDay[]): SameDays | null {
+  const held = doc.before?.forms[form]?.days;
+  const done = days.filter((d) => !d.settling);
+  const n = done.length;
+  if (!doc.before || !held || n === 0 || held.length < n) return null;
+  const open = (month: string) =>
+    Array.from({ length: n }, (_, i) => addDaysToISO(`${month}-01`, i)).filter((d) => isBusinessDay(d)).length;
+  return {
+    through: n,
+    now: { month: doc.month, approved: done.reduce((a, d) => a + d.approved, 0), workdays: open(doc.month) },
+    before: { month: doc.before.month, approved: held.slice(0, n).reduce((a, d) => a + Number(d[0]), 0), workdays: open(doc.before.month) },
+  };
 }
 
 /**
@@ -135,6 +159,7 @@ export function monthPace(doc: MonthSoFarDoc | null, form: string): MonthPace | 
     workdays,
     perWorkday: pace === null ? null : Math.round(pace),
     projected: pace === null ? null : Math.max(approved, Math.round((soFar + pace * (workdays - done)) / 100) * 100),
+    sameDays: sameDaysOf(doc, form, days),
   };
 }
 
