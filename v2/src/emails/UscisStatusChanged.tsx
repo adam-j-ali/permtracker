@@ -21,6 +21,7 @@
  * @module
  */
 
+import { RECEIPT_DATE_NOTE, receiptDateSentence } from "../../convex/lib/alertChangeWords";
 import { roadAuthUrl } from "../../convex/lib/roadNumbers";
 import { Link, Section, Text } from "react-email";
 import { EmailButton, EmailLayout, EmailLinkList, NextStepsBlock, StatusRail } from "./components";
@@ -47,6 +48,8 @@ export interface UscisChangedItem {
   dolCaseUrl: string | null;
   /** The receipt's road in one line ("Received Nov 3, biometrics 24 days later, waiting 41 days since"), when kept. */
   road?: string | null;
+  /** The status is the same and only its date is new: the day before and the new one, spelled out. */
+  newDate?: { from: string; to: string } | null;
 }
 
 export interface UscisStatusChangedProps {
@@ -62,18 +65,21 @@ export interface UscisStatusChangedProps {
 export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = null, ratingUrl = null }: UscisStatusChangedProps) {
   const several = items.length > 1;
   const first = items[0];
+  const anyDate = items.some((i) => i.newDate);
   return (
     <EmailLayout
       previewText={
         several
-          ? `${items.length} of your receipts have a new status at USCIS.`
+          ? `${items.length} of your receipts have ${anyDate ? "news" : "a new status"} at USCIS.`
           : first
-            ? `${first.receipt} is now: ${first.toStatus}.`
+            ? first.newDate
+              ? `${first.receipt} is still: ${first.toStatus}. Its date is now ${first.newDate.to}.`
+              : `${first.receipt} is now: ${first.toStatus}.`
             : "A receipt you watch has a new status at USCIS."
       }
       settingsUrl={prefsUrl}
       settingsLabel="Email preferences"
-      footerText={`You asked to be told when USCIS changes the status of ${several ? "these receipts" : "this receipt"}. We'll email you when a status changes again.`}
+      footerText={`You asked to be told when USCIS changes the status of ${several ? "these receipts" : "this receipt"}. We'll email you when a status${anyDate ? " or its date" : ""} changes again.`}
       footerExtra={
         <Text className="em-text-secondary" style={styles.footerExtra}>
           <Link href={unsubscribeUrl} className="em-link" style={styles.footerLink}>
@@ -84,8 +90,10 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
     >
       <Text className="em-text-body" style={styles.lede}>
         {several
-          ? `USCIS changed the status of ${items.length} of your receipts.`
-          : "USCIS changed the status of your receipt."}
+          ? `USCIS ${anyDate ? "updated" : "changed the status of"} ${items.length} of your receipts.`
+          : first?.newDate
+            ? receiptDateSentence(first.newDate.to)
+            : "USCIS changed the status of your receipt."}
       </Text>
 
       {items.map((item, i) => (
@@ -98,11 +106,21 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
               {item.form}
             </Text>
           ) : null}
+          {item.newDate ? (
+            <Text className="em-text" style={styles.still}>
+              {`Still: ${item.toStatus}.${several ? ` ${receiptDateSentence(item.newDate.to)}` : ""}`}
+            </Text>
+          ) : null}
           <StatusRail
-            fromStatus={item.fromStatus}
-            toStatus={item.toStatus}
+            fromStatus={item.newDate ? `Dated ${item.newDate.from}` : item.fromStatus}
+            toStatus={item.newDate ? `Dated ${item.newDate.to}` : item.toStatus}
             tone={item.isFinal && item.tone !== "good" ? "closed" : "live"}
           />
+          {item.newDate ? (
+            <Text className="em-text" style={styles.caveat}>
+              {RECEIPT_DATE_NOTE}
+            </Text>
+          ) : null}
           {item.road ? (
             <Text className="em-text" style={styles.caveat}>
               {`So far: ${item.road}.`}
@@ -110,7 +128,7 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
           ) : null}
           <Text className="em-text-secondary" style={styles.caveat}>
             {`USCIS showed this when we checked, at ${item.checkedAt}.${
-              item.isFinal ? " We’ll keep watching it for a year in case anything follows, and email you only if it moves." : ""
+              item.isFinal && !item.newDate ? " We’ll keep watching it for a year in case anything follows, and email you only if it moves." : ""
             }`}
           </Text>
           {several ? (
@@ -214,6 +232,13 @@ const styles = {
     fontSize: "15px",
     lineHeight: "24px",
     margin: "0 0 4px 0",
+  },
+  still: {
+    fontFamily: SANS_STACK,
+    color: "#2A2A2A",
+    fontSize: "15px",
+    lineHeight: "24px",
+    margin: "0 0 16px 0",
   },
   itemLinks: {
     margin: "0",

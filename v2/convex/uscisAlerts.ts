@@ -100,8 +100,11 @@ import { addWatcher, betaFull, deleteWatch, deleteWatchesFor, metaRow, receiptRo
 import { pushOwed, retirePushRows } from "./lib/uscisPushStore";
 import { TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
 import { retireTelegramFollows, telegramOwed } from "./lib/telegramStore";
-import { receiptChangeLines, receiptChangeSentence } from "./lib/alertChangeWords";
-import { fillFromApi, receiptHistoryOn, recordStep, roadLineFor } from "./lib/uscisReceiptHistory";
+import { receiptChangeLines, receiptChangeSentence, receiptDateLines, receiptDateSentence } from "./lib/alertChangeWords";
+import { fillFromApi, receiptHistoryOn, recordNewDay, recordStep, roadLineFor } from "./lib/uscisReceiptHistory";
+import { RECEIPT_DATE_ALERT_OPEN } from "./lib/receiptDateOpen";
+import { newestDay, owedChange } from "./lib/receiptDates";
+import { longDate } from "./lib/months";
 import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { RECEIPT_PREFIXES } from "../src/lib/uscis/receipt";
@@ -467,6 +470,7 @@ export const confirmByToken = internalMutation({
         confirmationOwed: undefined,
         // The status the receipt shows now, when the checker has read it, is the baseline: the first email is a change.
         lastAlertedStatus: held.status,
+        lastAlertedOn: held.uscisOn,
         alertDue: undefined,
       });
       confirmed.push(row.receipt);
@@ -580,12 +584,16 @@ export const recordResults = internalMutation({
       }
       // Its history (plan N27 E), before the row takes the new status: off until its Privacy Policy line ships.
       if (moved && receiptHistoryOn()) await recordStep(ctx, held, r);
+      const uscisOn = newestDay(held, r);
+      const newDay = !moved && uscisOn !== undefined && uscisOn !== held.uscisOn;
+      if (newDay && receiptHistoryOn()) await recordNewDay(ctx, held, { ...r, uscisOn });
       await ctx.db.patch(held._id, {
         status: r.status,
         group: r.group,
         form: r.form ?? undefined,
         checkedAt: r.checkedAt,
         notFound: undefined,
+        ...(RECEIPT_DATE_ALERT_OPEN ? { uscisOn } : {}),
         ...(moved
           ? { changedAt: r.checkedAt, finalSince: final ? r.checkedAt : undefined }
           : final && held.finalSince === undefined
@@ -615,10 +623,13 @@ export const recordResults = internalMutation({
       for (const w of await watchersOf(ctx, receipt)) {
         if (w.lastAlertedStatus === undefined) {
           // The first status found after they confirmed: the baseline, told nothing.
-          await ctx.db.patch(w._id, { lastAlertedStatus: r.status, alertDue: undefined });
+          await ctx.db.patch(w._id, { lastAlertedStatus: r.status, alertDue: undefined, ...(uscisOn ? { lastAlertedOn: uscisOn } : {}) });
           continue;
         }
-        const due = w.lastAlertedStatus !== r.status;
+        const change = owedChange(w, { status: r.status, uscisOn });
+        // The first day seen under the status they know: the baseline, told nothing.
+        if (change === null && uscisOn && w.lastAlertedOn === undefined) await ctx.db.patch(w._id, { lastAlertedOn: uscisOn });
+        const due = change !== null;
         if (due !== (w.alertDue === true)) await ctx.db.patch(w._id, { alertDue: due ? true : undefined });
         if (due) owed.add(w.email);
         // Every move, to the webhooks of the API account that proved the address (convex/lib/alertWebhooks.ts).
@@ -644,7 +655,7 @@ export const recordResults = internalMutation({
         }
         // The same move in the signed-in app's notifications, once per move, for an account that proved the address.
         // Scheduled, never inline: its case lookup runs in its own transaction, so it can't fail this write.
-        if (due && moved && ALERT_NEWS_IN_APP) {
+        if (change === "status" && moved && ALERT_NEWS_IN_APP) {
           await ctx.scheduler.runAfter(0, internal.caseReceipts.noticeReceiptChange, {
             email: w.email,
             receipt,
@@ -803,6 +814,8 @@ const itemValidator = v.object({
   form: v.union(v.string(), v.null()),
   checkedAt: v.number(),
   dolCaseNumber: v.union(v.string(), v.null()),
+  /** The status is the same and only its date is new: the day before and the new one. Null for a change of status. */
+  newDate: v.union(v.object({ from: v.string(), to: v.string() }), v.null()),
   /** The receipt's road in one line (convex/lib/uscisReceiptHistory.ts), or null while the history is off. */
   road: v.union(v.string(), v.null()),
 });
@@ -824,17 +837,17 @@ export const claimDue = internalMutation({
     for (const row of await watchesFor(ctx, args.email)) {
       if (row.confirmedAt === undefined || row.alertDue !== true) continue;
       const held = await receiptRow(ctx, row.receipt);
-      if (!held?.status || held.status === row.lastAlertedStatus) {
+      if (!held?.status || owedChange(row, held) === null) {
         await ctx.db.patch(row._id, { alertDue: undefined });
         continue;
       }
       if (claimHolds(row.sendingAt, now)) continue;
       if (row.sendingAt !== undefined && row.sendingRef && (await deliveredSince(ctx, row.sendingRef, row.sendingAt))) {
         // The run that claimed it sent it and died before recording it.
-        await stampTold(ctx, row, row.sendingStatus ?? held.status, held.status, now);
+        await stampTold(ctx, row, { status: row.sendingStatus ?? held.status, uscisOn: row.sendingOn }, held, now);
         continue;
       }
-      if (row.lastAlertedAt !== undefined && now - row.lastAlertedAt < RECEIPT_ALERT_COOLDOWN_MS) continue;
+      if (now - Math.max(row.lastAlertedAt ?? 0, row.dateToldAt ?? 0) < RECEIPT_ALERT_COOLDOWN_MS) continue;
       picked.push({ row, held });
     }
     if (picked.length === 0) return null;
@@ -851,7 +864,7 @@ export const claimDue = internalMutation({
     const ref = `uscis:${picked[0]!.row._id}`;
     const roads = new Map<string, string | null>();
     for (const { row, held } of picked) {
-      await ctx.db.patch(row._id, { sendingAt: now, sendingStatus: held.status, sendingRef: ref });
+      await ctx.db.patch(row._id, { sendingAt: now, sendingStatus: held.status, sendingOn: held.uscisOn, sendingRef: ref });
       roads.set(row.receipt, await roadLineFor(ctx, held, now));
     }
     return {
@@ -867,26 +880,33 @@ export const claimDue = internalMutation({
           form: held.form ?? null,
           checkedAt: held.checkedAt ?? now,
           dolCaseNumber: row.dolCaseNumber ?? null,
+          newDate: owedChange(row, held) === "date" ? { from: row.lastAlertedOn!, to: held.uscisOn! } : null,
         }))
         .sort((a, b) => a.receipt.localeCompare(b.receipt)),
     };
   },
 });
 
-/** A watch told about `told`: owed again only when the receipt has moved on since. */
+/**
+ * A watch told about `told`: owed again only when the receipt has moved on since. A date told under the same status keeps
+ * its own stamp: `lastAlertedAt` is when they heard of the status, which the daily report and the notes after good news read.
+ */
 async function stampTold(
   ctx: MutationCtx,
   row: Doc<"uscisWatches">,
-  told: string,
-  current: string | undefined,
+  told: { status: string; uscisOn?: string },
+  current: Pick<Doc<"uscisReceipts">, "status" | "uscisOn"> | null,
   now: number,
 ): Promise<void> {
+  const sameStatus = told.status === row.lastAlertedStatus;
+  const after = { lastAlertedStatus: told.status, lastAlertedOn: told.uscisOn ?? (sameStatus ? row.lastAlertedOn : undefined) };
   await ctx.db.patch(row._id, {
-    lastAlertedStatus: told,
-    lastAlertedAt: now,
-    alertDue: current !== undefined && current !== told ? true : undefined,
+    ...after,
+    ...(sameStatus ? { dateToldAt: now } : { lastAlertedAt: now }),
+    alertDue: current && owedChange(after, current) !== null ? true : undefined,
     sendingAt: undefined,
     sendingStatus: undefined,
+    sendingOn: undefined,
     sendingRef: undefined,
   });
 }
@@ -901,7 +921,7 @@ export const recordSent = internalMutation({
       const row = await ctx.db.get(id);
       if (!row || row.sendingStatus === undefined) continue;
       const held = await receiptRow(ctx, row.receipt);
-      await stampTold(ctx, row, row.sendingStatus, held?.status, now);
+      await stampTold(ctx, row, { status: row.sendingStatus, uscisOn: row.sendingOn }, held, now);
     }
     return null;
   },
@@ -914,7 +934,7 @@ export const releaseClaims = internalMutation({
   handler: async (ctx, args) => {
     for (const id of args.ids) {
       const row = await ctx.db.get(id);
-      if (row) await ctx.db.patch(id, { sendingAt: undefined, sendingStatus: undefined, sendingRef: undefined });
+      if (row) await ctx.db.patch(id, { sendingAt: undefined, sendingStatus: undefined, sendingOn: undefined, sendingRef: undefined });
     }
     return null;
   },
@@ -946,12 +966,15 @@ export const sendForAddress = internalAction({
         dolCaseNumber: i.dolCaseNumber,
         dolCaseUrl: i.dolCaseNumber ? `${SITE_URL}/perm-case-status?case=${encodeURIComponent(i.dolCaseNumber)}` : null,
         road: i.road,
+        newDate: i.newDate ? { from: longDate(i.newDate.from) ?? i.newDate.from, to: longDate(i.newDate.to) ?? i.newDate.to } : null,
       }));
+      // Receipts whose status changed. A new date alone is no step, so it brings no next steps and no rating.
+      const changed = items.filter((i) => !i.newDate);
       const one = items.length === 1 ? items[0]! : null;
       // What comes next, from each receipt's form and status group (convex/lib/alertNextSteps.ts).
-      const next = receiptNextSteps(items);
+      const next = receiptNextSteps(changed);
       // A receipt's last alert asks how useful they were, once for the email (convex/alertRatings.ts).
-      const ratingUrl = receiptRatingsOn() && items.some((i) => i.isFinal) ? await receiptRatingLink(args.email, secret) : null;
+      const ratingUrl = receiptRatingsOn() && changed.some((i) => i.isFinal) ? await receiptRatingLink(args.email, secret) : null;
 
       const html = await renderOrTextOnly(ctx, "uscisAlerts.sendForAddress.render", async () => {
         const { UscisStatusChanged } = await import("../src/emails/UscisStatusChanged");
@@ -963,24 +986,34 @@ export const sendForAddress = internalAction({
         kind: "uscis",
         ref: claim.ref as `uscis:${string}`,
         subject: one
-          ? `USCIS updated ${one.receipt}: ${one.toStatus}`
+          ? one.newDate
+            ? `USCIS updated ${one.receipt}: a new date, ${one.newDate.to}`
+            : `USCIS updated ${one.receipt}: ${one.toStatus}`
           : `USCIS updated ${formatInt(items.length)} of your receipts`,
         html,
         listUnsubscribe: unsubscribeUrl,
         summary: {
           title: one ? one.receipt : `${formatInt(items.length)} USCIS receipts`,
-          line: one ? `${one.fromStatus} to ${one.toStatus}` : "Each one's status changed since the last check",
+          line: one
+            ? one.newDate ? `${one.toStatus}: ${one.newDate.from} to ${one.newDate.to}` : `${one.fromStatus} to ${one.toStatus}`
+            : changed.length === items.length ? "Each one's status changed since the last check" : "Each one has a new status or a new date since the last check",
           url: items[0]!.statusUrl,
           tone: one ? one.tone : "neutral",
         },
         text: [
-          one ? receiptChangeSentence(one.receipt) : `USCIS changed the status of ${formatInt(items.length)} of your receipts.`,
+          one
+            ? one.newDate ? receiptDateSentence(one.newDate.to) : receiptChangeSentence(one.receipt)
+            : changed.length === items.length
+              ? `USCIS changed the status of ${formatInt(items.length)} of your receipts.`
+              : `USCIS updated ${formatInt(items.length)} of your receipts.`,
           "",
           ...items.flatMap((i) => [
-            ...receiptChangeLines({ receipt: i.receipt, form: i.form, from: i.fromStatus, to: i.toStatus }),
+            ...(i.newDate
+              ? receiptDateLines({ receipt: i.receipt, form: i.form, status: i.toStatus, ...i.newDate })
+              : receiptChangeLines({ receipt: i.receipt, form: i.form, from: i.fromStatus, to: i.toStatus })),
             `USCIS showed this when we checked, at ${i.checkedAt}.`,
             ...(i.road ? [`So far: ${i.road}.`] : []),
-            ...(i.isFinal ? ["We'll keep watching it for a year in case anything follows, and email you only if it moves."] : []),
+            ...(i.isFinal && !i.newDate ? ["We'll keep watching it for a year in case anything follows, and email you only if it moves."] : []),
             `See it: ${i.statusUrl}`,
             `Its receipt block: ${i.blockUrl}`,
             ...(i.dolCaseUrl ? [`Your PERM case ${i.dolCaseNumber}: ${i.dolCaseUrl}`] : []),

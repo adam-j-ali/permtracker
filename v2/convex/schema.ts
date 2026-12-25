@@ -1489,12 +1489,17 @@ export default defineSchema({
      * nothing). The change detector: an email goes when USCIS's newest status for the receipt differs from it.
      */
     lastAlertedStatus: v.optional(v.string()),
+    /** When they were last told of a status. A new date under the same status is stamped apart (`dateToldAt`). */
     lastAlertedAt: v.optional(v.number()),
-    /** True while USCIS's newest status differs from `lastAlertedStatus`: an email is owed. Indexed for the retry run. */
+    /** The day USCIS printed under that status when they were last told, or the first one seen (lib/receiptDates.ts). */
+    lastAlertedOn: v.optional(v.string()),
+    dateToldAt: v.optional(v.number()),
+    /** True while they're owed an email: a status, or a date under it, they haven't been told. Indexed for the retry run. */
     alertDue: v.optional(v.boolean()),
     /** A send in progress (`claimDue`): its start, the status it carries and the outbox ref it goes under. */
     sendingAt: v.optional(v.number()),
     sendingStatus: v.optional(v.string()),
+    sendingOn: v.optional(v.string()),
     sendingRef: v.optional(v.string()),
   })
     .index("by_email", ["email"])
@@ -1521,6 +1526,8 @@ export default defineSchema({
     checkedAt: v.optional(v.number()),
     /** When the checker first saw the current status. */
     changedAt: v.optional(v.number()),
+    /** The newest day USCIS has printed under the current status; kept only while its alert is on (lib/receiptDates.ts). */
+    uscisOn: v.optional(v.string()),
     /** When the current status, a final one, was first seen: a year after it with nothing new, the watches end. */
     finalSince: v.optional(v.number()),
     /** True when the newest check found no case under the receipt. The last status found is kept. */

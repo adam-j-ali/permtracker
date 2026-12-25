@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { MS_PER_DAY } from "@convex/lib/time";
+import { RECEIPT_DATE_ALERT_OPEN } from "@convex/lib/receiptDateOpen";
 import { receiptHistoryOn } from "@convex/lib/uscisReceiptHistory";
 import { UNCONFIRMED_WATCH_DAYS, WATCH_AFTER_FINAL_MS } from "@convex/lib/uscisWatch";
 
@@ -47,9 +48,13 @@ describe("the receipt-alerts section of the Privacy Policy", () => {
       confirmRemindedAt: "", // when the one reminder went: ours, so there's never a second
       lastAlertedStatus: "the status we last emailed you about",
       lastAlertedAt: "",
+      // The date USCIS printed when they were last told: written only once the policy names it (receiptDateOpen.ts).
+      lastAlertedOn: RECEIPT_DATE_ALERT_OPEN ? "the last one we emailed you about" : "",
+      dateToldAt: "",
       alertDue: "",
       sendingAt: "",
       sendingStatus: "",
+      sendingOn: "",
       sendingRef: "",
     };
     const fields = fieldsOf("uscisWatches");
@@ -62,7 +67,9 @@ describe("the receipt-alerts section of the Privacy Policy", () => {
 
   it("names what's kept per receipt, and that table keeps nothing about a person", () => {
     const fields = fieldsOf("uscisReceipts");
-    expect(fields.sort()).toEqual(["changedAt", "checkedAt", "finalSince", "form", "group", "notFound", "receipt", "status", "watchers"].sort());
+    expect(fields.sort()).toEqual(["changedAt", "checkedAt", "finalSince", "form", "group", "notFound", "receipt", "status", "uscisOn", "watchers"].sort());
+    // The date under the status is kept only while its own switch is on.
+    if (RECEIPT_DATE_ALERT_OPEN) expect(section).toContain("the newest date USCIS prints under that status");
     expect(section).toContain("USCIS&apos;s newest status, when we last checked it");
   });
 

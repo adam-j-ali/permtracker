@@ -61,6 +61,34 @@ export async function recordStep(
   });
 }
 
+/**
+ * A later day under the status the receipt is already in: a row of its own, so the road shows both days. A row that had no
+ * day takes it, and a day no later than one already kept (USCIS's own history can bring it first) writes nothing.
+ */
+export async function recordNewDay(
+  ctx: MutationCtx,
+  held: Doc<"uscisReceipts">,
+  r: { status: string; group: string; form: string | null; checkedAt: number; uscisOn: string },
+): Promise<void> {
+  const steps = await receiptSteps(ctx, held.receipt);
+  const last = steps[steps.length - 1];
+  if (steps.some((s) => s.status === r.status && s.uscisOn !== undefined && s.uscisOn >= r.uscisOn)) return;
+  if (last && last.status === r.status && last.uscisOn === undefined) {
+    await ctx.db.patch(last._id, { uscisOn: r.uscisOn });
+    return;
+  }
+  if (last && last.lastSeenAt === undefined && held.checkedAt !== undefined) await ctx.db.patch(last._id, { lastSeenAt: held.checkedAt });
+  if (steps.length >= MAX_RECEIPT_STEPS && steps[0]) await ctx.db.delete(steps[0]._id);
+  await ctx.db.insert("uscisReceiptSteps", {
+    receipt: held.receipt,
+    status: r.status,
+    group: r.group,
+    ...(r.form ? { form: r.form } : {}),
+    seenAt: r.checkedAt,
+    uscisOn: r.uscisOn,
+  });
+}
+
 /** Every status a receipt kept, gone: its last watch went. */
 export async function deleteSteps(ctx: MutationCtx, receipt: string): Promise<void> {
   for (const s of await receiptSteps(ctx, receipt)) await ctx.db.delete(s._id);

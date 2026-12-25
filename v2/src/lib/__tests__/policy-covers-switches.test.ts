@@ -9,6 +9,7 @@ import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
 import { CASE_LIST_CONTEXT_OPEN } from "@/lib/ai/pageForAssistant";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, SEASONAL_MATCHES_OPEN, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
+import { RECEIPT_DATE_ALERT_OPEN } from "@convex/lib/receiptDateOpen";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
@@ -568,6 +569,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: SEASONAL_MATCHES_OPEN,
     heading: "Telegram Messages",
     says: phrase("An H-2B or CW-1 wage request's keeps looking for the application that may follow it for up to a year, and a job order's for 90 days"),
+  },
+  {
+    name: "RECEIPT_DATE_ALERT_OPEN (an email when USCIS puts a new date on the same status)",
+    on: RECEIPT_DATE_ALERT_OPEN,
+    heading: "Receipt alerts",
+    says: passage("or puts a newer date on the same status", "the newest date USCIS prints under that status", 2400),
   },
   {
     name: "QUEUE_CHANNELS_ON (a browser notification when DOL's queue reaches a month)",
