@@ -14,6 +14,12 @@
  *   node scripts/phone_sweep.mjs http://localhost:3010 /visa-issuances /perm-cities/appleton-wi
  *   SHOTS=/tmp/shots node scripts/phone_sweep.mjs https://permtracker.app /    # screenshots too
  *
+ * PT_BROWSER=webkit (Safari's engine) or PT_BROWSER=firefox sweeps in that browser, by hand: Playwright's own copies,
+ * which CI doesn't carry. There the page's width is read at the wide sizes too, and a script error on the page is
+ * printed and fails the run. It's the engine, not the phone: an iPhone's toolbars, notch and keyboard need the phone.
+ *
+ *   PT_BROWSER=webkit SHOTS=/tmp/shots node scripts/phone_sweep.mjs http://localhost:3010 / /perm-queue
+ *
  * Read the first run as mostly a test of this script (it was, Oct 5 2026):
  * - The phone menu drawer sits off-screen on purpose; anything inside a fixed
  *   nav is skipped.
@@ -45,7 +51,7 @@
  *   split lines to see the exit go from 0 to 1. A change to a rule that prints any
  *   other count changed the rule.
  */
-import { chromium } from "playwright-core";
+import { chromium, firefox, webkit } from "playwright-core";
 
 import { coveredText } from "./lib_covered_text.mjs";
 import { PROGRAM_NAME_SOURCE, pastTheEdge, splitNames } from "./lib_phone_checks.mjs";
@@ -71,6 +77,8 @@ if (!base || !paths.length) {
 const WIDTHS = [390, 320];
 // Covered text depends on where lines break, so it's checked wider too: the 390 page is resized in place.
 const WIDE = [768, 1024, 1440];
+// Safari's or Firefox's engine when asked for; otherwise null, and Chrome as below.
+const ENGINE = { webkit, firefox }[process.env.PT_BROWSER] ?? null;
 
 function measure() {
   const doc = document.documentElement;
@@ -204,14 +212,16 @@ function stillOpen(open) {
 }
 // The Mac's own Chrome here; installed Chrome by its channel anywhere else (GitHub's runners carry it),
 // or Playwright's own Chromium where no Chrome is built (the deploy's ARM runner: PT_BROWSER=chromium).
-const browser = await chromium.launch(
-  process.platform === "darwin"
-    ? { executablePath: CHROME, headless: true }
-    : process.env.PT_BROWSER === "chromium"
-      ? { headless: true }
-      : { channel: "chrome", headless: true },
-);
-async function sweepOne(page, open, width, entry) {
+const browser = ENGINE
+  ? await ENGINE.launch({ headless: true })
+  : await chromium.launch(
+      process.platform === "darwin"
+        ? { executablePath: CHROME, headless: true }
+        : process.env.PT_BROWSER === "chromium"
+          ? { headless: true }
+          : { channel: "chrome", headless: true },
+    );
+async function sweepOne(page, open, errors, width, entry) {
   let p = entry;
   let address = entry;
   if (entry === ANSWER) {
@@ -223,6 +233,7 @@ async function sweepOne(page, open, width, entry) {
     }
   }
   open.clear();
+  errors.length = 0;
   // Load, then up to 8 s for the network to go quiet. Waiting for quiet alone cost 2 minutes a width on a
   // page that keeps a request open, and the deploy's sweep ran out of its 10 minutes (Nov 1 2026).
   const t0 = Date.now();
@@ -243,17 +254,23 @@ async function sweepOne(page, open, width, entry) {
   const past = await page.evaluate(pastTheEdge, width);
   const covered = (await page.evaluate(coveredText)).map((c) => `${width}: ${c}`);
   const split = (await page.evaluate(splitNames, PROGRAM_NAME_SOURCE)).map((s) => `${width}: ${s}`);
+  const spills = []; // at the wide sizes, in Safari's and Firefox's engines
   if (width === WIDTHS[0]) {
     for (const wide of WIDE) {
       await page.setViewportSize({ width: wide, height: 900 });
       covered.push(...(await page.evaluate(coveredText)).map((c) => `${wide}: ${c}`));
       split.push(...(await page.evaluate(splitNames, PROGRAM_NAME_SOURCE)).map((s) => `${wide}: ${s}`));
+      if (ENGINE) {
+        const over = (await page.evaluate(measure)).overflow;
+        if (over > 0) spills.push(`${wide}: the page runs ${over}px past the edge`);
+        spills.push(...(await page.evaluate(pastTheEdge, wide)).map((s) => `${wide}: ${s}`));
+      }
     }
     await page.setViewportSize({ width, height: 844 });
   }
-  if (r.overflow > 0 || past.length || r.smallN || r.tapsN || covered.length || (SPLIT_BLOCKS && split.length)) bad++;
+  if (r.overflow > 0 || past.length || r.smallN || r.tapsN || covered.length || (SPLIT_BLOCKS && split.length) || spills.length || (ENGINE && errors.length)) bad++;
   console.log(
-    `${width} ${p}  overflow=${r.overflow}px  past=${past.length}  small=${r.smallN}  taps=${r.tapsN}  covered=${covered.length}  split=${split.length}  (${secs} s)`,
+    `${width} ${p}  overflow=${r.overflow}px  past=${past.length}  small=${r.smallN}  taps=${r.tapsN}  covered=${covered.length}  split=${split.length}${ENGINE ? `  wide=${spills.length}  errors=${errors.length}` : ""}  (${secs} s)`,
   );
   for (const c of r.culprit.slice(-3)) console.log(`    wide: ${c}`);
   for (const e of past.slice(0, 4)) console.log(`    past: ${e}`);
@@ -261,6 +278,8 @@ async function sweepOne(page, open, width, entry) {
   for (const t of r.taps) console.log(`    tap: ${t}`);
   for (const c of covered.slice(0, 6)) console.log(`    covered: ${c}`);
   for (const s of split.slice(0, 6)) console.log(`    split: ${s}`);
+  for (const s of spills.slice(0, 6)) console.log(`    at a wide size: ${s}`);
+  if (ENGINE) for (const x of errors.slice(0, 4)) console.log(`    script error: ${x}`);
   if (process.env.SHOTS && width === 390) await page.screenshot({ path: `${process.env.SHOTS}/${p.replace(/\W+/g, "_") || "home"}-${width}.png` });
 }
 
@@ -268,7 +287,7 @@ try {
   for (const width of WIDTHS) {
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(WORKERS, swept.length) }, async () => {
-      const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: true, ...(ENGINE === firefox ? {} : { isMobile: true }) }); // Firefox has no isMobile
       // The data routes behind Cloudflare's browser check get the audit key, so a page's tables load as a person sees them.
       await sendAuditKeyOnCheckedRoutes(ctx, base);
       const page = await ctx.newPage();
@@ -276,10 +295,12 @@ try {
       // reads the same as one that hangs on our own page until the open requests are named (Nov 11 2026: about
       // seven 90 s timeouts in one deploy's sweep, with nothing in the site's own log).
       const open = new Map();
+      const errors = [];
+      page.on("pageerror", (x) => errors.push(String(x.message ?? x).split("\n")[0].slice(0, 160)));
       page.on("request", (r) => open.set(r, r.url()));
       for (const ended of ["requestfinished", "requestfailed"]) page.on(ended, (r) => open.delete(r));
       try {
-        while (next < swept.length) await sweepOne(page, open, width, swept[next++]);
+        while (next < swept.length) await sweepOne(page, open, errors, width, swept[next++]);
       } finally {
         await ctx.close();
       }
