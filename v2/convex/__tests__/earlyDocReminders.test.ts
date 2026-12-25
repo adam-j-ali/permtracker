@@ -35,6 +35,7 @@ import {
   earlyReminderKey,
   type EarlyReminderType,
 } from "../lib/perm/deadlines/personalDocDeadlines";
+import { withoutPersonalOnlyDetails } from "../lib/perm/greenCard";
 import { generateNotificationMessage } from "../lib/notificationHelpers";
 import { reminderToDigestItem } from "../lib/reminderDigest";
 import { dayFromNumber, dayNumber, daysBetween } from "../lib/time";
@@ -166,6 +167,29 @@ describe("the early reminder in the morning's run", () => {
       for (const n of await c.db.query("notifications").collect()) await c.db.delete(n._id);
     });
     expect((await morning(ctx, plus(START, 2))).told).toEqual([]);
+    await finishScheduledFunctions(ctx.t);
+  });
+
+  it("leaves nothing for the assistant: neither the day nor the mark of it, however a case is asked for", async () => {
+    const ctx = await owner();
+    const ends = "2027-03-20";
+    const id = await ctx.me.mutation(api.cases.create, { ...CASE, i94ExpirationDate: ends });
+    expect((await morning(ctx, plus(START, 1))).told).toHaveLength(1);
+    const held = await caseOf(ctx, id);
+    // The case does hold both marks, so the reads below have something to leave out.
+    expect([held.noticesTold, held.earlyReminderFor]).toEqual([[earlyReminderKey("i94_expiration", ends)], ["i94_expiration"]]);
+
+    const reads = {
+      "the case on screen": withoutPersonalOnlyDetails(held),
+      "the usual fields": await ctx.me.query(api.chatCaseData.queryCases, {}),
+      "every field": await ctx.me.query(api.chatCaseData.queryCases, { returnAllFields: true }),
+      "both by name": await ctx.me.query(api.chatCaseData.queryCases, { fields: ["employerName", "noticesTold", "earlyReminderFor"] }),
+    };
+    for (const [asked, answer] of Object.entries(reads)) {
+      const text = JSON.stringify(answer);
+      expect(text, asked).toContain(CASE.employerName);
+      for (const kept of [ends, "noticesTold", "earlyReminderFor", "i94_expiration", "i94ExpirationDate"]) expect(text, `${asked}: ${kept}`).not.toContain(kept);
+    }
     await finishScheduledFunctions(ctx.t);
   });
 
