@@ -30,7 +30,9 @@ export const DAY_MAX_ROWS = 5000;
 
 export interface FiledOn {
   perm: DayCase[];
-  pwd: DayCase[];
+  /** The wage requests, only on a day with no PERM case: any other day's load when their tab is opened. */
+  pwd?: DayCase[];
+  pwdCount: number;
   /** A list stopped at DAY_MAX_ROWS. */
   capped: boolean;
   /** The day each list's sweep last asked DOL about its waiting cases. */
@@ -264,10 +266,32 @@ export const getFiledOnProgram = cache(async (day: string, program: FilingProgra
   return { cases, capped, ...(checked ? { checked } : {}) };
 });
 
-/** PERM cases and wage requests for one day, which the day page renders on the server. */
-export const getFiledOn = cache(async (day: string): Promise<FiledOn> => {
-  const [perm, pwd] = await Promise.all([getFiledOnProgram(day, "perm"), getFiledOnProgram(day, "pwd")]);
-  return { perm: perm.cases, pwd: pwd.cases, capped: perm.capped || pwd.capped, checked: { perm: perm.checked, pwd: pwd.checked } };
+/** How many wage requests `getFiledOnProgram(day, "pwd")` lists, without reading them. A failed read throws. */
+async function countWageRequests(day: string): Promise<number> {
+  const [r] = await rows<{ n: number }>(
+    `SELECT (SELECT COUNT(*) FROM pwd_case_status WHERE filing_date = ?)
+          + (SELECT COUNT(*) FROM pwd_cases p WHERE p.received_date = ?${fileOnlyWhere(PROGRAM_FILES.pwd, 0)}
+               AND NOT EXISTS (SELECT 1 FROM pwd_case_status s WHERE s.case_number = p.case_number)) AS n`,
+    [day, day],
+  );
+  return Number(r?.n) || 0;
+}
+
+/**
+ * What the day page renders on the server: the day's PERM cases and how many wage requests it has. Their list is the
+ * slowest read of the page and half its weight, so it waits for its tab (/api/filed-on), as the LCAs do, except on a
+ * day with no PERM case, which opens on it.
+ */
+export const getDayPage = cache(async (day: string): Promise<FiledOn> => {
+  const [perm, pwdCount] = await Promise.all([getFiledOnProgram(day, "perm"), countWageRequests(day)]);
+  const pwd = perm.cases.length === 0 && pwdCount > 0 ? await getFiledOnProgram(day, "pwd") : null;
+  return {
+    perm: perm.cases,
+    ...(pwd ? { pwd: pwd.cases } : {}),
+    pwdCount,
+    capped: perm.capped || !!pwd?.capped,
+    checked: { perm: perm.checked, ...(pwd ? { pwd: pwd.checked } : {}) },
+  };
 });
 
 /** DOL's final PERM statuses by what they say; a certification that later lapsed was still certified. */

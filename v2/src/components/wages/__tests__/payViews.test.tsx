@@ -1,22 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-import type { Ladder } from "@/lib/wageLadder";
+import { payRange, payTip, type Ladder } from "@/lib/wageLadder";
 
-import { LadderComb, TwoMarketsNote } from "../LadderComb";
-import { WageLadderRow } from "../WageLadderRow";
+import { JobPayViews } from "../PayViews";
+import { TwoMarketsNote } from "../TwoMarketsNote";
 import { axisTicks, niceStep, WageAxis } from "../WageAxis";
 import { SplitLadderNote } from "../SplitLadderNote";
 import { LadderTable } from "../LadderTable";
 
 /**
- * The doctrine, not the layout.
- *
- * Three things have to hold whatever this is restyled into: the caller's
- * ORDER survives (the two-markets figure is only a finding while the rows are
- * in volume order), an incomplete ladder is withheld rather than drawn short,
- * and the separation sentence is derived from the numbers instead of typed,
- * so it stops making the claim when the claim stops being true.
+ * What has to hold whatever this is restyled into: the caller's order survives (the busiest jobs swing between two pay
+ * levels, and sorting by wage would hide it), an incomplete row is left out, and the sentences come from the numbers.
  */
 
 const software: Ladder = {
@@ -61,78 +56,53 @@ const fastFood: Ladder = {
   mean: 26_900,
 };
 
-describe("WageLadderRow", () => {
-  it("places every rung as a percentage of the shared domain", () => {
-    const { container } = render(
-      <WageLadderRow ladder={software} domain={[0, 200_000]} />,
+describe("payTip and payRange", () => {
+  it("says every percentile the bar doesn't draw", () => {
+    expect(payTip(software, "certified cases")).toBe(
+      [
+        "Software Developers",
+        "Middle wage: $139,027",
+        "Middle half: $116,938 to $159,810",
+        "Middle 80%: $98,904 to $184,662",
+        "Middle 90%: $89,565 to $199,779",
+        "Average: $140,930",
+        "73,058 certified cases",
+      ].join("\n"),
     );
-    const spans = [...container.querySelectorAll<HTMLElement>("span[style]")];
-    const lefts = spans.map((s) => s.style.left);
-    // p5 at 89,565 of 200,000 is 44.78%; the median at 139,027 is 69.51%.
-    expect(lefts).toContain("44.7825%");
-    expect(lefts.some((l) => l.startsWith("69.51"))).toBe(true);
+    // A row with too few cases for its tails leaves them out.
+    expect(payTip({ ...software, p5: null, p95: null }, "cases")).not.toContain("90%");
   });
 
-  it("clamps a value outside the domain instead of drawing past the track", () => {
-    const { container } = render(
-      <WageLadderRow ladder={software} domain={[100_000, 150_000]} />,
+  it("names the lowest and the highest middle wage, and one row alone", () => {
+    expect(payRange([software, meat, { ...fastFood, p50: null }], "for")).toBe(
+      "The middle wage runs from $26,000 for Meat, Poultry, and Fish Cutters and Trimmers to $139,027 for Software Developers.",
     );
-    const lefts = [...container.querySelectorAll<HTMLElement>("span[style]")].map(
-      (s) => parseFloat(s.style.left),
-    );
-    expect(Math.min(...lefts)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...lefts)).toBeLessThanOrEqual(100);
-  });
-
-  it("withholds an incomplete ladder rather than drawing a short one", () => {
-    render(
-      <WageLadderRow ladder={{ ...software, p95: null }} domain={[0, 200_000]} />,
-    );
-    expect(screen.getByText(/No ladder is published/i)).toBeTruthy();
-  });
-
-  it("carries its own figures in the accessible name", () => {
-    render(<WageLadderRow ladder={software} domain={[0, 200_000]} />);
-    const img = screen.getByRole("img");
-    const label = img.getAttribute("aria-label") ?? "";
-    expect(label).toContain("$89,565");
-    expect(label).toContain("$139,027");
-    expect(label).toContain("73,058");
+    expect(payRange([software], "for")).toBe("The middle wage is $139,027 for Software Developers.");
+    expect(payRange([], "in")).toBeNull();
   });
 });
 
-describe("LadderComb", () => {
-  it("renders rows in the order given, never re-sorted by wage", () => {
-    // The finding is the alternation. Sorting by wage inside the component
-    // would turn the figure into an ordinary ranking without anything
-    // visibly breaking.
-    const order = [software, meat, fastFood];
-    const { container } = render(<LadderComb ladders={order} />);
-    // Scoped to the row list: the key above it is also a <ul> of <li>, and an
-    // unscoped selector counts four legend entries as ladders.
-    const labels = [...container.querySelectorAll("ol > li p:first-child")].map(
-      (p) => p.textContent?.trim(),
-    );
-    expect(labels).toEqual(order.map((l) => l.label));
+describe("JobPayViews", () => {
+  const bars = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>("ol > li")];
+  const names = (c: HTMLElement) => bars(c).map((li) => li.dataset.tip!.split("\n")[0]);
+
+  it("keeps the caller's order, never sorted by wage, and drops an incomplete job", () => {
+    const { container } = render(<JobPayViews label="Pay" ladders={[software, meat, { ...fastFood, p5: null }]} />);
+    expect(names(container)).toEqual([software.label, meat.label]);
   });
 
-  it("drops an incomplete ladder from the set instead of drawing it", () => {
-    const { container } = render(
-      <LadderComb ladders={[software, { ...meat, p50: null }]} />,
-    );
-    expect(container.querySelectorAll("ol > li")).toHaveLength(1);
+  it("draws each bar from $0 on one dollar scale, its figure printed", () => {
+    const { container } = render(<JobPayViews label="Pay" ladders={[software, meat]} />);
+    const widths = [...container.querySelectorAll<HTMLElement>("ol span[style]")].map((x) => x.style.width);
+    // The scale ends at $150,000: 139,027 and 26,000 of it.
+    expect(widths).toEqual(["92.7%", "17.3%"]);
+    expect(bars(container)[0]!.textContent).toContain("$139,027");
+    expect(container.textContent).toContain("$150k");
   });
 
-  it("renders nothing when no ladder in the set is drawable", () => {
-    const { container } = render(
-      <LadderComb ladders={[{ ...software, p5: null }]} />,
-    );
+  it("renders nothing when no job can be drawn", () => {
+    const { container } = render(<JobPayViews label="Pay" ladders={[{ ...software, p5: null }]} />);
     expect(container.firstChild).toBeNull();
-  });
-
-  it("prints each row's population next to its median", () => {
-    render(<LadderComb ladders={[software]} />);
-    expect(screen.getByText(/\$139,027 median, 73,058 certified cases/)).toBeTruthy();
   });
 });
 
@@ -175,7 +145,7 @@ describe("SplitLadderNote", () => {
 
   it("names the ladder that jumps and quotes the jump it measured", () => {
     render(<SplitLadderNote ladders={[california, georgia]} />);
-    const text = screen.getByText(/jump rather than climb/i).textContent ?? "";
+    const text = screen.getByText(/jumps instead of climbing/i).textContent ?? "";
     expect(text).toContain("GA");
     expect(text).toContain("3.3 times");
     expect(text).toContain("$30,202");

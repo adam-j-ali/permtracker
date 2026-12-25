@@ -53,6 +53,7 @@ import {
   caseBasisOf,
   petitionFormOf,
 } from "@/lib/perm";
+import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
 import { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -798,8 +799,9 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         {/* The form's help: a tab at the right edge on a computer, a button here on a phone */}
         <FormHelpPanel road={workVisa ? null : road} />
 
-        {/* Green card, H-1B, H-2A or H-2B: chosen once, when the case is made, while WORK_VISA_CASES_OPEN is on. */}
-        {WORK_VISA_CASES_OPEN || workVisa ? <CaseKindChoice mode={mode} kind={kind} onPick={handleKindPick} cw1Open={cw1Open} /> : null}
+        {/* Green card, H-1B, H-2A or H-2B: chosen once, when the case is made, while WORK_VISA_CASES_OPEN is on.
+            A saved O-1, TPS or other case with no green card in it is named by the line below alone. */}
+        {(WORK_VISA_CASES_OPEN || workVisa) && !(mode === "edit" && !workVisa && hasNoGreenCard(formData)) ? <CaseKindChoice mode={mode} kind={kind} onPick={handleKindPick} cw1Open={cw1Open} /> : null}
 
         {/* Employment or family: chosen once, when the case is made. Offered once family cases open (FAMILY_CASES_OPEN). */}
         {workVisa ? null : FAMILY_CASES_OPEN || family ? (

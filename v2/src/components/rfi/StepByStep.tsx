@@ -1,12 +1,13 @@
 import { certifiedShareOfOutcomes } from "@convex/lib/approval";
 import type { ActivityDay } from "@/lib/activityStats";
-import { formatShareOf, formatInt } from "@/lib/format";
+import { formatDays, formatInt, formatShareOf } from "@/lib/format";
 import { Fragment, type ReactNode } from "react";
 import { EnvelopeSimpleIcon, HourglassMediumIcon, SealCheckIcon, TimerIcon } from "@phosphor-icons/react/ssr";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
-import { SplitBar, SpreadBar } from "@/components/data/FigureVisual";
+import { SplitBar } from "@/components/data/FigureVisual";
+import { WaitBars } from "@/components/data/WaitBars";
 import { kindsOf, type FigureKind } from "@/lib/sourceKind";
 import { formatAsOf } from "@/lib/dolFormat";
 import type { RfiClock } from "@/lib/perm";
@@ -119,10 +120,14 @@ export function MoveKey({ rows }: { rows: MoveRow[] }) {
   );
 }
 
-/** A wait's middle half as a bar, the two waits on one scale; nothing without all three figures. */
-function clockBar(d: { p25: number | null; p50: number; p75: number | null }, max: number) {
-  return d.p25 !== null && d.p75 !== null ? <SpreadBar p25={d.p25} median={d.p50} p75={d.p75} max={max} /> : undefined;
+/** The two waits as bars on one scale, so the reply's length shows against DOL's. */
+function clockBar(label: string, clock: RfiClock, days: number) {
+  return <WaitBars label={label} rows={[{ key: label, days }]} max={Math.max(clock.leaveDays.p50, clock.afterLeaveDays.p50)} />;
 }
+
+/** The middle half in words, where both ends are known. */
+const middleHalf = (d: { p25: number | null; p75: number | null }) =>
+  d.p25 === null || d.p75 === null ? "" : ` The middle half took ${d.p25 === d.p75 ? "" : `${formatInt(d.p25)} to `}${formatDays(d.p75)}.`;
 
 export function RfiJourney({
   stats,
@@ -186,16 +191,15 @@ export function RfiJourney({
         ) : null}{" "}
         {clock ? (
           <Figure kind="measured" icon={<TimerIcon weight="bold" className="text-primary-text" />} label="Time to reply" value={`${clock.leaveDays.p50} days`}
-            visual={clockBar(clock.leaveDays, Math.max(clock.leaveDays.p75 ?? 0, clock.afterLeaveDays.p75 ?? 0))}>
-            Half of the RFIs left RFI status by day {clock.leaveDays.p50}. The letter sets the date, and DOL usually gives 30 days.
+            visual={clockBar("Time to reply", clock, clock.leaveDays.p50)}>
+            Half of the RFIs left RFI status by day {clock.leaveDays.p50}. The letter sets the date, and DOL usually gives 30 days.{middleHalf(clock.leaveDays)}
           </Figure>
         ) : null}{" "}
         {clock ? (
           <Figure kind="measured" icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />} label="Once the reply is in" value={`${clock.afterLeaveDays.p50} days`}
-            visual={clockBar(clock.afterLeaveDays, Math.max(clock.leaveDays.p75 ?? 0, clock.afterLeaveDays.p75 ?? 0))}>
+            visual={clockBar("Once the reply is in", clock, clock.afterLeaveDays.p50)}>
             Half were decided within {clock.afterLeaveDays.p50} days of going back to review
-            {clock.afterLeaveDays.p75 !== null ? `, 3 in 4 within ${clock.afterLeaveDays.p75}` : ""}
-            {clock.afterLeaveWatched ? `, over ${formatInt(clock.afterLeaveWatched)} decided cases` : ""}.
+                        {clock.afterLeaveWatched ? `, over ${formatInt(clock.afterLeaveWatched)} decided cases` : ""}.{middleHalf(clock.afterLeaveDays)}
           </Figure>
         ) : null}{" "}
         {path && afterReply > 0 ? (

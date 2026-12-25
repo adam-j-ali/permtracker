@@ -42,8 +42,7 @@ import { averageTrend, queueMoveTrend } from "@/lib/dolTrends";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
-import { daysAsApproxMonths, formatAsOf, formatMonth, monthsMoved } from "@/lib/dolFormat";
-import { daysBetweenOrNull } from "@/lib/time";
+import { daysAsApproxMonths, formatAsOf, formatMonth } from "@/lib/dolFormat";
 import {
   analystReviewQueue,
   analystReviewAverage,
@@ -52,7 +51,9 @@ import {
 } from "@convex/lib/dolProcessingTimes";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { QueueTape } from "@/components/tools/QueueTape";
-import { DecisionsByMonth, QueueHistoryChart } from "@/components/tools/QueueHistoryChart";
+import { FoldCaret } from "@/components/data/Fold";
+import { DecisionsByMonth } from "@/components/tools/DecisionsByMonth";
+import { QueueMonthsTable, QueueReadings } from "@/components/tools/QueueReadings";
 import { PwdBacklogChart } from "@/components/tools/PwdBacklogChart";
 import { FreshnessDots, type Freshness } from "@/components/tools/Insight";
 import { getProcessingTimes, getProcessingTimesHistory } from "@/lib/db/processingTimes";
@@ -243,28 +244,6 @@ export async function WaitSection() {
   const disclosureFreshness: Freshness | null = disclosureWindow
     ? { label: "DOL disclosure files", asOf: disclosureWindow, kind: "window" }
     : null;
-
-  // Measured movement: the newest snapshot against the oldest one in this
-  // window. Two published dates subtracted, which keeps it a measurement rather
-  // than a projection.
-  //
-  // "Oldest in this window", not "oldest we hold": `history` is capped at 24, so
-  // once we have more than that this is the 24th-newest. The caption below says
-  // exactly that rather than claiming a longer record than we are reading.
-  const oldest = history.length > 1 ? history[history.length - 1] : undefined;
-  const oldestAnalyst = oldest ? analystReviewQueue(oldest.permQueues) : undefined;
-  const movedMonths = monthsMoved(
-    oldestAnalyst?.priorityDate ?? null,
-    analyst?.priorityDate ?? null,
-  );
-  const observedDays = daysBetweenOrNull(oldest?.permAsOf, snapshot?.permAsOf);
-  // `movedMonths > 0` is doing real work. Two snapshots can differ (DOL
-  // refreshes the backlog counts monthly) while the analyst priority date holds,
-  // which rendered "the analyst review queue advanced 0 months", and a DOL
-  // correction moving the date backwards rendered "advanced -1 months". Neither
-  // is a sentence worth publishing.
-  const hasVelocity =
-    movedMonths !== null && movedMonths > 0 && observedDays !== null && observedDays > 0;
 
   // THE SERIES DOL CANNOT GIVE YOU. Its queue page prints where the frontier
   // stands today and is overwritten on the next update, so the RATE it moves
@@ -567,28 +546,13 @@ export async function WaitSection() {
             </Chapter>
           ) : null}
 
-          {/* Measured movement goes in the dek only once two snapshots differ,
-              because a velocity from a single observation would be invented. */}
           {historyPoints.length >= 2 ? (
             <Chapter
               id="movement"
               title="How the queue has moved"
-              dek={
-                hasVelocity ? (
-                  <>
-                    Across the {observedDays} days between the two DOL publications on record here, the analyst
-                    review queue advanced{" "}
-                    <strong className="text-foreground">
-                      {movedMonths} month{movedMonths === 1 ? "" : "s"}
-                    </strong>
-                    .
-                  </>
-                ) : (
-                  "Each reading DOL published, as its own page printed it."
-                )
-              }
+              dek="Each reading DOL published, as its own page printed it."
             >
-              <QueueHistoryChart points={historyPoints} className="mt-6" />
+              <QueueReadings points={historyPoints} className="mt-6" />
             </Chapter>
           ) : null}
 
@@ -663,9 +627,13 @@ export async function WaitSection() {
                 ) : null}
               </div>
 
-              <div className="mt-6">
-                <QueueHistoryChart points={reconstructedPoints} kind="reconstructed" />
-              </div>
+              <details className="group/fold mt-6 border-t-2 border-[var(--object-border)]">
+                <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-base font-bold">
+                  Month by month, rebuilt from DOL&apos;s files <FoldCaret />
+                </summary>{" "}
+                <p className="mb-3 max-w-3xl text-sm text-soft">DOL never published these as readings.</p>{" "}
+                <QueueMonthsTable points={reconstructedPoints} kind="rebuilt" />
+              </details>
               <FinePrint summary="Which files, and how solid each point is" className="mt-3">
                 <p>
                   Reconstructed from{" "}

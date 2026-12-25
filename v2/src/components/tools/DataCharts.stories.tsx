@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { exampleCard } from "@/lib/timelinePicture";
 import { FrontierProgressChart } from "./FrontierProgressChart";
 import { I140Trends } from "./I140Trends";
-import { QueueHistoryChart } from "./QueueHistoryChart";
+import { QueueReadings } from "./QueueReadings";
 import { QueueMonthChart } from "./QueueMonthChart";
 import { StateConcentration, StateLeaders } from "./StateProfiles";
 import { TimelinePictures } from "./TimelinePictures";
@@ -113,7 +113,7 @@ export const StateLeadersTable: Story = { render: () => <StateLeaders states={PR
 
 export const QueueMonthOverTime: Story = {
   render: () => (
-    <QueueHistoryChart
+    <QueueReadings
       points={[
         { asOf: "2026-07-01", frontierMonth: "2024-11" },
         { asOf: "2026-08-01", frontierMonth: "2024-12" },

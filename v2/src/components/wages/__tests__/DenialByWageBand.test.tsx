@@ -11,7 +11,7 @@ import {
 } from "@/lib/wageLadder";
 
 import { DenialByWageBand } from "../DenialByWageBand";
-import { LadderByYear } from "../LadderByYear";
+import { PayByYear } from "../PayByYear";
 
 /**
  * REAL measured counts at FINE resolution, not rates turned back into counts.
@@ -226,13 +226,13 @@ const year = (fy: string, count: number, p50: number): Ladder => ({
   mean: p50 * 1.01,
 });
 
-describe("LadderByYear", () => {
+describe("PayByYear", () => {
   it("warns when the years are not measuring the same population", () => {
     // The real Meat Cutters shape: 756 certified cases in FY2024 against
     // 6,165 in FY2025, with the median falling 10.7%. Reading that as a pay
     // cut is the mistake this guard exists to stop.
     render(
-      <LadderByYear
+      <PayByYear
         years={[year("2024", 756, 29_120), year("2025", 6_165, 26_000)]}
       />,
     );
@@ -242,16 +242,24 @@ describe("LadderByYear", () => {
   it("stays quiet when the counts are comparable", () => {
     // Software Developers: 18,275 then 23,460, a ratio of 1.28.
     render(
-      <LadderByYear
+      <PayByYear
         years={[year("2024", 18_275, 134_992), year("2026", 23_460, 142_002)]}
       />,
     );
     expect(screen.queryByText(/measuring the same group/i)).toBeNull();
   });
 
+  it("draws a column a year from $0, the newest in lime, and says both ends", () => {
+    const { container } = render(<PayByYear years={[year("2024", 18_275, 100_000), year("2026", 20_000, 125_000)]} />);
+    expect(container.querySelector("[data-answer]")?.textContent).toBe("The middle wage was $125,000 in FY2026, against $100,000 in FY2024.");
+    const columns = [...container.querySelectorAll<HTMLElement>("[data-tip]")];
+    expect(columns.map((c) => c.style.height)).toEqual(["80%", "100%"]);
+    expect(columns.map((c) => c.className.includes("bg-primary"))).toEqual([false, true]);
+  });
+
   it("reports the move rung by rung, not just at the median", () => {
     const { container } = render(
-      <LadderByYear
+      <PayByYear
         years={[year("2024", 18_275, 100_000), year("2026", 20_000, 110_000)]}
       />,
     );
@@ -261,7 +269,7 @@ describe("LadderByYear", () => {
   });
 
   it("renders nothing with a single year, which has nothing to compare", () => {
-    const { container } = render(<LadderByYear years={[year("2026", 100, 90_000)]} />);
+    const { container } = render(<PayByYear years={[year("2026", 100, 90_000)]} />);
     expect(container.firstChild).toBeNull();
   });
 });

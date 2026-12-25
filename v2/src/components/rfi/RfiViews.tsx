@@ -7,23 +7,23 @@
  */
 
 import { LineChart } from "@/components/numbers/LineChart";
-import { StageCohortsChart, StageCohortsTable } from "@/components/rfi/StageCohorts";
-import { StageLadder, StageLadderTable, type StageLadderProps } from "@/components/rfi/StageLadder";
+import { StageAges, StageAgesTable, type StageAgesProps } from "@/components/rfi/StageAges";
+import { StageMonths, StageMonthsTable } from "@/components/rfi/StageMonths";
 import { DataView } from "@/components/tools/DataView";
 import type { PackedSeries } from "@/components/rfi/packedSeries";
 import type { StageCohort } from "@/lib/db/rfi";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
-export function StageLadderView({ stages, marker }: StageLadderProps) {
-  return <DataView label="Stage timing" chart={<StageLadder stages={stages} marker={marker} />} table={<StageLadderTable stages={stages} />} />;
+export function StageAgesView({ stages, dolAverage }: StageAgesProps) {
+  return <DataView label="Stage timing" chart={<StageAges stages={stages} dolAverage={dolAverage} />} table={<StageAgesTable stages={stages} />} />;
 }
 
-export function StageCohortsView({ cohorts, statuses }: { cohorts: StageCohort[]; statuses: string[] }) {
+export function StageMonthsView({ cohorts, statuses, now }: { cohorts: StageCohort[]; statuses: string[]; now: string | null }) {
   return (
     <DataView
       label="Stage by filing month"
-      chart={<StageCohortsChart cohorts={cohorts} statuses={statuses} />}
-      table={<StageCohortsTable cohorts={cohorts} statuses={statuses} />}
+      chart={<StageMonths cohorts={cohorts} statuses={statuses} now={now} />}
+      table={<StageMonthsTable cohorts={cohorts} statuses={statuses} />}
     />
   );
 }

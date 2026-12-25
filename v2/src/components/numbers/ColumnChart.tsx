@@ -87,14 +87,15 @@ export function ColumnChart({
   partialKey = "Still filling",
   markKey = "A year earlier",
   format = formatInt,
+  nameEach = false,
 }: {
   columns: readonly Column[];
   tone?: ColumnTone;
   /** What the chart shows: the keyboard announcement, the image label and the table caption. */
   label: string;
   /** The tick under the first and the last column. */
-  first: string;
-  last: string;
+  first?: string;
+  last?: string;
   /** "cases", "RFIs": the table's value heading. */
   unit: string;
   className?: string;
@@ -120,6 +121,8 @@ export function ColumnChart({
   markKey?: string;
   /** How a value reads in the largest figure, the image label and the table: a count unless said. */
   format?: (value: number) => string;
+  /** Print every column's label under it, for a chart of a few wide columns; `first` and `last` aren't used then. */
+  nameEach?: boolean;
 }) {
   if (columns.length === 0) return null;
   const max = Math.max(1, scaleMax ?? 0, ...columns.filter((c) => !c.gap).map((c) => c.value), ...columns.map((c) => c.mark ?? 0));
@@ -135,7 +138,9 @@ export function ColumnChart({
         style={{ bottom: `calc(${pct((c.mark / max) * 100)} - 1px)` }}
       />
     );
-  const labelled = columns.length <= TOPS_MAX && columns.some((c) => c.top);
+  // One label alone (the tallest column's) has the room however many columns there are.
+  const tops = columns.filter((c) => c.top).length;
+  const labelled = tops === 1 || (tops > 0 && columns.length <= TOPS_MAX);
   const topShown = topsFrom === "sm" ? "hidden sm:block" : topsFrom === "xl" ? "hidden xl:block" : "";
   const topRoom = topsFrom === "sm" ? "sm:pt-7" : topsFrom === "xl" ? "xl:pt-7" : "pt-7";
   return (
@@ -236,10 +241,21 @@ export function ColumnChart({
           })}
         </div>
       </ChartTips>{" "}
-      <div className="mt-2 flex justify-between gap-4 text-sm tabular-nums text-muted-foreground">
-        <span>{first}</span>{" "}
-        <span>{last}</span>
-      </div>{" "}
+      {nameEach ? (
+        <div aria-hidden="true" className="mt-2 flex gap-[3px] text-center text-sm font-semibold tabular-nums">
+          {columns.map((c) => (
+            <Fragment key={c.key}>
+              {" "}
+              <span className="min-w-0 flex-1">{c.label}</span>
+            </Fragment>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-2 flex justify-between gap-4 text-sm tabular-nums text-muted-foreground">
+          <span>{first}</span>{" "}
+          <span>{last}</span>
+        </div>
+      )}{" "}
       {columns.some((c) => c.gap) || columns.some((c) => c.partial) || marked ? (
         <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground" aria-label="Key">
           {columns.some((c) => c.gap) ? (

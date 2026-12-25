@@ -60,11 +60,16 @@ export interface EntityStateMapProps {
   /** A state outlined as the subject's own (a law firm's office), with a line saying what it is. */
   office?: { state: string; label: string } | null;
   className?: string;
+  /** The kept state, held by the caller when a list beside the map shares it. Leave both out and the map keeps its own. */
+  picked?: string | null;
+  onPick?: (state: string | null) => void;
 }
 
-export function EntityStateMap({ eras, label, noun = "filings", office = null, className, measure }: EntityStateMapProps) {
+export function EntityStateMap({ eras, label, noun = "filings", office = null, className, measure, picked, onPick }: EntityStateMapProps) {
   const [eraId, setEraId] = useState(eras[0]?.id ?? "");
-  const [pinned, setPinned] = useState<string | null>(null);
+  const [own, setOwn] = useState<string | null>(null);
+  const pinned = onPick ? (picked ?? null) : own;
+  const setPinned = onPick ?? setOwn;
   const [previewed, setPreviewed] = useState<string | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const targets = useRef(new Map<string, SVGPathElement | HTMLButtonElement>());
@@ -99,7 +104,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
           .filter(Boolean)
           .join(" ");
 
-  const toggle = (state: string) => setPinned((p) => (p === state ? null : state));
+  const toggle = (state: string) => setPinned(pinned === state ? null : state);
 
   const move = (from: string, to: "next" | "prev" | "first" | "last") => {
     const i = order.findIndex((s) => s.state === from);

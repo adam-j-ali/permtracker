@@ -26,8 +26,8 @@ import { FIELD_BOX } from "@/lib/fieldBox";
  * the list; the employer's first letter narrows it, words search the case number, employer and
  * job, and the order can change. Picks and the page live in the address
  * (`?kind=lca&status=...&letter=B&q=amazon&sort=decided&page=2`), so a link can open any view.
- * PERM cases and wage requests come from the server; LCAs and the seasonal programs, a few
- * thousand a day, load when a reader opens them.
+ * PERM cases come from the server. Wage requests, LCAs and the seasonal programs load when a reader opens them, and
+ * a day with no PERM case is handed its wage requests, since it opens on them.
  */
 
 const KINDS: readonly FilingProgram[] = ["perm", "pwd", "lca", "seasonal"];
@@ -54,9 +54,10 @@ export function FiledOnDay({
   checked,
 }: {
   perm: DayCase[];
-  pwd: DayCase[];
+  /** Left out, the wage requests load from /api/filed-on when their tab is opened (needs `day`). */
+  pwd?: DayCase[];
   dayLabel: string;
-  /** The day, `YYYY-MM-DD`: with it the LCA and seasonal tabs load from /api/filed-on. */
+  /** The day, `YYYY-MM-DD`: with it the tabs not handed over load from /api/filed-on. */
   day?: string;
   /** The day's counts from the filings document, for the tabs that load on demand. */
   counts?: Partial<Record<FilingProgram, number>>;
@@ -73,7 +74,7 @@ export function FiledOnDay({
   const params = useUrlSearchParams();
   const patch = useUrlPatch();
   const kinds = day ? KINDS : KINDS.filter((k) => k === "perm" || k === "pwd");
-  const fallback: FilingProgram = perm.length > 0 || pwd.length === 0 ? "perm" : "pwd";
+  const fallback: FilingProgram = perm.length > 0 || !pwd?.length ? "perm" : "pwd";
   const asked = params.get("kind");
   const kind: FilingProgram = kinds.includes(asked as FilingProgram) ? (asked as FilingProgram) : fallback;
   const status = params.get("status") || null;
@@ -92,17 +93,17 @@ export function FiledOnDay({
     setTyped(q);
   }
 
-  const lazy = kind === "lca" || kind === "seasonal";
+  const lazy = kind === "lca" || kind === "seasonal" || (kind === "pwd" && !pwd && !!day);
   const remote = usePublicQuery<Remote>(day && lazy ? `/api/filed-on?day=${day}&program=${kind}` : "skip", { clearFor: "/api/filed-on" });
   const loaded = lazy ? remote.data : undefined;
-  const cases = kind === "perm" ? perm : kind === "pwd" ? pwd : (loaded?.cases ?? []);
+  const cases = kind === "perm" ? perm : kind === "pwd" && pwd ? pwd : (loaded?.cases ?? []);
   const rowsPer = usePerPage({ wide: DAY_PAGE_SIZE, address: { raw: params.get("per") ?? "", update: patch } });
   // Only the orders these rows can be put in; an address naming another opens in the employer order.
   const sorts = sortsFor(cases);
   const sort: DaySort = sorts.some((s) => s.key === sortRaw) ? (sortRaw as DaySort) : "employer";
   const view = dayView(cases, { status, letter, page, q, sort, per: rowsPer.per });
   const countOf = (k: FilingProgram) =>
-    k === "perm" ? perm.length : k === "pwd" ? pwd.length : k === kind && loaded ? loaded.cases.length : counts?.[k];
+    k === "perm" ? perm.length : k === "pwd" && pwd ? pwd.length : k === kind && loaded ? loaded.cases.length : counts?.[k];
 
   // A pick starts the list from its first page; the default kind leaves the address clean.
   const reset = (k: FilingProgram) =>

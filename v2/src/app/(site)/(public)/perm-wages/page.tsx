@@ -37,8 +37,8 @@ import {
 } from "@/lib/db/wages";
 import { FaqList } from "@/components/tools/FaqList";
 import { WageExplorer } from "@/components/wages/WageExplorer";
-import { TwoMarketsNote } from "@/components/wages/LadderComb";
-import { LadderCombViews } from "@/components/wages/LadderViews";
+import { TwoMarketsNote } from "@/components/wages/TwoMarketsNote";
+import { JobPayViews } from "@/components/wages/PayViews";
 import { DenialByWageBand } from "@/components/wages/DenialByWageBand";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -135,7 +135,7 @@ export default async function PermWagesPage() {
     ...(ladder ? [{ id: "ladder", label: "The ladder" }] : []),
     { id: "explore", label: "Filter by state and year" },
     ...(ladders.length > 0 ? [{ id: "by-job", label: "By job" }] : []),
-    // The explorer's one state chart (StateWageSpread) carries #by-state since Nov 25 2026.
+    // The explorer's one state chart (StatePay) carries #by-state since Nov 25 2026.
     { id: "by-state", label: "By state" },
     ...(bandsPooled.length > 0 ? [{ id: "denials", label: "Denials by wage" }] : []),
     { id: "all", label: `All ${formatInt(occupationCount)}` },
@@ -244,8 +244,8 @@ export default async function PermWagesPage() {
               caption={
                 <>
                   <TwoMarketsNote ladders={ladders} className="mb-3" />
-                  Each row is one occupation&apos;s certified offers, cut at
-                  seven points. Ordered by filing volume. Hourly and
+                  Certified offers only, the job with the most filings first.
+                  The table cuts each job&apos;s offers at seven points. Hourly and
                   other wage units are annualized first.
                 </>
               }
@@ -253,9 +253,8 @@ export default async function PermWagesPage() {
               className="mt-10"
               id="by-job"
             >
-              <LadderCombViews
-                label="Wage ladder by occupation"
-                subjectLabel="Occupation"
+              <JobPayViews
+                label="Middle wage by occupation"
                 ladders={ladders}
                 href={(l) => {
                   const slug = slugByCode.get(l.key);

@@ -10,7 +10,6 @@ import {
   fiscalYearSpan,
   isComplete,
   isMonotonicFalling,
-  ladderExtent,
   moneyShort,
   overlaps,
   toBands,
@@ -116,27 +115,6 @@ describe("overlaps", () => {
     // An absent percentile is not evidence that two populations are disjoint,
     // and the page only makes the strong claim when this returns false.
     expect(overlaps({ ...softwareDevelopers, p5: null }, meatCutters)).toBe(true);
-  });
-});
-
-describe("ladderExtent", () => {
-  it("spans the lowest 5th and the highest 95th in the set", () => {
-    expect(ladderExtent([softwareDevelopers, meatCutters])).toEqual([
-      22_464, 199_779,
-    ]);
-  });
-
-  it("ignores ladders with no usable end", () => {
-    const extent = ladderExtent([
-      { ...meatCutters, p5: null, p95: null },
-      softwareDevelopers,
-    ]);
-    expect(extent).toEqual([89_565, 199_779]);
-  });
-
-  it("returns null rather than a degenerate domain when nothing resolves", () => {
-    expect(ladderExtent([])).toBeNull();
-    expect(ladderExtent([{ ...meatCutters, p5: null, p95: null }])).toBeNull();
   });
 });
 

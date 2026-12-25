@@ -5,7 +5,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FiledOnDay } from "@/components/queue/FiledOnDay";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { getFiledOn } from "@/lib/db/filingDay";
+import { getDayPage } from "@/lib/db/filingDay";
 import { getFilingsByDay } from "@/lib/db/filingsByDay";
 import { softFail } from "@/lib/softRead";
 import { filingDayOf } from "@/lib/filingDay";
@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 export default async function FiledOnDayPage({ params }: { params: Promise<Params> }) {
   const day = dayOf(await params);
   if (!day) notFound();
-  const [{ perm, pwd, capped, checked }, doc] = await Promise.all([getFiledOn(day), getFilingsByDay().catch(softFail("filings_by_day", null))]);
+  const [{ perm, pwd, pwdCount, capped, checked }, doc] = await Promise.all([getDayPage(day), getFilingsByDay().catch(softFail("filings_by_day", null))]);
   const dayLabel = longDate(day) ?? day;
   const waiting = perm.filter((c) => !c.final).length;
   // The day's counts from the filings document, for the tabs that load on demand.
@@ -63,6 +63,8 @@ export default async function FiledOnDayPage({ params }: { params: Promise<Param
     const row = doc?.programs[p].days.find((d) => d.day === day);
     if (doc) counts[p] = row?.filed ?? 0;
   }
+  // Counted now, by the list's own rule: the document is as old as its last build.
+  counts.pwd = pwdCount;
   const before = shift(day, -1);
   const after = shift(day, 1);
 
@@ -81,7 +83,7 @@ export default async function FiledOnDayPage({ params }: { params: Promise<Param
         {[
           { label: "PERM cases filed", value: formatInt(perm.length) },
           { label: "PERM still waiting at DOL", value: formatInt(waiting) },
-          { label: "Wage requests filed", value: formatInt(pwd.length) },
+          { label: "Wage requests filed", value: formatInt(pwdCount) },
           { label: "H-1B LCAs filed", value: counts.lca === undefined ? "Not counted" : formatInt(counts.lca) },
         ].map((f) => (
           <div key={f.label} className="bg-tint p-3 sm:p-4">

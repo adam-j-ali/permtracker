@@ -19,7 +19,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * and in the table that follows the figure. A PERM median, where given, is the
  * marker above the line.
  *
- * Plain positioned HTML, not SVG, for the reason WageLadderRow gives: text in a
+ * Plain positioned HTML, not SVG, since text in a
  * viewBox shrinks with it on a phone, percentages reflow for free.
  */
 

@@ -55,4 +55,18 @@ describe('the case form and the case kinds', () => {
     expect(headings(container).some((h) => h?.startsWith('PWD'))).toBe(true);
     expect(headings(container)).not.toContain('The H-2A case');
   });
+
+  it("calls a saved case a green card case only when its kind leads to one", { timeout: 15000 }, () => {
+    flags.open = true;
+    const saved = (caseBasis: 'employment' | 'o1') =>
+      renderWithProviders(
+        <CaseForm mode="edit" caseId={'case1' as never} initialData={{ caseBasis }} onSuccess={vi.fn()} onCancel={vi.fn()} />,
+      );
+    const { unmount } = saved('employment');
+    expect(screen.getByTestId('case-kind')).toHaveTextContent('Green card case.');
+    unmount();
+    const { container } = saved('o1');
+    expect(screen.queryByTestId('case-kind')).toBeNull();
+    expect(container.textContent).toContain('O-1 case.');
+  });
 });
