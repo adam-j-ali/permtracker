@@ -12,7 +12,7 @@ import type { ReceiptLastStatus } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { pdHref } from "@/lib/priorityDateCohorts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
-import { statusAnchor, uscisStatusTitle, whatToDo } from "@/lib/uscis/statusGroups";
+import { statusPath, uscisStatusTitle, whatToDo } from "@/lib/uscis/statusGroups";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, decidedOnLine, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
 
 /**
@@ -122,7 +122,7 @@ export function ReceiptStatusCard({
       </dl>{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Link
-          href={meaningHref ?? (title ? `/uscis-case-statuses#${statusAnchor(title)}` : "/uscis-case-statuses")}
+          href={meaningHref ?? (title ? statusPath(title) : "/uscis-case-statuses")}
           className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
         >
           What this status means

@@ -5,7 +5,7 @@
 import type { StopArtName } from "@/components/uscis/StopArt";
 import { FINAL_STEPS, STEP_LABEL, type Road, type RoadStep, type StepKey } from "@/lib/uscisSteps";
 import { formatDays } from "@/lib/format";
-import { USCIS_STATUS_GROUPS, statusAnchor, uscisStatusTitle } from "@/lib/uscis/statusGroups";
+import { USCIS_STATUS_GROUPS, statusPath, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import { longDate, monthDay, monthYear, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
@@ -132,7 +132,7 @@ function detailOf(s: RoadStep, before: RoadStep | undefined): NonNullable<RoadSt
     status: s.status,
     when: `${whenLine(s, before)}${after}`,
     means: cardMeans(s.step, s.status) ?? group?.means ?? null,
-    href: title && group ? `/uscis-case-statuses#${statusAnchor(title)}` : null,
+    href: title && group ? statusPath(title) : null,
   };
 }
 
