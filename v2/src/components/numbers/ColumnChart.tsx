@@ -270,7 +270,8 @@ export function ColumnChart({
                   // striped bar (and the key's small square) read as the letter Z.
                   c.partial && "border-2 border-foreground bg-hatch text-input",
                 )}
-                style={{ height: pct(h) }}
+                // A zero draws nothing: its top line alone read as a small count.
+                style={{ height: pct(h), ...(c.value === 0 && !c.now && !c.partial ? { borderTopWidth: 0 } : {}) }}
               >
                 {labelled && c.top ? (
                   <span className={cn("col-top", topShown(at))} aria-hidden="true">
