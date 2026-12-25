@@ -1,6 +1,7 @@
 {
   "_why": "Each guide and the one page it explains: the guide links the page and the page links the guide (scripts/audit_articles.py).",
   "pages": {
+    "ability-to-pay-for-an-i140": "/uscis-processing-times/i-140",
     "adjustment-or-consular-processing": "/consular-posts",
     "approved-i140-no-visa-number-eb2-india": "/visa-bulletin/categories",
     "check-an-immigration-court-case": "/immigration-courts",

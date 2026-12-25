@@ -209,6 +209,18 @@
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-Application-for-Perm-Employment-Certification-Expires02-28-29.pdf",
     "alt": "Section H of Form ETA-9089, where the employer records every recruitment step and its dates"
   },
+  "guides/ability-to-pay-for-an-i140": {
+    "photo": {
+      "file": "irs-entrance-washington.jpg",
+      "focus": [
+        0.15,
+        0.5
+      ]
+    },
+    "credit": "Photo: G. Edward Johnson / Wikimedia Commons, CC BY 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:IRS_entrance_Washington_DC_2026-10-07_14-48-16.jpg",
+    "alt": "The words Internal Revenue Service carved in stone beside the entrance of the IRS headquarters on Constitution Avenue in Washington"
+  },
   "guides/perm-document-checklist": {
     "pdf": {
       "file": "eta9089-appA.pdf",
