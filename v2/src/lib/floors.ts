@@ -42,6 +42,11 @@ export function marginWords(points: number): string {
   return table.margin.words.replace("{points}", String(points));
 }
 
+/** A margin on a figure that isn't a share, in the unit the sentence already names: "46 days, give or take 5". */
+export function marginOf(amount: number): string {
+  return table.margin.amount.replace("{amount}", String(amount));
+}
+
 export type SampleShare =
   | { shown: true; pct: number; lo: number; hi: number; margin: number }
   | { shown: false; words: string };

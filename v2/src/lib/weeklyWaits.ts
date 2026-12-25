@@ -3,6 +3,7 @@
  * scripts/ingest_uscis_sample.py from scripts/lib_weekly_waits.py, which decides the forms and weeks that can be shown).
  * One place for the words and the comparison, so a page, the API and the bot say the same.
  */
+import { marginOf } from "@/lib/floors";
 import { formatInt, formatShare } from "@convex/lib/format";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { longDate } from "@convex/lib/months";
@@ -78,7 +79,7 @@ export function waitInterval(w: Pick<FormWaits, "dated_within">, [, , mid, low, 
 /** "give or take 5", or "in a range of 84 to 182" */
 export function marginWords(w: Pick<FormWaits, "dated_within">, week: WaitWeek): string {
   const { low, high, even } = waitInterval(w, week);
-  return even ? `give or take ${waitAmount(w, high - week[2])}` : `in a range of ${waitAmount(w, low)} to ${waitAmount(w, high)}`;
+  return even ? marginOf(waitAmount(w, high - week[2])) : `in a range of ${waitAmount(w, low)} to ${waitAmount(w, high)}`;
 }
 
 /** "46 days, give or take 5" */
