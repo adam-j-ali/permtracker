@@ -1,0 +1,204 @@
+---
+title: "USCIS myths, checked against 3.7 million cases"
+description: "Does USCIS go in order? Does an interview notice mean you're close? Ten questions people argue about, each answered from the record."
+date: "2026-12-25"
+author: "PERM Tracker team"
+image: "/images/content/heroes/blog/uscis-myths-checked.webp"
+imageAlt: "People seated on a lawn at Mount Vernon, George Washington's home, watching a speaker at a USCIS naturalization ceremony"
+imageCredit: "Photo: U.S. Department of Homeland Security / Wikimedia Commons, public domain"
+imageSource: "https://commons.wikimedia.org/wiki/File:USCIS_July_4th_Naturalization_Ceremony_(19387290326).jpg"
+tags: ["uscis", "i-485", "i-140", "i-130", "myths", "data", "processing-times", "request-for-evidence"]
+category: "data-notes"
+seoTitle: "USCIS Myths, Checked Against Real Cases"
+seoDescription: "Does USCIS go in order? Does an interview notice mean you're close? Ten questions people argue about, each answered from the record."
+featured: false
+published: true
+---
+
+Wait long enough and you'll hear a rule for everything: who goes first, what "actively processing" means, why weekends don't count. PERM Tracker looks up millions of [USCIS receipts](/uscis-case-status) over and over, so we can check. We took 3.7 million cases that were still waiting on November 30, 2026, and looked at what had happened to each one by December 19.
+
+## Does USCIS go in order?
+
+Not strictly. Someone who filed after you can be approved first, and it happens a lot.
+
+<BeliefCheck
+  verdict="no"
+  label="Approved in those 20 days, of the I-485s still waiting"
+  bars={[
+    { label: "Filed June to August 2026", value: 7.7, text: "7.7%" },
+    { label: "Filed June to August 2025", value: 1.2, text: "1.2%" },
+  ]}
+  counted="I-485s of every kind, still waiting on November 30, 2026. Approvals through December 19."
+/>
+
+Of the I-485s approved in those days, 81% were filed after November 2025. Another 299,658 filed by then were still waiting. So being passed doesn't mean something is wrong with your case. [Pick your own form and month](/uscis-first-in-first-out) to see where yours sits.
+
+## My neighbors were approved. Am I next?
+
+No. For an I-485, busy numbers around yours say nothing about your next week.
+
+<BeliefCheck
+  verdict="no"
+  label="I-485s approved in the next week"
+  bars={[
+    { label: "At least 1 in 20 of the numbers nearby just approved", value: 2.1, text: "2.1%" },
+    { label: "None of the numbers nearby just approved", value: 1.9, text: "1.9%" },
+  ]}
+  counted="The 200 numbers around each open I-485 in four receipt blocks, approvals in the two weeks before December 5 and December 12, 2026. That's 54,437 readings."
+/>
+
+The I-130 is a little different: 2.4% were approved the week after one of the closest six numbers was, against 0.9% otherwise. Families often file together, so close numbers can be one household.
+
+## Does “actively processing” mean someone has my case?
+
+No. It's the status most waiting I-485s show, for months at a time.
+
+<BeliefCheck
+  verdict="no"
+  label="I-485s approved in 20 days"
+  bars={[
+    { label: "Showing “currently processing”", value: 1.8, text: "1.8%" },
+    { label: "All I-485s from the same filing months", value: 3.2, text: "3.2%" },
+  ]}
+  counted="518,768 I-485s showed that status on November 30, 2026. Each is compared with every I-485 from its own filing month."
+/>
+
+It isn't bad news. It just isn't a sign.
+
+## Does an interview notice mean I'm close?
+
+Yes. It's the clearest sign there is.
+
+<BeliefCheck
+  verdict="yes"
+  label="I-485s approved in 20 days"
+  bars={[
+    { label: "Interview scheduled", value: 26.2, text: "26%" },
+    { label: "All I-485s from the same filing months", value: 4.6, text: "4.6%" },
+  ]}
+  counted="34,549 I-485s showed an interview scheduled on November 30, 2026."
+/>
+
+For the I-130 it's stronger still: 29% were approved in those 20 days, against 2.7%.
+
+## Does a canceled interview mean a denial?
+
+No. When a canceled case moves, it's mostly to a new interview.
+
+<BeliefCheck
+  verdict="no"
+  label="What came next for 1,216 canceled I-485 interviews"
+  bars={[
+    { label: "A new interview was scheduled", value: 70.2, text: "70%" },
+    { label: "Back to processing", value: 11.9, text: "12%" },
+    { label: "Approved", value: 7.9, text: "7.9%", tone: "green" },
+    { label: "Denied", value: 2.8, text: "2.8%", tone: "yellow" },
+  ]}
+  counted="I-485s whose status moved off “Interview Cancelled” from November 23 to December 24, 2026."
+/>
+
+Half of the new interviews we could time came within six days. The catch is that most canceled cases haven't moved yet. Of the I-485s showing a canceled interview on November 30, only 0.4% were approved by December 19.
+
+## Does answering an RFE send me to the back?
+
+It depends on the form. An answered I-140 is decided soon, and an answered I-485 moves a little slower than the rest.
+
+<BeliefCheck
+  verdict="partly"
+  label="Decided in 20 days, after an answer to a request for evidence"
+  bars={[
+    { label: "I-140, answer received", value: 30, text: "30%" },
+    { label: "All I-140s from the same filing months", value: 5.1, text: "5.1%" },
+    { label: "I-485, answer received", value: 3.5, text: "3.5%" },
+    { label: "All I-485s from the same filing months", value: 4.7, text: "4.7%" },
+  ]}
+  counted="10,803 I-140s and 39,137 I-485s showed an answer received on November 30, 2026. Decided means approved, denied or closed."
+/>
+
+A quick I-140 decision isn't always the one you'd want: 9.4% were approved in those 20 days, and 21% ended without an approval. [What a request for evidence asks for](/guides/uscis-request-for-evidence) covers the answer itself.
+
+## Does USCIS decide cases on weekends?
+
+Yes, on some forms. One in four I-485 approvals carried a weekend's date, and not one I-140 or I-130 approval did.
+
+<BeliefCheck
+  verdict="yes"
+  label="Approvals dated on a Saturday or Sunday"
+  bars={[
+    { label: "I-485", value: 26.4, text: "26%" },
+    { label: "I-765, the work permit", value: 16.3, text: "16%" },
+    { label: "I-130", value: 0, text: "0%" },
+    { label: "I-140", value: 0, text: "0%" },
+  ]}
+  counted="The date USCIS gave each approval, for the two weeks from November 30 to December 13, 2026."
+/>
+
+[The decisions record](/uscis-decisions) has every day, form by form.
+
+## Does my field office change the wait?
+
+Yes, by years. USCIS posts a time for each office.
+
+<BeliefCheck
+  verdict="yes"
+  label="USCIS's posted time for a family-based I-485"
+  bars={[
+    { label: "Seattle, the longest", value: 35.5, text: "35.5 months" },
+    { label: "Yakima", value: 29, text: "29 months", tone: "primary" },
+    { label: "Burlington, Vermont", value: 10.5, text: "10.5 months" },
+    { label: "Helena, the shortest", value: 10, text: "10 months" },
+  ]}
+  counted="Posted by USCIS on December 15, 2026, for 90 field offices. A posted time is how long it took to finish 80% of cases."
+/>
+
+Your office usually follows from where you live, so this part of the wait isn't one you can choose. [Find your office](/i485-by-field-office).
+
+## Does a lawsuit force a decision?
+
+Partly. Many of these lawsuits end quickly, but the dockets don't say how.
+
+<BeliefCheck
+  verdict="partly"
+  label="Delay lawsuits that had ended, by days since filing"
+  bars={[
+    { label: "Within 60 days", value: 18, text: "18%" },
+    { label: "Within 90 days", value: 36, text: "36%", tone: "primary" },
+    { label: "Within 180 days", value: 58, text: "58%", tone: "primary" },
+    { label: "Within a year", value: 66, text: "66%", tone: "primary" },
+  ]}
+  counted="640 immigration delay lawsuits filed January 1 to April 14, 2025, from CourtListener's copy of the federal dockets. A docket with no end date counts as open, so the real shares may be higher."
+/>
+
+We can't tell you how many of these people got an approval. [What to do after a year](/guides/waited-over-a-year-for-uscis) starts with the steps that cost nothing.
+
+## Does DOL go through employers alphabetically?
+
+A little. From A to Z it's worth about 23 days on a wait of 14 months.
+
+<BeliefCheck
+  verdict="partly"
+  label="Average days to a PERM decision, by the employer's first letter"
+  bars={[
+    { label: "Starts with A", value: 418.5, text: "419 days" },
+    { label: "Every employer", value: 429.4, text: "429 days" },
+    { label: "Starts with Z", value: 441.8, text: "442 days" },
+  ]}
+  counted="392,865 decided PERM cases filed since January 2023, from DOL's files."
+/>
+
+In some months it even runs the other way. [Your filing month](/perm-queue) matters far more.
+
+## What nobody can check
+
+Some of the most repeated beliefs can't be settled from any public record, ours included:
+
+- **"It depends which officer you get."** USCIS publishes nothing by officer.
+- **"A letter from my congressperson moves it."** No agency says which cases had one. [How to ask](/guides/uscis-congressional-inquiry) is still worth knowing.
+- **"Premium processing brings more RFEs."** USCIS doesn't split its counts of requests by premium and regular.
+- **"A background check is holding it."** Nothing public ties a case to a check.
+
+If someone tells you they know, ask what they counted.
+
+## How we counted
+
+We look up receipt numbers on USCIS's own case status page and keep each status we see. For the 20-day figures we took every case we knew was open on November 30, 2026, and compared cases from the same filing months, so an older pile never sets the bar for a newer one. The seven forms are the I-485, I-130, I-140, I-765, I-131, N-400 and I-751. A share says what happened in those days. It isn't a promise about yours.

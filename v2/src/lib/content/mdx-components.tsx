@@ -46,6 +46,7 @@ import { CaseChecksNow } from "@/components/content/CaseChecksNow";
 import { RecruitmentNow } from "@/components/content/RecruitmentNow";
 import { BulletinReleaseNow } from "@/components/content/BulletinReleaseNow";
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
+import { BeliefCheck } from "@/components/content/BeliefCheck";
 import { ComparisonTable } from "@/components/content/ComparisonTable";
 import { I485LineNow } from "@/components/content/I485LineNow";
 import { I485ReleasesNow } from "@/components/content/I485ReleasesNow";
@@ -210,6 +211,7 @@ export const mdxComponents: MDXComponents = {
   ProductCTA,
   StepByStep,
   Step,
+  BeliefCheck,
   ComparisonTable,
   I485ReleasesNow,
   I485LineNow,

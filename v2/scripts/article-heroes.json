@@ -2286,5 +2286,17 @@
     },
     "credit": "Screenshot of permtracker.app, December 24, 2026",
     "alt": "PERM Tracker's first in, first out page: of 100 people who filed an I-485 in July 2026 and were still waiting on November 30, 8 were approved by December 19, beside 1 of 100 who filed in July 2025"
+  },
+  "blog/uscis-myths-checked": {
+    "photo": {
+      "file": "uscis-july-4th-naturalization-ceremony-19387290326.jpg",
+      "focus": [
+        0.55,
+        0.55
+      ]
+    },
+    "credit": "Photo: U.S. Department of Homeland Security / Wikimedia Commons, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:USCIS_July_4th_Naturalization_Ceremony_(19387290326).jpg",
+    "alt": "People seated on a lawn at Mount Vernon, George Washington's home, watching a speaker at a USCIS naturalization ceremony"
   }
 }
