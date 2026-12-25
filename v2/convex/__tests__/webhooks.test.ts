@@ -158,6 +158,29 @@ describe("watches", () => {
     expect((await as(t, userId).action(api.webhooks.addWatch, { kind: "both", target: "x" })).ok).toBe(false);
   });
 
+  it("lets an account raised by hand past the plan's 100 watches, and stops it at its own limit", async () => {
+    const t = createTestContext();
+    const userId = await makeUser(t, "dev@example.com");
+    const add = (n: number) => as(t, userId).action(api.webhooks.addWatch, { kind: "case", target: `G-100-26045-${100000 + n}` });
+    expect(await t.mutation(internal.apiKeys.setWatchLimit, { email: "dev@example.com", watches: 102 })).toMatchObject({ ok: false });
+    await add(0);
+    await t.run(async (ctx) => {
+      const acct = (await ctx.db.query("apiAccounts").first())!;
+      for (let n = 1; n < 100; n++) {
+        await ctx.db.insert("webhookWatches", { userId, account: acct.account, kind: "case", target: `G-100-26045-${100000 + n}`, createdAt: 0 });
+      }
+    });
+    expect(await add(100)).toMatchObject({ ok: false, code: "plan_room" });
+    expect(await t.mutation(internal.apiKeys.setWatchLimit, { email: "Dev@example.com", watches: 101 })).toEqual({ ok: true, watches: 101 });
+    expect(await add(100)).toMatchObject({ ok: true });
+    expect(await add(101)).toMatchObject({ ok: false, message: "Your account can watch 101 cases and employers. Remove a watch to add another." });
+    expect((await as(t, userId).query(api.webhooks.mine, {}))?.watchesAllowed).toBe(101);
+    // Back to the plan's own: nothing already watched is removed.
+    expect(await t.mutation(internal.apiKeys.setWatchLimit, { email: "dev@example.com", watches: null })).toEqual({ ok: true, watches: 100 });
+    expect((await as(t, userId).query(api.webhooks.mine, {}))?.watches.length).toBe(101);
+    expect(await t.mutation(internal.apiKeys.setWatchLimit, { email: "dev@example.com", watches: 5_000 })).toMatchObject({ ok: false });
+  });
+
   it("leaves a Free account's watches off the 5-minute list once the paywall is on", async () => {
     vi.stubEnv("PAYWALL_ENFORCED", "1");
     const t = createTestContext();

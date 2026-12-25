@@ -156,7 +156,8 @@ export function DevelopersPanel() {
           </ScrollBox>
         )}
         <p className="mt-2 text-sm text-muted-foreground">
-          Put an account on Plus by hand: <code>npx convex run apiKeys:setPlan</code> with its email, against prod.
+          Put an account on Plus by hand: <code>npx convex run apiKeys:setPlan</code> with its email, against prod.{" "}
+          Raise its watches past the plan&apos;s: <code>npx convex run apiKeys:setWatchLimit</code>.
         </p>
       </section>
     </div>
