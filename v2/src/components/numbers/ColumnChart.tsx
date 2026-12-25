@@ -115,6 +115,7 @@ export function ColumnChart({
   nameEach = false,
   lastTop = false,
   says,
+  onPick,
 }: {
   columns: readonly Column[];
   tone?: ColumnTone;
@@ -156,6 +157,8 @@ export function ColumnChart({
   lastTop?: boolean;
   /** The image label, where the range of heights says nothing: columns that all fill the scale. */
   says?: string;
+  /** A tap on a column hands its key back, for a chart whose columns open into something; a control beside it does the same. */
+  onPick?: (key: string) => void;
 }) {
   if (columns.length === 0) return null;
   const values = columns.filter((c) => !c.gap).map((c) => c.value);
@@ -190,6 +193,10 @@ export function ColumnChart({
       <ChartTips label={label} className={cn(grow && "flex flex-1 flex-col")}>
         <div
           className={cn("mt-1 flex items-end gap-[3px] border-b-2 border-input", height, grow && "flex-1", labelled && topRoom)}
+          onClick={onPick ? (e) => {
+            const at = [...e.currentTarget.children].findIndex((el) => el.contains(e.target as Node));
+            if (at >= 0) onPick(columns[at]!.key);
+          } : undefined}
           role="img"
           aria-label={says ?? `${label}: from ${format(Math.min(...values, max))} to ${format(Math.max(0, ...values))}.`}
         >

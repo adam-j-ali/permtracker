@@ -4,7 +4,7 @@
  *   "board"   the PERM board's decisions section (/perm-queue#decisions): the days, weeks, months and years against a
  *             year earlier, the pace, and PERM beside wage determinations day by day.
  *   "record"  the drill-down at /perm-decision-activity: every case DOL moved on any day or range, and the whole record
- *             since FY2008 (the weekly chart, weekend work, what happened to the cases, the extremes).
+ *             since FY2008 (each year's decisions, weekend work, what happened to the cases, the extremes).
  *
  * The record stays a page of its own because of its weight: on the board it took the page past 1.5 MB of HTML, and
  * Googlebot reads only the first 2 MB, which would have cut off the processing times below it. Both parts read the
@@ -32,7 +32,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { DecisionPaceChart } from "@/components/activity/DecisionPaceChart";
+import { DecisionsByYear } from "@/components/activity/DecisionsByYear";
 import { PermPulse } from "@/components/pulse/PermPulse";
 import { PickedDecisions } from "./PickedDecisions";
 import { dolDays } from "@/lib/dolDays";
@@ -58,6 +58,7 @@ import {
   zeroWeekdays,
   type ActivityDay,
 } from "@/lib/activityStats";
+import { decidedMonths } from "@/lib/decidedByYear";
 import { formatInt } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
@@ -171,6 +172,8 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
   const quarters = outcomeByQuarter([...record, ...(live?.days ?? [])]);
   const extremes = weekdayExtremes(record, 5);
   const idleWeekdays = zeroWeekdays(record);
+  // DOL's file, then our own daily check from the day it began: two records, never one line.
+  const held = [record, live?.days ?? []].filter((d) => d.length > 0);
   const recordTotal = record.reduce((a, b) => a + b.total, 0);
 
   const schema = datasetSchemaFor(SITE_URL, DECISIONS_DATASETS, {
@@ -193,48 +196,20 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
 
 
 
-      {series.length > 0 ? (
+      {held.length > 0 ? (
         <FigurePlate
-          title="Decisions per week"
-          subject="Every week in the record, with its holes left open"
+          title="Decisions by year"
+          subject="Every PERM case DOL decided, by fiscal year, and any year by month"
           caption={
             <>
-              A week at the floor and a break in the line mean opposite things.
-              At the floor DOL decided nothing: October 2025 is three straight
-              weeks there, two determinations in thirty days. The one break is
-              a gap in our own record. This page doesn{"\u2019"}t establish why
+              In October 2025 the files hold two determinations in thirty days. This page doesn{"\u2019"}t establish why
               October stopped.
             </>
           }
           source="DOL PERM disclosure files and flag.dol.gov"
           className="mt-10"
         >
-          <DecisionPaceChart
-            annotations={[{ date: "2025-10-13", label: "Oct 2025" }]}
-            series={[
-              ...(disclosure
-                ? [
-                    {
-                      label: `DOL's quarterly file${fileEnds ? `, through ${fileEnds}` : ""}`,
-                      // -ink, not the bare token: a chart line is a graphical
-                      // object under WCAG 1.4.11's 3:1 floor and --primary
-                      // measures 2.05:1 on this page.
-                      color: "var(--data-good-ink)",
-                      days: record,
-                    },
-                  ]
-                : []),
-              ...(live
-                ? [
-                    {
-                      label: "Our daily check of DOL",
-                      color: "var(--stage-pwd-ink)",
-                      days: live.days,
-                    },
-                  ]
-                : []),
-            ]}
-          />
+          <DecisionsByYear months={decidedMonths(held)} from={held[0]![0]!.date} through={held[held.length - 1]!.at(-1)!.date} />
         </FigurePlate>
       ) : null}
 
