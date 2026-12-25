@@ -84,7 +84,9 @@ const ENGINE = { webkit, firefox }[process.env.PT_BROWSER] ?? null;
 // Not the page's own errors: WebKit's words for one of our own requests cancelled as the page is left (a request to the
 // same site can't fail an access check), and Cloudflare's check reaching for the frame around it.
 const HOST = new URL(base).host;
-const notOurs = (text) => (text.includes("due to access control checks") && text.includes(HOST)) || text.includes("challenges.cloudflare.com");
+const hostsIn = (text) => (text.match(/https?:\/\/[^\s'"]+/g) ?? []).filter((u) => URL.canParse(u)).map((u) => new URL(u).host);
+const notOurs = (text) =>
+  (text.includes("due to access control checks") && text.includes(HOST)) || hostsIn(text).includes("challenges.cloudflare.com");
 
 function measure() {
   const doc = document.documentElement;

@@ -23,11 +23,18 @@ const base = process.argv[4] ?? "https://permtracker.app";
 /** "December 24, 2026" as the card prints it. */
 const short = (day) => day?.replace(/^(\w{3})\w*/, "$1");
 const fill = (text, c) => text.replaceAll("{figure}", c.figure).replaceAll("{long}", c.day).replaceAll("{day}", short(c.day));
+/** Every match gone, the ones a removal leaves behind too. */
+const without = (text, pattern) => {
+  let before;
+  do {
+    before = text;
+    text = text.replace(pattern, "");
+  } while (text !== before);
+  return text;
+};
 /** The page as a reader sees its words: no scripts or tags, one space between words. */
 const words = (html) =>
-  html
-    .replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, " ")
-    .replace(/<!--[\s\S]*?-->/g, "")
+  without(html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, " "), /<!--[\s\S]*?-->/g)
     .replace(/<\/?(a|span|strong|b|em|time)\b[^>]*>/g, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/&#x27;|&#39;|&apos;/g, "'")
