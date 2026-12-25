@@ -126,22 +126,25 @@ function TrendChart({ trend, field, title, basis }: { trend: UscisMonthTrend; fi
   });
   const words = monthWordsAgainst(valueOf(trend.now), valueOf(trend.before));
   return (
-    <div className="min-w-0">
+    <div className="flex min-w-0 flex-col">
       <p className="text-base font-bold">{title}</p>{" "}
       <p className="mt-1 text-base">
         <span className="font-mono text-2xl font-bold tabular-nums">{count(valueOf(trend.now))}</span>{" "}
         {words ? <span className="text-muted-foreground">{words}</span> : null}{" "}
       </p>
-      <ColumnChart
-        columns={columns}
-        tone={field === "received" ? "blue" : "green"}
-        label={`${what} each month, ${monthWords(trend.months[0]!.month)} to ${monthWords(trend.months[last]!.month)}`}
-        first={monthShort(trend.months[0]!.month)}
-        last={monthShort(trend.months[last]!.month)}
-        unit={what}
-        gapKey="USCIS lists no report for this month"
-        className="mt-3"
-      />{" "}
+      {/* Two charts side by side share a baseline, however many lines the figure above each one takes. */}
+      <div className="mt-auto">
+        <ColumnChart
+          columns={columns}
+          tone={field === "received" ? "blue" : "green"}
+          label={`${what} each month, ${monthWords(trend.months[0]!.month)} to ${monthWords(trend.months[last]!.month)}`}
+          first={monthShort(trend.months[0]!.month)}
+          last={monthShort(trend.months[last]!.month)}
+          unit={what}
+          gapKey="USCIS lists no report for this month"
+          className="mt-3"
+        />
+      </div>{" "}
     </div>
   );
 }
