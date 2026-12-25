@@ -68,6 +68,7 @@ import {
 } from "./lib/perm/greenCard";
 import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelpers";
 import { openRoads, SWITCHED, SWITCHED_ROADS, switchedDetailsRefused } from "./lib/roadSwitches";
+import { earlyReminderForAfter } from "./lib/perm/deadlines/personalDocDeadlines";
 import { PERSONAL_DOC_DATE_FIELDS, personalDocDatesOf, personalDocDatesOpen, personalDocDatesRefused } from "./lib/personalDocDates";
 import { ASYLUM_COURT_FIELDS, asylumCourtClockOpen, asylumCourtOf, asylumCourtProblems, asylumCourtRefused } from "./lib/asylumCourt";
 import { CASE_OUTCOME_FIELDS, caseOutcomeProblems, caseOutcomesOf, caseOutcomesOpen, caseOutcomesRefused } from "./lib/caseOutcomes";
@@ -409,6 +410,7 @@ const caseCreateArgs = {
       "dolCertificationDate",
       "nvcDaysTold",
       "noticesTold",
+      "earlyReminderFor",
       "householdOf",
       "householdRole",
       "derivative",
@@ -659,7 +661,7 @@ function switchedDetailsForImport(c: Infer<typeof importedCase>, today: string):
   take("V-STD-01", stepDetailsRefused(c, stepDetailsOpen(), stepDetailFits(c)) ?? stepDetailsProblems(c)[0]?.message, stepDetailsOf(c));
   take("V-LDC-01", laterDecisionsRefused(c, LATER_DECISIONS_OPEN, c) ?? laterDecisionProblems(c, today)[0]?.message, laterDecisionsOf(c));
   take("V-DRS-01", dolReviewRefused(c, dolReviewStepsOpen(), hasPermRoad(c)) ?? dolReviewProblems(c, today)[0]?.message, dolReviewFieldsOf(c));
-  take("V-DOC-01", personalDocDatesRefused(c, personalDocDatesOpen()), personalDocDatesOf(c));
+  take("V-DOC-01", personalDocDatesRefused(c, personalDocDatesOpen()), { ...personalDocDatesOf(c), earlyReminderFor: earlyReminderForAfter(c) });
   take("V-CIT-01", citizenshipRefused(c, citizenshipOpen()), citizenshipOf(c));
   take("V-PRM-01", premiumStartRefused(c, premiumFormsOpen(), hasOtherPremiumClock(c)), premiumStartOf(c));
   take("V-OFW-01", offeredWageRefused(c, offeredWageOpen()), offeredWageOf(c));
@@ -1025,6 +1027,7 @@ export async function insertCaseByCreateRules(
     ...pickWorkVisaFields(args),
     // The days the person's passport, I-94 and visa stamp end (planCaseCreate refused them while their switch is off).
     ...personalDocDatesOf(args),
+    earlyReminderFor: earlyReminderForAfter(args),
     // The country of citizenship (planCaseCreate refused it while its switch is off).
     ...citizenshipOf(args),
     // The day premium processing started on an H-1B or H-2B petition (planCaseCreate refused it while its switch is off).
@@ -1627,6 +1630,10 @@ export const update = mutation({
       updates.eta9089CertificationFrom = undefined;
       updates.dolCertificationDate = undefined;
     }
+
+    // A new day for the passport or the I-94 has its early reminder, however near it is (earlyReminderDue).
+    const early = earlyReminderForAfter(args, caseDoc!);
+    if (early) updates.earlyReminderFor = early;
 
     // A DOL number typed only in a step's box (the ETA 9089's or the wage
     // request's) becomes the case's DOL number, which the watch follows.

@@ -41,6 +41,7 @@ import {
   UNREAD_COUNT_CAP,
 } from "./lib/notificationHelpers";
 import { extractReminderDeadlines } from "./lib/perm/deadlines";
+import { earlyReminderDue, hasEarlyReminder } from "./lib/perm/deadlines/personalDocDeadlines";
 import {
   getTodayForDeadline,
   getTodayInTimezone,
@@ -128,6 +129,8 @@ interface DeadlineReminder {
   daysUntilDeadline: number;
   /** What a notice about the person's own case is kept as told by (lib/caseNotices.ts). */
   noticeKey?: string;
+  /** A passport's or an I-94's one earlier reminder (perm/deadlines/personalDocDeadlines.ts earlyReminderDue). */
+  early?: boolean;
   employerName: string;
   beneficiaryIdentifier: string;
   /** The name its owner gave the case: the owner's own mail and notifications alone (lib/caseLabel.ts). */
@@ -314,6 +317,33 @@ export const getCasesNeedingReminders = internalQuery({
       // list the dashboard, case cards and calendar show.
       for (const d of whileSwitchesOpen(extractReminderDeadlines(withPersonalDocDatesWhileOpen(caseDoc, docsOpen), userTz), switches)) {
         checkDeadline(d.date, d.type, d.type, d.requestForm, d.journalAd, d.requestNotice);
+
+        // A passport's or an I-94's one earlier reminder, months ahead of those days (earlyReminderDue).
+        if (
+          hasEarlyReminder(d.type) &&
+          earlyReminderDue({
+            type: d.type,
+            ends: d.date,
+            today: getTodayForDeadline(d.type, userTz),
+            furthestReminderDay: Math.max(0, ...reminderDays.map(Number)),
+            saved: caseDoc.earlyReminderFor?.includes(d.type) ?? false,
+            told: caseDoc.noticesTold ?? [],
+          })
+        ) {
+          reminders.push({
+            userId: caseDoc.userId,
+            caseId: caseDoc._id,
+            deadlineType: d.type,
+            early: true,
+            deadlineDate: d.date,
+            daysUntilDeadline: daysUntilDeadline(d.date, d.type, userTz),
+            employerName: caseDoc.employerName,
+            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+            ...givenNameOf(caseDoc),
+            userEmail,
+            userPrefs,
+          });
+        }
       }
 
       // An immigration court case's hearings (lib/courtHearings.ts): each one a reminder day away, or on its day, in

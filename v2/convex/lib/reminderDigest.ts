@@ -69,13 +69,15 @@ export interface DigestReminderInput {
   requestNotice?: string;
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
   journalAd?: boolean;
+  /** A passport's or an I-94's earlier reminder, which says what to do now (perm/deadlines/personalDocDeadlines.ts). */
+  early?: boolean;
   deadlineDate: string;
   daysUntil: number;
 }
 
 /** Map a triggered reminder to a display row (formats type, derives urgency). */
 export function reminderToDigestItem(r: DigestReminderInput): DeadlineDigestItem {
-  const note = deadlineReminderNote(r.deadlineType);
+  const note = deadlineReminderNote(r.deadlineType, r.early);
   return {
     caseId: r.caseId,
     employerName: r.employerName,

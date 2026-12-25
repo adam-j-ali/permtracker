@@ -39,6 +39,7 @@ import {
 } from "./lib/notificationHelpers";
 import { groupRemindersByUser, type DigestReminderInput } from "./lib/reminderDigest";
 import { productUpdatesOff } from "./lib/productUpdates";
+import { hasEarlyReminder } from "./lib/perm/deadlines/personalDocDeadlines";
 import { isNvcDayType, nvcDayNoticeOpen, nvcReadingsOf, nvcStepOfType, type NvcNoticeReading } from "./lib/nvcDayNotice";
 import { one } from "./lib/publicMirror";
 import { VISA_LOOK_REMINDER_TYPE } from "./lib/visaLooks";
@@ -169,6 +170,7 @@ export const runDeadlineReminders = internalAction({
       requestForm?: string;
       requestNotice?: string;
       journalAd?: boolean;
+      early?: boolean;
       deadlineDate: string;
       daysUntil: number;
     }> = [];
@@ -187,6 +189,10 @@ export const runDeadlineReminders = internalAction({
       if (nvcNews && !(await ctx.runMutation(internal.nvcDayNotices.claim, { caseId: reminder.caseId, step: nvcStepOfType(nvcNews) }))) continue;
       const noticeKey = reminder.noticeKey;
       if (noticeKey && !(await ctx.runMutation(internal.caseNotices.claim, { caseId: reminder.caseId, key: noticeKey, today: reminder.deadlineDate }))) continue;
+      if (
+        reminder.early &&
+        !(hasEarlyReminder(reminder.deadlineType) && (await ctx.runMutation(internal.caseNotices.claimEarlyReminder, { caseId: reminder.caseId, type: reminder.deadlineType, date: reminder.deadlineDate })))
+      ) continue;
       const notificationType = reminderNotificationType(reminder.deadlineType);
 
       const caseLabel = caseInSentence(reminder, "your case");
@@ -204,6 +210,7 @@ export const runDeadlineReminders = internalAction({
         requestForm: reminder.requestForm,
         requestNotice: reminder.requestNotice,
         journalAd: reminder.journalAd,
+        early: reminder.early,
         daysUntilDeadline: reminder.daysUntilDeadline,
         caseLabel,
         deadlineDate: reminder.deadlineDate,
@@ -240,6 +247,7 @@ export const runDeadlineReminders = internalAction({
           requestForm: reminder.requestForm,
           requestNotice: reminder.requestNotice,
           journalAd: reminder.journalAd,
+          early: reminder.early,
           deadlineDate: reminder.deadlineDate,
           daysUntil: reminder.daysUntilDeadline,
         });
@@ -279,6 +287,7 @@ export const runDeadlineReminders = internalAction({
         requestForm: e.requestForm,
         requestNotice: e.requestNotice,
         journalAd: e.journalAd,
+        early: e.early,
         deadlineDate: e.deadlineDate,
         daysUntil: e.daysUntil,
       }));

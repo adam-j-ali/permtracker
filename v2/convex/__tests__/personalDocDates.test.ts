@@ -30,7 +30,7 @@ afterEach(() => vi.unstubAllEnvs());
 const NOW = new Date("2026-12-09T17:00:00Z");
 const TODAY = "2026-12-09";
 
-/** An employment case at the I-140; the visa stamp ends a week out, the I-94 in 30 days (two reminder days). */
+/** An employment case at the I-140; the visa stamp ends a week out, the I-94 in 30 days (two reminder days), the passport inside its early reminder's window. */
 const WAITING = {
   employerName: "Acme",
   positionTitle: "Engineer",
@@ -99,7 +99,7 @@ describe("the days a passport, an I-94 and a visa stamp end, while the switch is
     const ctx = await owner();
     const id = await ctx.me.mutation(api.cases.create, { ...WAITING, ...DAYS });
     await finishScheduledFunctions(ctx.t);
-    expect(await reminded(ctx, id)).toHaveLength(2);
+    expect(await reminded(ctx, id)).toHaveLength(3);
 
     open(false);
     expect(await reminded(ctx, id)).toEqual([]);
@@ -131,8 +131,10 @@ describe("the days a passport, an I-94 and a visa stamp end, while the switch is
     expect(await reminded(ctx, id)).toEqual([
       ["visa_stamp_expiration", daysBetween(TODAY, "2026-12-16"), "2026-12-16"],
       ["i94_expiration", daysBetween(TODAY, "2027-01-08"), "2027-01-08"],
+      // Its one early reminder (earlyDocReminders.test.ts).
+      ["passport_expiration", daysBetween(TODAY, "2027-06-30"), "2027-06-30"],
     ]);
-    expect((await reminded(ctx, id)).map(([, days]) => days)).toEqual([7, 30]);
+    expect((await reminded(ctx, id)).map(([, days]) => days)).toEqual([7, 30, 203]);
 
     const due = (await ctx.t.query(internal.scheduledJobs.getCasesNeedingReminders, {})).filter((r) => r.caseId === id);
     const i94 = due.find((r) => r.deadlineType === "i94_expiration")!;
