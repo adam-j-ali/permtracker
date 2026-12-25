@@ -46,6 +46,7 @@ import { changed } from "@/lib/pageDates";
 import { getLongReadSchema } from "@/lib/structuredData";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "How PERM Tracker's Estimates Work";
@@ -356,7 +357,7 @@ export default async function MethodologyPage() {
         <h2 className={SECTION_TITLE}>What our figures are</h2>{" "}
         {/* A tile per source: the agency's seal, what it gives in a line and how
             often; the detail is folded (the owner's call, Oct 27 2026). */}
-        <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+        <ul id="method-sources" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {SOURCES.map((s) => (
             <li key={s.name} className="flex flex-col bg-tint p-5">
               <div className="flex items-start gap-3">
@@ -388,8 +389,10 @@ export default async function MethodologyPage() {
             </li>
           ))}
         </ul>{" "}
+        {/* A phone takes the sources a few at a time; a wider screen shows them all. */}
+        <ListPages listId="method-sources" total={SOURCES.length} phonePerPage={4} paramKey="sources-read" noun="sources" />{" "}
         <h3 className="mt-8 font-heading text-lg font-bold">Every agency we read</h3>{" "}
-        <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 [&>*]:min-w-0">
+        <ul id="method-agencies" className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 [&>*]:min-w-0">
           {SOURCE_AGENCIES.map((a) => (
             <li key={a.key} className="flex items-start gap-3 text-base leading-relaxed">
               <AgencyMark agency={a.key} />{" "}
@@ -399,7 +402,8 @@ export default async function MethodologyPage() {
               </span>
             </li>
           ))}
-        </ul>
+        </ul>{" "}
+        <ListPages listId="method-agencies" total={SOURCE_AGENCIES.length} phonePerPage={4} paramKey="agencies" noun="agencies" />
       </section>
 
       {Object.keys(freshness).length > 0 ? (
