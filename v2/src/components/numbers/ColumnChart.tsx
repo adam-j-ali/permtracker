@@ -46,6 +46,8 @@ export interface Column {
   tip: string;
   /** The column the chart is about: today, this week. Drawn lime. */
   now?: boolean;
+  /** This column's own colour, where one chart holds two kinds of period. */
+  tone?: ColumnTone;
   /** Still filling (a week in progress). */
   partial?: boolean;
   /** No record covers this period: drawn as an empty dashed outline, never as zero. */
@@ -210,7 +212,7 @@ export function ColumnChart({
                   data-open={c.href ? c.label : undefined}
                 className={cn(
                   c.mark === undefined ? "col-part" : "relative border-t-2 w-full",
-                  c.now ? "border-foreground bg-primary" : FILL[tone],
+                  c.now ? "border-foreground bg-primary" : FILL[c.tone ?? tone],
                   // A whole outline around the stripes: with a top line alone, a short
                   // striped bar (and the key's small square) read as the letter Z.
                   c.partial && "border-2 border-foreground bg-hatch text-input",
