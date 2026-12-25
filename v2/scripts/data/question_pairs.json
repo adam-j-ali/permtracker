@@ -44,12 +44,6 @@
       "reason": "Where the wage figures come from, and what the figures are."
     },
     {
-      "a": "/blog/how-perm-wage-data-is-published",
-      "b": "/guides/explore-perm-wages",
-      "verdict": "distinct",
-      "reason": "Where the wage figures come from, and how to filter them."
-    },
-    {
       "a": "/blog/is-my-company-still-filing-perm",
       "b": "/guides/employer-barred-from-perm",
       "verdict": "distinct",
@@ -78,12 +72,6 @@
       "b": "/perm-queue#wait",
       "verdict": "distinct",
       "reason": "The post explains the wait and what adds months; the page shows the month DOL is on today."
-    },
-    {
-      "a": "/blog/perm-salary-data-by-occupation",
-      "b": "/guides/explore-perm-wages",
-      "verdict": "merge",
-      "reason": "Both are titled PERM salary data. One page: the occupation table, then how to filter it."
     },
     {
       "a": "/blog/uscis-monthly-report-2026-10",
@@ -164,10 +152,10 @@
       "reason": "The one deadline and why sources differ on it; the other is every step after certification."
     },
     {
-      "a": "/guides/explore-perm-wages",
+      "a": "/blog/perm-salary-data-by-occupation",
       "b": "/perm-wages",
       "verdict": "distinct",
-      "reason": "The guide walks the page and warns about one median."
+      "reason": "The article walks the page and warns about one median; the page is the live figures."
     },
     {
       "a": "/guides/find-your-dol-case-number",

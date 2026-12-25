@@ -372,6 +372,7 @@ const nextConfig: NextConfig = {
       // own measured data rather than instructing, which is what the blog is
       // for; guides stays how-to and reference. Their /guides/ URLs are
       // linked from other articles and were in a sitemap Google has read.
+      { source: "/guides/explore-perm-wages", destination: "/blog/perm-salary-data-by-occupation", permanent: true },
       { source: "/guides/why-perm-cases-are-denied", destination: "/blog/why-perm-cases-are-denied", permanent: true },
       { source: "/guides/what-law-firm-volume-tells-you", destination: "/blog/what-law-firm-volume-tells-you", permanent: true },
       { source: "/guides/what-an-employers-perm-record-shows", destination: "/blog/what-an-employers-perm-record-shows", permanent: true },

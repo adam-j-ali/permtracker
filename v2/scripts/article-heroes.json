@@ -276,13 +276,6 @@
     "credit": "Screenshot of permtracker.app, October 15, 2026",
     "alt": "Prevailing wage requests on permtracker.app: the requests waiting at DOL, the decided ones, and a search by employer"
   },
-  "guides/explore-perm-wages": {
-    "capture": {
-      "url": "/perm-wages"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "What PERM jobs pay: the whole wage ladder from DOL's certified filings"
-  },
   "guides/what-an-lca-is": {
     "pdf": {
       "file": "eta9035.pdf",
