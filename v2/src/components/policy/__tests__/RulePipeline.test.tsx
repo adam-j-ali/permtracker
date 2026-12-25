@@ -47,6 +47,28 @@ const AC94 = only("1615-AC94", "EB-5 Reform and Integrity Act of 2022", "07/00/2
 const html = (rules: RuleRecord[]) => renderToStaticMarkup(<RulePipeline rules={rules} today="2026-10-27" />);
 
 describe("the agenda on the policy page", () => {
+  it("gives each rule under way one closed row: where it stands, the step it's on and the next, the dates inside", () => {
+    const out = html([AC29]);
+    const row = /<ol id="pipeline-list"[^>]*>(.*?)<ul|<ol id="pipeline-list"[^>]*>(.*)/.exec(out)![0];
+    expect(row).toMatch(/<li[^>]*><details class="group"><summary/);
+    const [summary, inside] = row.split("</summary>");
+    expect(summary).toContain("OIRA finished its review on Oct 23, 2026");
+    expect(summary).toContain("Step 3 of 7: Review done.");
+    expect(summary).toContain("Next: on public inspection.");
+    // The seven dated steps and the documents wait for a tap, and stay in the page.
+    expect(summary).not.toContain("rule-date");
+    expect(inside!.match(/class="rule-date"/g)).toHaveLength(7);
+    expect(inside).toContain("record</a>");
+  });
+
+  it("dates the next step when the record holds its day, and names none for a withdrawn rule", () => {
+    const line = (over: Partial<RuleRecord>) =>
+      /Step \d of 7: [^<]*<!-- --> <!-- -->[^<]*|Step \d of 7: [^<]*/.exec(html([{ ...EMPTY, rin: "1615-AC99", agency: "USCIS", title: "Grace periods", ...over }]))![0].replaceAll("<!-- -->", "");
+    expect(line({ proposedPublished: "2026-09-11", commentsClose: "2026-11-10" })).toBe("Step 5 of 7: Published. Next: comments close, Nov 10, 2026.");
+    expect(line({ finalPublished: "2026-10-01", effectiveOn: "2026-12-01" })).toBe("Step 5 of 7: Published as a final rule. Next: takes effect, Dec 1, 2026.");
+    expect(line({ pReceived: "2026-08-03", pCompleted: "2026-10-05", pDecision: "Withdrawn" }).trim()).toBe("Step 3 of 7: Withdrawn from review.");
+  });
+
   it("puts the listing first on a rule's track, by edition, in the agency's own words", () => {
     const out = html([AC29]);
     expect(out).toContain("Listed in the Unified Agenda");
@@ -57,11 +79,11 @@ describe("the agenda on the policy page", () => {
     expect(out.indexOf("Listed in the Unified Agenda")).toBeLessThan(out.indexOf("In review at OIRA"));
   });
 
-  it("lists rules only the agenda names after the cards, soonest listed date first", () => {
+  it("lists rules only the agenda names after the rules under way, soonest listed date first", () => {
     const out = html([AC29, AD14, AD00, AC94]);
     expect(out).toMatch(/<h3[^>]*>Listed in the agenda, not yet at OIRA<\/h3>/);
     expect(out).toContain("3 rules the agencies list in their 2026 Unified Agenda");
-    // The cards first; then July, August, and a date to be determined last.
+    // The rules under way first; then July, August, and a date to be determined last.
     const at = (s: string) => out.indexOf(s);
     expect(at("RIN 1205-AC29")).toBeLessThan(at("RIN 1615-AC94"));
     expect(at("RIN 1615-AC94")).toBeLessThan(at("RIN 1615-AD00"));
@@ -71,7 +93,7 @@ describe("the agenda on the policy page", () => {
     // The agency's own description, in the page for search and folded for a reader.
     expect(out).toMatch(/<details[^>]*><summary[^>]*>The agency&#x27;s description <svg.*?<\/svg><\/summary>/);
     expect(out).toContain("Economically significant");
-    // An agenda-only rule never gets a card of its own.
+    // An agenda-only rule never gets the dated steps.
     expect(out.match(/In review at OIRA/g)).toHaveLength(1);
   });
 
@@ -85,12 +107,12 @@ describe("the agenda on the policy page", () => {
     expect(orderAgendaOnly([AD14, AD00, AC94]).map((r) => r.rin)).toEqual(["1615-AC94", "1615-AD00", "1615-AD14"]);
   });
 
-  it("gives full cards to rules under way and folds the quiet ones, every row still in the page", () => {
+  it("gives rows of their own to rules under way and folds the quiet ones, every row still in the page", () => {
     // Proposed in 2024, comments long closed, no final rule: nothing under way.
     const AC15: RuleRecord = { ...EMPTY, ...LISTED, rin: "1205-AC15", agency: "DOL", title: "Employer-Provided Survey Wage Methodology",
       proposedPublished: "2024-11-18", commentsClose: "2025-01-17", proposedUrl: "https://www.federalregister.gov/d/2024-26700" };
     const out = html([AC29, AC15, AD00]);
-    expect(out.match(/In review at OIRA/g)).toHaveLength(1); // AC29's card only
+    expect(out.match(/In review at OIRA/g)).toHaveLength(1); // AC29's row only
     expect(out).toMatch(/<details id="quiet"[^>]*><summary[^>]*>.*No step in the last 90 days/);
     expect(out).toContain("1 rule whose newest recorded step is older than that");
     expect(out).toContain("RIN 1205-AC15");

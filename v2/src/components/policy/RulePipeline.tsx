@@ -48,9 +48,10 @@ const sealFor = (rin: string) => SEALS[agendaOwner(rin)] ?? (rin.startsWith("160
 /**
  * Rules on their way. A rule with something under way (at OIRA, on public
  * inspection, open for comment, taking effect, or a step in the last
- * ACTIVE_DAYS) gets a card with the seven steps a rule takes drawn as a
- * track: below 1024px a checklist down the card, from 1024px one row of seven
- * segments. The rest fold under two counts, every row still in the page: the
+ * ACTIVE_DAYS) gets one row: its title, where it stands, and the seven steps a
+ * rule takes as one line of segments, with the step it's on and the next one
+ * named. The row opens to every step with its date and to the documents. The
+ * same rule inside an article is a card with all of it showing (RuleCard). The rest fold under two counts, every row still in the page: the
  * quieter rules as one-line rows, newest step first, and the rules only an
  * agency's Unified Agenda names, soonest listed date first.
  *
@@ -109,53 +110,46 @@ function postedLine(rule: RuleRecord, today: string, count: CommentCount | undef
   return `${count.comments.toLocaleString("en-US")} ${count.comments === 1 ? "comment" : "comments"} posted so far`;
 }
 
-/** One rule's card: a list item on the policy page, a block of its own in an article (`as="div"`). */
-export function RuleCard({
-  rule,
-  today,
-  count,
-  as: Tag = "li",
-  explainer,
-}: {
+interface RuleProps {
   rule: RuleRecord;
   today: string;
   count?: CommentCount;
-  as?: "li" | "div";
   /** Our own article on the rule (ruleExplainers), first among its links. None on the article's own copy of the card. */
   explainer?: string;
-}) {
+}
+
+/** Who issues the rule, its number, and whether it's major or moved this week. */
+function RuleTags({ rule, today }: { rule: RuleRecord; today: string }) {
   const moved = lastMoved(rule);
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <span className="pol-meta">{rule.agency ?? "Agency not named"}</span>{" "}
+      <span className="pol-meta">{rinWords(rule)}</span>{" "}
+      {rule.major === "Yes" ? (
+        <Badge variant="outline" className="border-foreground bg-chart-yellow text-black">
+          Major rule
+        </Badge>
+      ) : null}{" "}
+      {moved !== "" && daysBetween(moved, today) <= 7 ? (
+        <Badge variant="outline" className="border-foreground bg-primary text-black">
+          Moved this week
+        </Badge>
+      ) : null}
+    </span>
+  );
+}
+
+/** Every step with its date, and the rule's documents. */
+function RuleDetail({ rule, today, count, explainer }: RuleProps) {
   const posted = postedLine(rule, today, count);
-  const thisWeek = moved !== "" && daysBetween(moved, today) <= 7;
   const links: { href: string; label: string }[] = [{ href: reginfoUrl(rule.rin), label: "OIRA's record" }];
   if (rule.aUrl) links.push({ href: rule.aUrl, label: rule.aEdition ? `The ${rule.aEdition} agenda entry` : "The agenda entry" });
   if (rule.piUrl && !rule.proposedPublished && !rule.finalPublished) links.push({ href: rule.piUrl, label: "The public inspection copy" });
   if (rule.proposedUrl) links.push({ href: rule.proposedUrl, label: "The proposed rule" });
   if (rule.finalUrl) links.push({ href: rule.finalUrl, label: "The final rule" });
   if (posted && count?.docketUrl) links.push({ href: count.docketUrl, label: "The posted comments" });
-  const seal = sealFor(rule.rin);
   return (
-    <Tag className="border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6">
-      {seal ? <SiteImage src={seal.src} alt={seal.alt} width={56} height={56} className="mb-3 size-14 object-contain" /> : null}{" "}
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="pol-meta">{rule.agency ?? "Agency not named"}</span>{" "}
-        <span className="pol-meta">{rinWords(rule)}</span>{" "}
-        {rule.major === "Yes" ? (
-          <Badge variant="outline" className="border-foreground bg-chart-yellow text-black">
-            Major rule
-          </Badge>
-        ) : null}{" "}
-        {thisWeek ? (
-          <Badge variant="outline" className="border-foreground bg-primary text-black">
-            Moved this week
-          </Badge>
-        ) : null}
-      </p>{" "}
-      {/* Not a heading: once a rule is published its title is also a heading in
-          the Register list below, and an outline with one title twice reads as a
-          defect. The list of cards carries the structure. */}
-      <p className="mt-3 font-heading text-xl font-bold leading-snug sm:text-2xl">{ruleTitle(rule)}</p>{" "}
-      <p className="mt-2 text-base leading-relaxed">{standing(rule, today)}</p>{" "}
+    <>
       {posted ? <p className="mt-1 font-mono text-sm tabular-nums text-soft">{posted}</p> : null}{" "}
       <Track rule={rule} today={today} />{" "}
       <p className="mt-4 flex flex-wrap gap-x-5">
@@ -174,7 +168,74 @@ export function RuleCard({
           </span>
         ))}
       </p>
+    </>
+  );
+}
+
+/** One rule with everything showing, a block of its own in an article. */
+export function RuleCard({ as: Tag = "li", ...props }: RuleProps & { as?: "li" | "div" }) {
+  const { rule, today } = props;
+  const seal = sealFor(rule.rin);
+  return (
+    <Tag className="border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6">
+      {seal ? <SiteImage src={seal.src} alt={seal.alt} width={56} height={56} className="mb-3 size-14 object-contain" /> : null}{" "}
+      <RuleTags rule={rule} today={today} />{" "}
+      <p className="mt-3 font-heading text-xl font-bold leading-snug sm:text-2xl">{ruleTitle(rule)}</p>{" "}
+      <p className="mt-2 text-base leading-relaxed">{standing(rule, today)}</p>{" "}
+      <RuleDetail {...props} />
     </Tag>
+  );
+}
+
+/** The seven steps as one line of segments, with the step the record has reached and the next one in words. */
+function StepStrip({ rule, today }: { rule: RuleRecord; today: string }) {
+  const steps = buildTrack(rule, today);
+  const at = steps.findLastIndex((s) => s.state === "done");
+  // A step with a day ahead (comments closing, taking effect) is the next one, and says its day.
+  const next = steps.find((s) => s.state === "upcoming") ?? steps.find((s) => s.state === "next");
+  return (
+    <span className="mt-3 block">
+      <span aria-hidden="true" className="grid grid-cols-7 gap-1">
+        {steps.map((s) => (
+          <span key={s.key} className={`block h-3 border-2 ${SEGMENT[s.state]}`} />
+        ))}
+      </span>{" "}
+      <span className="mt-1.5 block text-sm leading-snug text-soft">
+        {at >= 0 ? keepWhole(`Step ${at + 1} of ${steps.length}: ${steps[at]!.label}.`) : null}{" "}
+        {next ? keepWhole(`Next: ${next.label.charAt(0).toLowerCase()}${next.label.slice(1)}${next.date ? `, ${dayLabel(next.date)}` : ""}.`) : null}
+      </span>
+    </span>
+  );
+}
+
+/** One rule on the policy page: a row that opens to its dated steps and its documents. */
+function RuleRow(props: RuleProps) {
+  const { rule, today } = props;
+  const seal = sealFor(rule.rin);
+  return (
+    <li className="border-b-2 border-border last:border-b-0">
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-start gap-4 px-5 py-4 transition-colors hover:bg-sage-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-6 [&::-webkit-details-marker]:hidden">
+          {seal ? <SiteImage src={seal.src} alt={seal.alt} width={40} height={40} className="size-10 shrink-0 object-contain max-sm:hidden" /> : null}{" "}
+          <span className="min-w-0 flex-1">
+            <RuleTags rule={rule} today={today} />{" "}
+            {/* Not a heading: once a rule is published its title is also a heading in
+                the Register list below, and an outline with one title twice reads as a
+                defect. The list of rows carries the structure. */}
+            <span className="mt-1.5 block font-heading text-lg font-bold leading-snug sm:text-xl">{ruleTitle(rule)}</span>{" "}
+            <span className="mt-1 block text-base leading-relaxed">{standing(rule, today)}</span>{" "}
+            <StepStrip rule={rule} today={today} />
+          </span>{" "}
+          <CaretDownIcon
+            className="mt-1 h-5 w-5 shrink-0 text-primary group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
+        </summary>{" "}
+        <div className="px-5 pb-5 sm:px-6">
+          <RuleDetail {...props} />
+        </div>
+      </details>
+    </li>
   );
 }
 
@@ -304,7 +365,7 @@ export function RulePipeline({
       <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Rules in the pipeline</h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
         Agencies list the rules they plan in the Unified Agenda. A rule then goes to the White House for review,
-        on public inspection, and into the Federal Register. Each step below is dated from those records.
+        on public inspection, and into the Federal Register. Open a rule to see each step&apos;s date.
       </p>{" "}
       {ordered.length === 0 ? (
         <p className="mt-6 border-2 border-border bg-tint p-5 text-base">
@@ -313,9 +374,9 @@ export function RulePipeline({
         </p>
       ) : (
         <>
-        <ol id="pipeline-list" className="mt-6 grid gap-6">
+        <ol id="pipeline-list" className="mt-6 border-2 border-border bg-card shadow-hard-sm">
           {ordered.map((r) => (
-            <RuleCard
+            <RuleRow
               key={r.rin}
               rule={r}
               today={today}
@@ -324,7 +385,7 @@ export function RulePipeline({
             />
           ))}
         </ol>{" "}
-        <ListPages listId="pipeline-list" total={ordered.length} perPage={Math.max(1, ordered.length)} phonePerPage={3} paramKey="rules" noun="rules" />
+        <ListPages listId="pipeline-list" total={ordered.length} perPage={Math.max(1, ordered.length)} phonePerPage={6} paramKey="rules" noun="rules" />
         </>
       )}{" "}
       {quiet.length > 0 ? (
