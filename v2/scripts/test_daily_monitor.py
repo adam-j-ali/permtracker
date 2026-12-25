@@ -153,6 +153,9 @@ def sentry_names_issues_that_came_back() -> None:
     v = dm.sentry_verdict([], back)
     check(v["status"] == "warn", "sentry: an issue that came back warns on its own", str(v))
     check(dm.sentry_verdict([], [])["status"] == "ok", "sentry: nothing new and nothing back is ok")
+    v = dm.sentry_verdict([], [], [{"shortId": "JS-9Z", "title": "no database", "count": "3", "lastSeen": "2026-12-25"}])
+    check(v["status"] == "ok" and any("kept its old copy, JS-9Z" in l for l in says(v)),
+          "sentry: a page that failed to redraw is a line of the report", str(v))
 
 
 def security_section_says_what_is_open() -> None:

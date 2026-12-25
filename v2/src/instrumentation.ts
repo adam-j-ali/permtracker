@@ -35,7 +35,7 @@ export async function register() {
 export const onRequestError = async (
   error: Error,
   request: { method: string; path: string; headers: Record<string, string> },
-  context: { routerKind: string; routePath: string; routeType: string }
+  context: { routerKind: string; routePath: string; routeType: string; revalidateReason?: "on-demand" | "stale" }
 ) => {
   try {
     // Import Sentry dynamically to avoid loading during build
@@ -46,6 +46,8 @@ export const onRequestError = async (
         routerKind: context.routerKind,
         routePath: context.routePath,
         routeType: context.routeType,
+        // A stored page that failed to redraw keeps its last good copy, so nobody sees it: the tag names it here.
+        ...(context.revalidateReason ? { redraw: context.revalidateReason } : {}),
       },
       extra: {
         method: request.method,
