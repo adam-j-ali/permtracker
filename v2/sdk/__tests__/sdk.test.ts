@@ -250,6 +250,19 @@ describe("live lookups, exports and webhooks", () => {
     expect(f.mock.calls[2]![1]!.method).toBe("DELETE");
   });
 
+  it("reads an endpoint's deliveries, sends one again and sends a test", async () => {
+    const f = fakeFetch(200, { data: {}, meta: {} });
+    const pt = new PermTracker({ apiKey: KEY, fetch: f as unknown as typeof fetch });
+    await pt.webhookDeliveries("jd7", { limit: 5, before: "js7" });
+    await pt.resendDelivery("jd7", "js7");
+    await pt.testWebhook("jd7");
+    expect(f.mock.calls.map((c) => [c[1]!.method, String(c[0])])).toEqual([
+      ["GET", "https://permtracker.app/v1/webhooks/jd7/deliveries?limit=5&before=js7"],
+      ["POST", "https://permtracker.app/v1/webhooks/jd7/deliveries/js7/resend"],
+      ["POST", "https://permtracker.app/v1/webhooks/jd7/test"],
+    ]);
+  });
+
   it("asks for many cases in one request, in the order given", async () => {
     const f = fakeFetch(200, { data: { cases: [], counted: 0 }, meta: {} });
     await new PermTracker({ apiKey: KEY, fetch: f as unknown as typeof fetch }).cases(["P-100-26045-123456", "G-100-26045-123456"]);

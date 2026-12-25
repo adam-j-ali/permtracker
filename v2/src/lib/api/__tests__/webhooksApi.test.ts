@@ -4,6 +4,8 @@ import { getFunctionName } from "convex/server";
 
 import { API_PLANS } from "@convex/lib/apiPlans";
 
+import { ENDPOINTS } from "../openapi";
+
 vi.mock("server-only", () => ({}));
 const authenticate = vi.fn();
 const fetchMutation = vi.fn();
@@ -20,7 +22,7 @@ vi.mock("../usage", () => ({
   countCall: (...a: unknown[]) => countCall(...a),
 }));
 
-const { addWatch, createWebhook, deleteWebhook, listWebhooks, removeWatch } = await import("../webhooksApi");
+const { addWatch, createWebhook, deleteWebhook, listDeliveries, listWebhooks, removeWatch, resendDelivery, testWebhook } = await import("../webhooksApi");
 
 const caller = {
   kind: "key" as const,
@@ -209,5 +211,59 @@ describe("receipt alerts and block follows on /v1/watches", () => {
     fetchMutation.mockResolvedValue({ ok: true, endpoints: [], watches: [] });
     data = (await (await listWebhooks(new Request("https://permtracker.app/v1/watches"))).json()).data;
     expect(data).toMatchObject({ receipts: null, blocks: null, alertsNote: expect.stringMatching(/can't be listed just now/) });
+  });
+});
+
+describe("an endpoint's deliveries, tests and resends", () => {
+  const ID = "jd7abc0000";
+  const at = (path: string, method = "GET") => new Request(`https://permtracker.app/v1/webhooks/${ID}${path}`, { method });
+
+  it("lists a page of deliveries, passing the page asked for", async () => {
+    fetchMutation.mockResolvedValue({ ok: true, deliveries: [{ id: "d1" }], next: "js7abc0000" });
+    const res = await listDeliveries(at("/deliveries?limit=2&before=js7zzz0000"), ID);
+    expect((await res.json()).data).toEqual({ deliveries: [{ id: "d1" }], next: "js7abc0000" });
+    expect(getFunctionName(fetchMutation.mock.calls[0]![0])).toBe("webhooks:apiDeliveries");
+    expect(fetchMutation.mock.calls[0]![1]).toMatchObject({ endpointId: ID, limit: 2, before: "js7zzz0000" });
+    expect(countCall).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a limit, a page or an id that can't be one, asking Convex nothing", async () => {
+    for (const q of ["limit=0", "limit=101", "limit=x", "limit=", "before=../x"]) {
+      expect((await listDeliveries(at(`/deliveries?${q}`), ID)).status, q).toBe(400);
+    }
+    expect((await testWebhook(at("/test", "POST"), "../x")).status).toBe(400);
+    expect((await resendDelivery(at("/deliveries/x/resend", "POST"), ID, "../x")).status).toBe(400);
+    expect(fetchMutation).not.toHaveBeenCalled();
+  });
+
+  it("answers what was queued, a missing one as a counted 404, and a spent hour as an uncounted 429 with its wait", async () => {
+    fetchMutation.mockResolvedValue({ ok: true, id: "d2", status: "held" });
+    expect((await (await testWebhook(at("/test", "POST"), ID)).json()).data).toEqual({ id: "d2", status: "held" });
+    expect((await resendDelivery(at("/deliveries/js7abc0000/resend", "POST"), ID, "js7abc0000")).status).toBe(200);
+    expect(fetchMutation.mock.calls[1]![1]).toMatchObject({ endpointId: ID, deliveryId: "js7abc0000" });
+    fetchMutation.mockResolvedValue({ ok: false, message: "gone", code: "not_found" });
+    expect((await testWebhook(at("/test", "POST"), ID)).status).toBe(404);
+    expect(countCall).toHaveBeenCalledTimes(3);
+    fetchMutation.mockResolvedValue({ ok: false, message: "That's 20", code: "send_limit", retryAfterSeconds: 1800 });
+    const res = await testWebhook(at("/test", "POST"), ID);
+    expect([res.status, res.headers.get("Retry-After"), (await res.json()).code]).toEqual([429, "1800", "send_limit"]);
+    expect(countCall).toHaveBeenCalledTimes(3);
+  });
+
+  it("answers a sandbox key the docs' samples for the docs' endpoint, and asks Convex nothing", async () => {
+    authenticate.mockResolvedValue({ ok: true, caller: { ...caller, sandbox: true } });
+    for (const [id, run] of [
+      ["listWebhookDeliveries", (e: string) => listDeliveries(at("/deliveries"), e)],
+      ["testWebhook", (e: string) => testWebhook(at("/test", "POST"), e)],
+      ["resendWebhookDelivery", (e: string) => resendDelivery(at("/x", "POST"), e, "js7abc123def456ghi789")],
+    ] as const) {
+      const doc = ENDPOINTS.find((e) => e.id === id)!;
+      const res = await run(String(doc.params![0]!.example));
+      expect((await res.json()).data, id).toEqual(doc.response.example);
+      expect(res.headers.get("X-Sandbox")).toBe("true");
+      expect((await run(ID)).status, id).toBe(404);
+    }
+    expect(fetchMutation).not.toHaveBeenCalled();
+    expect(countCall).not.toHaveBeenCalled();
   });
 });

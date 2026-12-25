@@ -30,7 +30,7 @@ import type { Id } from "../_generated/dataModel";
 import { hashApiKey } from "../lib/apiKeyFormat";
 import { RETRY_WINDOW_MS, WEBHOOK_PAYLOAD_VERSION } from "../lib/webhookSign";
 import { KEEP_DAYS, pauseEmailText } from "../webhookDelivery";
-import { RESUMES_PER_HOUR } from "../webhooks";
+import { MANUAL_SENDS_PER_HOUR, RESUMES_PER_HOUR } from "../webhooks";
 
 type T = ReturnType<typeof createTestContext>;
 
@@ -670,6 +670,129 @@ describe("the API's door", () => {
     if (!made.ok) throw new Error(made.message);
     expect(await t.mutation(api.webhooks.apiDeleteEndpoint, { keyHash: kb, serverSecret: SERVER, endpointId: made.id })).toMatchObject({ ok: false });
     expect(await t.mutation(api.webhooks.apiDeleteEndpoint, { keyHash: ka, serverSecret: SERVER, endpointId: made.id })).toEqual({ ok: true });
+  });
+});
+
+describe("the delivery log, tests and resends by the API", () => {
+  const SERVER = "server-secret-for-tests";
+  beforeEach(() => vi.stubEnv("API_SERVER_SECRET", SERVER));
+
+  async function account(t: T, email: string) {
+    const userId = await makeUser(t, email);
+    const made = await as(t, userId).action(api.apiKeys.create, { name: "k" });
+    if (!made.ok) throw new Error(made.message);
+    const { id } = await endpoint(t, userId, ["case.status_changed"], `https://${email.split("@")[0]}.example.com/x`);
+    return { userId, door: { keyHash: await hashApiKey(made.key), serverSecret: SERVER, endpointId: id } };
+  }
+  const log = async (t: T, door: Awaited<ReturnType<typeof account>>["door"], more: { limit?: number; before?: string } = {}) => {
+    const r = await t.mutation(api.webhooks.apiDeliveries, { limit: 25, ...door, ...more });
+    if (!r.ok) throw new Error(r.message);
+    return r;
+  };
+  const queued = (r: { ok: boolean }) => {
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    return r as { ok: true; id: string; status: string };
+  };
+
+  it("sends a test event, lists how it went without its body, and sends it again under the same webhook-id", async () => {
+    const t = createTestContext();
+    const { userId, door } = await account(t, "a@example.com");
+    const test = queued(await t.mutation(api.webhooks.apiSendTest, door));
+    expect(test.status).toBe("pending");
+    // Still waiting: nothing to send again yet, and the ask isn't charged.
+    expect(await t.mutation(api.webhooks.apiResend, { ...door, deliveryId: test.id })).toMatchObject({ ok: false, message: expect.stringMatching(/still waiting/) });
+    await deliverPass(t);
+    const again = queued(await t.mutation(api.webhooks.apiResend, { ...door, deliveryId: test.id }));
+    answer = () => new Response("no", { status: 500 });
+    await deliverPass(t);
+
+    const { deliveries, next } = await log(t, door);
+    expect(next).toBeNull();
+    expect(deliveries.map((d) => [d.id, d.type, d.status, d.attempts, d.lastStatusCode])).toEqual([
+      [again.id, "ping", "pending", 1, 500],
+      [test.id, "ping", "delivered", 1, 200],
+    ]);
+    expect(deliveries[0]!.nextAttemptAt).toBeGreaterThan(Date.now());
+    expect(deliveries[1]!.nextAttemptAt, "a settled delivery has no next try").toBeNull();
+    expect(JSON.stringify(deliveries)).not.toMatch(/payload|timestamp|message/);
+    const ids = sent.map((s) => (s.init.headers as Record<string, string>)["webhook-id"]);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+    // The same rows Settings lists.
+    const mine = await as(t, userId).query(api.webhooks.mine, {});
+    expect(mine!.deliveries.map((d) => d.id)).toEqual(deliveries.map((d) => d.id));
+  });
+
+  it("pages newest first without a gap or a repeat, and stops at 30 days", async () => {
+    const t = createTestContext();
+    const { door } = await account(t, "a@example.com");
+    const old = queued(await t.mutation(api.webhooks.apiSendTest, door)).id;
+    vi.setSystemTime(Date.now() + (KEEP_DAYS + 1) * 86_400_000);
+    const made: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      aMomentLater();
+      made.unshift(queued(await t.mutation(api.webhooks.apiSendTest, door)).id);
+    }
+    const pages: string[][] = [];
+    let before: string | undefined;
+    do {
+      const p = await log(t, door, { limit: 2, ...(before ? { before } : {}) });
+      pages.push(p.deliveries.map((d) => d.id));
+      before = p.next ?? undefined;
+    } while (before);
+    expect(pages.map((p) => p.length)).toEqual([2, 2, 1]);
+    expect(pages.flat()).toEqual(made);
+    expect(pages.flat()).not.toContain(old);
+  });
+
+  it("answers another account's endpoint or delivery as missing, and queues nothing", async () => {
+    const t = createTestContext();
+    const a = await account(t, "a@example.com");
+    const b = await account(t, "b@example.com");
+    const theirs = queued(await t.mutation(api.webhooks.apiSendTest, a.door)).id;
+    await deliverPass(t);
+    const intoTheirs = { ...b.door, endpointId: a.door.endpointId };
+    const missing = { ok: false, code: "not_found" };
+    expect(await t.mutation(api.webhooks.apiDeliveries, { ...intoTheirs, limit: 25 })).toMatchObject(missing);
+    expect(await t.mutation(api.webhooks.apiSendTest, intoTheirs)).toMatchObject(missing);
+    expect(await t.mutation(api.webhooks.apiResend, { ...intoTheirs, deliveryId: theirs })).toMatchObject(missing);
+    // Their delivery named under one's own endpoint, as an id and as a page's start.
+    expect(await t.mutation(api.webhooks.apiResend, { ...b.door, deliveryId: theirs })).toMatchObject(missing);
+    expect(await t.mutation(api.webhooks.apiDeliveries, { ...b.door, limit: 25, before: theirs })).toMatchObject({ ok: false });
+    expect(await t.run((ctx) => ctx.db.query("webhookDeliveries").collect())).toHaveLength(1);
+  });
+
+  it("shares one hour's 20 sends between Settings and the API, and queues nothing past it", async () => {
+    const t = createTestContext();
+    const { userId, door } = await account(t, "a@example.com");
+    for (let i = 0; i < MANUAL_SENDS_PER_HOUR; i++) {
+      aMomentLater();
+      if (i % 2) await as(t, userId).mutation(api.webhooks.sendTest, { endpointId: door.endpointId });
+      else queued(await t.mutation(api.webhooks.apiSendTest, door));
+    }
+    const r = await t.mutation(api.webhooks.apiSendTest, door);
+    expect(r).toMatchObject({ ok: false, code: "send_limit" });
+    expect(!r.ok && r.retryAfterSeconds).toBeGreaterThan(3000);
+    await expect(as(t, userId).mutation(api.webhooks.sendTest, { endpointId: door.endpointId })).rejects.toThrow(/this hour/);
+    expect(await t.run((ctx) => ctx.db.query("webhookDeliveries").collect())).toHaveLength(MANUAL_SENDS_PER_HOUR);
+  });
+
+  it("holds a test for a paused endpoint, and says so", async () => {
+    const t = createTestContext();
+    const { door } = await account(t, "a@example.com");
+    await t.run((ctx) => ctx.db.patch(door.endpointId as Id<"webhookEndpoints">, { pausedAt: Date.now() }));
+    expect(queued(await t.mutation(api.webhooks.apiSendTest, door)).status).toBe("held");
+    expect((await log(t, door)).deliveries[0]).toMatchObject({ status: "held", nextAttemptAt: null });
+  });
+
+  it("answers only this server", async () => {
+    const t = createTestContext();
+    const { door } = await account(t, "a@example.com");
+    const guess = { ...door, serverSecret: "guess" };
+    const refused = { ok: false, code: "misconfigured" };
+    expect(await t.mutation(api.webhooks.apiDeliveries, { ...guess, limit: 25 })).toMatchObject(refused);
+    expect(await t.mutation(api.webhooks.apiSendTest, guess)).toMatchObject(refused);
+    expect(await t.mutation(api.webhooks.apiResend, { ...guess, deliveryId: "x" })).toMatchObject(refused);
   });
 });
 

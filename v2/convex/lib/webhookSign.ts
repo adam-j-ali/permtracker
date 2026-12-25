@@ -48,6 +48,9 @@ export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
   "receipt_block.updated": "A USCIS receipt block you follow has news",
 };
 
+/** Deliveries one page of an endpoint's log may hold, asked for by the API. */
+export const DELIVERIES_PER_PAGE = 100;
+
 /**
  * The test event Settings' "Send test" sends to one endpoint (convex/webhooks.ts sendTest): type "ping", in the same
  * signed envelope, with this one line as its data's `message`. No endpoint subscribes to it; any endpoint can get it.

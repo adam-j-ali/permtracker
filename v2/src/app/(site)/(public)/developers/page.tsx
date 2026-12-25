@@ -612,6 +612,11 @@ export default function DevelopersPage() {
           </p>{" "}
           <p>Each delivery is a signed POST, the Standard Webhooks way, so any of its libraries can check it.</p>{" "}
           <p>
+            POST <code className="font-mono">/v1/webhooks/&#123;id&#125;/test</code> sends your endpoint a test event, and GET{" "}
+            <code className="font-mono">/v1/webhooks/&#123;id&#125;/deliveries</code> lists its last 30 days: what your server
+            answered, how many tries each took and when the next is due. Any delivered or failed one can be sent again.
+          </p>{" "}
+          <p>
             The receipt alerts and block follows your account confirms can reach your endpoints too. Ask for{" "}
             <code className="font-mono">receipt.status_changed</code> or{" "}
             <code className="font-mono">receipt_block.updated</code>, and each one comes beside its email, with the

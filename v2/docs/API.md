@@ -110,6 +110,12 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > failed read covers answers `unavailable` and is given back. The reads are key lists, so a batch of 25 sends the same
 > number of statements as a batch of one of each program. It never asks DOL live, and there's no assistants' tool.
 >
+> **An endpoint's deliveries (1.25.0).** `GET /v1/webhooks/{id}/deliveries` pages the last 30 days newest first
+> (`webhooks.apiDeliveries`, what Settings shows of each, never the event's body), and `POST .../{deliveryId}/resend`
+> and `POST /v1/webhooks/{id}/test` queue a delivery through the functions Settings' buttons call (`queueResend` and
+> `queueTest`), on the same 20 an hour per person (`MANUAL_SENDS_PER_HOUR`), charged before anything is queued.
+> Another account's endpoint or delivery is a 404. A sandbox key is answered `src/lib/api/webhookSamples.ts`.
+>
 > **One receipt number's last status (built, not offered yet).** `POST /v1/uscis/receipt-status` with
 > `{"receipt": "..."}` answers through `getReceiptLastStatus` (`src/lib/api/receiptStatus.ts`), and so does the
 > assistants' `get_receipt_status`, with a key. The number is never in an address, a log line, an error, the answer or a
@@ -290,7 +296,7 @@ document is right. The event names and their one-line labels are `WEBHOOK_EVENTS
 | `queue.moved` | The same snapshot's PERM analyst-review month differs from the last one seen. No watch needed. | Every endpoint that asks for it | `webhookSweeps.processingTimesPublished` |
 | `receipt.status_changed` | USCIS's status changes for a receipt the account gets alerts for, once the alert is confirmed from the email sent to the account's proved address. Every move after the first status found. | That account's endpoints that ask for it | `uscisAlerts.recordResults` |
 | `receipt_block.updated` | A receipt block the account follows (confirmed the same way) has news: its last number checked, the approved share passing 25, 50 or 75%, or a Monday's sum of the week. Each piece of news once. | That account's endpoints that ask for it | `blockAlerts.recordUpdate` |
-| `ping` | The Send test button in Settings. No endpoint asks for it, and any endpoint can get it. | The one endpoint tested | `webhooks.sendTest` |
+| `ping` | The Send test button in Settings, or `POST /v1/webhooks/{id}/test`. No endpoint asks for it, and any endpoint can get it. | The one endpoint tested | `webhooks.sendTest`, `webhooks.apiSendTest` |
 
 Each event is recorded once by its key (`enqueueEvent`, `convex/lib/webhookQueue.ts`), in the same transaction as the
 change it reports, and only an account whose plan carries webhooks is told (every account, while the paywall is off).
@@ -304,7 +310,7 @@ Deliveries of different events can arrive in any order.
 |---|---|
 | `Content-Type` | `application/json` |
 | `User-Agent` | `PERMTrackerWebhooks/1.0 (+https://permtracker.app/developers#webhooks)` |
-| `webhook-id` | `msg_` and the event's id. The same on every retry and on a send again from Settings, so use it to skip a delivery you've handled. |
+| `webhook-id` | `msg_` and the event's id. The same on every retry and on a send again from Settings or the API, so use it to skip a delivery you've handled. |
 | `webhook-timestamp` | When this attempt was sent, in whole seconds since 1970 |
 | `webhook-signature` | `v1,` and the base64 HMAC-SHA256 of `id.timestamp.body`. The header may carry several, space-separated. |
 

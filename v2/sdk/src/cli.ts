@@ -54,6 +54,9 @@ Usage: permtracker <command> [arguments] [--json] [--key <key>]
   webhooks                 your webhook endpoints
   webhooks add <url> <event ...>   a new endpoint (its secret is shown once)
   webhooks remove <id>     delete an endpoint
+  webhooks deliveries <id>   its last deliveries; add a page's "next" for older ones
+  webhooks resend <id> <delivery id>   send a delivery again
+  webhooks test <id>       send a test event
   me                       your key, your plan and what you've used
   login                    save your key        logout   forget it
 
@@ -180,6 +183,8 @@ function print(answer: Answer<unknown>, json: boolean): void {
   if (answer.meta?.url) process.stdout.write(`${answer.meta.url}\n`);
 }
 
+const ENDPOINT_ID = "an endpoint's id (list them with webhooks)";
+
 function need(args: string[], what: string): string {
   const v = args.join(" ").trim();
   if (!v) throw new PermTrackerError(400, "missing_argument", `Give ${what}.`, null, null);
@@ -276,12 +281,19 @@ export async function run(argv: string[]): Promise<number> {
         }
         answer = await pt.createWebhook({ url, events: events as WebhookEvent[] });
       } else if (sub === "remove") {
-        answer = await pt.deleteWebhook(need(rest, "an endpoint's id (list them with webhooks)"));
+        answer = await pt.deleteWebhook(need(rest, ENDPOINT_ID));
+      } else if (sub === "deliveries") {
+        answer = await pt.webhookDeliveries(need(rest.slice(0, 1), ENDPOINT_ID), { before: rest[1] });
+      } else if (sub === "resend") {
+        const id = need(rest.slice(0, 1), ENDPOINT_ID);
+        answer = await pt.resendDelivery(id, need(rest.slice(1), "the delivery's id (list them with webhooks deliveries)"));
+      } else if (sub === "test") {
+        answer = await pt.testWebhook(need(rest, ENDPOINT_ID));
       } else if (sub === undefined) {
         const list = await pt.webhooks();
         answer = { ...list, data: list.data.endpoints };
       } else {
-        process.stderr.write(`Unknown webhooks command "${sub}": use add or remove, or nothing to list them.\n`);
+        process.stderr.write(`Unknown webhooks command "${sub}": use add, remove, deliveries, resend or test, or nothing to list them.\n`);
         return 1;
       }
       break;
