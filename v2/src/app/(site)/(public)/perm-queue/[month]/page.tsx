@@ -833,7 +833,7 @@ function MonthActivity({
             return (
               <span
                 key={d.date}
-                className="flex h-full min-w-0 flex-1 flex-col justify-end"
+                className="month-col"
                 data-tip={`${shortDay(d.date)}\n${formatInt(d.certified)} certified, ${formatInt(d.denied)} denied, ${formatInt(d.withdrawn)} withdrawn`}
               >
                 <span className="block w-full bg-chart-purple" style={{ height: `${(d.withdrawn / max) * 100}%` }} />

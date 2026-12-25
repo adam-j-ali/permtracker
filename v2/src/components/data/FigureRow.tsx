@@ -57,7 +57,7 @@ const TREND_INK: Record<FigureTrend["tone"], string> = {
 export function TrendChip({ trend, className }: { trend: FigureTrend; className?: string }) {
   const Arrow = trend.dir === "up" ? TrendUpIcon : trend.dir === "down" ? TrendDownIcon : MinusIcon;
   return (
-    <span className={cn("inline-flex items-center gap-1 px-1.5 py-0.5 text-sm font-semibold leading-snug text-foreground", TREND_FILL[trend.tone], className)}>
+    <span className={cn("trend-chip", TREND_FILL[trend.tone], className)}>
       <Arrow aria-hidden="true" weight="bold" className={cn("size-4 shrink-0", TREND_INK[trend.tone])} />
       {keepWhole(trend.text)}
     </span>
@@ -105,7 +105,7 @@ export function Figure({
   return (
     <div
       data-source-kind={kindsOf(kind).join(" ")}
-      className={cn("flex-1 basis-40 px-4 py-3.5 sm:px-5 sm:py-4", number ? "min-w-min" : "min-w-0", TONE[tone])}
+      className={cn("figure-cell", number ? "min-w-min" : "min-w-0", TONE[tone])}
     >
       <p className="flex items-center gap-1.5 text-sm font-bold">
         {icon ? <span aria-hidden="true" className="inline-flex shrink-0 [&_svg]:size-4">{icon}</span> : null}
@@ -117,7 +117,7 @@ export function Figure({
       <p
         className={cn(
           "mt-1.5 font-heading font-bold tabular-nums",
-          number ? "whitespace-nowrap text-[1.75rem] leading-none sm:text-[2rem]" : "text-xl leading-tight sm:text-[1.375rem]",
+          number ? "figure-number" : "text-xl leading-tight sm:text-[1.375rem]",
         )}
       >
         {number ? value : keepWhole(value)}

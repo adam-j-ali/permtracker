@@ -58,7 +58,7 @@ export function MonthlyDecisionBars({
             const d = decided(point);
             if (d === null || !point) {
               return (
-                <div key={month} className="flex h-full min-w-0 flex-1 flex-col justify-end">
+                <div key={month} className="month-col">
                   <div
                     data-tip={`${MONTH_LONG(month)}\nUSCIS's data page doesn't list this month's report`}
                     className="h-full border border-dashed border-muted-foreground/60"
@@ -69,7 +69,7 @@ export function MonthlyDecisionBars({
             const deniedShare = d > 0 ? (point.denied! / d) * 100 : 0;
             const href = hrefFor?.(month);
             return (
-              <div key={month} className="flex h-full min-w-0 flex-1 flex-col justify-end">
+              <div key={month} className="month-col">
                 <div
                   data-href={href}
                   data-open={href ? MONTH_LONG(month) : undefined}
@@ -89,7 +89,7 @@ export function MonthlyDecisionBars({
         {/* Hidden from a screen reader, which reads the table below instead: the year under each January. */}
         <div aria-hidden="true" className="mt-1.5 flex gap-px sm:gap-0.5">
           {months.map(({ month }, i) => (
-            <span key={month} className="relative min-w-0 flex-1 text-sm tabular-nums text-muted-foreground">
+            <span key={month} className="month-name">
               {month.endsWith("-01") || i === 0 ? (
                 <span className="absolute left-0 whitespace-nowrap">{month.endsWith("-01") ? month.slice(0, 4) : ""}</span>
               ) : null}{" "}

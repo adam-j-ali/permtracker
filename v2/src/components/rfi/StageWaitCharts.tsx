@@ -137,7 +137,7 @@ export function StageWeekBars({ weeks, label }: { weeks: readonly WeekExits[]; l
       <ChartTips label={label} className="mt-4">
         <div className="flex h-48 items-end gap-1 sm:gap-2">
           {weeks.map((w) => (
-            <div key={w.weekStart} className="flex h-full min-w-0 flex-1 flex-col justify-end">{" "}
+            <div key={w.weekStart} className="month-col">{" "}
               <div
                 className={cn("flex flex-col-reverse border border-foreground/40", w.partial && "border-dashed")}
                 style={{ height: `${Math.max(w.total > 0 ? 2 : 0, (w.total / max) * 100)}%` }}

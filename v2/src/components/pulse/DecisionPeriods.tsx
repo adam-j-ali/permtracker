@@ -346,7 +346,7 @@ function YearShape({ year }: { year: DecisionViews["year"] }) {
                 <div
                   key={m.month}
                   data-tip={`${MONTH_NAMES[m.month - 1]}\n${m.perWorkday === null ? "No working day" : `About ${formatInt(m.perWorkday)} a working day`}\nAverage of ${span}`}
-                  className="flex h-full min-w-0 flex-1 flex-col justify-end"
+                  className="month-col"
                 >
                   <div
                     className="border-t-2 border-data-good-ink bg-chart-green"

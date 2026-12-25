@@ -35,7 +35,7 @@ export function WeekdayDecisions({ doc, form }: { doc: WeekdaysDoc | null; form:
           {bars.map((b) => {
             const all = b.approved + b.denied;
             return (
-              <div key={b.name} className="flex h-full min-w-0 flex-1 flex-col justify-end">
+              <div key={b.name} className="month-col">
                 <span aria-hidden="true" className="whitespace-nowrap pb-1 text-center text-sm tabular-nums tracking-tight">{formatInt(b.average)}{" "}</span>
                 <div
                   data-tip={`${b.name}\nAbout ${formatInt(b.average)} decisions on an average one\n${formatInt(b.approved)} approved and ${formatInt(b.denied)} denied over ${b.days} ${b.days === 1 ? "day" : "days"}`}

@@ -111,13 +111,13 @@ function Head({ s, count, figure, countInFold }: { s: Figure; count: string; fig
     // one-line width and left the count one letter wide.
     <span className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto]">
       <span className="col-span-2 flex min-w-0 items-start gap-1.5 sm:col-span-1">
-        <CaretDownIcon className="mt-1 size-3.5 shrink-0 text-muted-foreground group-open/row:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" aria-hidden="true" />{" "}
+        <CaretDownIcon className="step-caret group-open/row:rotate-180" weight="bold" aria-hidden="true" />{" "}
         <span className="min-w-0 font-heading text-base font-bold leading-snug">
           <KeepWhole>{s.label}</KeepWhole>
         </span>
       </span>{" "}
       <span className={cn("col-start-1 whitespace-nowrap pl-5 text-sm text-muted-foreground sm:row-start-2", countInFold && "max-sm:hidden")}>{count}</span>{" "}
-      <span className="col-start-2 row-start-2 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 justify-self-end text-right sm:row-span-2 sm:row-start-1">
+      <span className="step-head">
         {figure}
       </span>
     </span>
@@ -125,7 +125,7 @@ function Head({ s, count, figure, countInFold }: { s: Figure; count: string; fig
 }
 
 const SUMMARY =
-  "block cursor-pointer list-none px-3 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden";
+  "step-row";
 const FOLD = "px-3 pb-4 pl-8 text-sm leading-relaxed text-soft [&>*+*]:mt-1.5";
 
 function StepRow({

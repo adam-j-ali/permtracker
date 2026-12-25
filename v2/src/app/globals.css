@@ -2159,6 +2159,15 @@ html.privacy-mask [data-private] ::placeholder {
   .col-part { @apply relative border-t-2 flex-1; }
   .col-stack { @apply flex w-full flex-col-reverse; }
   .col-top { @apply absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums text-soft; }
+  .month-col { @apply flex h-full min-w-0 flex-1 flex-col justify-end; }
+  .month-name { @apply relative min-w-0 flex-1 text-sm tabular-nums text-muted-foreground; }
+  .form-chip { @apply inline-flex min-h-11 items-center border-2 border-border px-3 text-sm font-semibold hover:border-foreground; }
+  .trend-chip { @apply inline-flex items-center gap-1 px-1.5 py-0.5 text-sm font-semibold leading-snug text-foreground; }
+  .figure-cell { @apply flex-1 basis-40 px-4 py-3.5 sm:px-5 sm:py-4; }
+  .figure-number { @apply whitespace-nowrap text-[1.75rem] leading-none sm:text-[2rem]; }
+  .step-head { @apply col-start-2 row-start-2 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 justify-self-end text-right sm:row-span-2 sm:row-start-1; }
+  .step-row { @apply block cursor-pointer list-none px-3 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden; }
+  .step-caret { @apply mt-1 size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none; }
   .figure-rows > tr { @apply border-t-2 border-border/30; }
   .figure-rows > tr > * { @apply px-3 py-3; }
   .figure-rows > tr > th { @apply font-semibold; }

@@ -2144,7 +2144,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {others.map((p) => (
             <Fragment key={p.slug}>
               <li>
-                <Link href={`/uscis-processing-times/${p.slug}`} className="inline-flex min-h-[44px] items-center border-2 border-border px-3 text-sm font-semibold hover:border-foreground">
+                <Link href={`/uscis-processing-times/${p.slug}`} className="form-chip">
                   {p.form}
                 </Link>{" "}
               </li>

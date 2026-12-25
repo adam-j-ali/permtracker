@@ -69,7 +69,7 @@ export function FilingMonthBars({
               const flagged = i === flagAt;
               const anchor = i < 2 ? "left-0" : i > shown.length - 3 ? "right-0" : "left-1/2 -translate-x-1/2";
               return (
-                <div key={m.month} className="relative flex h-full min-w-0 flex-1 flex-col justify-end">
+                <div key={m.month} className="month-col relative">
                   {flagged ? (
                     <span
                       className={cn(

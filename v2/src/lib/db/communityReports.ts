@@ -73,7 +73,7 @@ export interface ReportedStepRow {
 }
 
 /** The rows a page lists before it points to the master search for the rest. */
-export const NEWEST_STEPS = 30;
+export const NEWEST_STEPS = 20;
 
 /**
  * The newest finished steps people reported, of the steps asked for (`stepsOfForm`), a row each with its own dates and days (`reported_steps`,

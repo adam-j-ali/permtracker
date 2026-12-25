@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -9,6 +11,7 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
  */
 describe("Figure", () => {
   it("keeps a number on one line, in a tile that won't shrink below it", () => {
+    expect(readFileSync("src/app/globals.css", "utf8")).toMatch(/\.figure-number \{ @apply whitespace-nowrap /);
     render(
       <FigureRow>
         <Figure kind="measured" label="Median wage" value="$119,350" note="offered, per year" />
@@ -20,7 +23,7 @@ describe("Figure", () => {
     );
     for (const v of ["$119,350", "99.8%", "1,617", "347", "3.9 mo"]) {
       const value = screen.getByText(v);
-      expect(value.className, v).toMatch(/\bwhitespace-nowrap\b/);
+      expect(value.className, v).toMatch(/\bfigure-number\b/);
       expect(value.parentElement!.className, v).toMatch(/\bmin-w-min\b/);
       expect(value.parentElement!.className, v).not.toMatch(/\bmin-w-0\b/);
     }
