@@ -114,8 +114,8 @@ export function MyReceiptRow({
           {block ? (
             <>
               <BlockMixBar mix={block.mix} size="sm" label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block} by status`} />{" "}
-              <p className="mt-1 text-sm text-muted-foreground">
-                <Link href={`/uscis-receipt-blocks/${block.block}${block.form ? `#form=${block.form}` : ""}`} className="link">
+              <p className="text-sm text-muted-foreground">
+                <Link href={`/uscis-receipt-blocks/${block.block}${block.form ? `#form=${block.form}` : ""}`} className="link inline-flex min-h-11 items-center">
                   {`${block.block}: ${formatShareOf(approved, block.mix.total)} approved`}
                 </Link>
               </p>
@@ -164,8 +164,8 @@ function FollowedByEmail({ followed }: { followed: Followed }): ReactNode {
     <div className="border-t-2 border-border px-5 pb-4 pt-3">
       <h3 className="text-sm font-bold">Followed by email{" "}</h3>{" "}
       <PagedList listClassName="divide-y divide-border" items={followed} noun="receipts" label="Receipts followed by email" render={(f) => (
-          <li key={f.receipt} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-            <Link href={`/uscis-case-status?receipt=${encodeURIComponent(f.receipt)}`} className="font-mono text-base underline underline-offset-4" data-private>
+          <li key={f.receipt} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1">
+            <Link href={`/uscis-case-status?receipt=${encodeURIComponent(f.receipt)}`} className="inline-flex min-h-11 items-center font-mono text-base underline underline-offset-4" data-private>
               {f.receipt}
             </Link>{" "}
             {f.watch.group ? (
