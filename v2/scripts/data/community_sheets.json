@@ -77,6 +77,27 @@
       "shared_where": "r/EB2NIW_I485_AOS"
     },
     {
+      "key": "portland-me-fo",
+      "name": "Portland, Maine I-485 transfers",
+      "office": "POM",
+      "sheet_id": "1Ol4uS1HSqMvL_cSqOf9KoECzwgAN53x2thJCPYW4C9I",
+      "shared_where": "r/EB2NIW_I485_AOS"
+    },
+    {
+      "key": "portland-or-fo",
+      "name": "Portland, OR I-485 transfers",
+      "office": "POO",
+      "sheet_id": "1q3eaJuAlKXocDWRSkrQxJCnE005jMnoTPkbQCFLJ4cc",
+      "shared_where": "r/EB2NIW_I485_AOS"
+    },
+    {
+      "key": "newark-fo",
+      "name": "Newark I-485 transfers",
+      "office": "NEW",
+      "sheet_id": "1uc6_VVzwL3DHSdAzSI7P3-0me38o_kN2V1LaSQOG_co",
+      "shared_where": "r/EB2NIW_I485_AOS"
+    },
+    {
       "key": "eb1b-aos",
       "name": "EB-1B AOS timeline",
       "sheet_id": "16mrKROoyADDWumNMmD6hql1UBSDHLmga_EO7As8jy2E",
