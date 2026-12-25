@@ -205,7 +205,6 @@ function StepRow({
           ) : null}{" "}
           <p>{`Median ${formatDays(s.median!)}, the middle half ${formatInt(s.p25!)} to ${formatDays(s.p75!)}.`}</p>{" "}
           {withinWords(s) ? <p>{withinWords(s)}</p> : null}{" "}
-          {average ? <p>{WHY_MEDIAN}</p> : null}{" "}
           {trend ? <p>{`${trend.text} ${trend.dir === "level" ? "from" : "than"} the 6 months before (${formatDays(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
           {own.map((m) => (
             <Fragment key={m.name}>
@@ -366,6 +365,8 @@ export function StepFigures({
           ))}
         </ul>
       </div>{" "}
+      {/* Said once for every row, on the list that carries the key. */}
+      {legend && drawn.some((s) => averageWords(s)) ? <p className="mt-3 max-w-3xl text-sm leading-relaxed text-soft">{WHY_MEDIAN}</p> : null}{" "}
       {pages ? <ListPages listId={pages.id} total={drawn.length} phonePerPage={PHONE_STEPS} paramKey={pages.id} noun={pages.noun} /> : null}{" "}
       {allHref ? (
         <p className="mt-4 text-base">
