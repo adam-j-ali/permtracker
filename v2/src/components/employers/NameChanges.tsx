@@ -19,6 +19,8 @@ export function NameChanges({ slug, className }: { slug: string; className?: str
             {keepWhole(c.name)}
           </Link>
         );
+        // A name ending "Inc." already carries the sentence's period.
+        const stop = c.name.endsWith(".") ? "" : ".";
         return (
           <li key={c.slug} className="[overflow-wrap:anywhere]">
             {c.printed ? (
@@ -27,17 +29,17 @@ export function NameChanges({ slug, className }: { slug: string; className?: str
                 {"A filing names this employer as “"}
                 <span translate="no">{keepWhole(c.printed)}</span>
                 {`”. Filings under the ${c.is === "was" ? "older" : "newer"} name are on the page for `}
-                {link}.
+                {link}{stop}
               </>
             ) : c.is === "was" ? (
               <>
                 {c.until ? `Until ${longDate(c.until)}, this company filed as ` : "This company used to file as "}
-                {link}.
+                {link}{stop}
               </>
             ) : (
               <>
                 {c.until ? `The company changed this name on ${longDate(c.until)}. Its newer filings are under ` : "The company changed this name. Its newer filings are under "}
-                {link}.
+                {link}{stop}
               </>
             )}{" "}
           </li>

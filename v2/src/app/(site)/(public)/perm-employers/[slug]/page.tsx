@@ -1174,7 +1174,6 @@ export default async function EmployerPage({
             <EnforcementNotice slug={canonicalSlug} className="mb-6" />{" "}
             <DebarmentNotice rows={debarments} pageName={row.name} today={today} className="mb-6" />{" "}
             <NameChanges slug={canonicalSlug} className="mb-6" />{" "}
-            <RelatedEmployers related={related} className="mb-6" />{" "}
             <ReliabilityBand
               reliability={reliability}
               baselineDenialPct={baselineDenialPct}
@@ -1199,6 +1198,7 @@ export default async function EmployerPage({
                 <FilingPace months={starts.permMonths} thisMonth={today.slice(0, 7)} newestFiled={starts.newestPerm} className="mt-8" />
               </SearchParamsBoundary>
             ) : null}{" "}
+            <RelatedEmployers related={related} className="mt-8" />{" "}
             {/* The questions people search, answered from the figures above and below: after the case box and the
                 overview, before the chapters. */}
             <EmployerAnswers name={row.name} answers={answers} links={answerLinks} className="mt-8" />
