@@ -185,8 +185,6 @@ const HUB_ONLY_FORMS: readonly (readonly [string, string])[] = [
   ["I-956G", "i-956g i956g regional center annual statement"],
   ["I-956H", "i-956h i956h regional center bona fides"],
   ["I-956K", "i-956k i956k regional center promoters registration"],
-  ["N-336", "n-336 n336 naturalization hearing appeal denied citizenship"],
-  ["N-648", "n-648 n648 medical certification disability exception citizenship test"],
   ["I-941", "i-941 i941 entrepreneur parole"],
   ["DS-230", "ds-230 ds230 immigrant visa application"],
 ];

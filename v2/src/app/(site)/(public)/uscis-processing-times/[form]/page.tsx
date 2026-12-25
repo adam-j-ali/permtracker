@@ -2043,7 +2043,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <KeepWhole>{`USCIS posts no processing time for the ${page.form} on its processing-times page, and its quarterly workbook gives no median for it. The counts above are what it does publish.`}</KeepWhole>
           </p>
         </FinePrint>
-      ) : (
+      ) : categories.length > 0 ? (
         <FinePrint summary="Why USCIS's own case page shows a different time" className="mt-2">
           <p className="max-w-2xl text-base leading-relaxed">
             The median is the time half of the cases USCIS finished in a quarter took, over every category together. Its
@@ -2055,7 +2055,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <KeepWhole>{"sets them side by side for the I-140."}</KeepWhole>
           </p>
         </FinePrint>
-      )}{" "}
+      ) : null}{" "}
         </>
       }
       questions={
