@@ -2327,5 +2327,14 @@
     },
     "credit": "Screenshot of permtracker.app, December 25, 2026",
     "alt": "PERM Tracker's article on USCIS myths: of the I-485s still waiting on November 30, 2026, 7.7% filed June to August 2026 were approved in the next 20 days, against 1.2% filed June to August 2025"
+  },
+  "changelog/visa-bulletin-countries-over-time": {
+    "capture": {
+      "url": "/visa-bulletin",
+      "scroll": "#compare",
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 25, 2026",
+    "alt": "PERM Tracker's chart of the EB-2 final action date from January 2024 to January 2027: India's moved forward 2 years, to March 1, 2014, and all other countries' 3 years and 2 months, to January 1, 2026"
   }
 }
