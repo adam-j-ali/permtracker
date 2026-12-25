@@ -64,11 +64,14 @@ const zero = (): Outcomes => ({ certified: 0, denied: 0, withdrawn: 0, decided: 
 /** How far back the last whole working day is looked for: past the longest run of closed days (a holiday weekend). */
 const LOOKBACK_DAYS = 10;
 
-/** DOL's newest working day before `day`: the last whole day every board's today reading sets beside today. */
-export function lastWorkdayBefore(day: string): string | null {
+/**
+ * DOL's newest working day before `day`: the last whole day every board's today reading sets beside today. `works` is
+ * the work's own rule for a day, for the one line that runs through an ordered closing (isLcaWorkday).
+ */
+export function lastWorkdayBefore(day: string, works: (iso: string) => boolean = isDolWorkday): string | null {
   for (let i = 1; i <= LOOKBACK_DAYS; i++) {
     const d = dayFromNumber(dayNumber(day) - i);
-    if (isDolWorkday(d)) return d;
+    if (works(d)) return d;
   }
   return null;
 }

@@ -23,7 +23,7 @@
 import { type ActivityDay, type WeekdayProfile, fillZeros, weekdayIndex, weekdayProfile } from "@/lib/activityStats";
 import { dolClosedName } from "@/lib/perm";
 import { SHUTDOWN_WINDOW_END, inShutdownWindow } from "@/lib/permShutdown2025";
-import { isDolWorkday, recentWeekdays } from "@/lib/pulseStats";
+import { isDolWorkday, isLcaWorkday, recentWeekdays } from "@/lib/pulseStats";
 import { MS_PER_DAY } from "@/lib/time";
 
 export const PERIOD_UNITS = ["day", "week", "month", "year"] as const;
@@ -87,6 +87,15 @@ export function yearBefore(day: string): string {
 
 /** A day DOL decides cases: Monday to Friday, not a day federal offices were closed, not a day of the 2025 shutdown. */
 export const isWorkday = (day: string) => isDolWorkday(day) && !inShutdownWindow(day);
+
+/**
+ * How a record counts its days: every calendar day (false, a record of filings), DOL's working days (true), or the LCA
+ * line's, which DOL works through a day federal offices are closed by order ("lca", isLcaWorkday).
+ */
+export type WorkdayRule = boolean | "lca";
+
+/** Whether DOL works a day, by a record's own rule. */
+export const worksOn = (day: string, rule: WorkdayRule): boolean => (rule === "lca" ? isLcaWorkday(day) && !inShutdownWindow(day) : isWorkday(day));
 
 function eachDay(from: string, to: string): string[] {
   const out: string[] = [];

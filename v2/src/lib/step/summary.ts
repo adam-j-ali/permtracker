@@ -23,7 +23,7 @@ import { formatInt } from "@/lib/format";
 import { clockLabel, dayFromNumber, dayNumber } from "@/lib/time";
 import { MONTH_ABBR, shortDate, weekdayName } from "@convex/lib/months";
 
-import { isWorkday } from "@/lib/decisionPeriods";
+import { worksOn, type WorkdayRule } from "@/lib/decisionPeriods";
 import { dolClosedWords } from "@/lib/perm";
 import { inShutdownWindow } from "@/lib/permShutdown2025";
 
@@ -188,7 +188,7 @@ export function compareOf(s: StepSeries, pick: Pick, today: string, set?: Period
     end = minDay(against.end, addDays(against.start, dayNumber(base.end) - dayNumber(pick.period.start)));
     // DOL's days: as many working days as the pick has run, so a month that began on a Tuesday isn't set beside one
     // that began on a Sunday.
-    if (s.workdays && cut) end = workdaysOn(start, base.workdays + base.missing, against.end);
+    if (s.workdays && cut) end = workdaysOn(start, base.workdays + base.missing, against.end, s.workdays);
   }
   if (start < s.first) return refuse(`Our record starts ${shortDate(s.first)}, so ${label} can't be set beside it.`);
   if (s.last === null || start > s.last) return refuse(`${label} isn't counted yet.`);
@@ -243,10 +243,10 @@ export function compareOf(s: StepSeries, pick: Pick, today: string, set?: Period
 }
 
 /** The day `n` working days into a span starting `start`, never past `cap`. */
-function workdaysOn(start: string, n: number, cap: string): string {
+function workdaysOn(start: string, n: number, cap: string, rule: WorkdayRule): string {
   let seen = 0;
   for (let d = start; d < cap; d = addDays(d, 1)) {
-    if (isWorkday(d)) seen += 1;
+    if (worksOn(d, rule)) seen += 1;
     if (seen >= n) return d;
   }
   return cap;
@@ -265,7 +265,7 @@ const rate = (x: number) => (x >= 100 ? formatInt(Math.round(x)) : x.toFixed(1).
  * A change in words, never by colour alone: "up 1,312 (6.5%)", "down 14 (2.3%)", "no change", "up 3, from 2" for a
  * small earlier figure, and per working day "up 6.5% a working day (1,023 against 960)".
  */
-export function changeWords(m: MeasureChange, workdays: boolean): string {
+export function changeWords(m: MeasureChange, workdays: WorkdayRule): string {
   const c = m.change;
   if (c.direction === "same") return "no change";
   const dir = c.direction === "up" ? "up" : "down";
@@ -444,13 +444,13 @@ export function barsOf(s: StepSeries, pick: Pick, today: string, set?: Period | 
     // nearest the same place in the other period, so a Sunday is never set beside a Thursday.
     const theirs = barsIn(s, against, unit, today);
     const byDay = new Map(theirs.map((o) => [o.key, o]));
-    const theirWork = theirs.filter((o) => isWorkday(o.key));
+    const theirWork = theirs.filter((o) => worksOn(o.key, s.workdays));
     let n = 0;
     const offset = dayNumber(against.start) - dayNumber(window.start);
     for (const b of bars) {
       let o: StepBar | undefined;
       if (s.workdays) {
-        if (!isWorkday(b.key)) continue;
+        if (!worksOn(b.key, s.workdays)) continue;
         o = theirWork[n];
         n += 1;
       } else {
@@ -488,7 +488,7 @@ const GRAIN_WORD: Record<Period["grain"], string> = {
 };
 
 /** The marks' words in the key: the compared period and how its bars line up. */
-function keyOf(pick: Pick, against: Period | null, asItself: boolean, unit: Grain, workdays: boolean, today: string): string | null {
+function keyOf(pick: Pick, against: Period | null, asItself: boolean, unit: Grain, workdays: WorkdayRule, today: string): string | null {
   if (!against) return null;
   const name = periodLabel(against);
   if (pick.period.grain === "day" && pick.period.start === today) return `${name}, to the same time of day`;

@@ -20,7 +20,8 @@
  */
 
 import { chartMonths } from "@/lib/filingMonths";
-import { isWorkday } from "@/lib/decisionPeriods";
+import { worksOn } from "@/lib/decisionPeriods";
+import { isLcaWorkday } from "@/lib/pulseStats";
 import { lcaDayOf, lcaDays, wholeMonthDays, type LcaDay, type LcaMoveRow } from "@/lib/lcaBoard";
 import { lastWholeMonth } from "@/lib/pwdBoardMonths";
 import { dayFromNumber, dayNumber } from "@/lib/time";
@@ -104,7 +105,7 @@ function decided(input: LcaRecordsInput, readDay: string | null, days: readonly 
           day: today,
           asOf,
           values: values(byDate.get(today) ?? { certified: 0, denied: 0, withdrawn: 0 }),
-          sameHour: [...new Set([workdayBefore(today), addDays(today, -7), addDays(today, -364)])]
+          sameHour: [...new Set([workdayBefore(today, "lca"), addDays(today, -7), addDays(today, -364)])]
             .filter((d) => d >= checkFirst && d <= last)
             .sort()
             .map((d) => ({ day: d, values: sameHourOn(input.moves, d, asOf) })),
@@ -116,7 +117,8 @@ function decided(input: LcaRecordsInput, readDay: string | null, days: readonly 
     first,
     last,
     dayFrom: checkFirst,
-    workdays: true,
+    // DOL certifies LCAs through a day federal offices are closed by order.
+    workdays: "lca",
     monthOn: (ym) => fileMonths.get(ym) ?? null,
     valueOn: (day) => {
       const d = byDate.get(day);
@@ -160,8 +162,8 @@ function filed(input: LcaRecordsInput, readDay: string | null): SeriesWire | nul
 }
 
 function weekBefore(today: string, byDate: ReadonlyMap<string, LcaDay>): LcaDay | null {
-  const last = lastWorkdayBefore(today);
+  const last = lastWorkdayBefore(today, isLcaWorkday);
   if (!last) return null;
   const day = addDays(last, -7);
-  return isWorkday(day) ? (byDate.get(day) ?? null) : null;
+  return worksOn(day, "lca") ? (byDate.get(day) ?? null) : null;
 }

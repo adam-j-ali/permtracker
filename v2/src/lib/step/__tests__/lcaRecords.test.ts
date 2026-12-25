@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { lcaRecords, type LcaRecordsInput } from "../lcaRecords";
-import { readSeries } from "../record";
+import { workdayBefore } from "../pick";
+import { dayState, readSeries, tallySpan } from "../record";
 import type { LcaMoveRow } from "@/lib/lcaBoard";
 
 /** An instant in Eastern Standard Time (every day here is after Nov 1 2026, or before it in EDT where said). */
@@ -65,7 +66,7 @@ describe("the LCA step's records", () => {
     const s = readSeries(lcaRecords(base).decided!);
 
     // Assert: September started on its 3rd, so the record opens with October, as the board's decided bars do.
-    expect([s.first, s.dayFrom, s.last, s.workdays]).toEqual(["2026-10-01", "2026-10-01", "2026-12-01", true]);
+    expect([s.first, s.dayFrom, s.last, s.workdays]).toEqual(["2026-10-01", "2026-10-01", "2026-12-01", "lca"]);
     expect(s.day("2026-11-30")).toEqual([1500, 3, 10]);
     // A Saturday holds the withdrawals that morning's pass saw; a holiday morning saw nothing leave.
     expect(s.day("2026-11-28")).toEqual([0, 0, 4]);
@@ -93,6 +94,22 @@ describe("the LCA step's records", () => {
     expect(s.month("2026-01")).toBeNull();
     // October is the check's: its days, never the files' month.
     expect(s.day("2026-11-30")).toEqual([1500, 3, 10]);
+  });
+
+  it("counts a day closed by executive order as worked, sets it beside its neighbours, and never a holiday", () => {
+    // Christmas Eve 2026: DOL certified its usual batch of LCAs with federal offices closed by order.
+    const batch = (day: string): LcaMoveRow => ({ t: est(day, 5, 47), to: "CERTIFIED", n: 1500 });
+    const days = ["2026-12-01", "2026-12-02", "2026-12-17", "2026-12-22", "2026-12-23", "2026-12-24"];
+    const record = lcaRecords({ ...base, today: "2026-12-25", asOf: est("2026-12-24", 5, 50), moves: [...moves().filter((m) => m.t < est("2026-12-01", 0)), ...days.map(batch)] });
+    const s = readSeries(record.decided!);
+    expect(dayState(s, "2026-12-24", "2026-12-28")).toBe("counted");
+    expect(dayState(s, "2026-11-26", "2026-12-28")).toBe("off");
+    expect(tallySpan(s, "2026-12-24", "2026-12-24")).toMatchObject({ workdays: 1, missing: 0 });
+    expect(workdayBefore("2026-12-28", s.workdays)).toBe("2026-12-24");
+    // The PERM decisions' and the wage requests' own rule keeps the day off.
+    expect(workdayBefore("2026-12-28", true)).toBe("2026-12-23");
+    // The strip's week before the last full day, Dec 24.
+    expect(record.weekBefore?.date).toBe("2026-12-17");
   });
 
   it("leaves out a files' month that isn't whole", () => {
