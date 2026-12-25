@@ -70,7 +70,7 @@ export function buildRfiTrack(run: RfiRun): RfiTrack {
   const byDepth = (pts: Plane[]) => [...pts].sort((a, b) => k.depthOf([a[0], a[1], 0], P) - k.depthOf([b[0], b[1], 0], P));
 
   // a rail or a sleeper along any direction: a thin bar from one plane point to another
-  const bar = (from: Plane, to: Plane, width: number, z: number, h: number, tone: k.Tone = "mid") => {
+  const bar = (from: Plane, to: Plane, width: number, z: number, h: number, tone: k.Tone = "mid", role = "c-dark") => {
     const dx = to[0] - from[0];
     const dy = to[1] - from[1];
     const len = Math.hypot(dx, dy) || 1;
@@ -82,7 +82,7 @@ export function buildRfiTrack(run: RfiRun): RfiTrack {
       [to[0] - nx, to[1] - ny],
       [from[0] - nx, from[1] - ny],
     ];
-    return S(k.extrude(ring, z, h, P), { tone, crease: "none" });
+    return S(k.extrude(ring, z, h, P), { tone, crease: "none", className: `iso-thin ${role}` });
   };
 
   // a run of track between two centre-line points: sleepers every two days, then both rails
@@ -96,7 +96,7 @@ export function buildRfiTrack(run: RfiRun): RfiTrack {
     for (let s = 0; s <= len; s += X(2)) {
       const cx = from[0] + (dx / len) * s;
       const cy = from[1] + (dy / len) * s;
-      out.push(bar([cx - nx * 7, cy - ny * 7], [cx + nx * 7, cy + ny * 7], 2, 0, 0.8, "lo"));
+      out.push(bar([cx - nx * 7, cy - ny * 7], [cx + nx * 7, cy + ny * 7], 2, 0, 0.8, "lo", "c-stone"));
     }
     for (const side of [-GAUGE, GAUGE]) {
       out.push(bar([from[0] + nx * side, from[1] + ny * side], [to[0] + nx * side, to[1] + ny * side], RAIL_W, 0.8, RAIL_H));
@@ -108,18 +108,18 @@ export function buildRfiTrack(run: RfiRun): RfiTrack {
   // the plate, on four feet
   back.push(`<path class="iso-halo" d="${k.haloOf(PLATE, -PLATE_H - FOOT_H, PLATE_H, P)}"/>`);
   for (const [x, y] of byDepth(k.corners(PLATE, 14))) {
-    back.push(S(k.cylinder(x, y, 5, -PLATE_H - FOOT_H, FOOT_H, P, 24), { tone: "lo" }));
+    back.push(S(k.cylinder(x, y, 5, -PLATE_H - FOOT_H, FOOT_H, P, 24), { tone: "lo", className: "c-stone" }));
   }
-  back.push(S(k.slabOf(PLATE, -PLATE_H, PLATE_H, P, 8, 1.2), { tone: "mid" }));
+  back.push(S(k.slabOf(PLATE, -PLATE_H, PLATE_H, P, 8, 1.2), { tone: "mid", className: "c-ground" }));
   back.push(L(k.planOutline(k.insetPlan(PLATE, 4), 0, P), { tone: "faint" }));
   const screws = k.corners(PLATE, 8);
   back.push(L(screws.map(([x, y]) => k.ring(x, y, 1.8, 0, P, 16)).join(""), { tone: "lo" }));
 
   // the response window: a bar on two brackets behind the siding, from the RFI to DOL's last day
   for (const x of [BAR.x + 2, BAR.x + BAR.w - 2]) {
-    back.push(S(k.slabOf({ x: x - 2, y: BAR.y - 1, w: 4, d: BAR.d + 2, r: 0.8 }, 0, BAR_Z, P, 3, 0.3), { tone: "mid" }));
+    back.push(S(k.slabOf({ x: x - 2, y: BAR.y - 1, w: 4, d: BAR.d + 2, r: 0.8 }, 0, BAR_Z, P, 3, 0.3), { tone: "mid", className: "c-stone" }));
   }
-  back.push(S(k.slabOf(BAR, BAR_Z, 3, P, 3, 0.4), { tone: "mid" }));
+  back.push(S(k.slabOf(BAR, BAR_Z, 3, P, 3, 0.4), { tone: "mid", className: "c-wait" }));
   const barTicks = k.topTicks(X(0), X(run.dueDays), X(5), 2, BAR.y + BAR.d - 0.2, BAR_Z + 3, [1.2, 2.4], P);
   back.push(L(barTicks.minor, { tone: "faint" }), L(barTicks.major, { tone: "lo" }));
 
@@ -137,22 +137,22 @@ export function buildRfiTrack(run: RfiRun): RfiTrack {
 
   // switch stands at the two junctions, on the line's front side
   for (const x of [X(0), X(run.leaveDay)]) {
-    back.push(S(k.slabOf({ x: x - 2.4, y: 8, w: 4.8, d: 4, r: 0.6 }, 0, 2.4, P, 2, 0.3), { tone: "mid" }));
-    back.push(S(k.cylinder(x, 10, 0.7, 2.4, 6, P, 12), { tone: "mid" }));
+    back.push(S(k.slabOf({ x: x - 2.4, y: 8, w: 4.8, d: 4, r: 0.6 }, 0, 2.4, P, 2, 0.3), { tone: "mid", className: "c-amber" }));
+    back.push(S(k.cylinder(x, 10, 0.7, 2.4, 6, P, 12), { tone: "mid", className: "c-amber iso-thin" }));
     back.push(D([at([x, 10, 8.4])], { size: 0.6 }));
   }
 
   // the decision gate's back post
-  back.push(S(k.slabOf({ x: gx - 1.8, y: -11, w: 3.6, d: 3.6, r: 0.6 }, 0, GATE_Z, P, 2, 0.3), { tone: "mid" }));
+  back.push(S(k.slabOf({ x: gx - 1.8, y: -11, w: 3.6, d: 3.6, r: 0.6 }, 0, GATE_Z, P, 2, 0.3), { tone: "mid", className: "c-info" }));
 
   // the cart: a case file on a flat wagon
   const cart: string[] = [];
   const BODY: Plan = { x: -7, y: -6, w: 14, d: 12, r: 1.2 };
-  cart.push(`<path class="iso-halo" d="${k.haloOf(k.insetPlan(BODY, 1), 0.8, 0.1, P)}" style="filter:blur(3px)"/>`);
+  cart.push(`<path class="iso-halo" d="${k.haloOf(k.insetPlan(BODY, 1), 0.8, 0.1, P)}"/>`);
   for (const x of [-4.5, 4.5]) {
-    cart.push(S(k.slabOf({ x: x - 2, y: -GAUGE - 1.5, w: 4, d: GAUGE * 2 + 3, r: 0.8 }, RAIL_H + 0.8, 2, P, 2, 0.3), { tone: "lo" }));
+    cart.push(S(k.slabOf({ x: x - 2, y: -GAUGE - 1.5, w: 4, d: GAUGE * 2 + 3, r: 0.8 }, RAIL_H + 0.8, 2, P, 2, 0.3), { tone: "lo", className: "c-dark iso-thin" }));
   }
-  cart.push(S(k.slabOf({ x: -8, y: -6.5, w: 16, d: 13, r: 1 }, RAIL_H + 2.8, 1.6, P, 3, 0.3), { tone: "mid" }));
+  cart.push(S(k.slabOf({ x: -8, y: -6.5, w: 16, d: 13, r: 1 }, RAIL_H + 2.8, 1.6, P, 3, 0.3), { tone: "mid", className: "c-stone" }));
   cart.push(
     S(k.slabOf(BODY, RAIL_H + 4.4, 8, P, 3, 0.5), {
       tone: "hi",
@@ -167,14 +167,14 @@ export function buildRfiTrack(run: RfiRun): RfiTrack {
 
   const front: string[] = [];
   // the gate's front post and bar
-  front.push(S(k.slabOf({ x: gx - 1.8, y: 7.4, w: 3.6, d: 3.6, r: 0.6 }, 0, GATE_Z, P, 2, 0.3), { tone: "mid" }));
-  front.push(S(k.slabOf({ x: gx - 2.4, y: -11.6, w: 4.8, d: 23.2, r: 0.8 }, GATE_Z, 3, P, 3, 0.4), { tone: "mid" }));
+  front.push(S(k.slabOf({ x: gx - 1.8, y: 7.4, w: 3.6, d: 3.6, r: 0.6 }, 0, GATE_Z, P, 2, 0.3), { tone: "mid", className: "c-info" }));
+  front.push(S(k.slabOf({ x: gx - 2.4, y: -11.6, w: 4.8, d: 23.2, r: 0.8 }, GATE_Z, 3, P, 3, 0.4), { tone: "mid", className: "c-info" }));
   front.push(D([at([gx, -9.2, GATE_Z + 3]), at([gx, 9.2, GATE_Z + 3])], { size: 0.5 }));
   // the case page's range: a strip in front of the line, a pin on its date
-  front.push(S(k.slabOf(RANGE, 0, 1, P, 2, 0.2), { tone: "hi", crease: "none" }));
-  front.push(S(k.cylinder(gx, RANGE.y + RANGE.d / 2, 1, 1, 3, P, 14), { tone: "hi" }));
+  front.push(S(k.slabOf(RANGE, 0, 1, P, 2, 0.2), { tone: "hi", crease: "none", className: "c-info" }));
+  front.push(S(k.cylinder(gx, RANGE.y + RANGE.d / 2, 1, 1, 3, P, 14), { tone: "hi", className: "c-info" }));
   // the ruler: a tick a day, a long one every ten from the RFI
-  front.push(S(k.slabOf(RULER, 0, 0.6, P, 3), { tone: "lo", crease: "none" }));
+  front.push(S(k.slabOf(RULER, 0, 0.6, P, 3), { tone: "lo", crease: "none", className: "c-paper" }));
   const first = Math.ceil(D0 + 3);
   const last = Math.floor(D1 - 3);
   // topTicks counts from zero, so the long ticks fall on the RFI's day and every ten after it

@@ -16,7 +16,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { FaqList } from "@/components/tools/FaqList";
 import { approvalRate, type CasesMeta } from "@/lib/approvalRate";
-import { getCasesMeta } from "@/lib/db/publicData";
+import { getCasesMeta, getDisclosureStats } from "@/lib/db/publicData";
 import { getObservedDays } from "@/lib/db/pulse";
 import { howLongSentence } from "@/lib/dolNow";
 import { getPermBoard } from "@/lib/db/board";
@@ -49,6 +49,8 @@ const HOW_LONG = "{howLong}";
 // Replaced at render with DOL's own approval rate, its count and dates, and our check's newest 30 days
 // (lib/approvalRate.ts, the homepage's and the approval page's sentence too).
 const APPROVAL = "{approval}";
+// Replaced at render with the denial rate over decided cases in DOL's current files (the figure llms.txt prints).
+const DENIAL = "{denial}";
 
 export const metadata: Metadata = withSocialCard({
   // Named for what the page answers (it is the main sitelink under a search
@@ -161,7 +163,7 @@ const faqData = [
       {
         question: "What’s the PERM denial rate?",
         answer:
-          "Denials are rare: across DOL's current disclosure window under 3% of decided PERM cases were denied, with withdrawn cases excluded from both sides of that ratio. The rate isn’t evenly spread. The denial rates page breaks it down by offered wage, by fiscal year, and by the three risk questions the ETA-9089 itself asks. A group rate isn’t a probability for any single case.",
+          "Denials are rare: {denial} The rate isn’t evenly spread. The denial rates page breaks it down by offered wage, by fiscal year, and by the three risk questions the ETA-9089 itself asks. A group rate isn’t a probability for any single case.",
       },
       {
         question: "Which law firms file the most PERM cases?",
@@ -171,7 +173,7 @@ const faqData = [
       {
         question: "Which employers sponsor the most green cards?",
         answer:
-          "The employers page ranks the hundred biggest PERM sponsors in the current disclosure window, searchable, with each one's filings, certifications, approval rate and median processing days. Names appear exactly as DOL prints them, so one company can appear under several legal entities.",
+          "The employers page lists every employer with a filing, the biggest first and searchable, with each one's filings, certifications, approval rate and median processing days. Names appear exactly as DOL prints them, so one company can appear under several legal entities.",
       },
     ],
   },
@@ -184,12 +186,13 @@ const LEARN_MORE = [
 ] as const;
 
 export default async function FAQPage() {
-  const [times, permBoard, permLine, casesMeta, observed] = await Promise.all([
+  const [times, permBoard, permLine, casesMeta, observed, disclosure] = await Promise.all([
     getProcessingTimes().catch(softFail("faq/page.getProcessingTimes", null)),
     getPermBoard().catch(softFail("faq/page.getPermBoard", null)),
     getPermLine().catch(softFail("faq/page.getPermLine", null)),
     getCasesMeta<CasesMeta>().catch(softFail("faq/page.getCasesMeta", null)),
     getObservedDays().catch(softFail("faq/page.getObservedDays", [])),
+    getDisclosureStats().catch(softFail("faq/page.getDisclosureStats", null)),
   ]);
   const howLong = howLongSentence(permBoard, times, permLine);
   const rate = approvalRate(casesMeta, observed);
@@ -197,9 +200,14 @@ export default async function FAQPage() {
   const approval = rate
     ? `${rate.files}${rate.recent ? ` ${rate.recent}` : ""}`
     : "Most PERM cases DOL decides are certified, by DOL's own disclosure files.";
+  const denied = disclosure?.risk?.baseline?.denialRate;
+  const denial =
+    denied != null
+      ? `across DOL\u2019s current disclosure window ${denied}% of decided PERM cases were denied, with withdrawn cases excluded from both sides of that ratio.`
+      : "few decided PERM cases are denied, by DOL\u2019s own disclosure files.";
   const faq = faqData.map((section) => ({
     ...section,
-    items: section.items.map((i) => ({ ...i, answer: i.answer.replace(HOW_LONG, howLong).replace(APPROVAL, approval) })),
+    items: section.items.map((i) => ({ ...i, answer: i.answer.replace(HOW_LONG, howLong).replace(APPROVAL, approval).replace(DENIAL, denial) })),
   }));
   // Flatten all FAQ items for structured data
   const allFAQs = faq.flatMap((section) => section.items);

@@ -54,21 +54,21 @@ const byDepth = (pts: [number, number][]) => [...pts].sort((a, b) => k.depthOf([
 function plate(): string {
   const out = [`<path class="iso-halo" d="${k.haloOf(PLATE, -PLATE_H - FOOT_H, PLATE_H, P)}"/>`];
   for (const [x, y] of byDepth(k.corners(PLATE, 18))) {
-    out.push(S(k.cylinder(x, y, 6.5, -PLATE_H - FOOT_H, 1.4, P, 28), { tone: "lo" }));
-    out.push(S(k.cylinder(x, y, 5, -PLATE_H - FOOT_H + 1.4, FOOT_H - 1.4, P, 28), { tone: "mid" }));
+    out.push(S(k.cylinder(x, y, 6.5, -PLATE_H - FOOT_H, 1.4, P, 28), { tone: "lo", className: "c-stone" }));
+    out.push(S(k.cylinder(x, y, 5, -PLATE_H - FOOT_H + 1.4, FOOT_H - 1.4, P, 28), { tone: "mid", className: "c-stone" }));
   }
-  out.push(S(k.slabOf(PLATE, -PLATE_H, PLATE_H, P, 8, 1.4), { tone: "mid" }));
+  out.push(S(k.slabOf(PLATE, -PLATE_H, PLATE_H, P, 8, 1.4), { tone: "mid", className: "c-ground" }));
   out.push(L(k.planOutline(k.insetPlan(PLATE, 4.5), 0, P), { tone: "faint" }));
   const screws = k.corners(PLATE, 9);
   out.push(L(screws.map(([x, y]) => k.ring(x, y, 2, 0, P, 16)).join(""), { tone: "lo" }));
   out.push(D(screws.map(([x, y]) => at([x, y, 0])), { size: 0.5 }));
   // the gantry's two guide rails along the back and front edges
-  for (const y of [GANTRY_Y0 - 3, GANTRY_Y1 - 3]) out.push(S(k.slabOf({ x: X(START + 4), y, w: X(END - START - 8), d: 6, r: 1 }, 0, 2.4, P, 3, 0.4), { tone: "mid" }));
+  for (const y of [GANTRY_Y0 - 3, GANTRY_Y1 - 3]) out.push(S(k.slabOf({ x: X(START + 4), y, w: X(END - START - 8), d: 6, r: 1 }, 0, 2.4, P, 3, 0.4), { tone: "mid", className: "c-stone" }));
   return out.join("");
 }
 
 function ruler(): string {
-  const out = [S(k.slabOf(RULER, 0, 0.6, P, 3), { tone: "lo", crease: "none" })];
+  const out = [S(k.slabOf(RULER, 0, 0.6, P, 3), { tone: "lo", crease: "none", className: "c-paper" })];
   const t = k.topTicks(X(LEAVE_MIN), X(LEAVE_MAX), X(10), 3, RULER.y + 0.6, 0.6, [2.2, 4.4], P);
   out.push(L(t.minor, { tone: "lo" }), L(t.major, { tone: "mid" }));
   return out.join("");
@@ -78,12 +78,12 @@ function lane(l: Lane): string {
   const trough: Plan = { x: X(l.from) - 10, y: l.y, w: X(l.to - l.from) + 10, d: LANE_D, r: 1 };
   const head: Plan = { x: X(l.from) - 10, y: l.y - 2, w: 10, d: LANE_D + 4, r: 1 };
   return [
-    S(k.slabOf(trough, 0, 2, P, 3, 0.4), { tone: "lo", crease: "none" }),
+    S(k.slabOf(trough, 0, 2, P, 3, 0.4), { tone: "lo", crease: "none", className: "c-paper" }),
     L(k.planOutline(k.insetPlan({ ...trough, x: X(l.from), w: X(l.to - l.from) }, 2), 2, P, 3), { tone: "faint" }),
     // engraved marks every 30 days along the lane's front edge
     L(k.topTicks(X(l.from), X(l.to), X(30), 1, l.y + LANE_D - 0.4, 2, [0, 2.4], P).major, { tone: "faint" }),
-    S(k.slabOf(head, 0, 9, P, 3, 0.6), { tone: "mid" }),
-    k.faceTextSvg(k.topMatrix([head.x + head.w / 2, head.y + head.d / 2 + 1.2], 9, P, "x"), l.name, { size: 3.4, tone: "hi", anchor: "middle" }),
+    S(k.slabOf(head, 0, 9, P, 3, 0.6), { tone: "mid", className: "c-white" }),
+    k.groupSvg(k.faceTextSvg(k.topMatrix([head.x + head.w / 2, head.y + head.d / 2 + 1.2], 9, P, "x"), l.name, { size: 3.4, tone: "hi", anchor: "middle" }), { class: "iso-ink" }),
   ].join("");
 }
 
@@ -98,7 +98,7 @@ export function fillAt(i: number, day: number): string {
   // a raised bar, so its shaded side shows how far the clock has run
   const bar: Plan = { x: X(l.from), y: l.y + 3, w: X(to - l.from), d: LANE_D - 6, r: 0.6 };
   return [
-    S(k.slabOf(bar, 2, 5, P, 2, 0.4), { tone: "hi", crease: "lo" }),
+    S(k.slabOf(bar, 2, 5, P, 2, 0.4), { tone: "hi", crease: "lo", className: day >= l.to ? "c-done" : "c-wait" }),
     L(k.lineOnTop([bar.x + 1.5, bar.y + bar.d / 2], [bar.x + bar.w - 1.5, bar.y + bar.d / 2], 7, P), { tone: "mid", free: true }),
   ].join("");
 }
@@ -117,17 +117,17 @@ export function lockAt(i: number, done: boolean): string {
 function gantry(): string {
   const out: string[] = [];
   for (const y of [GANTRY_Y0, GANTRY_Y1 - 6]) {
-    out.push(S(k.slabOf({ x: -4, y: y - 2, w: 8, d: 10, r: 1 }, 2.4, 3, P, 3, 0.4), { tone: "lo" }));
-    out.push(S(k.slabOf({ x: -2.5, y, w: 5, d: 6, r: 0.8 }, 5.4, GANTRY_H - 5.4, P, 3, 0.4), { tone: "mid" }));
+    out.push(S(k.slabOf({ x: -4, y: y - 2, w: 8, d: 10, r: 1 }, 2.4, 3, P, 3, 0.4), { tone: "lo", className: "c-info" }));
+    out.push(S(k.slabOf({ x: -2.5, y, w: 5, d: 6, r: 0.8 }, 5.4, GANTRY_H - 5.4, P, 3, 0.4), { tone: "mid", className: "c-info" }));
   }
   const beam: Plan = { x: -3, y: GANTRY_Y0, w: 6, d: GANTRY_Y1 - GANTRY_Y0, r: 1 };
-  out.push(S(k.slabOf(beam, GANTRY_H, 4, P, 3, 0.5), { tone: "mid" }));
+  out.push(S(k.slabOf(beam, GANTRY_H, 4, P, 3, 0.5), { tone: "mid", className: "c-info" }));
   out.push(L(k.planOutline(k.insetPlan(beam, 1.4), GANTRY_H + 4, P, 3), { tone: "faint" }));
   out.push(D([at([0, GANTRY_Y0 + 3, GANTRY_H + 4]), at([0, GANTRY_Y1 - 3, GANTRY_H + 4])], { size: 0.5 }));
   // a plumb line from the beam down each lane, and the pointer down to the ruler
   for (const l of LANES) out.push(L(k.rise([0, l.y + LANE_D / 2], 4, GANTRY_H, P), { tone: "hi" }));
   const armTo = RULER.y + 2.2;
-  out.push(S(k.slabOf({ x: -1.2, y: GANTRY_Y1, w: 2.4, d: armTo - GANTRY_Y1, r: 0.5 }, 5, 1.6, P, 2), { tone: "mid", crease: "none" }));
+  out.push(S(k.slabOf({ x: -1.2, y: GANTRY_Y1, w: 2.4, d: armTo - GANTRY_Y1, r: 0.5 }, 5, 1.6, P, 2), { tone: "mid", crease: "none", className: "c-info iso-thin" }));
   out.push(L(k.rise([0, armTo - 0.4], 0.6, 5, P), { tone: "hi" }));
   return out.join("");
 }

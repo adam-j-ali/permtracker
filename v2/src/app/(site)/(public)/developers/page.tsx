@@ -58,6 +58,7 @@ import { CodeWindow } from "@/components/marketing/CodeWindow";
 import { StageBand } from "@/components/scroll/StageBand";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { OPEN_DATA_CREDIT } from "@/lib/openData";
+import { agencyNames } from "@/lib/sourceAgencies";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
@@ -732,8 +733,8 @@ export default function DevelopersPage() {
             API terms
           </Link>
           . Credit &ldquo;{OPEN_DATA_CREDIT}&rdquo; where you show what it returns, keep your key out of
-          public code, and don&rsquo;t use it to copy the whole compilation. The records come from DOL and the State
-          Department. Estimates are ours and say so.
+          public code, and don&rsquo;t use it to copy the whole compilation. The records come from government sources:{" "}
+          {agencyNames()}. Reported timelines are people&rsquo;s own, and estimates are ours and say so.
         </p>
       </section>
     </div>

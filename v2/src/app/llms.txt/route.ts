@@ -36,6 +36,7 @@ import { queryStatic } from "@/lib/convexStatic";
 import { monthMakeup } from "@/lib/monthMakeup";
 import { llmsList, type PageRecord } from "@/lib/pageRecord";
 import { softFail } from "@/lib/softRead";
+import { agencyNames, PROGRAM_NAMES } from "@/lib/sourceAgencies";
 import { questionsByStep } from "@/lib/search/questions";
 import { pageName } from "@/lib/siteMap";
 import { caseChecksPerDay, DAYTIME_CHECKS, proseClock } from "@/lib/sweepSchedule";
@@ -134,7 +135,7 @@ export async function GET() {
     DISAMBIGUATION,
     "",
     ...(newest ? [`Last updated: ${longDate(newest)}.`, ""] : []),
-    `Where the figures come from: the Department of Labor's own records (its FLAG case-status service, read ${caseChecksPerDay()} for every pending case and every ${DAYTIME_CHECKS.everyMinutes} minutes through DOL's working day for the cases it's deciding; its quarterly OFLC disclosure files; its published processing times), the State Department's visa bulletins, and USCIS's published reports. Each figure carries the date or window it covers, and how each is counted is on the methodology page. Where the data can't support a number, the site says so instead of guessing one. There's no per-case denial-risk score.`,
+    `Where the figures come from: government records, from ${agencyNames()}. They include the Department of Labor's own records (its FLAG case-status service, read ${caseChecksPerDay()} for every pending case and every ${DAYTIME_CHECKS.everyMinutes} minutes through DOL's working day for the cases it's deciding; its quarterly OFLC disclosure files; its published processing times), the State Department's visa bulletins, USCIS's published reports, the National Visa Center's dates and the immigration courts' monthly case files. Each figure carries the date or window it covers, and how each is counted is on the methodology page. Where the data can't support a number, the site says so instead of guessing one. There's no per-case denial-risk score.`,
     "",
     `How figures are made: ${BASE_URL}/methodology. Corrections, each dated: ${BASE_URL}/changelog/corrections. Who runs it: ${BASE_URL}/about.`,
     "",
@@ -147,7 +148,7 @@ export async function GET() {
     `- Online since: ${monthYear(LIVE_SINCE)}.`,
     "- Cost: free. A case lookup, the calculators and the data pages need no account. The case app needs a free one: a person's own road from PERM to the green card with alerts (family-based and asylum cases included), or every PERM deadline and each case's USCIS receipts for the cases a firm manages.",
     `- Source of every case status: the Department of Labor's own FLAG case-status service, read ${caseChecksPerDay()} for every pending case and every ${DAYTIME_CHECKS.everyMinutes} minutes from ${proseClock(DAYTIME_CHECKS.first)} to ${proseClock(DAYTIME_CHECKS.last)} Eastern for the cases DOL is deciding, plus DOL's quarterly OFLC disclosure files for decided cases. A USCIS receipt's status is the one USCIS's public Case Status page showed our sample, with the day it was read.`,
-    "- Programs covered: PERM, prevailing wage requests, H-1B, H-1B1 and E-3 labor condition applications, and H-2A, H-2B and CW-1 applications. Past PERM: USCIS receipts (I-140, I-485, I-765, I-131 and the other forms on USCIS's Case Status page), the visa bulletin and the consulates.",
+    `- Programs covered: ${PROGRAM_NAMES.perm}, ${PROGRAM_NAMES.pwd}, ${PROGRAM_NAMES.lca}, H-1B1 and E-3 labor condition applications, and ${PROGRAM_NAMES.seasonal} applications. Past PERM: USCIS receipts (I-140, I-485, I-765, I-131 and the other forms on USCIS's Case Status page), the visa bulletin and the consulates.`,
     `- Not legal advice: ${NOT_LEGAL_SERVICES}`,
     `- Contact: ${PRESS_EMAIL} for the press, and corrections through ${BASE_URL}/contact.`,
     "",

@@ -68,70 +68,70 @@ export function buildConveyor(run: ConveyorRun): Conveyor {
   const byDepth = (pts: [number, number][]) => [...pts].sort((a, b) => k.depthOf([a[0], a[1], 0], P) - k.depthOf([b[0], b[1], 0], P));
 
   const back: string[] = [`<path class="iso-halo" d="${k.haloOf(FLOOR, -8, 8, P)}"/>`];
-  back.push(S(k.slabOf(FLOOR, -8, 8, P, 8, 1.2), { tone: "lo" }));
+  back.push(S(k.slabOf(FLOOR, -8, 8, P, 8, 1.2), { tone: "lo", className: "c-ground" }));
   back.push(L(k.planOutline(k.insetPlan(FLOOR, 4), 0, P), { tone: "faint" }));
   const legs: [number, number][] = [];
   for (const x of [FRAME.x + 3, FRAME.x + FRAME.w / 2, FRAME.x + FRAME.w - 3]) for (const y of [FRAME.y + 3, FRAME.y + FRAME.d - 3]) legs.push([x, y]);
   for (const [x, y] of byDepth(legs)) {
     back.push(S(k.slabOf({ x: x - 2, y: y - 2, w: 4, d: 4, r: 0.8 }, 0, BELT_Z - RAIL_H, P, 2, 0.3), { tone: "mid" }));
-    back.push(S(k.cylinder(x, y, 3, 0, 1.2, P, 16), { tone: "lo" }));
+    back.push(S(k.cylinder(x, y, 3, 0, 1.2, P, 16), { tone: "lo", className: "c-stone" }));
   }
   for (const y of [FRAME.y, FRAME.y + FRAME.d - 3]) {
-    back.push(S(k.slabOf({ x: FRAME.x, y, w: FRAME.w, d: 3, r: 0.8 }, BELT_Z - RAIL_H, RAIL_H, P, 2, 0.4), { tone: "mid" }));
+    back.push(S(k.slabOf({ x: FRAME.x, y, w: FRAME.w, d: 3, r: 0.8 }, BELT_Z - RAIL_H, RAIL_H, P, 2, 0.4), { tone: "mid", className: "c-dark" }));
     back.push(D(Array.from({ length: 8 }, (_, i) => at([FRAME.x + 6 + (i * (FRAME.w - 12)) / 7, y + 1.5, BELT_Z])), { size: 0.4 }));
   }
   for (let x = FRAME.x + 3; x < FRAME.x + FRAME.w - 3; x += 6) {
-    back.push(S(k.slabOf({ x, y: FRAME.y + 3, w: 2.4, d: FRAME.d - 6, r: 1.1 }, BELT_Z - 2.4, 2.4, P, 3), { tone: "lo", crease: "none" }));
+    back.push(S(k.slabOf({ x, y: FRAME.y + 3, w: 2.4, d: FRAME.d - 6, r: 1.1 }, BELT_Z - 2.4, 2.4, P, 3), { tone: "lo", crease: "none", className: "c-stone iso-thin" }));
   }
 
   const tray = (i: number, cases: number, picked: boolean) => {
     const plan: Plan = { x: trayX(i), y: -TRAY.d / 2, w: TRAY.w, d: TRAY.d, r: 1 };
-    const cls = picked ? "dq-pick" : undefined;
-    const out = [S(k.slabOf(plan, BELT_Z, 3, P, 3, 0.4), { tone: picked ? "hi" : "mid", lit: picked, className: cls })];
+    const cls = picked ? "dq-pick" : "c-wait";
+    const out = [S(k.slabOf(plan, BELT_Z, 3, P, 3, 0.4), { tone: picked ? "hi" : "mid", lit: picked, className: picked ? cls : "c-dark" })];
     const h = height(cases);
     if (h > 0) {
       const stack = k.insetPlan(plan, 1.6);
       const seams: string[] = [];
       for (let z = BELT_Z + 3 + 2.2; z < BELT_Z + 3 + h - 0.8; z += 2.2) seams.push(k.sideSeam(stack, z, P, 3));
-      out.push(S(k.slabOf(stack, BELT_Z + 3, h, P, 3, 0.4), { tone: "hi", crease: "lo", lit: picked, className: cls, inner: L(seams.join(""), { tone: picked ? "lit" : "faint" }) }));
+      out.push(S(k.slabOf(stack, BELT_Z + 3, h, P, 3, 0.4), { tone: "hi", crease: "lo", lit: picked, className: cls, inner: L(seams.join(""), { tone: picked ? "lit" : "lo" }) }));
     }
     return out.join("");
   };
 
   const desk: string[] = [];
   for (const [x, y] of byDepth(k.corners(DESK, 3))) desk.push(S(k.slabOf({ x: x - 2, y: y - 2, w: 4, d: 4, r: 0.8 }, 0, DESK_Z, P, 2, 0.3), { tone: "mid" }));
-  desk.push(S(k.slabOf(DESK, DESK_Z, 4, P, 4, 0.8), { tone: "mid" }));
+  desk.push(S(k.slabOf(DESK, DESK_Z, 4, P, 4, 0.8), { tone: "mid", className: "c-info" }));
   desk.push(L(k.planOutline(k.insetPlan(DESK, 2.4), DESK_Z + 4, P, 4), { tone: "faint" }));
   // the out tray: cases decided
   const outTray: Plan = { x: DESK.x + 6, y: DESK.y + 30, w: 16, d: 20, r: 1 };
-  desk.push(S(k.slabOf(outTray, DESK_Z + 4, 2.4, P, 3, 0.3), { tone: "mid" }));
-  desk.push(S(k.slabOf(k.insetPlan(outTray, 1.5), DESK_Z + 6.4, 3, P, 3, 0.3), { tone: "hi", crease: "lo" }));
+  desk.push(S(k.slabOf(outTray, DESK_Z + 4, 2.4, P, 3, 0.3), { tone: "mid", className: "c-stone" }));
+  desk.push(S(k.slabOf(k.insetPlan(outTray, 1.5), DESK_Z + 6.4, 3, P, 3, 0.3), { tone: "hi", crease: "lo", className: "c-done" }));
   // the stamp's base pad
   const sx = DESK.x + 30;
   const sy = DESK.y + 14;
-  desk.push(S(k.slabOf({ x: sx - 4, y: sy - 3, w: 8, d: 6, r: 0.8 }, DESK_Z + 4, 1.2, P, 2, 0.3), { tone: "lo", crease: "none" }));
+  desk.push(S(k.slabOf({ x: sx - 4, y: sy - 3, w: 8, d: 6, r: 0.8 }, DESK_Z + 4, 1.2, P, 2, 0.3), { tone: "lo", crease: "none", className: "c-stone" }));
   // the sign, standing on the desk's line edge: the month on the front tray
   const signPlan: Plan = { x: DESK.x + 2, y: DESK.y + 6, w: 3, d: 26, r: 0.6 };
   const sign = (month: string) => {
     const [yy, mm] = month.split("-");
     return [
-      S(k.slabOf(signPlan, DESK_Z + 4, 14, P, 2, 0.4), { tone: "mid" }),
-      k.faceTextSvg(k.sideMatrix([signPlan.x + signPlan.w, signPlan.y + signPlan.d - 3], DESK_Z + 4 + 9, P, "right"), `${MONTH_ABBR[Number(mm) - 1]} ${yy}`, { size: 4.2, tone: "hi", anchor: "start" }),
+      S(k.slabOf(signPlan, DESK_Z + 4, 14, P, 2, 0.4), { tone: "mid", className: "c-white" }),
+      k.groupSvg(k.faceTextSvg(k.sideMatrix([signPlan.x + signPlan.w, signPlan.y + signPlan.d - 3], DESK_Z + 4 + 9, P, "right"), `${MONTH_ABBR[Number(mm) - 1]} ${yy}`, { size: 4.2, tone: "hi", anchor: "start" }), { class: "iso-ink" }),
     ].join("");
   };
 
   const stamp = [
-    S(k.slabOf({ x: sx - 3.4, y: sy - 2.4, w: 6.8, d: 4.8, r: 0.6 }, DESK_Z + 5.2, 2.2, P, 2, 0.3), { tone: "mid" }),
-    S(k.cylinder(sx, sy, 1.4, DESK_Z + 7.4, 6, P, 16), { tone: "mid" }),
-    S(k.cylinder(sx, sy, 2.6, DESK_Z + 13.4, 3.6, P, 20), { tone: "mid" }),
+    S(k.slabOf({ x: sx - 3.4, y: sy - 2.4, w: 6.8, d: 4.8, r: 0.6 }, DESK_Z + 5.2, 2.2, P, 2, 0.3), { tone: "mid", className: "c-dark" }),
+    S(k.cylinder(sx, sy, 1.4, DESK_Z + 7.4, 6, P, 16), { tone: "mid", className: "c-amber" }),
+    S(k.cylinder(sx, sy, 2.6, DESK_Z + 13.4, 3.6, P, 20), { tone: "mid", className: "c-amber" }),
   ].join("");
 
   // the in tray beside the stamp: the few older cases still in line, decided first
   const inTray: Plan = { x: DESK.x + 26, y: DESK.y + 30, w: 12, d: 18, r: 1 };
   const pile = (cases: number) => {
-    const out = [S(k.slabOf(inTray, DESK_Z + 4, 2.4, P, 3, 0.3), { tone: "mid" })];
+    const out = [S(k.slabOf(inTray, DESK_Z + 4, 2.4, P, 3, 0.3), { tone: "mid", className: "c-stone" })];
     const h = cases <= 0 ? 0 : Math.max(0.6, Math.min(6, (cases / most) * STACK_MAX));
-    if (h > 0) out.push(S(k.slabOf(k.insetPlan(inTray, 1.5), DESK_Z + 6.4, h, P, 3, 0.3), { tone: "hi", crease: "lo" }));
+    if (h > 0) out.push(S(k.slabOf(k.insetPlan(inTray, 1.5), DESK_Z + 6.4, h, P, 3, 0.3), { tone: "hi", crease: "lo", className: "c-wait" }));
     return out.join("");
   };
 

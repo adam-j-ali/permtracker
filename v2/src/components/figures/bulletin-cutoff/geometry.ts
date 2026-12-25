@@ -87,14 +87,14 @@ export function buildRail(run: BulletinRun): Rail {
   // --- the plate, the ruler and its years ---------------------------------------------------
   const back: string[] = [`<path class="iso-halo" d="${k.haloOf(PLATE, -PLATE_H - FOOT_H, PLATE_H, P)}"/>`];
   for (const [x, y] of byDepth(k.corners(PLATE, 16))) {
-    back.push(S(k.cylinder(x, y, 6, -PLATE_H - FOOT_H, 1.4, P, 28), { tone: "lo" }));
-    back.push(S(k.cylinder(x, y, 4.6, -PLATE_H - FOOT_H + 1.4, FOOT_H - 1.4, P, 28), { tone: "mid" }));
+    back.push(S(k.cylinder(x, y, 6, -PLATE_H - FOOT_H, 1.4, P, 28), { tone: "lo", className: "c-stone" }));
+    back.push(S(k.cylinder(x, y, 4.6, -PLATE_H - FOOT_H + 1.4, FOOT_H - 1.4, P, 28), { tone: "mid", className: "c-stone" }));
   }
-  back.push(S(k.slabOf(PLATE, -PLATE_H, PLATE_H, P, 8, 1.4), { tone: "mid" }));
+  back.push(S(k.slabOf(PLATE, -PLATE_H, PLATE_H, P, 8, 1.4), { tone: "mid", className: "c-ground" }));
   back.push(L(k.planOutline(k.insetPlan(PLATE, 4.5), 0, P), { tone: "faint" }));
   back.push(D(k.corners(PLATE, 8).map(([x, y]) => at([x, y, 0])), { size: 0.5 }));
 
-  back.push(S(k.slabOf(RULER, 0, 0.6, P, 3), { tone: "lo", crease: "none" }));
+  back.push(S(k.slabOf(RULER, 0, 0.6, P, 3), { tone: "lo", crease: "none", className: "c-paper" }));
   const from = dayNumber(run.railFrom);
   const to = dayNumber(run.railTo);
   const firstYear = Number(run.railFrom.slice(0, 4));
@@ -121,15 +121,15 @@ export function buildRail(run: BulletinRun): Rail {
   back.push(S(k.slabOf(COUNTER, 0, COUNTER_H, P, 3, 0.6), { tone: "mid" }));
   back.push(L(k.planOutline(k.insetPlan(COUNTER, 2.2), COUNTER_H, P, 3), { tone: "faint" }));
   const tray: Plan = { x: COUNTER.x + 3, y: COUNTER.y + 6, w: 9, d: 14, r: 0.8 };
-  back.push(S(k.slabOf(tray, COUNTER_H, 1.6, P, 3), { tone: "lo", crease: "none" }));
+  back.push(S(k.slabOf(tray, COUNTER_H, 1.6, P, 3), { tone: "lo", crease: "none", className: "c-stone" }));
   for (let i = 0; i < 4; i += 1) {
-    back.push(S(k.slabOf(k.insetPlan(tray, 1.4), COUNTER_H + 1.6 + i * 0.9, 0.9, P, 2), { tone: "hi", crease: "none" }));
+    back.push(S(k.slabOf(k.insetPlan(tray, 1.4), COUNTER_H + 1.6 + i * 0.9, 0.9, P, 2), { tone: "hi", crease: "none", className: "c-white iso-thin" }));
   }
   back.push(D([at([COUNTER.x + 3, COUNTER.y + COUNTER.d - 4, COUNTER_H]), at([COUNTER.x + COUNTER.w - 3, COUNTER.y + COUNTER.d - 4, COUNTER_H])], { size: 0.45 }));
 
   // --- the rails --------------------------------------------------------------------------------
   for (const y of RAILS) {
-    back.push(S(k.slabOf({ x: DOOR_X + 6, y, w: X(1) - DOOR_X - 2, d: 6, r: 1 }, 0, RAIL_H, P, 3, 0.4), { tone: "mid" }));
+    back.push(S(k.slabOf({ x: DOOR_X + 6, y, w: X(1) - DOOR_X - 2, d: 6, r: 1 }, 0, RAIL_H, P, 3, 0.4), { tone: "mid", className: "c-stone" }));
     back.push(D([0.15, 0.5, 0.85].map((f) => at([X(f), y + 3, RAIL_H])), { size: 0.4, tone: "lo" }));
   }
 
@@ -148,24 +148,24 @@ export function buildRail(run: BulletinRun): Rail {
     const z = POST_H - h;
     const slats: string[] = [];
     for (let s = POST_H - 3; s > z + 0.8; s -= 3) slats.push(k.segment([SHUTTER.x + SHUTTER.w, SHUTTER.y + 1, s], [SHUTTER.x + SHUTTER.w, SHUTTER.y + SHUTTER.d - 1, s], P));
-    return S(k.slabOf(SHUTTER, z, h, P, 2, 0.2), { tone: "hi", crease: "lo", inner: L(slats.join(""), { tone: "lo" }) });
+    return S(k.slabOf(SHUTTER, z, h, P, 2, 0.2), { tone: "hi", crease: "lo", className: "c-stop", inner: L(slats.join(""), { tone: "lo" }) });
   };
 
   /** The open strip: the dates current under this bulletin, from the rail's oldest end. */
   const strip = (length: number) => {
     const w = X(Math.min(1, Math.max(0, length)));
     if (w < 0.3) return "";
-    return S(k.slabOf({ x: 0, y: STRIP_Y, w, d: STRIP_D, r: 0.6 }, 0, 1.2, P, 2), { tone: "hi", crease: "none", lit: true });
+    return S(k.slabOf({ x: 0, y: STRIP_Y, w, d: STRIP_D, r: 0.6 }, 0, 1.2, P, 2), { tone: "hi", crease: "none", lit: true, className: "c-done" });
   };
 
-  const gateParts: string[] = [`<path class="iso-halo" d="${k.haloOf(k.insetPlan(GATE, 0.6), RAIL_H, 0.1, P)}" style="filter:blur(3px)"/>`];
-  for (const y of RAILS) gateParts.push(S(k.slabOf({ x: GATE.x - 1.6, y: y - 1.5, w: GATE.w + 3.2, d: 9, r: 1 }, RAIL_H, 3, P, 3), { tone: "lo" }));
-  gateParts.push(S(k.slabOf(GATE, RAIL_H + 3, GATE_H - 3, P, 3, 0.4), { tone: "hi", crease: "lo" }));
-  gateParts.push(S(k.slabOf({ x: GATE.x - 0.8, y: GATE.y - 1, w: GATE.w + 1.6, d: GATE.d + 2, r: 0.8 }, RAIL_H + GATE_H, 2.2, P, 3, 0.4), { tone: "mid" }));
+  const gateParts: string[] = [`<path class="iso-halo" d="${k.haloOf(k.insetPlan(GATE, 0.6), RAIL_H, 0.1, P)}"/>`];
+  for (const y of RAILS) gateParts.push(S(k.slabOf({ x: GATE.x - 1.6, y: y - 1.5, w: GATE.w + 3.2, d: 9, r: 1 }, RAIL_H, 3, P, 3), { tone: "lo", className: "c-stone" }));
+  gateParts.push(S(k.slabOf(GATE, RAIL_H + 3, GATE_H - 3, P, 3, 0.4), { tone: "hi", crease: "lo", className: "c-info" }));
+  gateParts.push(S(k.slabOf({ x: GATE.x - 0.8, y: GATE.y - 1, w: GATE.w + 1.6, d: GATE.d + 2, r: 0.8 }, RAIL_H + GATE_H, 2.2, P, 3, 0.4), { tone: "mid", className: "c-amber" }));
   gateParts.push(D(([[GATE.x + GATE.w / 2, GATE.y + 3], [GATE.x + GATE.w / 2, GATE.y + GATE.d - 3]] as const).map(([x, y]) => at([x, y, RAIL_H + GATE_H + 2.2])), { size: 0.5 }));
   // the arm from the gate's foot to the ruler: the cutoff date itself
   const armZ = RAIL_H + 5;
-  gateParts.push(S(k.slabOf({ x: -2.2, y: GATE.y + GATE.d - 0.5, w: 2.2, d: RULER.y + 2 - GATE.y - GATE.d + 0.5, r: 0.5 }, armZ, 1.4, P, 2), { tone: "mid", crease: "none" }));
+  gateParts.push(S(k.slabOf({ x: -2.2, y: GATE.y + GATE.d - 0.5, w: 2.2, d: RULER.y + 2 - GATE.y - GATE.d + 0.5, r: 0.5 }, armZ, 1.4, P, 2), { tone: "mid", crease: "none", className: "c-info iso-thin" }));
   gateParts.push(L(k.rise([0, RULER.y + 1.6], 0.6, armZ, P), { tone: "hi" }));
 
   const tokenAt = railAt(run, run.example);
