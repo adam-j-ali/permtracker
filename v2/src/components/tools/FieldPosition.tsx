@@ -68,12 +68,41 @@ export interface FieldPositionProps {
   note?: ReactNode;
   /** What each bar counts, over the tallest one: "sponsors". */
   counts?: string;
+  /**
+   * Gather the few far from everyone else into one column at each end ("520 days and over"), so the rest spread across
+   * the bars. The bounds are the field's own first and ninety-ninth percentiles, on round numbers.
+   */
+  gatherEnds?: boolean;
   className?: string;
 }
 
 const BINS = 28;
 /** Two floats built from the same integers can differ in the last bit. */
 const EPS = 1e-9;
+
+/** The width of a bar: a round number, the smallest that spreads the span over 24 bars or fewer. */
+function roundStep(span: number): number {
+  for (let ten = 1; ; ten *= 10) for (const k of [1, 2, 5]) if (span / (k * ten) <= 24) return k * ten;
+}
+
+interface Bar {
+  /** From this value, up to but not including `to`; null at an end that gathers the rest. */
+  from: number | null;
+  to: number | null;
+}
+
+/** Bars of one round width between the two percentiles, with a column at an end only when something falls past it. */
+export function gatheredBars(values: readonly number[]): Bar[] {
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = (share: number) => sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))]!;
+  const step = roundStep(at(0.99) - at(0.01));
+  const lo = Math.floor(at(0.01) / step) * step;
+  const hi = (Math.floor(at(0.99) / step) + 1) * step;
+  const bars: Bar[] = Array.from({ length: Math.round((hi - lo) / step) }, (_, i) => ({ from: lo + i * step, to: lo + (i + 1) * step }));
+  if (sorted[0]! < lo) bars.unshift({ from: null, to: lo });
+  if (sorted.at(-1)! >= hi) bars.push({ from: hi, to: null });
+  return bars;
+}
 
 export function FieldPosition({
   population,
@@ -86,6 +115,7 @@ export function FieldPosition({
   aheadVerb = "ahead of",
   note,
   counts: counted = "in the field",
+  gatherEnds = false,
   className,
 }: FieldPositionProps) {
   const clean = population.filter((n) => Number.isFinite(n));
@@ -96,19 +126,29 @@ export function FieldPosition({
   if (max <= min) return null;
 
   // A real histogram of the field, so the shape carries information.
-  const counts = new Array<number>(BINS).fill(0);
-  for (const n of clean) {
-    const i = Math.min(BINS - 1, Math.floor(((n - min) / (max - min)) * BINS));
-    counts[i] = (counts[i] ?? 0) + 1;
-  }
+  const bars = gatherEnds ? gatheredBars(clean) : null;
+  const columns = bars?.length ?? BINS;
+  const columnOf = (n: number) =>
+    bars
+      ? Math.max(0, bars.findIndex((b) => b.to === null || n < b.to))
+      : Math.min(BINS - 1, Math.max(0, Math.floor(((n - min) / (max - min)) * BINS)));
+  const counts = new Array<number>(columns).fill(0);
+  for (const n of clean) counts[columnOf(n)]! += 1;
   const peak = Math.max(...counts, 1);
 
   const placed = value != null && Number.isFinite(value);
-  const pct = placed ? ((value - min) / (max - min)) * 100 : 0;
+  const subjectBin = placed ? columnOf(value) : -1;
+  const own = bars?.[subjectBin];
+  // Inside a gathered column there's no scale, so the mark stands in its middle.
+  const within = own && own.from !== null && own.to !== null ? ((value ?? 0) - own.from) / (own.to - own.from) : 0.5;
+  const pct = !placed ? 0 : bars ? ((subjectBin + within) / columns) * 100 : ((value - min) / (max - min)) * 100;
   const clampedPct = Math.min(98, Math.max(2, pct));
-  const subjectBin = placed
-    ? Math.min(BINS - 1, Math.max(0, Math.floor(((value - min) / (max - min)) * BINS)))
-    : -1;
+  const barName = (i: number) => {
+    const bar = bars?.[i];
+    if (!bar) return `Around ${format(min + ((i + 0.5) / BINS) * (max - min))}`;
+    if (bar.from === null) return `Under ${format(bar.to!)}`;
+    return bar.to === null ? `${format(bar.from)} and over` : `${format(bar.from)} to under ${format(bar.to)}`;
+  };
 
   // Strictly worse, strictly tied. Counting them apart is the whole point:
   // "ahead of 73%" and "level with 73%" are opposite readings of one number.
@@ -153,14 +193,13 @@ export function FieldPosition({
       <ChartTips label={`${measure}, across the field`} className="mt-1">
       <div className="relative flex h-14 items-end gap-px border-b-2 border-border">
         {counts.map((c, i) => {
-          const binMid = min + ((i + 0.5) / BINS) * (max - min);
           return (
             <span
               key={i}
               aria-hidden="true"
               className={cn("flex-1", i === subjectBin ? "bg-primary" : "bg-chart-blue")}
-              style={{ height: `${Math.max(4, (c / peak) * 100)}%` }}
-              data-tip={`Around ${format(binMid)}\n${c.toLocaleString("en-US")} of ${clean.length.toLocaleString("en-US")} in the field${i === subjectBin ? `\nThis one: ${valueLabel}` : ""}`}
+              style={{ height: c === 0 ? 0 : `${Math.max(4, (c / peak) * 100)}%` }}
+              data-tip={`${barName(i)}\n${c.toLocaleString("en-US")} of ${clean.length.toLocaleString("en-US")} in the field${i === subjectBin ? `\nThis one: ${valueLabel}` : ""}`}
             />
           );
         })}
@@ -176,8 +215,8 @@ export function FieldPosition({
       </ChartTips>
 
       <div className="mt-1.5 flex justify-between font-mono text-sm text-muted-foreground">
-        <span>{format(min)}</span>{" "}
-        <span>{format(max)}</span>
+        <span>{bars ? (bars[0]!.from === null ? barName(0) : format(bars[0]!.from)) : format(min)}</span>{" "}
+        <span>{bars ? (bars.at(-1)!.to === null ? barName(columns - 1) : format(bars.at(-1)!.to!)) : format(max)}</span>
       </div>
     </div>
   );

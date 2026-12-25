@@ -432,6 +432,7 @@ export function FieldPositionPlate({
           betterWhen="lower"
           format={(x) => formatDays(Math.round(x))}
           counts={plural}
+          gatherEnds
           note={`middle of ${formatInt(reliability.decided)} decided, too few to rank`}
         />
       </div>
