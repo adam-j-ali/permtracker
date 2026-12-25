@@ -70,6 +70,7 @@ export const EMBEDS: readonly EmbedDef[] = [
   { slug: "nvc-times", title: "NVC processing times", blurb: "The day the National Visa Center has reached on new cases, documents and questions, from the State Department's weekly page.", href: "/nvc-processing-times", height: 690, narrow: { at0: 1440, perVw: 72 }, group: "chart" },
   { slug: "i751-window", title: "When to file Form I-751", blurb: "The 90-day window to remove the conditions on a two-year green card.", href: "/tools/i751-filing-window", height: 600, narrow: { at0: 700, perVw: 11 }, group: "calculator" },
   { slug: "n400-early-filing", title: "When you can file the N-400", blurb: "The earliest day to file for citizenship, 90 days ahead of the residence requirement.", href: "/tools/n400-early-filing", height: 710, narrow: { at0: 810, perVw: 14 }, group: "calculator" },
+  { slug: "cspa-age", title: "Will your child age out?", blurb: "The CSPA age from the petition, the visa bulletin and the birth date.", href: "/tools/cspa-age-calculator", height: 860, narrow: { at0: 1480, perVw: 60 }, group: "calculator" },
 ];
 
 export const EMBED_GROUP_LABEL: Record<EmbedGroup, string> = {
