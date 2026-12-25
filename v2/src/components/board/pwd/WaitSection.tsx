@@ -115,13 +115,12 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
   const mix = queue ? outcomeMix(queue) : null;
   const yoy = trend ? yearOnYear(trend) : null;
   const newest = trend ? [...trend.months].reverse().find((m) => !m.partial) : undefined;
-  // Every request filed since the record began, by where it stands now, in the site's status colours.
+  // The requests that ended, by how: the bar under a share draws that share's own whole. The waiting ones are in words.
   const outcomes = mix
     ? [
         { key: "issued", label: "Determination issued", value: mix.issued },
         { key: "other", label: "Returned or ended another way", value: mix.other },
         { key: "withdrawn", label: "Withdrawn by the employer", value: mix.withdrawn },
-        { key: "waiting", label: "Still waiting", value: mix.waiting + mix.rfi },
       ]
     : [];
 
@@ -178,11 +177,10 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
             foot={`Our daily check of DOL's case status, ${longDate(queue!.asOf)}.`}
           >
             <StackedBar
-              label="Where every PERM wage request stands now"
+              label="How the PERM wage requests that ended, ended"
               segments={outcomes}
-              tones={["bg-chart-green", "bg-chart-red", "bg-chart-purple", "bg-chart-yellow"]}
-            />{" "}
-            <p className="mt-2 text-sm text-soft">The bar counts every request, the waiting ones too.</p>
+              tones={["bg-chart-green", "bg-chart-red", "bg-chart-purple"]}
+            />
           </Tile>
         ) : null}{" "}
 
