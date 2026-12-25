@@ -46,7 +46,7 @@ function Uses() {
   };
 
   return (
-    <SettingsCard title="How we use details you saved" picture="safe">
+    <SettingsCard title="How we use details you saved">
       <ul className="space-y-1">
         {mine.map(({ use, on }) => (
           <li key={use}>

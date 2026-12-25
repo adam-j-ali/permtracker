@@ -2860,4 +2860,4 @@ a:focus-visible .u-title,
 /* A header that caps its own width makes room for the picture, so its lines stay as long as they were. */
 header.max-w-3xl:has(> [data-page-picture]) { max-width: 60rem; }
 /* In a card, the parts under its lines (a list, a bar, its buttons) start below the picture. */
-[data-card-picture] ~ :is(dl, ol, ul, div):not([data-beside]) { clear: right; }
+[data-card-picture] ~ :is(dl, ol, ul, div) { clear: right; }

@@ -23,10 +23,9 @@
 
 import { useState, useEffect } from "react";
 import { handleOperationError } from "@/lib/errors";
-import { ArrowRightIcon, CheckIcon, CircleNotchIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, ArrowsClockwiseIcon, CalendarIcon, CheckIcon, CircleNotchIcon, ClockIcon, InfoIcon, WarningIcon, XIcon, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import { BoldPicture } from "@/components/ui/bold-picture";
-import { noticePicture } from "@/lib/dayPictures";
 import { useQuery } from "convex/react";
 import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { api } from "@convex/_generated/api";
@@ -81,6 +80,16 @@ interface Notification {
   } | null;
 }
 
+/** Icon mapping for notification types */
+const NOTIFICATION_ICONS: Record<NotificationType, PhosphorIcon> = {
+  deadline_reminder: CalendarIcon,
+  status_change: ArrowsClockwiseIcon,
+  rfe_alert: WarningIcon,
+  rfi_alert: WarningIcon,
+  auto_closure: ClockIcon,
+  system: InfoIcon,
+};
+
 /**
  * Get urgency color based on priority
  */
@@ -112,6 +121,7 @@ function NotificationItem({
   onNavigate: (caseId?: Id<"cases">) => void;
   onDelete: (id: Id<"notifications">) => void;
 }) {
+  const IconComponent = NOTIFICATION_ICONS[notification.type];
   const priorityColor = getPriorityColor(notification.priority);
 
   const handleClick = () => {
@@ -164,7 +174,9 @@ function NotificationItem({
         aria-hidden="true"
       />
 
-      <BoldPicture name={noticePicture(notification)} framed className="w-12 shrink-0 p-0.5" />{" "}
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center border border-border bg-card">
+        <IconComponent className="h-4 w-4 text-foreground" aria-hidden="true" />
+      </div>{" "}
 
       {/* Content */}
       <div className="flex-1 min-w-0 space-y-0.5 pr-8">

@@ -13,8 +13,6 @@ import { FilingDeniedNote } from "./FilingDeniedNote";
 import { PremiumNote } from "./PremiumNote";
 import { WorkVisaRfe } from "./WorkVisaRfe";
 
-import { BoldPicture } from "@/components/ui/bold-picture";
-import type { BoldPictureName } from "@/lib/boldPictures";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useEditJump } from "@/hooks/useEditJump";
 import { buildEditUrl } from "@/lib/cases/editDeepLinks";
@@ -140,16 +138,6 @@ export function whenInWords(d: Pick<WorkVisaDeadline, "type" | "daysUntil">): st
   if (d.type.endsWith("_opens")) return "open now";
   return n === -1 ? "yesterday" : `${-n} days ago`;
 }
-
-/** Each group's picture, by the field it opens with. */
-const GROUP_PICTURE: Partial<Record<Field, BoldPictureName>> = {
-  lcaCaseNumber: "coins",
-  h1bReceiptNumber: "employer",
-  h1bExtensionFilingDate: "signpost",
-  h1bFirstStatusDate: "wait",
-  h2CaseNumber: "crate",
-  h2ReceiptNumber: "employer",
-};
 
 /** What the case holds: its deadline fields, and the I-907's receipt, which sets no deadline. */
 type OverviewCase = WorkVisaDeadlineCase & LaterDecisionFacts & { i907ReceiptNumber?: string | null };
@@ -277,10 +265,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
         <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 md:grid-cols-2">
           {GROUPS[kind].map((group) => (
             <div key={group.title}>
-              <h3 className="flex items-center gap-3 font-heading text-lg font-semibold">
-                <BoldPicture name={GROUP_PICTURE[group.fields[0]!] ?? "folder"} framed className="w-14 shrink-0 p-1" />
-                <span>{keepWhole(group.title)}</span>
-              </h3>{" "}
+              <h3 className="font-heading text-base font-semibold">{keepWhole(group.title)}</h3>{" "}
               <dl className="mt-2 divide-y divide-border">
                 {group.fields.filter(offered).map((field) => (
                   <HeldRow key={field} caseId={caseId} caseData={caseData} field={field} label={labelOf(field, kind)} />

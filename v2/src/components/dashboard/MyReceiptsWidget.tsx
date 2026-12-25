@@ -17,9 +17,6 @@ import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import { LiveTag } from "@/components/data/LiveTag";
-import { BoldPicture } from "@/components/ui/bold-picture";
-import { CardPicture } from "@/components/ui/page-picture";
-import { formPicture } from "@/lib/dayPictures";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
@@ -94,9 +91,7 @@ export function MyReceiptRow({
   const unread = !shown && state === "ready" && !sampleUnreadable;
   return (
     <li className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] sm:items-center [&>*]:min-w-0">
-      <div className="sm:flex sm:items-start sm:gap-4">
-        <CardPicture name={formPicture(figures?.form ?? item.form)} className="w-16 sm:mx-0 sm:w-20 sm:shrink-0" />{" "}
-        <div className="min-w-0" data-beside="">
+      <div>
         <p className="font-semibold">
           <KeepWhole>{formName(figures?.form ?? item.form)}</KeepWhole>{" "}
           <span className="font-mono font-normal" data-private>{item.receipt}</span>
@@ -113,7 +108,6 @@ export function MyReceiptRow({
           {shown ? <LiveTag at={checkStamp(shown.checkedDay)} /> : null}{" "}
           {unread ? <CheckNow receipt={item.receipt} /> : null}
         </p>
-        </div>
       </div>{" "}
       {block || figures?.reached ? (
         <div>
@@ -171,7 +165,6 @@ function FollowedByEmail({ followed }: { followed: Followed }): ReactNode {
       <h3 className="text-sm font-bold">Followed by email{" "}</h3>{" "}
       <PagedList listClassName="divide-y divide-border" items={followed} noun="receipts" label="Receipts followed by email" render={(f) => (
           <li key={f.receipt} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-            <BoldPicture name="card" framed className="w-12 shrink-0 p-0.5" />{" "}
             <Link href={`/uscis-case-status?receipt=${encodeURIComponent(f.receipt)}`} className="font-mono text-base underline underline-offset-4" data-private>
               {f.receipt}
             </Link>{" "}

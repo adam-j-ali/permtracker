@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 
-import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { formPicture } from "@/lib/dayPictures";
 import { WHOSE_WORDS, type CaseCard, type CaseCardTone } from "@/lib/myCase/caseCards";
 import { caseTimeWords, caseUpdateWords } from "@/lib/myCase/casesPicture";
 import { cn } from "@/lib/utils";
@@ -23,7 +21,6 @@ export function CasesAtAGlance({ cards, today }: { cards: readonly CaseCard[]; t
           <li key={c.key}>
             <Link href={`/cases/${c.caseId}`} className="group/row flex min-h-16 border-2 border-foreground bg-card shadow-hard-sm transition-colors hover:bg-tint focus-visible:outline-2">
               <span aria-hidden="true" className={cn("w-3 shrink-0 border-r-2 border-foreground", EDGE[c.tone])} />
-              <BoldPicture name={formPicture(c.form)} className="flex w-14 shrink-0 items-center border-r-2 border-foreground p-1 max-[359px]:w-12 sm:w-20" />
               <span className="flex min-w-0 flex-1 items-start justify-between gap-3 px-3 py-2">
                 <span className="min-w-0">
                   <span className="block font-heading text-xl font-bold leading-tight">

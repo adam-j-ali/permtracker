@@ -8,6 +8,7 @@
  * @see perm_flow.md (Deadlines/Windows section)
  */
 
+import { CurrencyDollarIcon, FileTextIcon, MegaphoneIcon, StampIcon } from "@phosphor-icons/react";
 import { type ReactNode } from "react";
 import { useQuery } from "convex/react";
 
@@ -16,11 +17,8 @@ import type { DeadlineGroups, DeadlineItem } from "@convex/lib/dashboardTypes";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { FILING_WINDOW_RULE_LIMITED } from "@/lib/cases/dateRules";
 import { countdownWords, formatDeadlineDate } from "@/components/cases/case-card.utils";
-import { BoldPicture } from "@/components/ui/bold-picture";
-import { CardPicture } from "@/components/ui/page-picture";
 import { usePrintSheet } from "@/components/ui/print-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { dayPicture } from "@/lib/dayPictures";
 import { readerToday } from "@/lib/readerToday";
 import AddCaseButton from "./AddCaseButton";
 import { DeadlinesPrintSheet } from "./DeadlinesPrintSheet";
@@ -111,14 +109,14 @@ export function deadlineAnswer(data: Pick<DeadlineGroups, "overdue" | "thisWeek"
 
 /** The four deadlines the app works out from a case's dates, shown to an account with no case yet. */
 const DEADLINE_KINDS = [
-  { picture: "coins", name: "Wage determination", what: "The day it expires, so the filing still falls inside it." },
-  { picture: "news", name: "Recruitment", what: "When the ads must run, and when the 30-day wait after the last one ends." },
+  { Icon: CurrencyDollarIcon, name: "Wage determination", what: "The day it expires, so the filing still falls inside it." },
+  { Icon: MegaphoneIcon, name: "Recruitment", what: "When the ads must run, and when the 30-day wait after the last one ends." },
   {
-    picture: "folder",
+    Icon: FileTextIcon,
     name: "ETA-9089 filing window",
     what: FILING_WINDOW_RULE_LIMITED,
   },
-  { picture: "employer", name: "I-140", what: "The last day to file before the certified ETA-9089 expires." },
+  { Icon: StampIcon, name: "I-140", what: "The last day to file before the certified ETA-9089 expires." },
 ] as const;
 
 /** An account with no case: what the board will hold, and the way to start it. */
@@ -136,9 +134,9 @@ function NoCasesPanel(): ReactNode {
         </div>
       </div>{" "}
       <ul aria-label="Deadlines worked out for each case" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-        {DEADLINE_KINDS.map(({ picture, name, what }) => (
+        {DEADLINE_KINDS.map(({ Icon, name, what }) => (
           <li key={name} className="flex min-w-0 gap-3 border-2 border-border bg-card p-3">
-            <BoldPicture name={picture} framed className="w-16 shrink-0 self-start" />{" "}
+            <Icon aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary-text" weight="duotone" />{" "}
             <span className="min-w-0">
               <span className="block font-semibold">{name}</span>{" "}
               <span className="block text-sm text-muted-foreground">{what}</span>
@@ -197,7 +195,6 @@ export default function DeadlineHeroWidget({ hideWhenEmpty = false }: { hideWhen
   if (hideWhenEmpty && total === 0) return null;
   const openCases = openCaseCount(summary);
   const noCases = total === 0 && openCases === 0;
-  const first = soonest(data.overdue) ?? soonest([...data.thisWeek, ...data.thisMonth, ...data.later]);
 
   return (
     <section
@@ -217,8 +214,6 @@ export default function DeadlineHeroWidget({ hideWhenEmpty = false }: { hideWhen
         }
       />
       <div className="p-5">
-        {/* The picture is of the deadline the sentence names first. */}
-        {first ? <CardPicture name={dayPicture(first.label)} className="mb-3" /> : null}{" "}
         <p className="font-heading text-xl font-bold leading-snug sm:text-2xl">{deadlineAnswer(data, openCases)}</p>
         {noCases ? (
           <NoCasesPanel />

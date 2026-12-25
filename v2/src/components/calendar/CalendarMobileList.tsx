@@ -15,8 +15,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { BoldPicture } from "@/components/ui/bold-picture";
-import { dayPicture } from "@/lib/dayPictures";
 import { useRouter } from "next/navigation";
 import {
   format,
@@ -223,7 +221,6 @@ export function CalendarMobileList({
                     className="flex min-h-16 w-full items-center gap-3 py-3 pl-4 pr-1 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     aria-label={[event.title, sub, formatEventDate(event.start)].filter(Boolean).join(", ")}
                   >
-                    <BoldPicture name={dayPicture(what)} framed className="w-14 shrink-0 p-1" />{" "}
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 font-semibold leading-snug">
                         {keepWhole(what)}

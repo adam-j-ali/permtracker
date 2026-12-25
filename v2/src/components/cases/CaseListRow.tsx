@@ -27,9 +27,7 @@ import { caseStageVisual } from "@/components/status/stage-visuals";
 import { formatClosureReasonLabel, formatDeadlineDate } from "./case-card.utils";
 import { CountdownChip } from "./DeadlineCountdown";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
-import { BoldPicture } from "@/components/ui/bold-picture";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { casePicture } from "@/lib/dayPictures";
 import { caseTitle, shownWorker } from "@convex/lib/caseLabel";
 import { CaseMenu } from "./CaseMenu";
 import { LIST_COLUMNS, type ListColumn } from "./listColumns";
@@ -94,8 +92,6 @@ export const CaseListRow = memo(function CaseListRow({
       ) : null}
       {/* The stage's colour down the row's edge, as on the folder tabs. */}
       <span aria-hidden="true" className={cn("absolute inset-y-0 left-0 w-1.5", stage?.fill ?? "bg-muted")} />
-      {/* The case's kind, or a PERM case's step, as a picture, so a row is found by sight. The words follow. */}
-      <BoldPicture name={casePicture(c)} framed className="w-14 shrink-0 p-1" />
       <div className="min-w-0 flex-1 max-sm:basis-0">
         {/* The name alone is masked for screen sharing: the chips beside it say nothing about the client. They wrap
             under the name when the row is narrow, so a phone never cuts the name to make room for them. */}
@@ -145,7 +141,7 @@ export const CaseListRow = memo(function CaseListRow({
       ) : null}
       {open && c.nextDeadline ? (
         // On a phone the deadline takes the line under the name, so neither cuts the other short.
-        <div className="flex shrink-0 items-center gap-3 text-sm max-sm:order-1 max-sm:basis-full max-sm:justify-between min-[360px]:max-sm:pl-[4.25rem]">
+        <div className="flex shrink-0 items-center gap-3 text-sm max-sm:order-1 max-sm:basis-full max-sm:justify-between">
           <p className="min-w-0 max-w-56 sm:text-right" title={c.nextDeadlineLabel}>
             <span className="block truncate font-semibold">{c.nextDeadlineLabel}</span>{" "}
             <span className="block font-mono text-soft">{formatDeadlineDate(c.nextDeadline)}</span>

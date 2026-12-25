@@ -37,8 +37,8 @@ import { BoldPicture } from "@/components/ui/bold-picture";
 import { handleOperationError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { safeFormatDistanceToNow } from "@/lib/utils/date";
-import { CheckIcon, CircleNotchIcon, TrashIcon as Trash2 } from "@phosphor-icons/react/ssr";
-import { noticePicture } from "@/lib/dayPictures";
+import { ArrowsClockwiseIcon, CalendarIcon, CheckIcon, CircleNotchIcon, ClockIcon, InfoIcon, TrashIcon as Trash2, WarningIcon } from "@phosphor-icons/react/ssr";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { Id } from "@convex/_generated/dataModel";
 import type { NotificationTabType } from "./NotificationTabs";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -91,12 +91,21 @@ interface NotificationListProps {
   className?: string;
 }
 
-// How loud each priority's picture is: the two that need action get a coloured edge.
-const PRIORITY_EDGE: Record<NotificationPriority, string> = {
-  urgent: "border-destructive",
-  high: "border-data-warn",
-  normal: "",
-  low: "",
+// How loud each priority's icon is: the two that need action get a colour.
+const PRIORITY_INK: Record<NotificationPriority, string> = {
+  urgent: "text-destructive",
+  high: "text-data-warn-ink",
+  normal: "text-muted-foreground",
+  low: "text-muted-foreground",
+};
+
+const NOTIFICATION_ICONS: Record<NotificationType, PhosphorIcon> = {
+  deadline_reminder: CalendarIcon,
+  status_change: ArrowsClockwiseIcon,
+  rfe_alert: WarningIcon,
+  rfi_alert: WarningIcon,
+  auto_closure: ClockIcon,
+  system: InfoIcon,
 };
 
 // Date grouping helper
@@ -184,6 +193,8 @@ function NotificationListItem({
     onNavigate(notification.caseId);
   };
 
+  const IconComponent = NOTIFICATION_ICONS[notification.type];
+
   const iconButton =
     "relative z-10 flex size-11 items-center justify-center text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -193,7 +204,7 @@ function NotificationListItem({
     <li className="group relative flex items-start gap-3 border-b border-border py-3 pl-4 pr-1 hover:bg-accent has-[:focus-visible]:bg-accent">
       {/* An unread notice carries the lime down its edge, as a case row carries its stage. */}
       {!notification.isRead ? <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-primary" /> : null}
-      <BoldPicture name={noticePicture(notification)} framed className={cn("w-14 shrink-0 p-1 sm:w-16", PRIORITY_EDGE[notification.priority])} />{" "}
+      <IconComponent className={cn("mt-0.5 size-5 shrink-0", PRIORITY_INK[notification.priority])} aria-hidden="true" />{" "}
 
       <div className="min-w-0 flex-1 space-y-1">
         <button
@@ -258,7 +269,7 @@ function NotificationListSkeleton() {
       <div className="border-t-2 border-[var(--object-border)]">
         {[...Array(3)].map((_, i) => (
           <div key={i} className="flex items-start gap-3 border-b border-border px-4 py-3 last:border-b-0">
-            <Skeleton className="h-11 w-14 shrink-0 sm:w-16" />
+            <Skeleton className="size-5 shrink-0" />
             <div className="flex-1 space-y-2">
               <Skeleton variant="line" className="h-5 w-3/4" />
               <Skeleton variant="line" className="h-4 w-full" />

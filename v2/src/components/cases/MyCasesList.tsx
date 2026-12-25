@@ -12,8 +12,6 @@ import { ListBulletsIcon } from "@phosphor-icons/react";
 import { shortDate } from "@convex/lib/months";
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { CardPicture } from "@/components/ui/page-picture";
-import { casePicture, stepPicture } from "@/lib/dayPictures";
 import { WindowBar } from "@/components/data/WindowBar";
 import { myCaseRoad } from "@/lib/myCase/road";
 import { dayCount, roadGlance } from "@/lib/myCase/roadGlance";
@@ -249,8 +247,7 @@ function RoadCard({ c, today, compact, kind, name }: { c: MyCaseCard; today: str
   return (
     <article aria-labelledby={id} className={cn("flex flex-col", compact ? "object" : "object object-mine")}>
       <div className={compact ? "p-4" : "p-4 sm:p-6"}>
-        <CardPicture name={g.here ? stepPicture({ key: steps[g.here.index]?.id ?? "", name: g.here.name }) : casePicture(c as never)} />{" "}
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1" data-beside="">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           {/* A name the person gave the case is theirs: masked when the screen-sharing mask is on. */}
           <h2 id={id} className="font-heading text-xl font-bold leading-tight" data-private={ownName ? true : undefined}>
             <KeepWhole>{whose}</KeepWhole>

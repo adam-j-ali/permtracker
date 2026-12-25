@@ -218,7 +218,7 @@ export default function ApiKeysSection() {
   return (
     <div className="space-y-6">
       <SettingsCard
-        title="API keys" picture="safe"
+        title="API keys"
         description={`For the PERM Tracker API and AI assistants. ${plan.label} plan: ${plan.perMinute} calls a minute, ${plan.perDay.toLocaleString("en-US")} a day.`}
       >
         {!mine.paywall && (
@@ -382,7 +382,7 @@ export default function ApiKeysSection() {
       </SettingsCard>
 
       <SettingsCard
-        title="Connect it" picture="plug"
+        title="Connect it"
         description="Send the key in a header, never in the address."
       >
         <div className="space-y-4 text-sm">

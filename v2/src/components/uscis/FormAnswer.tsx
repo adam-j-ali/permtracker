@@ -1,7 +1,6 @@
 import { TrendChip } from "@/components/data/FigureRow";
 import { Spark } from "@/components/data/FigureVisual";
 import type { FigureTrend } from "@/components/data/FigureRow";
-import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { sparkInk } from "@/lib/figureTrend";
 import { FORM_FACES } from "@/lib/uscisFormFaces";
@@ -49,7 +48,6 @@ export function FormAnswer({
   return (
     <div className="object p-4 sm:p-5" data-form-answer="">
       <div className="flex items-start gap-4">
-        {face ? <BoldPicture name={face.picture} framed className="w-24 shrink-0 max-[359px]:hidden sm:w-36" /> : null}{" "}
         <div className="min-w-0 flex-1">
           {face ? (
             <p className="text-base font-semibold leading-snug">
