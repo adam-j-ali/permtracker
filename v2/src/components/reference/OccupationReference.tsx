@@ -28,6 +28,7 @@ import { predecessorNote } from "@/lib/socCrosswalk";
 import { PayBands, type PayBand } from "./PayBands";
 import { entityHref } from "@/lib/entityPayload";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The occupation outside PERM: what O*NET says the job is and takes, what BLS
@@ -267,7 +268,7 @@ export async function OccupationReference({
 
       {main ? (
         <section className="mt-12" aria-labelledby="occ-onet">
-          <h2 id="occ-onet" className="font-heading text-2xl font-bold">
+          <h2 id="occ-onet" className={SECTION_TITLE}>
             What the job is
           </h2>{" "}
           <p className="mt-3 max-w-3xl text-lg leading-relaxed">{keepWhole(main.description)}</p>{" "}

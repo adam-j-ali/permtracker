@@ -49,6 +49,7 @@ import { CASE_STATUSES, PROGRESS_STATUSES } from "@/lib/perm";
 import { DateInput, isValidDateString } from "@/components/forms/DateInput";
 import { editableRow, otherDates, rowDateFields, saveRowEdit } from "@/lib/import/rowEdit";
 import { FoldCaret } from "@/components/data/Fold";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 // ============================================================================
 // TYPES
@@ -965,15 +966,7 @@ export function ImportModal({
                             value={editingCase.caseStatus || ""}
                             onChange={(e) => handleEditFieldChange("caseStatus", e.target.value)}
                             disabled={isSavingEdit}
-                            className={cn(
-                              // 16px on a phone (iOS zooms into anything smaller) and 44px tall to tap.
-                              "min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-1",
-                              "text-base md:text-sm ring-offset-background",
-                              "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-                              "disabled:cursor-not-allowed disabled:text-muted-foreground",
-                              "transition-colors duration-150",
-                              "hover:border-primary/50"
-                            )}
+                            className={`w-full disabled:cursor-not-allowed disabled:text-muted-foreground ${FIELD_BOX}`}
                           >
                             <option value="">Set from its dates</option>
                             {CASE_STATUS_OPTIONS.map((opt) => (
@@ -994,15 +987,7 @@ export function ImportModal({
                             value={editingCase.progressStatus || ""}
                             onChange={(e) => handleEditFieldChange("progressStatus", e.target.value)}
                             disabled={isSavingEdit}
-                            className={cn(
-                              // 16px on a phone (iOS zooms into anything smaller) and 44px tall to tap.
-                              "min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-1",
-                              "text-base md:text-sm ring-offset-background",
-                              "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-                              "disabled:cursor-not-allowed disabled:text-muted-foreground",
-                              "transition-colors duration-150",
-                              "hover:border-primary/50"
-                            )}
+                            className={`w-full disabled:cursor-not-allowed disabled:text-muted-foreground ${FIELD_BOX}`}
                           >
                             {PROGRESS_STATUS_OPTIONS.map((opt) => (
                               <option key={opt.value} value={opt.value}>

@@ -16,6 +16,7 @@ import { formatShareOf } from "@convex/lib/format";
 import { ScopeSelect } from "./DataView";
 import { FilterableStatTable, type CsvSpec, type StatColumn } from "./FilterableStatTable";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The by-state choropleth: real Census geometry (Albers USA composite,
@@ -508,7 +509,7 @@ export function USStateMap({
         {active && activeName ? (
           <div>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-heading text-xl font-bold">{activeName}</h2>{" "}
+              <h2 className={CARD_TITLE}>{activeName}</h2>{" "}
               <p className="text-sm font-bold text-muted-foreground">
                 {pinned === activeAbbr
                   ? "Pinned. Another state replaces it"
@@ -559,7 +560,7 @@ export function USStateMap({
           </div>
         ) : (
           <div>
-            <h2 className="font-heading text-xl font-bold">The whole country</h2>{" "}
+            <h2 className={CARD_TITLE}>The whole country</h2>{" "}
             <MoreText gist={`${formatInt(national.total)} PERM ${picked ? "cases" : "filings"}, ${formatInt(national.certified)} certified.`} className="mt-2">
             <p className="text-base leading-relaxed text-muted-foreground">
               {picked
@@ -814,7 +815,7 @@ export function StateExplorer({ states, picked }: { states: StateStat[]; picked?
         </div>
       </section>{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">Every state, ranked</h2>{" "}
+        <h2 className={SECTION_TITLE}>Every state, ranked</h2>{" "}
         <MoreText gist={`Sort, filter by region or download all ${states.length}.`} className="mt-2">
           <p className="text-base text-muted-foreground">
             Every column sorts, every region filters, and the whole set downloads

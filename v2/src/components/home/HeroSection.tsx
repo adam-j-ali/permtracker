@@ -28,6 +28,7 @@ import { easternDay } from "@convex/lib/time";
 import { HOME_WIDTH } from "./homeWidth";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PendingLink } from "@/components/ui/pending-link";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The home page's first screen answers before it explains (the owner's call, Oct 27
@@ -263,7 +264,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
           <div className="mt-12 grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:min-w-0">
             {months.length ? (
               <div id="your-filing-month" className="scroll-mt-24">
-                <h2 className="font-heading text-2xl font-bold sm:text-3xl">When did you file?</h2>{" "}
+                <h2 className={SECTION_TITLE}>When did you file?</h2>{" "}
                 <p className="mt-1 text-base text-soft">Tap your month: how much DOL has decided, and when it should reach you.</p>{" "}
                 <MonthBoard months={months} earlierHref="/perm-queue#earlier-months" className="mt-6" />{" "}
                 <Link href="/perm-queue" className="link mt-1 inline-flex min-h-11 items-center">

@@ -25,6 +25,7 @@ import {
 } from "@/lib/scorecard/verdict";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The private competitor scorecard: our daily sample against the same cases
@@ -230,7 +231,7 @@ export function ScorecardPanel() {
 
       {doc.alarms && doc.alarms.length > 0 ? (
         <section aria-labelledby="sc-alarms" className="border-2 border-l-8 border-data-bad-ink bg-card p-5 sm:p-6">
-          <h2 id="sc-alarms" className="font-heading text-xl font-bold">Needs a look</h2>{" "}
+          <h2 id="sc-alarms" className={CARD_TITLE}>Needs a look</h2>{" "}
           <ul className="mt-3 max-w-3xl list-disc space-y-2 pl-5 text-base leading-relaxed">
             {doc.alarms.map((a) => (
               <li key={a}>{a}</li>
@@ -240,7 +241,7 @@ export function ScorecardPanel() {
       ) : null}
 
       <section aria-labelledby="sc-who" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-        <h2 id="sc-who" className="font-heading text-xl font-bold">Who&apos;s closer, on the same cases</h2>{" "}
+        <h2 id="sc-who" className={CARD_TITLE}>Who&apos;s closer, on the same cases</h2>{" "}
         <p className="mt-1 text-sm text-muted-foreground">
           Each square is one case we both dated. Green means we were closer, red means they were, and grey is a tie.
         </p>{" "}
@@ -257,7 +258,7 @@ export function ScorecardPanel() {
 
       {ours.length > 0 ? (
         <section aria-labelledby="sc-ours" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-          <h2 id="sc-ours" className="font-heading text-xl font-bold">What our own numbers say</h2>{" "}
+          <h2 id="sc-ours" className={CARD_TITLE}>What our own numbers say</h2>{" "}
           <ul className="mt-3 max-w-3xl list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
             {ours.map((line) => (
               <li key={line}>{line}</li>
@@ -268,7 +269,7 @@ export function ScorecardPanel() {
 
       {doc.readings?.priorityDate && doc.readings.priorityDate.length > 0 ? (
         <section aria-labelledby="sc-pd" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-          <h2 id="sc-pd" className="font-heading text-xl font-bold">Priority dates: our pace or dividing by visas</h2>{" "}
+          <h2 id="sc-pd" className={CARD_TITLE}>Priority dates: our pace or dividing by visas</h2>{" "}
           <ul className="mt-3 max-w-3xl list-disc space-y-2 pl-5 text-base leading-relaxed text-soft">
             {doc.readings.priorityDate.map((line) => (
               <li key={line}>{line}</li>
@@ -278,7 +279,7 @@ export function ScorecardPanel() {
       ) : null}{" "}
 
       <section aria-labelledby="sc-grades" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-        <h2 id="sc-grades" className="font-heading text-xl font-bold">Grades so far</h2>{" "}
+        <h2 id="sc-grades" className={CARD_TITLE}>Grades so far</h2>{" "}
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
           Every source on its own sample. The grade is the typical miss, counting a case still waiting past its date at
           the days it&apos;s already late: {GRADE_SCALE}. &ldquo;Late&rdquo; means DOL decided before the date given.
@@ -307,7 +308,7 @@ export function ScorecardPanel() {
 
       {others.length > 0 ? (
         <section aria-labelledby="sc-others" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-          <h2 id="sc-others" className="font-heading text-xl font-bold">The other estimates</h2>{" "}
+          <h2 id="sc-others" className={CARD_TITLE}>The other estimates</h2>{" "}
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             <KeepWhole>
               {"Ours only: no rival dates wage requests or H-2A, H-2B and CW-1 cases. Each seasonal application " +

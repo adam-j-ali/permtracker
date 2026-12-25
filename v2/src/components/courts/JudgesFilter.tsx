@@ -7,9 +7,10 @@
 import { buttonVariants } from "@/components/ui/button";
 import { COURTS_PATH } from "@/lib/eoirCourts";
 import { COURT_PARAM, GROUP_PARAM, countryTitle, type CourtName } from "@/lib/search/courts";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const FIELD =
-  "mt-1 block min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base font-normal focus:outline-none focus:ring-2 focus:ring-primary";
+  `mt-1 block w-full ${FIELD_BOX}`;
 
 /** The nationalities the decision counts hold, by the name a person reads, in name order; codes no lookup names left out. */
 export function nationalityChoices(names: readonly CourtName[]): { code: string; label: string }[] {

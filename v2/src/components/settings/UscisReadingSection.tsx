@@ -11,6 +11,7 @@ import { checkedLabel } from "@convex/lib/time";
 import { AccountPasteButton } from "@/components/cases/AccountPasteButton";
 import { Button } from "@/components/ui/button";
 import { codeWithMeaning } from "@/lib/uscis/accountCodes";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * What the Chrome extension read from the person's own USCIS account, and when (convex/uscisAccountReads.ts): shown
@@ -36,7 +37,7 @@ export default function UscisReadingSection() {
 
   return (
     <section aria-labelledby="uscis-reading-h" className="border-2 border-border bg-card p-5 sm:p-6">
-      <h2 id="uscis-reading-h" className="flex items-center gap-2 font-heading text-xl font-bold">
+      <h2 id="uscis-reading-h" className={`flex items-center gap-2 ${CARD_TITLE}`}>
         <IdentificationCardIcon aria-hidden="true" weight="bold" className="size-6 text-primary-text" /> Your USCIS account updates
       </h2>{" "}
       <p className="mt-2 text-base text-muted-foreground">

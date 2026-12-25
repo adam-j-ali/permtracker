@@ -6,6 +6,7 @@ import { entityHref } from "@/lib/entityPayload";
 import { formatInt } from "@/lib/format";
 import type { MonthEmployer } from "@/lib/monthDetail";
 import { FoldCaret } from "@/components/data/Fold";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The employers that filed the most PERM cases in one filing month, each as
@@ -69,7 +70,7 @@ export function MonthEmployers({ label, top, total }: { label: string; top: read
   const rest = top.slice(SHOWN);
   return (
     <section aria-labelledby="month-employers" className="mt-8">
-      <h2 id="month-employers" className="font-heading text-xl font-bold">
+      <h2 id="month-employers" className={CARD_TITLE}>
         {`Who filed the most in ${label}`}
       </h2>{" "}
       <p className="mt-2 text-base leading-relaxed text-soft">

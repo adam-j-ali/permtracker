@@ -9,7 +9,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { GraduationCapIcon, PlusIcon, TrashIcon as Trash2 } from "@phosphor-icons/react";
-import { cn } from "@/lib/utils";
 import { useRecruitmentSection } from "@/components/forms/useCaseFormSection";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import type { ValidationState } from "@/hooks/useDateFieldValidation";
@@ -26,6 +25,7 @@ import type { SubEntry } from "@/lib/shared/types";
 import { parseISO, addDays, format } from "date-fns";
 import { daysBetween } from "@/lib/time";
 import { CharLimit } from "@/components/ui/char-limit";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 // ============================================================================
 // HELPERS - Quick Select for Second Sunday Ad
@@ -743,14 +743,7 @@ export function RecruitmentSection(props: RecruitmentSectionProps) {
                             id={`method-${index}`}
                             value={method.method}
                             onChange={(e) => handleMethodTypeChange(index, e.target.value)}
-                            className={cn(
-                              // 16px on a phone (iOS zooms into anything smaller) and 44px tall to tap.
-                              "flex min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base md:text-sm",
-                              "ring-offset-background placeholder:text-muted-foreground",
-                              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                              "disabled:cursor-not-allowed disabled:text-muted-foreground",
-                              "transition-colors shadow-hard-sm"
-                            )}
+                            className={`w-full shadow-hard-sm disabled:cursor-not-allowed disabled:text-muted-foreground ${FIELD_BOX}`}
                           >
                             <option value="">Select method</option>
                             {RECRUITMENT_METHODS.map((opt) => {

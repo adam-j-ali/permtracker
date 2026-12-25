@@ -20,7 +20,7 @@ import { AFTER_PERM_STEPS, UPDATE_PAGES, pageLine, stepPages, type AfterPermStep
 import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -108,7 +108,7 @@ export default async function AfterPermPage() {
           </div>{" "}
           {/* The receipt check is the page's answer to "what does my update mean?": the first-screen check counts it. */}
           <div className="object bg-card p-5 sm:p-6" data-answer="">
-            <h2 className="font-heading text-xl font-bold leading-tight">Check a USCIS receipt</h2>{" "}
+            <h2 className={CARD_TITLE}>Check a USCIS receipt</h2>{" "}
             <p className="mt-2 text-base leading-relaxed">
               The last status our sample saw for it, how the cases filed near it are moving, and an email when it
               changes.
@@ -119,7 +119,7 @@ export default async function AfterPermPage() {
       </section>{" "}
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
         <section aria-labelledby="update" className="mt-12 scroll-mt-24">
-          <h2 id="update" className="font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="update" className={SECTION_TITLE}>
             What does my update mean?
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
@@ -149,7 +149,7 @@ export default async function AfterPermPage() {
         </section>{" "}
         {cards.length > 0 ? (
           <section aria-labelledby="road-h" className="mt-16 scroll-mt-24">
-            <h2 id="road-h" className="font-heading text-2xl font-bold sm:text-3xl">
+            <h2 id="road-h" className={SECTION_TITLE}>
               The road after PERM, step by step
             </h2>{" "}
             <p className="mt-2 max-w-2xl text-base text-soft">
@@ -163,7 +163,7 @@ export default async function AfterPermPage() {
         ))}{" "}
         {/* The fork: one of two ways to the card, side by side. */}
         <section aria-labelledby="fork-h" className="mt-16 border-t-2 border-border pt-10">
-          <h2 id="fork-h" className="flex items-center gap-3 font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="fork-h" className={`flex items-center gap-3 ${SECTION_TITLE}`}>
             <StepNumber n={6} /> <span>One of two ways to the card</span>
           </h2>{" "}
           <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
@@ -233,7 +233,7 @@ function StepBand({ step }: { step: AfterPermStep }) {
     <section id={step.id} aria-labelledby={`${step.id}-h`} className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
       <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] [&>*]:min-w-0">
         <div>
-          <h2 id={`${step.id}-h`} className="flex items-center gap-3 font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id={`${step.id}-h`} className={`flex items-center gap-3 ${SECTION_TITLE}`}>
             <StepNumber n={step.n} />{" "}
             <span>
               <span className="sr-only">Step {step.n}: </span>

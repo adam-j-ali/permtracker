@@ -1741,12 +1741,15 @@ def sentry_section() -> dict:
     seen = {i.get("id") for i in issues}
     back = [i for q in ("is:regressed lastSeen:-24h", "is:escalating lastSeen:-24h") for i in read(q)]
     back = [i for i in {i.get("id"): i for i in back}.values() if i.get("id") not in seen]
-    return sentry_verdict(issues, back)
+    # A stored page that fails to redraw keeps its old copy and tries again on a later visit, so only a message
+    # of its own (src/instrumentation.ts) says it happened, and one seen before isn't new.
+    return sentry_verdict(issues, back, read("has:redraw lastSeen:-24h"))
 
 
-def sentry_verdict(issues: list[dict], back: list[dict]) -> dict:
+def sentry_verdict(issues: list[dict], back: list[dict], redraws: list[dict] | None = None) -> dict:
     lines = [f"{i.get('shortId')}: {str(i.get('title'))[:90]} ({i.get('count')} events)" for i in issues[:8]]
     lines += [f"BACK {i.get('shortId')}: {str(i.get('title'))[:90]} ({i.get('count')} events)" for i in back[:8]]
+    lines += [f"A page kept its old copy, {i.get('shortId')}: {str(i.get('title'))[:90]} (last {i.get('lastSeen')})" for i in (redraws or [])[:8]]
     summary = f"{len(issues)} new issue{'s' if len(issues) != 1 else ''} in 24 h"
     if back:
         summary += f", {len(back)} resolved earlier and seen again"

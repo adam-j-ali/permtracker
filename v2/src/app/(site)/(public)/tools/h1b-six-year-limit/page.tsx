@@ -9,7 +9,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
@@ -87,7 +87,7 @@ export default function H1bSixYearLimitPage() {
         <H1bMaxOutCalculator />
       </section>{" "}
       <section id="240-day-rule" aria-labelledby="pending-h" className="mt-14">
-        <h2 id="pending-h" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="pending-h" className={SECTION_TITLE}>
           While an extension is pending: the 240-day rule
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -101,7 +101,7 @@ export default function H1bSixYearLimitPage() {
         </div>
       </section>
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
       <GuidesFor page="/tools/h1b-six-year-limit" />{" "}

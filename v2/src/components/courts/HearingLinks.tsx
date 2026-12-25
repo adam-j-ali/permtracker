@@ -3,6 +3,7 @@ import { NewTabLink } from "@/components/ui/new-tab-link";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { telHref, webexText, type HearingCourt, type HearingLinksDoc } from "@/lib/eoirHearingLinks";
 import { longDate } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The source link stays on EOIR's own pages on justice.gov, whatever the stored address says. */
 const EOIR_SOURCE = /^https:\/\/www\.justice\.gov\/eoir\//;
@@ -28,7 +29,7 @@ export function HearingLinks({
   const updated = longDate(doc.updated);
   return (
     <section id="join-a-hearing" aria-labelledby="join-a-hearing-title" className={className}>
-      <h2 id="join-a-hearing-title" className="font-heading text-2xl font-bold">
+      <h2 id="join-a-hearing-title" className={SECTION_TITLE}>
         Join a hearing by video or phone
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed">

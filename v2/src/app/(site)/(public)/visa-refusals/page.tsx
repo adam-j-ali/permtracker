@@ -41,7 +41,7 @@ import {
   type RefusalRow,
 } from "@/lib/visaRefusals";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
@@ -221,7 +221,7 @@ export default async function VisaRefusalsPage() {
       </p>
 
       <section className="mt-12" aria-labelledby="public-charge">
-        <h2 id="public-charge" className="font-heading text-2xl font-bold">
+        <h2 id="public-charge" className={SECTION_TITLE}>
           Public charge, year by year
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
@@ -266,7 +266,7 @@ export default async function VisaRefusalsPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="the-grounds">
-        <h2 id="the-grounds" className="font-heading text-2xl font-bold">
+        <h2 id="the-grounds" className={SECTION_TITLE}>
           The grounds in {fyLabel(newest)}
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base text-muted-foreground">
@@ -286,7 +286,7 @@ export default async function VisaRefusalsPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="every-ground">
-        <h2 id="every-ground" className="font-heading text-2xl font-bold">
+        <h2 id="every-ground" className={SECTION_TITLE}>
           Every ground, every year
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base text-muted-foreground">
@@ -301,7 +301,7 @@ export default async function VisaRefusalsPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="g221-b214">
-        <h2 id="g221-b214" className="font-heading text-2xl font-bold">
+        <h2 id="g221-b214" className={SECTION_TITLE}>
           221(g) and 214(b), year by year
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">

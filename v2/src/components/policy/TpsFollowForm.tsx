@@ -18,6 +18,8 @@ import { convexSiteUrl } from "@/lib/convexSite";
 import { formText } from "@/lib/forms/formText";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
+import { CARD_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const SOURCE = "tps";
 
@@ -63,7 +65,7 @@ export function TpsFollowForm({ countries, className }: { countries: readonly { 
   if (status === "done") {
     return (
       <div className={box}>
-        <h2 className="font-heading text-xl font-bold">{replyHeading(queued)}</h2>{" "}
+        <h2 className={CARD_TITLE}>{replyHeading(queued)}</h2>{" "}
         <AlertDone message={message} queued={queued} email={email} className="mt-2" />
       </div>
     );
@@ -71,7 +73,7 @@ export function TpsFollowForm({ countries, className }: { countries: readonly { 
 
   return (
     <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={`${id}-note`} className={box}>
-      <h2 className="font-heading text-xl font-bold">Email me about one country&apos;s TPS</h2>{" "}
+      <h2 className={CARD_TITLE}>Email me about one country&apos;s TPS</h2>{" "}
       <p className="mt-2 text-base">When a new notice names it: a re-registration window, an extension or an end. At most one email a day.</p>{" "}
       <p className="mt-2 text-sm text-muted-foreground">
         A court case can change TPS after its end day, and its title seldom names a country. To hear about those too,{" "}
@@ -88,7 +90,7 @@ export function TpsFollowForm({ countries, className }: { countries: readonly { 
             name="country"
             value={country}
             onChange={(e) => setCountry(e.target.value)}
-            className="mt-2 h-12 w-full min-w-0 border-2 border-foreground bg-card px-3 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className={`mt-2 h-12 w-full ${FIELD_BOX}`}
           >
             {countries.map((c) => (
               <option key={c.value} value={c.value}>

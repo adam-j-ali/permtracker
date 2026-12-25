@@ -43,7 +43,7 @@ import {
 import { shiftMonth } from "@convex/lib/months";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -248,7 +248,7 @@ export default async function VisaIssuancesPage() {
 
       {pauseColumns.length ? (
         <section className="mt-12" aria-labelledby="iv-75">
-          <h2 id="iv-75" className="font-heading text-2xl font-bold">
+          <h2 id="iv-75" className={SECTION_TITLE}>
             The 75-country pause, in State&apos;s own counts
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
@@ -321,7 +321,7 @@ export default async function VisaIssuancesPage() {
       ) : null}
 
       <section className="mt-12" aria-labelledby="iv-countries">
-        <h2 id="iv-countries" className="font-heading text-2xl font-bold">
+        <h2 id="iv-countries" className={SECTION_TITLE}>
           Who got them, the last 12 months
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base text-muted-foreground">
@@ -343,7 +343,7 @@ export default async function VisaIssuancesPage() {
 
       {postRows.length ? (
         <section className="mt-12" aria-labelledby="iv-posts">
-          <h2 id="iv-posts" className="font-heading text-2xl font-bold">
+          <h2 id="iv-posts" className={SECTION_TITLE}>
             Where they were issued
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base text-muted-foreground">
@@ -359,7 +359,7 @@ export default async function VisaIssuancesPage() {
       ) : null}
 
       <section className="mt-12" aria-labelledby="iv-all">
-        <h2 id="iv-all" className="font-heading text-2xl font-bold">
+        <h2 id="iv-all" className={SECTION_TITLE}>
           Every category
         </h2>{" "}
         <SearchParamsBoundary>

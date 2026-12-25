@@ -1,6 +1,7 @@
 import { LinkRows } from "@/components/data/LinkRows";
 import { getPostBySlug } from "@/lib/content";
 import data from "../../../scripts/data/guide_pages.json";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The guides that explain a page, at its foot, each by its own title (scripts/data/guide_pages.json names the pairs
@@ -16,7 +17,7 @@ export function GuidesFor({ page, skip = [] }: { page: string; skip?: readonly s
   if (guides.length === 0) return null;
   return (
     <nav aria-labelledby="guides-here" className="mt-10 max-w-3xl">
-      <h2 id="guides-here" className="font-heading text-xl font-bold leading-tight">Guides</h2>{" "}
+      <h2 id="guides-here" className={CARD_TITLE}>Guides</h2>{" "}
       <LinkRows className="mt-3" rows={guides.map((g) => ({ href: `/guides/${g.slug}`, title: g.title }))} />
     </nav>
   );

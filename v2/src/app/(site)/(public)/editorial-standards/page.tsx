@@ -29,7 +29,7 @@ import { agencyNames } from "@/lib/sourceAgencies";
 import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 export const dynamic = "force-static";
 
@@ -155,7 +155,7 @@ export default function EditorialStandardsPage() {
                 <s.icon className="size-6" />
               </span>{" "}
               <div>
-                <h2 className="font-heading text-xl font-bold">{keepWhole(s.title)}</h2>{" "}
+                <h2 className={CARD_TITLE}>{keepWhole(s.title)}</h2>{" "}
                 <p className="mt-2 text-base leading-relaxed text-soft">{s.body}</p>
               </div>
             </li>
@@ -164,7 +164,7 @@ export default function EditorialStandardsPage() {
       </ol>{" "}
 
       <section aria-labelledby="independence" className="mt-12 border-2 border-border bg-tint p-6 sm:p-8">
-        <h2 id="independence" className="font-heading text-2xl font-bold">
+        <h2 id="independence" className={SECTION_TITLE}>
           What we never take money for
         </h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">

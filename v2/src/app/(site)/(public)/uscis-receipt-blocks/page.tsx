@@ -79,6 +79,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
 import { formatInt, formatWholeShare } from "@/lib/format";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "USCIS Receipt Blocks: Where Approvals Are Now";
 const DESCRIPTION =
@@ -475,7 +476,7 @@ export default async function UscisReceiptBlocksPage() {
             ) : null}
 
             <section className="mt-12 max-w-2xl border-2 border-border bg-card p-5" aria-labelledby="follow-title">
-              <h2 id="follow-title" className="font-heading text-xl font-bold">
+              <h2 id="follow-title" className={CARD_TITLE}>
                 Email me when a block moves
               </h2>{" "}
               <div className="mt-2">

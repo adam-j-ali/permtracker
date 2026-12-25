@@ -39,7 +39,7 @@ import { stageBasics } from "@/components/rfi/stageBasics";
 import { MoveBar, MoveKey } from "@/components/rfi/StepByStep";
 import { StageWaitChart, StageWeekBars } from "@/components/rfi/StageWaitCharts";
 import { GROUP_STYLE, reviewStages, stageFromSlug, stageInSentence, stageMeta, stageTitle, startsAtDenial } from "@/components/rfi/stageMeta";
-import { metadataTitle } from "@/lib/pageTitle";
+import { CARD_TITLE, metadataTitle } from "@/lib/pageTitle";
 import { PanelTabs } from "@/components/ui/panel-tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { CrumbData } from "@/components/seo/CrumbData";
@@ -322,7 +322,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
               ) : null}{" "}
               {standing ? (
                 <div id="after" className="mt-4 scroll-mt-24">
-                  <h2 className="font-heading text-xl font-bold">{WHAT_HAPPENS_AFTER[status]}</h2>{" "}
+                  <h2 className={CARD_TITLE}>{WHAT_HAPPENS_AFTER[status]}</h2>{" "}
                   <p className="mb-2 mt-1 text-base leading-relaxed">
                     Where the {formatInt(standing.total)} cases at this step since August 30, 2026 stand today.
                   </p>{" "}
@@ -335,7 +335,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
               ) : null}{" "}
               {end ? (
                 <div className="mt-4">
-                  <h2 className="font-heading text-xl font-bold">Is it the end of the case?</h2>{" "}
+                  <h2 className={CARD_TITLE}>Is it the end of the case?</h2>{" "}
                   <p className="mt-1 text-base leading-relaxed">{keepWhole(end.text)}</p>{" "}
                   <p className="mt-1 flex flex-wrap gap-x-4 font-mono text-sm">
                     {end.sources.map((source) => (
@@ -643,7 +643,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
         ) : null}
 
         <section className="mt-14">
-          <h2 className="font-heading text-xl font-bold">The other stages</h2>{" "}
+          <h2 className={CARD_TITLE}>The other stages</h2>{" "}
           <ul className="mt-4 flex flex-wrap gap-2">
             {/* From the static vocabulary, not the query: a stage holding nothing today still gets its link. */}
             {reviewStages()
@@ -662,7 +662,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                 </Fragment>
               ))}
           </ul>{" "}
-          <h2 className="mt-10 font-heading text-xl font-bold">Read next</h2>{" "}
+          <h2 className={`mt-10 ${CARD_TITLE}`}>Read next</h2>{" "}
           <ul className="mt-3 grid gap-1 text-base">
             {guide ? (
               <li>

@@ -9,6 +9,7 @@ import type { FamilyAwaitingVisa } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { monthLabel } from "@/lib/uscisQuarterlyShape";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const month = (asOf: string) => monthLabel(asOf.slice(0, 7));
 
@@ -27,7 +28,7 @@ export function FamilyAwaiting({ data, names }: { data: FamilyAwaitingVisa; name
   const change = before ? total - before.count : 0;
   return (
     <section id="waiting" className="mt-12 scroll-mt-24" aria-labelledby="waiting-h">
-      <h2 id="waiting-h" className="font-heading text-2xl font-bold tracking-tight">
+      <h2 id="waiting-h" className={SECTION_TITLE}>
         How many approved family petitions are waiting
       </h2>{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft" data-answer="">

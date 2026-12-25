@@ -10,6 +10,7 @@ import { AccountCodeReading } from "@/components/uscis/AccountCodeReading";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { rankFuzzy } from "@/lib/fuzzy";
 import { NOT_LISTED, OBSERVED_CODES, SOURCE_WORDS, searchCodes, type CodeSource } from "@/lib/uscis/accountCodes";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const SEEN = new Set<string>(OBSERVED_CODES);
 /** The address keys: the search (`?code=FTA1` opens on that code) and the list's page. */
@@ -74,7 +75,7 @@ export function AccountCodeList() {
             spellCheck={false}
             placeholder="FTA0"
             aria-describedby={`${uid}-count`}
-            className="h-12 w-full min-w-0 border-2 border-input bg-card pl-10 pr-3 font-mono text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={`w-full pl-10 pr-3 font-mono ${FIELD_BOX}`}
           />
         </div>
       </RecentSearchesField>{" "}

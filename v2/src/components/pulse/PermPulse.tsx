@@ -15,6 +15,7 @@ import { weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { certifiedShareOfOutcomes } from "@convex/lib/approval";
 import { formatWholeShare } from "@convex/lib/format";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * PERM decisions, day by day: DOL's last working day under our check (a
@@ -92,7 +93,7 @@ export function PermPulse({ days, checkedAt, showLink = true, variant = "band", 
       {variant === "charts" ? null : (
       <>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-        <h2 id="pulse-heading" className="font-heading text-3xl font-bold sm:text-4xl">
+        <h2 id="pulse-heading" className={BAND_TITLE}>
           PERM decisions, day by day
         </h2>{" "}
         {checkedAt ? (

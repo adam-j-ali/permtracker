@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { DeadlinesCollage, GreenCardCollage } from "@/components/greenCard/GreenCardCollage";
 import { useSignupSide } from "@/lib/onboarding/signupSide";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /** What an account does for each side, in a sentence, under the sign-up form's heading. */
 export const SIGNUP_LINES = {
@@ -27,7 +28,7 @@ export function SignupPicture(): ReactNode {
   const managing = side === "managing";
   return (
     <div>
-      <h2 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+      <h2 className={BAND_TITLE}>
         {managing ? "Every client's deadlines, worked out" : "Know where your case stands"}
       </h2>{" "}
       <p className="mt-3 max-w-md text-lg leading-relaxed text-muted-foreground">

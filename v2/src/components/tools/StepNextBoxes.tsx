@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { BulletinAlertForm } from "./BulletinAlertForm";
 import { cn } from "@/lib/utils";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The closing boxes for the steps that aren't a case number (Nov 26 2026: every data page ended asking for a PERM
@@ -21,7 +22,7 @@ export function BulletinNextStep({ className }: { className?: string }) {
 export function ConsulateNextStep({ className }: { className?: string }) {
   return (
     <section aria-label="Consulates and the National Visa Center" className={cn("object p-5 sm:p-6", className)}>
-      <h2 className="text-balance font-heading text-xl font-bold leading-tight">Waiting on a visa interview?</h2>{" "}
+      <h2 className={`text-balance ${CARD_TITLE}`}>Waiting on a visa interview?</h2>{" "}
       <p className="mt-2 text-base leading-relaxed">
         Each consulate&apos;s wait for an interview, what people who had theirs report, and the National Visa
         Center&apos;s own backlog.

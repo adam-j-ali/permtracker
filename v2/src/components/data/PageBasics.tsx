@@ -3,6 +3,7 @@ import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { caseChecksPerDay } from "@/lib/sweepSchedule";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The FAQs block: plain-English grounding at the bottom of a data page.
@@ -772,7 +773,7 @@ export function PageBasics({
   if (!entries || entries.length === 0) return null;
   return (
     <section className="mt-14 border-t-3 border-border">
-      <h2 className="font-heading text-2xl font-bold">{title}</h2>{" "}
+      <h2 className={SECTION_TITLE}>{title}</h2>{" "}
       {/* QUESTIONS VISIBLE, ANSWERS ON DEMAND. This is the answer-engine
           layer: questions phrased the way people search, each an <h3> so the
           outline carries them, with the answer in the DOM whether open or

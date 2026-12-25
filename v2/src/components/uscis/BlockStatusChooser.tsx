@@ -20,6 +20,7 @@ import {
   togglePick,
   type BlockFormChoice,
 } from "@/lib/uscisSample";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 // The card as a picture, drawn only when asked for, so the block pages don't carry the drawing code.
 const BlockPicture = dynamic(() => import("@/components/uscis/BlockPicture").then((m) => m.BlockPicture), {
@@ -140,7 +141,7 @@ export function BlockStatusChooser({
               <select
                 value=""
                 onChange={(e) => e.target.value && choose(e.target.value)}
-                className="min-h-11 w-full min-w-0 max-w-full flex-1 border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary sm:w-auto sm:flex-none"
+                className={`w-full max-w-full flex-1 sm:w-auto sm:flex-none ${FIELD_BOX}`}
               >
                 <option value="">{on.has("all") ? "Pick one" : "Add one"}</option>
                 {offList.map((c) => (

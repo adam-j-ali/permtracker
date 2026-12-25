@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ReviewCard } from "@/components/reviews/ReviewCard";
 import { cardDay } from "@/lib/reviews/cardDay";
 import { sentencesFirst } from "@/lib/reviews/rows";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The site's review rating, the newest reviews, and the link to leave one.
@@ -63,7 +64,7 @@ export function ReviewsLine({
     <div>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-          <h2 className="font-heading text-2xl font-bold sm:text-3xl">What people say</h2>{" "}
+          <h2 className={SECTION_TITLE}>What people say</h2>{" "}
           {advertise ? (
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <ReviewStars value={Number(rating.value)} />{" "}

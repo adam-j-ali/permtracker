@@ -6,6 +6,7 @@ import { formatInt } from "@/lib/format";
 import { monthSpanWords, timeFrameMonths } from "@/lib/timeFrame";
 import { cn } from "@/lib/utils";
 import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /** The first month with a year of filings before it. */
 const FIRST_MONTH = `${STARTS_FROM + 1}-01`;
@@ -38,7 +39,7 @@ export function FilingPace({
   const none = max === 0;
   return (
     <section aria-labelledby="pace-h" className={cn("border-2 border-border bg-card p-5 shadow-hard sm:p-6", className)}>
-      <h2 id="pace-h" className="font-heading text-xl font-bold">
+      <h2 id="pace-h" className={CARD_TITLE}>
         Is this employer still filing?
       </h2>{" "}
       <p aria-live="polite" className="mt-2 max-w-2xl text-base leading-relaxed">

@@ -12,6 +12,7 @@ import { bulletinHeadline, dayMovesHeadline } from "@/lib/homeHeadlines";
 import type { BulletinMonth } from "@/lib/perm";
 import type { StepGroup } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The road, right after the homepage's first screen: one stop per step of the employment green card in the order a case meets
@@ -93,7 +94,7 @@ export async function EverythingBand() {
   return (
     <section aria-labelledby="home-everything-h" className="border-b-3 border-border">
       <div className={`mx-auto ${HOME_WIDTH} px-4 py-12 sm:px-8 sm:py-16`}>
-        <h2 id="home-everything-h" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="home-everything-h" className={SECTION_TITLE}>
           Where are you on the green card road?
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">What&apos;s happening at each step right now. Tap yours.</p>{" "}

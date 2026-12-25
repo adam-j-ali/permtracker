@@ -36,7 +36,7 @@ import {
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -175,7 +175,7 @@ export default function EmailPreferencesPage() {
       </ul>
 
       <section aria-labelledby="kinds-heading" className="mt-16">
-        <h2 id="kinds-heading" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="kinds-heading" className={SECTION_TITLE}>
           What you can get
         </h2>{" "}
         <KindGroup title="No account needed" ids={LISTED_KINDS} listId="alerts" />{" "}

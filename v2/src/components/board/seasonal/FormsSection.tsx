@@ -15,6 +15,7 @@ import { SEASONAL_STATUSES } from "@/lib/statusDictionary";
 import { prettyStatus } from "@/lib/statusTone";
 import { longDate } from "@convex/lib/months";
 import { formatWholeShare } from "@convex/lib/format";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /** DOL's status words as the glossary prints them ("Notice of deficiency issued"). */
 const STAGE_LABEL: ReadonlyMap<string, string> = new Map(SEASONAL_STATUSES.map((s) => [s.status, s.label]));
@@ -62,7 +63,7 @@ export function SeasonalFormsSection({ forms, total, since, decided, perVisa, pu
   const shown = forms.filter((f) => SEASONAL_FORMS[f.prefix]);
   return (
     <section id="forms" aria-labelledby="forms-h" className="mt-12 scroll-mt-24">
-      <h2 id="forms-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+      <h2 id="forms-h" className={BAND_TITLE}>
         Form by form, and what DOL decides
       </h2>{" "}
       {shown.length && total > 0 ? (

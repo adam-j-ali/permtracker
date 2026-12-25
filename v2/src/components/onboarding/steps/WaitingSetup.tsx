@@ -34,6 +34,7 @@ import { readerToday } from "@/lib/readerToday";
 import type { BoldPictureName } from "@/lib/boldPictures";
 import { kindPicture } from "@/lib/dayPictures";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 type Row = Record<string, unknown> & { _id: string; _creationTime: number };
 type Screen = "goal" | "number" | "answer" | "line";
@@ -244,7 +245,7 @@ function GoalScreen({ onPicked, onSkip }: { onPicked: (g: Goal) => void; onSkip:
   };
   return (
     <fieldset aria-labelledby={headingId}>
-      <h2 id={headingId} className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
+      <h2 id={headingId} className={SECTION_TITLE}>
         What are you waiting on?
       </h2>{" "}
       <p className="mt-2 text-base text-muted-foreground">It sets the steps on your road.</p>{" "}
@@ -348,7 +349,7 @@ function NumberScreen({
           <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" /> Change what you&apos;re waiting on
         </button>
       ) : null}{" "}
-      <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
+      <h2 className={SECTION_TITLE}>
         {carried ? <KeepWhole>{`Add the ${carriedNumberNoun(carried)} you ${carriedBy}`}</KeepWhole> : "Add a number from your case"}
       </h2>{" "}
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
@@ -407,7 +408,7 @@ function AnswerScreen({ road, visa, said, onNext }: { road: Row | null; visa: Ro
   const next = drawn && here ? (drawn.steps.slice(at + 1).find((s) => s.state === "ahead") ?? null) : null;
   return (
     <div>
-      <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
+      <h2 className={SECTION_TITLE}>
         {here ? <KeepWhole>{`You're at ${here.name}`}</KeepWhole> : "Your road is ready"}
       </h2>{" "}
       {said ? (
@@ -511,7 +512,7 @@ export function WaitingDone({ onTakeTour, onSkip }: { onTakeTour: () => void; on
   return (
     <div className="flex flex-col">
       <SetupBar stage="home" />{" "}
-      <h2 className="mt-6 font-heading text-2xl font-bold leading-tight sm:text-3xl">{`${WAITING_HOME_NAME} is ready`}</h2>{" "}
+      <h2 className={`mt-6 ${SECTION_TITLE}`}>{`${WAITING_HOME_NAME} is ready`}</h2>{" "}
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
         {drawn
           ? "We'll email you when your case moves. A short tour shows where everything is."

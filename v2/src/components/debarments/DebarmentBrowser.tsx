@@ -14,6 +14,8 @@ import { LIST_SIZE_OPTIONS, Pagination, usePagedRows, useTableAddress, writeQuer
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { BarRows } from "@/components/data/BarRows";
+import { CARD_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 export type DebarmentView = Debarment & { phase: DebarmentPhase };
 
@@ -38,7 +40,7 @@ export interface DebarmentQuery {
 
 /** "2026-09-11" to "Sep 11, 2026"; anything else prints as given. */
 const CONTROL =
-  "mt-1 block w-full min-w-0 min-h-[44px] border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary";
+  `mt-1 block w-full ${FIELD_BOX}`;
 const LABEL = "block text-sm font-bold";
 
 const STATUS_CHOICES: readonly { value: DebarmentStatus; label: string }[] = [
@@ -326,7 +328,7 @@ export function DebarmentBrowser({ rows, sections }: { rows: DebarmentView[]; se
           <Fragment key={s.program}>
             {" "}
             <section className="mt-10">
-              <h2 className="font-heading text-xl font-bold sm:text-2xl">{keepWhole(s.label)}</h2>{" "}
+              <h2 className={CARD_TITLE}>{keepWhole(s.label)}</h2>{" "}
               <p className="mt-1 text-sm text-muted-foreground">
                 {all.length === 0
                   ? `${s.emptyNote} `

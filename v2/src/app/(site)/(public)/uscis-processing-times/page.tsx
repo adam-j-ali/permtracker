@@ -74,7 +74,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { ROW_LINK } from "@/components/entities/caseRows";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
 
 const TITLE = "USCIS Processing Times by Form (Median)";
@@ -537,7 +537,7 @@ export default async function UscisProcessingTimesPage() {
 
           {owed && owed.total !== null ? (
             <section id="backlog" className="mt-12 scroll-mt-24">
-              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold">How big is USCIS&apos;s backlog?</h2>}>
+              <PhoneFold anchored title={<h2 className={SECTION_TITLE}>How big is USCIS&apos;s backlog?</h2>}>
                 <p className="mt-2 max-w-3xl text-lg leading-relaxed">
                   {`USCIS's net backlog was ${formatInt(owed.total)} cases on ${longDate(owed.end)}, every form together.`}
                 </p>{" "}
@@ -555,7 +555,7 @@ export default async function UscisProcessingTimesPage() {
             </section>
           ) : null}{" "}
           <section id="every-form" className="mt-12 scroll-mt-24">
-            <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold">Every form USCIS reports</h2>}>
+            <PhoneFold anchored title={<h2 className={SECTION_TITLE}>Every form USCIS reports</h2>}>
               <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
                 {forms.length} form lines in {categories.length} categories, as USCIS
                 groups them. Open a category for its table. The figures are the
@@ -666,13 +666,13 @@ export default async function UscisProcessingTimesPage() {
       {posted && isCurrent(posted, easternDay()) ? <CenterPostedTimes rows={postedAtCenters(posted)} published={posted.published} /> : null}{" "}
 
       <section className="mt-12">
-        <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold">FAQs</h2>}>
+        <PhoneFold anchored title={<h2 className={SECTION_TITLE}>FAQs</h2>}>
           <FaqList items={FAQS} />
         </PhoneFold>
       </section>
 
       <section className="mt-12 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
-        <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
+        <h2 className={SECTION_TITLE}>Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
             <Link href="/tools/uscis-case-inquiry" className="link inline-flex min-h-11 items-center">

@@ -7,9 +7,11 @@ import type { CountyWageArea } from "@/lib/db/reference";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const SELECT =
-  "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  `mt-1.5 w-full ${FIELD_BOX}`;
 
 const STATES = Object.entries(US_STATE_NAMES).sort((a, b) => a[1].localeCompare(b[1]));
 
@@ -96,7 +98,7 @@ export function SameWageArea({ className }: { className?: string }) {
   const year = first.held && first.held !== "failed" ? first.held.wageYear : null;
   return (
     <section aria-labelledby={headingId} className={cn("object p-5 sm:p-8", className)}>
-      <h2 id={headingId} className="font-heading text-2xl font-bold">
+      <h2 id={headingId} className={SECTION_TITLE}>
         Are two places in the same wage area?
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">

@@ -26,7 +26,7 @@ import { PhonePart } from "@/components/ui/phone-part";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 /**
  * Prevailing wage determination queue calculator.
@@ -129,7 +129,7 @@ export default async function PwdCalculatorPage() {
 
       {dayData ? (
         <section aria-labelledby="pwd-when-h" className="object mt-10 p-6 sm:p-8">
-          <h2 id="pwd-when-h" className="font-heading text-2xl font-bold leading-tight">
+          <h2 id="pwd-when-h" className={SECTION_TITLE}>
             When might mine be decided?
           </h2>{" "}
           <p className="mt-2 text-base text-muted-foreground">Put in the day it was filed. No number needed. You&apos;ll see when it&apos;s likely to be decided, and how many sit ahead of it in the Department of Labor&apos;s own published backlog.</p>{" "}
@@ -154,7 +154,7 @@ export default async function PwdCalculatorPage() {
       <PhonePart title="What the determination is worth" className="max-sm:mt-3">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
           <section className="mt-12">
-            <h2 className="font-heading text-2xl font-bold">
+            <h2 className={SECTION_TITLE}>
               What the determination is worth when it lands
             </h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -187,14 +187,14 @@ export default async function PwdCalculatorPage() {
       <PhonePart title="FAQs" className="max-sm:mt-3">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
           <section className="mt-12">
-            <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+            <h2 className={SECTION_TITLE}>FAQs</h2>
             <FaqList items={faqs} />
           </section>
         </div>
       </PhonePart>{" "}
 
       <section className="mt-12 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border">
-        <h2 className="font-heading text-2xl font-bold">
+        <h2 className={SECTION_TITLE}>
           The determination sets every date that follows
         </h2>{" "}
         <p className="mt-3 leading-relaxed text-muted-foreground">

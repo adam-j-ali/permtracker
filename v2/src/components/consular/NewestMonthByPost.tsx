@@ -4,6 +4,7 @@ import { PagedTable } from "@/components/ui/paged-table";
 import type { PostIssuedMonths, PostSummary } from "@/lib/db/consularPosts";
 import { formatInt } from "@/lib/format";
 import { monthYear } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const VISAS_URL = "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-statistics/immigrant-visa-statistics/monthly-immigrant-visa-issuances.html";
 
@@ -31,7 +32,7 @@ export function NewestMonthByPost({ posts, byMonth, className }: { posts: readon
   const sum = (k: "employment" | "all") => rows.reduce((a, r) => a + r[k], 0);
   return (
     <section className={className} aria-labelledby="newest-month">
-      <h2 id="newest-month" className="font-heading text-2xl font-bold">
+      <h2 id="newest-month" className={SECTION_TITLE}>
         {`Visas each consulate issued in ${month}`}
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">

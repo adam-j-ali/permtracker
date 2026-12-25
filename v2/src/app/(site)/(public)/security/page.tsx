@@ -33,7 +33,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { buttonVariants } from "@/components/ui/button";
 import { ToneBadge } from "@/components/ui/badge";
 import { CodeWindow } from "@/components/marketing/CodeWindow";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 export const dynamic = "force-static";
@@ -111,7 +111,7 @@ export default function SecurityPage() {
 
       {/* The page's picture: what the site really sends, as text anyone can check with one request. */}
       <section aria-labelledby="headers" className="mt-10">
-        <h2 id="headers" className="font-heading text-2xl font-bold">
+        <h2 id="headers" className={SECTION_TITLE}>
           What every page is sent with
         </h2>{" "}
         <ul data-answer="" className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
@@ -155,7 +155,7 @@ export default function SecurityPage() {
       {/* THE POSTURE AS FOUR FACTS, each one a sentence the page already made.
           It had been one paragraph behind a "More" link. */}
       <section aria-labelledby="posture" className="mt-10">
-        <h2 id="posture" className="font-heading text-2xl font-bold">
+        <h2 id="posture" className={SECTION_TITLE}>
           How it&apos;s run
         </h2>{" "}
         <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
@@ -175,7 +175,7 @@ export default function SecurityPage() {
       </section>{" "}
 
       <section aria-labelledby="report" className="dark mt-12 border-2 shadow-hard border-black bg-[#141414] text-foreground p-6 sm:p-8">
-        <h2 id="report" className="font-heading text-2xl font-bold">
+        <h2 id="report" className={SECTION_TITLE}>
           Report a vulnerability
         </h2>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
@@ -193,7 +193,7 @@ export default function SecurityPage() {
       </section>{" "}
 
       <section aria-labelledby="incidents" className="mt-12">
-        <h2 id="incidents" className="font-heading text-2xl font-bold">
+        <h2 id="incidents" className={SECTION_TITLE}>
           Incident record
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed text-muted-foreground">

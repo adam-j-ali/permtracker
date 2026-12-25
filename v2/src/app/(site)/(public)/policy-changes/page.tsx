@@ -29,7 +29,7 @@ import { getRulePipeline } from "@/lib/db/rulePipeline";
 import { listSupremeCourtCases } from "@/lib/db/supremeCourt";
 import { easternDay } from "@/lib/time";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -167,7 +167,7 @@ export default async function PolicyChangesPage() {
 
           {/* The year drawn comes first: the picture before the lists. */}
           <section className="mt-12">
-            <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">The last twelve months</h2>{" "}
+            <h2 className={SECTION_TITLE}>The last twelve months</h2>{" "}
             <MoreText gist="Each mark is a document, on the day it was published." className="mt-2">
               <p className="text-base leading-relaxed text-soft">
                 The chart shows every rule, proposed rule, notice and presidential document on the day it was
@@ -189,7 +189,7 @@ export default async function PolicyChangesPage() {
           <RulePipeline rules={pipeline.rules} today={today} comments={comments} explainers={ruleExplainers()} />{" "}
 
           <section className="mt-12" id="coming">
-            <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Coming next</h2>{" "}
+            <h2 className={SECTION_TITLE}>Coming next</h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               Filed for public inspection, which the Register does the business day
               before it publishes, and actions the White House has signed that the
@@ -211,7 +211,7 @@ export default async function PolicyChangesPage() {
 
           <PolicySearch facets={facets}>
           <section className="mt-12" id="register">
-            <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">In the Federal Register</h2>{" "}
+            <h2 className={SECTION_TITLE}>In the Federal Register</h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               {feed.register.length} {feed.register.length === 1 ? "document" : "documents"}
               {ledger.earliest ? ` since ${monthYear(ledger.earliest)}` : ""}, presidential ones included. Open one to
@@ -228,7 +228,7 @@ export default async function PolicyChangesPage() {
 
           <section className="mt-12" id="agencies">
             <span id="oflc" aria-hidden="true" />
-            <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">From the agencies</h2>}>
+            <PhoneFold anchored title={<h2 className={SECTION_TITLE}>From the agencies</h2>}>
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               {feed.announcements.length} announcements from USCIS&apos;s newsroom and
               Policy Manual, ICE&apos;s newsroom, DOL&apos;s newsroom, OFLC, the State Department&apos;s visa news,
@@ -242,7 +242,7 @@ export default async function PolicyChangesPage() {
 
           {feed.decisions.length > 0 ? (
             <section className="mt-12" id="decisions">
-              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">From the courts and BALCA</h2>}>
+              <PhoneFold anchored title={<h2 className={SECTION_TITLE}>From the courts and BALCA</h2>}>
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {feed.decisions.length} federal court opinions and decisions of DOL&apos;s Board of Alien Labor
                 Certification Appeals on these programs, newest first. A person named in a case is shown by initials.
@@ -254,7 +254,7 @@ export default async function PolicyChangesPage() {
 
           {courtCases.length > 0 ? (
             <section className="mt-12" id="supreme-court">
-              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Immigration at the Supreme Court</h2>}>
+              <PhoneFold anchored title={<h2 className={SECTION_TITLE}>Immigration at the Supreme Court</h2>}>
               <SupremeCourtCases cases={courtCases} today={today} />
               </PhoneFold>
             </section>
@@ -262,7 +262,7 @@ export default async function PolicyChangesPage() {
 
           {feed.refugee.length > 0 ? (
             <section className="mt-12" id="refugee-asylum-rulings">
-              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Refugee and asylum rulings</h2>}>
+              <PhoneFold anchored title={<h2 className={SECTION_TITLE}>Refugee and asylum rulings</h2>}>
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {feed.refugee.length} federal court rulings on refugee and asylum policy, newest first: suits that
                 challenge a rule or a practice for a whole group, kept apart from the work-visa decisions above. A
@@ -275,7 +275,7 @@ export default async function PolicyChangesPage() {
 
           {feed.bills.length > 0 ? (
             <section className="mt-12" id="congress">
-              <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">In Congress</h2>}>
+              <PhoneFold anchored title={<h2 className={SECTION_TITLE}>In Congress</h2>}>
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {feed.bills.length} {feed.bills.length === 1 ? "bill" : "bills"} whose titles name a work visa
                 or an employment-based green card, newest action first. Each one&apos;s latest action
@@ -294,7 +294,7 @@ export default async function PolicyChangesPage() {
           </PolicySearch>{" "}
 
           <section className="mt-12">
-            <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">How documents are selected</h2>}>
+            <PhoneFold anchored title={<h2 className={SECTION_TITLE}>How documents are selected</h2>}>
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               Documents are picked by the rules below. A missing document
               wasn&apos;t matched, and that doesn&apos;t mean it doesn&apos;t matter.

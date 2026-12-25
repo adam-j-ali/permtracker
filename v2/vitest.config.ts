@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // A failed redraw's report, Sentry mocked (Dec 25 2026).
+  "src/lib/__tests__/failed-redraw-is-reported.test.ts",
   // The assistant and the days decided later, their switch and Convex mocked (Dec 24 2026).
   "src/lib/ai/__tests__/laterDecisionActions.test.ts",
   // The assistant and a request it can't see, its switch and the home page's reads mocked (Dec 24 2026).

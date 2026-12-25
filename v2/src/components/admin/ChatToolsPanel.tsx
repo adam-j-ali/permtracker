@@ -13,6 +13,7 @@ import { formatShareOf } from "@convex/lib/format";
 import { formatInt } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 export type ChatToolCounts = FunctionReturnType<typeof api.chatToolCounts.forAdmin>;
 
@@ -28,7 +29,7 @@ export function ChatToolsPanel({ data }: { data: ChatToolCounts | undefined }) {
   const failed = data.rows.reduce((n, r) => n + r.failed, 0);
   return (
     <section aria-labelledby="chat-tools-h" className="space-y-3">
-      <h2 id="chat-tools-h" className="font-heading text-xl font-bold">
+      <h2 id="chat-tools-h" className={CARD_TITLE}>
         Assistant tools
       </h2>{" "}
       <p className="text-base text-muted-foreground">

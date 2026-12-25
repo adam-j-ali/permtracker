@@ -50,7 +50,7 @@ import { CaveatBox } from "@/components/ui/note";
 import { softFail } from "@/lib/softRead";
 import { getOutcomeDays } from "@/lib/db/outcomeDays";
 import { OutcomeDaysSection } from "@/components/data/OutcomeDaysSection";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { longDate } from "@convex/lib/months";
 import { GuideNext } from "@/components/content/GuideNext";
@@ -511,7 +511,7 @@ export default async function PermDenialRiskPage() {
               point in opposite directions. */}
           {flagShare !== null && topWageByShare && topWageShare !== null && topWageReach !== null ? (
             <section id="where" className="mt-12">
-              <h2 className="font-heading text-2xl font-bold">
+              <h2 className={SECTION_TITLE}>
                 Where the denials are
               </h2>{" "}
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
@@ -574,7 +574,7 @@ export default async function PermDenialRiskPage() {
 
           <section id="factors" className="mt-12 grid [&>*]:min-w-0 grid-cols-1 gap-8 lg:grid-cols-2">
             <div>
-              <h2 className="font-heading text-2xl font-bold">
+              <h2 className={SECTION_TITLE}>
                 By what the form declares
               </h2>{" "}
               <div className="mt-6">
@@ -596,7 +596,7 @@ export default async function PermDenialRiskPage() {
             </div>
 
             <div>
-              <h2 className="font-heading text-2xl font-bold">By offered wage</h2>{" "}
+              <h2 className={SECTION_TITLE}>By offered wage</h2>{" "}
               <div className="mt-6">
                 <RateViews
                   label="Denial rate by offered wage"
@@ -642,7 +642,7 @@ export default async function PermDenialRiskPage() {
           </section>
 
           <section id="years" className="mt-12">
-            <h2 className="font-heading text-2xl font-bold">By fiscal year</h2>{" "}
+            <h2 className={SECTION_TITLE}>By fiscal year</h2>{" "}
             <p className="mt-2 max-w-2xl text-base text-muted-foreground">
               The rate moves year to year.
               {yearSwing ? (
@@ -674,7 +674,7 @@ export default async function PermDenialRiskPage() {
 
           {occupationRows.length > 0 ? (
             <section id="jobs" className="mt-12">
-              <h2 className="font-heading text-2xl font-bold">By occupation</h2>{" "}
+              <h2 className={SECTION_TITLE}>By occupation</h2>{" "}
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                 Denials cluster in a handful of job families and are close to
                 absent in others.
@@ -709,7 +709,7 @@ export default async function PermDenialRiskPage() {
 
           {stateRows.length > 0 ? (
             <section id="states" className="mt-12">
-              <h2 className="font-heading text-2xl font-bold">By worksite state</h2>{" "}
+              <h2 className={SECTION_TITLE}>By worksite state</h2>{" "}
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                 DOL works one national queue, so this ranks where denials land.
               </p>

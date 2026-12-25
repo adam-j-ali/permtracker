@@ -7,6 +7,8 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { H1bMetroYear } from "@/lib/h1bRanks";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /** The metro areas with the most certified H-1B LCAs, by worksite, for the fiscal year picked (`?metros=`). */
 export function H1bMetros({ years }: { years: (H1bMetroYear & { label: string })[] }) {
@@ -26,7 +28,7 @@ export function H1bMetros({ years }: { years: (H1bMetroYear & { label: string })
 
   return (
     <section aria-labelledby="h1b-metros" className="mt-12">
-      <h2 id="h1b-metros" className="font-heading text-2xl font-bold">
+      <h2 id="h1b-metros" className={SECTION_TITLE}>
         Top metro areas
       </h2>{" "}
       <label className="mt-4 flex max-w-xs flex-col gap-1 text-base font-semibold">
@@ -34,7 +36,7 @@ export function H1bMetros({ years }: { years: (H1bMetroYear & { label: string })
         <select
           value={shown.fy}
           onChange={(e) => pick(e.target.value)}
-          className="min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base font-normal focus:outline-none focus:ring-2 focus:ring-primary"
+          className={`w-full ${FIELD_BOX}`}
         >
           {years.map((y) => (
             <option key={y.fy} value={y.fy}>

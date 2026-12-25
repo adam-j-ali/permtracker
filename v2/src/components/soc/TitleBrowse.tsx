@@ -12,7 +12,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { SOC_TITLES_BASE, titleBucketCounts, titleLetterDescription, titlesByBucket } from "@/lib/socTitleBrowse";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -105,7 +105,7 @@ export async function TitleIndexBody() {
         </p>
       </header>{" "}
       <section className="mt-8">
-        <h2 className="font-heading text-2xl font-bold">Pick a letter</h2>{" "}
+        <h2 className={SECTION_TITLE}>Pick a letter</h2>{" "}
         {/* The letters first; how a title earns a page comes after them. */}
         <BrowseIndexGrid base={SOC_TITLES_BASE} counts={counts} plural="titles" className="mt-4" />{" "}
         <p className="mt-6 max-w-3xl text-base text-muted-foreground">
@@ -159,7 +159,7 @@ export async function TitleLetterBody({ letter }: { letter: string }) {
       <BrowseStrip base={SOC_TITLES_BASE} counts={counts} active={letter} className="mt-8" />{" "}
       {pages.length ? (
         <section className="mt-10">
-          <h2 className="font-heading text-2xl font-bold">All {formatInt(pages.length)}, alphabetically</h2>{" "}
+          <h2 className={SECTION_TITLE}>All {formatInt(pages.length)}, alphabetically</h2>{" "}
           <p className="mt-2 max-w-3xl text-base text-muted-foreground">
             <KeepWhole>
               {"Each number is the filings with that title in DOL's PERM, wage request and H-1B files."}

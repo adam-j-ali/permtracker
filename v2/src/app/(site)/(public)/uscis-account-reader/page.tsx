@@ -20,6 +20,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { PhonePart } from "@/components/ui/phone-part";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * Paste what your own USCIS online account shows: each update by date, what its code means, and a way to add them to
@@ -126,7 +127,7 @@ export default function UscisAccountReaderPage() {
       </section>{" "}
 
       <section id="get" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="get-h">
-        <h2 id="get-h" className="font-heading text-2xl font-bold">
+        <h2 id="get-h" className={SECTION_TITLE}>
           Get it from your USCIS account
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
@@ -180,7 +181,7 @@ export default function UscisAccountReaderPage() {
       <PhonePart title="What each code means" className="max-sm:mt-3">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
           <section id="codes" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="codes-h">
-            <h2 id="codes-h" className="font-heading text-2xl font-bold">
+            <h2 id="codes-h" className={SECTION_TITLE}>
               What each code means
             </h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
@@ -247,7 +248,7 @@ export default function UscisAccountReaderPage() {
       <SilentUpdateDays />{" "}
 
       <section className="mt-12" aria-labelledby="next-h">
-        <h2 id="next-h" className="font-heading text-2xl font-bold">
+        <h2 id="next-h" className={SECTION_TITLE}>
           Where to look next
         </h2>{" "}
         <ul className="mt-3 grid grid-cols-1 gap-x-8 sm:grid-cols-2 [&>*]:min-w-0">

@@ -97,7 +97,7 @@ import { WhoIsWaiting } from "@/components/community/TimelineBoard";
 import { getOfficeFamilySummary, getOfficeSummary } from "@/lib/db/reportedSummary";
 import { stepTrend, windowText, type PlaceSummary, type StepFigure } from "@/lib/reportedSummary";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 const INDEX = "/i485-by-field-office";
@@ -793,7 +793,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         {stepsMeasured && summary ? (
           <OfficeGroupPanel groups={["employment"]}>
             <section id="reported-figures" className="mt-8 scroll-mt-24" aria-labelledby="reported-figures-h">
-              <h2 id="reported-figures-h" className="font-heading text-2xl font-bold">
+              <h2 id="reported-figures-h" className={SECTION_TITLE}>
                 Every step people here reported
               </h2>{" "}
               <div className="mt-3">
@@ -908,7 +908,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         ) : (
           <OfficeGroupPanel groups={["employment"]}>
             <section id="quarters" className="mt-12 scroll-mt-24">
-              <h2 className="font-heading text-2xl font-bold">The last {year.length === 1 ? "quarter" : `${year.length} quarters`}</h2>{" "}
+              <h2 className={SECTION_TITLE}>The last {year.length === 1 ? "quarter" : `${year.length} quarters`}</h2>{" "}
               {figures.length > 0 ? <RecordStrip record={figures} label={`The quarter at ${theOffice(office)}`} className="mt-4" /> : null}{" "}
               {work !== null && decided ? (
                 <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
@@ -985,7 +985,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <OfficeGroupPanel groups={["family"]}>
             {famSection ? (
               <section id="family" className="mt-12 scroll-mt-24">
-                <h2 className="font-heading text-2xl font-bold"><KeepWhole>{"Family-based I-485s here"}</KeepWhole></h2>{" "}
+                <h2 className={SECTION_TITLE}><KeepWhole>{"Family-based I-485s here"}</KeepWhole></h2>{" "}
                 {current && famFigures.length > 0 ? (
                   <>
                     <RecordStrip record={famFigures} label={`Family-based, the quarter at ${theOffice(office)}`} className="mt-4" />{" "}
@@ -1069,7 +1069,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               <PhonePart row title="The processing time USCIS posts" line={`${monthsPhrase(ownNow[1])} for family-based I-485s, in USCIS's ${day(ownNow[0])} posting.`}>
                 <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
                 <section id="posted-time" className="mt-12 scroll-mt-24">
-                  <h2 className="font-heading text-2xl font-bold">The processing time USCIS posts</h2>{" "}
+                  <h2 className={SECTION_TITLE}>The processing time USCIS posts</h2>{" "}
                   <div className="mt-4 max-w-3xl">
                     <PostedHistory
                       label={`USCIS's posted time for family-based I-485s at ${office.name}, every posting since ${formatAsOf(ownPosted[0]![0])}`}
@@ -1176,7 +1176,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <PhonePart row title="Every form USCIS times here" line={formsLine}>
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
             <section id="every-form" className="mt-12 scroll-mt-24" aria-labelledby="every-form-h">
-              <h2 id="every-form-h" className="font-heading text-2xl font-bold">
+              <h2 id="every-form-h" className={SECTION_TITLE}>
                 Every form USCIS times here
               </h2>{" "}
               <p className="mt-2 max-w-3xl text-base text-muted-foreground">
@@ -1191,7 +1191,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
 
         {lastPosted && posted ? (
           <section id="every-form" className="mt-12 scroll-mt-24" aria-labelledby="every-form-h">
-            <h2 id="every-form-h" className="font-heading text-2xl font-bold">
+            <h2 id="every-form-h" className={SECTION_TITLE}>
               Posted times for this center
             </h2>{" "}
             {scopsNow.length > 0 ? (
@@ -1238,7 +1238,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
 
         {sample && sampleShown ? (
           <section id="sample" className="mt-12 scroll-mt-24" aria-labelledby="sample-h">
-            <h2 id="sample-h" className="font-heading text-2xl font-bold">
+            <h2 id="sample-h" className={SECTION_TITLE}>
               <KeepWhole>{"How far USCIS has got with online I-485s"}</KeepWhole>
             </h2>{" "}
             <div className="mt-5">
@@ -1262,7 +1262,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
           <OfficeGroupPanel groups={["employment"]}>
             {stepsMeasured && waiting ? (
               <section id="waiting-here" className="mt-12 scroll-mt-24" aria-labelledby="waiting-here-h">
-                <h2 id="waiting-here-h" className="font-heading text-2xl font-bold">
+                <h2 id="waiting-here-h" className={SECTION_TITLE}>
                   Who&apos;s waiting here
                 </h2>{" "}
                 {waitingBody(waiting)}
@@ -1273,7 +1273,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               // No step has a median here yet, but who's waiting is its own count and stands alone (Nov 25 2026: it sat
               // inside the steps' section and vanished with it).
               <section id="reported-figures" className="mt-12 scroll-mt-24" aria-labelledby="waiting-here-h">
-                <h2 id="waiting-here-h" className="font-heading text-2xl font-bold">
+                <h2 id="waiting-here-h" className={SECTION_TITLE}>
                   Who&apos;s waiting here
                 </h2>{" "}
                 {waitingBody(waiting)}
@@ -1333,12 +1333,12 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         ) : null}
 
         <section className="mt-12">
-          <h2 className="font-heading text-2xl font-bold">Questions about this office</h2>
+          <h2 className={SECTION_TITLE}>Questions about this office</h2>
           <FaqList items={faqs} />
         </section>
 
         <section className="mt-12 border-2 border-border bg-card p-6 shadow-hard sm:p-8">
-          <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
+          <h2 className={SECTION_TITLE}>Read next</h2>{" "}
           <Neighbours
             label={center ? "The service centers before and after this one" : "The field offices before and after this one"}
             list={USCIS_OFFICES.filter((o) => isCenter(o) === center).map((o) => ({ href: `${INDEX}/${o.slug}`, name: `${o.name}, ${o.state}` }))}

@@ -24,7 +24,7 @@ import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { cn } from "@/lib/utils";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { getVisaBulletins } from "@/lib/db/publicData";
 import { latestChooserBulletin } from "@/lib/visaChooser";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -169,7 +169,7 @@ export default async function SelfPetitionPage() {
 
       {paths.length ? (
         <section aria-labelledby="approved-h" className="mt-10" id="approved">
-          <h2 id="approved-h" className="font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="approved-h" className={SECTION_TITLE}>
             How often USCIS approves each
           </h2>{" "}
           {higherBar ? (
@@ -193,7 +193,7 @@ export default async function SelfPetitionPage() {
       ) : null}{" "}
 
       <section aria-labelledby="paths-h" className="mt-12" id="paths">
-        <h2 id="paths-h" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="paths-h" className={SECTION_TITLE}>
           The two paths side by side
         </h2>{" "}
         <div className="object mt-5">
@@ -232,7 +232,7 @@ export default async function SelfPetitionPage() {
       </section>{" "}
 
       <section aria-labelledby="fit-h" className="mt-12" id="fit">
-        <h2 id="fit-h" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="fit-h" className={SECTION_TITLE}>
           Could one fit you?
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -248,7 +248,7 @@ export default async function SelfPetitionPage() {
       ) : null}{" "}
 
       <section aria-labelledby="founder-h" className="mt-12 max-w-3xl max-sm:mt-3" id="founders">
-        <PhoneFold row title={<h2 id="founder-h" className="font-heading text-2xl font-bold sm:text-3xl">
+        <PhoneFold row title={<h2 id="founder-h" className={SECTION_TITLE}>
           Your own company sponsoring you
         </h2>}>
         <p className="mt-3 text-base leading-relaxed">
@@ -265,7 +265,7 @@ export default async function SelfPetitionPage() {
       </section>{" "}
 
       <section aria-labelledby="o1-h" className="mt-12 max-w-3xl max-sm:mt-3" id="o1">
-        <PhoneFold row title={<h2 id="o1-h" className="font-heading text-2xl font-bold sm:text-3xl">
+        <PhoneFold row title={<h2 id="o1-h" className={SECTION_TITLE}>
           <KeepWhole>{"O-1: the visa, not the green card"}</KeepWhole>
         </h2>}>
         <p className="mt-3 text-base leading-relaxed">
@@ -282,7 +282,7 @@ export default async function SelfPetitionPage() {
       </section>{" "}
 
       <section aria-labelledby="next-h" className="mt-12 border-2 border-border bg-tint p-6 shadow-hard sm:p-8">
-        <h2 id="next-h" className="font-heading text-2xl font-bold">
+        <h2 id="next-h" className={SECTION_TITLE}>
           After you file
         </h2>{" "}
         <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
@@ -314,7 +314,7 @@ export default async function SelfPetitionPage() {
       </section>{" "}
 
       <section className="mt-12" aria-labelledby="faq-h">
-        <h2 id="faq-h" className="font-heading text-2xl font-bold">
+        <h2 id="faq-h" className={SECTION_TITLE}>
           Questions
         </h2>{" "}
         <FaqList items={FAQS} />{" "}

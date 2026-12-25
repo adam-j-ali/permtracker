@@ -25,7 +25,7 @@ import { shareTrend } from "@/lib/figureTrend";
 import { formatInt, formatShare } from "@/lib/format";
 import { facilityName, facilityType, ICE_DETENTION_PATH, newestWholeMonth, peakMonth, yearEarlier, type IceDetentionDoc } from "@/lib/iceDetention";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { recordsPeriodHref } from "@/lib/search/periodLinks";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
@@ -242,7 +242,7 @@ export default async function IceDetentionPage() {
         <BarRows rows={yearRows(doc)} label="People held in ICE detention on an average day, each fiscal year" />
       </FigurePlate>{" "}
       <section aria-labelledby="facilities-title" className="mt-12">
-        <h2 id="facilities-title" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="facilities-title" className={SECTION_TITLE}>
           Each detention facility
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -267,7 +267,7 @@ export default async function IceDetentionPage() {
         </BarRowsSearch>
       </section>{" "}
       <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
-        <h2 id="how-title" className="font-heading text-xl font-bold">
+        <h2 id="how-title" className={CARD_TITLE}>
           Where these come from
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">

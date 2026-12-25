@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import type { BoldPictureName } from "@/lib/boldPictures";
 
@@ -70,7 +70,7 @@ export function StepPage({ title, picture, lead, more, answer, notice, head, now
   const middle = (
     <>
       <section id="right-now" aria-labelledby="right-now-h" className="mt-10 scroll-mt-24" data-step-part="right-now">
-        <h2 id="right-now-h" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="right-now-h" className={SECTION_TITLE}>
           Right now
         </h2>{" "}
         {more ? <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">{more}</p> : null}
@@ -114,7 +114,7 @@ export function StepPage({ title, picture, lead, more, answer, notice, head, now
       ) : (
         <>
           <section id="your-case" aria-labelledby="your-case-h" className="mt-8 scroll-mt-24" data-step-part="your-case">
-            <h2 id="your-case-h" className="font-heading text-2xl font-bold sm:text-3xl">
+            <h2 id="your-case-h" className={SECTION_TITLE}>
               Your case
             </h2>{" "}
             <div className="mt-3">{yourCase}</div>

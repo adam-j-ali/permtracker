@@ -7,6 +7,7 @@ import { blockWeek, LEVEL_PCT, weekChange, weekHolidays, type TwoWeeksDoc } from
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { monthDay, weekdayName } from "@convex/lib/months";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const words = (iso: string) => formatAsOf(iso) ?? iso;
 
@@ -43,7 +44,7 @@ export function BlockApprovalDays({ block, days, weeks }: { block: string; days:
   const level = Math.abs(now - before) * 100 < LEVEL_PCT * before;
   return (
     <section id="approvals-by-day" className="mt-10 max-w-3xl scroll-mt-24" aria-labelledby="approval-days-title">
-      <h2 id="approval-days-title" className="font-heading text-2xl font-bold">
+      <h2 id="approval-days-title" className={SECTION_TITLE}>
         Approvals by day in {block}
       </h2>{" "}
       {weeks && week ? (

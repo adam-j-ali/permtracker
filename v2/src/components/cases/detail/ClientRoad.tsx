@@ -18,6 +18,7 @@ import { FieldEditor, Tile } from "./MyCaseDetails";
 import { RoadStepEstimate } from "./RoadStepEstimate";
 import { SavedFactAsk } from "./SavedFactAsk";
 import { StepInquiryLines } from "./StepInquiryLines";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 const STATE: Record<MyRoadStep["state"], { words: string; cls: string }> = {
   done: { words: "Done", cls: "bg-tint" },
@@ -56,7 +57,7 @@ export function ClientRoad({ caseId, caseData }: { caseId: Id<"cases">; caseData
   const grid = "mt-3 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0";
   return (
     <section aria-labelledby="client-road" className="space-y-6">
-      <h2 id="client-road" className="font-heading text-xl font-bold">
+      <h2 id="client-road" className={CARD_TITLE}>
         The case, step by step
       </h2>{" "}
       {about.length > 0 ? (

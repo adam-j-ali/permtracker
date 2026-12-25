@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CHROME_STORE_URL } from "@/lib/extensionStore";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The three steps, each tile in its meaning's colour: lime for the one thing to do, blue for the tool, ink for the result. */
 const STEPS = [
@@ -84,7 +85,7 @@ export function AccountReaderInvite() {
     <section aria-labelledby="reader-invite-h" className="object mt-12 p-5 sm:p-7">
       <div className="grid grid-cols-1 gap-8 [&>*]:min-w-0 lg:grid-cols-[1.2fr_1fr] lg:items-start">
         <div>
-          <h2 id="reader-invite-h" className="font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="reader-invite-h" className={SECTION_TITLE}>
             {CHROME_STORE_URL ? "Let your account read it for you" : "Soon, your account can read it for you"}
           </h2>{" "}
           <ol className="mt-5 space-y-4">

@@ -45,7 +45,7 @@ import { formPage } from "@/lib/uscisForms";
 import { COUNTED_CASES, monthPace, officialMonth, paceSentence, turnSentence, whoseTurn } from "@/lib/uscisMonthPace";
 import { formMonthRow } from "@/lib/uscisMonthShare";
 import { waitsOf } from "@/lib/weeklyWaits";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
@@ -142,7 +142,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
       {turn && doc ? <WhoseTurnNow form={form} slug={slug} month={doc.month} turn={turn} linked={linked} pace={pace} address={`${SITE_URL}${path}`} premium={offersPremium(form)} /> : null}{" "}
       {overTime && decisionsReach(overTime) ? (
         <section id="any-time" aria-labelledby="any-time-title" className="mt-12 scroll-mt-24">
-          <h2 id="any-time-title" className="font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="any-time-title" className={SECTION_TITLE}>
             <KeepWhole>{`${form} approvals over any time`}</KeepWhole>
           </h2>{" "}
           <div className="mt-4">
@@ -153,7 +153,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
         </section>
       ) : null}{" "}
       <section aria-labelledby="yours-title" className="mt-12 max-w-3xl">
-        <h2 id="yours-title" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="yours-title" className={SECTION_TITLE}>
           Waiting on yours?
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">Check your receipt number and we&apos;ll email you when its status changes. It&apos;s free.</p>{" "}
@@ -181,7 +181,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
         </section>
       ) : null}{" "}
       <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
-        <h2 id="how-title" className="font-heading text-xl font-bold">
+        <h2 id="how-title" className={CARD_TITLE}>
           How we count
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">

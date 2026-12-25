@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 import { TopicStackStage } from "./TopicStackStage";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * "Browse by topic": one card per topic, ahead of the full listing. Each card is the topic's drawing, its name,
@@ -165,7 +166,7 @@ export function TopicStack({ posts, type }: { posts: PostSummary[]; type: Exclud
       <noscript>
         <style>{NO_SCRIPT}</style>
       </noscript>
-      <h2 id="browse-by-topic" className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id="browse-by-topic" className={SECTION_TITLE}>
         Browse by topic
       </h2>{" "}
       <TopicStackStage count={cards.length}>

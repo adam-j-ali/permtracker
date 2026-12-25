@@ -6,6 +6,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatDays } from "@/lib/format";
 import { windowText, type StepFigure } from "@/lib/reportedSummary";
 import { STEP_FORMS, STEP_LABEL, isYoung, stepTarget, type StepTime, type StepTimesDoc } from "@/lib/uscisSteps";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** "Received to biometrics", "Biometrics to a decision". */
 export const measureName = (f: Pick<StepTime, "from" | "to">): string => `${STEP_LABEL[f.from]} to ${stepTarget(f.to)}`;
@@ -35,7 +36,7 @@ export function SampleStepTimes({
     .filter((g) => g.figs.length > 0);
   return (
     <section className="mt-12" aria-labelledby={headingId}>
-      <h2 id={headingId} className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id={headingId} className={SECTION_TITLE}>
         How long each step takes, from the receipts we watch
       </h2>{" "}
       {/* A young sample's span changes how its figures read, so it stays open; how a step is timed is folded below. */}

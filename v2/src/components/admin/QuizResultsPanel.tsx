@@ -27,6 +27,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CategoryCode } from "@/lib/visaChooser";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 export type QuizResults = FunctionReturnType<typeof api.quizResults.forAdmin>;
 
@@ -79,7 +80,7 @@ export function QuizResultsPanel({ data }: { data: QuizResults | undefined }) {
   const since = longDate(data.since) ?? data.since;
   return (
     <section aria-labelledby="quiz-results-h" className="space-y-3">
-      <h2 id="quiz-results-h" className="font-heading text-xl font-bold">
+      <h2 id="quiz-results-h" className={CARD_TITLE}>
         Green card quiz
       </h2>{" "}
       <p className="text-base text-muted-foreground">

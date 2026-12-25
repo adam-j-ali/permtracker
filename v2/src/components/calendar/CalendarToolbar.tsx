@@ -19,6 +19,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { choiceVariants } from "@/components/ui/choice";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 // ============================================================================
 // Constants
@@ -95,7 +96,7 @@ export function CalendarToolbar(props: ToolbarProps<CalendarEvent, object>) {
       {/* The month on screen is the heading; the button inside it opens the month picker. A
           heading can hold a button, never the other way round. */}
       <Popover open={isPickerOpen} onOpenChange={onPickerOpenChange}>
-        <h2 className="flex items-center font-heading text-2xl font-bold">
+        <h2 className={`flex items-center ${SECTION_TITLE}`}>
           <PopoverTrigger asChild>
             <button
               type="button"

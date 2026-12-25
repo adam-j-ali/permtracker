@@ -6,6 +6,7 @@ import { PuzzlePieceIcon } from "@phosphor-icons/react";
 
 import { SavedFactAsk } from "@/components/cases/detail/SavedFactAsk";
 import { api } from "@convex/_generated/api";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * Under API keys: the browsers signed in to the Chrome extension, and the page that signs them out
@@ -16,7 +17,7 @@ export default function ExtensionSection() {
   if (!mine || mine.browsers === 0) return null;
   return (
     <section aria-labelledby="extension-settings-h" className="border-2 border-border bg-card p-5 sm:p-6">
-      <h2 id="extension-settings-h" className="flex items-center gap-2 font-heading text-xl font-bold">
+      <h2 id="extension-settings-h" className={`flex items-center gap-2 ${CARD_TITLE}`}>
         <PuzzlePieceIcon aria-hidden="true" weight="bold" className="size-6 text-primary-text" /> Chrome extension
       </h2>{" "}
       <p className="mt-2 text-base text-muted-foreground">

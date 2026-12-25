@@ -37,7 +37,7 @@ import { industryLabel, NAICS_EDITIONS, naicsTitle } from "@/lib/naicsTitles";
 import { scrubWithheldText } from "@/lib/privacy/withheld";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { industryFrames, industryTitle, industryTitleName } from "@/lib/industryTitle";
-import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { BAND_TITLE, CARD_TITLE, PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { lowerFirst, formatWholeShare } from "@convex/lib/format";
@@ -196,7 +196,7 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
             {yearIndex ? (
               <SearchParamsBoundary>
                 <BusiestByYear years={yearIndex} noun={c.noun} path={path}>
-              <h2 className="font-heading text-xl font-bold">{`The ${top.length} busiest, by decisions`}</h2>{" "}
+              <h2 className={CARD_TITLE}>{`The ${top.length} busiest, by decisions`}</h2>{" "}
               <BusiestList
                 label={`The ${top.length} busiest ${c.noun}, by PERM decisions`}
                 path={path}
@@ -221,7 +221,7 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
               </SearchParamsBoundary>
             ) : (
               <div>
-              <h2 className="font-heading text-xl font-bold">{`The ${top.length} busiest, by decisions`}</h2>{" "}
+              <h2 className={CARD_TITLE}>{`The ${top.length} busiest, by decisions`}</h2>{" "}
               <BusiestList
                 label={`The ${top.length} busiest ${c.noun}, by PERM decisions`}
                 path={path}
@@ -246,7 +246,7 @@ export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?:
             )}
           </section>{" "}
           <section id="all" className="mt-16 border-t-4 border-foreground pt-4">
-            <h2 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{`All ${formatInt(rows.length)} ${c.noun}`}</h2>{" "}
+            <h2 className={BAND_TITLE}>{`All ${formatInt(rows.length)} ${c.noun}`}</h2>{" "}
             <div className="mt-6">
               <GroupIndexTable
                 rows={rows}

@@ -7,7 +7,7 @@ import { isShareToken } from "@convex/lib/shareToken";
 import { PrintButton } from "@/components/ui/print-button";
 import { readSharedRecord, type SharedRecord } from "@/lib/sharedRecruitmentRecord";
 import { emailStamp } from "@/lib/time";
-import { APP_PAGE_TITLE } from "@/lib/pageTitle";
+import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { RecordViewed } from "./RecordViewed";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { caseInSentence } from "@convex/lib/caseLabel";
@@ -94,7 +94,7 @@ export default async function SharedRecruitmentRecordPage({ params }: { params: 
       <PrintButton className="mt-4" />{" "}
 
       <section aria-labelledby="shared-steps" className="mt-12 print:mt-8">
-        <h2 id="shared-steps" className="font-heading text-2xl font-bold">Recruitment steps</h2>{" "}
+        <h2 id="shared-steps" className={SECTION_TITLE}>Recruitment steps</h2>{" "}
         <ol aria-labelledby="shared-steps" className="mt-4 border-t-2 border-foreground">
           {record.steps.map((s) => (
             <li key={s.key} className="flex flex-col gap-1 border-b border-border py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
@@ -107,7 +107,7 @@ export default async function SharedRecruitmentRecordPage({ params }: { params: 
 
       {filing ? (
         <section aria-labelledby="shared-window" className="mt-12 print:mt-8">
-          <h2 id="shared-window" className="font-heading text-2xl font-bold">ETA 9089 filing window</h2>{" "}
+          <h2 id="shared-window" className={SECTION_TITLE}>ETA 9089 filing window</h2>{" "}
           <p className="mt-2 max-w-prose text-soft">
             <KeepWhole>
               {"The days in which the application for labor certification, Form ETA-9089, can be filed with the " +
@@ -128,7 +128,7 @@ export default async function SharedRecruitmentRecordPage({ params }: { params: 
       ) : null}{" "}
 
       <section aria-labelledby="shared-log" className="mt-12 print:mt-8">
-        <h2 id="shared-log" className="font-heading text-2xl font-bold">Applicant log</h2>{" "}
+        <h2 id="shared-log" className={SECTION_TITLE}>Applicant log</h2>{" "}
         {record.applicants.length === 0 ? (
           <p className="mt-2 text-soft">No applicants are logged yet.</p>
         ) : (

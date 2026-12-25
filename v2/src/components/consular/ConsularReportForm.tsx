@@ -37,6 +37,7 @@ import { convexSiteUrl } from "@/lib/convexSite";
 import { FORM_CHECK_ACTIONS } from "@convex/lib/formCheck";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * "Share your interview": one report for one consulate, no account (convex/consularReports.ts).
@@ -101,7 +102,7 @@ function answers(form: Form, extrasOpen: boolean, petitionOpen: boolean): Form {
 }
 
 const selectCls =
-  "mt-1.5 block h-11 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  `mt-1.5 block w-full ${FIELD_BOX}`;
 
 /** Years NVC's month can carry: 2020 to this year. */
 function years(): number[] {

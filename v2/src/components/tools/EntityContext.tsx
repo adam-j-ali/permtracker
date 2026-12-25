@@ -11,6 +11,7 @@ import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import { MIN_DECIDED_FOR_RATE } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The context modules the 16,210 entity detail pages are built out of.
@@ -510,7 +511,7 @@ export function EntityDataGap({
 }) {
   return (
     <section >
-      <h2 className="font-heading text-xl font-bold">The figures didn’t load</h2>{" "}
+      <h2 className={CARD_TITLE}>The figures didn’t load</h2>{" "}
       <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
         {what} is in DOL&apos;s disclosure files, but this page couldn’t read
         the current figures. That’s usually a few minutes around a data

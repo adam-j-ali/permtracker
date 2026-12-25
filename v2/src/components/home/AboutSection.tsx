@@ -9,6 +9,7 @@ import { RecordStrip } from "./RecordStrip";
 import { ReviewsLine } from "./ReviewsLine";
 import { PhonePart } from "@/components/ui/phone-part";
 import { HOME_WIDTH } from "./homeWidth";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * "About PERM Tracker", on the homepage, in plain server-rendered prose.
@@ -35,7 +36,7 @@ export function AboutSection({
           2026: the reviews box beside the prose left an empty space above it and read awkwardly). */}
       <div className={`mx-auto ${HOME_WIDTH} px-4 sm:px-8`}>
         <div className="max-w-3xl">
-          <h2 className="font-heading text-2xl font-bold sm:text-3xl">About PERM Tracker</h2>{" "}
+          <h2 className={SECTION_TITLE}>About PERM Tracker</h2>{" "}
           {/* The definition is the hero's opening line; screen readers and
               crawlers get it here too, readers aren't shown it twice. */}
           <p className="sr-only">{ABOUT_ONE_LINER}</p>{" "}

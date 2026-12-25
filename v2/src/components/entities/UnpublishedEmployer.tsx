@@ -6,7 +6,7 @@ import { statusMeaning } from "@/lib/caseStatusVocabulary";
 import type { LiveCaseRow } from "@/lib/db/cases";
 import type { LiveEmployerRecord } from "@/lib/db/liveEmployers";
 import { formatInt } from "@/lib/format";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 import { FilingRows } from "@/components/entities/FilingRows";
 import { PastFilingsNote } from "@/components/entities/PastFilingsNote";
@@ -114,7 +114,7 @@ export function UnpublishedEmployer({
           number arrives already qualified. Here the caveat is the larger part
           of the page's honesty budget, so it is the first thing after the H1. */}
       <section className="mt-8 border-2 border-data-warn bg-data-warn/8 p-5 sm:p-6">
-        <h2 className="font-heading text-lg font-bold sm:text-xl">
+        <h2 className={CARD_TITLE}>
           DOL hasn&apos;t published any of this sponsor&apos;s cases yet
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -161,7 +161,7 @@ export function UnpublishedEmployer({
 
       {stages.length > 0 ? (
         <section className="mt-10 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
-          <h2 className="font-heading text-xl font-bold">
+          <h2 className={CARD_TITLE}>
             Where those cases are standing
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
@@ -208,7 +208,7 @@ export function UnpublishedEmployer({
       {follow}{" "}
       {wait}{" "}
       <section className="mt-10 border-2 border-border bg-card p-5 shadow-hard sm:p-6">
-        <h2 className="font-heading text-xl font-bold">
+        <h2 className={CARD_TITLE}>
           {listed === total
             ? `All ${formatInt(total)} ${total === 1 ? "case" : "cases"}`
             : `The newest ${formatInt(listed)} of ${formatInt(total)} cases`}

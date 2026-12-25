@@ -24,7 +24,7 @@ import { EB1_FACTS, EB1_KINDS, EB1_SECTIONS, eb1Lead, eb1Posted } from "@/lib/eb
 import { formatInt, formatShareOf } from "@/lib/format";
 import { quartersFor, totalsFor } from "@/lib/i140Trends";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { officeTimes, sinceFirst } from "@/lib/postedOffices";
 import { getI140ProcessingTime, PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
 import type { ReportedSummary } from "@/lib/reportedSummary";
@@ -280,7 +280,7 @@ export default async function Eb1Page() {
       </PageSection>{" "}
 
       <section className="mt-12" aria-labelledby="faq-h" id="questions">
-        <h2 id="faq-h" className="font-heading text-2xl font-bold">
+        <h2 id="faq-h" className={SECTION_TITLE}>
           Questions
         </h2>{" "}
         <FaqList items={faqs} />

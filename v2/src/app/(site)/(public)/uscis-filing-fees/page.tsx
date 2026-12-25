@@ -12,7 +12,7 @@ import { FEE_GROUPS, type FeeRow } from "@/lib/filingFees";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDollars } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FEE_SCHEDULE } from "@/lib/perm";
 import { withSocialCard } from "@/lib/socialCard";
 import { feeWords, type FeeLine } from "@/lib/uscisFormFacts";
@@ -162,7 +162,7 @@ export default function UscisFilingFeesPage() {
           <tbody key={g.id}>
             <tr>
               <th id={g.id} scope="rowgroup" colSpan={3} className="scroll-mt-24 pb-3 pt-8 text-left">
-                <h2 className="font-heading text-2xl font-bold">{g.title}</h2>{" "}
+                <h2 className={SECTION_TITLE}>{g.title}</h2>{" "}
               </th>
             </tr>
             {g.rows.map((r) => (

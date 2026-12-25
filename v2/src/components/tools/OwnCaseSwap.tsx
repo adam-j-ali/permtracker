@@ -7,6 +7,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useOwnNumbers } from "@/components/search/useOwnNumbers";
 import { buttonVariants } from "@/components/ui/button";
 import { ownCaseHref, ownMatch, OWN_RESULTS_OPEN } from "@/lib/search/ownNumbers";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** An offer to add a number, shown unless the signed-in reader's own case already holds it: beside the line that says so. */
 export function UnlessOwnCase({ number, children }: { number: string; children: ReactNode }) {
@@ -54,7 +55,7 @@ export function OwnCaseSwap({
   }
   return (
     <div className="max-w-xl">
-      <h2 id={headingId} className="font-heading text-2xl font-bold leading-tight">
+      <h2 id={headingId} className={SECTION_TITLE}>
         You&apos;ve already saved this {noun}
       </h2>{" "}
       <p className="mt-2 text-base leading-relaxed">

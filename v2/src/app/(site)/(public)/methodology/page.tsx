@@ -45,7 +45,7 @@ import { pageCardUrl } from "@/lib/pageCards";
 import { changed } from "@/lib/pageDates";
 import { getLongReadSchema } from "@/lib/structuredData";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "How PERM Tracker's Estimates Work";
@@ -313,7 +313,7 @@ export default async function MethodologyPage() {
       </header>
 
       <section className="mt-10">
-        <h2 className="font-heading text-2xl font-bold">
+        <h2 className={SECTION_TITLE}>
           One number, six answers
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -353,7 +353,7 @@ export default async function MethodologyPage() {
       </section>
 
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">What our figures are</h2>{" "}
+        <h2 className={SECTION_TITLE}>What our figures are</h2>{" "}
         {/* A tile per source: the agency's seal, what it gives in a line and how
             often; the detail is folded (the owner's call, Oct 27 2026). */}
         <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
@@ -404,7 +404,7 @@ export default async function MethodologyPage() {
 
       {Object.keys(freshness).length > 0 ? (
         <section className="mt-12 scroll-mt-24" id="source-status" aria-labelledby="source-status-title">
-          <h2 id="source-status-title" className="font-heading text-2xl font-bold">
+          <h2 id="source-status-title" className={SECTION_TITLE}>
             Is each source current?
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -432,7 +432,7 @@ export default async function MethodologyPage() {
           denominator is where these go wrong. One record per published figure,
           each linking to the page it governs. */}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">Every figure, traced</h2>{" "}
+        <h2 className={SECTION_TITLE}>Every figure, traced</h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {corpus !== null && window ? (
             <>
@@ -473,7 +473,7 @@ export default async function MethodologyPage() {
       </section>
 
       <section className="mt-12 max-sm:mt-3" id="reference-sources">
-        <PhoneFold row title={<h2 className="font-heading text-2xl font-bold">The sources beside the PERM record</h2>}>
+        <PhoneFold row title={<h2 className={SECTION_TITLE}>The sources beside the PERM record</h2>}>
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Occupation and city pages also draw on six other federal sources. Each is loaded from the agency&apos;s own
           file, checked against that file&apos;s own totals or shape before it&apos;s used, and dated on the page.
@@ -550,7 +550,7 @@ export default async function MethodologyPage() {
       </section>
 
       <section className="mt-12 scroll-mt-24" id="uscis-sample" aria-labelledby="uscis-sample-title">
-        <h2 id="uscis-sample-title" className="font-heading text-2xl font-bold">
+        <h2 id="uscis-sample-title" className={SECTION_TITLE}>
           Our sample of USCIS cases
         </h2>{" "}
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
@@ -621,7 +621,7 @@ export default async function MethodologyPage() {
       </section>
 
       <section className="dark mt-12 border-2 shadow-hard border-black bg-[#141414] text-foreground p-6 sm:p-8">
-        <h2 className="font-heading text-2xl font-bold">What we refuse to publish</h2>{" "}
+        <h2 className={SECTION_TITLE}>What we refuse to publish</h2>{" "}
         <ul className="mt-4 grid gap-3 text-base leading-relaxed text-soft">
           <li className="border-l-4 border-primary pl-4">
             A single blended estimate. Each calculator shows every model its
@@ -643,7 +643,7 @@ export default async function MethodologyPage() {
 
       <section className="mt-12 flex flex-wrap items-center justify-between gap-4 bg-tint p-6 sm:p-8 border-2 shadow-hard border-border">
         <div>
-          <h2 className="font-heading text-xl font-bold">See it applied</h2>{" "}
+          <h2 className={CARD_TITLE}>See it applied</h2>{" "}
           <p className="mt-1 text-base text-muted-foreground">
             The calculators put all of this into practice.
           </p>

@@ -35,7 +35,7 @@ export async function register() {
 export const onRequestError = async (
   error: Error,
   request: { method: string; path: string; headers: Record<string, string> },
-  context: { routerKind: string; routePath: string; routeType: string }
+  context: { routerKind: string; routePath: string; routeType: string; revalidateReason?: "on-demand" | "stale" }
 ) => {
   try {
     // Import Sentry dynamically to avoid loading during build
@@ -52,6 +52,16 @@ export const onRequestError = async (
         path: request.path,
       },
     });
+    // A stored page that failed to redraw keeps its last good copy, so nobody sees it. A message of its own names it:
+    // the SDK has usually sent this error already, and drops a second report of the same one with its tags.
+    if (context.revalidateReason) {
+      Sentry.captureMessage(`A stored page failed to redraw and kept its old copy: ${context.routePath}`, {
+        level: "warning",
+        fingerprint: ["page-redraw", context.routePath],
+        tags: { redraw: context.revalidateReason, routePath: context.routePath },
+        extra: { path: request.path, why: String(error?.message ?? error).slice(0, 300) },
+      });
+    }
   } catch (importError) {
     // Fallback to console if Sentry fails to load
     console.error("[Instrumentation] Failed to report error to Sentry:", importError);

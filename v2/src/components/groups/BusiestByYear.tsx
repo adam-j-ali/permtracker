@@ -8,6 +8,7 @@ import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { formatApprovalRate, formatInt } from "@/lib/format";
 import type { GroupYearIndex } from "@/lib/groupYears";
 import { approvedShareOfDecisions } from "@convex/lib/approval";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /** The busiest groups in the fiscal year the reader picks. Until a pick, every year's own chart stands. */
 export function BusiestByYear({ years, noun, path, children }: { years: GroupYearIndex; noun: string; path: string; children: ReactNode }) {
@@ -28,7 +29,7 @@ export function BusiestByYear({ years, noun, path, children }: { years: GroupYea
           children
         ) : (
           <div aria-live="polite">
-            <h2 className="font-heading text-xl font-bold">{`The ${list.length} busiest in FY${picked}, by decisions`}</h2>{" "}
+            <h2 className={CARD_TITLE}>{`The ${list.length} busiest in FY${picked}, by decisions`}</h2>{" "}
             <BusiestList
               label={`The ${list.length} busiest ${noun} in FY${picked}, by PERM decisions`}
               path={path}

@@ -34,12 +34,14 @@ import {
 import { keepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
 import { placeInLineHref } from "@/lib/placeInLine";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /** A category with its own page for how long USCIS takes with it. */
 const TIME_PAGE: Partial<Record<CategoryCode, string>> = { EB2NIW: "/niw-processing-time" };
 
 const SELECT_CLASS =
-  "mt-2 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2";
+  `mt-2 block w-full ${FIELD_BOX}`;
 // The picked option is solid lime with ink on it; the rest stay plain, at one weight so picking never moves a line.
 const OPTION_CLASS =
   "flex min-h-[44px] cursor-pointer items-center gap-3 border-2 border-foreground bg-card px-3 py-2 text-base hover:bg-accent has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:checked]:hover:bg-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2";
@@ -392,7 +394,7 @@ export function VisaChooser({
               {result.fits.length ? <CheckIcon weight="bold" className="size-7" /> : <CompassIcon weight="bold" className="size-7" />}
             </span>{" "}
             <div className="min-w-0">
-              <h2 id={`${uid}-result`} ref={setFocusTarget} tabIndex={-1} className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
+              <h2 id={`${uid}-result`} ref={setFocusTarget} tabIndex={-1} className={SECTION_TITLE}>
                 {result.fits.length === 0
                   ? "No employment category matches these answers"
                   : result.fits.length === 1

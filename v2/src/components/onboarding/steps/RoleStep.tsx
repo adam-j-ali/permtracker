@@ -15,6 +15,7 @@ import { handleOperationError } from "@/lib/errors";
 import { retryBriefly } from "@/lib/onboarding/retryBriefly";
 import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, type Side } from "@/lib/audience";
 import { WaitingSetup } from "./WaitingSetup";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** Each job as a picture, by its key in ONBOARDING_ROLES. */
 const ROLE_PICTURE: Record<string, BoldPictureName> = { Scale: "scales", Briefcase: "folder", Building2: "employer", UserCheck: "practice" };
@@ -64,7 +65,7 @@ export function RoleStep({ onNext }: RoleStepProps) {
   if (audience === "unstated") {
     return (
       <div className="flex flex-col">
-        <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">Which one are you?</h2>{" "}
+        <h2 className={SECTION_TITLE}>Which one are you?</h2>{" "}
         <p className="mt-2 mb-6 text-base text-muted-foreground">Your home opens on what you need first.</p>{" "}
         <div className="mb-8 w-full max-w-lg">
           <SignupSidePicker
@@ -101,7 +102,7 @@ export function RoleStep({ onNext }: RoleStepProps) {
   // question does; skippable, since "Managing cases" is already saved.
   return (
     <div className="flex flex-col">
-      <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">What&apos;s your role?</h2>{" "}
+      <h2 className={SECTION_TITLE}>What&apos;s your role?</h2>{" "}
       <p className="mt-2 text-base text-muted-foreground">It words the app for your work.</p>{" "}
       <div className="mt-6 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
         {PRACTICE_CHOICES.map(({ role, description, icon }) => {

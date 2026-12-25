@@ -19,7 +19,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { formatAsOf } from "@/lib/dolFormat";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { officeMove, sinceFirst, type OfficeLine, type OfficeTimes } from "@/lib/postedOffices";
 import type { PostedFaq, PostedSubject } from "@/lib/postedTimePage";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
@@ -289,7 +289,7 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
       </PageSection>{" "}
 
       <section className="mt-12" aria-labelledby="faq-h" id="questions">
-        <h2 id="faq-h" className="font-heading text-2xl font-bold">
+        <h2 id="faq-h" className={SECTION_TITLE}>
           Questions
         </h2>{" "}
         <FaqList items={[...faqs]} />

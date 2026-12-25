@@ -9,6 +9,7 @@ import { stateName } from "@/lib/usStateNames";
 import type { FacetRow } from "@/lib/db/entityDetail";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * Search one employer's, one job's or one law firm's filings, case by case, from its own page.
@@ -47,7 +48,7 @@ export interface FilingsSearchProps {
 }
 
 const FIELD =
-  "min-h-11 w-full min-w-0 border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary";
+  `w-full ${FIELD_BOX}`;
 const LABEL = "flex min-w-0 flex-col gap-1.5 text-sm font-bold";
 const CHIPS = 6;
 

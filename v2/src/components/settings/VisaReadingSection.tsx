@@ -7,6 +7,7 @@ import { AirplaneTiltIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { checkedLabel } from "@convex/lib/time";
 import { Button } from "@/components/ui/button";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The Chrome extension's reading of State's visa status page (convex/visaStatus.ts): shown once the person has turned
@@ -31,7 +32,7 @@ export default function VisaReadingSection() {
 
   return (
     <section aria-labelledby="visa-reading-h" className="border-2 border-border bg-card p-5 sm:p-6">
-      <h2 id="visa-reading-h" className="flex items-center gap-2 font-heading text-xl font-bold">
+      <h2 id="visa-reading-h" className={`flex items-center gap-2 ${CARD_TITLE}`}>
         <AirplaneTiltIcon aria-hidden="true" weight="bold" className="size-6 text-primary-text" /> Your visa status
       </h2>{" "}
       {reading.on ? (

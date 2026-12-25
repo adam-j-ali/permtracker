@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { fmtISODate } from "./case-detail-utils";
 import type { BulletinLine } from "@/lib/bulletinLineHistory";
 import { useBulletinLine } from "./useBulletinLine";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /** Each chip says its state in words; the colour follows: open (green), not yet (yellow), the condition (blue). */
 const CHIP = {
@@ -156,7 +157,7 @@ export function Ac21View({
 
   return (
     <section aria-labelledby="work-visa-ac21" className="object p-4 sm:p-6">
-      <h2 id="work-visa-ac21" className="font-heading text-xl font-bold">
+      <h2 id="work-visa-ac21" className={CARD_TITLE}>
         Ways past six years
       </h2>{" "}
       <p className="mt-2 text-sm text-soft">

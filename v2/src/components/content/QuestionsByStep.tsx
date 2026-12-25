@@ -9,11 +9,12 @@ import Link from "next/link";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { questionsByStep } from "@/lib/search/questions";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export function QuestionsByStep({ id = "by-step" }: { id?: string }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24">
-      <h2 id={`${id}-title`} className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id={`${id}-title`} className={SECTION_TITLE}>
         Find your question by step
       </h2>{" "}
       <div className="mt-5 gap-10 sm:columns-2 lg:columns-3">

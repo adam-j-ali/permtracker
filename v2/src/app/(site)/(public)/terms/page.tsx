@@ -15,7 +15,7 @@ import { LEGAL_DBA, LEGAL_FORM, POSTAL_ADDRESS } from "@/lib/constants/about";
 import { openGraphBase } from "@/lib/openGraphBase";
 import Link from "next/link";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -74,7 +74,7 @@ export default function TermsPage() {
         <div className="prose prose-neutral dark:prose-invert max-w-none space-y-6">
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="agreement-to-terms" className="font-heading text-2xl font-bold m-0">1. Agreement to Terms</h2>{" "}
+              <h2 id="agreement-to-terms" className={`m-0 ${SECTION_TITLE}`}>1. Agreement to Terms</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -91,7 +91,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="description-of-service" className="font-heading text-2xl font-bold m-0">2. Description of Service</h2>{" "}
+              <h2 id="description-of-service" className={`m-0 ${SECTION_TITLE}`}>2. Description of Service</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -121,7 +121,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="user-accounts" className="font-heading text-2xl font-bold m-0">3. User Accounts</h2>{" "}
+              <h2 id="user-accounts" className={`m-0 ${SECTION_TITLE}`}>3. User Accounts</h2>{" "}
               <FoldCaret />
             </summary>{" "}
 
@@ -186,7 +186,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="acceptable-use" className="font-heading text-2xl font-bold m-0">4. Acceptable Use</h2>{" "}
+              <h2 id="acceptable-use" className={`m-0 ${SECTION_TITLE}`}>4. Acceptable Use</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -251,7 +251,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="user-content" className="font-heading text-2xl font-bold m-0">5. User Content</h2>{" "}
+              <h2 id="user-content" className={`m-0 ${SECTION_TITLE}`}>5. User Content</h2>{" "}
               <FoldCaret />
             </summary>{" "}
 
@@ -318,7 +318,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="intellectual-property" className="font-heading text-2xl font-bold m-0">6. Intellectual Property</h2>{" "}
+              <h2 id="intellectual-property" className={`m-0 ${SECTION_TITLE}`}>6. Intellectual Property</h2>{" "}
               <FoldCaret />
             </summary>{" "}
 
@@ -408,7 +408,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="disclaimers" className="font-heading text-2xl font-bold m-0">7. Disclaimers</h2>{" "}
+              <h2 id="disclaimers" className={`m-0 ${SECTION_TITLE}`}>7. Disclaimers</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed font-bold">
@@ -456,7 +456,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="limitation-of-liability" className="font-heading text-2xl font-bold m-0">8. Limitation of Liability</h2>{" "}
+              <h2 id="limitation-of-liability" className={`m-0 ${SECTION_TITLE}`}>8. Limitation of Liability</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed font-bold">
@@ -481,7 +481,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="aipowered-features" className="font-heading text-2xl font-bold m-0">9. AI-Powered Features</h2>{" "}
+              <h2 id="aipowered-features" className={`m-0 ${SECTION_TITLE}`}>9. AI-Powered Features</h2>{" "}
               <FoldCaret />
             </summary>{" "}
 
@@ -668,7 +668,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="indemnification" className="font-heading text-2xl font-bold m-0">10. Indemnification</h2>{" "}
+              <h2 id="indemnification" className={`m-0 ${SECTION_TITLE}`}>10. Indemnification</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -686,7 +686,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="service-modifications-pricing" className="font-heading text-2xl font-bold m-0">11. Service Modifications & Pricing</h2>{" "}
+              <h2 id="service-modifications-pricing" className={`m-0 ${SECTION_TITLE}`}>11. Service Modifications & Pricing</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -708,7 +708,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="termination" className="font-heading text-2xl font-bold m-0">12. Termination</h2>{" "}
+              <h2 id="termination" className={`m-0 ${SECTION_TITLE}`}>12. Termination</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -733,7 +733,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="governing-law-dispute-resolution" className="font-heading text-2xl font-bold m-0">13. Governing Law &amp; Dispute Resolution</h2>{" "}
+              <h2 id="governing-law-dispute-resolution" className={`m-0 ${SECTION_TITLE}`}>13. Governing Law &amp; Dispute Resolution</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -772,7 +772,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="changes-to-terms" className="font-heading text-2xl font-bold m-0">14. Changes to Terms</h2>{" "}
+              <h2 id="changes-to-terms" className={`m-0 ${SECTION_TITLE}`}>14. Changes to Terms</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -794,7 +794,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="severability" className="font-heading text-2xl font-bold m-0">15. Severability</h2>{" "}
+              <h2 id="severability" className={`m-0 ${SECTION_TITLE}`}>15. Severability</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -807,7 +807,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="entire-agreement-assignment" className="font-heading text-2xl font-bold m-0">16. Entire Agreement &amp; Assignment</h2>{" "}
+              <h2 id="entire-agreement-assignment" className={`m-0 ${SECTION_TITLE}`}>16. Entire Agreement &amp; Assignment</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -827,7 +827,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border" id="attorney-privilege">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="attorneyclient-privilege-data-storage" className="font-heading text-2xl font-bold m-0">17. Attorney-Client Privilege & Data Storage</h2>{" "}
+              <h2 id="attorneyclient-privilege-data-storage" className={`m-0 ${SECTION_TITLE}`}>17. Attorney-Client Privilege & Data Storage</h2>{" "}
               <FoldCaret />
             </summary>{" "}
 
@@ -921,7 +921,7 @@ export default function TermsPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="contact-us" className="font-heading text-2xl font-bold m-0">18. Contact Us</h2>{" "}
+              <h2 id="contact-us" className={`m-0 ${SECTION_TITLE}`}>18. Contact Us</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">

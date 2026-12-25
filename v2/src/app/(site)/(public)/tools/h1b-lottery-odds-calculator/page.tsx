@@ -14,7 +14,7 @@ import { LOTTERY_RULE } from "@/lib/h1bLotteryCalc";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -116,7 +116,7 @@ export default function H1bLotteryCalculatorPage() {
         . Cap-exempt employers, such as universities and their affiliated nonprofits, file outside the lottery.
       </p>
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
       <ToolPageFooter

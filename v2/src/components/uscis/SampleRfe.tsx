@@ -8,6 +8,7 @@ import { formatInt } from "@/lib/format";
 import { rfeMargin, rfeMonths, rfeWait, type RfeWait, type SampleRfeDoc } from "@/lib/rfeSample";
 import { monthYear } from "@convex/lib/months";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const one = (n: number) => `${n.toFixed(1)}%`;
 
@@ -73,7 +74,7 @@ export function SampleRfe({ doc, steps }: { doc: SampleRfeDoc | null; steps: Ste
   const top = Math.max(...doc.forms.map((f) => f.high));
   return (
     <section id="our-sample" className="mt-12 scroll-mt-24" aria-labelledby="our-sample-title">
-      <h2 id="our-sample-title" className="font-heading text-2xl font-bold">
+      <h2 id="our-sample-title" className={SECTION_TITLE}>
         <KeepWhole>{"I-140, I-485, I-765 and I-130, from our own sample"}</KeepWhole>
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">

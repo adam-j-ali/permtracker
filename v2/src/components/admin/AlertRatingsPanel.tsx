@@ -16,6 +16,7 @@ import type { api } from "@convex/_generated/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PagedList } from "@/components/ui/paged-list";
 import { FoldCaret } from "@/components/data/Fold";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 export type AlertRatingsData = FunctionReturnType<typeof api.alertRatings.forAdmin>;
 type Row = AlertRatingsData[number];
@@ -128,7 +129,7 @@ function RatingItem({ r }: { r: Row }) {
 export function AlertRatingsPanel({ data }: { data: AlertRatingsData | undefined }) {
   return (
     <section aria-labelledby="alert-ratings">
-      <h2 id="alert-ratings" className="font-heading text-xl font-bold">
+      <h2 id="alert-ratings" className={CARD_TITLE}>
         Ratings from alert emails
       </h2>{" "}
       <p className="mt-1 text-sm text-muted-foreground">

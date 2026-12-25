@@ -12,6 +12,7 @@ import { LINE_COUNTRIES, LINE_COUNTRY_LABEL } from "@/lib/greenCardLine";
 import type { CountryKey } from "@/lib/perm";
 import { PLACE_SECTION, parsePlaceQuery, placeLineName, writePlaceQuery, type PlaceSelection } from "@/lib/placeInLine";
 import { cn } from "@/lib/utils";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The one selection the place-in-line page's parts share: a category, a country and a priority date, asked once at
@@ -77,7 +78,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 const SELECT_CLASS =
-  "mt-2 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2";
+  `mt-2 block w-full ${FIELD_BOX}`;
 
 /**
  * The three boxes the whole page answers from. Signed in, the lines on the person's own saved cases come first, each

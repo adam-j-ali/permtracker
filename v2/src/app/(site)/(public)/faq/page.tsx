@@ -23,7 +23,7 @@ import { getPermBoard } from "@/lib/db/board";
 import { getPermLine } from "@/lib/db/permLine";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { softFail } from "@/lib/softRead";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -284,7 +284,7 @@ export default async function FAQPage() {
         {groups.map((g) => (
           <section key={g.id} id={g.id} aria-labelledby={`${g.id}-title`}>
             {/* A banner, so a group's title never reads as one more question. */}
-            <h2 id={`${g.id}-title`} className="border-2 border-border bg-soft-good px-4 py-3 font-heading text-xl font-bold">
+            <h2 id={`${g.id}-title`} className={`border-2 border-border bg-soft-good px-4 py-3 ${CARD_TITLE}`}>
               {g.category}
             </h2>
             <FaqList items={g.items.map((i) => ({ q: i.question, a: i.answer }))} openFirst={false} />
@@ -292,7 +292,7 @@ export default async function FAQPage() {
         ))}
 
         <nav aria-labelledby="learn-more" className="border-t border-border pt-8">
-          <h2 id="learn-more" className="font-heading text-xl font-bold">Learn more</h2>{" "}
+          <h2 id="learn-more" className={CARD_TITLE}>Learn more</h2>{" "}
           <ul className="mt-4 space-y-3 text-base">
             {LEARN_MORE.map((l) => (
               <Fragment key={l.href}>

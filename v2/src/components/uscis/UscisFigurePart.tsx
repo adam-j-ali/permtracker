@@ -4,6 +4,7 @@ import { UscisFigureChart, type UscisFigureChartProps } from "@/components/uscis
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { longDate } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** One question a USCIS quarterly figure report answers: the answer in a sentence, the chart, then the source. */
 export function UscisFigurePart({
@@ -26,7 +27,7 @@ export function UscisFigurePart({
   if (chart.points.length === 0) return null;
   return (
     <section id={id} className="mt-12 scroll-mt-24" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="font-heading text-2xl font-bold">
+      <h2 id={`${id}-title`} className={SECTION_TITLE}>
         {keepWhole(title)}
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed">

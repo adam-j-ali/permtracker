@@ -14,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { analytics } from "@/lib/analytics";
 import { SITE_URL } from "@/lib/constants/site";
 import { copyPicture } from "@/lib/share/copyPicture";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 type Action = "image" | "save" | "link" | "embed";
 
@@ -67,7 +68,7 @@ export function MonthShareBlock({ month, label, alt }: { month: string; label: s
 
   return (
     <section aria-labelledby="share-month" className="mt-10">
-      <h2 id="share-month" className="font-heading text-xl font-bold">
+      <h2 id="share-month" className={CARD_TITLE}>
         Share {label}
       </h2>{" "}
       <p className="mt-2 text-base leading-relaxed text-soft">

@@ -21,7 +21,7 @@ import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
-import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -206,7 +206,7 @@ export default async function TpsPage() {
       {/* The drawing leads: every country on one time line, then each in words. */}
       {dated.length > 0 ? (
         <section id="timeline" className="mt-10 max-w-4xl scroll-mt-24" aria-labelledby="timeline-title">
-          <h2 id="timeline-title" className="font-heading text-2xl font-bold">
+          <h2 id="timeline-title" className={SECTION_TITLE}>
             <KeepWhole>When each TPS ends</KeepWhole>
           </h2>{" "}
           <div className="mt-4">
@@ -216,7 +216,7 @@ export default async function TpsPage() {
         </section>
       ) : null}{" "}
       <section id="now" className="mt-10 scroll-mt-24" aria-labelledby="now-title">
-        <h2 id="now-title" className="font-heading text-2xl font-bold">
+        <h2 id="now-title" className={SECTION_TITLE}>
           Countries with TPS now
         </h2>{" "}
         <ul className="object mt-4 divide-y-2 divide-border">
@@ -287,7 +287,7 @@ export default async function TpsPage() {
         <TpsFollowForm countries={[...now, ...ended].map((r) => ({ value: r.d.country, label: r.d.name }))} className="mt-10 max-w-4xl" />
       ) : null}{" "}
       <section id="ended" className="mt-12 scroll-mt-24" aria-labelledby="ended-title">
-        <h2 id="ended-title" className="font-heading text-2xl font-bold">
+        <h2 id="ended-title" className={SECTION_TITLE}>
           Countries whose TPS ended
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -337,7 +337,7 @@ export default async function TpsPage() {
       </section>{" "}
       {orders.length > 0 ? (
         <section id="courts" className="mt-12 scroll-mt-24" aria-labelledby="courts-title">
-          <h2 id="courts-title" className="font-heading text-2xl font-bold">
+          <h2 id="courts-title" className={SECTION_TITLE}>
             Court orders on TPS dates
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -386,7 +386,7 @@ export default async function TpsPage() {
       ) : null}{" "}
       {news.length > 0 ? (
         <section id="news" className="mt-12 max-w-3xl scroll-mt-24" aria-labelledby="news-title">
-          <h2 id="news-title" className="font-heading text-2xl font-bold">
+          <h2 id="news-title" className={SECTION_TITLE}>
             The newest TPS notices
           </h2>{" "}
           <div className="mt-4 border-2 border-border bg-card shadow-hard-sm">
@@ -402,7 +402,7 @@ export default async function TpsPage() {
         </section>
       ) : null}{" "}
       <section id="i-821" className="mt-12 scroll-mt-24" aria-labelledby="i821-title">
-        <h2 id="i821-title" className="font-heading text-2xl font-bold">
+        <h2 id="i821-title" className={SECTION_TITLE}>
           <KeepWhole>How long an I-821 takes</KeepWhole>
         </h2>{" "}
         <div className="mt-2 max-w-3xl space-y-2 text-base leading-relaxed">
@@ -447,7 +447,7 @@ export default async function TpsPage() {
       </section>{" "}
       <TpsDecisions tps={tps} />{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">Questions</h2>{" "}
+        <h2 className={SECTION_TITLE}>Questions</h2>{" "}
         <FaqList items={faqs} />
       </section>{" "}
       <FoldList className="mt-12 max-w-3xl sm:mt-12">

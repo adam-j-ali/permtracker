@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { type FigureTrend, TrendChip } from "@/components/data/FigureRow";
 import { CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
 import type { CountryKey } from "@/lib/perm";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 export interface PickCutoffRow {
   category: string;
@@ -26,7 +27,7 @@ function explain(cutoff: string | undefined): string {
 }
 
 const CONTROL =
-  "mt-1 block min-h-11 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:ring-2 focus-visible:ring-primary";
+  `mt-1 block w-full ${FIELD_BOX}`;
 
 /**
  * The bulletin's answer for one reader: pick a category and a country of birth, and the newest final action cutoff is

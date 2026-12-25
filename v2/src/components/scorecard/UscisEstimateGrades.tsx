@@ -6,6 +6,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatDay } from "@/lib/dolFormat";
 import { formatInt, formatWholeShare } from "@/lib/format";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export type UscisTotals = FunctionReturnType<typeof api.estimateRecords.uscisTotals>;
 
@@ -25,7 +26,7 @@ export function UscisEstimateGrades({ totals }: { totals: UscisTotals }) {
   if (!totals || totals.rows.length === 0) return null;
   return (
     <section aria-labelledby="uscis-h" className="mt-12">
-      <h2 id="uscis-h" className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id="uscis-h" className={SECTION_TITLE}>
         <KeepWhole>The I-140 and I-485 estimates</KeepWhole>
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base text-soft">

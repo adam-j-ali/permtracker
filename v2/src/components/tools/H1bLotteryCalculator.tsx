@@ -33,6 +33,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { failureFromError, failureFromResponse, FetchFailureError } from "@/lib/fetchFailure";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The weighted H-1B lottery for one job: the OEWS level an offer meets in
@@ -43,7 +44,7 @@ import { failureFromError, failureFromResponse, FetchFailureError } from "@/lib/
  */
 
 const FIELD =
-  "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  `mt-1.5 w-full ${FIELD_BOX}`;
 const MAX_SITES = 3;
 /** The Label component's look, for the rows that aren't one field and so aren't a <label>. */
 const LABEL = "block text-sm font-semibold leading-none";

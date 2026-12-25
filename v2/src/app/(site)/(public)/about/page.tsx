@@ -83,6 +83,7 @@ import { GROUPS, LEARN_PAGES, PAGE_NAMES, SECTIONS, type SitePage } from "@/lib/
 import { monthYear } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { SOURCE_AGENCIES } from "@/lib/sourceAgencies";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "About PERM Tracker";
 const DESCRIPTION =
@@ -234,7 +235,7 @@ const ELSEWHERE = [
 function SectionHead({ id, title, line }: { id: string; title: string; line?: string }) {
   return (
     <>
-      <h2 id={id} className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+      <h2 id={id} className={BAND_TITLE}>
         {title}
       </h2>{" "}
       {line ? <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">{line}</p> : null}
@@ -530,7 +531,7 @@ export default async function AboutPage() {
 
       {/* One band for every way to reach it. */}
       <section aria-labelledby="contact" className="dark mt-24 p-6 sm:p-12 border-2 shadow-hard border-black bg-[#141414] text-foreground">
-        <h2 id="contact" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+        <h2 id="contact" className={BAND_TITLE}>
           Write to us
         </h2>{" "}
         <a

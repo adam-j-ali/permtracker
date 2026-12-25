@@ -31,7 +31,7 @@ import {
 import type { I485ChangeTable } from "@/lib/i485/change";
 import { pairKey, type I485CellTable } from "@/lib/i485/position";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { paceByLine } from "@/lib/perm";
 import { PLACE_IN_LINE_PATH, PLACE_SECTION, i485LineOf, placeCategories } from "@/lib/placeInLine";
 import { withSocialCard } from "@/lib/socialCard";
@@ -294,7 +294,7 @@ export default async function PlaceInLinePage() {
         </section>{" "}
         <StepBothSources here={PLACE_IN_LINE_PATH} groups={["i485"]} />{" "}
         <section className="mt-12">
-          <PhoneFold anchored title={<h2 className="font-heading text-2xl font-bold">FAQs</h2>}>
+          <PhoneFold anchored title={<h2 className={SECTION_TITLE}>FAQs</h2>}>
             <FaqList items={FAQS} />
           </PhoneFold>
         </section>

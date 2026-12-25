@@ -5,6 +5,7 @@ import { socProfile } from "@/lib/db/socProfile";
 import { getSocCodes } from "@/lib/db/socTitles";
 import { JobLookupBox } from "./JobLookupBox";
 import { HOME_WIDTH } from "./homeWidth";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * "What does DOL call this job?": a job title box beside one real code's card, the busiest PERM code in DOL's
@@ -23,7 +24,7 @@ export async function JobLookupBand() {
     <section aria-labelledby="job-lookup-heading" className="border-b-3 border-border bg-background">
       <div className={`mx-auto grid ${HOME_WIDTH} grid-cols-1 gap-8 px-4 py-12 sm:px-8 sm:py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-12 [&>*]:min-w-0`}>
         <div>
-          <h2 id="job-lookup-heading" className="font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="job-lookup-heading" className={SECTION_TITLE}>
             What does DOL call this job?
           </h2>{" "}
           <p className="mt-2 max-w-xl text-base text-soft">

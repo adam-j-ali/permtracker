@@ -9,6 +9,7 @@ import { formatInt } from "@/lib/format";
 import { formMonthPath } from "@/lib/uscisMonthShare";
 import type { WhoseTurn } from "@/lib/uscisMonthPace";
 import { monthYear } from "@convex/lib/months";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /** The address's name for the reader's own filing month, and its value for "before the oldest month drawn". */
 const PARAM = "filed";
@@ -87,7 +88,7 @@ export function FiledBars({
           id={id}
           value={yours}
           onChange={(e) => patchAddress({ [PARAM]: e.target.value || null })}
-          className="mt-1 min-h-11 w-full min-w-0 max-w-xs border-2 border-foreground bg-card px-3 text-base"
+          className={`mt-1 w-full max-w-xs ${FIELD_BOX}`}
         >
           <option value="">Pick a month</option>
           {turn.months.map((m) => (

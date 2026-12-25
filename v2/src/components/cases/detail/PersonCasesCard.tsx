@@ -11,6 +11,7 @@ import { postNameFromSlug } from "@convex/lib/consularReport";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { officeByCode, officeHref, officePlace } from "@/lib/uscisOffices";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /** The groups a case waits in by where it's handled, each with its public page: its USCIS office and its consulate. */
 export function placesOf(c: { i485FieldOffice?: string | null; consularPost?: string | null }): { href: string; words: string }[] {
@@ -35,7 +36,7 @@ export function PersonCasesCard({ caseId, caseData }: { caseId: Id<"cases">; cas
     <section aria-label={matches.length > 0 ? "Possibly the same person's cases" : "Where the case waits"} className="object p-4 sm:p-6">
       {matches.length > 0 ? (
         <>
-          <h2 className="font-heading text-xl font-bold">Possibly the same person&apos;s cases</h2>{" "}
+          <h2 className={CARD_TITLE}>Possibly the same person&apos;s cases</h2>{" "}
           <ul className="mt-2 divide-y divide-border">
             {matches.map((m) => (
               <li key={m.caseId} className="py-3">

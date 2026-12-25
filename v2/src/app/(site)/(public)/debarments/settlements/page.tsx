@@ -17,7 +17,7 @@ import {
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { shortDate } from "@convex/lib/months";
 import { easternDay } from "@convex/lib/time";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -112,7 +112,7 @@ export default async function SettlementsPage() {
       </FigureRow>{" "}
 
       <section className="mt-12" aria-labelledby="when">
-        <h2 id="when" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="when" className={SECTION_TITLE}>
           Every settlement, by day
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base text-soft">
@@ -124,7 +124,7 @@ export default async function SettlementsPage() {
       </section>{" "}
 
       <section className="mt-14" aria-labelledby="cloudera">
-        <h2 id="cloudera" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="cloudera" className={SECTION_TITLE}>
           Cloudera, the one barred from PERM
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base text-soft">
@@ -139,7 +139,7 @@ export default async function SettlementsPage() {
       </section>{" "}
 
       <section className="mt-14" aria-labelledby="all">
-        <h2 id="all" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="all" className={SECTION_TITLE}>
           Each action, and DOL&apos;s record beside it
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base text-soft">
@@ -151,7 +151,7 @@ export default async function SettlementsPage() {
       </section>{" "}
 
       <section className="mt-14 max-w-3xl" aria-labelledby="notes">
-        <h2 id="notes" className="font-heading text-xl font-bold sm:text-2xl">
+        <h2 id="notes" className={CARD_TITLE}>
           How this list is kept
         </h2>{" "}
         <FinePrint summary="Sources, counting and what isn't here" className="mt-3">

@@ -65,7 +65,7 @@ import type { PlaceSummary } from "@/lib/reportedSummary";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { consularDescription, workPostDescription } from "@/lib/consular/describe";
 import { buttonVariants } from "@/components/ui/button";
-import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { easternDay } from "@convex/lib/time";
 import { longDate, shiftMonth, shortDate } from "@convex/lib/months";
@@ -458,7 +458,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         <PhonePart row title="How long each step took here, as people report it" line={stepLine}>
           <div className="max-sm:[&>section]:mt-3 max-sm:[&>section]:border-t-0 max-sm:[&>section]:pt-0 max-sm:[&>section>h2]:sr-only">
             <section className="mt-12 border-t-2 border-border pt-10" aria-labelledby="reported-steps-h">
-              <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
+              <h2 id="reported-steps-h" className={SECTION_TITLE}>
                 How long each step took here, as people report it
               </h2>{" "}
               <ShareFirstGate>
@@ -490,7 +490,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
         <PhonePart row title="How long each step took at every consulate, as people report it" line={stepLine}>
           <div className="max-sm:[&>section]:mt-3 max-sm:[&>section]:border-t-0 max-sm:[&>section]:pt-0 max-sm:[&>section>h2]:sr-only">
             <section className="mt-12 border-t-2 border-border pt-10" aria-labelledby="reported-steps-h">
-              <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
+              <h2 id="reported-steps-h" className={SECTION_TITLE}>
                 How long each step took at every consulate, as people report it
               </h2>{" "}
               <ShareFirstGate>
@@ -578,7 +578,7 @@ function EmbassyNoticeList({ data }: { data: EmbassyNotices }) {
   const own = embassyVisasUrl(embassy);
   return (
     <section aria-labelledby="embassy-notices" className="mt-10 max-w-4xl">
-      <h2 id="embassy-notices" className="flex items-center gap-2 font-heading text-2xl font-bold">
+      <h2 id="embassy-notices" className={`flex items-center gap-2 ${SECTION_TITLE}`}>
         <MegaphoneSimpleIcon aria-hidden="true" weight="bold" className="size-6 shrink-0" /> From the {embassy.name}
       </h2>{" "}
       {notices.length ? (

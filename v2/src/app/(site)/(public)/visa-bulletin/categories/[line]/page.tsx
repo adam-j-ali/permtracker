@@ -58,7 +58,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { pdHref } from "@/lib/priorityDateCohorts";
 import { placeInLineHref } from "@/lib/placeInLine";
 import { cn } from "@/lib/utils";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -256,7 +256,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
       </section>{" "}
       {/* The step after the line (N27 B.3): once a date is current, the I-485 inside the U.S. or the consulate abroad. */}
       <section aria-labelledby="once-current" className="mt-8 border-l-4 border-primary bg-tint px-4 py-4 sm:px-5">
-        <h2 id="once-current" className="font-heading text-xl font-bold leading-tight">
+        <h2 id="once-current" className={CARD_TITLE}>
           {fa.latest.kind === "current" ? "This line is current: the next step" : "Once your date is current: the next step"}
         </h2>{" "}
         <ul className="mt-2 flex flex-col gap-x-6 sm:flex-row sm:flex-wrap">
@@ -305,7 +305,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         />
       ) : (
         <section className="mt-12">
-          <h2 className="font-heading text-2xl font-bold">Check your priority date</h2>{" "}
+          <h2 className={SECTION_TITLE}>Check your priority date</h2>{" "}
           <PriorityDateEstimator
             bulletins={bulletins}
             categoryCodes={board.categories}
@@ -320,7 +320,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
       <PhonePart title="A fiscal year at a time" className="max-sm:mt-3">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
           <section className="mt-12" aria-labelledby="by-year">
-            <h2 id="by-year" className="font-heading text-2xl font-bold">
+            <h2 id="by-year" className={SECTION_TITLE}>
               A fiscal year at a time
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base text-muted-foreground">
@@ -378,7 +378,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         <PhonePart title="What USCIS counts in this line" className="max-sm:mt-3">
           <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
             <section className="mt-12" aria-labelledby="counts">
-              <h2 id="counts" className="font-heading text-2xl font-bold">
+              <h2 id="counts" className={SECTION_TITLE}>
                 What USCIS counts in this line
               </h2>{" "}
               <dl className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-3">
@@ -438,7 +438,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         <PhonePart title="What State issued abroad in this line" className="max-sm:mt-3">
           <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
             <section className="mt-12 border-2 shadow-hard p-6 sm:p-8 bg-card border-border" aria-labelledby="issued">
-              <h2 id="issued" className="font-heading text-xl font-bold">
+              <h2 id="issued" className={CARD_TITLE}>
                 What State issued abroad in this line
               </h2>{" "}
               <p className="mt-2 max-w-3xl text-base leading-relaxed">
@@ -458,7 +458,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
       ) : null}
 
       <nav className="mt-12" aria-labelledby="other-lines">
-        <h2 id="other-lines" className="font-heading text-2xl font-bold">
+        <h2 id="other-lines" className={SECTION_TITLE}>
           Other lines
         </h2>{" "}
         <p className="mt-3 text-base font-semibold">{cat} elsewhere</p>{" "}

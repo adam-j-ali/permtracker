@@ -3,6 +3,7 @@ import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 
 /**
@@ -39,7 +40,7 @@ export function ToolPageFooter({ reading, guide }: ToolPageFooterProps) {
     <>
       {reading.length > 0 ? (
         <section className="mt-12">
-          <h2 className="font-heading text-2xl font-bold">The rules behind these numbers</h2>
+          <h2 className={SECTION_TITLE}>The rules behind these numbers</h2>
           {/* As many columns as links, so a third link never sits alone under
               two with an empty space beside it (owner, Oct 27 2026). */}
           <ul className={cn("mt-6 grid gap-x-8 gap-y-6", COLUMNS[Math.min(reading.length, MAX_READING)])}>

@@ -70,7 +70,7 @@ import { longDate, monthDay, monthYear, shiftMonth, shortDate } from "@convex/li
 import { softFail } from "@/lib/softRead";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import ShareButtons from "@/components/content/ShareButtons";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -380,7 +380,7 @@ export default async function TodayPage() {
       {/* The way in first, and one lookup a page (docs/DESIGN_SYSTEM.md, "First things first"): the one box takes a DOL
           case number, a USCIS receipt, an employer or a law firm, and a receipt opens its own USCIS status page. */}
       <section aria-labelledby="your-case" className="object mt-8 bg-sage p-5 sm:p-8">
-        <h2 id="your-case" className="font-heading text-xl font-bold">
+        <h2 id="your-case" className={CARD_TITLE}>
           Where&apos;s your case? When could it be decided?
         </h2>{" "}
         <p className="mt-1 max-w-xl text-base leading-relaxed text-foreground">
@@ -486,7 +486,7 @@ export default async function TodayPage() {
         </Track>
       </div>{" "}
       <section aria-labelledby="steps" className="mt-16">
-        <h2 id="steps" className="font-heading text-2xl font-bold">
+        <h2 id="steps" className={SECTION_TITLE}>
           Pick a step
         </h2>{" "}
         <p className="mt-2 text-base text-soft">Who files it, where, and how long it takes right now.</p>{" "}
@@ -501,7 +501,7 @@ export default async function TodayPage() {
           that carries how the queue works. */}
       {where.month ? (
         <section aria-labelledby="queue-tape" className="mt-16 border-2 border-border bg-tint p-5 sm:p-8">
-          <h2 id="queue-tape" className="font-heading text-2xl font-bold">
+          <h2 id="queue-tape" className={SECTION_TITLE}>
             The queue, oldest first
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -515,7 +515,7 @@ export default async function TodayPage() {
         </section>
       ) : null}{" "}
       <section aria-labelledby="day" className="mt-16">
-        <h2 id="day" className="font-heading text-2xl font-bold">
+        <h2 id="day" className={SECTION_TITLE}>
           PERM at DOL{perm ? <>, {dayLabel}</> : null}
         </h2>{" "}
         {perm ? (
@@ -539,7 +539,7 @@ export default async function TodayPage() {
       <NewestDays days={newestDays} className="mt-16" />{" "}
       {moves.length && bulletinLabel ? (
         <section aria-labelledby="bulletin" className="mt-16">
-          <h2 id="bulletin" className="font-heading text-2xl font-bold">
+          <h2 id="bulletin" className={SECTION_TITLE}>
             The {bulletinLabel} visa bulletin
           </h2>{" "}
           <div className="mt-6">
@@ -556,7 +556,7 @@ export default async function TodayPage() {
         className="mt-16 flex flex-wrap items-center justify-between gap-4 border-2 border-black bg-primary p-6 text-black shadow-hard sm:p-8"
       >
         <div>
-          <h2 id="all-calculators" className="font-heading text-2xl font-bold">
+          <h2 id="all-calculators" className={SECTION_TITLE}>
             All {CALCULATOR_PAGES.length} calculators
           </h2>{" "}
           <p className="mt-1 max-w-xl text-base">
@@ -581,7 +581,7 @@ export default async function TodayPage() {
         A phone opens it from its handle; the link above lands on it and opens it. */}
     <div id="pages" className="mt-16 scroll-mt-24">
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
-        <h2 className="border-t-2 border-border pt-10 font-heading text-2xl font-bold">Every page, step by step</h2>
+        <h2 className={`border-t-2 border-border pt-10 ${SECTION_TITLE}`}>Every page, step by step</h2>
       </div>{" "}
       <PhoneFold phoneOnly anchored className="max-sm:px-4" title={<span className="py-2 text-base font-semibold">All the pages</span>}>
         <div className="mt-8">
@@ -593,7 +593,7 @@ export default async function TodayPage() {
       <section aria-label="Alerts and tracking" className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 [&>*]:min-w-0">
         <div className="border-2 border-border bg-sage p-6 shadow-hard sm:p-8">
           <p className="text-sm font-bold">For your own case</p>{" "}
-          <h2 className="mt-2 font-heading text-xl font-bold">Get notified when DOL reaches your month</h2>{" "}
+          <h2 className={`mt-2 ${CARD_TITLE}`}>Get notified when DOL reaches your month</h2>{" "}
           <p className="mt-3 text-base leading-relaxed text-foreground">
             Set it on the{" "}
             <Link href="/perm-queue#wait" className="link">
@@ -608,7 +608,7 @@ export default async function TodayPage() {
         </div>{" "}
         <div className="dark border-2 border-black bg-[#141414] p-6 text-foreground shadow-hard sm:p-8">
           <p className="text-sm text-muted-foreground">For a caseload</p>{" "}
-          <h2 className="mt-2 font-heading text-xl font-bold">Track every deadline in every case</h2>{" "}
+          <h2 className={`mt-2 ${CARD_TITLE}`}>Track every deadline in every case</h2>{" "}
           <p className="mt-3 text-base leading-relaxed text-soft">
             The deadline calculator&apos;s date math, applied to every case you run, with alerts and calendar sync. Free.
           </p>{" "}

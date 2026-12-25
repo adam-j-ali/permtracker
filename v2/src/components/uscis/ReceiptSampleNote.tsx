@@ -10,6 +10,7 @@ import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { softFail } from "@/lib/softRead";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { BLOCK_NUMBERS_PER, RECEIPT_LAST_STATUS_SHOWN, SAMPLE_GROUP_TINT, blockFromInput, decidedOn, numberOrderNote, numbersFollowDates } from "@/lib/uscisSample";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 const NO_PLACE = { place: 0, checked: 0, open: 0 };
 
@@ -48,7 +49,7 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
     : null;
   return (
     <section className="mt-8 border-2 border-border bg-card p-5 sm:p-6" aria-labelledby="sample-note-title">
-      <h2 id="sample-note-title" className="font-heading text-xl font-bold">
+      <h2 id="sample-note-title" className={CARD_TITLE}>
         The numbers around yours
       </h2>{" "}
       {orderNote ? <p className="mt-3 text-base leading-relaxed">{orderNote}</p> : null}{" "}

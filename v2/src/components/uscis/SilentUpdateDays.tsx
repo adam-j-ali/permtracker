@@ -4,6 +4,7 @@ import { getSilentUpdateDays } from "@/lib/db/reportedSummary";
 import { SILENT_ONLY } from "@/lib/uscis/accountCodes";
 import { formatInt, lowerFirst } from "@convex/lib/format";
 import { longDate, monthDay } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * Which days USCIS touched cases quietly: for each of the last 60 days, how many people in the public community sheets
@@ -26,7 +27,7 @@ export async function SilentUpdateDays() {
   const busiest = view.days.reduce((a, b) => (b.people > a.people ? b : a));
   return (
     <section id="silent-days" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="silent-days-h">
-      <h2 id="silent-days-h" className="font-heading text-2xl font-bold">
+      <h2 id="silent-days-h" className={SECTION_TITLE}>
         Which days USCIS updated cases silently
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">

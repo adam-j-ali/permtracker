@@ -7,6 +7,7 @@ import { REPORTED_PLACES } from "@/lib/reportedCases";
 import { averageWords, windowText, type StepFigure } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * Live figures from every case people reported, for an article: the step cards for the steps it names, or one
@@ -80,7 +81,7 @@ export async function ReportedStepsNow({
   if (!heading) return figure;
   return (
     <section aria-labelledby="reported-steps-now-h" className="mt-10">
-      <h2 id="reported-steps-now-h" className="font-heading text-2xl font-bold">
+      <h2 id="reported-steps-now-h" className={SECTION_TITLE}>
         {heading}
       </h2>
       {figure}

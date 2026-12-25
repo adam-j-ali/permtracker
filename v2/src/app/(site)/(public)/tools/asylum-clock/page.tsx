@@ -12,7 +12,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { ANNUAL_FEE, FEE_PENALTIES_ON_HOLD } from "@/lib/asylumClock";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -97,11 +97,11 @@ export default function AsylumClockPage() {
         <AsylumClockCalculator />
       </section>{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">Asylum and work permit fees</h2>{" "}
+        <h2 className={SECTION_TITLE}>Asylum and work permit fees</h2>{" "}
         <AsylumFeesTable />
       </section>{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">Questions</h2>{" "}
+        <h2 className={SECTION_TITLE}>Questions</h2>{" "}
         <FaqList items={FAQS} />{" "}
         <p className="mt-6 max-w-3xl text-base leading-relaxed">
           Looking for one asylum office&apos;s figures?{" "}

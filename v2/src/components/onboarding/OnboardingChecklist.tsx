@@ -13,6 +13,7 @@ import { homeAlertsFrom } from "@/lib/greenCard/build";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * "Getting started" on the dashboard, for the account's side. The case manager's list is stored step by step (create
@@ -43,7 +44,7 @@ function ChecklistFrame({ done: stepsDone, total: steps, children }: { done: num
     <section data-tour="onboarding-checklist" aria-labelledby="getting-started-title" className="bg-tint">
       <div className="flex items-start justify-between p-4 pb-3">
         <div>
-          <h2 id="getting-started-title" className="font-heading text-xl font-bold">
+          <h2 id="getting-started-title" className={CARD_TITLE}>
             Getting started
           </h2>{" "}
           <p className="text-sm text-muted-foreground">

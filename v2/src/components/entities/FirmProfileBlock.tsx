@@ -13,6 +13,7 @@ import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import { focusLabel } from "@/lib/firmProfile";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 export interface PublishedFirmProfile {
   website?: string;
@@ -94,7 +95,7 @@ export function FirmProfileBlock({
       className="mt-12 border-2 border-dashed border-border bg-card p-6 sm:p-8 shadow-hard-sm"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="from-the-firm" className="font-heading text-xl font-bold">
+        <h2 id="from-the-firm" className={CARD_TITLE}>
           From the firm
         </h2>{" "}
         <p className="text-sm font-bold text-muted-foreground">In the firm&apos;s own words</p>

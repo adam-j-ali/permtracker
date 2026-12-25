@@ -29,6 +29,7 @@ import { shortDate } from "@convex/lib/months";
 import { PagedList } from "@/components/ui/paged-list";
 import { keepRowFocus } from "@/components/ui/keep-row-focus";
 import { useFocusNext } from "@/components/ui/use-focus-next";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export type ConsularReportsData = FunctionReturnType<typeof api.consularReports.listForAdmin>;
 type Row = ConsularReportsData[number];
@@ -167,7 +168,7 @@ function ReportItem({ r }: { r: Row }) {
 export function ConsularReportsPanel({ data }: { data: ConsularReportsData | undefined }) {
   return (
     <section aria-labelledby="consular-reports-h" data-rows="">
-      <h2 id="consular-reports-h" data-rows-heading="" tabIndex={-1} className="font-heading text-2xl font-bold">
+      <h2 id="consular-reports-h" data-rows-heading="" tabIndex={-1} className={SECTION_TITLE}>
         Consulate reports
       </h2>{" "}
       <p className="mt-1 max-w-3xl text-base text-muted-foreground">

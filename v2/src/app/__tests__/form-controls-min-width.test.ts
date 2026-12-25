@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { FIELD_BOX } from "@/lib/fieldBox";
+
 /**
  * Form controls cannot overflow a grid or flex track.
  *
@@ -96,12 +98,13 @@ function stripComments(source: string): string {
  * date inputs in ChangeFeedBrowser were reported as offenders while carrying
  * `min-w-0` through exactly this route.
  *
- * Only same-file `const X = "..."` is resolved. An imported constant is left
+ * Only same-file `const X = "..."` is resolved, and `FIELD_BOX`, the one shared
+ * look (its value is read, never assumed). Any other imported constant is left
  * unresolved and therefore still reported, which is the safe direction: a
  * false positive is read and fixed, a false negative ships.
  */
 function localConstants(source: string): Map<string, string> {
-  const out = new Map<string, string>();
+  const out = new Map<string, string>([["FIELD_BOX", FIELD_BOX]]);
   // ONE NON-GREEDY RUN TO THE SEMICOLON, not a repeated group of alternated
   // string literals. The nested quantifier that shape needs is the classic
   // backtracking blow-up, and `security/detect-unsafe-regex` says so. This
@@ -109,7 +112,7 @@ function localConstants(source: string): Map<string, string> {
   // all the check needs: it only asks whether `min-w-0` is in there.
   const re = /\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*([^;]{0,2000});/g;
   for (const m of source.matchAll(re)) {
-    out.set(m[1]!, m[2]!.replace(/["'`]/g, " "));
+    out.set(m[1]!, m[2]!.replace(/\bFIELD_BOX\b/g, FIELD_BOX).replace(/["'`]/g, " "));
   }
   return out;
 }
@@ -156,7 +159,8 @@ describe("form controls cannot overflow their track", () => {
     const offenders: string[] = [];
     for (const file of files) {
       const source = stripComments(readFileSync(file, "utf8"));
-      for (const { tag, attrs } of openingTags(source)) {
+      for (const { tag, attrs: raw } of openingTags(source)) {
+        const attrs = raw.replace(/\bFIELD_BOX\b/g, FIELD_BOX);
         if (!/\bw-full\b/.test(attrs)) continue;
         if (hasMinWidthZero(attrs)) continue;
         offenders.push(`${file}: <${tag}>`);

@@ -11,6 +11,7 @@ import { EASTERN_TIMEZONE } from "@/lib/time";
 import { longDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The live half of `/uscis-case-status`: asks our own route for the receipt
@@ -161,7 +162,7 @@ export function UscisStatusResult({ receipt }: { receipt: string }) {
           {status.formType ? `${status.formType}, ` : ""}
           {status.receipt}
         </p>{" "}
-        <h2 id="uscis-result-heading" className="mt-2 font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="uscis-result-heading" className={`mt-2 ${SECTION_TITLE}`}>
           {status.statusText}
         </h2>{" "}
         {status.statusDesc ? (

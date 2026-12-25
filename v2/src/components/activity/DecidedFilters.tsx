@@ -13,9 +13,10 @@ import type { DecidedCase } from "@/lib/db/decidedDays";
 import { buttonVariants } from "@/components/ui/button";
 import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const CONTROL =
-  "mt-1 w-full min-w-0 min-h-[44px] border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary";
+  `mt-1 w-full ${FIELD_BOX}`;
 const LABEL =
   "block text-sm font-bold text-muted-foreground";
 

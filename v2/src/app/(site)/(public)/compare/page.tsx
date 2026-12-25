@@ -44,7 +44,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "PERM Trackers Compared: PERM Update, PERM Timeline and More";
@@ -184,7 +184,7 @@ export default async function ComparePage() {
       <FinderDockPanel className="mt-6" />
       </FinderDock>{" "}
       <section aria-labelledby="fit" className="mt-10 sm:mt-12">
-        <h2 id="fit" className="font-heading text-2xl font-bold">
+        <h2 id="fit" className={SECTION_TITLE}>
           Who each one suits
         </h2>{" "}
         <div className="mt-1">
@@ -194,7 +194,7 @@ export default async function ComparePage() {
         </div>
       </section>{" "}
       <section aria-labelledby="grid" className="mt-14">
-        <h2 id="grid" className="font-heading text-2xl font-bold">
+        <h2 id="grid" className={SECTION_TITLE}>
           Side by side
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -210,7 +210,7 @@ export default async function ComparePage() {
           <PhoneFold
             row
             title={
-              <h2 id="fresh" className="font-heading text-xl font-bold sm:text-2xl">
+              <h2 id="fresh" className={CARD_TITLE}>
                 How old each site&apos;s newest data was
               </h2>
             }
@@ -226,7 +226,7 @@ export default async function ComparePage() {
         <PhoneFold
           row
           title={
-            <h2 id="each" className="font-heading text-xl font-bold sm:text-2xl">
+            <h2 id="each" className={CARD_TITLE}>
               Every site in one table
             </h2>
           }
@@ -243,7 +243,7 @@ export default async function ComparePage() {
         </p>
       </section>{" "}
       <section aria-labelledby="faq" className="mt-14">
-        <h2 id="faq" className="font-heading text-2xl font-bold">
+        <h2 id="faq" className={SECTION_TITLE}>
           Choosing a tracker
         </h2>{" "}
         <FaqList items={faq} openFirst={false} />
@@ -253,7 +253,7 @@ export default async function ComparePage() {
         className="object mt-14 grid grid-cols-1 gap-4 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-center lg:gap-10 [&>*]:min-w-0"
       >
         <div>
-          <h2 id="check" className="font-heading text-xl font-bold">
+          <h2 id="check" className={CARD_TITLE}>
             Check your case here
           </h2>{" "}
           <p className="mt-2 text-base text-soft">
@@ -264,7 +264,7 @@ export default async function ComparePage() {
       </section>{" "}
       <details className="group/fold mt-14 border-t-2 border-border pt-6">
         <summary className="cursor-pointer py-2 flex items-center gap-1.5">
-          <h2 className="inline font-heading text-xl font-bold">What each mark rests on</h2>
+          <h2 className={`inline ${CARD_TITLE}`}>What each mark rests on</h2>
           {" "}
           <FoldCaret />
         </summary>{" "}

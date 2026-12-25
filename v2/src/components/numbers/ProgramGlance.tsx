@@ -6,6 +6,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import type { GlanceGroups } from "@/lib/db/programGlance";
 import { glanceScale, type GlanceTile } from "@/lib/programGlance";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** Where the bars put a mark: every six months. */
 const MARK_MONTHS = 6;
@@ -28,7 +29,7 @@ export function ProgramGlance({ groups }: { groups: GlanceGroups }) {
 
   return (
     <section aria-labelledby="glance-h" className="mt-16">
-      <h2 id="glance-h" className="font-heading text-2xl font-bold">
+      <h2 id="glance-h" className={SECTION_TITLE}>
         Every program at a glance
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">

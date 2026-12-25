@@ -23,6 +23,7 @@ import { useFocusNext } from "@/components/ui/use-focus-next";
 import { PagedList } from "@/components/ui/paged-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { REVIEW_VIA_LABEL } from "@convex/lib/reviewSources";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 export type ReviewsData = FunctionReturnType<typeof api.siteReviews.listForAdmin>;
 type Row = ReviewsData["waiting"][number];
@@ -406,7 +407,7 @@ export function ReviewsPanel({ data }: { data: ReviewsData | undefined }) {
       </div>{" "}
       {filter === "posted" || filter === "declined" ? null : (
       <section aria-labelledby="reviews-waiting" data-rows="">
-        <h2 id="reviews-waiting" data-rows-heading="" tabIndex={-1} className="font-heading text-xl font-bold">
+        <h2 id="reviews-waiting" data-rows-heading="" tabIndex={-1} className={CARD_TITLE}>
           {data.waiting.length ? `Waiting for you: ${data.waiting.length}` : "Nothing waiting"}
         </h2>{" "}
         <p className="mt-1 text-sm text-muted-foreground">
@@ -425,7 +426,7 @@ export function ReviewsPanel({ data }: { data: ReviewsData | undefined }) {
       )}{" "}
       {filter === "waiting" ? null : (
       <section aria-labelledby="reviews-decided" data-rows="">
-        <h2 id="reviews-decided" data-rows-heading="" tabIndex={-1} className="font-heading text-xl font-bold">
+        <h2 id="reviews-decided" data-rows-heading="" tabIndex={-1} className={CARD_TITLE}>
           {filter === "posted" ? "Posted on the site" : filter === "declined" ? "Declined or kept off" : "Decided"}
         </h2>{" "}
         {decidedShown.length ? (

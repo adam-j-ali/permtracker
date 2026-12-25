@@ -5,6 +5,7 @@ import type { ApprovalParts } from "@/lib/approvalRate";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { monthYear } from "@convex/lib/months";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /** The site's status colours: certified green, denied red, withdrawn purple. */
 const FILL = { certified: "bg-data-good-ink", denied: "bg-data-bad-ink", withdrawn: "bg-data-purple-ink" } as const;
@@ -20,7 +21,7 @@ export function ApprovalBar({ parts }: { parts: ApprovalParts }) {
   return (
     <figure className="max-w-3xl">
       {/* The words people search, as a heading: a bar with no name answered nobody's "PERM approval rate". */}
-      <h2 className="font-heading text-xl font-bold sm:text-2xl">PERM approval rate</h2>{" "}
+      <h2 className={CARD_TITLE}>PERM approval rate</h2>{" "}
       <div aria-hidden="true" className="mt-3 flex h-5 w-full overflow-hidden border-2 border-foreground">
         {parts.outcomes.map((o) =>
           o.n ? (

@@ -8,6 +8,7 @@ import { filedBefore, FILED_BEFORE_FORMS, roughCount } from "@/lib/filedBefore";
 import { softFail } from "@/lib/softRead";
 import { monthYear } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * Under an open receipt's result: about how many of its form's cases were filed in an earlier month and are still open,
@@ -33,7 +34,7 @@ export async function FiledBeforeYours({ form, month }: { form: string; month: s
         ];
   return (
     <section className="mt-8 border-2 border-border bg-card p-5 sm:p-6" aria-labelledby="filed-before-title">
-      <h2 id="filed-before-title" className="font-heading text-xl font-bold">
+      <h2 id="filed-before-title" className={CARD_TITLE}>
         <KeepWhole>{`${form}s filed before yours and still open`}</KeepWhole>
       </h2>{" "}
       <p className="mt-3 font-heading text-3xl font-bold tabular-nums">

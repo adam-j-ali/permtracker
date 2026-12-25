@@ -20,7 +20,7 @@ import { stateName } from "@/lib/usStateNames";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -234,7 +234,7 @@ export default async function PermRecruitmentPage() {
           </dl>
 
           <section className="mt-12" aria-labelledby="timing">
-            <h2 id="timing" className="font-heading text-2xl font-bold">How long before filing</h2>{" "}
+            <h2 id="timing" className={SECTION_TITLE}>How long before filing</h2>{" "}
             <p className="mt-2 max-w-3xl text-base text-muted-foreground">
               {`The job order and the two Sunday ads must run ${FILING_WINDOW_WAIT_DAYS} to ${FILING_WINDOW_CLOSE_DAYS} days before filing `}
               (<span className="whitespace-nowrap">20 C.F.R. § 656.17(e)</span>).
@@ -276,7 +276,7 @@ export default async function PermRecruitmentPage() {
 
           <section className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-2 [&>*]:min-w-0" aria-label="Steps and notice">
             <div>
-              <h2 id="additional-steps" className="scroll-mt-32 font-heading text-2xl font-bold">Additional steps</h2>{" "}
+              <h2 id="additional-steps" className={`scroll-mt-32 ${SECTION_TITLE}`}>Additional steps</h2>{" "}
               <p className="mt-2 text-base text-muted-foreground">
                 A professional job needs three of these beyond the job order and the ads. Share of cases using each.
               </p>
@@ -290,7 +290,7 @@ export default async function PermRecruitmentPage() {
               />
             </div>{" "}
             <div>
-              <h2 id="notice-of-filing" className="scroll-mt-32 font-heading text-2xl font-bold">Notice of filing</h2>{" "}
+              <h2 id="notice-of-filing" className={`scroll-mt-32 ${SECTION_TITLE}`}>Notice of filing</h2>{" "}
               <p className="mt-2 text-base text-muted-foreground">How the notice reached the workers. A case can use several.</p>
               <BarRows
                 className="mt-4"
@@ -304,7 +304,7 @@ export default async function PermRecruitmentPage() {
           </section>
 
           <section className="mt-12" aria-labelledby="papers">
-            <h2 id="papers" className="font-heading text-2xl font-bold">The newspapers</h2>{" "}
+            <h2 id="papers" className={SECTION_TITLE}>The newspapers</h2>{" "}
             <p className="mt-2 max-w-3xl text-base text-muted-foreground">
               Cases naming each paper for their print ads, one count per paper per case.
             </p>
@@ -342,7 +342,7 @@ export default async function PermRecruitmentPage() {
           </section>
 
           <section className="mt-12 max-w-3xl" aria-labelledby="more">
-            <h2 id="more" className="font-heading text-2xl font-bold">The rules, step by step</h2>{" "}
+            <h2 id="more" className={SECTION_TITLE}>The rules, step by step</h2>{" "}
             <ul className="mt-3 space-y-1 text-base">
               <li>
                 <Link href="/guides/perm-recruitment-checklist" className="link inline-flex min-h-11 items-center">

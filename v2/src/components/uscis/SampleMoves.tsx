@@ -4,6 +4,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import type { BlockMove } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** What a block's cases changed to, after their count and form ("12 I-485s approved"). */
 const MOVED: Record<string, string> = {
@@ -27,7 +28,7 @@ export function SampleMoves({ moves }: { moves: readonly BlockMove[] }) {
   if (moves.length === 0) return null;
   return (
     <section className="mt-10" aria-labelledby="moves-title">
-      <h2 id="moves-title" className="font-heading text-2xl font-bold">
+      <h2 id="moves-title" className={SECTION_TITLE}>
         The newest moves the sample saw
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">

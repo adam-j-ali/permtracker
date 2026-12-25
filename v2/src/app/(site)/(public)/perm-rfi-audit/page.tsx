@@ -65,7 +65,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { longDate, monthDay, monthYear } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import ShareButtons from "@/components/content/ShareButtons";
 import { formatShareOf } from "@convex/lib/format";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -616,7 +616,7 @@ function Section({
   foldLine?: string;
 }) {
   const heading = (
-    <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">{title}</h2>
+    <h2 className={SECTION_TITLE}>{title}</h2>
   );
   const body = (
     <>

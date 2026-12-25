@@ -4,6 +4,7 @@ import { formatInt } from "@/lib/format";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { settledThrough } from "@/lib/uscisMonthPace";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The most days the chart holds: more are thinner than a finger on a phone. */
 const DAYS_SHOWN = 31;
@@ -39,7 +40,7 @@ export function DecisionsByDay({ days, picked, hrefFor }: { days: FormDays; pick
   if (columns.length < 2) return null;
   return (
     <section aria-labelledby="by-day-title" className="mt-10">
-      <h2 id="by-day-title" className="font-heading text-2xl font-bold">
+      <h2 id="by-day-title" className={SECTION_TITLE}>
         Approved and denied each day
       </h2>{" "}
       <div aria-hidden="true" className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">

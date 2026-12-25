@@ -22,6 +22,7 @@ import { SortMark } from "@/components/ui/sort-mark";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldedFigures, PhoneSortBox, sortWords } from "@/components/ui/phone-table";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The searchable, filterable, paged table every entity index stands on.
@@ -785,7 +786,7 @@ export function FilterableStatTable<T>({
                 onChange={(e) => {
                   setView({ per: Number(e.target.value), page: 0 });
                 }}
-                className="min-h-11 w-24 border-2 border-input bg-card px-2 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className={`w-24 ${FIELD_BOX}`}
               >
                 {PAGE_SIZES.map((n) => (
                   <option key={n} value={n}>{`${n === 0 ? "All" : n} `}</option>

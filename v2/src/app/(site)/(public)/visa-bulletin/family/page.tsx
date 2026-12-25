@@ -29,7 +29,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { SITE_URL } from "@/lib/constants/site";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -126,7 +126,7 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
   return (
     // Each chart, its title and what it means: the page's answer, so the first-screen check counts its start.
     <section className="mt-10" data-answer="">
-      <h2 className="font-heading text-2xl font-bold tracking-tight">{title}</h2>{" "}
+      <h2 className={SECTION_TITLE}>{title}</h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{note}</p>{" "}
       <ChartTips label={`${title}: how far each line moved`}>
       <CountryColumns countries={BOARD_COUNTRIES.map((key) => ({ key, label: COUNTRY_LABEL[key] }))}>
@@ -289,7 +289,7 @@ export default async function FamilyBulletinPage() {
 
       {board ? (
         <section className="mt-10">
-          <h2 className="font-heading text-2xl font-bold tracking-tight">What earlier {MONTH_NAMES[nextMonth - 1]} bulletins did</h2>{" "}
+          <h2 className={SECTION_TITLE}>What earlier {MONTH_NAMES[nextMonth - 1]} bulletins did</h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
             Final action dates in every earlier {MONTH_NAMES[nextMonth - 1]} bulletin we hold, each measured against the month
             before it. It&apos;s what happened, not a forecast.
@@ -301,7 +301,7 @@ export default async function FamilyBulletinPage() {
       {awaiting ? <FamilyAwaiting data={awaiting} names={CATEGORY} /> : null}
 
       <section className="mt-10 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold">What this page doesn&apos;t do</h2>{" "}
+        <h2 className={SECTION_TITLE}>What this page doesn&apos;t do</h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
           <KeepWhole>
             {"It gives no queue position. USCIS publishes its I-485 inventory by priority date only for employment " +

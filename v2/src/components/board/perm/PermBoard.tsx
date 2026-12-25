@@ -75,6 +75,7 @@ import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { FormPicture } from "@/components/board/step/FormPicture";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The queue's own datasets, for its Dataset node; the source line names every section's. */
 const DATASETS = ["perm-case-status", "processing-times", "perm-cases"] as const;
@@ -342,7 +343,7 @@ export async function PermBoard({
           {/* The way in to a month of one's own, on the first screens: a page for each filing month. */}
           {monthTiles.length ? (
             <section id="your-filing-month" aria-labelledby="your-filing-month-h" className="scroll-mt-24">
-              <h2 id="your-filing-month-h" className="font-heading text-2xl font-bold">When did you file?</h2>{" "}
+              <h2 id="your-filing-month-h" className={SECTION_TITLE}>When did you file?</h2>{" "}
               <p className="mt-1 text-base text-soft">Tap your month: how much DOL has decided, and when it should reach you.</p>{" "}
               <MonthBoard months={monthTiles} earlierHref="#earlier-months" className="mt-5" />
             </section>
@@ -443,7 +444,7 @@ export async function PermBoard({
             "Every filing month, older ones too",
             `${formatInt(census.pending)} still waiting, ${census.months.length} months`,
             <section id="months" aria-labelledby="months-h" className="mt-10 scroll-mt-24">
-            <h2 id="months-h" className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
+            <h2 id="months-h" className={SECTION_TITLE}>
               Every filing month
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -500,7 +501,7 @@ export async function PermBoard({
             `What the ${formatInt(census.pending)} waiting cases are doing`,
             reviewSaid,
           <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
-            <h2 className="font-heading text-2xl font-bold sm:text-3xl">
+            <h2 className={SECTION_TITLE}>
               What the {formatInt(census.pending)} waiting cases are doing
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -527,7 +528,7 @@ export async function PermBoard({
             "Still waiting, month by month",
             oldest,
           <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
-            <h2 className="font-heading text-2xl font-bold sm:text-3xl">
+            <h2 className={SECTION_TITLE}>
               Still waiting, month by month
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -582,7 +583,7 @@ export async function PermBoard({
               "Does your employer\u2019s first letter matter?",
               `About ${Math.round(alphabet.spreadDays)} days from A to Z`,
             <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
-              <h2 className="font-heading text-2xl font-bold sm:text-3xl">
+              <h2 className={SECTION_TITLE}>
                 Your employer&rsquo;s first letter: small, and not in our estimates
               </h2>{" "}
               <MoreText gist={"Pooled over many months, names early in the alphabet come out a little sooner, but which letters go first changes from week to week, so no estimate here uses it."} className="mt-2">
@@ -770,7 +771,7 @@ export async function PermBoard({
 function BoardPart({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="mt-12 scroll-mt-24 border-t-3 border-border pt-6 sm:mt-20 sm:pt-8">
-      <h2 id={`${id}-h`} className="font-heading text-2xl font-bold sm:text-4xl">
+      <h2 id={`${id}-h`} className={SECTION_TITLE}>
         {title}
       </h2>{" "}
       {children}

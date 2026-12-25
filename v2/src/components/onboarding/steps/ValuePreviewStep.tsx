@@ -11,6 +11,7 @@ import { useOnboarding } from "../OnboardingProvider";
 import { sampleCaseFilingWindow } from "@convex/lib/sampleCase";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 interface ValuePreviewStepProps {
   onNext: () => void;
@@ -45,7 +46,7 @@ export function ValuePreviewStep({ onNext }: ValuePreviewStepProps) {
   const [dates] = useState(() => previewDates(new Date()));
   return (
     <div className="flex flex-col">
-      <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
+      <h2 className={SECTION_TITLE}>
         Here&apos;s what happens next
       </h2>{" "}
       <p className="mt-2 mb-6 text-base text-muted-foreground">{previewLede(onboardingCaseInfo)}</p>

@@ -11,6 +11,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { officeFormFigures, type OfficeFormFigure, type OfficeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
 import { quarterMonths } from "@/lib/uscisQuarterlyShape";
 import { monthYear } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** Each figure's small mark: what came in, what was approved or denied, and who's still waiting. */
 const ICONS: Record<OfficeFormFigure["key"], ReactNode> = {
@@ -100,7 +101,7 @@ export function OfficeFormSection({
   const { now, before } = here;
   return (
     <section id={id} className="mt-12 scroll-mt-24" aria-labelledby={`${id}-h`}>
-      <h2 id={`${id}-h`} className="font-heading text-2xl font-bold">
+      <h2 id={`${id}-h`} className={SECTION_TITLE}>
         <KeepWhole>{title}</KeepWhole>
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">

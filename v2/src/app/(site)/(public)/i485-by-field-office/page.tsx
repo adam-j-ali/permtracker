@@ -58,7 +58,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatInt } from "@/lib/format";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
@@ -271,7 +271,7 @@ export default async function I485ByFieldOfficePage() {
 
           {/* First things first: the search and the list, then the charts. */}
           <section id="every-office" className="mt-12 scroll-mt-24" data-embed="i485-by-field-office">
-            <h2 className="font-heading text-2xl font-bold">Find your office</h2>{" "}
+            <h2 className={SECTION_TITLE}>Find your office</h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
               {fieldOffices.length} field offices and {serviceCenters.length} service
               centers, busiest first. Not sure which one has your case? See{" "}
@@ -315,7 +315,7 @@ export default async function I485ByFieldOfficePage() {
             <PhonePart title="All field offices together" className="max-sm:mt-3">
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
                 <section id="all-field-offices" className="mt-12 scroll-mt-24" aria-labelledby="all-field-offices-h">
-                  <h2 id="all-field-offices-h" className="font-heading text-2xl font-bold">
+                  <h2 id="all-field-offices-h" className={SECTION_TITLE}>
                     All field offices together
                   </h2>{" "}
                   <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -436,7 +436,7 @@ export default async function I485ByFieldOfficePage() {
       <PhonePart title="FAQs" row>
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
           <section className="mt-12">
-            <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+            <h2 className={SECTION_TITLE}>FAQs</h2>
             <FaqList items={FAQS} openFirst={false} />
           </section>
         </div>
@@ -451,7 +451,7 @@ export default async function I485ByFieldOfficePage() {
         }}
       />{" "}
       <section className="mt-14 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
-        <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
+        <h2 className={SECTION_TITLE}>Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
             <Link href="/guides/fastest-field-office-eb-i485" className="link inline-flex min-h-11 items-center">

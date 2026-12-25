@@ -28,6 +28,7 @@ import { CharLimit } from "@/components/ui/char-limit";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "@/lib/time";
 import { NOTES_PER_CASE_MAX, liveNotes, notesLimitMessage } from "./notesLimit";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /** How many notes the journal lists before a show-more. */
 const NOTES_SHOWN_STEP = 20;
@@ -76,7 +77,7 @@ const NOTE_FILTERS: ReadonlyArray<{ id: FilterOption; label: string; count: "tot
 ];
 
 /** The note controls' small native selects, at the 44px floor. */
-const NOTE_SELECT = "h-11 border border-input bg-card px-3 text-sm";
+const NOTE_SELECT = FIELD_BOX;
 const NOTE_SORTS: readonly { value: SortOption; label: string }[] = [
   { value: "newest", label: "Newest first" },
   { value: "oldest", label: "Oldest first" },

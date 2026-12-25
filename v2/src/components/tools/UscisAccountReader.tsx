@@ -21,6 +21,7 @@ import type { PasteSource } from "@/lib/uscis/pastedAnswers";
 import { PASTED_SAVE_PATH, PASTED_SIGN_IN_PATH, carryPasted } from "@/lib/uscis/pastedCarry";
 import { detailWords } from "@/lib/uscis/pastedDetails";
 import { readPaste } from "@/lib/uscis/pastedInput";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * Paste what your own USCIS account shows, or choose its files; see each update by date with what its code is known to mean, share it as a
@@ -164,7 +165,7 @@ export function UscisAccountReader() {
       </div>
 
       <section id="picture" aria-labelledby={`${uid}-picture-h`} className="mt-10 scroll-mt-28">
-        <h2 id={`${uid}-picture-h`} className="font-heading text-2xl font-bold">
+        <h2 id={`${uid}-picture-h`} className={SECTION_TITLE}>
           Your timeline as a picture
         </h2>{" "}
         {pictures.length > 0 ? (

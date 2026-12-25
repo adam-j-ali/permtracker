@@ -2,6 +2,7 @@ import { BarRows } from "@/components/data/BarRows";
 import { formatInt } from "@/lib/format";
 import table from "../../../scripts/data/immigration_suits.json";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const CODES = "https://www.uscourts.gov/sites/default/files/js_044_code_descriptions.pdf";
 
@@ -16,7 +17,7 @@ export function ImmigrationSuits() {
   const first = rows[rows.length - 1]!;
   return (
     <section className="mt-12" aria-labelledby="lawsuits">
-      <h2 id="lawsuits" className="font-heading text-2xl font-bold">How many people go to court</h2>{" "}
+      <h2 id="lawsuits" className={SECTION_TITLE}>How many people go to court</h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed">
         {`People filed ${formatInt(newest.suits)} immigration lawsuits in the federal district courts in the year to September 30, ${newest.year}, against ${formatInt(first.suits)} in the year to September ${first.year}. `}
         {"Lawsuits over a USCIS delay are among them. The courts don't count those apart from lawsuits over a denial."}

@@ -9,6 +9,7 @@ import ExtensionSection from "@/components/settings/ExtensionSection";
 import ExtensionSteps from "@/components/settings/ExtensionSteps";
 import UscisReadingSection from "@/components/settings/UscisReadingSection";
 import VisaReadingSection from "@/components/settings/VisaReadingSection";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * Settings' "USCIS account" tab: the browser extension's sign-ins and the reading of the person's own USCIS account,
@@ -27,7 +28,7 @@ export default function UscisAccountTab() {
       <VisaReadingSection />
       {extension !== undefined && reading !== undefined && !connected ? (
         <section aria-labelledby="uscis-account-h" className="border-2 border-border bg-card p-5 sm:p-6">
-          <h2 id="uscis-account-h" className="flex items-center gap-2 font-heading text-xl font-bold">
+          <h2 id="uscis-account-h" className={`flex items-center gap-2 ${CARD_TITLE}`}>
             <IdentificationCardIcon aria-hidden="true" weight="bold" className="size-6 text-primary-text" /> Your USCIS
             account
           </h2>{" "}

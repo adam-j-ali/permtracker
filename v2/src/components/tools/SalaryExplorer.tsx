@@ -25,6 +25,8 @@ import { choiceVariants } from "@/components/ui/choice";
 import type { EarlierSocCode } from "@/lib/socCrosswalk";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * Offered wages in DOL's disclosure files, filtered.
@@ -117,7 +119,7 @@ const usd = (n: number | null) =>
 const NO_YEARS: readonly string[] = [];
 
 const FIELD =
-  "mt-2 block w-full min-w-0 min-h-[44px] border-2 border-input bg-background px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:text-muted-foreground";
+  `mt-2 block w-full disabled:text-muted-foreground ${FIELD_BOX}`;
 
 /**
  * A city as typed, committed on Enter or on leaving the field, so a reader
@@ -295,7 +297,7 @@ export function SalaryExplorer({
           content-sized column, which on WebKit sizes a form control from its
           own UA stylesheet and runs it off the card. */}
       <div className="border-b-2 border-border p-6 sm:p-8">
-        <h2 className="font-heading text-2xl font-bold leading-tight">
+        <h2 className={SECTION_TITLE}>
           {heading}
         </h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
@@ -329,7 +331,7 @@ export function SalaryExplorer({
               id={ids.state}
               value={state}
               onChange={(e) => setParam("state", e.target.value)}
-              className="mt-2 block w-full min-w-0 min-h-[44px] border-2 border-input bg-background px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+              className={`mt-2 block w-full ${FIELD_BOX}`}
             >
               <option value="">Every state</option>
               {states.map((s) => (
@@ -348,7 +350,7 @@ export function SalaryExplorer({
               id={ids.fy}
               value={fy}
               onChange={(e) => setParam("fy", e.target.value)}
-              className="mt-2 block w-full min-w-0 min-h-[44px] border-2 border-input bg-background px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+              className={`mt-2 block w-full ${FIELD_BOX}`}
             >
               <option value="">{pooledLabel || "All years"}</option>
               {fiscalYears.map((y) => (
@@ -367,7 +369,7 @@ export function SalaryExplorer({
               id={ids.status}
               value={status}
               onChange={(e) => setParam("status", e.target.value)}
-              className="mt-2 block w-full min-w-0 min-h-[44px] border-2 border-input bg-background px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+              className={`mt-2 block w-full ${FIELD_BOX}`}
             >
               {STATUSES.map((s) => (
                 <option key={s.value} value={s.value}>

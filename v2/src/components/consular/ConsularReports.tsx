@@ -15,6 +15,7 @@ import { monthYear, shortDate } from "@convex/lib/months";
 
 import { ConsularReportForm } from "./ConsularReportForm";
 import { ReportMonthsPick } from "./ReportMonthsPick";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * "What people report": interviews at one consulate, as the people who went report them (sent through
@@ -173,7 +174,7 @@ export function ConsularReports({
 
   return (
     <section id="reports" aria-labelledby="reports-h" className={className}>
-      <h2 id="reports-h" className="flex items-center gap-2 font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id="reports-h" className={`flex items-center gap-2 ${SECTION_TITLE}`}>
         <ChatsCircleIcon aria-hidden="true" weight="bold" className="size-6 shrink-0" /> What people report
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">

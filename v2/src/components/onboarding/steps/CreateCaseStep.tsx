@@ -16,6 +16,7 @@ import { carriedCaseFields } from "@/lib/carriedCaseFields";
 import { useCarriedDates } from "@/hooks/useCarriedDates";
 import { plainError } from "@/lib/caseWriteErrors";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 interface CreateCaseStepProps {
   onNext: () => void;
@@ -103,7 +104,7 @@ export function CreateCaseStep({ onNext }: CreateCaseStepProps) {
 
   return (
     <div className="flex flex-col">
-      <h2 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">Add your cases</h2>{" "}
+      <h2 className={SECTION_TITLE}>Add your cases</h2>{" "}
       <p className="mt-2 max-w-lg text-base text-muted-foreground">
         <KeepWhole>
           {"Paste their DOL case numbers: PERM, wage request, H-1B LCA, H-2A or H-2B. We fill in each one from " +

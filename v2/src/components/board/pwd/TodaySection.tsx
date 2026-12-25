@@ -7,6 +7,7 @@ import { catchingUp, type PwdQueueDoc } from "@/lib/pwdNow";
 import { dayName, lastLabel, soFarLabel } from "@/lib/todaySoFar";
 import type { PwdDayTally, PwdTodaySoFar } from "@/lib/pwdToday";
 import { longDate, monthDay } from "@convex/lib/months";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The wage request board's today and its days (/pwd-cases#today, #days): what DOL decided today so far with the time
@@ -61,7 +62,7 @@ export function PwdTodaySection({ reading, queue }: { reading: PwdTodaySoFar | n
     <>
       {reading && (reading.today || reading.last) ? (
         <section id="today" aria-labelledby="today-h" className="mt-12 scroll-mt-24">
-          <h2 id="today-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+          <h2 id="today-h" className={BAND_TITLE}>
             What DOL decided today
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -93,7 +94,7 @@ export function PwdTodaySection({ reading, queue }: { reading: PwdTodaySoFar | n
       ) : null}{" "}
 
       <section id="days" aria-labelledby="days-h" className="mt-12 scroll-mt-24">
-        <h2 id="days-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+        <h2 id="days-h" className={BAND_TITLE}>
           Each day
         </h2>{" "}
         <div className="mt-5 grid grid-cols-1 gap-2 lg:grid-cols-12 [&>*]:min-w-0">

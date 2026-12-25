@@ -18,7 +18,7 @@ import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { softFail } from "@/lib/softRead";
 import { searchOn } from "@/lib/search/switch";
 import { checkedLabel } from "@/lib/time";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -120,7 +120,7 @@ export async function MasterSearchPage() {
         }
       />{" "}
       <section className="mt-16 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold">How this search works</h2>{" "}
+        <h2 className={SECTION_TITLE}>How this search works</h2>{" "}
         <div className="mt-4 space-y-4 text-base leading-relaxed text-soft">
           <p>
             Every case is listed once, however many places hold it, and tagged with each one: DOL&apos;s published file,

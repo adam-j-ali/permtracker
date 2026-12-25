@@ -15,6 +15,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { CardEditLink } from "./CardEditLink";
 import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { StepRfe } from "./StepRfe";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 export function WorkVisaRfe({ caseId, kind, caseData }: { caseId: string; kind: Exclude<CaseType, "green-card">; caseData: object }) {
   const side = useOnboardingOptional()?.side ?? null;
@@ -35,7 +36,7 @@ export function WorkVisaRfe({ caseId, kind, caseData }: { caseId: string; kind: 
   const older = requests.filter((e) => e !== newest && e.id !== newest?.id);
   return (
     <section aria-labelledby="work-visa-rfe" className="object p-4 sm:p-6">
-      <h2 id="work-visa-rfe" className="font-heading text-xl font-bold">
+      <h2 id="work-visa-rfe" className={CARD_TITLE}>
         {keepWhole(`From USCIS on the ${kind === "cw1" ? "I-129CW" : "I-129"} petition`)}
       </h2>{" "}
       <StepRfe caseId={caseId as Id<"cases">} caseData={c} form="I-129" heading="h3" />

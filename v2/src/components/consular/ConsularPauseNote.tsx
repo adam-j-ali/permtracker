@@ -8,6 +8,7 @@ import { CONSULAR_PAUSE, pauseActive, type ConsularPause } from "@/lib/consular/
 import { cn } from "@/lib/utils";
 import { longDate } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The consular interview pause, dated, from the one hand-kept record (scripts/data/consular_facts.json).
@@ -70,7 +71,7 @@ export function ConsularPauseNote({
   return (
     // The full panel is the consulate pages' headline answer (interviews paused, since when, State's words).
     <section aria-labelledby="pause-status" style={INK_LINKS} className={cn("border-l-4 border-data-warn-ink bg-soft-warn p-5 sm:p-6", className)} data-answer="">
-      <h2 id="pause-status" className="flex items-center gap-2 font-heading text-xl font-bold">
+      <h2 id="pause-status" className={`flex items-center gap-2 ${CARD_TITLE}`}>
         <WarningCircleIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 text-data-warn-ink" /> Interviews paused
         since {pause.sinceLabel}
       </h2>{" "}

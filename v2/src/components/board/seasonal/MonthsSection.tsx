@@ -4,6 +4,7 @@ import { PackedMonthBars, PackedMonthDays } from "@/components/board/perm/Packed
 import { keepWhole } from "@/components/ui/keep-whole";
 import type { BoardBar, BoardGrain, BoardLens } from "@/lib/boardMonths";
 import { packBars, packMonthDays } from "@/lib/packBoard";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The seasonal and CNMI work board's filing months (/seasonal-cases#months), for the program picked: every month as a
@@ -51,7 +52,7 @@ export function SeasonalMonthsSection({ bars, months, nouns, filesThrough, short
   const query = program === "all" ? "" : `program=${program}&`;
   return (
     <section id="months" aria-labelledby="months-h" className="mt-12 scroll-mt-24">
-      <h2 id="months-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+      <h2 id="months-h" className={BAND_TITLE}>
         Every filing month
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">

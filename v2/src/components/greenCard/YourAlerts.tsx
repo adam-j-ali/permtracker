@@ -12,6 +12,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { homeAlertsFrom } from "@/lib/greenCard/build";
 import { channelWords, type HomeAlert } from "@/lib/greenCard/home";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** One alert as a chip: what it follows, and each channel that reaches the person, lit when on. */
 function AlertChip({ a }: { a: HomeAlert }) {
@@ -129,7 +130,7 @@ export function RoadAlerts({ cases }: { cases: readonly { _id: string; caseBasis
   const forms = [...new Set(cases.filter((c) => hasNoGreenCard(c)).flatMap((c) => POSTED_FORM[c.caseBasis as NoGreenCardBasis] ?? []))];
   return (
     <section aria-labelledby="your-alerts">
-      <h2 id="your-alerts" className="font-heading text-2xl font-bold">
+      <h2 id="your-alerts" className={SECTION_TITLE}>
         Your alerts
       </h2>{" "}
       {alerts.length > 0 || quiet.length === 0 ? <AlertList alerts={alerts} dolRoad={false} /> : null}{" "}

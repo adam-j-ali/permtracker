@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { cn } from "@/lib/utils";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * One Settings section: a heading, at most one line saying what it's for,
@@ -30,7 +31,7 @@ export function SettingsCard({
         <div className="min-w-48 flex-1 basis-0">
           <h2
             id={headingId}
-            className={cn("font-heading text-xl font-bold", tone === "danger" ? "text-destructive-text" : "text-foreground")}
+            className={cn(CARD_TITLE, tone === "danger" ? "text-destructive-text" : "text-foreground")}
           >
             {title}
           </h2>

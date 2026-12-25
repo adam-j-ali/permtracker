@@ -32,6 +32,7 @@ import { useSaveCalendarPreferences } from "@/hooks/useSaveCalendarPreferences";
 // The event pill and the react-big-calendar theming
 import "@/app/calendar.css";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 // ============================================================================
 // Loading Skeleton
@@ -151,7 +152,7 @@ function NothingToShow({
         <div className="mb-4 inline-block bg-background p-4 border-2 shadow-hard border-border">
           <CalendarIcon className="size-12 text-muted-foreground" aria-hidden="true" />
         </div>
-        <h2 className="mb-2 font-heading text-xl font-semibold">{title}</h2>{" "}
+        <h2 className={`mb-2 ${CARD_TITLE}`}>{title}</h2>{" "}
         <p className="mb-6 text-muted-foreground">{line}</p>{" "}
         <div className="flex flex-wrap items-center justify-center gap-3">{children}</div>
       </div>

@@ -22,7 +22,7 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { FIRST_REQUESTS, NO_FORECAST, approvedWithin, withinLine } from "@/lib/dacaRecord";
 import { formatInt } from "@/lib/format";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
-import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
@@ -147,7 +147,7 @@ export default async function DacaPage() {
       {record && waits ? (
         <>
           <section id="approvals" className="mt-12 scroll-mt-24" aria-labelledby="approvals-title">
-            <h2 id="approvals-title" className="font-heading text-2xl font-bold">
+            <h2 id="approvals-title" className={SECTION_TITLE}>
               Which filing months USCIS is approving now
             </h2>{" "}
             <SearchParamsBoundary>
@@ -155,7 +155,7 @@ export default async function DacaPage() {
             </SearchParamsBoundary>
           </section>{" "}
           <section id="filed" className="mt-12 scroll-mt-24" aria-labelledby="filed-title">
-            <h2 id="filed-title" className="font-heading text-2xl font-bold">
+            <h2 id="filed-title" className={SECTION_TITLE}>
               How people who filed when you did are doing
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed">
@@ -167,7 +167,7 @@ export default async function DacaPage() {
             </p>
           </section>{" "}
           <section id="not-filed" className="mt-12 scroll-mt-24" aria-labelledby="not-filed-title">
-            <h2 id="not-filed-title" className="font-heading text-2xl font-bold">
+            <h2 id="not-filed-title" className={SECTION_TITLE}>
               If you haven&apos;t filed yet
             </h2>{" "}
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed">
@@ -193,7 +193,7 @@ export default async function DacaPage() {
         </>
       ) : null}
       <section id="time" className="mt-12 scroll-mt-24" aria-labelledby="time-title">
-        <h2 id="time-title" className="font-heading text-2xl font-bold">
+        <h2 id="time-title" className={SECTION_TITLE}>
           How long a renewal takes
         </h2>{" "}
         <div className="mt-2 max-w-3xl space-y-2 text-base leading-relaxed">
@@ -238,7 +238,7 @@ export default async function DacaPage() {
       <DacaRequestsByYear requests={requests} />{" "}
       <DacaHolders byCountry={byCountry} byState={byState} />{" "}
       <section id="courts" className="mt-12 scroll-mt-24" aria-labelledby="courts-title">
-        <h2 id="courts-title" className="font-heading text-2xl font-bold">
+        <h2 id="courts-title" className={SECTION_TITLE}>
           Where the courts leave DACA
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed">
@@ -250,7 +250,7 @@ export default async function DacaPage() {
         </p>
       </section>{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">Questions</h2>{" "}
+        <h2 className={SECTION_TITLE}>Questions</h2>{" "}
         <FaqList items={faqs} />
       </section>{" "}
       <FoldList className="mt-12 max-w-3xl sm:mt-12">

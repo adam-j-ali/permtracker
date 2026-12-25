@@ -8,6 +8,7 @@ import { useNameSuggestions } from "./DidYouMean";
 import { formatInt } from "@/lib/format";
 import { LIST_MAX } from "@/lib/search/query";
 import { cn } from "@/lib/utils";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The filter panel's parts, shared by DOL's filters (FilterPanel), the immigration courts' (CourtFilters) and the
@@ -120,7 +121,7 @@ export function Tick({
   );
 }
 
-export const FIELD = "h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+export const FIELD = `w-full placeholder:text-muted-foreground ${FIELD_BOX}`;
 
 export function Fold({
   id,

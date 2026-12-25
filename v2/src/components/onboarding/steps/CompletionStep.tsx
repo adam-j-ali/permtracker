@@ -4,6 +4,7 @@ import { CertifiedFormArt } from "@/components/illustrations/CertifiedFormArt";
 import { Button } from "@/components/ui/button";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
 import { useOnboarding } from "../OnboardingProvider";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 interface CompletionStepProps {
   onTakeTour: () => void;
@@ -30,7 +31,7 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
         </div>
       )}
 
-      <h2 className="font-heading text-2xl sm:text-3xl font-bold mb-2">
+      <h2 className={`mb-2 ${SECTION_TITLE}`}>
         {madeACase ? "You\u2019re all set" : "Welcome aboard"}
       </h2>
 

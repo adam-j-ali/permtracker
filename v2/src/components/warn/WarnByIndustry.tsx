@@ -6,6 +6,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { monthSpanWords } from "@/lib/timeFrame";
 import { addSectorMonths, type WarnSectorMonths, type WarnSectorTotals } from "@/lib/warnIndustry";
 import { formatInt } from "@/lib/format";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** Notices by NAICS sector, for the states whose notices name one, with how much of the whole that covers. */
 export function WarnByIndustry({
@@ -28,7 +29,7 @@ export function WarnByIndustry({
   const classified = totals.named - totals.unclassified;
   return (
     <section className="mt-10 max-w-3xl" aria-labelledby="by-industry">
-      <h2 id="by-industry" className="font-heading text-2xl font-bold">
+      <h2 id="by-industry" className={SECTION_TITLE}>
         Notices by industry
       </h2>{" "}
       <p className="mt-3 text-base leading-relaxed text-soft">

@@ -74,6 +74,7 @@ import { CaveatFold } from "@/components/ui/note";
 import { ISO_MONTH_RE, longDate, monthDay } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export interface PermTimelineEstimatorProps {
   frontier: DolFrontier | null;
@@ -564,7 +565,7 @@ export function PermTimelineEstimator({
         {/* data-embed-hide: the embed's own title bar already says this. */}
         <div data-embed-hide className="flex items-center gap-3">
           <CalendarClock className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
-          <h2 className="font-heading text-2xl font-bold leading-tight">
+          <h2 className={SECTION_TITLE}>
             When will DOL decide my PERM?
           </h2>
         </div>

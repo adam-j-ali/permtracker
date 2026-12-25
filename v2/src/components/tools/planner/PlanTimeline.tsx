@@ -9,6 +9,7 @@ import { MS_PER_DAY } from "@convex/lib/time";
 import { axisTicks } from "./axis";
 import { dayLabel, lengthLabel } from "./format";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** Where each step's own page is. */
 export const STEP_HREF: Record<PlanStep["key"], string> = {
@@ -98,7 +99,7 @@ export function PlanTimeline({ steps, sideSteps, today }: { steps: PlanStep[]; s
 
   return (
     <section aria-labelledby="plan-steps" className="mt-14">
-      <h2 id="plan-steps" className="font-heading text-2xl font-bold">
+      <h2 id="plan-steps" className={SECTION_TITLE}>
         How long each step takes
       </h2>{" "}
       <div aria-hidden="true" className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-[19rem_minmax(0,1fr)] [&>*]:min-w-0">

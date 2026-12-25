@@ -7,6 +7,7 @@ import type { Shift, StepStatus } from "@/lib/board";
 import { CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
 import type { CountryKey } from "@/lib/perm";
 import { shortDate } from "@convex/lib/months";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /** One line of the newest bulletin, as the station draws it. Built on the server. */
 export interface BulletinLine {
@@ -31,7 +32,7 @@ const countryName = (c: CountryKey) => (c === "worldwide" ? "Rest of world" : CO
 
 // 16px on a phone: iOS zooms into a select set smaller.
 const SELECT =
-  "min-h-11 w-full min-w-0 border-2 border-input bg-background px-2 text-base md:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  `w-full ${FIELD_BOX}`;
 
 /**
  * The bulletin's step on the board, for the reader's own line: they pick a category

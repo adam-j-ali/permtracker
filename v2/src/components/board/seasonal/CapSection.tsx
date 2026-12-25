@@ -6,6 +6,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatInt } from "@/lib/format";
 import { H2B_FIRST_HALF_CAP, H2B_YEAR_CAP, type H2bCapEvent, type H2bCapYear } from "@/lib/h2bCap";
 import { longDate } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The H-2B cap (/seasonal-cases#h2b-cap): whether the newest fiscal year's visas are taken, then each year's parts with
@@ -48,7 +49,7 @@ export function SeasonalCapSection({ years }: { years: readonly H2bCapYear[] }) 
   if (!newest) return null;
   return (
     <section id="h2b-cap" className="mt-14 scroll-mt-24" aria-labelledby="h2b-cap-title">
-      <h2 id="h2b-cap-title" className="font-heading text-2xl font-bold">
+      <h2 id="h2b-cap-title" className={SECTION_TITLE}>
         <KeepWhole>{"Are there H-2B visas left?"}</KeepWhole>
       </h2>{" "}
       <p className="mt-3 max-w-3xl text-lg leading-relaxed">{keepWhole(standing(newest))}</p>{" "}

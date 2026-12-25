@@ -2,6 +2,7 @@
 
 import { Component, type ReactNode } from "react";
 import { Button } from "./button";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 interface Props {
   children: ReactNode;
@@ -60,7 +61,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
       return (
         <div className="p-6 border border-destructive bg-destructive/10">
-          <h2 className="font-heading text-xl font-bold text-destructive mb-2">
+          <h2 className={`text-destructive mb-2 ${CARD_TITLE}`}>
             Something went wrong
           </h2>{" "}
           <p className="text-sm text-muted-foreground mb-4">

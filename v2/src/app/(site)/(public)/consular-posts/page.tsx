@@ -9,7 +9,7 @@
  */
 
 import { PhonePart } from "@/components/ui/phone-part";
-import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { StepFigures } from "@/components/community/StepFigures";
 import { getEveryPostReports, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
 import { stepsIn, type ReportedSummary } from "@/lib/reportedSummary";
@@ -306,7 +306,7 @@ export default async function ConsularPostsPage() {
       {reports ? <ReportedPosts busiest={reports.busiest} postMonths={reports.postMonths} today={reports.all.today} posts={posts} className="mt-10" /> : null}{" "}
       {consularSteps.some((st) => st.median !== null) ? (
         <section className="mt-10" aria-labelledby="reported-steps-h">
-          <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="reported-steps-h" className={SECTION_TITLE}>
             How long the consulate steps took, as people report it
           </h2>{" "}
           <StepFigures
@@ -328,7 +328,7 @@ export default async function ConsularPostsPage() {
       <PhonePart title="Every consulate" className="max-sm:mt-3">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
           <section className="mt-12" aria-labelledby="every-post" data-embed="consular-posts">
-            <h2 id="every-post" className="font-heading text-2xl font-bold">
+            <h2 id="every-post" className={SECTION_TITLE}>
               Every consulate
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base text-muted-foreground">
@@ -392,7 +392,7 @@ export default async function ConsularPostsPage() {
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
           <section aria-labelledby="interview-questions" className="mt-12">
             <JsonLdScript schema={getFAQPageSchema(FAQS)} />
-            <h2 id="interview-questions" className="font-heading text-2xl font-bold">
+            <h2 id="interview-questions" className={SECTION_TITLE}>
               Questions about the interview
             </h2>{" "}
             <div className="mt-4">

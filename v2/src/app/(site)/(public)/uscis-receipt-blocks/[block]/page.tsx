@@ -67,7 +67,7 @@ import { STAGE_GROUPS, StepsByStage } from "@/components/community/StepFigures";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { stepsIn, type ReportedSummary, type StepGroup } from "@/lib/reportedSummary";
 import { withSocialCard } from "@/lib/socialCard";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import {
   PAPER_BLOCK_INDEX_MIN,
   blockCoverage,
@@ -379,7 +379,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           )}
 
           <section className="mt-10" aria-labelledby="forms-title">
-            <h2 id="forms-title" className="font-heading text-2xl font-bold">
+            <h2 id="forms-title" className={SECTION_TITLE}>
               Each form in {block}
             </h2>{" "}
             <BlockFormBars forms={forms} block={block} exact={exact} />{" "}
@@ -488,7 +488,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
 
       {hasCases ? (
         <section className="mt-10" aria-labelledby="near-title">
-          <h2 id="near-title" className="font-heading text-2xl font-bold">
+          <h2 id="near-title" className={SECTION_TITLE}>
             The blocks either side
           </h2>{" "}
           {besideRows.length > 1 ? <BlockNeighbours block={block} rows={besideRows} /> : <NeighbourLinks near={near} />}

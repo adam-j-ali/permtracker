@@ -17,6 +17,7 @@ import { choiceVariants } from "@/components/ui/choice";
 import { checkedLine } from "@/lib/statusDates";
 import { cn } from "@/lib/utils";
 import { longDate } from "@convex/lib/months";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * One filing day's cases, every program (owner, Oct 27 2026: a month opened down to the
@@ -198,7 +199,7 @@ export function FiledOnDay({
                   value={typed}
                   onChange={(e) => setTyped(e.target.value)}
                   placeholder="Case, employer or job"
-                  className="min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base font-normal"
+                  className={`w-full ${FIELD_BOX}`}
                 />
               </label>
             </RecentSearchesField>{" "}
@@ -208,7 +209,7 @@ export function FiledOnDay({
                 name="sort"
                 value={sort}
                 onChange={(e) => pick({ sort: e.target.value === "employer" ? null : e.target.value })}
-                className="min-h-11 w-full min-w-0 border-2 border-input bg-background px-2 text-base font-normal"
+                className={`w-full ${FIELD_BOX}`}
               >
                 {sorts.map((s) => (
                   <option key={s.key} value={s.key}>

@@ -32,6 +32,7 @@ import type { ChartKind, CountryKey } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { DAYS_PER_MONTH } from "@/lib/time";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export interface BulletinBoardProps {
   /** `boardSummary(board)`: the figures without each cell's history, which this never draws. */
@@ -160,7 +161,7 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
       <div className="border-b-2 border-border p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="font-heading text-2xl font-bold leading-tight">
+            <h2 className={SECTION_TITLE}>
               Which queues are actually moving
             </h2>{" "}
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">

@@ -30,7 +30,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -116,7 +116,7 @@ export default function GlossaryPage() {
 
       <TermMap names={names} />
 
-      <h2 className="mt-14 font-heading text-2xl font-bold sm:text-3xl">A to Z</h2>{" "}
+      <h2 className={`mt-14 ${SECTION_TITLE}`}>A to Z</h2>{" "}
       <nav aria-label="Jump to a letter" data-answer="" className="mt-5 flex flex-wrap gap-2">
         {letters.map((l) => (
           // Mapped siblings arrive with nothing between them; the space is part
@@ -273,7 +273,7 @@ function TermMap({ names }: { names: Map<string, string> }) {
     <section aria-labelledby="glossary-map" className="mt-10">
       <PhoneFold
         title={
-          <h2 id="glossary-map" className="font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="glossary-map" className={SECTION_TITLE}>
             Where each term comes up
           </h2>
         }

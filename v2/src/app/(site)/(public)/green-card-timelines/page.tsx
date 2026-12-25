@@ -61,7 +61,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { getSampleSteps } from "@/lib/db/uscisSample";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { SpreadBar } from "@/components/data/FigureVisual";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -322,7 +322,7 @@ export default async function GreenCardTimelinesPage() {
           ) : null}{" "}
 
           <section className="mt-10" aria-labelledby="stages-h" data-embed="reported-timelines">
-            <h2 id="stages-h" className="font-heading text-2xl font-bold sm:text-3xl">
+            <h2 id="stages-h" className={SECTION_TITLE}>
               How long each step took
             </h2>{" "}
             {summary ? (
@@ -402,7 +402,7 @@ export default async function GreenCardTimelinesPage() {
 
           {familySteps.length ? (
             <section className="mt-10 max-sm:mt-0" aria-labelledby="family-h">
-              <PhoneFold anchored row title={<h2 id="family-h" className="font-heading text-2xl font-bold sm:text-3xl">
+              <PhoneFold anchored row title={<h2 id="family-h" className={SECTION_TITLE}>
                 Family-based cases
               </h2>}>
                 <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -438,7 +438,7 @@ export default async function GreenCardTimelinesPage() {
           <PriorityDateCohorts />{" "}
 
           <section className="mt-12 max-sm:mt-0" aria-labelledby="waiting-h">
-            <PhoneFold anchored row title={<h2 id="waiting-h" className="font-heading text-2xl font-bold sm:text-3xl">
+            <PhoneFold anchored row title={<h2 id="waiting-h" className={SECTION_TITLE}>
               Who&apos;s waiting, and where
             </h2>}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -476,7 +476,7 @@ export default async function GreenCardTimelinesPage() {
           {board ? (
           <>
           <section className="mt-12 max-sm:mt-0" aria-labelledby="board-h">
-            <PhoneFold anchored row title={<h2 id="board-h" className="font-heading text-2xl font-bold sm:text-3xl">
+            <PhoneFold anchored row title={<h2 id="board-h" className={SECTION_TITLE}>
               Timelines shared here
             </h2>}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -534,7 +534,7 @@ export default async function GreenCardTimelinesPage() {
           </section>
 
           <section className="mt-12 max-sm:mt-0" aria-labelledby="rfe-h">
-            <PhoneFold anchored row title={<h2 id="rfe-h" className="font-heading text-2xl font-bold sm:text-3xl">
+            <PhoneFold anchored row title={<h2 id="rfe-h" className={SECTION_TITLE}>
               Requests for evidence
             </h2>}>
               <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -550,7 +550,7 @@ export default async function GreenCardTimelinesPage() {
           {/* Optional: a backend older than Nov 17 2026 sends no codes and no third-FTA0 count. */}
           {board.codes?.length || board.thirdFta0?.reported ? (
             <section className="mt-12 max-sm:mt-0" aria-labelledby="codes-h">
-              <PhoneFold anchored row title={<h2 id="codes-h" className="font-heading text-2xl font-bold sm:text-3xl">
+              <PhoneFold anchored row title={<h2 id="codes-h" className={SECTION_TITLE}>
                 Account updates
               </h2>}>
                 {board.thirdFta0 ? (
@@ -566,7 +566,7 @@ export default async function GreenCardTimelinesPage() {
           {/* Optional: a backend older than Nov 18 2026 sends no contacts and no interview answers. */}
           {board.contacts?.some((o) => o.reported > 0) || board.interviews || board.biometrics || board.coveredInterviews ? (
             <section className="mt-12 max-sm:mt-0" aria-labelledby="contacts-h">
-              <PhoneFold anchored row title={<h2 id="contacts-h" className="font-heading text-2xl font-bold sm:text-3xl">
+              <PhoneFold anchored row title={<h2 id="contacts-h" className={SECTION_TITLE}>
                 Interviews, and what people did to move a case
               </h2>}>
                 {board.interviews ? (
@@ -599,7 +599,7 @@ export default async function GreenCardTimelinesPage() {
 
       {board || summary ? null : (
         <section className="mt-10 max-w-3xl" aria-labelledby="add-h">
-          <h2 id="add-h" className="font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="add-h" className={SECTION_TITLE}>
             Add yours
           </h2>{" "}
           <ShareTimeline id="share-again" sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-3" />
@@ -640,7 +640,7 @@ export default async function GreenCardTimelinesPage() {
       <ReportedRowsLink set="reported-cases">See every reported case, date by date</ReportedRowsLink>{" "}
       <StepBothSources here="/green-card-timelines" groups={["pwd", "perm", "i140", "i485", "consular"]} reported={false} foldOnPhone />{" "}
       <section className="mt-12 max-sm:mt-0 max-w-3xl">
-        <PhoneFold anchored row title={<h2 className="font-heading text-2xl font-bold sm:text-3xl">Questions about these timelines</h2>}>
+        <PhoneFold anchored row title={<h2 className={SECTION_TITLE}>Questions about these timelines</h2>}>
           <FaqList items={FAQS} />
         </PhoneFold>
       </section>{" "}

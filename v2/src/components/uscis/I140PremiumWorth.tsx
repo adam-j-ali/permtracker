@@ -4,6 +4,7 @@ import { PremiumClock } from "@/components/tools/PremiumClock";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { FEE_SCHEDULE } from "@/lib/perm";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * When premium processing is worth its fee on an I-140: the three reasons it tends to be, each with the rule it rests
@@ -14,7 +15,7 @@ import { FEE_SCHEDULE } from "@/lib/perm";
 export function I140PremiumWorth() {
   return (
     <section id="premium-h" aria-labelledby="premium-title" className="mt-12 scroll-mt-24 border-2 border-border bg-tint p-6 shadow-hard sm:p-8">
-      <h2 id="premium-title" className="font-heading text-2xl font-bold">
+      <h2 id="premium-title" className={SECTION_TITLE}>
         {`When premium processing is worth $${formatInt(FEE_SCHEDULE.i907I140)}`}
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">

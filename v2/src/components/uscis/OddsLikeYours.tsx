@@ -4,6 +4,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { getOpenOdds } from "@/lib/db/uscisDecisions";
 import { oddsHeadline, oddsLine, oddsOf, OPEN_ODDS_PATH } from "@/lib/openOdds";
 import { softFail } from "@/lib/softRead";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * Under a receipt that's still waiting: of the cases of its form filed the same month that were waiting too, how many
@@ -15,7 +16,7 @@ export async function OddsLikeYours({ form, month }: { form: string; month: stri
   if (!doc || !mine) return null;
   return (
     <section className="mt-8 border-2 border-border bg-card p-5 sm:p-6" aria-labelledby="odds-like-yours">
-      <h2 id="odds-like-yours" className="font-heading text-xl font-bold">
+      <h2 id="odds-like-yours" className={CARD_TITLE}>
         {keepWhole(`${form}s filed with yours`)}
       </h2>{" "}
       <p className="mt-3 font-heading text-3xl font-bold">{oddsHeadline(doc, mine)}</p>{" "}

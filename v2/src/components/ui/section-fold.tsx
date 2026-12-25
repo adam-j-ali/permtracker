@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 import { PhoneFold } from "./phone-fold";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * A long part of a page that a phone lists by its heading and one line saying what's inside; open from a tablet up.
@@ -28,7 +29,7 @@ export function SectionFold({
       row
       title={
         <hgroup className="min-w-0 flex-1">
-          <h2 id={headingId} className={cn("font-heading text-2xl font-bold leading-tight", headingClass)}>
+          <h2 id={headingId} className={cn(SECTION_TITLE, headingClass)}>
             {title}
           </h2>{" "}
           <p className="mt-1 text-base leading-snug text-soft sm:hidden">{line}</p>

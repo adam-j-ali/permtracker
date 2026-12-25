@@ -42,6 +42,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 /** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
 import { FILINGS_DATASETS } from "./datasets";
 import { PendingLink } from "@/components/ui/pending-link";
+import { BAND_TITLE } from "@/lib/pageTitle";
 export { FILINGS_DATASETS };
 
 
@@ -69,7 +70,7 @@ export async function FilingsSection() {
   if (!doc) {
     return (
       <section id="filings" aria-labelledby="filings-h" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
-        <h2 id="filings-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Cases filed each day</h2>{" "}
+        <h2 id="filings-h" className={BAND_TITLE}>Cases filed each day</h2>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           The daily counts haven&apos;t been written yet. They&apos;re counted after each check of DOL&apos;s case-status service.
         </p>
@@ -104,7 +105,7 @@ export async function FilingsSection() {
     <section id="filings" aria-labelledby="filings-h" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
       <JsonLdScript schema={schema} />
       <header className="max-w-3xl">
-        <h2 id="filings-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Cases filed each day</h2>{" "}
+        <h2 id="filings-h" className={BAND_TITLE}>Cases filed each day</h2>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"How many PERM cases, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings reached DOL each day."}

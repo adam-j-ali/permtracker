@@ -39,7 +39,7 @@ import { firstThatFits } from "@/lib/describe";
 import { hearingCourtsFor } from "@/lib/eoirHearingLinks";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { courtYearHref } from "@/lib/search/periodLinks";
@@ -201,7 +201,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
       <CourtFollow slug={c.slug} revalidate={revalidate} />{" "}
       {c.median_days !== null ? (
         <section aria-labelledby="clock-title" className="mt-10 max-w-3xl">
-          <h2 id="clock-title" className="font-heading text-2xl font-bold">
+          <h2 id="clock-title" className={SECTION_TITLE}>
             How long a case here has been open
           </h2>{" "}
           <p className="mt-2 text-base leading-relaxed text-soft">
@@ -285,7 +285,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
       ) : null}{" "}
       {atCourt.length > 0 ? (
         <section aria-labelledby="judges-title" className="mt-12">
-          <h2 id="judges-title" className="font-heading text-2xl font-bold">
+          <h2 id="judges-title" className={SECTION_TITLE}>
             Judges at this court
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">

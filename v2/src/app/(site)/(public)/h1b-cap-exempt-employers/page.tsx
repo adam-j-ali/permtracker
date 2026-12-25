@@ -29,7 +29,7 @@ import { searchOn } from "@/lib/search/switch";
 import { softFail } from "@/lib/softRead";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
@@ -151,7 +151,7 @@ export default async function Page() {
           </p>
         )}{" "}
         <section className="mt-12">
-          <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+          <h2 className={SECTION_TITLE}>FAQs</h2>
           <FaqList items={FAQS} openFirst={false} />
         </section>{" "}
         <FinePrint summary="How the list is made" className="mt-8">

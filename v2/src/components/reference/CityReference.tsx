@@ -14,6 +14,7 @@ import { socGroup } from "@/lib/socCode";
 import { PayBands, type PayBand } from "./PayBands";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * Where a worksite city sits and what the jobs filed there pay in its metro.
@@ -102,7 +103,7 @@ export async function CityReference({
   return (
     <>
       <section className="mt-10 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border" aria-labelledby="city-where">
-        <h2 id="city-where" className="font-heading text-xl font-bold sm:text-2xl">
+        <h2 id="city-where" className={CARD_TITLE}>
           Where {label} sits
         </h2>{" "}
         <dl className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 [&>*]:min-w-0">

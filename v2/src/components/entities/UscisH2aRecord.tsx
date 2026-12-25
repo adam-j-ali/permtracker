@@ -7,6 +7,7 @@ import { USCIS_H2A_HUB } from "@/lib/uscisH2a";
 import { cn } from "@/lib/utils";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The H-2A workers USCIS approved and denied for one employer, year by year, from its H-2A Employer Data Hub. Every
@@ -38,7 +39,7 @@ export function UscisH2aRecord({
 
   return (
     <section className={cn("mt-10 border-2 shadow-hard p-6 sm:p-8 bg-card border-border", className)}>
-      <h2 className="font-heading text-xl font-bold"><KeepWhole>{"H-2A workers USCIS approved and denied"}</KeepWhole></h2>{" "}
+      <h2 className={CARD_TITLE}><KeepWhole>{"H-2A workers USCIS approved and denied"}</KeepWhole></h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
         Workers, counted on USCIS&apos;s first decision, FY{first} to FY{newest}
         {throughLabel && through && through < `${newest}-09-30` ? ` (through ${throughLabel})` : ""}, from{" "}

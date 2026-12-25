@@ -21,7 +21,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { getSampleNext } from "@/lib/db/uscisSample";
 import { formatDays, formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
@@ -177,7 +177,7 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
         </p>
       ) : null}{" "}
       <section className="mt-10" aria-labelledby="next-title">
-        <h2 id="next-title" className="font-heading text-2xl font-bold">
+        <h2 id="next-title" className={SECTION_TITLE}>
           {stand ? keepWhole(`What came next after “${stand.title}”`) : "What came next"}
         </h2>{" "}
         {sentence ? <p className="mt-2 text-lg leading-relaxed">{keepWhole(sentence)}</p> : null}{" "}
@@ -189,7 +189,7 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
       </section>{" "}
       {forms.length ? (
         <section className="mt-10" aria-labelledby="forms-title">
-          <h2 id="forms-title" className="font-heading text-2xl font-bold">
+          <h2 id="forms-title" className={SECTION_TITLE}>
             {stand ? keepWhole(`By form, for “${stand.title}”`) : "By form"}
           </h2>{" "}
           <ul className="mt-3 flex flex-wrap gap-2" aria-label="Jump to a form">
@@ -239,7 +239,7 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
       ) : null}{" "}
       {bars.length ? (
         <section className="mt-10" aria-labelledby="sat-title">
-          <h2 id="sat-title" className="font-heading text-2xl font-bold">
+          <h2 id="sat-title" className={SECTION_TITLE}>
             {stand ? keepWhole(`How long “${stand.title}” lasted`) : "How long it lasted"}
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
@@ -250,14 +250,14 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
       ) : null}{" "}
       {onRoad ? (
         <section className="mt-10" aria-labelledby="road-title">
-          <h2 id="road-title" className="font-heading text-2xl font-bold">
+          <h2 id="road-title" className={SECTION_TITLE}>
             <KeepWhole>{`Where it sits on the usual ${roadForm} road`}</KeepWhole>
           </h2>{" "}
           <StatusPath steps={road} label={`The usual ${roadForm} road, step by step`} />
         </section>
       ) : null}{" "}
       <section className="mt-10" aria-labelledby="more-title">
-        <h2 id="more-title" className="font-heading text-2xl font-bold">
+        <h2 id="more-title" className={SECTION_TITLE}>
           {siblings.length ? "Statuses like this" : "Other statuses"}
         </h2>{" "}
         <ul className="mt-2">

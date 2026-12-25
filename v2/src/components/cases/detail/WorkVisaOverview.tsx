@@ -38,6 +38,7 @@ import { fmtISODate } from "./case-detail-utils";
 import { FactEditor, useFactEditing } from "./Fact";
 import type { Id } from "@convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 type Field = "petitionRevokedDate" | "h2PetitionDenialDate" | WorkVisaTextField | "h1bRecapturedDays" | PremiumStartField | "i907ReceiptNumber";
 
@@ -209,7 +210,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
   return (
     <div className="space-y-6">
       <section aria-labelledby="work-visa-ahead" className="object p-4 sm:p-6">
-        <h2 id="work-visa-ahead" className="font-heading text-xl font-bold">
+        <h2 id="work-visa-ahead" className={CARD_TITLE}>
           {keepWhole(`What's ahead on this ${name} case`)}
         </h2>{" "}
         <p className="mt-2 text-sm text-soft">
@@ -258,7 +259,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
       <WorkVisaRfe caseId={caseId} kind={kind} caseData={caseData} />{" "}
       {children}{children ? " " : null}
       <section aria-labelledby="work-visa-holds" className="object p-4 sm:p-6">
-        <h2 id="work-visa-holds" ref={holds} tabIndex={-1} className="scroll-mt-4 font-heading text-xl font-bold">
+        <h2 id="work-visa-holds" ref={holds} tabIndex={-1} className={`scroll-mt-4 ${CARD_TITLE}`}>
           What the case holds
         </h2>{" "}
         {editing > 0 ? <p className="mt-1 text-base">Press any of them to change it, or Add to fill one in.</p> : null}{" "}

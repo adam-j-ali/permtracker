@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { useFocusNext } from "@/components/ui/use-focus-next";
 import { PagedList } from "@/components/ui/paged-list";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export type InboxFilterData = FunctionReturnType<typeof api.inboundFilter.forAdmin>;
 type Row = InboxFilterData["held"][number];
@@ -235,7 +236,7 @@ function Loaded({ data }: { data: InboxFilterData }) {
   return (
     <section aria-labelledby="inbox-filter" className="space-y-6">
       <div>
-        <h2 id="inbox-filter" className="font-heading text-2xl font-bold">
+        <h2 id="inbox-filter" className={SECTION_TITLE}>
           Spam filter
         </h2>{" "}
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">

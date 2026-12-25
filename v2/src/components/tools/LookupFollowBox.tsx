@@ -6,6 +6,7 @@ import { SaveToRoadLinks } from "@/components/tools/SaveToRoadLinks";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { CarriedNumber } from "@/lib/carriedCase";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** What a lookup was for: a PERM case, a wage request, a USCIS receipt, or a USCIS receipt block. */
 export type LookupKind = "perm" | "pwd" | "receipt" | "block";
@@ -92,7 +93,7 @@ export function LookupFollowBox({
   const words = ROAD[kind];
   const offer = (
     <>
-      <h2 id="lookup-follow-heading" className="font-heading text-2xl font-bold leading-tight">
+      <h2 id="lookup-follow-heading" className={SECTION_TITLE}>
         Keep up with this {NOUN[kind]}
       </h2>{" "}
       <div className={cn("mt-5 grid grid-cols-1 gap-8 [&>*]:min-w-0", email && road ? "lg:grid-cols-[1.3fr_1fr] lg:gap-10" : "")}>

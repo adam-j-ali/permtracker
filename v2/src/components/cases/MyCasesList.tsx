@@ -21,7 +21,7 @@ import { daysBetween } from "@convex/lib/time";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { useRoadWindow } from "./useRoadWindow";
 import { cn } from "@/lib/utils";
-import { APP_PAGE_TITLE } from "@/lib/pageTitle";
+import { APP_PAGE_TITLE, CARD_TITLE } from "@/lib/pageTitle";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
 import { CaseActions } from "./CaseActions";
 import { CasesAtAGlance } from "./CasesAtAGlance";
@@ -250,7 +250,7 @@ function RoadCard({ c, today, compact, kind, name }: { c: MyCaseCard; today: str
       <div className={compact ? "p-4" : "p-4 sm:p-6"}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           {/* A name the person gave the case is theirs: masked when the screen-sharing mask is on. */}
-          <h2 id={id} className="font-heading text-xl font-bold leading-tight" data-private={ownName ? true : undefined}>
+          <h2 id={id} className={CARD_TITLE} data-private={ownName ? true : undefined}>
             <KeepWhole>{whose}</KeepWhole>
           </h2>{" "}
           <p className="text-sm text-muted-foreground">

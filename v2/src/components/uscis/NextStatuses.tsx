@@ -15,6 +15,7 @@ import {
   type NextStatusesDoc,
 } from "@/lib/uscisNext";
 import { FoldCaret } from "@/components/data/Fold";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * What usually comes next after a USCIS status, and how long, from the receipts our sample watched move
@@ -107,7 +108,7 @@ export function NextStatusCard({ doc, form, status }: { doc: NextStatusesDoc | n
   const more = entry.next.length - NEXT_SHOWN;
   return (
     <section aria-labelledby="next-status-title" className="object mt-8 p-5 sm:p-6">
-      <h2 id="next-status-title" className="font-heading text-2xl font-bold">
+      <h2 id="next-status-title" className={SECTION_TITLE}>
         What usually comes next
       </h2>{" "}
       {sentence ? <p className="mt-2 max-w-2xl text-lg leading-relaxed">{keepWhole(sentence)}</p> : null}{" "}

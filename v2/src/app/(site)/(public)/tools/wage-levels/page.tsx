@@ -16,6 +16,7 @@ import { getWageCodesTotals } from "@/lib/db/wageCodes";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { GuidesFor } from "@/components/content/GuidesFor";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * DOL's four prevailing wage levels for an occupation in an area, read live
@@ -80,14 +81,14 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
       </p>{" "}
       {codes ? (
         <section id="codes-dol-set" className="mt-12 scroll-mt-24" aria-labelledby="codes-dol-set-h">
-          <h2 id="codes-dol-set-h" className="font-heading text-2xl font-bold">What DOL set when employers suggested your job code</h2>{" "}
+          <h2 id="codes-dol-set-h" className={SECTION_TITLE}>What DOL set when employers suggested your job code</h2>{" "}
           <CodesDolSet requests={codes.requests} kept={codes.kept} initialSoc={initialSoc} />
         </section>
       ) : null}{" "}
       <SameWageArea className="mt-12" />{" "}
       <StepBothSources here="/tools/wage-levels" groups={["pwd"]} />{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
       <GuidesFor page="/tools/wage-levels" />{" "}

@@ -5,6 +5,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { ebSplitShown, pct, type EbSplit } from "@/lib/uscisEbSplit";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const PARTS = [
   { key: "approved", word: "Approved", fill: "bg-chart-green" },
@@ -36,7 +37,7 @@ export function BlockEbSplit({
   if (!ebSplitShown(split)) {
     return (
       <section className="mt-10 max-w-3xl" aria-labelledby="eb-title">
-        <h2 id="eb-title" className="font-heading text-2xl font-bold">
+        <h2 id="eb-title" className={SECTION_TITLE}>
           <KeepWhole>{"Employment-based I-485s"}</KeepWhole>
         </h2>{" "}
         <p className="mt-3 text-base leading-relaxed">
@@ -51,7 +52,7 @@ export function BlockEbSplit({
   }
   return (
     <section className="mt-10" aria-labelledby="eb-title">
-      <h2 id="eb-title" className="font-heading text-2xl font-bold">
+      <h2 id="eb-title" className={SECTION_TITLE}>
         <KeepWhole>{`Employment-based I-485s in ${block}`}</KeepWhole>
       </h2>{" "}
       <div className="mt-4 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">

@@ -17,6 +17,7 @@ import { partValue, type SponsorPart } from "@/lib/sponsorProfile";
 import { formatDollars, formatInt, formatPercent } from "@/lib/format";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * Two to four employers side by side (four since Dec 14 2026; the address is src/lib/employerCompare.ts, and a link
@@ -244,7 +245,7 @@ export default async function CompareEmployersPage({
 
       {ready ? (
         <section className="mt-8 max-w-3xl border-2 p-5 sm:p-6 bg-card border-border" aria-labelledby="switching">
-          <h2 id="switching" className="font-heading text-xl font-bold">
+          <h2 id="switching" className={CARD_TITLE}>
             If you&apos;re moving from one to the other
           </h2>{" "}
           <p className="mt-2 text-base leading-relaxed text-soft">

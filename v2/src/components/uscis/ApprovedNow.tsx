@@ -9,6 +9,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import type { ApprovedNowForm } from "@/lib/approvedNow";
 import { formatInt } from "@/lib/format";
 import { monthYear } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * Under the receipt box before a number is typed: which filing months USCIS is approving now, one form at a time, so
@@ -24,7 +25,7 @@ export function ApprovedNow({ month, forms, className }: { month: string; forms:
   return (
     <section aria-labelledby="approved-now-title" className={className}>
       <div className="object p-5 sm:p-6">
-        <h2 id="approved-now-title" className="font-heading text-2xl font-bold">
+        <h2 id="approved-now-title" className={SECTION_TITLE}>
           Which filing months is USCIS approving now?
         </h2>{" "}
         <ChoiceRow

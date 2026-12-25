@@ -5,6 +5,7 @@ import { formatInt, formatShareOf } from "@/lib/format";
 import { EB_LINE_COLOURS } from "./ebLineColours";
 import { monthYear } from "@convex/lib/months";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * Which line the jobs in DOL's queue can join: the share whose own minimum meets the EB-2 bar,
@@ -28,7 +29,7 @@ export function EbSplit({
   return (
     <section aria-labelledby={titled ? "eb-split-h" : undefined} aria-label={titled ? undefined : "EB-2 or EB-3: what the jobs require"} className={className}>
       {titled ? (
-        <h2 id="eb-split-h" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="eb-split-h" className={SECTION_TITLE}>
           <KeepWhole>{"EB-2 or EB-3: what the jobs require"}</KeepWhole>
         </h2>
       ) : null}{" "}

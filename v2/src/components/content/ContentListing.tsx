@@ -28,6 +28,7 @@ import { SelectInput } from "@/components/forms/SelectInput";
 import { AUDIENCES, SORTS, audienceOf, forAudience, sortOf, sortPosts, sortedHeading } from "@/lib/content/listing";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** Articles a page (the owner's call, Oct 21 2026). */
 export const PER_PAGE = 12;
@@ -154,7 +155,7 @@ export default function ContentListing({ posts, type }: ContentListingProps) {
 
       {!byTopic && shown > 0 ? (
         <section aria-labelledby="sorted-h">
-          <h2 id="sorted-h" className="mb-5 border-b-2 border-border pb-3 font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="sorted-h" className={`mb-5 border-b-2 border-border pb-3 ${SECTION_TITLE}`}>
             {sortedHeading(shown, noun, sort)}
           </h2>
           <ContentGrid posts={ordered} headingLevel={3} shown={onPage} phoneHidden={phoneHidden} priorityFirst />
@@ -166,7 +167,7 @@ export default function ContentListing({ posts, type }: ContentListingProps) {
           <div className="mb-5 flex items-center gap-3 border-b-2 border-border pb-3 sm:gap-4">
             <BoldPicture name={topic.picture} framed className="w-24 shrink-0 sm:w-32" />{" "}
             <div className="min-w-0">
-              <h2 id={`${topic.id}-h`} className="font-heading text-2xl font-bold sm:text-3xl">
+              <h2 id={`${topic.id}-h`} className={SECTION_TITLE}>
                 {keepWhole(topic.label)}
               </h2>{" "}
               <p className="mt-1 text-base text-soft">{keepWhole(topic.blurb)}</p>

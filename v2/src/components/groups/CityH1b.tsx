@@ -6,6 +6,7 @@ import type { LcaCity } from "@/lib/db/lcaCities";
 import { entityHref } from "@/lib/entityPayload";
 import { fySpan } from "@/lib/permEras";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * A city's H-1B record beside its PERM one: how many LCAs name a worksite
@@ -19,7 +20,7 @@ export function CityH1b({ city, className = "mt-10" }: { city: LcaCity | null; c
   const span = city.fyFrom && city.fyTo ? fySpan(city.fyFrom, city.fyTo) : null;
   return (
     <section className={`${className}`} aria-labelledby="city-h1b">
-      <h2 id="city-h1b" className="font-heading text-xl font-bold">
+      <h2 id="city-h1b" className={CARD_TITLE}>
         <KeepWhole>{"H-1B in "}</KeepWhole>{keepWhole(city.label)}
       </h2>{" "}
       <p className="mt-2 text-base leading-relaxed text-muted-foreground">

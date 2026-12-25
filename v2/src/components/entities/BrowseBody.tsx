@@ -20,7 +20,7 @@ import { formatInt } from "@/lib/format";
 
 import { BrowseIndexGrid, BrowseList, BrowseStrip } from "./EntityBrowse";
 import { ListPages } from "@/components/ui/list-pages";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -226,7 +226,7 @@ export async function BrowseIndexBody({ kind }: { kind: EntityKind }) {
       </header>
 
       <section className="mt-10">
-        <h2 className="font-heading text-2xl font-bold">
+        <h2 className={SECTION_TITLE}>
           Pick a letter
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -276,7 +276,7 @@ export async function BrowseTeaser({
 
   return (
     <section className={className}>
-      <h2 className="font-heading text-2xl font-bold">Browse A to Z</h2>{" "}
+      <h2 className={SECTION_TITLE}>Browse A to Z</h2>{" "}
       <p className="mt-2 max-w-3xl text-base text-muted-foreground">
         {formatInt(total)} {cfg.plural} with a page of their own, by first letter. The{" "}
         <Link
@@ -373,7 +373,7 @@ export async function BrowseLetterBody({
 
       {shown > 0 ? (
         <section className="mt-10">
-          <h2 className="font-heading text-2xl font-bold">
+          <h2 className={SECTION_TITLE}>
             {capped
               ? `The first ${formatInt(shown)}, alphabetically`
               : shown === 1

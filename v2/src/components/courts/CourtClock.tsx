@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { courtClock, courtClockWords } from "@/lib/courtClock";
 import { formatInt } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 export interface ClockCourt {
   slug: string;
@@ -24,7 +25,7 @@ export interface ClockCourt {
 }
 
 const SELECT =
-  "mt-1.5 block min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  `mt-1.5 block w-full ${FIELD_BOX}`;
 
 export function CourtClock({ courts, fy, fixed }: { courts: readonly ClockCourt[]; fy: number; fixed?: string }) {
   const ids = { start: useId(), hint: useId(), court: useId() };

@@ -66,6 +66,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { caseChecksPerDay } from "@/lib/sweepSchedule";
 import { easternDay } from "@convex/lib/time";
 import { GuidesFor } from "@/components/content/GuidesFor";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * One PERM case number in, everything we can honestly say about it out.
@@ -302,7 +303,7 @@ export async function CaseStatusPage({ raw }: { raw: string | undefined }) {
       {hasNumber ? <CheckAnother typed={typed} /> : null}
 
       <section className="mt-12 border-t border-border pt-8 sm:mt-16">
-        <h2 className="font-heading text-2xl font-bold">Questions about this page</h2>{" "}
+        <h2 className={SECTION_TITLE}>Questions about this page</h2>{" "}
         <FaqList items={faqs} />
       </section>
 

@@ -13,6 +13,7 @@ import type { PwdLine } from "@/lib/pwdLine";
 import { outcomeMix, speedVerdict, yearOnYear, type PwdQueueDoc, type WaitTrend } from "@/lib/pwdNow";
 import type { PwdReviewRow } from "@convex/lib/dolProcessingTimes";
 import { longDate, monthYear } from "@convex/lib/months";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The wage request board's wait (/pwd-cases#wait): when a request filed on a given day is likely to be decided, how
@@ -126,7 +127,7 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
 
   return (
     <section id="wait" aria-labelledby="wait-h" className="mt-12 scroll-mt-24">
-      <h2 id="wait-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+      <h2 id="wait-h" className={BAND_TITLE}>
         How long wage requests take
       </h2>{" "}
       <div className="mt-5 grid grid-cols-1 gap-2 lg:grid-cols-12 [&>*]:min-w-0">

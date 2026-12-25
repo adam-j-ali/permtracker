@@ -10,7 +10,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { MoreText } from "@/components/data/MoreText";
 import { SITE_URL } from "@/lib/constants/site";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -93,7 +93,7 @@ export default async function BadgesPage() {
       <EmbedGallery origin={ORIGIN} />
 
       <section className="mt-12 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold">What a badge won&apos;t do</h2>{" "}
+        <h2 className={SECTION_TITLE}>What a badge won&apos;t do</h2>{" "}
         <MoreText gist={"Each badge prints a figure an agency published or a count we hold, with its publisher and date drawn in."} className="mt-3">
           <p className="text-base leading-relaxed text-soft">
             It won&apos;t predict anything. Every figure is one a federal agency printed or a count PERM Tracker holds, from

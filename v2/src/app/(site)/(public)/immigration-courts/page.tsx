@@ -29,7 +29,7 @@ import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { courtYearHref } from "@/lib/search/periodLinks";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { longDate } from "@convex/lib/months";
@@ -197,7 +197,7 @@ export default async function ImmigrationCourtsPage() {
         </Link>
       </p>{" "}
       <section aria-labelledby="courts-title" className="mt-12">
-        <h2 id="courts-title" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="courts-title" className={SECTION_TITLE}>
           Cases waiting at each court
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -227,7 +227,7 @@ export default async function ImmigrationCourtsPage() {
       </FigurePlate>{" "}
       {n.asylum && n.asylum.decided > 0 ? (
         <section aria-labelledby="asylum-title" className="mt-12 max-w-3xl">
-          <h2 id="asylum-title" className="font-heading text-2xl font-bold">
+          <h2 id="asylum-title" className={SECTION_TITLE}>
             Asylum in the courts
           </h2>{" "}
           <p className="mt-2 text-base leading-relaxed">
@@ -238,7 +238,7 @@ export default async function ImmigrationCourtsPage() {
       {HEARING_DATES_OPEN ? (
         // A person's own hearing: the free account keeps its date and reminds them before it.
         <section aria-labelledby="your-hearing-title" className="object mt-12 max-w-3xl p-5 sm:p-6">
-          <h2 id="your-hearing-title" className="font-heading text-xl font-bold">
+          <h2 id="your-hearing-title" className={CARD_TITLE}>
             Your own hearing
           </h2>{" "}
           <p className="mt-2 text-base leading-relaxed">
@@ -251,7 +251,7 @@ export default async function ImmigrationCourtsPage() {
         </section>
       ) : null}{" "}
       <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
-        <h2 id="how-title" className="font-heading text-xl font-bold">
+        <h2 id="how-title" className={CARD_TITLE}>
           Where these come from
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">

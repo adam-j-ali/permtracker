@@ -16,7 +16,7 @@ import { LEGAL_DBA, LEGAL_FORM, POSTAL_ADDRESS } from "@/lib/constants/about";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { OPEN_DATA_CREDIT } from "@/lib/openData";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -61,7 +61,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
   return (
     <details className="legal-section group group/fold border-b-2 border-border">
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-        <h2 id={id} className="m-0 font-heading text-2xl font-bold">
+        <h2 id={id} className={`m-0 ${SECTION_TITLE}`}>
           {title}
         </h2>{" "}
         <FoldCaret />

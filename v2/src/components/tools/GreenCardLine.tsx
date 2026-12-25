@@ -32,9 +32,11 @@ import { cn } from "@/lib/utils";
 import { DAYS_PER_MONTH_2DP } from "@/lib/time";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PlaceSelectionNote, usePlaceInLine } from "@/components/tools/placeInLine/PlaceInLineContext";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const SELECT_CLASS =
-  "mt-2 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2";
+  `mt-2 block w-full ${FIELD_BOX}`;
 const EYEBROW_CLASS = "text-sm font-semibold text-muted-foreground";
 
 // The line's number words live with its model (pure), so the place-in-line answer reads them on the server too.
@@ -148,7 +150,7 @@ export function GreenCardLine({
       <div className="border-b-2 border-border p-6 sm:p-8">
         <div className="flex items-center gap-3">
           <UsersThreeIcon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
-          <h2 className="font-heading text-2xl font-bold leading-tight">Who&apos;s ahead of you?</h2>
+          <h2 className={SECTION_TITLE}>Who&apos;s ahead of you?</h2>
         </div>{" "}
         <PlaceSelectionNote className="mt-3" />{" "}
         {linked ? null : (

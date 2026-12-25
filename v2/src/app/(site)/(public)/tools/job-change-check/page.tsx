@@ -16,7 +16,7 @@ import { JOB_CHANGE_RULES } from "@/lib/perm";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
@@ -96,7 +96,7 @@ export default function JobChangeCheckPage() {
 
       <section aria-labelledby="short-answer" data-answer className="mt-8 grid grid-cols-1 gap-x-10 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div>
-          <h2 id="short-answer" className="font-heading text-2xl font-bold">
+          <h2 id="short-answer" className={SECTION_TITLE}>
             The short answer
           </h2>{" "}
           <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0">
@@ -118,7 +118,7 @@ export default function JobChangeCheckPage() {
       </section>{" "}
 
       <section id="exact-days" aria-labelledby="exact-days-title" className="mt-12 scroll-mt-24">
-        <h2 id="exact-days-title" className="font-heading text-2xl font-bold">
+        <h2 id="exact-days-title" className={SECTION_TITLE}>
           Priority date retention: the exact days, from your dates
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
@@ -143,7 +143,7 @@ export default function JobChangeCheckPage() {
       </CaveatFold>{" "}
 
       <section className="mt-12 max-sm:mt-3" aria-labelledby="sources">
-        <PhoneFold row title={<h2 id="sources" className="font-heading text-2xl font-bold">
+        <PhoneFold row title={<h2 id="sources" className={SECTION_TITLE}>
           The rules, and when we read them
         </h2>}>
         <ul id="rules" className="mt-4 grid scroll-mt-24 grid-cols-1 gap-3 [&>*]:min-w-0 md:grid-cols-2">
@@ -168,7 +168,7 @@ export default function JobChangeCheckPage() {
       </section>{" "}
 
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
+        <h2 className={SECTION_TITLE}>FAQs</h2>{" "}
         <FaqList items={FAQS} />
       </section>{" "}
 

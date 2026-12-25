@@ -9,6 +9,7 @@ import { AUDIENCES, type PolicyFacets, type PolicyItem } from "@/lib/policySearc
 import { shortDate } from "@convex/lib/months";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 export type { PolicyItem } from "@/lib/policySearch";
 
@@ -41,7 +42,7 @@ export function filterPolicy(items: readonly PolicyItem[], q: PolicyQuery): Poli
 // reads "AnyFinal rule" to anything that walks it. A browser strips an
 // option's surrounding whitespace, so nothing shows.
 const CONTROL =
-  "mt-1 block w-full min-w-0 min-h-[44px] border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary";
+  `mt-1 block w-full ${FIELD_BOX}`;
 const LABEL = "block text-sm font-bold";
 /** "2026-09-11" to "Sep 11, 2026"; anything else prints as given. */
 const day = (iso: string) => shortDate(iso) ?? iso;

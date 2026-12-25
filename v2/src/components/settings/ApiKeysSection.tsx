@@ -37,6 +37,7 @@ import {
 import { toast } from "@/lib/toast";
 import { SettingsCard } from "./SettingsCard";
 import { PagedList } from "@/components/ui/paged-list";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 interface Usage {
   today: number;
@@ -351,7 +352,7 @@ export default function ApiKeysSection() {
             <label className="block text-sm font-semibold">
               How long it lasts
               <select
-                className="mt-1 h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base md:text-sm"
+                className={`mt-1 w-full ${FIELD_BOX}`}
                 value={lifetime === null ? "" : String(lifetime)}
                 onChange={(e) => setLifetime(e.target.value === "" ? null : Number(e.target.value))}
               >

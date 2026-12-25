@@ -10,7 +10,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { calculateGreenCardFees, FEE_SCHEDULE, STATE_FEES } from "@/lib/perm";
 import { withSocialCard } from "@/lib/socialCard";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -112,7 +112,7 @@ export default function GreenCardFeesPage() {
         <GreenCardFeesCalculator />
       </section>
       <section id="who-pays" className="mt-12" aria-labelledby="who-pays-h">
-        <h2 id="who-pays-h" className="font-heading text-2xl font-bold">
+        <h2 id="who-pays-h" className={SECTION_TITLE}>
           Who pays: you or your employer?
         </h2>{" "}
         <ul className="mt-3 max-w-2xl list-disc space-y-2 pl-5 text-base leading-relaxed">
@@ -154,7 +154,7 @@ export default function GreenCardFeesPage() {
         </p>
       </section>
       <section className="mt-12" aria-labelledby="affidavit-h">
-        <h2 id="affidavit-h" className="font-heading text-2xl font-bold">
+        <h2 id="affidavit-h" className={SECTION_TITLE}>
           Does the sponsor earn enough?
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-muted-foreground"><KeepWhole>{"The income Form I-864, the affidavit of support, has to show."}</KeepWhole></p>{" "}
@@ -163,7 +163,7 @@ export default function GreenCardFeesPage() {
         </div>
       </section>
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
       <GuidesFor page="/tools/green-card-fees" />{" "}

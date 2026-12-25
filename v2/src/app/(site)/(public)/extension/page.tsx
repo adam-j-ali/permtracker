@@ -44,7 +44,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ExtensionTour } from "@/components/marketing/ExtensionTour";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { CHROME_STORE_URL } from "@/lib/extensionStore";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { FoldCaret } from "@/components/data/Fold";
 
@@ -240,7 +240,7 @@ export default async function ExtensionPage() {
     </div>{" "}
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
       <section className="mt-14" aria-labelledby="toolbar">
-        <h2 id="toolbar" className="font-heading text-2xl font-bold">
+        <h2 id="toolbar" className={SECTION_TITLE}>
           From the toolbar
         </h2>{" "}
         <div className="mt-5 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
@@ -283,7 +283,7 @@ export default async function ExtensionPage() {
       </section>
 
       <section className="mt-14" aria-labelledby="where">
-        <h2 id="where" className="font-heading text-2xl font-bold">
+        <h2 id="where" className={SECTION_TITLE}>
           Where it works
         </h2>{" "}
         <ul className="mt-5 grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
@@ -313,7 +313,7 @@ export default async function ExtensionPage() {
       </section>
 
       <section id="privacy" className="mt-14 scroll-mt-24" aria-labelledby="privacy-h">
-        <h2 id="privacy-h" className="flex items-center gap-3 font-heading text-2xl font-bold">
+        <h2 id="privacy-h" className={`flex items-center gap-3 ${SECTION_TITLE}`}>
           <ShieldCheckIcon weight="bold" className="size-7 shrink-0 text-primary-text" aria-hidden="true" />{" "}
           Privacy
         </h2>{" "}
@@ -367,7 +367,7 @@ export default async function ExtensionPage() {
       </section>
 
       <section className="mt-14 border-2 shadow-hard p-5 sm:p-6 bg-card border-border">
-        <h2 className="font-heading text-xl font-bold">Building your own?</h2>{" "}
+        <h2 className={CARD_TITLE}>Building your own?</h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           The job-posting panel asks one endpoint, <code className="font-mono">/v1/lookup/employer</code>, and it needs
           no key. It&rsquo;s documented with the rest of the{" "}
