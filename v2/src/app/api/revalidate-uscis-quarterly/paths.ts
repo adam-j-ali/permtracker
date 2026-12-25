@@ -29,6 +29,7 @@ export const USCIS_QUARTERLY_PAGES = [
   "/green-card-timelines",
   "/ceac-visa-status",
   "/nvc-processing-times",
+  "/embed/nvc-times",
   "/i140-awaiting-visa",
   // Approved family petitions waiting behind the family cutoffs.
   "/visa-bulletin/family",
