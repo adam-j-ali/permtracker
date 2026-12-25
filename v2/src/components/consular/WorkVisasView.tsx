@@ -42,6 +42,16 @@ function chartColumns(data: PostNiv, name: string): Column[] {
   });
 }
 
+/** What a class is, in words; the work classes say so to a screen reader. */
+function visaMeaning(r: { symbol: string; what: string; work?: boolean }) {
+  return (
+    <>
+      {keepWhole(r.symbol === "K1" ? `${nivClass("K1").what} of a U.S. citizen` : r.what)}
+      {r.work ? <span className="sr-only">, a work visa</span> : null}
+    </>
+  );
+}
+
 export function WorkVisasView({
   data,
   name,
@@ -154,28 +164,29 @@ export function WorkVisasView({
         </KeepWhole>
       </p>
       <ScrollBox cue label={`Nonimmigrant visas issued in ${name}, by class`} className="mt-3 border-t-2 border-[var(--object-border)] bg-card">
-        <table className="w-full min-w-[36rem] text-left text-base">
+        <table className="w-full text-left sm:min-w-[36rem] text-base">
           <caption className="sr-only">Nonimmigrant visas issued in {name} by class, {monthName(newest)} and {span} to it{" "}</caption>
           <thead className="border-b-2 border-border bg-sage">
             <tr>
-              <th scope="col" className="px-4 py-3 font-bold">Visa{" "}</th>
-              <th scope="col" className="px-4 py-3 font-bold">What it is{" "}</th>
-              <th scope="col" className="px-4 py-3 text-right font-bold">{monthName(newest)}{" "}</th>
-              <th scope="col" className="px-4 py-3 text-right font-bold">{data.held.length} {data.held.length === 1 ? "month" : "months"}{" "}</th>
+              <th scope="col" className="px-3 py-3 font-bold sm:px-4">Visa{" "}</th>
+              <th scope="col" className="hidden px-4 py-3 font-bold sm:table-cell">What it is{" "}</th>
+              <th scope="col" className="px-2 py-3 text-right font-bold sm:px-4">{monthName(newest)}{" "}</th>
+              <th scope="col" className="px-2 py-3 text-right font-bold sm:px-4">{data.held.length} {data.held.length === 1 ? "month" : "months"}{" "}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.symbol} className="border-b border-border last:border-b-0">
-                <th scope="row" className="whitespace-nowrap px-4 py-3 font-bold">
+                <th scope="row" className="px-3 py-3 font-bold sm:whitespace-nowrap sm:px-4">
                   {keepWhole(r.symbol === "K1" ? "K-1 fiancé(e)" : r.name)}{" "}
+                  {/* On a phone the meaning sits under the class, so both counts stay on the screen. */}
+                  <div className="text-sm font-normal text-muted-foreground sm:hidden">{visaMeaning(r)}</div>
                 </th>
-                <td className="px-4 py-3 text-muted-foreground">
-                  {r.symbol === "K1" ? `${nivClass("K1").what} of a U.S. citizen` : r.what}
-                  {r.work ? <span className="sr-only">, a work visa</span> : null}{" "}
+                <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">
+                  {visaMeaning(r)}{" "}
                 </td>
-                <td className="px-4 py-3 text-right font-mono tabular-nums">{formatInt(r.newest)}{" "}</td>
-                <td className="px-4 py-3 text-right font-mono tabular-nums">{formatInt(r.year)}{" "}</td>
+                <td className="px-2 py-3 text-right align-top font-mono tabular-nums sm:px-4">{formatInt(r.newest)}{" "}</td>
+                <td className="px-2 py-3 text-right align-top font-mono tabular-nums sm:px-4">{formatInt(r.year)}{" "}</td>
               </tr>
             ))}
           </tbody>
