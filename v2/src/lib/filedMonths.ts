@@ -189,7 +189,7 @@ export const NO_MONTH_FORECAST: Record<FiledForm, string> = {
   "I-130":
     "We don't predict your approval date. We tested four ways of doing it on past dates since January 2024: a range meant to hold for 8 in 10 people held for 5 to 6 in 10 of those who had waited one to six months (tested December 24, 2026).",
   "I-129F":
-    "We don't predict your approval date. We tested four ways of doing it on past dates since January 2024: a range meant to hold for 8 in 10 people held for 3 in 10 in one half-year and 7 in 10 in the next (tested December 24, 2026).",
+    "We don't predict your approval date. We tested four ways of doing it on past dates since January 2024: a range meant to hold for 8 in 10 people held for 3 in 10 in one half-year and 7 in 10 in the next (tested December 24, 2026). Most of the dates we could test were the day a case was sent to the State Department.",
 };
 
 /** The I-129F's months as the sample writes a form's, so the one month chart draws them (SampleMonthProgress). */
