@@ -246,6 +246,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("The country of citizenship or birth on your own case. We use it to email you when a presidential proclamation that restricts visas adds or removes that country. You can turn this off in Settings."),
   },
   {
+    name: "INTERVIEWS_AGAIN_NOTICE_OPEN and INTERVIEWS_AGAIN_TEXT_LIVE (people report interviews at a case's consulate again)",
+    // Convex settings (convex/lib/caseNotices.ts and policyConsent.ts), so the text stays whatever they say.
+    on: true,
+    heading: "Case Data",
+    says: phrase("The consulate on your case. We use it to email you when people report immigrant visa interviews there again. You can turn this off in Settings."),
+  },
+  {
     name: "ASYLUM_RECEIPT_ALERTS_OPEN (the status alert for a person's own I-589)",
     // A Convex setting (convex/lib/caseReceipts.ts asylumReceiptAlertsOpen), so the text stays whatever it says.
     on: true,

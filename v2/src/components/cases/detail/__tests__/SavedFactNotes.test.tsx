@@ -84,6 +84,23 @@ describe("the last day to file an I-730", () => {
   });
 });
 
+describe("the email about interviews at the consulate again", () => {
+  const WAITING = { caseBasis: "employment", ebCategory: "EB-3", greenCardPath: "consular", caseStatus: "consular", i140ApprovalDate: "2026-02-02", ds260SubmittedDate: "2026-04-01", nvcDocumentarilyCompleteDate: "2026-06-01", consularPost: "london" };
+  const ASK = { name: "Email me when people report interviews at my consulate again?" };
+
+  it("is asked about at the consulate step of their own case, while the interview is ahead", () => {
+    account.mine = answers.ask("interviewsAgain");
+    const asked = show(WAITING);
+    expect(screen.getByRole("group", ASK)).toBeInTheDocument();
+    asked.unmount();
+    for (const facts of [{ consularPost: undefined }, { householdRole: "child" }, { consularInterviewDate: "2026-07-01" }]) {
+      const { unmount } = show({ ...WAITING, ...facts });
+      expect(screen.queryByRole("group", ASK), JSON.stringify(facts)).toBeNull();
+      unmount();
+    }
+  });
+});
+
 describe("the email about a travel proclamation", () => {
   const ABROAD = { caseBasis: "employment", ebCategory: "EB-3", greenCardPath: "consular", caseStatus: "consular", countryOfBirth: "KE" };
   const ASK = { name: "Email me if a travel proclamation adds or removes my country?" };

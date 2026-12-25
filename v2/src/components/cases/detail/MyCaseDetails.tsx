@@ -114,7 +114,7 @@ import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import type { RoadWindow } from "@/lib/caseRoadView";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { afterVisa } from "@/lib/afterVisa";
-import { finishesAbroad } from "@/lib/nvcOwnDay";
+import { awaitsInterview, finishesAbroad } from "@/lib/nvcOwnDay";
 import { asylumClock } from "@/lib/asylumClock";
 import { AsylumReceiptAlert } from "./AsylumReceiptAlert";
 import { AnnualFeeNote } from "./AnnualFeeNote";
@@ -1498,7 +1498,9 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
           </ErrorBoundary>
         ) : null}
         <ConsularInterviewEstimateCard caseData={caseData as never} />
-        <PlaceStepsForCase caseData={caseData} />
+        <PlaceStepsForCase caseData={caseData} />{" "}
+        {/* Whether to email them when people report interviews there again (convex/lib/caseNotices.ts). */}
+        {caseData.consularPost && !caseData.householdRole && awaitsInterview(caseData, easternDay()) ? <SavedFactAsk uses={["interviewsAgain"]} /> : null}
       </div>
     );
   }

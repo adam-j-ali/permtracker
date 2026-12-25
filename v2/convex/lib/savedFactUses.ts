@@ -9,7 +9,7 @@
  */
 import { v, type Infer } from "convex/values";
 
-import { ASYLUM_FEE_VERSION, ASYLUM_USES_VERSION, CASE_USES_VERSION, FILING_DAY_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_VERSION, TRAVEL_BAN_VERSION, VISA_ISSUED_VERSION } from "./policyConsent";
+import { ASYLUM_FEE_VERSION, ASYLUM_USES_VERSION, CASE_USES_VERSION, FILING_DAY_VERSION, INTERVIEWS_AGAIN_VERSION, ROAD_DAYS_VERSION, SAVED_FACTS_VERSION, TRAVEL_BAN_VERSION, VISA_ISSUED_VERSION } from "./policyConsent";
 
 /** An OPT case's days and the first day to file the N-400, in reminders and on outside calendars; a pending step's
  * receipt date, for the inquiry reminder; on shared cases, the firm's name and the visa number's answer; and a DACA, TPS
@@ -18,9 +18,9 @@ import { ASYLUM_FEE_VERSION, ASYLUM_USES_VERSION, CASE_USES_VERSION, FILING_DAY_
  * an I-130 interview on a connected calendar; the priority date in Telegram and the Chrome extension; when a step may be
  * decided on a case kept for someone else; in the Monday email, the week of the employers followed or on those cases; the filing day of an asylum case, for a
  * reminder before its annual fee falls due; the last day to file the I-140, in Telegram; the day an immigrant
- * visa was issued, for reminders of the fee and the travel after it; and the country of citizenship or birth, for the notice
- * that a travel proclamation adds or removes it. */
-export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays", "consulateTimes", "visaCount", "relativeWindow", "appointments", "priorityOutside", "clientEstimates", "employerWeek", "asylumFee", "filingDayOutside", "visaIssued", "travelBan"] as const;
+ * visa was issued, for reminders of the fee and the travel after it; the country of citizenship or birth, for the notice
+ * that a travel proclamation adds or removes it; and the consulate, for the notice that people report interviews there again. */
+export const SAVED_FACT_USES = ["opt", "n400", "inquiry", "firmName", "sharedVisa", "roadDays", "consulateTimes", "visaCount", "relativeWindow", "appointments", "priorityOutside", "clientEstimates", "employerWeek", "asylumFee", "filingDayOutside", "visaIssued", "travelBan", "interviewsAgain"] as const;
 export type SavedFactUse = (typeof SAVED_FACT_USES)[number];
 
 export const savedFactUseValidator = v.union(
@@ -41,6 +41,7 @@ export const savedFactUseValidator = v.union(
   v.literal("filingDayOutside"),
   v.literal("visaIssued"),
   v.literal("travelBan"),
+  v.literal("interviewsAgain"),
 );
 
 /** One answer: what it was, when, and the policy version that named the use. */
@@ -64,6 +65,7 @@ export const savedFactAnswersValidator = v.object({
   filingDayOutside: v.optional(answerValidator),
   visaIssued: v.optional(answerValidator),
   travelBan: v.optional(answerValidator),
+  interviewsAgain: v.optional(answerValidator),
 });
 
 export interface SavedFactAccount {
@@ -90,6 +92,7 @@ const SWITCH: Readonly<Record<SavedFactUse, string>> = {
   filingDayOutside: "FILING_DAY_OUTSIDE_OPEN",
   visaIssued: "VISA_ISSUED_REMINDER_OPEN",
   travelBan: "TRAVEL_BAN_NOTICE_OPEN",
+  interviewsAgain: "INTERVIEWS_AGAIN_NOTICE_OPEN",
 };
 
 /** The policy version whose text first names each use: an account that signed up under it, or a later one, agreed there. */
@@ -111,6 +114,7 @@ const NAMED_IN: Readonly<Record<SavedFactUse, string>> = {
   filingDayOutside: FILING_DAY_VERSION,
   visaIssued: VISA_ISSUED_VERSION,
   travelBan: TRAVEL_BAN_VERSION,
+  interviewsAgain: INTERVIEWS_AGAIN_VERSION,
 };
 
 export function namedIn(use: SavedFactUse): string {

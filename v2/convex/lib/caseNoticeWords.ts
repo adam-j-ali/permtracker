@@ -5,7 +5,7 @@
  */
 import { ENTER_ON_VISA } from "../../src/lib/afterVisa";
 
-export const CASE_NOTICE_TYPES = ["visa_issued_next", "travel_ban_added", "travel_ban_removed"] as const;
+export const CASE_NOTICE_TYPES = ["visa_issued_next", "travel_ban_added", "travel_ban_removed", "interviews_again"] as const;
 export type CaseNoticeType = (typeof CASE_NOTICE_TYPES)[number];
 
 interface NoticeWords {
@@ -43,6 +43,13 @@ export const CASE_NOTICE_WORDS: Record<CaseNoticeType, NoticeWords> = {
     news: "the presidential proclamation that restricts visas no longer lists the country saved on it",
     note: `Read the new proclamation for the day the change takes effect. ${BAN_READ_FROM}`,
     preview: "A presidential proclamation changed which countries it restricts visas for",
+    isNews: true,
+  },
+  interviews_again: {
+    label: "People report interviews at your consulate again",
+    news: "people report immigrant visa interviews at its consulate again",
+    note: "These are people's own reports, unchecked: State publishes no list of the consulates that have restarted. Your own interview day still comes from the National Visa Center or the consulate.",
+    preview: "From people's own reports. State publishes no list of its own.",
     isNews: true,
   },
 };

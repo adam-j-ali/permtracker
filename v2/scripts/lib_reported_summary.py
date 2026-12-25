@@ -1384,26 +1384,55 @@ def _from_case(c: dict) -> dict | None:
             "nvc": c.get("nvc_complete"), "held": True, "immigrant": True}
 
 
+# "Interviewing AGAIN", which people waiting on a consulate are told of once (convex/lib/caseNotices.ts): held to a
+# floor, so neither one report nor one busy day ever says it, and to a silence, so a consulate that never stopped doesn't.
+AGAIN_PEOPLE = 5
+AGAIN_DAYS = 3        # on this many different days
+AGAIN_WINDOW = 45     # days, today included, the people and the days are counted in
+AGAIN_SILENCE = 30    # days with no interview reported there before the first of them
+
+
+def interviews_again(from_reports: list[str], from_cases: list[str], since: str, today: dt.date) -> str | None:
+    """The day a consulate's interviews began again since the pause, or None while the rule above doesn't hold. A report
+    sent here and a sheet's case on one day may be one person's, so a day counts the larger of the two, never both."""
+    on = {d: max(from_reports.count(d), from_cases.count(d)) for d in {*from_reports, *from_cases}}
+    recent = [d for d in on if d >= _plus(today, -(AGAIN_WINDOW - 1))]
+    if len(recent) < AGAIN_DAYS or sum(on[d] for d in recent) < AGAIN_PEOPLE:
+        return None
+    days = sorted(on)
+    # Back from the newest day to the last silence, which the pause's own first day can begin.
+    for i in range(len(days) - 1, -1, -1):
+        before = days[i - 1] if i else since
+        if (_day(days[i]) - _day(before)).days >= AGAIN_SILENCE:
+            return days[i]
+    return None
+
+
 def since_pause(cases: list[dict], reports: list[dict], today: dt.date, facts: dict | None = None) -> dict:
     """Each consulate with REPORT_FLOOR regular interviews or more reported since the pause began: how many, the first
     and the newest, newest first. Under that nothing says so, the count included. The first and the newest print as a day
     only when that day is a case's the search lists (`cases`), so public already; one from a report sent on this site is
-    one person's day at a named consulate, and prints as its month."""
+    one person's day at a named consulate, and prints as its month. `again` is when its interviews began again
+    (interviews_again), printed the same way, on a consulate where they did."""
     facts = facts or pause_facts()
-    days: dict[str, list[str]] = {}
-    listed: set[tuple[str, str]] = set()
+    sent: dict[str, list[str]] = {}
     for x in map(_from_report, reports):
         if regular_interview(x, today, facts):
-            days.setdefault(x["post"], []).append(x["interview"])
+            sent.setdefault(x["post"], []).append(x["interview"])
+    listed: dict[str, list[str]] = {}
     for x in filter(None, map(_from_case, cases)):
         if regular_interview(x, today, facts):
-            days.setdefault(x["post"], []).append(x["interview"])
-            listed.add((x["post"], x["interview"]))
-    as_shown = lambda post, day: day if (post, day) in listed else day[:7]  # noqa: E731
+            listed.setdefault(x["post"], []).append(x["interview"])
+    days = {p: [*sent.get(p, []), *listed.get(p, [])] for p in {*sent, *listed}}
+    as_shown = lambda post, day: day if day in listed.get(post, []) else day[:7]  # noqa: E731
     posts = sorted(({"post": p, "count": len(d), "first": as_shown(p, min(d)), "newest": as_shown(p, max(d))}
                     for p, d in days.items() if len(d) >= REPORT_FLOOR), key=lambda p: p["post"])
     # By month, then by how many: an order by the day would place a day that isn't shown.
     posts.sort(key=lambda p: (p["newest"][:7], p["count"]), reverse=True)
+    for p in posts:
+        began = interviews_again(sent.get(p["post"], []), listed.get(p["post"], []), facts["since"], today)
+        if began:
+            p["again"] = as_shown(p["post"], began)
     return {"today": today.isoformat(), "since": facts["since"], "posts": posts}
 
 

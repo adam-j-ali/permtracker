@@ -266,8 +266,12 @@ export default function PrivacyPage() {
                 The consulate handling your immigrant visa, the day the visa was issued and the day you entered the
                 US, if you enter them. We use the consulate only to estimate when your interview should be scheduled,
                 from the State Department&apos;s public scheduling figures for that consulate, and to show you how long
-                people there reported each step took. These facts count in the public figures only as &quot;Your Cases in the
-                Public Figures&quot; describes
+                people there reported each step took, apart from the email described next. These facts count in the
+                public figures only as &quot;Your Cases in the Public Figures&quot; describes
+              </li>{" "}
+              <li>
+                The consulate on your case. We use it to email you when people report immigrant visa interviews there
+                again. You can turn this off in Settings.
               </li>{" "}
               <li>
                 The day your immigrant visa was issued and the day you entered the United States. We use them to

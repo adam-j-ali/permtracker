@@ -40,6 +40,8 @@ import {
 import { groupRemindersByUser, type DigestReminderInput } from "./lib/reminderDigest";
 import { productUpdatesOff } from "./lib/productUpdates";
 import { CASE_NOTICE_WORDS, isCaseNoticeType } from "./lib/caseNoticeWords";
+import { interviewsAgainOf, type InterviewsAgain } from "./lib/caseNotices";
+import { savedFactUseOpen } from "./lib/savedFactUses";
 import { hasEarlyReminder } from "./lib/perm/deadlines/personalDocDeadlines";
 import { isNvcDayType, nvcDayNoticeOpen, nvcReadingsOf, nvcStepOfType, type NvcNoticeReading } from "./lib/nvcDayNotice";
 import { one } from "./lib/publicMirror";
@@ -48,7 +50,7 @@ import { copiesByCase } from "./lib/reminderRecipients";
 import { caseInSentence, givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
 import { savingEmail } from "./lib/emailAllowance";
-import { MS_PER_HOUR } from "./lib/time";
+import { MS_PER_HOUR, easternDay } from "./lib/time";
 import type { DeadlineDigestItem } from "./lib/reminderDigest";
 
 const log = loggers.scheduler;
@@ -157,7 +159,18 @@ export const runDeadlineReminders = internalAction({
       }
     }
 
-    const reminders = await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders, nvc ? { nvc } : {});
+    // The consulates people report interviews at again: the same, unread or old.
+    let again: InterviewsAgain | undefined;
+    if (savedFactUseOpen("interviewsAgain")) {
+      try {
+        const stored = (await one("SELECT body FROM reported_summary WHERE key = 'since-pause'"))?.body;
+        again = interviewsAgainOf(typeof stored === "string" ? stored : null, easternDay());
+      } catch (error) {
+        await recordError(ctx, "cron", "deadlineDigest.interviewsAgain", error);
+      }
+    }
+
+    const reminders = await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders, { ...(nvc ? { nvc } : {}), ...(again ? { again } : {}) });
 
     let processed = 0;
     const emailWorthy: Array<{
