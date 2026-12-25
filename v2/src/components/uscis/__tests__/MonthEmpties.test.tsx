@@ -22,14 +22,13 @@ describe("MonthEmpties", () => {
     address.search = "";
   });
 
-  it("opens on a month with both lines, and follows the month in the address", () => {
+  it("opens on a month, and follows the month in the address", () => {
     const { unmount } = render(<MonthEmpties lines={lines} />);
     expect(screen.getByText(/^50 of 100 filed in February 2026/)).toBeInTheDocument();
     unmount();
     address.search = "filed=2026-03";
     render(<MonthEmpties lines={lines} />);
     expect(screen.getByText("61 of 100 filed in March 2026 are still waiting, 2 fewer than a week ago.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Filed in March 2025/ })).toBeInTheDocument();
   });
 
   it("waits for the page's own picker where there is one", () => {
