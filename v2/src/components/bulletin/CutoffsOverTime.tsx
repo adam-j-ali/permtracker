@@ -66,6 +66,7 @@ function Mark({ country, className }: { country: CountryKey; className?: string 
   return <span aria-hidden="true" className={cn("block size-3 border border-current bg-current", LOOK[country].ink, LOOK[country].mark, className)} />;
 }
 
+const AND = new Intl.ListFormat("en-US");
 const keyOf = (category: string, country: CountryKey) => `${category}:${country}`;
 
 interface View {
@@ -261,13 +262,18 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
   const yTicks = dates.length > 0 ? dateTicks(lo, hi) : [];
   const xTicks = [...new Set([0, Math.round((n - 1) / 3), Math.round(((n - 1) * 2) / 3), n - 1])];
   const word = (cell: string) => cutoffLabel(parseCutoff(cell));
+  // Countries whose line is the same in every month drawn: only the last one painted can be seen.
+  // Not Map.groupBy: older Chrome has none.
+  const same = new Map<string, typeof rows>();
+  for (const r of rows) same.set(r.cells.join(), [...(same.get(r.cells.join()) ?? []), r]);
+  const stacked = [...same.values()].filter((g) => g.length > 1);
   const chartName = CHARTS.find((c) => c.key === view.chart)!.label;
   const label = `${CATEGORY_LABEL[view.category] ?? view.category}, ${chartName.toLowerCase()} cutoffs by country, ${bulletinMonthLabel(from)} to ${bulletinMonthLabel(newest)}`;
 
   return (
     <div className="mt-6">
       <p className="text-sm text-soft">{`${chartName} cutoff date, by bulletin month`}</p>{" "}
-      <div className="mt-2 grid grid-cols-[4.75rem_minmax(0,1fr)]">
+      <div className="mt-2 grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-2">
         <div aria-hidden="true" className="relative h-64 text-sm tabular-nums text-soft">
           {anyCurrent ? (
             <span className="absolute right-2 -translate-y-1/2 font-semibold text-foreground" style={{ top: `${CURRENT_AT}%` }}>
@@ -302,11 +308,21 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
                 />
               ))}
             </svg>
-            {/* A mark where a run of the line starts and on the newest bulletin: between them the steps speak. */}
-            {rows.flatMap((r) => {
+            {/* A mark where a run of the line starts and on the newest bulletin: between them the steps speak. Over a
+                long view those starts pile up, so each line gets a few, set apart from the other countries'. */}
+            {rows.flatMap((r, k) => {
               const runs = stepRuns(r.cells);
               const newestDrawn = runs.at(-1)?.at(-1);
-              const at = runs.map((run) => ({ i: run[0]!.start, iso: run[0]!.iso }));
+              const every = Math.ceil(n / 4);
+              const at =
+                n <= 40
+                  ? runs.map((run) => ({ i: run[0]!.start, iso: run[0]!.iso }))
+                  : runs.flat().flatMap((s) => {
+                      const first = Math.round((every * (k + 1)) / (rows.length + 1));
+                      const out: { i: number; iso: string | null }[] = [];
+                      for (let i = first; i < n - 1; i += every) if (i >= s.start && i < s.end) out.push({ i, iso: s.iso });
+                      return out;
+                    });
               if (newestDrawn?.end === n && !at.some((m) => m.i === n - 1)) at.push({ i: n - 1, iso: newestDrawn.iso });
               return at.map(({ i, iso }) => (
                 <span key={`${r.country}-${months[i]}`} data-mark={r.country} className="absolute -ml-1.5 -mt-1.5" style={{ left: `${x(i)}%`, top: `${y(iso)}%` }}>
@@ -340,6 +356,11 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
           </div>
         </ChartTips>
       </div>{" "}
+      {stacked.map((g) => (
+        <p key={g[0]!.country} className="mt-2 text-base text-soft">
+          {`${AND.format(g.map((r) => COUNTRY_LABEL[r.country]))} had the same dates in every month shown, so their lines lie on each other.`}
+        </p>
+      ))}{" "}
       <ul className="mt-6 border-t-2 border-border">
         {rows.map((r) => {
           const moved = periodMove(r.span);
