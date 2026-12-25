@@ -79,11 +79,6 @@ export function i751WindowOf(c: object): Pick<I751WindowResult, "opens" | "lastD
   }
 }
 
-/** Whether the two days hold for the case: an I-751 case not yet filed. */
-export function i751DeadlinesHold(c: I751DeadlineCase): boolean {
-  return c.caseBasis === "i751" && !i751Filed(c);
-}
-
 /** The day a kind falls on for the case, or undefined while the card's date is missing or isn't a real day. */
 export function i751DeadlineDate(type: I751DeadlineType, c: I751DeadlineCase): string | undefined {
   const days = i751WindowOf(c);

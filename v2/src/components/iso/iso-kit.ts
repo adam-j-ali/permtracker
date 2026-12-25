@@ -83,8 +83,6 @@ export function pathOf(points: Flat[], closed = false) {
   return points.map(([x, y], at) => `${at ? "L" : "M"}${tenth(x)} ${tenth(y)}`).join("") + (closed ? "Z" : "");
 }
 
-export const joinPaths = (paths: string[]) => paths.filter(Boolean).join("");
-
 export function roundedPlan({ x, y, w, d, r }: Plan, steps = 8): Plane[] {
   const radius = Math.max(0, Math.min(r, w / 2, d / 2));
   const corners: [number, number, number][] = [
@@ -274,16 +272,6 @@ export const rise = (at: Plane, from: number, to: number, projection: Projection
 export const ring = (cx: number, cy: number, radius: number, z: number, projection: Projection, steps = 40) =>
   onTop(circleRing(cx, cy, radius, steps), z, projection, true);
 
-export const pointsAt = (points: Point3[], projection: Projection): Flat[] => points.map((point) => iso(point, projection));
-
-export function dotGrid(x: number, y: number, columns: number, rows: number, gap: number, z: number, projection: Projection): Flat[] {
-  const dots: Flat[] = [];
-  for (let row = 0; row < rows; row++) {
-    for (let column = 0; column < columns; column++) dots.push(iso([x + column * gap, y + row * gap, z], projection));
-  }
-  return dots;
-}
-
 export function corners({ x, y, w, d }: Plan, inset = 0): Plane[] {
   return [
     [x + inset, y + inset],
@@ -339,48 +327,6 @@ export function ringSeam(ring: Plane[], z: number, projection: Projection) {
 
 export const sideSeam = (plan: Plan, z: number, projection: Projection, steps = 8) => ringSeam(ringOf(plan, steps), z, projection);
 
-export function sideRing(center: Point3, radius: number, axis: "x" | "y", projection: Projection, steps = 20) {
-  const [px, py, pz] = center;
-  const points: Flat[] = [];
-  for (let step = 0; step < steps; step++) {
-    const angle = (step / steps) * Math.PI * 2;
-    const u = radius * Math.cos(angle);
-    const v = radius * Math.sin(angle);
-    points.push(iso(axis === "x" ? [px, py + u, pz + v] : [px + u, py, pz + v], projection));
-  }
-  return pathOf(points, true);
-}
-
-export function coil(from: number, to: number, center: Plane, radius: number, turns: number, axis: "x" | "y", projection: Projection, perTurn = 16) {
-  const count = Math.max(1, Math.round(turns * perTurn));
-  const back: string[] = [];
-  const front: string[] = [];
-  let run: Flat[] = [];
-  let near: boolean | null = null;
-  for (let index = 0; index <= count; index++) {
-    const share = index / count;
-    const angle = share * turns * Math.PI * 2;
-    const u = radius * Math.cos(angle);
-    const v = radius * Math.sin(angle);
-    const along = from + (to - from) * share;
-    const point: Point3 = axis === "x" ? [along, center[0] + u, center[1] + v] : [center[0] + u, along, center[1] + v];
-    const normal: Point3 = axis === "x" ? [0, Math.cos(angle), Math.sin(angle)] : [Math.cos(angle), 0, Math.sin(angle)];
-    const facing = depthOf(normal, projection) > 0;
-    const flat = iso(point, projection);
-    if (near === null) near = facing;
-    if (facing !== near) {
-      run.push(flat);
-      (near ? front : back).push(pathOf(run));
-      run = [flat];
-      near = facing;
-      continue;
-    }
-    run.push(flat);
-  }
-  if (run.length > 1) (near ? front : back).push(pathOf(run));
-  return { back: back.join(""), front: front.join("") };
-}
-
 export interface Ticks {
   minor: string;
   major: string;
@@ -396,36 +342,6 @@ export function topTicks(from: number, to: number, step: number, every: number, 
     const a: Plane = axis === "x" ? [at, edge] : [edge, at];
     const b: Plane = axis === "x" ? [at, edge + length] : [edge + length, at];
     (big ? major : minor).push(lineOnTop(a, b, z, projection));
-  }
-  return { minor: minor.join(""), major: major.join("") };
-}
-
-export function sideTicks(from: number, to: number, step: number, every: number, face: number, top: number, lengths: [number, number], projection: Projection, axis: "x" | "y" = "x"): Ticks {
-  const minor: string[] = [];
-  const major: string[] = [];
-  const first = Math.ceil(from / step) * step;
-  for (let at = first, index = Math.round(first / step); at <= to + 1e-9; at += step, index++) {
-    const big = index % every === 0;
-    const length = big ? lengths[1] : lengths[0];
-    const a: Point3 = axis === "x" ? [at, face, top] : [face, at, top];
-    const b: Point3 = axis === "x" ? [at, face, top - length] : [face, at, top - length];
-    (big ? major : minor).push(segment(a, b, projection));
-  }
-  return { minor: minor.join(""), major: major.join("") };
-}
-
-export function radialTicks(cx: number, cy: number, radius: number, count: number, every: number, z: number, lengths: [number, number], projection: Projection, from = 0, span = Math.PI * 2): Ticks {
-  const minor: string[] = [];
-  const major: string[] = [];
-  const closed = Math.abs(span - Math.PI * 2) < 1e-9;
-  const steps = closed ? count : count + 1;
-  for (let index = 0; index < steps; index++) {
-    const angle = from + (index / count) * span;
-    const big = index % every === 0;
-    const inner = radius - (big ? lengths[1] : lengths[0]);
-    const sx = Math.sin(angle);
-    const sy = -Math.cos(angle);
-    (big ? major : minor).push(lineOnTop([cx + sx * inner, cy + sy * inner], [cx + sx * radius, cy + sy * radius], z, projection));
   }
   return { minor: minor.join(""), major: major.join("") };
 }
@@ -459,11 +375,6 @@ function axesAt(at: Plane, z: number, projection: Projection) {
 const matrixOf = (u: Flat, v: Flat, origin: Flat) =>
   `matrix(${thousandth(u[0])} ${thousandth(u[1])} ${thousandth(v[0])} ${thousandth(v[1])} ${thousandth(origin[0])} ${thousandth(origin[1])})`;
 
-export function holdStill(element: Element, [dx, dy]: Flat) {
-  const text = dx || dy ? `translate(${-dx} ${-dy})` : "";
-  element.querySelectorAll("[data-hold]").forEach((node) => (text ? node.setAttribute("transform", text) : node.removeAttribute("transform")));
-}
-
 export function topMatrix(at: Plane, z: number, projection: Projection, along: "x" | "y" = "x") {
   const { origin, x, y } = axesAt(at, z, projection);
   return along === "x" ? matrixOf(x, y, origin) : matrixOf([-y[0], -y[1]], x, origin);
@@ -473,11 +384,6 @@ export function sideMatrix(at: Plane, z: number, projection: Projection, face: "
   const { origin, x, y, z: up } = axesAt(at, z, projection);
   const down: Flat = [-up[0], -up[1]];
   return face === "left" ? matrixOf(x, down, origin) : matrixOf([-y[0], -y[1]], down, origin);
-}
-
-export function screenRise(height: number, projection: Projection) {
-  const { cosE, k } = cameraOf(projection);
-  return height * cosE * k;
 }
 
 export interface FitOptions {
@@ -567,19 +473,6 @@ export function dotsSvg(points: Array<Flat | [number, number, number]>, { size =
     .map(([x, y, alpha]: number[], index) => `<circle cx="${tenth(x!)}" cy="${tenth(y!)}" r="${size}"${alpha !== undefined && alpha < 1 ? ` fill-opacity="${Math.max(0, alpha).toFixed(2)}"` : ""}${pulse ? ` data-pulse="" style="--pulse-at:${(index * 137) % 1600}ms"` : ""}/>`)
     .join("");
   return `<g class="iso-dots" data-tone="${tone}">${dots}</g>`;
-}
-
-export type Faded = { d: string; alpha: number } | [string, number];
-
-export function fadedSvg(list: Faded[], style: LineStyle = {}) {
-  const groups = new Map<number, string>();
-  for (const entry of list) {
-    const [d, alpha] = Array.isArray(entry) ? entry : [entry.d, entry.alpha];
-    if (!d || !(alpha > 0.02)) continue;
-    const level = Math.min(1, Math.round(alpha * 20) / 20);
-    groups.set(level, (groups.get(level) ?? "") + d);
-  }
-  return [...groups].map(([alpha, d]) => (alpha >= 1 ? lineSvg(d, style) : `<g opacity="${alpha.toFixed(2)}">${lineSvg(d, style)}</g>`)).join("");
 }
 
 export interface WireStyle {

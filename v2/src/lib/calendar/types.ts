@@ -81,17 +81,6 @@ export const URGENCY_THRESHOLDS = {
   SOON: 30,
 } as const;
 
-/**
- * Urgency colors matching the design system.
- */
-export const URGENCY_COLORS: Record<Urgency, string> = {
-  overdue: "#DC2626", // Red-600
-  urgent: "#DC2626", // Red-600
-  soon: "#EA580C", // Orange-600
-  normal: "#059669", // Emerald-600
-  done: "#6B7280", // Gray-500
-} as const;
-
 // ============================================================================
 // Deadline Type Enum
 // ============================================================================
