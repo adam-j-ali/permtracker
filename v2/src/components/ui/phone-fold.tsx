@@ -126,7 +126,7 @@ export function PhoneFold({
         <CaretDownIcon
           weight="bold"
           aria-hidden="true"
-          className={cn("size-5 shrink-0 text-muted-foreground group-open/phonefold:rotate-180 transition-transform duration-200 motion-reduce:transition-none", still?.hide)}
+          className={cn("phonefold-caret size-5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none", still?.hide)}
         />
       </summary>{" "}
       {children}
