@@ -6,8 +6,8 @@ approved isn't counted, nor a day before WATCHED_FROM: read after the fact, a da
 replaced, and beside a watched day that reads as a stop that never happened (the I-360, December 2026). Each load works
 every note out afresh from the days it holds, so nothing is carried over.
 
-A day is judged once it has settled: SETTLE_DAYS old, and COVER of the form's open cases checked again since it. Its
-usual is the median of the same weekday over the BASE working days before the change (I-485 Mondays bring a tenth of a
+A day is judged once our checks have finished with it (settled_day in ingest_uscis_sample.py, the one rule every by-day
+figure uses), so a slow spell of our own never reads as one at USCIS. Its usual is the median of the same weekday over the BASE working days before the change (I-485 Mondays bring a tenth of a
 Tuesday), each counted as far as it had been seen at the same age. Weekends, federal holidays and any day the other
 forms were near nothing too (an office closed by order, or our own gap) are left out.
 
@@ -16,8 +16,8 @@ forms were near nothing too (an office closed by order, or our own gap) are left
                  dips that were over before anyone read them); after BASE days it's the usual pace, and the note ends
   started again  AGAIN_DAYS days in a row over SLOW of their usual
 
-A note is held back when the other forms fell with it, or when fewer than MIN_OTHERS can be compared: then the drop may be
-ours or a holiday week's. Counts only: no receipt number is kept.
+A note is held back when the other forms fell with it (a holiday week, a system down), or when fewer than MIN_OTHERS can
+be compared. Counts only: no receipt number is kept.
 """
 from __future__ import annotations
 
@@ -29,8 +29,6 @@ from statistics import median
 from lib_holidays import is_federal_holiday
 
 WATCHED_FROM = "2026-12-01"
-SETTLE_DAYS = 3
-COVER = 0.90
 BASE = 20
 MIN_DAY = 40
 STOP, STOP_DAYS = 0.15, 3
@@ -50,35 +48,32 @@ class FormPace:
     def __init__(self, decided_day: Callable[[str, str], str | None]) -> None:
         self._decided_day = decided_day
         self.approved: dict[str, Counter] = defaultdict(Counter)  # {form: {(USCIS's day, the day we saw it): cases}}
-        self.open: dict[str, Counter] = defaultdict(Counter)  # {form: {the day an open case was last checked: cases}}
 
-    def _close(self, form: str, moved: tuple[str, str], last: tuple[str, str]) -> None:
+    def _close(self, form: str, moved: tuple[str, str]) -> None:
         usc_on, seen = moved
         if form and seen:
             on = self._decided_day(seen, usc_on) or seen
             if on >= WATCHED_FROM:
                 self.approved[form][on, seen] += 1
-        if form and last[0] == "waiting":
-            self.open[form][last[1]] += 1
 
     def watch(self, rows: Iterable[tuple]) -> Iterator[tuple]:
         """Pass the history's rows through (receipt, form, status, grp, usc_on, first seen, last seen, ...), counting each
         receipt's first move into approved as the receipt ends."""
-        cur, form, moved, last = None, "", ("", ""), ("", "")
+        cur, form, moved, last = None, "", ("", ""), ""
         for row in rows:
             if row[0] != cur:
-                self._close(form, moved, last)
-                cur, form, moved, last = row[0], "", ("", ""), ("", "")
+                self._close(form, moved)
+                cur, form, moved, last = row[0], "", ("", ""), ""
             form = row[1] or form
-            if row[3] == "approved" and not moved[1] and last[0] and last[0] != "approved":
+            if row[3] == "approved" and not moved[1] and last and last != "approved":
                 moved = (row[4], row[5])
-            last = (row[3], row[6])
+            last = row[3]
             yield row
-        self._close(form, moved, last)
+        self._close(form, moved)
 
-    def figures(self, as_of: str) -> dict:
-        """The doc the pages read ('uscis_form_pace')."""
-        days = _Days(self, as_of)
+    def figures(self, as_of: str, settled: dt.date) -> dict:
+        """The doc the pages read ('uscis_form_pace'), judged to `settled`, the newest day our checks have finished with."""
+        days = _Days(self, as_of, settled)
         forms, held, past = {}, {}, {}
         for form in sorted(days.settled):
             runs = days.runs(form)
@@ -104,8 +99,11 @@ def _shown(run: dict) -> dict:
 class _Days:
     """Each form's settled working days with their counts, and the notes they add up to."""
 
-    def __init__(self, pace: FormPace, as_of: str) -> None:
+    def __init__(self, pace: FormPace, as_of: str, settled: dt.date) -> None:
         self.as_of = _day(as_of)
+        since = _day(WATCHED_FROM)
+        days = [since + dt.timedelta(days=i) for i in range((settled - since).days + 1)]
+        work = [d for d in days if d.weekday() < 5 and not is_federal_holiday(d)]
         self.settled: dict[str, list[dt.date]] = {}
         self._whole: dict[str, Counter] = {}
         self._late: dict[str, dict[dt.date, list[int]]] = {}
@@ -116,20 +114,9 @@ class _Days:
                 d = _day(on)
                 whole[d] += n
                 late[d] += [(_day(seen) - d).days] * n
-            newest = self._newest(pace.open.get(form) or Counter())
-            since = _day(WATCHED_FROM)
-            span = (newest - since).days
-            work = [since + dt.timedelta(days=i) for i in range(span + 1)]
-            self.settled[form] = [d for d in work if d.weekday() < 5 and not is_federal_holiday(d)]
+            self.settled[form] = work
             self._whole[form], self._late[form] = whole, late
         self._level = {f: self._levels(f) for f in self.settled}
-
-    def _newest(self, checked: Counter) -> dt.date:
-        """The newest day old enough whose open cases have been checked again since, bar 1 - COVER of them."""
-        day, total = self.as_of - dt.timedelta(days=SETTLE_DAYS), sum(checked.values())
-        while total and sum(n for last, n in checked.items() if last > day.isoformat()) < COVER * total and (self.as_of - day).days < 60:
-            day -= dt.timedelta(days=1)
-        return day
 
     def count(self, form: str, day: dt.date, age: int) -> int:
         """The day's approvals as far as they'd been seen `age` days after it."""

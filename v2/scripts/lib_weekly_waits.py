@@ -39,7 +39,6 @@ WEIGHT_MOVES = 0.05
 MIN_WEEK = 100
 MIN_WEEKS = 8  # fewer weeks than this is no line to read
 SOON_DAYS = 21  # about the 15 business days of the shorter premium clock
-SETTLE_DAYS = 3
 MONTH_DAYS = 365.25 / 12
 SINCE = "2023-10-01"
 
@@ -210,15 +209,16 @@ class WeeklyWaits:
                 out[at] = (quantile(got, 0.5), quantile(got, 0.75) - quantile(got, 0.25))
         return out
 
-    def figures(self, as_of: str, official: dict, checked: dict[str, int]) -> dict:
-        """The doc the pages read ('uscis_weekly_waits'); "forms" is empty when nothing passes, and `withheld` says why. A read with no approval in it says so in `reason`."""
+    def figures(self, as_of: str, official: dict, checked: dict[str, int], settled: dt.date) -> dict:
+        """The doc the pages read ('uscis_weekly_waits'), its days counted to `settled`, the newest our checks have
+        finished with (settled_day in ingest_uscis_sample.py): the newest week is the last whose Sunday has. "forms" is empty when nothing passes, and `withheld` says why. A read with no approval in it says so in `reason`."""
         if not self._approved:
             return {"as_of": as_of, "forms": {}, "reason": "the history held no approvals"}
         spans, by_million = self._spans(), weights(checked)
         names = array("d", [0.0]) * len(self._ranges)
         for name, at in self._ranges.items():
             names[at] = by_million.get(name[:MILLION], 1.0)
-        last = _day(as_of) - SETTLE_DAYS
+        last = settled.toordinal()
         forms: dict[str, dict] = {}
         withheld: dict[str, str] = {}
         for form, published in sorted(official.items()):

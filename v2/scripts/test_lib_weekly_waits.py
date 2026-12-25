@@ -54,10 +54,10 @@ def quarter_days(n):
             for y, mo in ((2025, 11), (2026, 2), (2026, 5), (2026, 8)) for w in range(n)]
 
 
-def read(cases, official, checked=None, as_of="2026-12-24"):
+def read(cases, official, checked=None, as_of="2026-12-24", settled=None):
     w = WeeklyWaits()
     seen = sum(1 for _ in w.watch(r for c in sorted(cases) for r in c))
-    doc = w.figures(as_of, official, checked or {})
+    doc = w.figures(as_of, official, checked or {}, settled or dt.date.fromisoformat(as_of) - dt.timedelta(days=3))
     check(seen == sum(len(c) for c in cases), "every row is passed on")
     return doc
 
@@ -73,7 +73,7 @@ official = {"I-140": {(2026, q): (3, 4.0) for q in (1, 2, 3, 4)}}
 doc = read(cases, official)
 form = doc["forms"]["I-140"]
 check([w[:3] for w in form["weeks"]] == [[d.isoformat(), 3, 61] for d in mondays], f"each week's count and median: {form['weeks']}")
-check("reason" in m.WeeklyWaits().figures("2026-12-24", official, {}), "nothing read: a reason, so the last document stays")
+check("reason" in m.WeeklyWaits().figures("2026-12-24", official, {}, dt.date(2026, 12, 21)), "nothing read: a reason, so the last document stays")
 m.MIN_WEEKS = 5
 check("only 4 weeks" in read(cases, official)["withheld"]["I-140"], "too few weeks: withheld, with why")
 m.MIN_WEEKS = 4
@@ -93,6 +93,9 @@ check(m.with_dropped({**now, "forms": {"I-140": {}, "I-360": {}}}, left)["droppe
 fresh = [approved(dt.date(2026, 12, 14) + dt.timedelta(days=i), 30) for i in range(3)]
 check(read(cases + fresh, official)["forms"]["I-140"]["weeks"][-1][0] == "2026-12-14", "a week three days past is listed")
 check(read(cases + fresh, official, as_of="2026-12-22")["forms"]["I-140"]["weeks"][-1][0] != "2026-12-14", "a week still filling isn't")
+check(read(cases + fresh, official, settled=dt.date(2026, 12, 19))["forms"]["I-140"]["weeks"][-1][0] != "2026-12-14"
+      and read(cases + fresh, official, settled=dt.date(2026, 12, 20))["forms"]["I-140"]["weeks"][-1][0] == "2026-12-14",
+      "a week is the newest only once our checks have finished with its Sunday")
 check(read(cases + fresh[:2], official)["forms"]["I-140"]["weeks"][-1][0] != "2026-12-14", "a week with too few approvals is withheld")
 
 three = {"I-140": {(2026, 1): (300, 4.0), **{(2026, q): (3, 4.0) for q in (2, 3, 4)}}}

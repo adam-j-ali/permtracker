@@ -19,14 +19,15 @@ work = [d for i in range(90) if (d := dt.date(2026, 12, 1) + dt.timedelta(days=i
         and d <= dt.date(2027, 2, 23)]
 
 
-def read(daily: dict[int, int], others: dict[int, int] | None = None, as_of: str = AS_OF, usual: int = 100, late: int = 0) -> dict:
+def read(daily: dict[int, int], others: dict[int, int] | None = None, as_of: str = AS_OF, usual: int = 100, late: int = 0,
+         settled: dt.date | None = None) -> dict:
     """I-130 brings `usual` a working day and the other forms 100, but for the working days named (counted from 0)."""
     pace = m.FormPace(None)
     for i, d in enumerate(work):
         pace.approved["I-130"][d.isoformat(), (d + dt.timedelta(days=late)).isoformat()] = daily.get(i, usual)
         for f in OTHERS:
             pace.approved[f][d.isoformat(), d.isoformat()] = (others or {}).get(i, 100)
-    return pace.figures(as_of)
+    return pace.figures(as_of, settled or work[-1])
 
 
 day = lambda i: work[i].isoformat()
@@ -59,21 +60,17 @@ check(got["forms"] == {}, "a day every form was at nothing isn't one of the thre
 pace = m.FormPace(None)
 for d in work:
     pace.approved["I-130"][d.isoformat(), d.isoformat()] = 0 if d >= work[-3] else 100
-check("other forms" in pace.figures(AS_OF)["held"]["I-130"], "nothing to compare with: held back")
+check("other forms" in pace.figures(AS_OF, work[-1])["held"]["I-130"], "nothing to compare with: held back")
 
 # Weekdays, ages and checks.
 got = read({i: 5 for i, d in enumerate(work) if d.weekday() == 0})
 check(got["past"]["I-130"] == [], f"a form that's always quiet on Mondays hasn't stopped: {got['past']}")
 got = read({}, late=4)
 check(got["forms"] == {} and got["past"]["I-130"] == [], f"a day not yet seen is compared with days counted as young: {got['past']}")
-pace = m.FormPace(None)
-pace.approved["I-130"] = m.Counter({(d.isoformat(), d.isoformat()): 100 for d in work[:-3]})
-for f in OTHERS:
-    pace.approved[f] = m.Counter({(d.isoformat(), d.isoformat()): 100 for d in work})
-pace.open["I-130"] = m.Counter({day(last - 3): 20, AS_OF: 80})
-check(pace.figures(AS_OF)["forms"] == {}, "a fifth of the open cases not checked since: those days aren't judged")
-pace.open["I-130"] = m.Counter({AS_OF: 100})
-check(pace.figures(AS_OF)["forms"]["I-130"]["kind"] == "stopped", "all checked since: they are")
+slow = {last - i: 5 for i in range(3)}
+got = read(slow, settled=work[-4])
+check(got["forms"] == got["held"] == {} and got["judged_to"] == day(last - 3), "days our checks haven't finished with aren't judged")
+check(read(slow)["forms"]["I-130"]["kind"] == "stopped", "once they have, they are")
 
 # What the file's rows count as.
 rows = [("A", "I-360", "Case Was Received", "waiting", "2026-10-01", "2026-12-02", "2026-12-08"),
@@ -86,6 +83,5 @@ from ingest_uscis_sample import decided_day  # noqa: E402
 pace = m.FormPace(decided_day)
 check(list(pace.watch(iter(rows))) == rows, "the rows pass through")
 check(dict(pace.approved["I-360"]) == {("2026-12-07", "2026-12-09"): 1}, f"a case counts once, on its first approval, whatever the words; one first seen approved isn't a move: {dict(pace.approved)}")
-check(dict(pace.open["I-360"]) == {"2026-12-23": 1}, "an open case and when it was last checked")
 
 raise SystemExit(1 if fails else 0)
