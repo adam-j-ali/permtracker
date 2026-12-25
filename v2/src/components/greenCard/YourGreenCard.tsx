@@ -61,7 +61,7 @@ import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCar
 import { stepPicture } from "@/lib/dayPictures";
 import { forCase, onCase, type CaseName } from "@/lib/myCase/whose";
 import { CardPicture } from "@/components/ui/page-picture";
-import { APP_PAGE_TITLE } from "@/lib/pageTitle";
+import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * "Your case": the home for a person waiting on their own case. One answer first, in a card of its own: which
@@ -130,7 +130,8 @@ export function YourGreenCard({
       <div className="space-y-5">
       <header>
         <div className="flex flex-wrap items-center gap-3">
-          <Top className={APP_PAGE_TITLE}>Your case</Top>{" "}
+          {/* The page's own title only when it is one: under the journey it's a section among sections. */}
+          <Top className={Top === "h1" ? APP_PAGE_TITLE : SECTION_TITLE}>Your case</Top>{" "}
           {sample ? (
             <Badge variant="outline" className="border-dashed font-normal">
               Sample
@@ -172,7 +173,7 @@ export function YourGreenCard({
 
       {places.length > 0 ? (
         <section aria-labelledby="your-place">
-          <Sub id="your-place" className="font-heading text-2xl font-bold">
+          <Sub id="your-place" className={SECTION_TITLE}>
             Your place in line
           </Sub>{" "}
           <ForCase whose={data.whose} />{" "}
