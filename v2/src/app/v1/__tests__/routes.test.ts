@@ -30,8 +30,8 @@ function routeFiles(dir: string, at = ""): { path: string; src: string }[] {
 }
 
 const ROUTES = routeFiles(V1);
-/** The three that describe the API and hold no data, and the catch-all. */
-const DESCRIBING = new Set(["/", "/openapi.json", "/health"]);
+/** The ones that describe the API and hold no data, and the catch-all. */
+const DESCRIBING = new Set(["/", "/openapi.json", "/postman.json", "/health"]);
 const CATCH_ALL = "/{...unknown}";
 const keylessPaths = new Set(ENDPOINTS.filter((e) => e.keyless && e.path !== "/health").map((e) => e.path));
 
@@ -56,7 +56,7 @@ describe("every /v1 route follows the same rules", () => {
     }
   });
 
-  it("lets a browser on any site read the three that describe the API, and no route that returns records", () => {
+  it("lets a browser on any site read the ones that describe the API, and no route that returns records", () => {
     for (const r of ROUTES) {
       const open = /"Access-Control-Allow-Origin": "\*"/.test(r.src);
       expect(open, `${r.path} Access-Control-Allow-Origin: *`).toBe(DESCRIBING.has(r.path));

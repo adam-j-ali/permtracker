@@ -15,7 +15,10 @@ export function GET(): Response {
     linkset: [
       {
         anchor: API_BASE,
-        "service-desc": [{ href: `${API_BASE}/openapi.json`, type: "application/json", title: "OpenAPI 3.1 description" }],
+        "service-desc": [
+          { href: `${API_BASE}/openapi.json`, type: "application/json", title: "OpenAPI 3.1 description" },
+          { href: `${API_BASE}/postman.json`, type: "application/json", title: "Postman collection" },
+        ],
         "service-doc": [{ href: DEVELOPERS_URL, type: "text/html", title: "Developer page" }],
         status: [{ href: `${API_BASE}/health`, type: "application/json" }, STATUS_PAGE],
         "terms-of-service": [{ href: "https://permtracker.app/api-terms", type: "text/html" }],

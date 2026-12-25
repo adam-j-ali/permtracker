@@ -373,7 +373,11 @@ export default function DevelopersPage() {
           <a href={`${API_BASE}/openapi.json`} className="font-bold link">
             OpenAPI description
           </a>{" "}
-          has the same list for tools that read it.{" "}
+          and the{" "}
+          <a href={`${API_BASE}/postman.json`} className="font-bold link">
+            Postman collection
+          </a>{" "}
+          have the same list for tools that read it.{" "}
           <Link href="/status" className="font-bold link">
             Site status
           </Link>{" "}

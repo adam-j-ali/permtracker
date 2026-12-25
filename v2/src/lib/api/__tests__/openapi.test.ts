@@ -31,14 +31,17 @@ function routePaths(): string[] {
   return out.sort();
 }
 
+/** The files that describe the API, which aren't part of it. */
+const DESCRIPTIONS = ["/openapi.json", "/postman.json"];
+
 describe("the API description matches the API", () => {
   it("found the routes", () => {
     expect(routePaths().length).toBeGreaterThan(8);
   });
 
   it("describes every route, and every described path has a route", () => {
-    // The spec itself and the index describe the API rather than being part of it.
-    const routes = routePaths().filter((p) => p !== "/openapi.json");
+    // The spec, the collection and the index describe the API rather than being part of it.
+    const routes = routePaths().filter((p) => !DESCRIPTIONS.includes(p));
     expect([...new Set(ENDPOINTS.map((e) => e.path))].sort()).toEqual(routes);
   });
 
@@ -51,7 +54,7 @@ describe("the API description matches the API", () => {
   });
 
   it("gives every route file a handler for each method the spec describes, and no other", () => {
-    for (const path of routePaths().filter((p) => p !== "/openapi.json")) {
+    for (const path of routePaths().filter((p) => !DESCRIPTIONS.includes(p))) {
       const file = join(V1, ...path.split("/").filter(Boolean).map((seg) => seg.replace(/^\{(.+)\}$/, "[$1]")), "route.ts");
       const src = readFileSync(file, "utf8");
       const exported = [...src.matchAll(/export (?:const|async function|function) (GET|POST|DELETE|PUT|PATCH)\b/g)].map((m) => m[1]).sort();
