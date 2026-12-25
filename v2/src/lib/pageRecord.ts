@@ -9,6 +9,7 @@ import { CONTENT_TYPE_CONFIG } from "@/lib/content/types";
 import { BROWSE_BUCKETS } from "@/lib/entityBrowse";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { POSTED_PLACES, USCIS_OFFICES } from "@/lib/uscisOffices";
+import { API_PLANS } from "@convex/lib/apiPlans";
 import { PREMIUM_FORMS } from "@convex/lib/perm";
 
 /**
@@ -438,7 +439,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "developers",
     llms: "data",
     about:
-      `A search for agents at ${SITE_URL}/.well-known/search?q=your+words, answering in Markdown with the matching pages, employers, law firms and articles. A free JSON API at ${API_BASE}, with keys from Settings. OpenAPI 3.1 describes it in full at ${API_BASE}/openapi.json. An MCP server at ${MCP_URL} needs no key, and its ${MCP_TOOLS.length} read-only tools cover every read endpoint. They look up a PERM, prevailing wage, H-1B LCA, H-2A, H-2B or CW-1 case by number, or find one without its number. A PERM decision date can be estimated, and DOL's queues and the visa bulletin read. Employer, law firm and occupation records come with the SOC codes for a job title. USCIS's I-140 and I-485 figures, and how often it asks for evidence on a work visa petition, sit beside the approval shares by receipt block and month from our USCIS sample. The sample's step times come from the receipts it watched move. Last come each consulate's interview line, the timelines people reported (family-based ones apart), and how close our estimates land. With a key, /v1/watches follows a case or an employer for the account's webhooks. It also asks for a USCIS receipt alert or a receipt block follow, and a confirmed one's moves reach the same webhooks.`,
+      `A free JSON API for US immigration data at ${API_BASE}, with keys from Settings. The free plan allows ${API_PLANS.free.perMinute} calls a minute and ${API_PLANS.free.perDay} a day. OpenAPI 3.1 describes it in full at ${API_BASE}/openapi.json and a Postman collection is at ${API_BASE}/postman.json for trying it. With a key, webhooks report the moves of a case or an employer it follows. A search for agents at ${SITE_URL}/.well-known/search?q=your+words answers in Markdown with the matching pages, employers, law firms and articles.`,
+  },
+  {
+    path: "/developers#assistants",
+    llms: "data",
+    family: "MCP server for AI assistants",
+    about:
+      `At ${MCP_URL}, with no key needed. Its ${MCP_TOOLS.length} read-only tools cover every read endpoint. They look up a PERM, prevailing wage, H-1B LCA, H-2A, H-2B or CW-1 case, estimate a PERM decision date, and read DOL's queues and the visa bulletin. They also answer with employer, law firm and occupation records, USCIS figures, consulate lines and reported timelines.`,
   },
   {
     path: "/app",
