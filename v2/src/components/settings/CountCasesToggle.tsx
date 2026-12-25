@@ -48,7 +48,7 @@ export default function CountCasesToggle() {
   }
 
   return (
-    <SettingsCard title="Public wait times" picture="bars">
+    <SettingsCard title="Public wait times">
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1">
           <Label htmlFor="count-cases-toggle" className="text-sm font-medium text-foreground">

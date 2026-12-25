@@ -16,8 +16,6 @@
 "use client";
 
 import { parseISO } from "date-fns";
-import { BoldPicture } from "@/components/ui/bold-picture";
-import { casePicture } from "@/lib/dayPictures";
 import { cn } from "@/lib/utils";
 import type { CaseStatus, GreenCardDates, ProgressStatus } from "@/lib/perm";
 import { extractMilestones, extractRangeBars } from "@/lib/timeline/milestones";
@@ -207,7 +205,7 @@ export function TimelineRow({
       <div
         className={cn(
           "sticky left-0",
-          "flex items-center gap-2 px-3",
+          "flex flex-col justify-center px-3",
           "bg-card border-r border-border",
           SIDEBAR_WIDTH_CLASSES,
           // Match row hover (theme-aware)
@@ -216,8 +214,6 @@ export function TimelineRow({
         style={{ zIndex: Z_INDEX.stickyLabel }}
         role="rowheader"
       >
-        <BoldPicture name={casePicture(caseData)} framed className="hidden w-10 shrink-0 p-0.5 sm:block" />
-        <div className="flex min-w-0 flex-1 flex-col justify-center">
         {/* Case name - clickable to navigate */}
         <button
           type="button"
@@ -237,7 +233,6 @@ export function TimelineRow({
         </button>
         <div className="truncate text-sm text-muted-foreground leading-tight" title={caseData.positionTitle}>
           {caseData.positionTitle}
-        </div>
         </div>
       </div>
 

@@ -1,9 +1,7 @@
 import type { BoldPictureName } from "./boldPictures";
-import { FORM_FACES } from "./uscisFormFaces";
 
 /**
- * The picture a dated line wears, read from the words the page prints for it: the one list for the calendar, the
- * journey, the case page and the notifications, so a kind of day looks the same wherever it's listed. The first rule
+ * The picture for a step, read from the words the page prints for it. The first rule
  * that fits wins, so what a day is (a request to answer, an interview, biometrics) comes before the filing it's on.
  */
 const RULES: readonly [RegExp, BoldPictureName][] = [
@@ -63,46 +61,6 @@ export function stepPicture(step: { key: string; name: string }): BoldPictureNam
   return said === "date" ? "folder" : said;
 }
 
-/** The picture for a case's next step, in the words the case page prints ("Wait for I-140 decision", "File I-140"). */
-export function nextStepPicture(action: string): BoldPictureName {
-  if (/^wait\b/i.test(action)) return "wait";
-  if (/^plan\b/i.test(action)) return "signpost";
-  if (/notice of filing|\bads?\b/i.test(action)) return "news";
-  return dayPicture(action);
-}
-
-/** The picture for a notice: what came for a request or a reminder's day, else what its words are about. */
-export function noticePicture(n: { type: string; title: string; message: string; deadlineType?: string }): BoldPictureName {
-  if (n.type === "rfe_alert" || n.type === "rfi_alert") return "email";
-  const said = dayPicture(n.type === "deadline_reminder" ? `${n.deadlineType ?? ""} ${n.title}` : `${n.title}: ${n.message}`);
-  if (/\bdeleted\b/i.test(n.title)) return "crate";
-  if (/^(?:case progress|stage) updated/i.test(n.title)) return "signpost";
-  return said === "date" && n.type !== "deadline_reminder" ? "folder" : said;
-}
-
-/** The picture for a case or receipt number, by the form it's on. */
-export function formPicture(form: string): BoldPictureName {
-  return FORM_FACES[form]?.picture ?? (/^PERM$/.test(form) ? "employer" : /wage|PWD|LCA/i.test(form) ? "coins" : /H-2|CW-1/.test(form) ? "practice" : "folder");
-}
-
-/** What each kind of email alert is about, the same picture its tile wears on /perm-case-alerts. */
-const ALERTS: Readonly<Record<string, BoldPictureName>> = {
-  case: "folder",
-  uscis: "card",
-  block: "queue",
-  month: "month",
-  queue: "month",
-  posted: "wait",
-  policy: "books",
-  bulletin: "date",
-  employer: "employer",
-  newsletter: "news",
-  news: "bell",
-  digest: "email",
-};
-
-export const alertPicture = (kind: string): BoldPictureName => ALERTS[kind] ?? "bell";
-
 /** The road a case is on, when it isn't PERM's: its own subject. */
 const BASES: Readonly<Record<string, BoldPictureName>> = {
   family: "family",
@@ -119,20 +77,6 @@ const BASES: Readonly<Record<string, BoldPictureName>> = {
 
 /** A work visa case, by its kind. */
 const KINDS: Readonly<Record<string, BoldPictureName>> = { h1b: "practice", h2a: "crate", h2b: "belongings", cw1: "map" };
-
-/** A PERM case, by the step it's at. */
-const STAGES: Readonly<Record<string, BoldPictureName>> = { pwd: "coins", recruitment: "news", eta9089: "queue", i140: "employer", i485: "card", complete: "certificate", closed: "safe" };
-
-/**
- * The one picture a case wears in every list: what kind of case it is, or for a PERM case the step it's at, so a list
- * of them is told apart by sight.
- */
-export function casePicture(c: { caseStatus?: string; caseType?: string | null; caseBasis?: unknown; i485FilingDate?: string | null; i485ReceiptDate?: string | null; i485ReceiptNumber?: string | null }): BoldPictureName {
-  const kind = KINDS[c.caseType ?? ""] ?? BASES[typeof c.caseBasis === "string" ? c.caseBasis : ""];
-  if (kind) return kind;
-  const adjusting = c.caseStatus !== "closed" && c.caseStatus !== "complete" && (c.i485FilingDate || c.i485ReceiptDate || c.i485ReceiptNumber);
-  return adjusting ? "card" : (STAGES[c.caseStatus ?? ""] ?? "folder");
-}
 
 /** A kind of case before it's made, for the pickers. */
 export const kindPicture = (key: string): BoldPictureName => KINDS[key] ?? BASES[key] ?? (key === "employment" ? "employer" : "card");

@@ -8,7 +8,6 @@ import { XIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
-import { BoldPicture } from "@/components/ui/bold-picture";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { useFocusNext } from "@/components/ui/use-focus-next";
 import { someoneIsAsking } from "@/hooks/useAskTurn";
@@ -178,7 +177,6 @@ function AskBox({
       className="fixed left-[calc(1rem_+_env(safe-area-inset-left,0px))] right-[calc(1rem_+_env(safe-area-inset-right,0px))] bottom-[calc(var(--bottom-bar-h,0px)_+_5.25rem_+_env(safe-area-inset-bottom,0px))] z-40 border-2 border-foreground bg-card shadow-hard sm:left-auto sm:w-88 md:right-[calc(1.5rem_+_env(safe-area-inset-right,0px))] md:bottom-[calc(var(--bottom-bar-h,0px)_+_5.75rem_+_env(safe-area-inset-bottom,0px))]"
     >
       <div className="flex items-stretch border-b-2 border-foreground">
-        <BoldPicture name="stamp" className="flex w-16 shrink-0 items-center border-r-2 border-foreground p-1" />{" "}
         <h2 id={id} className="flex min-w-0 flex-1 items-center px-3 py-2 font-heading text-base font-bold leading-snug">
           How would you rate PERM Tracker?
         </h2>{" "}

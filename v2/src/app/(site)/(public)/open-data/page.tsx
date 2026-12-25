@@ -49,9 +49,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
-import { BoldPicture } from "@/components/ui/bold-picture";
 import { ListPages } from "@/components/ui/list-pages";
-import type { BoldPictureName } from "@/lib/boldPictures";
 
 const TITLE = "Open Data: Visa Bulletin and DOL History";
 const DESCRIPTION =
@@ -91,22 +89,6 @@ function missingMonths(held: string[]): number {
   const span = toIndex(sorted[sorted.length - 1]!) - toIndex(sorted[0]!) + 1;
   return span - new Set(sorted).size;
 }
-
-/** The small picture beside each figure to quote: the one for the page it's on. */
-const FIGURE_PICTURE: Record<string, BoldPictureName> = {
-  "/uscis-receipt-blocks": "crate",
-  "/uscis-processing-times": "wait",
-  "/i485-by-field-office": "card",
-  "/i140-awaiting-visa": "queue",
-  "/uscis-processing-times/i-130": "queue",
-  "/visa-bulletin/family": "date",
-  "/uscis-rfe-rates": "email",
-  "/daca": "month",
-  "/tps": "compass",
-  "/uscis-processing-times/i-526e": "coins",
-  "/tools/i485-queue-position": "queue",
-  "/green-card-timelines": "after",
-};
 
 const BULLETIN_FIELDS: Array<[keyof BulletinRow, string]> = [
   ["bulletin_month", "The bulletin's own month, YYYY-MM."],
@@ -285,14 +267,9 @@ export default async function OpenDataPage() {
             const kind = datasetKind(f.dataset);
             return (
               <li key={f.dataset} className="flex flex-col border-2 border-border bg-card p-4">
-                <div className="flex items-start gap-3">
-                  <BoldPicture name={FIGURE_PICTURE[f.href] ?? "stamp"} framed className="w-12 shrink-0" />
-                  <div className="min-w-0">
-                    <h3 className="font-heading text-lg font-bold leading-tight">{keepWhole(datasetLabel(f.dataset))}</h3>{" "}
-                    <p className="mt-1 text-sm font-semibold text-muted-foreground">{KIND_NAME[kind ?? "official"]}</p>{" "}
-                    {date ? <p className="text-sm font-semibold tabular-nums">{`${date}.`}</p> : null}
-                  </div>
-                </div>{" "}
+                <h3 className="font-heading text-lg font-bold leading-tight">{keepWhole(datasetLabel(f.dataset))}</h3>{" "}
+                <p className="mt-1 text-sm font-semibold text-muted-foreground">{KIND_NAME[kind ?? "official"]}</p>{" "}
+                {date ? <p className="text-sm font-semibold tabular-nums">{`${date}.`}</p> : null}{" "}
                 <Link href={f.href} className="link mt-auto inline-flex min-h-11 items-center pt-2 font-bold">
                   {keepWhole(pageName(f.href) ?? f.href)}
                 </Link>{" "}

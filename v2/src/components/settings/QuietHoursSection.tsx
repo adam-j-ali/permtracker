@@ -231,7 +231,7 @@ export default function QuietHoursSection({
   const timezoneDisplay = getTimezoneFriendlyName(profile.timezone);
 
   return (
-    <SettingsCard title="Quiet hours" picture="wait" description="Hold push notifications during set hours. Urgent ones still come through, and email isn’t held.">
+    <SettingsCard title="Quiet hours" description="Hold push notifications during set hours. Urgent ones still come through, and email isn’t held.">
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1 space-y-0.5">
           <Label htmlFor="quiet-hours-enabled" className="text-sm font-medium">

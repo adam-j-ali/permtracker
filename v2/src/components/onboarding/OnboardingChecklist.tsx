@@ -10,8 +10,6 @@ import { useOnboarding } from "./OnboardingProvider";
 import { CHECKLIST_ITEMS } from "@/lib/onboarding/constants";
 import { waitingChecklist } from "@/lib/onboarding/waitingChecklist";
 import { homeAlertsFrom } from "@/lib/greenCard/build";
-import { BoldPicture } from "@/components/ui/bold-picture";
-import type { BoldPictureName } from "@/lib/boldPictures";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -97,23 +95,8 @@ function ChecklistFrame({ done: stepsDone, total: steps, children }: { done: num
   );
 }
 
-/** What each step still to do is about, the caseload side's (src/lib/onboarding/constants.ts) and the waiting side's. */
-const STEP_PICTURE: Readonly<Record<string, BoldPictureName>> = {
-  create_case: "folder",
-  add_dates: "date",
-  explore_calendar: "month",
-  setup_notifications: "bell",
-  try_assistant: "find",
-  explore_settings: "safe",
-  add_case: "folder",
-  add_petition: "employer",
-  add_interview: "interview",
-  add_category: "signpost",
-  turn_on_alerts: "bell",
-};
-
 /** One step's box and words; the caller makes it a button or a link. */
-function StepFace({ id, label, description, complete, clickable }: { id?: string; label: string; description: string; complete: boolean; clickable: boolean }) {
+function StepFace({ label, description, complete, clickable }: { label: string; description: string; complete: boolean; clickable: boolean }) {
   return (
     <>
       <div
@@ -134,7 +117,6 @@ function StepFace({ id, label, description, complete, clickable }: { id?: string
           </p>
         )}
       </div>
-      {!complete && id ? <BoldPicture name={STEP_PICTURE[id] ?? "folder"} framed className="w-14 shrink-0 p-0.5" /> : null}{" "}
       {clickable && <CaretRightIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />}
     </>
   );
@@ -170,7 +152,7 @@ function ManagingChecklist() {
             disabled={!isClickable}
             className={cn(ROW, isClickable ? "cursor-pointer hover:bg-muted" : "cursor-default")}
           >
-            <StepFace id={item.id} label={item.label} description={item.description} complete={isComplete} clickable={isClickable} />
+            <StepFace label={item.label} description={item.description} complete={isComplete} clickable={isClickable} />
           </button>
         );
       })}
@@ -203,7 +185,7 @@ function WaitingChecklist() {
           </div>
         ) : (
           <Link key={item.id} href={item.href} className={cn(ROW, "hover:bg-muted")}>
-            <StepFace id={item.id} label={item.label} description={item.description} complete={false} clickable />
+            <StepFace label={item.label} description={item.description} complete={false} clickable />
           </Link>
         ),
       )}

@@ -1,4 +1,14 @@
 import type { Metadata } from "next";
+import {
+  BellRingingIcon,
+  BuildingsIcon,
+  CalendarCheckIcon,
+  CurrencyDollarIcon,
+  EnvelopeSimpleIcon,
+  GridFourIcon,
+  IdentificationCardIcon,
+  NewspaperIcon,
+} from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 
 import { PageSection } from "@/components/data/PageSection";
@@ -20,7 +30,6 @@ import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PendingLink } from "@/components/ui/pending-link";
-import { BoldPicture } from "@/components/ui/bold-picture";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -96,14 +105,14 @@ const FAQS = [
 ];
 
 const KINDS = [
-  { id: "case", picture: "folder", title: "Your case", note: "DOL changes its status" },
-  { id: "uscis", picture: "card", title: "USCIS receipt", note: "USCIS changes its status" },
-  { id: "block", picture: "queue", title: "Receipt block", note: "its cases move" },
-  { id: "month", picture: "month", title: "Filing month", note: "DOL reaches it" },
-  { id: "wage", picture: "coins", title: "Wage request", note: "DOL reaches its month" },
-  { id: "bulletin", picture: "date", title: "Visa bulletin", note: "your line's cutoff moves" },
-  { id: "employer", picture: "employer", title: "An employer", note: "its cases change status" },
-  { id: "digest", picture: "news", title: "Weekly digest", note: "one email on Tuesdays" },
+  { id: "case", icon: BellRingingIcon, title: "Your case", note: "DOL changes its status" },
+  { id: "uscis", icon: IdentificationCardIcon, title: "USCIS receipt", note: "USCIS changes its status" },
+  { id: "block", icon: GridFourIcon, title: "Receipt block", note: "its cases move" },
+  { id: "month", icon: CalendarCheckIcon, title: "Filing month", note: "DOL reaches it" },
+  { id: "wage", icon: CurrencyDollarIcon, title: "Wage request", note: "DOL reaches its month" },
+  { id: "bulletin", icon: EnvelopeSimpleIcon, title: "Visa bulletin", note: "your line's cutoff moves" },
+  { id: "employer", icon: BuildingsIcon, title: "An employer", note: "its cases change status" },
+  { id: "digest", icon: NewspaperIcon, title: "Weekly digest", note: "one email on Tuesdays" },
 ] as const;
 
 export default function Page() {
@@ -119,14 +128,14 @@ export default function Page() {
       {/* Two across on a phone, so all eight and the case box under them share the first two screens. */}
       <nav aria-label="Alerts on this page" className="mt-6" data-answer="">
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 [&>*]:min-w-0">
-          {KINDS.map(({ id, picture, title, note }) => (
+          {KINDS.map(({ id, icon: Icon, title, note }) => (
             <li key={id}>
               <a
                 href={`#${id}`}
-                className="flex h-full min-h-[44px] items-center gap-2 border-2 border-border bg-card p-2 max-[359px]:gap-1.5 max-[359px]:p-1.5 hover:bg-sage md:block md:p-0"
+                className="flex h-full min-h-[44px] items-start gap-2 border-2 border-border bg-card p-3 max-[359px]:gap-1.5 max-[359px]:p-2 hover:bg-sage"
               >
-                <BoldPicture name={picture} eager className="w-14 shrink-0 max-[359px]:w-8 md:w-full" />{" "}
-                <span className="min-w-0 md:block md:border-t-2 md:border-border md:p-3">
+                <Icon className="mt-0.5 size-5 shrink-0 text-primary-text" weight="duotone" aria-hidden="true" />{" "}
+                <span className="min-w-0">
                   <span className="block font-heading text-base font-bold leading-tight md:text-lg">{title}</span>{" "}
                   <span className="hidden text-sm leading-snug text-soft md:block">{note}</span>
                 </span>

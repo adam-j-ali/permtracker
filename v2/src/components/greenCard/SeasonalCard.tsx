@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { CaseActions } from "@/components/cases/CaseActions";
 
-import { CardPicture } from "@/components/ui/page-picture";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { cn } from "@/lib/utils";
@@ -14,7 +13,6 @@ export function SeasonalCard({ c, title }: { c: Record<string, unknown> & { _id:
   const receipt = typeof c.h2ReceiptNumber === "string" ? c.h2ReceiptNumber : null;
   return (
     <section aria-labelledby={heading} className="object object-mine p-5 sm:p-7">
-      <CardPicture name="practice" />{" "}
       <h2 id={heading} className="font-heading text-2xl font-bold">
         {keepWhole(title)}
       </h2>{" "}

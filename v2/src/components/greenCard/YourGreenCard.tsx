@@ -58,7 +58,7 @@ import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
 import { AlertList, alertsLine } from "@/components/greenCard/YourAlerts";
 import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
-import { formPicture, stepPicture } from "@/lib/dayPictures";
+import { stepPicture } from "@/lib/dayPictures";
 import { forCase, onCase, type CaseName } from "@/lib/myCase/whose";
 import { CardPicture } from "@/components/ui/page-picture";
 
@@ -589,7 +589,7 @@ function isUndecided(n: HomeNumber): boolean {
   return n.kind === "receipt" && !["approved", "denied", "withdrawn", "closed", "revoked", "rejected"].includes(n.grp ?? "");
 }
 
-/** One number as a tile: its form's picture, its form and number, its status and since when, the line that places it, the rest folded. */
+/** One number as a tile: its form and number, its status and since when, the line that places it, the rest folded. */
 function NumberTile({
   n,
   steps,
@@ -610,7 +610,6 @@ function NumberTile({
   const approved = n.block?.mix.groups.find((g) => g.key === "approved")?.n ?? 0;
   return (
     <li className="bg-tint p-4 sm:p-5">
-      <CardPicture name={formPicture(n.form)} className="w-16 sm:ml-4 sm:w-20" />{" "}
       <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="border-2 border-foreground bg-card px-2 py-0.5 font-mono text-sm font-bold">
           <KeepWhole>{n.form}</KeepWhole>

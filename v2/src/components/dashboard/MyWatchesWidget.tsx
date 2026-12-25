@@ -19,9 +19,7 @@ import { useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
-import { BoldPicture } from "@/components/ui/bold-picture";
 import { Button } from "@/components/ui/button";
-import { alertPicture } from "@/lib/dayPictures";
 import { toast } from "@/lib/toast";
 import { MAIL_KINDS, NOTIFICATION_SETTINGS_PATH, subscriptionRows, type SubscriptionRow } from "@/lib/mailKinds";
 import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
@@ -57,7 +55,6 @@ export function MyWatchesView({
           const one = MAIL_KINDS[row.kind].one;
           return (
             <li key={key} className="flex min-h-14 flex-wrap items-center justify-between gap-3 py-3">
-              <BoldPicture name={alertPicture(row.kind)} framed className="w-12 shrink-0 p-0.5 sm:w-14" />{" "}
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{one}</p>{" "}
                 <p

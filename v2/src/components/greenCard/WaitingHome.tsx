@@ -28,7 +28,6 @@ import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { CardPicture } from "@/components/ui/page-picture";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
@@ -185,7 +184,6 @@ export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): Reac
   const running = !!k && today >= k.start;
   return (
     <section aria-labelledby="your-opt" className="object object-mine p-5 sm:p-7">
-      <CardPicture name="cap" />{" "}
       <h2 id="your-opt" className="font-heading text-2xl font-bold">
         <KeepWhole>Your OPT</KeepWhole>
       </h2>{" "}
@@ -225,7 +223,6 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
   const used = first && limit ? Math.min(1, Math.max(0, daysBetween(first, today) / Math.max(1, daysBetween(first, limit)))) : null;
   return (
     <section aria-labelledby="your-h1b" className="object object-mine p-5 sm:p-7">
-      <CardPicture name="passport" />{" "}
       {titled ? (
         <h2 id="your-h1b" className="font-heading text-2xl font-bold">
           <KeepWhole>Your H-1B</KeepWhole>

@@ -132,9 +132,21 @@ export default async function PermCasesPage() {
     : [];
   const lastMonth = liveSummary?.asOf ? filedLastMonth(wholeMonths, liveSummary.asOf.slice(0, 10)) : undefined;
 
+  // The decided card's picture: how many DOL decided in each of the last two years' months, from the published files.
+  const perMonth = new Map<string, number>();
+  for (const d of daily) perMonth.set(d.date.slice(0, 7), (perMonth.get(d.date.slice(0, 7)) ?? 0) + d.total);
+  const decidedMonths = [...perMonth].sort(([a], [b]) => a.localeCompare(b)).slice(-24);
+
   const figures: IndexFigure[] = [
     ...(meta
-      ? [{ kind: "measured" as const, label: "Decided, in DOL's published files", value: formatInt(meta.totalCases), note: `${monthYear(meta.firstDecisionDate)} to ${monthYear(meta.lastDecisionDate)}` }]
+      ? [{
+          kind: "measured" as const,
+          label: "Decided, in DOL's published files",
+          value: formatInt(meta.totalCases),
+          note: `${monthYear(meta.firstDecisionDate)} to ${monthYear(meta.lastDecisionDate)}`,
+          spark: decidedMonths.map(([, n]) => n),
+          sparkTips: decidedMonths.map(([m, n]) => `${monthYear(`${m}-01`)}\n${formatInt(n)} decided`),
+        }]
       : []),
     ...(liveSummary
       ? [
