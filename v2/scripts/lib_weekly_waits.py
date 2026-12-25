@@ -21,7 +21,9 @@ from array import array
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 
-APPROVAL = frozenset({"Case Approved", "Case Was Approved", "Approval Case Decision Rendered"})
+APPROVAL = frozenset({"Case Approved", "Case Was Approved", "Approval Case Decision Rendered",
+                      # A juvenile's I-360 opens on this and reads "Case Was Approved" weeks later.
+                      "Special Immigrant Juvenile Form I-360 Approved Without Deferred Action"})
 RECEIVED = "Case Was Received"
 RANGE = 9  # "IOE093741": the 10,000 numbers sharing these characters
 RANGE_FLOOR = 5  # received days a range needs before its median stands for a case

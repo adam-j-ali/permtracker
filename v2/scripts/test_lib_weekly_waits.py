@@ -112,6 +112,10 @@ weeks = read(near + undated, official)["forms"]["I-140"]["weeks"]
 check(weeks[0][2] == 92, f"a case with no received day takes the middle one of the numbers around it: {weeks[0]}")
 check(read(near[:4] + undated, official)["forms"] == {}, "too few received days around it: not dated, not counted")
 
+juvenile = [case(("Case Was Received", WAIT, (d - dt.timedelta(days=60)).isoformat()),
+                 ("Special Immigrant Juvenile Form I-360 Approved Without Deferred Action", APPROVED, d.isoformat())) for d in mondays for _ in range(3)]
+check([w[1] for w in read(juvenile, official)["forms"]["I-140"]["weeks"]] == [3] * 4, "a juvenile's approval counts on the words it opens with")
+
 # The weights reach the median, and a form they'd move isn't shown.
 mixed = [approved(d, w, prefix=p) for d in mondays for w, p in ((10, "IOE092000"), (10, "IOE092000"), (300, "IOE091000"))]
 checked = {**whole, "IOE09100": 100_000, "IOE09210": 100_000}
