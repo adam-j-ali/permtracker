@@ -37,7 +37,7 @@ export function SecuritySection() {
             <RecordList rows={ROWS} />{" "}
             <p className="mt-6 text-base text-soft">We don&apos;t sell your data or train AI on it.</p>
           </div>{" "}
-          <BoldPicture name="safe" framed className="mx-auto w-full max-w-[260px] p-4 lg:max-w-none" />
+          <BoldPicture name="safe" framed big className="mx-auto w-full max-w-[260px] p-4 lg:max-w-none" />
         </div>
       </div>
     </section>

@@ -52,7 +52,7 @@ export function CaseListEmptyState({
         data-testid="empty-state-new-user"
         className="flex flex-col items-center justify-center bg-tint px-5 py-12 text-center border-2 shadow-hard border-border sm:px-6 sm:py-16"
       >
-        <BoldPicture name="folder" framed className="mb-4 w-40" />{" "}
+        <BoldPicture name="folder" framed big className="mb-4 w-40" />{" "}
         <h2 className="font-heading text-2xl font-bold mb-2">No cases yet</h2>{" "}
         <p className="text-muted-foreground max-w-md mb-6">
           {onAddByNumber

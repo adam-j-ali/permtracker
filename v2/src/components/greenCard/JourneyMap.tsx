@@ -176,7 +176,7 @@ function Lane({ lane, today, first, alone }: { lane: JourneyLane; today: string;
     >
       {picture ? (
         <span className="flex items-center border-b-2 border-r-2 border-foreground bg-(--ground) p-2 [grid-area:pic] dark:bg-(--ground-dark) sm:p-4 lg:border-b-0" style={pictureGround(picture)}>
-          <BoldPicture name={picture} eager={first} className="w-full" />
+          <BoldPicture name={picture} eager={first} big className="w-full" />
         </span>
       ) : null}{" "}
       <div className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-4 [grid-area:head] sm:px-6", picture ? "border-b-2 border-foreground py-3 sm:border-b-0 sm:pt-6 sm:pb-0" : "pt-4 sm:pt-6")}>

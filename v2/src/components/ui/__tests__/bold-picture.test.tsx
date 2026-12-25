@@ -44,6 +44,26 @@ describe("the small colour pictures", () => {
     expect(readdirSync(path.join(ROOT, "public", "images", "bold")).sort()).toEqual(entries.map(([, p]) => path.basename(p.src)).sort());
   });
 
+  it("draws each one flat too, under the same name and size", () => {
+    const dir = path.join(ROOT, "public", "images", "flat");
+    expect(readdirSync(dir).sort()).toEqual(entries.map(([name]) => `${name}.svg`).sort());
+    for (const [name, p] of entries) {
+      const svg = readFileSync(path.join(dir, `${name}.svg`), "utf8");
+      expect(Buffer.byteLength(svg), name).toBeLessThan(6 * 1024);
+      expect(svg, name).toContain(`width="${p.width}" height="${p.height}"`);
+    }
+  });
+
+  it("is flat unless it stands alone, where a wide screen gets the 3D one", () => {
+    const flat = render(<BoldPicture name="queue" />).container;
+    expect(flat.querySelector("img")).toHaveAttribute("src", "/images/flat/queue.svg");
+    expect(flat.querySelector("source, [data-spot]")).toBeNull();
+    const big = render(<BoldPicture name="queue" big />).container;
+    expect(big.querySelector("source")).toHaveAttribute("srcset", "/images/bold/queue.svg");
+    expect(big.querySelector("img")).toHaveAttribute("src", "/images/flat/queue.svg");
+    expect(big.querySelector("[data-spot]")).not.toBeNull();
+  });
+
   it("uses every picture somewhere, and gives every topic one", () => {
     const all = sources(path.join(ROOT, "src"));
     for (const [name] of entries) expect(all.includes(`"${name}"`), name).toBe(true);
