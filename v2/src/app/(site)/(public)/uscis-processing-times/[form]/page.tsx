@@ -151,6 +151,7 @@ import { MonthEmpties } from "@/components/uscis/MonthEmpties";
 import { monthLinesOf } from "@/lib/monthLines";
 import { receiptsCoverage } from "@/lib/uscisCoverage";
 import { decidingLine, filedRecord, isFiledForm, NO_MONTH_FORECAST, paperMonths, waitMonth, WAITS_FROM_LINE } from "@/lib/filedMonths";
+import { MoreText } from "@/components/data/MoreText";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
 import { formMonthTitle, monthRowId } from "@/lib/uscisMonthShare";
@@ -1168,14 +1169,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       >
         {moves ? <PostedMoves form={page.form} moves={moves} /> : null}{" "}
         {startLine ? (
-          <div className="mb-5 max-w-3xl">
+          // The line over every posting is long: its newest figure stays on the page and the chart is one tap away.
+          <MoreText gist={`${startLine.name}: ${startLine.now}`} className="mb-5">
             {/* Nothing to pick (one category at one office): the line alone, with no client code. */}
             {choices.length > 1 || choices[0]!.offices.length > 1 ? (
               <PostedHistoryPicker choices={choices} initial={startLine} />
             ) : (
               <PostedLineFigure line={startLine} />
             )}
-          </div>
+          </MoreText>
         ) : null}{" "}
         <div className="object p-4 sm:p-5">
           <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />
