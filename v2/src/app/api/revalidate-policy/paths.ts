@@ -24,6 +24,8 @@ export const POLICY_PAGES = [
   "/tps",
   // The H-2B cap, from USCIS's own notices.
   "/seasonal-cases",
+  // Whether the H-4 work permit is still allowed, from DHS's own list of rules.
+  "/h-4-visa",
 ] as const;
 
 /**

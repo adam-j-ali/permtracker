@@ -886,7 +886,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 36,
     llms: "data",
     about:
-      "The H-4 visa and the H-4 spouse's work permit: USCIS's posted times for the H-4 work permit (Form I-765, category (c)(26)) filed with the extension or on its own, and for the H-4 extension and change of status on Form I-539, with the posting date; people's reported days; how the filing differs from the H-1B worker's own petition; who can get the work permit under 8 CFR 214.2(h)(9)(iv); and USCIS receipt tracking.",
+      "The H-4 visa and the H-4 spouse's work permit: USCIS's posted times for the H-4 work permit (Form I-765, category (c)(26)) filed with the extension or on its own, and for the H-4 extension and change of status on Form I-539, with the posting date; people's reported days; how the filing differs from the H-1B worker's own petition; who can get the work permit under 8 CFR 214.2(h)(9)(iv); whether it's still allowed, from DHS's own list of planned rules (RIN 1615-AD14); and a USCIS receipt check.",
   },
   {
     path: "/niw-processing-time",
