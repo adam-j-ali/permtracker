@@ -347,9 +347,24 @@ with tempfile.TemporaryDirectory() as tmp:
     (pathlib.Path(tmp) / ".next" / "server").mkdir(parents=True)
     (pathlib.Path(tmp) / ".next" / "server" / "x").write_bytes(b"0" * 1000)
     _last = {"serverGB": 6.5, "gb": 4.0, "measuredAt": 1_000}
-    check("a fresh measure is reused with this run's count", prune.server_size(tmp, 3 * G, _last, 1_000 + 3600) == (5.5, 1_000))
+    _free, prune.disk_free = prune.disk_free, lambda: 1000 * G
+    check("a fresh measure is reused with this run's count", prune.server_size(tmp, 3 * G, _last, 1_000 + 1800) == (5.5, 1_000))
     check("an old one is taken again", prune.server_size(tmp, 3 * G, _last, 1_000 + prune.MEASURE_EVERY_S) == (0.0, 1_000 + prune.MEASURE_EVERY_S))
     check("and a release never measured is measured", prune.server_size(tmp, 0, None, 50.0) == (0.0, 50))
+    prune.disk_free = lambda: prune.REST_FLOOR - 1
+    check("a disk running low is measured whole every time", prune.server_size(tmp, 3 * G, _last, 1_000 + 1800) == (0.0, 2_800))
+    prune.disk_free = _free
+    _uncounted = int(_re.search(r"^UNCOUNTED_GB = (\d+)$", (HERE / "bin" / "permtracker-alarm").read_text(), _re.M).group(1))
+    check("the caches can't grow past the alarm's uncounted line between two measures", 7 * prune.MEASURE_EVERY_S / 3600 < _uncounted)
+# A page whose own address ends in ".segments" is counted like any other; a page's segments are never counted twice.
+with tempfile.TemporaryDirectory() as tmp:
+    _rel = pathlib.Path(tmp)
+    (_rel / "server.js").write_text("")
+    _root = _rel / ".next" / "server" / "route-cache" / "APP_PAGE"
+    page(_root / "h1" / "x.segments" / "01")
+    page(_root / "h2" / "y")
+    _stems = sorted(pathlib.Path(s).name for _u, _s, s in prune.groups(str(_rel)))
+    check("a page under a folder named like segments is still counted", _stems == ["01", "y"], str(_stems))
 check("the live slot's two folders share 60 GB", prune.BUDGET["live"] * 2 == 60 * prune.GB,
       str(prune.BUDGET["live"] / prune.GB))
 check("the standby slot keeps no pages (it serves only after a rollback, which refills it)", prune.BUDGET["standby"] == 0)

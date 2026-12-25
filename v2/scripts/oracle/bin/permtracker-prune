@@ -212,8 +212,10 @@ def groups(release: str):
 
 def _groups_under(root: str, deployed: float):
     for d, dirs, files in os.walk(root):
-        # A page's segments are read with their page below, never a second time on their own.
-        dirs[:] = [x for x in dirs if not x.endswith(".segments")]
+        # A page's segments are read with their page below, never a second time on their own. Only a folder whose page
+        # is beside it: a page of its own can sit under an address that merely ends in ".segments".
+        here = set(files)
+        dirs[:] = [x for x in dirs if not (x.endswith(".segments") and x[: -len(".segments")] + ".meta" in here)]
         for f in files:
             if not f.endswith(".meta"):
                 continue
@@ -263,8 +265,9 @@ def tree_size(path: str) -> int:
 
 
 # How often the whole of .next/server is measured. It's a second walk over every file, so between two of them the
-# last answer's leftover (what Next holds that the cap doesn't count) is added to what this run counted.
-MEASURE_EVERY_S = 6 * 3600
+# last answer's leftover (what Next holds that the cap doesn't count) is added to what this run counted. An hour at the
+# most: the caches grow about 7 GB in one, under the 15 GB of uncounted pages the alarm speaks at.
+MEASURE_EVERY_S = 3600 - 60
 
 
 def last_report() -> dict:
@@ -279,7 +282,7 @@ def last_report() -> dict:
 def server_size(rel: str, counted: int, last: dict | None, now: float) -> tuple[float, int]:
     """What Next holds in .next/server, in GB, and when it was really measured."""
     measured = (last or {}).get("measuredAt")
-    if isinstance(measured, int) and 0 <= now - measured < MEASURE_EVERY_S:
+    if isinstance(measured, int) and 0 <= now - measured < MEASURE_EVERY_S and disk_free() >= REST_FLOOR:
         return round(counted / GB + max(0.0, last["serverGB"] - last["gb"]), 2), measured
     return round(tree_size(os.path.join(rel, ".next", "server")) / GB, 2), int(now)
 
