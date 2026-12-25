@@ -66,7 +66,7 @@ export function keylessGet<T>(
   read: (value: T) => Promise<ReadResult<unknown>>,
 ) {
   return async function GET(request: Request): Promise<NextResponse> {
-    const cors = corsHeaders(request.headers.get("origin"));
+    const cors = { ...corsHeaders(request.headers.get("origin")), "X-Request-Id": crypto.randomUUID() };
     const url = new URL(request.url);
     const parsed = parse(url);
     if (!parsed.ok) return apiError(400, "bad_request", parsed.message, { headers: cors });
@@ -95,7 +95,7 @@ export function keylessGet<T>(
     try {
       result = await read(parsed.value);
     } catch (err) {
-      console.error("[api] keyless read failed", url.pathname, err instanceof Error ? err.message : err);
+      console.error("[api] keyless read failed", cors["X-Request-Id"], url.pathname, err instanceof Error ? err.message : err);
       return apiError(500, "internal_error", "Something went wrong on our side. Try again shortly.", { headers: cors });
     }
     if (result.ok || result.status === 404) {

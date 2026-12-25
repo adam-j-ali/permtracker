@@ -27,6 +27,13 @@ import { softFail } from "@/lib/softRead";
 import { sourceState, sourceStatusRows, statusVerdict, type SourceState, type VerdictTone } from "@/lib/sourceStatus";
 import { checkedLabel } from "@/lib/time";
 import { PagePicture } from "@/components/ui/page-picture";
+import { UptimeHistory } from "@/components/status/UptimeHistory";
+import { queryStatic } from "@/lib/convexStatic";
+import { api } from "@convex/_generated/api";
+import { easternDay } from "@convex/lib/time";
+import { longDate } from "@convex/lib/months";
+import { historyOf } from "@convex/lib/uptime";
+import incidents from "../../../../../content/incidents.json";
 
 const TITLE = "Site Status and Data Freshness";
 const DESCRIPTION =
@@ -78,11 +85,14 @@ function serverPart(report: Awaited<ReturnType<typeof getServerReport>>): Part |
 export default async function StatusPage() {
   // Each read is a part the page can live without, and says so: an unread registry is the verdict "couldn't load",
   // never "nothing late"; an unread server report or check stamp leaves its line out.
-  const [freshness, server, checks] = await Promise.all([
+  const [freshness, server, checks, uptimeDays] = await Promise.all([
     getFreshness().catch(softFail<Record<string, DatasetFreshness>>("status.getFreshness", {})),
     getServerReport().catch(softFail("status.getServerReport", null)),
     getCheckTimes().catch(softFail("status.getCheckTimes", null)),
+    queryStatic(api.uptime.days, {}, revalidate).catch(softFail("status.uptime", null)),
   ]);
+  const history = uptimeDays ? historyOf(uptimeDays, easternDay()) : null;
+  const listed = incidents as { date: string; what: string }[];
   const verdict = statusVerdict(sourceStatusRows(freshness));
   const mark = VERDICT_MARK[verdict.tone];
   const caseRecord = freshness["perm-case-status"];
@@ -129,6 +139,23 @@ export default async function StatusPage() {
         ) : null}{" "}
         <p className="mt-4 text-sm text-muted-foreground">{`As of ${readNow()}.`}</p>
       </section>{" "}
+      {history ? (
+        <PageSection id="uptime" title="Has the site been answering?">
+          <UptimeHistory history={history} />
+        </PageSection>
+      ) : null}{" "}
+      {listed.length > 0 ? (
+        <PageSection id="incidents" title="Incidents">
+          <ul className="space-y-3 text-base leading-relaxed">
+            {listed.map((i) => (
+              <li key={`${i.date} ${i.what}`}>
+                <span className="font-bold">{longDate(i.date) ?? i.date}</span>{" "}
+                <span className="block text-soft">{keepWhole(i.what)}</span>
+              </li>
+            ))}
+          </ul>
+        </PageSection>
+      ) : null}{" "}
       {Object.keys(freshness).length > 0 ? (
         <PageSection
           id="sources"

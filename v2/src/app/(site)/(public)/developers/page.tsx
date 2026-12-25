@@ -375,7 +375,11 @@ export default function DevelopersPage() {
           <a href={`${API_BASE}/openapi.json`} className="font-bold link">
             OpenAPI description
           </a>{" "}
-          has the same list for tools that read it.{" "}
+          and the{" "}
+          <a href={`${API_BASE}/postman.json`} className="font-bold link">
+            Postman collection
+          </a>{" "}
+          have the same list for tools that read it.{" "}
           <Link href="/status" className="font-bold link">
             Site status
           </Link>{" "}
@@ -464,6 +468,12 @@ export default function DevelopersPage() {
             <code className="font-mono">detail</code> and <code className="font-mono">code</code>. The{" "}
             <code className="font-mono">error</code> object that version 1.0 sent is still inside it, unchanged, so code
             written against either keeps working.
+          </p>{" "}
+          <p>
+            Every answer to a call, and every refusal, carries an <code className="font-mono">X-Request-Id</code> header,
+            and a refusal&rsquo;s body has the same id as <code className="font-mono">requestId</code>. It&rsquo;s a
+            random number that says nothing about you or your question. Quote it when you write to support and we can
+            find that call.
           </p>{" "}
           <p>
             An address under <code className="font-mono">/v1</code> that isn&rsquo;t an endpoint answers 404 with the

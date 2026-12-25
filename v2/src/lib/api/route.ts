@@ -48,6 +48,7 @@ export function apiError(
   // what version 1 has always sent, word for word: a client written against it keeps working.
   const headers: Record<string, string> = { ...BASE_HEADERS, ...extra.headers, "Content-Type": "application/problem+json" };
   if (extra.retryAfter !== undefined) headers["Retry-After"] = String(extra.retryAfter);
+  const requestId = (headers["X-Request-Id"] ??= crypto.randomUUID());
   return NextResponse.json(
     {
       type: `${DOCS_URL}#${errorAnchor(code)}`,
@@ -55,6 +56,7 @@ export function apiError(
       status,
       detail: message,
       code,
+      requestId,
       ...(extra.retryAfter !== undefined ? { retryAfter: extra.retryAfter } : {}),
       error: {
         code,
@@ -62,6 +64,7 @@ export function apiError(
         ...(extra.retryAfter !== undefined ? { retryAfter: extra.retryAfter } : {}),
         ...(extra.url ? { url: extra.url } : {}),
         docs: DOCS_URL,
+        requestId,
       },
     },
     { status, headers },
@@ -137,6 +140,7 @@ export async function admitKeyed(request: Request, scope: ApiScope = "read"): Pr
 
   const minute = takeMinute(caller.keyId, plan.perMinute);
   const rateHeaders = {
+    "X-Request-Id": crypto.randomUUID(),
     "RateLimit-Limit": String(plan.perMinute),
     "RateLimit-Remaining": String(minute.remaining),
     "RateLimit-Reset": String(minute.reset),
@@ -217,8 +221,8 @@ export function apiGet<P extends Record<string, string>>(
         ? await (opts.sandbox ? opts.sandbox(ctx, params) : sandboxAnswer(url, params))
         : await run(ctx, params);
     } catch (err) {
-      console.error("[api] read failed", url.pathname, err instanceof Error ? err.message : err);
-      return apiError(500, "internal_error", "Something went wrong on our side. Nothing was counted. Try again shortly.");
+      console.error("[api] read failed", admitted.rateHeaders["X-Request-Id"], url.pathname, err instanceof Error ? err.message : err);
+      return apiError(500, "internal_error", "Something went wrong on our side. Nothing was counted. Try again shortly.", { headers: admitted.rateHeaders });
     }
     return readResponse(result, settle(admitted, result.ok || result.status === 404, !result.ok));
   };
@@ -248,8 +252,8 @@ export function apiPost(
     try {
       result = await run(admitted.caller, body);
     } catch (err) {
-      console.error("[api] read failed", path, err instanceof Error ? err.name : typeof err);
-      return apiError(500, "internal_error", "Something went wrong on our side. Try again shortly.");
+      console.error("[api] read failed", admitted.rateHeaders["X-Request-Id"], path, err instanceof Error ? err.name : typeof err);
+      return apiError(500, "internal_error", "Something went wrong on our side. Try again shortly.", { headers: settle(admitted, false) });
     }
     return readResponse(result, settle(admitted, result.ok || result.status === 404, !result.ok));
   };

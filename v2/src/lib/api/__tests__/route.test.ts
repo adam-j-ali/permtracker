@@ -213,6 +213,9 @@ describe("the front door's own refusals under /v1", () => {
     const sent = typed(location);
     // Act: the API's own refusal for that code, words and wait, with the live site's address.
     const ours = await apiError(status, code, String(sent.body.detail), { retryAfter }).json();
+    // The front door answers before the app, so it has no request id to send.
+    delete ours.requestId;
+    delete ours.error.requestId;
     const expected = JSON.parse(JSON.stringify(ours).replaceAll(DOCS_URL, "https://permtracker.app/developers"));
     // Assert
     expect(sent.status).toBe(status);
@@ -224,5 +227,15 @@ describe("the front door's own refusals under /v1", () => {
     const v1 = /location ~ \^\/v1\(\/\|\$\) \{[^}]*\}/.exec(conf)?.[0] ?? "";
     expect(v1).toContain("error_page 429 @pt_slow_down_v1;");
     expect(v1).toContain("error_page 503 @pt_busy_v1;");
+  });
+});
+
+describe("the request id", () => {
+  it("is the same in the header and the body of a refusal, and new for each", async () => {
+    const [a, b] = [apiError(404, "not_found", "No."), apiError(404, "not_found", "No.")];
+    const body = await a.json();
+    expect(body.requestId).toBe(a.headers.get("X-Request-Id"));
+    expect(body.error.requestId).toBe(body.requestId);
+    expect(a.headers.get("X-Request-Id")).not.toBe(b.headers.get("X-Request-Id"));
   });
 });

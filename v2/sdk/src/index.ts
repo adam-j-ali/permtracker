@@ -1,6 +1,7 @@
 /**
- * The PERM Tracker API from TypeScript or JavaScript (Node 18+, Deno, Bun,
- * browsers): a thin client over https://permtracker.app/v1.
+ * The PERM Tracker API from TypeScript or JavaScript (Node 18+, Deno, Bun):
+ * a thin client over https://permtracker.app/v1. Call it from your server: a
+ * browser on another site can't call the API with a key.
  *
  *   import { PermTracker } from "permtracker";
  *   const pt = new PermTracker({ apiKey: process.env.PERMTRACKER_API_KEY });
@@ -89,7 +90,7 @@ export interface CaseRecord {
   filingDate: string | null;
   employer: string | null;
   jobTitle: string | null;
-  /** The day our daily check last read DOL, Eastern time, YYYY-MM-DD. */
+  /** The day we last read this case's status at DOL, Eastern time, YYYY-MM-DD. */
   statusCheckedOn: string | null;
   /** DOL's published decision, once its quarterly file carries the case. */
   decision: Record<string, unknown> | null;
@@ -673,7 +674,7 @@ export class PermTracker {
 
   /**
    * A form's approvals and denials over `time` ("3" months, "2026-11", "2026-12-01..2026-12-15" or "all"; the last three
-   * months if left out): our daily count and USCIS's own monthly report, never to be added together.
+   * months if left out): the count on each day and USCIS's own monthly report, never to be added together.
    */
   decisions(form?: string, time?: string): Promise<Answer<Record<string, unknown>>> {
     return this.get("/uscis/decisions", { form, time });

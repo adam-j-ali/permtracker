@@ -52,6 +52,12 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > scopes, plans) and `convex/webhooks.ts` (endpoints and watches), and the paywall switch is `PAYWALL_ENFORCED`, read
 > in `convex/lib/apiPlans.ts`. Alerts, support mail and the morning report are in `v2/CLAUDE.md`.
 >
+> **Request ids.** Every answer to a call, and every refusal, carries `X-Request-Id`, a random id that holds nothing about
+> the caller or the question; a refusal's body has it as `requestId` (and `error.requestId`). Quote it when you write to
+> support@permtracker.app: our error log line for a failure carries the same id. The description files (`/v1`,
+> `/v1/health`, `/v1/openapi.json`, `/v1/postman.json`) are cached and carry none, as does a "too fast" or "busy"
+> refusal from the front door.
+>
 > **Receipt alerts and block follows through the API (1.3.0).** `/v1/watches` also lists, asks for and stops the
 > account's USCIS receipt alerts and receipt block follows: `apiList`, `apiAddAlert` and `apiRemoveAlert` in
 > `convex/webhooks.ts`. They're the site's own email alerts, sent to the key's account's proved address only, through

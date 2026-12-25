@@ -24,6 +24,8 @@ const EXCEPTIONS: Record<string, string> = {
 
 /** Single sentences that may, each found by the words given: none of them says how a source is read. */
 const ALLOWED: Record<string, readonly string[]> = {
+  // How often we check our own site says nothing about how a source is read.
+  "src/components/status/UptimeHistory.tsx": ["Checked from outside every 5 minutes"],
   "src/app/(site)/(public)/developers/page.tsx": ["Give a script only what it needs"],
   "src/app/(site)/(public)/security/page.tsx": ["content-security-policy", "where scripts, styles and connections", "An automated script sent sign-up requests"],
   "src/app/(site)/(public)/extension/page.tsx": ["to read the case information your own account page receives", "Wakes the extension every six hours"],
