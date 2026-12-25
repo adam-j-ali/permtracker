@@ -13,7 +13,7 @@ import { Fragment, type ReactNode } from "react";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { h1bPetitionWindow } from "@convex/lib/road/h1bPetitionWindow";
 import { useStepFigures } from "@/hooks/useStepFigures";
-import { ownH1bPace, type ReportedStep } from "@/lib/caseStepEstimates";
+import { h1bPaceLead, LCA_LIMIT_LINE, ownH1bPace, type ReportedStep } from "@/lib/caseStepEstimates";
 import { fmtISODate } from "./case-detail-utils";
 import { formatInt } from "@/lib/format";
 
@@ -33,7 +33,7 @@ export function H1bWaitNote({ caseData, today, premiumKept = false }: { caseData
     <div className="space-y-2 text-base">
       {lcaWaiting ? (
         <p>
-          <KeepWhole>DOL decides an LCA within 7 working days of receiving it.</KeepWhole>
+          <KeepWhole>{LCA_LIMIT_LINE}</KeepWhole>
         </p>
       ) : null}{" "}
       {window?.map((line) => (
@@ -45,9 +45,7 @@ export function H1bWaitNote({ caseData, today, premiumKept = false }: { caseData
       ))}{" "}
       {own ? (
         <p>
-          <KeepWhole>
-            {`Of ${formatInt(own.n)} people who shared their H-1B dates ${own.premium ? "with" : "without"} premium processing, half were approved within ${own.days} days. Counted from this filing, that ${passed ? "was" : "is"} by `}
-          </KeepWhole>
+          <KeepWhole>{h1bPaceLead(own, today)}</KeepWhole>{" "}
           <b className="whitespace-nowrap">{fmtISODate(own.by)}</b>.{passed ? " That day has passed." : ""}
         </p>
       ) : null}{" "}

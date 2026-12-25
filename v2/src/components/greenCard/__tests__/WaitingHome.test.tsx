@@ -64,6 +64,20 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
     const { unmount } = render(<WaitingHome />);
     expect(screen.getByText(/^Marry by .+ days left, counting today\.$/)).toBeInTheDocument();
     unmount();
+    // An H-1B's, a season's and a second green card road's lanes say it too, and the H-1B's card doesn't repeat it.
+    const year = new Date().getUTCFullYear() + 2;
+    const FILED = `The petition can be filed from April 1, ${year}, six months before the job starts on October 1, ${year}.`;
+    state.cases = [
+      { ...ROAD, i140ApprovalDate: "2025-01-05", i485FilingDate: "2026-01-05" },
+      { _id: "f2", caseType: "green-card", caseBasis: "family", familyCategory: "IR", greenCardPath: "adjustment", i130FilingDate: "2025-01-05", i130ApprovalDate: "2026-01-05" },
+      { _id: "v2", ownVisa: true, caseType: "h1b", lcaCertificationDate: "2026-03-01", h1bStartDate: `${year}-10-01` },
+      { _id: "s2", ownCase: true, caseType: "h2b", h2PetitionFilingDate: "2026-01-05", h2PetitionApprovalDate: "2026-02-05", h2EndDate: `${year}-06-30` },
+    ];
+    const lanes = render(<WaitingHome />);
+    expect(screen.getAllByText(FILED)).toHaveLength(1);
+    expect(screen.getByText(`The season ends June 30, ${year}.`)).toBeInTheDocument();
+    expect(lanes.container.textContent).toContain("You can file your I-485 now.");
+    lanes.unmount();
     // The green card home's answer card speaks for the main green card road.
     state.cases = [{ ...ROAD, i130FilingDate: "2026-01-05", caseBasis: "family" }];
     render(<WaitingHome />);

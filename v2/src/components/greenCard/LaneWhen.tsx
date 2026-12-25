@@ -7,6 +7,8 @@ import { useRoadEstimate } from "@/components/cases/useRoadWindow";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
+import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
+import { useStepFigures } from "@/hooks/useStepFigures";
 import { laneWhen } from "@/lib/greenCard/laneWhen";
 import { readerToday } from "@/lib/readerToday";
 
@@ -23,8 +25,12 @@ export function LaneWhen(props: Props): ReactNode {
 
 function Line({ c, household = false }: Props): ReactNode {
   const courtOpen = useAsylumCourtClockOpen();
+  const premiumKept = usePremiumFormsOpen();
   const { estimate, figures } = useRoadEstimate(c);
-  const line = laneWhen(c, { estimate, figures, courtOpen, household }, readerToday(), (d) => longDate(d) ?? d);
+  // An H-1B petition's wait reads what people reported, asked for only while the petition waits.
+  const h1bWaits = c.caseType === "h1b" && !!c.h1bFilingDate && !c.h1bApprovalDate && !c.h1bDenialDate;
+  const { figures: reported } = useStepFigures(h1bWaits, null, null);
+  const line = laneWhen(c, { estimate, figures: h1bWaits ? reported : figures, courtOpen, premiumKept, household }, readerToday(), (d) => longDate(d) ?? d);
   return line ? (
     <p className="px-4 pb-5 text-lg font-semibold leading-snug sm:px-6">
       <KeepWhole>{line}</KeepWhole>

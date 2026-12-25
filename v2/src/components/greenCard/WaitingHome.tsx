@@ -9,6 +9,7 @@ import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import { isOwnSeasonal, seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { caseNameOf } from "@/lib/myCase/whose";
 import { SeasonalCard } from "./SeasonalCard";
+import { workVisaWhen } from "@/lib/greenCard/workVisaWhen";
 import { StepRows } from "./StepRows";
 import { asylumNextStep, caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
@@ -100,6 +101,7 @@ export function WaitingHome(): ReactNode {
             title: roadNameOf(visa, "H-1B"),
             named: roadNameOf(visa, "") !== "",
             steps: h1bSteps(visa, today).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })),
+            when: <LaneWhen c={visa as unknown as Record<string, unknown>} />,
           },
         ]
       : []),
@@ -111,6 +113,7 @@ export function WaitingHome(): ReactNode {
         title: name.title.replace(/^Your (?=H-2|CW-1)/, ""),
         named: name.named,
         steps: seasonalSteps(c).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })),
+        when: <LaneWhen c={c as unknown as Record<string, unknown>} />,
       };
     }),
   ];
@@ -230,6 +233,8 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
   } catch {
     limit = null;
   }
+  // Under the map, whose lane says when already: a line it says isn't said again here.
+  const saidAbove = compact ? workVisaWhen(c, { figures: null, premiumKept: false }, today, (d) => longDate(d) ?? d) : null;
   // The same three steps the journey map draws (h1bSteps).
   const steps = h1bSteps(c, today).map((st) => ({ key: st.key, name: st.name, note: st.note, done: st.state === "done", now: st.state === "now" }));
   const at = steps.findIndex((s) => s.now);
@@ -290,7 +295,7 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
         </ol>
       )}{" "}
       <LcaClosedNote status={text(c.liveStatus)} className="mt-5" />{" "}
-      {h1bPetitionWindow(c as unknown as Record<string, unknown>, today)?.map((line) => (
+      {h1bPetitionWindow(c as unknown as Record<string, unknown>, today)?.filter((line) => line !== saidAbove).map((line) => (
         <Fragment key={line}>
           <p className="mt-4 text-base">
             <KeepWhole>{line}</KeepWhole>
