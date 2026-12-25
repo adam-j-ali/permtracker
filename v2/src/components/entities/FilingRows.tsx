@@ -39,12 +39,18 @@ export function FilingRows({
   withWage = false,
   dateLabel = "Filed",
   className,
+  id,
+  statusByJob = false,
 }: {
   rows: readonly FilingRow[];
   withWage?: boolean;
   /** The heading over the date column. */
   dateLabel?: string;
   className?: string;
+  /** The list's id, for a pager (ListPages) to page its rows by. */
+  id?: string;
+  /** On a phone, the status sits at the end of the job's line: a shorter row, for a list shown a few at a time. */
+  statusByJob?: boolean;
 }) {
   if (rows.length === 0) return null;
   const cols = withWage ? COLS_WAGE : COLS;
@@ -54,7 +60,7 @@ export function FilingRows({
         <span>Case number</span> <span>Job</span> {withWage ? <span className="text-right">Wage</span> : null}{" "}
         <span>{dateLabel}</span> <span className="text-right">Status</span>
       </div>{" "}
-      <ul className="divide-y divide-border/60">
+      <ul id={id} className="divide-y divide-border/60">
         {rows.map((r) => {
           const tint = caseStatusTint(r.status);
           return (
@@ -81,7 +87,12 @@ export function FilingRows({
                 </span>{" "}
                 {/* On a phone the wage comes first, on its own line, and the job has the row's width under it: beside a
                     long wage and status it was squeezed to a few letters a line. */}
-                <span className="order-3 col-span-2 flex min-w-0 flex-col items-start sm:order-2 sm:col-span-1 sm:block">
+                <span
+                  className={cn(
+                    "order-3 flex min-w-0 flex-col items-start sm:order-2 sm:col-span-1 sm:block",
+                    statusByJob && r.status ? "col-span-1" : "col-span-2",
+                  )}
+                >
                   {withWage && r.wage ? (
                     <span className="max-w-full shrink-0 font-mono text-sm font-bold text-foreground sm:hidden">{r.wage}</span>
                   ) : null}{" "}
@@ -97,7 +108,8 @@ export function FilingRows({
                 {r.status ? (
                   <span
                     className={cn(
-                      "order-4 col-span-2 justify-self-end whitespace-nowrap px-2 py-0.5 text-sm font-semibold sm:order-5 sm:col-span-1",
+                      "order-4 justify-self-end whitespace-nowrap px-2 py-0.5 text-sm font-semibold sm:order-5 sm:col-span-1",
+                      statusByJob ? "col-span-1" : "col-span-2",
                       CASE_STATUS_FILL[tint],
                     )}
                   >

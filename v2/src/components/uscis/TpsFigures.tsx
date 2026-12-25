@@ -1,6 +1,7 @@
 import { BarRows } from "@/components/data/BarRows";
 import { barRow, byCount, cell, countWords, quarterPoint } from "@/components/uscis/figurePoints";
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
+import { ListPages } from "@/components/ui/list-pages";
 import type { FigurePoint } from "@/components/uscis/UscisFigureChart";
 import type { TpsApplications } from "@/lib/db/uscisFigures";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
@@ -51,16 +52,20 @@ export function TpsDecisions({ tps }: { tps: TpsApplications | null }) {
       title="How many TPS applications are approved?"
       answer={`From ${newest.label}, USCIS approved ${countWords(approved)} TPS applications and denied ${countWords(denied)}.`}
       chart={{ kind: "line", label: "TPS applications each quarter", periodName: "Quarter", noun: "applications", series: SERIES, points }}
+      tablePages={{ id: "tps-quarters", noun: "quarters", phonePerPage: 4 }}
       source={{ label: "USCIS's TPS applications report (Form I-821)", href: DATA_PAGE, quarterEnd: tps.report.quarterEnd }}
     >
       {countries.length > 0 ? (
         <div className="mt-8 max-w-xl">
           <h3 className="font-heading text-lg font-bold">{title}</h3>{" "}
           <BarRows
+            id="tps-countries"
             className="mt-3"
             label={title}
             rows={countries.map((f) => ({ ...barRow(f.item, f.item, f), href: rowsOf(f) }))}
-          />
+          />{" "}
+          {/* A wide screen shows every country; a phone pages them. */}
+          <ListPages listId="tps-countries" total={countries.length} phonePerPage={5} paramKey="approved" noun="approved countries" />
         </div>
       ) : null}
     </UscisFigurePart>

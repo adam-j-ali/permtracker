@@ -52,9 +52,9 @@ export function EmployerMonths({
       </div>{" "}
       <div aria-live="polite">
         {figures.length > 0 ? (
-          <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <dl className="mt-4 grid grid-cols-2 gap-2 min-[22.5rem]:grid-cols-3 sm:gap-4">
             {figures.map(([label, value]) => (
-              <div key={label} className="border-2 border-border p-3">
+              <div key={label} className="border-2 border-border p-2 sm:p-3">
                 <dt className="text-sm text-muted-foreground">{label}</dt>{" "}
                 <dd className="font-heading text-2xl font-bold tabular-nums">{value}</dd>
               </div>

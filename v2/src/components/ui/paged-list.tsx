@@ -2,7 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 
-import { Pagination, usePagedRows } from "@/components/ui/pagination";
+import { LIST_SIZE_OPTIONS, Pagination, useNarrowScreen, usePagedRows } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,6 +21,7 @@ export function PagedList<T>({
   as = "ul",
   listClassName,
   className,
+  phonePerPage,
 }: {
   items: readonly T[];
   render: (item: T, i: number) => ReactNode;
@@ -31,9 +32,15 @@ export function PagedList<T>({
   as?: "ul" | "ol" | "div" | "tbody";
   listClassName?: string;
   className?: string;
+  /** A phone's page, for rows too tall for ten; the size is offered on a narrow screen only. */
+  phonePerPage?: number;
 }) {
   const top = useRef<HTMLDivElement>(null);
-  const pg = usePagedRows(items);
+  const narrow = useNarrowScreen();
+  const pg = usePagedRows(
+    items,
+    phonePerPage === undefined ? undefined : { narrow: phonePerPage, options: narrow ? [phonePerPage, ...LIST_SIZE_OPTIONS] : LIST_SIZE_OPTIONS },
+  );
   if (items.length === 0) return null;
   const List = as;
   return (

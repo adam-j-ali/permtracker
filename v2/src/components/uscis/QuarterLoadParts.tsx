@@ -6,7 +6,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 export const NO_QUARTER = "USCIS's file ends no quarter in those months. Pick others.";
 
 /** `textColumns`: how many columns from the left hold words; the headings after them sit over numbers, at the right. */
-export function QuarterTable({ label, head, textColumns = 1, children }: { label: string; head: string[]; textColumns?: number; children: ReactNode }) {
+export function QuarterTable({ label, head, textColumns = 1, bodyId, children }: { label: string; head: string[]; textColumns?: number; bodyId?: string; children: ReactNode }) {
   // Two or three columns fit the narrowest phone with every number in view; only a wider table scrolls.
   const narrow = head.length <= 3;
   const pad = narrow ? "px-2 sm:px-3" : "px-3";
@@ -23,7 +23,7 @@ export function QuarterTable({ label, head, textColumns = 1, children }: { label
             ))}
           </tr>
         </thead>
-        <tbody className="bg-card">{children}</tbody>
+        <tbody id={bodyId} className="bg-card">{children}</tbody>
       </table>
     </ScrollBox>
   );
