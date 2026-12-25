@@ -21,6 +21,7 @@ import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { Button } from "@/components/ui/button";
 import { timelineFromCase, timelineRoadOf, type CaseForTimeline } from "@/lib/caseTimelinePrefill";
 import { easternDay } from "@/lib/time";
+import type { LaborDates } from "@/lib/timelineTogether";
 
 // Loaded only when asked for, like the share form's own picture, so the tab doesn't carry the picture code.
 const TimelinePicturePanel = dynamic(
@@ -65,7 +66,7 @@ export function CaseTimelineShare({ caseData, own = false, caseId }: { caseData:
             : "Add this case's steps to the green card timelines people compare their waits with. We've filled in its dates."}{" "}
           Nothing is sent until you press Save, and it shows once it passes our checks.
         </p>{" "}
-        {picture ? <TimelinePicturePanel form={prefill} /> : null}{" "}
+        {picture ? <TimelinePicturePanel form={prefill} labor={caseData as LaborDates} /> : null}{" "}
         {open ? (
           own && caseId ? <OwnForm caseId={caseId} prefill={prefill} road={road} /> : <Form prefill={prefill} road={road} />
         ) : (

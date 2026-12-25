@@ -21,7 +21,7 @@ import type { SampleMonthsDoc } from "@/lib/uscisSample";
 import { paceOf, paceSentence as stopSentence, paceTitle, type FormPaceDoc } from "@/lib/formPace";
 import { newestWithheld, waitSentence, waitsOf, weekBeforeSentence, weekWait, type WeeklyWaitsDoc } from "@/lib/weeklyWaits";
 import { addDaysToISO } from "@convex/lib/dateValidation";
-import { monthPace, paceSentence, settledThrough, turnSentence, whoseTurn, WHOSE_TURN_ID, type MonthSoFarDoc, type WhoseTurn } from "@/lib/uscisMonthPace";
+import { COUNTED_CASES, monthPace, paceSentence, settledThrough, turnSentence, whoseTurn, WHOSE_TURN_ID, type MonthSoFarDoc, type WhoseTurn } from "@/lib/uscisMonthPace";
 
 /** How many of the busiest filing months a message names; the page draws them all. */
 const BUSIEST = 3;
@@ -106,7 +106,7 @@ function monthAnswer(form: string, doc: MonthSoFarDoc, filed: ApprovalsAsk["file
       paceSentence(pace, longDate(pace.to) ?? pace.to),
       ...(turn ? [...(filed ? [filedSentence(doc, form, filed, turn.counted)] : []), busiestSentence(turn), turnSentence(turn)] : []),
       ...waited,
-      "Online cases only, from USCIS's Case Status page. The newest days are still filling.",
+      `From ${COUNTED_CASES}. The newest days are still filling.`,
     ],
     link: turn
       ? { label: `Every filing month of the ${form}`, path: `/uscis-decisions/${form.toLowerCase()}#${WHOSE_TURN_ID}` }
@@ -121,7 +121,7 @@ function overLines(held: FormDecisions, pick: TimeFrame): string[] {
   if (got?.daily) {
     const { approved, denied, filling } = got.daily;
     lines.push(
-      `We counted ${formatInt(approved)} approved and ${formatInt(denied)} denied ${daySpan(got.daily)}: online cases on USCIS's Case Status page.${filling ? " The newest days are still filling." : ""}`,
+      `We counted ${formatInt(approved)} approved and ${formatInt(denied)} denied ${daySpan(got.daily)}, among ${COUNTED_CASES}.${filling ? " The newest days are still filling." : ""}`,
     );
   }
   if (got?.monthly) {

@@ -10,7 +10,8 @@
  * - USCIS, "Consular Processing": contact it when the card hasn't come within 90 days of arriving.
  * A K-1 visa is a nonimmigrant's, exempt from the fee, and its day is a different field (k1VisaIssuedDate).
  */
-import { FEE_SCHEDULE } from "@/lib/perm";
+// From its own file: the reminder words read this as they load, before the whole engine has (convex/lib/caseNoticeWords.ts).
+import { FEE_SCHEDULE } from "@convex/lib/perm/calculators/greenCardFees";
 
 export const IMMIGRANT_FEE_PAGE = "https://www.uscis.gov/forms/filing-fees/uscis-immigrant-fee";
 
@@ -27,6 +28,9 @@ export interface AfterVisa {
   text: string;
 }
 
+/** What to do between the visa and the entry: the case page, the firm's next step and the reminder (convex/lib/caseNotices.ts). */
+export const ENTER_ON_VISA = `Pay USCIS's immigrant fee online ($${FEE_SCHEDULE.immigrantFee} a person, with a few groups exempt) before travelling, and enter the US by the expiration date printed on the visa. That's at most six months after it was issued, and can be sooner.`;
+
 /** The step after an issued visa, or null before the visa and once the card is made or here. */
 export function afterVisa(c: AfterVisaFields): AfterVisa | null {
   if (c.cardProducedDate || c.cardReceivedDate) return null;
@@ -37,8 +41,5 @@ export function afterVisa(c: AfterVisaFields): AfterVisa | null {
     };
   }
   if (!c.visaIssuedDate) return null;
-  return {
-    stage: "enter",
-    text: `Pay USCIS's immigrant fee online ($${FEE_SCHEDULE.immigrantFee} a person, with a few groups exempt) before travelling, and enter the US by the expiration date printed on the visa. That's at most six months after it was issued, and can be sooner.`,
-  };
+  return { stage: "enter", text: ENTER_ON_VISA };
 }

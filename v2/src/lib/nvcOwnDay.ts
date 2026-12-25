@@ -35,11 +35,15 @@ const CASE_MADE = ["nvcCaseNumber", "nvcWelcomeLetterDate", "nvcFeesPaidDate"] a
 /** Roads that never reach NVC for an immigrant visa: a date left on one from before says nothing. */
 const NOT_THIS_ROAD: ReadonlySet<unknown> = new Set([...NO_GREEN_CARD_BASES, "asylum"]);
 
+/** Whether an open case ends with an immigrant visa at a consulate. */
+export function finishesAbroad(c: Record<string, unknown>): boolean {
+  return c.caseStatus !== "closed" && c.caseStatus !== "complete" && !NOT_THIS_ROAD.has(c.caseBasis) && greenCardPathOf(c as GreenCardFields) === "consular";
+}
+
 /** What the case is waiting on NVC for, or null when it isn't, or has no day to go by. */
 export function nvcWaitOf(caseData: object, today: string): NvcWait | null {
   const c = caseData as Record<string, unknown>;
-  if (c.caseStatus === "closed" || c.caseStatus === "complete" || NOT_THIS_ROAD.has(c.caseBasis)) return null;
-  if (greenCardPathOf(c as GreenCardFields) !== "consular" || PAST_NVC.some((f) => c[f])) return null;
+  if (!finishesAbroad(c) || PAST_NVC.some((f) => c[f])) return null;
   const key: NvcOwnStep | null = c.ds260SubmittedDate ? "documents" : CASE_MADE.some((f) => c[f]) ? null : "cases";
   const sent = key === "documents" ? c.ds260SubmittedDate : key === "cases" ? c.nvcReceivedDate : null;
   if (!key || typeof sent !== "string" || !sent || sent > today) return null;

@@ -407,6 +407,7 @@ const caseCreateArgs = {
       "eta9089CertificationFrom",
       "dolCertificationDate",
       "nvcDaysTold",
+      "noticesTold",
       "householdOf",
       "householdRole",
       "derivative",

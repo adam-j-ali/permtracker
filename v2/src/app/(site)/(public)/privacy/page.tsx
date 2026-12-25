@@ -263,6 +263,11 @@ export default function PrivacyPage() {
                 people there reported each step took
               </li>{" "}
               <li>
+                The day your immigrant visa was issued and the day you entered the United States. We use them to
+                remind you, in the app and by email, to pay USCIS&apos;s immigrant fee and to travel before the visa
+                expires. You can turn the reminder off in Settings.
+              </li>{" "}
+              <li>
                 <KeepWhole>
                   {"For an immigrant visa refused at a consulate, if you enter them: the day it was refused and " +
                     "the ground of the law, such as public charge, unlawful presence or a crime. We use them only " +

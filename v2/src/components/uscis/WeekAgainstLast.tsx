@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { ChartTips } from "@/components/data/ChartTips";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
-import { formatInt } from "@/lib/format";
+import { formatCompact, formatInt } from "@/lib/format";
 import { weekHolidays, weekPair, weekSentence, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 
 export const WEEK_AGAINST_LAST_ID = "this-week";
@@ -28,6 +28,8 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
   const max = Math.max(1, ...pair.days.flatMap((d) => [d.now, d.before]));
   const label = `${what} approved each day, this week and the week before`;
   const shut = weekHolidays(doc, short);
+  // Seven columns on a phone have no room for five digits: the count is rounded there, and whole in the chart's tip and table.
+  const wide = pair.days.some((d) => d.now >= 10_000);
   const bar = (n: number, tone: string) => <span className={`block flex-1 border border-border ${tone}`} style={{ height: `${Math.max(1, (n / max) * 100)}%` }} />;
   return (
     <section id={WEEK_AGAINST_LAST_ID} aria-labelledby="week-title" className={`scroll-mt-24 ${className}`}>
@@ -63,7 +65,8 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
           {pair.days.map((d) => (
             <span key={d.day} className="min-w-0 flex-1 text-center text-sm text-muted-foreground">
               {weekday(d.day)}{" "}
-              <span className="block font-mono font-semibold tabular-nums tracking-tight text-foreground">{formatInt(d.now)}{" "}</span>
+              {wide ? <span className="block font-mono font-semibold tabular-nums tracking-tight text-foreground sm:hidden">{formatCompact(d.now)}{" "}</span> : null}
+              <span className={`font-mono font-semibold tabular-nums tracking-tight text-foreground ${wide ? "hidden sm:block" : "block"}`}>{formatInt(d.now)}{" "}</span>
             </span>
           ))}
         </div>

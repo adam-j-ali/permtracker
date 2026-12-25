@@ -100,7 +100,7 @@ describe("what the bot says USCIS is approving", () => {
 
   it("opens on the note when USCIS has stopped on the form, for now alone", async () => {
     const pace: FormPaceDoc = { as_of: "2026-12-21", judged_to: "2026-12-18", forms: { "I-485": { kind: "stopped", since: "2026-12-15", through: "2026-12-18", days: 4, approved: 12, usual: 3_812, again: null } } };
-    const said = "I-485 approvals have almost stopped since December 15, 2026. In the 4 working days from December 15, 2026 to December 18, 2026, our sample saw 12 online I-485s approved. Those days usually bring about 3,800. The days since are still being counted.";
+    const said = "I-485 approvals have almost stopped since December 15, 2026. In the 4 working days from December 15, 2026 to December 18, 2026, our sample saw 12 I-485s approved. Those days usually bring about 3,800. The days since are still being counted.";
     expect((await answer("I-485", { pace })).lines[0]).toBe(said);
     expect((await answer("I-485 October", { pace })).lines).not.toContain(said);
   });

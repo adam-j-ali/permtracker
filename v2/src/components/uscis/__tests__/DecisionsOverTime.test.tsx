@@ -75,7 +75,7 @@ describe("a form's decisions over any time", () => {
     ask.mockImplementation((url: string) => (url.endsWith("form=I-765") ? { ...idle, data: { form: "I-765", days: slow, official: null } } : idle));
     render(<DecisionsOverTime standing={I485} others={["I-485", "I-765"]} evidence={{ "I-485": 0.0634, "I-765": 0.0171 }} />);
     expect(said()).toContain("I-485 beside the I-765, decided in the last 3 months");
-    expect(said()).toContain("USCIS approved more of the I-485 decisions, by 30.9 points.");
+    expect(said()).toContain("USCIS approved a larger share of I-485 decisions than of I-765 decisions, by 30.9 points.");
     expect(said()).toMatch(/Approved\s*90\.9%\s*60\.0%/);
     expect(said()).toMatch(/Asked for evidence.*6\.3%\s*1\.7%/);
     expect(said()).not.toContain("73,000");

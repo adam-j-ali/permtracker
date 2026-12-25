@@ -31,6 +31,7 @@ import { QUIET_PERIOD_NOTE } from "./perm/constants";
 import { N400_DEADLINE_NOTES, isN400DeadlineType, type N400DeadlineType } from "./perm/deadlines/n400Deadlines";
 import { OPT_DEADLINE_NOTES, isOptDeadlineType, type OptDeadlineType } from "./perm/deadlines/optDeadlines";
 import { ASYLUM_INTERVIEW_LABEL, asylumReminderChoice } from "./asylumInterview";
+import { CASE_NOTICE_WORDS, isCaseNoticeType, type CaseNoticeType } from "./caseNoticeWords";
 import { NVC_DAY_LABELS, NVC_DAY_NEWS, NVC_DAY_NOTES, isNvcDayType, type NvcDayType } from "./nvcDayNotice";
 import { VISA_LOOK_REMINDER_LABEL, VISA_LOOK_REMINDER_NOTE, VISA_LOOK_REMINDER_TYPE } from "./visaLooks";
 import { ROAD_DAY_LABELS, ROAD_DAY_NOTES, isRoadDayType, type RoadDayType } from "./roadDayWords";
@@ -90,6 +91,8 @@ export type DeadlineNotificationType =
   | typeof VISA_LOOK_REMINDER_TYPE
   // The National Visa Center has reached the case's own day (lib/nvcDayNotice.ts)
   | NvcDayType
+  // A notice about the person's own case, told once (lib/caseNotices.ts)
+  | CaseNoticeType
   // A DACA, TPS or asylum case's days (lib/roadDays.ts)
   | RoadDayType
   // A pending I-485's work permit renewal and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
@@ -215,7 +218,7 @@ export type DeadlineReminderSwitch =
  * answers the I-140, so its response reminder is the I-140 switch's (owner, Dec 1 2026; perm_flow.md takes RFE out of
  * the notification types): the RFE switch Settings showed until then is no longer read.
  */
-export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, RoadDayType>, DeadlineReminderSwitch> = {
+export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, RoadDayType | CaseNoticeType>, DeadlineReminderSwitch> = {
   pwd_expiration: "emailDeadlineReminderPwd",
   recruitment_window: "emailDeadlineReminderRecruitment",
   recruitment_window_closes: "emailDeadlineReminderRecruitment",
@@ -500,6 +503,7 @@ export function generateNotificationMessage(
     case "deadline_reminder": {
       if (context.deadlineType === VISA_LOOK_REMINDER_TYPE) return `${VISA_LOOK_REMINDER_LABEL} for ${caseLabel}. ${VISA_LOOK_REMINDER_NOTE}`;
       if (isNvcDayType(context.deadlineType)) return `For ${caseLabel}, ${NVC_DAY_NEWS[context.deadlineType]}. ${NVC_DAY_NOTES[context.deadlineType]}`;
+      if (isCaseNoticeType(context.deadlineType)) return `For ${caseLabel}, ${CASE_NOTICE_WORDS[context.deadlineType].news}. ${CASE_NOTICE_WORDS[context.deadlineType].note}`;
       const phrase = context.deadlineType ? DEADLINE_PHRASES[context.deadlineType] : undefined;
       const noun = context.journalAd ? JOURNAL_AD_NOUN : phrase?.noun ?? "The deadline";
       const verb = VERBS[phrase?.verb ?? "due"];
@@ -679,7 +683,7 @@ export function getNotificationIcon(type: NotificationType): NotificationIcon {
  * push and the notification list word a deadline the same way, in sentence
  * case.
  */
-const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: keyof typeof VERBS }> = {
+const DEADLINE_PHRASES: Record<Exclude<DeadlineNotificationType, CaseNoticeType>, { noun: string; verb: keyof typeof VERBS }> = {
   pwd_expiration: { noun: "PWD", verb: "expires" },
   eta9089_expiration: { noun: "ETA 9089 certification", verb: "expires" },
   filing_window_opens: { noun: "ETA 9089", verb: "ready" },
@@ -762,6 +766,7 @@ export function deadlineReminderNote(deadlineType: string | undefined): string |
   if (deadlineType === "filing_window_opens") return QUIET_PERIOD_NOTE;
   if (deadlineType === VISA_LOOK_REMINDER_TYPE) return VISA_LOOK_REMINDER_NOTE;
   if (isNvcDayType(deadlineType)) return NVC_DAY_NOTES[deadlineType];
+  if (isCaseNoticeType(deadlineType)) return CASE_NOTICE_WORDS[deadlineType].note;
   if (isRoadDayType(deadlineType)) return ROAD_DAY_NOTES[deadlineType];
   if (isPersonalDocDeadlineType(deadlineType)) return PERSONAL_DOC_DEADLINE_NOTES[deadlineType];
   if (isN400DeadlineType(deadlineType)) return N400_DEADLINE_NOTES[deadlineType];
@@ -794,6 +799,7 @@ export function deadlineTitle(
   // Something to do today, never a deadline with a day.
   if (deadlineType === VISA_LOOK_REMINDER_TYPE) return VISA_LOOK_REMINDER_LABEL;
   if (isNvcDayType(deadlineType)) return NVC_DAY_LABELS[deadlineType];
+  if (isCaseNoticeType(deadlineType)) return CASE_NOTICE_WORDS[deadlineType].label;
   const phrase = deadlineType ? DEADLINE_PHRASES[deadlineType] : undefined;
   const noun = journalAd ? JOURNAL_AD_NOUN : phrase?.noun ?? "Deadline";
   const verb = VERBS[phrase?.verb ?? "due"];
@@ -815,6 +821,7 @@ export function formatDeadlineType(
 ): string {
   if (isRoadDayType(deadlineType)) return ROAD_DAY_LABELS[deadlineType];
   if (isNvcDayType(deadlineType)) return NVC_DAY_LABELS[deadlineType];
+  if (isCaseNoticeType(deadlineType)) return CASE_NOTICE_WORDS[deadlineType].label;
   switch (deadlineType) {
     case "pwd_expiration":
       return "PWD expiration";

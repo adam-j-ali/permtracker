@@ -6,9 +6,12 @@ import { daySpan, EVERY_FORM, type FormDecisions } from "@/lib/decisionsOverTime
 import { formatInt } from "@/lib/format";
 import { besideFigures, RUN_DAYS, runningShares, type Beside, type BesideCount } from "@/lib/formsBeside";
 import { monthSpanWords, type TimeFrame } from "@/lib/timeFrame";
+import { COUNTED_CASES } from "@/lib/uscisMonthPace";
 import { longDate, monthDay } from "@convex/lib/months";
 
 const nameOf = (form: string) => (form === EVERY_FORM ? "Every form" : form);
+/** "I-485 decisions", or every form's together. */
+const decisionsOf = (form: string) => (form === EVERY_FORM ? "all decisions" : `${form} decisions`);
 const pct = (share: number | null) => (share === null ? "too few" : `${(share * 100).toFixed(1)}%`);
 
 /** One measure for both forms: the figures, each with its bar on one scale. */
@@ -97,12 +100,12 @@ export function FormsBeside({ a, b, pick, evidence }: { a: FormDecisions; b: For
           <KeepWhole>
             {Math.abs(gap) < 0.5
               ? `USCIS approved about the same share of both.`
-              : `USCIS approved more of the ${gap > 0 ? names[0] : names[1]} decisions, by ${Math.abs(gap).toFixed(1)} points.`}
+              : `USCIS approved a larger share of ${decisionsOf(gap > 0 ? a.form : b.form)} than of ${decisionsOf(gap > 0 ? b.form : a.form)}, by ${Math.abs(gap).toFixed(1)} points.`}
           </KeepWhole>
         </p>
       )}{" "}
       <div className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0">
-        {got.daily ? <BesideTable title="Our daily count" when={`Online cases we saw decided ${daySpan(got.daily)}`} names={names} got={got.daily} evidence={ev} /> : null}{" "}
+        {got.daily ? <BesideTable title="Our daily count" when={`Decided ${daySpan(got.daily)}, among ${COUNTED_CASES}`} names={names} got={got.daily} evidence={ev} /> : null}{" "}
         {got.monthly ? <BesideTable title="USCIS's own report" when={`Every case, paper included, ${monthSpanWords(got.monthly)}`} names={names} got={got.monthly} evidence={got.daily ? null : ev} /> : null}
       </div>{" "}
       {runs.length > 1 ? (

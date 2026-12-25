@@ -7,8 +7,9 @@
  * An immigration court hearing (lib/courtHearings.ts) isn't a PERM deadline:
  * an email of hearings alone says so, and one with both calls them case dates.
  * So does the weekly reminder to look at a visa status again (lib/visaLooks.ts), and the notice that the National Visa
- * Center has reached a case's day (lib/nvcDayNotice.ts).
+ * Center has reached a case's day (lib/nvcDayNotice.ts) and the notices about a person's own case (lib/caseNotices.ts).
  */
+import { CASE_NOTICE_WORDS, caseNoticeOfLabel } from "./caseNoticeWords";
 import { HEARING_REMINDER_LABEL } from "./courtHearings";
 import { NVC_DAY_LABELS } from "./nvcDayNotice";
 import { VISA_LOOK_REMINDER_LABEL } from "./visaLooks";
@@ -24,16 +25,23 @@ const needs = (n: number) => (n === 1 ? "needs" : "need");
 
 /** The words for a digest's rows: how many are overdue, how many are court hearings, visa statuses to look at and NVC's news (by their rows' names). */
 export function digestItemWords(items: readonly { urgency: string; deadlineType: string }[]): DeadlineDigestWords {
+  const notices = items.map((i) => caseNoticeOfLabel(i.deadlineType));
+  const [first] = notices;
+  if (first && notices.every((n) => n === first)) {
+    const { label, preview } = CASE_NOTICE_WORDS[first];
+    return { subject: label, headline: label, preview };
+  }
   return deadlineDigestWords(
     items.length,
     items.filter((i) => i.urgency === "overdue").length,
     items.filter((i) => i.deadlineType === HEARING_REMINDER_LABEL).length,
     items.filter((i) => i.deadlineType === VISA_LOOK_REMINDER_LABEL).length,
     items.filter((i) => NVC_ROWS.has(i.deadlineType)).length,
+    notices.filter((n) => n !== null).length,
   );
 }
 
-export function deadlineDigestWords(total: number, overdue: number, hearings: number = 0, looks: number = 0, nvc: number = 0): DeadlineDigestWords {
+export function deadlineDigestWords(total: number, overdue: number, hearings: number = 0, looks: number = 0, nvc: number = 0, notices: number = 0): DeadlineDigestWords {
   if (nvc > 0 && nvc === total) {
     const line = total === 1 ? "The National Visa Center has reached your case's day" : `The National Visa Center has reached the day of ${total} cases`;
     return { subject: line, headline: line, preview: "From the State Department's weekly NVC dates" };
@@ -52,7 +60,7 @@ export function deadlineDigestWords(total: number, overdue: number, hearings: nu
   }
   const plural = total === 1 ? "" : "s";
   // What the subject and the preview call them, and what the headline does.
-  const other = hearings + looks + nvc > 0;
+  const other = hearings + looks + nvc + notices > 0;
   const named = other ? `case date${plural}` : `PERM deadline${plural}`;
   const short = other ? `${total} case date${plural}` : `${total} deadline${plural}`;
   if (overdue > 0 && overdue === total) {

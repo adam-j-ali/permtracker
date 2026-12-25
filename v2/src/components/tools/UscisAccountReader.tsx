@@ -170,7 +170,7 @@ export function UscisAccountReader() {
         {pictures.length > 0 ? (
           <>
             <p className="mt-2 max-w-prose text-base leading-relaxed text-soft">
-              One for each form, made in this browser. It shows no receipt number and no name.
+              {pictures.length > 1 ? "All your forms in one picture, then one for each" : "One for each form"}, made in this browser. It shows no receipt number and no name.
             </p>{" "}
             <TimelinePictures cards={pictures} className="mt-5" />
           </>

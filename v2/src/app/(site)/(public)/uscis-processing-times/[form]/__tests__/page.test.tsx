@@ -435,7 +435,7 @@ describe("our USCIS sample's share approved, on the form pages", () => {
     expect(text).toContain("September 2026");
     expect(text).not.toContain("November 2026");
     expect([...section.querySelectorAll("[data-source-kind]")].map((f) => f.getAttribute("data-source-kind"))).toEqual(["measured", "measured"]);
-    expect(text).toContain("Online (IOE) I-129s only: paper filings aren't in the sample.");
+    expect(text).toContain("Online (IOE) I-129s only: paper filings aren't in these months.");
     expect(text).toContain("as of November 25, 2026");
     expect(section.querySelector('a[href="/uscis-receipt-blocks"]')).not.toBeNull();
   });

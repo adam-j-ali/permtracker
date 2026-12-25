@@ -217,7 +217,7 @@ export function SampleMonthProgress({
       {/* What is counted and when stays open under the bars; how a month is counted is folded. */}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {keepWhole(
-          paper ? `${paper.source} As of ${dated ?? doc.as_of}.` : `Online (IOE) ${form}s only: paper filings aren't in the sample. ${note ? `${note} ` : ""}From the receipt numbers we check on USCIS's Case Status page, each counted at its newest status, as of ${dated ?? doc.as_of}.`,
+          paper ? `${paper.source} As of ${dated ?? doc.as_of}.` : `Online (IOE) ${form}s only: paper filings aren't in these months. ${note ? `${note} ` : ""}From the receipt numbers we check on USCIS's Case Status page, each counted at its newest status, as of ${dated ?? doc.as_of}.`,
         )}{" "}
         <Link href="/uscis-receipt-blocks" className="link font-bold">
           Where approvals stand, block by block

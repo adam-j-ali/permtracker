@@ -12,6 +12,14 @@ import { federalHolidayName, isBusinessDay } from "@convex/lib/perm/dates/holida
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
 
+/**
+ * What our counts by the day hold, on every surface that prints one (the pages, the bot, the API's descriptions): every
+ * case we check, whatever its receipt's letters. The I-129F and the I-601A are all paper and the N-400 is all online, so
+ * no share of either is typed. The counts by filing month are apart: they hold IOE numbers alone, and say so.
+ */
+const BOTH_NUMBERS = "online and paper numbers alike";
+export const COUNTED_CASES = `the cases we check on USCIS's Case Status page, ${BOTH_NUMBERS}`;
+
 export interface MonthFigures {
   /** [approved, denied] a day, from the 1st. */
   days: [number, number][];
@@ -229,7 +237,7 @@ export function turnShare(pace: MonthPace, t: WhoseTurn, address: string, premiu
         ...shown.map((m) => ({ label: monthYear(m.month) ?? m.month, value: m.approved, text: m.share.replace("under ", "<") })),
         ...(older > 0 ? [{ label: `Before ${monthYear(shown[shown.length - 1]!.month)}`, value: older, text: formatShareOf(older, t.counted), older: true as const }] : []),
       ],
-      note: `Every kind of ${pace.form} filed online, by the date on USCIS's notice, through ${through}. Shares of the ${formatInt(t.counted)} with a known filing month.${both}`,
+      note: `Every kind of ${pace.form} we check, ${BOTH_NUMBERS}, by the date on USCIS's notice, through ${through}. Shares of the ${formatInt(t.counted)} with a known filing month.${both}`,
     },
   };
 }

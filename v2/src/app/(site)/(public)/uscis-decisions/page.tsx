@@ -302,7 +302,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                   </li>
                 ))}
               </ul>{" "}
-              <p className="mt-2 text-sm text-muted-foreground">IOE is a receipt filed online; the others are a service center&apos;s paper filings.</p>
+              <p className="mt-2 text-sm text-muted-foreground">IOE is a receipt filed online; the others are paper filings.</p>
             </div>{" "}
             {months.length > 0 ? (
               <div>
