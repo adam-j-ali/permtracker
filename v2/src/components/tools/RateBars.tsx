@@ -31,6 +31,7 @@ import { BaselineMultiple } from "./Insight";
 import { DataView, ScopeSelect } from "./DataView";
 import { FilterableStatTable, type CsvSpec, type Facet, type StatColumn } from "./FilterableStatTable";
 import { SortMark } from "@/components/ui/sort-mark";
+import { ListPages } from "@/components/ui/list-pages";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldedFigures, PhoneSortBox, sortWords } from "@/components/ui/phone-table";
 
@@ -66,14 +67,19 @@ export function rateTip(r: RateRow, baseline: number): string {
     .join("\n");
 }
 
-export function RateBars({ rows, baseline }: { rows: RateRow[]; baseline: number }) {
+export function RateBars({ rows, baseline, id }: {
+  rows: RateRow[];
+  baseline: number;
+  /** The rows' id, for a pager (ListPages) to page them by; the bars keep one scale across the pages. */
+  id?: string;
+}) {
   if (rows.length === 0) return null;
   const max = Math.max(baseline, ...rows.map((r) => r.rate)) * 1.08;
 
   return (
-    <div className="bg-tint p-5 sm:p-6 border-2 shadow-hard-sm border-border">
+    <div className="bg-tint p-3 sm:p-6 border-2 shadow-hard-sm border-border">
       <ChartTips label="Denial rate by group, against the field baseline">
-      <div className="space-y-5">
+      <div id={id} className="space-y-3 sm:space-y-5">
         {rows.map((r) => {
           const ratio = baseline > 0 ? r.rate / baseline : 1;
           // Three bands, not two: at the field, above it, and far above it.
@@ -100,7 +106,7 @@ export function RateBars({ rows, baseline }: { rows: RateRow[]; baseline: number
               </div>
               {/* The track carries the baseline marker, so every bar is read
                   against the field rather than against itself. */}
-              <div className="relative mt-2 h-6 border-input bg-background border">
+              <div className="relative mt-1 h-4 border-input bg-background border sm:mt-2 sm:h-6">
                 <div
                   className="h-full"
                   style={{
@@ -528,7 +534,9 @@ export function RankedRateViews({
           empty
         ) : (
           <div>
-            <RateBars rows={shown} baseline={baseline} />
+            <RateBars rows={shown} baseline={baseline} id={`rate-bars-${noun}`} />
+            {/* A wide screen shows them all; a phone, five a page. */}
+            <ListPages listId={`rate-bars-${noun}`} total={shown.length} phonePerPage={5} paramKey={`rate-bars-${noun}`} noun={noun} />
             <p className="mt-3 text-sm text-muted-foreground">
               {showingAll ? (
                 <>
