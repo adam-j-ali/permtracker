@@ -10,6 +10,8 @@ import { COUNTED_CASES } from "@/lib/uscisMonthPace";
 import { longDate, monthDay } from "@convex/lib/months";
 
 const nameOf = (form: string) => (form === EVERY_FORM ? "Every form" : form);
+/** "I-485 decisions", or every form's together. */
+const decisionsOf = (form: string) => (form === EVERY_FORM ? "all decisions" : `${form} decisions`);
 const pct = (share: number | null) => (share === null ? "too few" : `${(share * 100).toFixed(1)}%`);
 
 /** One measure for both forms: the figures, each with its bar on one scale. */
@@ -98,7 +100,7 @@ export function FormsBeside({ a, b, pick, evidence }: { a: FormDecisions; b: For
           <KeepWhole>
             {Math.abs(gap) < 0.5
               ? `USCIS approved about the same share of both.`
-              : `USCIS approved more of the ${gap > 0 ? names[0] : names[1]} decisions, by ${Math.abs(gap).toFixed(1)} points.`}
+              : `USCIS approved a larger share of ${decisionsOf(gap > 0 ? a.form : b.form)} than of ${decisionsOf(gap > 0 ? b.form : a.form)}, by ${Math.abs(gap).toFixed(1)} points.`}
           </KeepWhole>
         </p>
       )}{" "}
