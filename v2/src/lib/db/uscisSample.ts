@@ -111,28 +111,34 @@ export const getBlockMoves = cache(async (block: string, limit = 8): Promise<Blo
 export interface BlockApprovalDay {
   day: string;
   n: number;
+  /** Of `n`, the cases we'd been checking since before `heldBefore`: only these compare from week to week. */
+  held: number;
   forms: { form: string | null; n: number }[];
 }
 
 /**
  * A block's approvals by day, newest first, over its receipt range (no receipt numbers). A day is the one /uscis-decisions
  * counts a decision on: USCIS's notice day, else the day the sample saw the move; a later notice inside "approved" is no
- * new approval (isDecisionMove).
+ * new approval (isDecisionMove). `held` counts the cases first read before `heldBefore`: as our checks take in more of a
+ * block, its newer days would otherwise look busier than its older ones.
  */
-export const getBlockApprovalDays = cache(async (block: string, days = 14): Promise<BlockApprovalDay[]> => {
+export const getBlockApprovalDays = cache(async (block: string, days = 28, heldBefore = ""): Promise<BlockApprovalDay[]> => {
   const slice = parseSlice(block);
   if (!slice) return [];
-  const got = await rows<{ d: string; form: string | null; n: number | string }>(
-    `SELECT COALESCE(decided_on, on_day) AS d, form, COUNT(*) AS n FROM uscis_sample_events
-      WHERE receipt >= ? AND receipt < ? AND to_grp = 'approved' AND from_grp IS NOT 'approved'
+  const got = await rows<{ d: string; form: string | null; n: number | string; held: number | string }>(
+    `SELECT COALESCE(decided_on, on_day) AS d, form, COUNT(*) AS n, SUM(first_read < ?) AS held
+       FROM (SELECT decided_on, on_day, form, to_grp, from_grp, MIN(from_first) OVER (PARTITION BY receipt) AS first_read
+               FROM uscis_sample_events WHERE receipt >= ? AND receipt < ?)
+      WHERE to_grp = 'approved' AND from_grp IS NOT 'approved'
       GROUP BY d, form ORDER BY d DESC, n DESC`,
-    [slice.from, slice.to],
+    [heldBefore, slice.from, slice.to],
   );
   const byDay = new Map<string, BlockApprovalDay>();
   for (const r of got) {
     const day = String(r.d);
-    const held = byDay.get(day) ?? { day, n: 0, forms: [] };
+    const held = byDay.get(day) ?? { day, n: 0, held: 0, forms: [] };
     held.n += Number(r.n);
+    held.held += Number(r.held ?? 0);
     held.forms.push({ form: r.form ? String(r.form) : null, n: Number(r.n) });
     byDay.set(day, held);
   }

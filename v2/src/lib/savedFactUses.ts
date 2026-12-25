@@ -80,4 +80,9 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     how: "We'd count it from the day your PERM was certified and show it when you send /mine.",
     setting: "The last day to file your I-140, in Telegram",
   },
+  visaIssued: {
+    question: "Remind me to pay the immigrant fee and travel before my visa expires?",
+    how: "We'd use the day your visa was issued and the day you entered the US. Reminders come by email and in your notifications.",
+    setting: "Reminders after your immigrant visa is issued",
+  },
 };

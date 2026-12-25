@@ -19,6 +19,7 @@ import { catalogueMeta, recordCatalogue } from "./recordCatalogue";
 import { QUARTERLY_FAMILIES } from "./quarterlyFamilies";
 import { z } from "zod";
 
+import { COUNTED_CASES } from "@/lib/uscisMonthPace";
 import { API_PLANS } from "@convex/lib/apiPlans";
 import { USCIS_GROUPS } from "@convex/lib/uscisWatch";
 import {
@@ -745,7 +746,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/uscis/month-so-far",
     summary: "Get a form's approvals this month, by day",
     description:
-      "For one of the busy forms (I-485 unless asked), how many online cases USCIS has approved and denied this month, by the date on its own notice, with the pace per working day, an estimate for the whole month, USCIS's own count for the newest month it has reported, the months the approved cases were filed in, and this week's approvals against last week's.",
+      `For one of the busy forms (I-485 unless asked), how many cases USCIS has approved and denied this month among ${COUNTED_CASES}, by the date on its own notice, with the pace per working day, an estimate for the whole month, USCIS's own count for the newest month it has reported, the months the approved cases were filed in, and this week's approvals against last week's.`,
     example: "/uscis/month-so-far?form=I-485",
     params: [FORM],
     counted: true,
@@ -758,7 +759,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/uscis/decisions",
     summary: "Get a form's approvals over any time frame",
     description:
-      "How many of a form's cases USCIS approved and denied over any time frame, from two counts that are never added together. dailyCount is ours, by the date on USCIS's own notice, online cases only, from December 1, 2026. uscisReport is USCIS's own monthly report, paper cases included, for six forms (I-130, I-360, I-485, I-751, I-765, N-400) and the months before ours starts. A range counts each month it touches whole in uscisReport. Say which count a figure comes from when quoting it. paceNote is set while USCIS has stopped or slowed approving the form, or has just started again. For the few forms where our sample matches USCIS's own quarterly counts, approvalWaits gives the median days each week's approvals had waited. For the I-821D (DACA), filingWeeks gives what became of each week's filings and which filing months each week's approvals came from; it's a record, never a forecast. For the I-130 and the I-129F, filedMonths gives the same by filing month.",
+      `How many of a form's cases USCIS approved and denied over any time frame, from two counts that are never added together. dailyCount is ours, by the date on USCIS's own notice, among ${COUNTED_CASES}, from December 1, 2026. uscisReport is USCIS's own monthly report, paper cases included, for six forms (I-130, I-360, I-485, I-751, I-765, N-400) and the months before ours starts. A range counts each month it touches whole in uscisReport. Say which count a figure comes from when quoting it. paceNote is set while USCIS has stopped or slowed approving the form, or has just started again. For the few forms where our sample matches USCIS's own quarterly counts, approvalWaits gives the median days each week's approvals had waited. For the I-821D (DACA), filingWeeks gives what became of each week's filings and which filing months each week's approvals came from; it's a record, never a forecast. For the I-130 and the I-129F, filedMonths gives the same by filing month. dailyMoves gives every status change we saw on each finished day by kind, with paperwork apart from the steps in a case. byReceiptLetters gives the last 28 finished days' decisions by the letters on the receipt, which never say which office has a case.`,
     example: "/uscis/decisions?form=I-485&time=3",
     params: [
       { ...FORM, description: "A USCIS form, like I-485, I-765 or I-130, or all for every form together. I-485 when left out.", minLength: 3 },

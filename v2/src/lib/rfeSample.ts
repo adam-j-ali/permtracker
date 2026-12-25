@@ -7,12 +7,24 @@ import { longDate, monthYear } from "@convex/lib/months";
 import { meetsFloor, sampleShare } from "@/lib/floors";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
 
+/** One set of receipt letters' share asked for evidence, in percent with its range. */
+export interface LetterRfe {
+  cases: number;
+  asked: number;
+  blocks: number;
+  share: number;
+  low: number;
+  high: number;
+}
+
 export interface SampleRfeDoc {
   as_of: string;
   /** Shares in percent, over the cases first read while still open. */
   forms: { form: string; cases: number; asked: number; blocks: number; share: number; low: number; high: number }[];
   /** I-140 requests we saw arrive: [the month sent, requests, approved since, ended another way], newest first. */
   months?: [string, number, number, number][];
+  /** Each form's share by the receipt's three letters, where enough blocks were read. */
+  letters?: Record<string, Record<string, LetterRfe>>;
 }
 
 export interface RfeMonth {
@@ -46,7 +58,7 @@ export type RfeWait =
   | { kind: "by"; days: number; pct: number; margin: number; watched: number };
 
 /** A share whose margin is wider than this part of itself says too little; an earlier, better-followed day is used. */
-const WAIT_MARGIN_MAX = 2 / 3;
+export const WAIT_MARGIN_MAX = 2 / 3;
 
 /** The larger side of a share's 95% interval in points, rounded up to a tenth. */
 export function rfeMargin(f: { share: number; low: number; high: number }): number {

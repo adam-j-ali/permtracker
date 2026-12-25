@@ -123,6 +123,8 @@ const KEPT_FROM_CLIENT = [
   "ownCase",
   // Which National Visa Center steps the owner was already told about (nvcDayNotices.ts): the notice's own bookkeeping.
   "nvcDaysTold",
+  // Which notices about their own case the owner was already told (caseNotices.ts): the same.
+  "noticesTold",
   // What USCIS's record said about each receipt and what the person kept against it: their own working notes.
   "receiptChecks",
   // Which premium reminder emails the account that keeps the case was sent: that account's own mail.

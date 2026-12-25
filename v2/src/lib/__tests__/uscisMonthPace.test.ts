@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { UscisMonthly } from "@/lib/uscisMonthly";
-import { caseMonth, caseMonthSentence, monthPace, officialMonth, whoseTurn, workdaysIn, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
+import { caseMonth, caseMonthSentence, monthPace, noticeDays, officialMonth, whoseTurn, workdaysIn, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
 
 /** December 2026 to the 14th: 100 approvals every weekday, 10 on a weekend day. */
 const days = Array.from({ length: 14 }, (_, i): [number, number] => {
@@ -67,5 +67,21 @@ describe("the month so far", () => {
       "USCIS approved at least 1,040 I-485s in December 2026, counted through the 14th. Half of them were filed in July 2026 or later.",
     );
     expect(caseMonth(doc(), "I-765")).toBeNull();
+  });
+});
+
+describe("which weekdays the notices are dated", () => {
+  const of = (saturday: number, monday: number) =>
+    Array.from({ length: 21 }, (_, i): [number, number] => {
+      const weekday = new Date(Date.UTC(2026, 11, i + 1)).getUTCDay();
+      return [weekday === 6 ? saturday : weekday === 1 ? monday : 100, 0];
+    });
+  const said = (saturday: number, monday: number) => noticeDays(monthPace({ ...doc({ days: of(saturday, monday) }), to: "2026-12-21" }, "I-485")!);
+
+  it("says what this form's own days show, and nothing when they show neither", () => {
+    expect(said(300, 40)).toContain("a Saturday's date");
+    expect(said(0, 400)).toBe("Almost no I-485 notice carries a weekend's date, so an empty weekend is normal.");
+    expect(said(100, 100)).toBeNull();
+    expect(noticeDays(monthPace(doc(), "I-485")!)).toBeNull(); // one finished Monday isn't a pattern
   });
 });

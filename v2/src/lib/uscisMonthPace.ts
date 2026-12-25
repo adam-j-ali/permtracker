@@ -8,9 +8,17 @@ import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { BarsSpec } from "@/lib/shareSpecs";
 import type { UscisMonthly } from "@/lib/uscisMonthly";
-import { isBusinessDay } from "@convex/lib/perm/dates/holidays";
+import { federalHolidayName, isBusinessDay } from "@convex/lib/perm/dates/holidays";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
+
+/**
+ * What our counts by the day hold, on every surface that prints one (the pages, the bot, the API's descriptions): every
+ * case we check, whatever its receipt's letters. The I-129F and the I-601A are all paper and the N-400 is all online, so
+ * no share of either is typed. The counts by filing month are apart: they hold IOE numbers alone, and say so.
+ */
+const BOTH_NUMBERS = "online and paper numbers alike";
+export const COUNTED_CASES = `the cases we check on USCIS's Case Status page, ${BOTH_NUMBERS}`;
 
 export interface MonthFigures {
   /** [approved, denied] a day, from the 1st. */
@@ -71,6 +79,23 @@ export interface MonthPace {
   perWorkday: number | null;
   /** Where the month ends if every working day left keeps that pace, to the nearest hundred, or null. */
   projected: number | null;
+}
+
+/**
+ * How USCIS's own dates fall over the week for this form, from the month's finished days, or null when there's too little
+ * to say. It differs by form: the I-485's notices often carry a Saturday's date, and the I-140's almost never do.
+ */
+export function noticeDays(p: Pick<MonthPace, "form" | "days">): string | null {
+  const mean = (weekday: number): number | null => {
+    const of = p.days.filter((d) => !d.settling && !federalHolidayName(d.day) && new Date(`${d.day}T12:00:00Z`).getUTCDay() === weekday);
+    return of.length > 1 ? of.reduce((n, d) => n + d.approved, 0) / of.length : null;
+  };
+  const saturday = mean(6);
+  const monday = mean(1);
+  if (saturday === null || monday === null || Math.max(saturday, monday) < 10) return null;
+  if (saturday > monday * 1.5) return "Many notices carry a Saturday's date and few a Monday's, so the notice seems to be dated a day after the work.";
+  if (saturday * 10 < monday) return `Almost no ${p.form} notice carries a weekend's date, so an empty weekend is normal.`;
+  return null;
 }
 
 function daysOf(month: string): string[] {
@@ -212,7 +237,7 @@ export function turnShare(pace: MonthPace, t: WhoseTurn, address: string, premiu
         ...shown.map((m) => ({ label: monthYear(m.month) ?? m.month, value: m.approved, text: m.share.replace("under ", "<") })),
         ...(older > 0 ? [{ label: `Before ${monthYear(shown[shown.length - 1]!.month)}`, value: older, text: formatShareOf(older, t.counted), older: true as const }] : []),
       ],
-      note: `Every kind of ${pace.form} filed online, by the date on USCIS's notice, through ${through}. Shares of the ${formatInt(t.counted)} with a known filing month.${both}`,
+      note: `Every kind of ${pace.form} we check, ${BOTH_NUMBERS}, by the date on USCIS's notice, through ${through}. Shares of the ${formatInt(t.counted)} with a known filing month.${both}`,
     },
   };
 }

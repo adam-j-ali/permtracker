@@ -44,6 +44,18 @@ def ratio_margin(pairs: Iterable[tuple[int, int]]) -> tuple[float, float] | None
     return p, 1.96 * (len(rows) / (len(rows) - 1) * spread) ** 0.5 / n
 
 
+def _share(cells: Iterable[Iterable[int]]) -> dict | None:
+    """The share asked over some blocks' (cases, asked), in percent with its range; None under the floors."""
+    rows = [(a, k) for a, k in cells]
+    cases = sum(a for a, _ in rows)
+    got = ratio_margin(rows) if cases >= FLOOR and len(rows) >= MIN_BLOCKS else None
+    if not got:
+        return None
+    p, m = got
+    return {"cases": cases, "asked": sum(k for _, k in rows), "blocks": len(rows), "share": round(100 * p, 2),
+            "low": round(100 * max(0.0, p - m), 2), "high": round(100 * min(1.0, p + m), 2)}
+
+
 class RfeShares:
     def __init__(self) -> None:
         self.blocks: dict[str, dict[str, list[int]]] = {f: defaultdict(lambda: [0, 0]) for f in FORMS}
@@ -87,15 +99,15 @@ class RfeShares:
         self._month(form, held)
 
     def figures(self, as_of: str) -> dict:
-        """The doc the page reads ('uscis_sample_rfe')."""
-        out = []
+        """The doc the page reads ('uscis_sample_rfe'). `letters` is each form's share by the receipt's three letters,
+        under the same floors: a set of letters read in too few blocks has none."""
+        out, letters = [], {}
         for form in FORMS:
-            cells = [tuple(c) for c in self.blocks[form].values()]
-            cases, asked = sum(a for a, _ in cells), sum(k for _, k in cells)
-            got = ratio_margin(cells) if cases >= FLOOR and len(cells) >= MIN_BLOCKS else None
-            if got:
-                p, m = got
-                out.append({"form": form, "cases": cases, "asked": asked, "blocks": len(cells), "share": round(100 * p, 2),
-                            "low": round(100 * max(0.0, p - m), 2), "high": round(100 * min(1.0, p + m), 2)})
+            if got := _share(self.blocks[form].values()):
+                out.append({"form": form, **got})
+            by: dict[str, list] = defaultdict(list)
+            for block, cell in self.blocks[form].items():
+                by[block[:3]].append(cell)
+            letters[form] = {k: got for k, cells in sorted(by.items()) if (got := _share(cells))}
         months = [[m, *c] for m, c in sorted(self.months.items(), reverse=True) if c[0] >= MONTH_FLOOR]
-        return {"as_of": as_of, "forms": out, "months": months}
+        return {"as_of": as_of, "forms": out, "months": months, "letters": letters}

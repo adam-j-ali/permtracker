@@ -86,16 +86,17 @@ describe("a slice wider than a block", () => {
 
 it("totals a block's approvals by the decision day, newest first, without a repeat notice", async () => {
   rows.mockResolvedValue([
-    { d: "2026-12-04", form: "I-485", n: "3" },
-    { d: "2026-12-04", form: "I-765", n: "1" },
-    { d: "2026-12-01", form: "I-485", n: "2" },
+    { d: "2026-12-04", form: "I-485", n: "3", held: "2" },
+    { d: "2026-12-04", form: "I-765", n: "1", held: "1" },
+    { d: "2026-12-01", form: "I-485", n: "2", held: "2" },
   ]);
   const { getBlockApprovalDays } = await import("../uscisSample");
-  expect((await getBlockApprovalDays("IOE0000", 1))).toEqual([
-    { day: "2026-12-04", n: 4, forms: [{ form: "I-485", n: 3 }, { form: "I-765", n: 1 }] },
+  expect((await getBlockApprovalDays("IOE0000", 1, "2026-12-06"))).toEqual([
+    { day: "2026-12-04", n: 4, held: 3, forms: [{ form: "I-485", n: 3 }, { form: "I-765", n: 1 }] },
   ]);
   expect(calls()[0]?.sql).toContain("COALESCE(decided_on, on_day)");
   expect(calls()[0]?.sql).toContain("from_grp IS NOT 'approved'");
+  expect(calls()[0]?.args).toEqual(["2026-12-06", "IOE0000", "IOE0000~"]);
 });
 
 it("reads nothing for a name that isn't a slice", async () => {

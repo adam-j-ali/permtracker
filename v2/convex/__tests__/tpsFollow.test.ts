@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { finishScheduledNow, settleScheduled, trackedTestContext as createTestContext } from "../../test-utils/convexSettle";
 import { api, internal } from "../_generated/api";
 import { cleanGroups, followsItem, groupWords, withFollowed } from "../lib/policyAlerts";
+import { tpsDesignationOf } from "../lib/tps";
 import { makeUnsubscribeToken } from "../lib/unsubscribeToken";
 
 const SECRET = "test-unsubscribe-secret";
@@ -59,6 +60,16 @@ describe("what a country's follow hears about", () => {
     expect(followsItem(sudan, notice("a", "Designation of South Sudan for Temporary Protected Status"))).toBe(false);
     expect(followsItem(sudan, notice("a", "Visa services in Sudan"))).toBe(false);
     expect(followsItem(["rules"], notice("a", "Termination of the Designation of Sudan for Temporary Protected Status"))).toBe(true);
+  });
+
+  it("a country whose TPS has ended still hears a notice that names it, and never a court case that names none", () => {
+    // The follow says "a notice about that country": a caption with no country in it could be about any of them.
+    const venezuela = cleanGroups(["tps:VE"])!;
+    expect(tpsDesignationOf("VE")!.status).toBe("terminated");
+    expect(followsItem(venezuela, notice("a", "Order on Temporary Protected Status for Venezuela", "Court filing"))).toBe(true);
+    const caption = notice("b", "Secretary of Homeland Security, Applicants v. National TPS Alliance", "Court filing");
+    expect(followsItem(venezuela, caption)).toBe(false);
+    expect(followsItem([...venezuela, "courts"], caption)).toBe(true);
   });
 
   it("each form changes its own part: a country joins the kinds, new kinds keep the countries", () => {

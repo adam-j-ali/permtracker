@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
 import { QUESTION_OPENED_ON, SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
+import { CASE_LIST_CONTEXT_OPEN } from "@/lib/ai/pageForAssistant";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, SEASONAL_MATCHES_OPEN, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
@@ -223,6 +224,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("before your annual asylum fee falls due"),
   },
   {
+    name: "VISA_ISSUED_REMINDER_OPEN and VISA_ISSUED_TEXT_LIVE (reminders after an immigrant visa is issued)",
+    // Convex settings (convex/lib/caseNotices.ts and policyConsent.ts), so the text stays whatever they say.
+    on: true,
+    heading: "Case Data",
+    says: phrase("The day your immigrant visa was issued and the day you entered the United States. We use them to remind you, in the app and by email, to pay USCIS's immigrant fee and to travel before the visa expires. You can turn the reminder off in Settings."),
+  },
+  {
     name: "ASYLUM_RECEIPT_ALERTS_OPEN (the status alert for a person's own I-589)",
     // A Convex setting (convex/lib/caseReceipts.ts asylumReceiptAlertsOpen), so the text stays whatever it says.
     on: true,
@@ -386,6 +394,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: NVC_TIMELINE_OPEN,
     heading: "Timelines You Share",
     says: /For[\s"+]+a[\s"+]+case[\s"+]+finishing[\s"+]+abroad:[\s\S]{0,300}documentarily[\s"+]+complete[\s\S]{0,200}only[\s"+]+for[\s"+]+the[\s"+]+consular[\s"+]+figures/,
+  },
+  {
+    name: "CASE_LIST_CONTEXT_OPEN (the assistant told of the Cases page's search words, filters and ticked cases)",
+    on: CASE_LIST_CONTEXT_OPEN,
+    heading: "What Data Is Shared",
+    says: phrase("the words in the search box, the filters you picked, and which cases are showing or selected"),
   },
   {
     name: "BIOMETRICS_OUTCOME_OPEN (how biometrics went, on a shared timeline)",

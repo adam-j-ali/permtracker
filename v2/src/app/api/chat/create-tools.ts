@@ -97,6 +97,7 @@ import {
   MyRoadInputSchema,
   MY_ROAD_DESCRIPTION,
 } from '@/lib/ai/tools';
+import { pageForAssistant, WHICH_CASES } from '@/lib/ai/pageForAssistant';
 import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
 import { lookupSoc } from '@/lib/api/socLookup';
 import {
@@ -389,19 +390,19 @@ Parameters: category (optional: all, notifications, calendar, preferences).`;
 
 const BULK_UPDATE_STATUS_DESCRIPTION = `Change the stage of several cases at once. Always shows a card.
 "closed" closes them; any other stage reopens closed cases at the stage their dates support, and sets it by hand on open ones.
-Pass caseIds (for "the selected cases", selectedCaseIds from getPageContext). all: true only when the person means every case.`;
+Pass caseIds (${WHICH_CASES}). all: true only when the person means every case.`;
 
 const BULK_ARCHIVE_CASES_DESCRIPTION = `Close (archive) several cases at once. Always shows a card. Nothing is deleted; each can be reopened.
-Pass caseIds (for "the selected cases", selectedCaseIds from getPageContext). all: true only when the person means every case.`;
+Pass caseIds (${WHICH_CASES}). all: true only when the person means every case.`;
 
 const BULK_DELETE_CASES_DESCRIPTION = `Delete several cases. Each can be restored for 30 days (restoreCase), without its documents and recruitment log; always shows a card. Only when the person explicitly asks to delete; otherwise close them (bulkArchiveCases).
-Pass caseIds (for "the selected cases", selectedCaseIds from getPageContext). all: true only when the person means every case.`;
+Pass caseIds (${WHICH_CASES}). all: true only when the person means every case.`;
 
 const BULK_CALENDAR_SYNC_DESCRIPTION = `Turn Google Calendar sync on or off for several cases. Always shows a card.
-Pass caseIds (for "the selected cases", selectedCaseIds from getPageContext). all: true only when the person means every case.`;
+Pass caseIds (${WHICH_CASES}). all: true only when the person means every case.`;
 
 const BULK_MARK_CASES_DESCRIPTION = `Bookmark several cases, or show them on the timeline or take them off it. One case: updateCase.
-Pass caseIds (for "the selected cases", selectedCaseIds from getPageContext). all: true only when the person means every case.`;
+Pass caseIds (${WHICH_CASES}). all: true only when the person means every case.`;
 
 const LIST_JOB_DESC_TEMPLATES_DESCRIPTION = `List the user's job description templates.
 Use for: showing templates, finding template by name, suggesting templates.
@@ -453,12 +454,13 @@ export function createTools(
   conversationId: Id<'conversations'> | null = null,
   cacheStats?: ReturnType<typeof createCacheStats>,
   actionMode: ActionMode = 'confirm',
-  pageContext?: PageContext,
+  sentPage?: PageContext,
   /** Which side the person is on (convex/lib/audience.ts): only someone waiting on their own case has a home to read. */
   side?: 'waiting' | 'managing',
   /** The person's latest words (asked-tools.ts latestWords): what they ask for brings its tools on any page. */
   said = '',
 ): Record<string, Tool> {
+  const pageContext = pageForAssistant(sentPage);
   chatDebug(`[Chat API] Creating tools with actionMode: ${actionMode}`);
 
   // One reply's memory of what it proposed or ran, so a model that calls the
@@ -696,12 +698,12 @@ export function createTools(
 
     getPageContext: {
       description: `Get detailed information about what the user is currently viewing.
-Use when user says "this case", "these cases", "what I'm looking at", "visible cases", etc.
-Returns current page, visible items, active filters, and context.
+Use when user says "this case" or "what I'm looking at".
+Returns the page and, on a case's own page, that case.
 AUTONOMOUS: No confirmation needed.`,
       inputSchema: z.object({
         includeVisibleCaseData: z.boolean().optional()
-          .describe('If true, fetch full data for visible cases (increases response size)'),
+          .describe('If true, fetch the full data of the case on the page (increases response size)'),
       }),
       execute: async (params: { includeVisibleCaseData?: boolean }) => {
         chatDebug(`[Chat API] getPageContext called with:`, truncateForLog(params));

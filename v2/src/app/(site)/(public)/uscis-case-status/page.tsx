@@ -22,9 +22,12 @@ import { NextStatusCard } from "@/components/uscis/NextStatuses";
 import { PremiumStatusCard } from "@/components/uscis/PremiumStatusCard";
 import { easternDay } from "@/lib/time";
 import { OwnPostedTimeCard } from "@/components/uscis/OwnPostedTime";
+import { ApprovedNow } from "@/components/uscis/ApprovedNow";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { ReceiptStatusCard } from "@/components/uscis/ReceiptStatusCard";
 import { statusHref } from "@/lib/uscisStatusPages";
+import { approvedNow } from "@/lib/approvedNow";
+import { getMonthSoFar } from "@/lib/db/uscisDecisions";
 import { getReceiptLastStatus, getReceiptVisits, getSampleNext, getSampleSteps } from "@/lib/db/uscisSample";
 import { softFail } from "@/lib/softRead";
 import { receiptRoad } from "@/lib/uscisSteps";
@@ -217,6 +220,7 @@ export default async function UscisCaseStatusPage({
           getSampleNext().catch(softFail("getSampleNext", null)),
         ])
       : [null, null, null];
+  const monthDoc = asked ? null : await getMonthSoFar().catch(softFail("getMonthSoFar", null));
   const road = visits && visits.visits.length > 1 ? receiptRoad(visits.visits) : null;
   // What "Save it to my road" carries: the receipt, with the form the sample read when it's one of the road's.
   const roadReceipt = watchable ? carriedReceipt(watchable, seen?.form) : null;
@@ -243,7 +247,8 @@ export default async function UscisCaseStatusPage({
         <UscisReceiptForm defaultValue={typed} live={enabled} />
       </div>{" "}
       {asked ? null : <UscisStatusAlso live={enabled} />}{" "}
-      {/* With nothing typed, the example picture comes next, so a first visitor sees what a receipt brings. */}
+      {/* With nothing typed, the months being approved now come next, then the example picture. */}
+      {monthDoc ? <ApprovedNow month={monthDoc.month} forms={approvedNow(monthDoc)} className="mt-8" /> : null}{" "}
       {asked ? null : <TimelinePictureLink className="mt-10" />}
 
       {malformed ? (

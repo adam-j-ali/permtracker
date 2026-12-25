@@ -32,6 +32,7 @@ import {
   checkNeedsSummarization,
 } from '@/lib/ai/summarize';
 import { withAnswerDeadline } from '@/lib/ai/answerDeadline';
+import { pageForAssistant } from '@/lib/ai/pageForAssistant';
 import { chatModel, PRIMARY_MODEL_NAME, reportMidStreamFailure } from '@/lib/ai/providers';
 import { compactToFit, compactAt, parseFacts } from '@/lib/ai/compaction';
 import { getClientIp } from '@/lib/net/getClientIp';
@@ -195,7 +196,7 @@ export async function POST(req: Request) {
       chatDebug(`[Chat API] [${sessionId}] Conversation ID: ${conversationId}`);
     }
     if (pageContext) {
-      chatDebug(`[Chat API] [${sessionId}] Page context:`, truncateForLog(pageContext));
+      chatDebug(`[Chat API] [${sessionId}] Page context:`, truncateForLog(pageForAssistant(pageContext)));
     }
 
     if (!messages || !Array.isArray(messages)) {

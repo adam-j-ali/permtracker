@@ -14,12 +14,14 @@ import { longDate, monthYear } from "@convex/lib/months";
 import type { ApprovalsAsk } from "@convex/lib/telegramApprovals";
 import type { LookupFound } from "@convex/lib/telegramLookup";
 import { daySpan, decisionsOver, EVERY_FORM, monthlyWords, startsLaterSentence, type FormDecisions } from "@/lib/decisionsOverTime";
-import { monthSpanWords, parseTimeFrame, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
+import { monthSpanWords, parseTimeFrame, timeFrameDays, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
 import { decidingLine, filedRecord, isFiledForm, monthLines, newestWaitLine, type FiledMonthsDoc, type FiledRecord } from "@/lib/filedMonths";
+import { finishedMoves, movesByKind, type DailyMovesDoc } from "@/lib/uscisMoves";
 import type { SampleMonthsDoc } from "@/lib/uscisSample";
 import { paceOf, paceSentence as stopSentence, paceTitle, type FormPaceDoc } from "@/lib/formPace";
 import { newestWithheld, waitSentence, waitsOf, weekBeforeSentence, weekWait, type WeeklyWaitsDoc } from "@/lib/weeklyWaits";
-import { monthPace, paceSentence, turnSentence, whoseTurn, WHOSE_TURN_ID, type MonthSoFarDoc, type WhoseTurn } from "@/lib/uscisMonthPace";
+import { addDaysToISO } from "@convex/lib/dateValidation";
+import { COUNTED_CASES, monthPace, paceSentence, settledThrough, turnSentence, whoseTurn, WHOSE_TURN_ID, type MonthSoFarDoc, type WhoseTurn } from "@/lib/uscisMonthPace";
 
 /** How many of the busiest filing months a message names; the page draws them all. */
 const BUSIEST = 3;
@@ -34,7 +36,23 @@ export interface ApprovalsRead {
   pace: () => Promise<FormPaceDoc | null>;
   /** What became of each month's I-130s and I-129Fs; null when it can't be read, and the answer goes without it. */
   filed: () => Promise<{ doc: FiledMonthsDoc | null; sample: SampleMonthsDoc | null }>;
+  /** What USCIS did each day, by kind; null when it can't be read, and the answer goes without it. */
+  moves: () => Promise<DailyMovesDoc | null>;
   today: string;
+}
+
+/** The finished days an answer about now covers: a week, so its weekend and its busy days are both in it. */
+const NOW_DAYS = 7;
+
+/** What USCIS did by kind over the time asked, or the newest finished week; a question on filing months goes without. */
+async function movesLines(read: ApprovalsRead, ask: ApprovalsAsk, pick: TimeFrame | null): Promise<string[]> {
+  if (ask.byFiling) return [];
+  const doc = await read.moves();
+  if (!doc) return [];
+  const form = ask.form === EVERY_FORM ? null : ask.form;
+  const newest = settledThrough(doc);
+  const days = finishedMoves(doc, form, pick ? timeFrameDays(pick, read.today, doc.from) : { from: addDaysToISO(newest, 1 - NOW_DAYS), to: newest });
+  return days ? [movesByKind(days, form)] : [];
 }
 
 /** The note at the top of the form's page, first in an answer about now. */
@@ -46,7 +64,8 @@ async function paceLines(read: ApprovalsRead, form: string): Promise<string[]> {
 /** What happened to the month asked about, or which months are being approved, for the forms that have the record. */
 function filedLines(r: FiledRecord, filed: ApprovalsAsk["filed"]): string[] {
   const one = filed && filed.from === filed.to ? r.months.find((m) => m.month === filed.from) : undefined;
-  return one ? monthLines(r, one) : [decidingLine(r), newestWaitLine(r)].filter((line) => line !== null);
+  // One line for the month: Convex refuses an answer over its line limit (LINES_MAX), and every part can be there at once.
+  return one ? [monthLines(r, one).join(" ")] : [decidingLine(r), newestWaitLine(r)].filter((line) => line !== null);
 }
 
 /** The newest week's wait beside the week before's, for the forms that have one. */
@@ -87,7 +106,7 @@ function monthAnswer(form: string, doc: MonthSoFarDoc, filed: ApprovalsAsk["file
       paceSentence(pace, longDate(pace.to) ?? pace.to),
       ...(turn ? [...(filed ? [filedSentence(doc, form, filed, turn.counted)] : []), busiestSentence(turn), turnSentence(turn)] : []),
       ...waited,
-      "Online cases only, from USCIS's Case Status page. The newest days are still filling.",
+      `From ${COUNTED_CASES}. The newest days are still filling.`,
     ],
     link: turn
       ? { label: `Every filing month of the ${form}`, path: `/uscis-decisions/${form.toLowerCase()}#${WHOSE_TURN_ID}` }
@@ -102,7 +121,7 @@ function overLines(held: FormDecisions, pick: TimeFrame): string[] {
   if (got?.daily) {
     const { approved, denied, filling } = got.daily;
     lines.push(
-      `We counted ${formatInt(approved)} approved and ${formatInt(denied)} denied ${daySpan(got.daily)}: online cases on USCIS's Case Status page.${filling ? " The newest days are still filling." : ""}`,
+      `We counted ${formatInt(approved)} approved and ${formatInt(denied)} denied ${daySpan(got.daily)}, among ${COUNTED_CASES}.${filling ? " The newest days are still filling." : ""}`,
     );
   }
   if (got?.monthly) {
@@ -127,7 +146,7 @@ export async function approvalsAnswer(ask: ApprovalsAsk, read: ApprovalsRead): P
   const got = isFiledForm(form) && !pick ? await read.filed() : null;
   const record = got && filedRecord(got.doc, got.sample, form);
   if (ours && !pick) {
-    const now = monthAnswer(form, doc!, ask.filed, [...(record ? filedLines(record, ask.filed) : []), ...waitLines(await read.waits(), form)]);
+    const now = monthAnswer(form, doc!, ask.filed, [...(record ? filedLines(record, ask.filed) : []), ...waitLines(await read.waits(), form), ...(await movesLines(read, ask, null))]);
     if (now) return { ...now, lines: [...(await paceLines(read, form)), ...now.lines] };
   }
   // The I-129F has no month page: its record is the answer, on its processing time page.
@@ -135,7 +154,7 @@ export async function approvalsAnswer(ask: ApprovalsAsk, read: ApprovalsRead): P
     return {
       found: true,
       title: `${form} approvals`,
-      lines: [...(await paceLines(read, form)), ...filedLines(record, ask.filed), "From the paper receipt numbers we check on USCIS's Case Status page."],
+      lines: [...(await paceLines(read, form)), ...filedLines(record, ask.filed), ...(await movesLines(read, ask, null)), "From the paper receipt numbers we check on USCIS's Case Status page."],
       link: { label: `Every filing month of the ${form}`, path: `/uscis-processing-times/${form.toLowerCase()}#your-month` },
     };
   }
@@ -150,6 +169,7 @@ export async function approvalsAnswer(ask: ApprovalsAsk, read: ApprovalsRead): P
   }
   const lines = overLines(held, over);
   if (!pick) lines.push(...waitLines(await read.waits(), form));
+  lines.push(...(await movesLines(read, ask, pick)));
   if (!pick) lines.unshift(...(await paceLines(read, form)));
   if (ours && !pick) lines.unshift("The month has just begun, so there are too few approvals to count yet.");
   if (ask.byFiling) {

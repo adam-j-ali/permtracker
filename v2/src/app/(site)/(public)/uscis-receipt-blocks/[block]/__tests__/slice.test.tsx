@@ -29,6 +29,7 @@ type Mix = Record<string, { grp: string; status: string; n: number }[]>;
 const getSliceBlockMixes = vi.fn(async (): Promise<{ as_of: string | null; byBlock: Record<string, Mix> }> => ({ as_of: null, byBlock: {} }));
 const getSliceCases = vi.fn(async () => null as unknown);
 const getSliceBlockFigures = vi.fn(async () => ({}) as Record<string, Record<string, number>>);
+vi.mock("@/lib/db/uscisDecisions", () => ({ getTwoWeeks: async () => null }));
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleMeta: async () => ({ as_of: "2026-12-16", cases: 52_000 }),
   getBlockMoves: async () => [],

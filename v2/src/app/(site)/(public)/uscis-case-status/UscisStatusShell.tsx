@@ -9,7 +9,7 @@ import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PagePicture } from "@/components/ui/page-picture";
-import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
+import { QUEUED_READ_MINUTES, RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 
 /**
  * The parts of /uscis-case-status that draw before its answer: the frame, the heading, the intro (shown only when no
@@ -55,30 +55,20 @@ export function UscisStatusIntro({ live }: { live: boolean }) {
   );
 }
 
-/** The two other ways on from this page, under the box: a DOL number's own page, and USCIS's decisions by day. */
+/** Under the box: what happens to a number we haven't checked, and where a DOL number goes. */
 export function UscisStatusAlso({ live = false }: { live?: boolean } = {}) {
   return (
     <>
       <OwnNumberLinks own="receipts" className="mt-5" />{" "}
       {live ? null : RECEIPT_LAST_STATUS_SHOWN ? (
-        <>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-            The answer is the last status our daily sample of USCIS&apos;s Case Status page saw, with the day it saw it.
-          </p>{" "}
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-            Most receipts aren&apos;t in the sample. Yours joins our checks when you type it, and only USCIS has
-            today&apos;s answer.
-          </p>{" "}
-        </>
-      ) : null}
-      <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+          {`Not checked yours yet? Typing it adds it, and its status usually shows here within about ${QUEUED_READ_MINUTES} minutes. Only USCIS has today's answer.`}
+        </p>
+      ) : null}{" "}
+      <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
         <KeepWhole>{"A DOL number (G-100-…) goes on the"}</KeepWhole>{" "}
         <Link href="/perm-case-status" className={LINK}>
           PERM case page
-        </Link>
-        . What USCIS approved and denied each day, by form:{" "}
-        <Link href="/uscis-decisions" className={LINK}>
-          USCIS decisions by day
         </Link>
         .
       </p>

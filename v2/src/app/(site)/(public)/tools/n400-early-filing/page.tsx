@@ -76,7 +76,7 @@ export default function N400EarlyFilingPage() {
         </p>{" "}
         <N400EditionNote className="mt-3 max-w-2xl" />
       </header>
-      <section className="mt-10">
+      <section data-embed="n400-early-filing" className="mt-10">
         <N400EarlyFilingCalculator />
       </section>
       <section className="mt-12">

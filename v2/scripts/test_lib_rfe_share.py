@@ -52,6 +52,12 @@ check(even is not None and lumpy is not None and even[0] == lumpy[0] and even[1]
       f"requests bunched in a few blocks widen the margin ({even}, {lumpy})")
 check("IOE" not in json.dumps(s.figures("d")), "no receipt number in the doc")
 
+s, _ = shares(*[g for b in range(12) for g in (block_rows(b, 9, RECEIVED), block_rows(100 + b, 1, RECEIVED, RFE))],
+              *[[(f"LIN3500{b}{i:05d}", *r[1:]) for i, r in enumerate(block_rows(300 + b, 5, RFE))] for b in range(3)])
+got = s.figures("d")["letters"]
+check(got["I-140"].keys() == {"IOE"} and (got["I-140"]["IOE"]["cases"], got["I-140"]["IOE"]["asked"]) == (120, 12) and got["I-485"] == {},
+      f"each set of letters its own share, and none from three blocks ({got['I-140']})")
+
 DENIED = ("Case Was Denied", "denied")
 
 

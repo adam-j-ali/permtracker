@@ -475,6 +475,8 @@ const SAMPLE_DECISIONS = {
   },
   filingWeeks: null,
   filedMonths: null,
+  dailyMoves: null,
+  byReceiptLetters: null,
   unreadable: [],
 };
 

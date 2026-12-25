@@ -1080,17 +1080,71 @@ def write_month_so_far(db, cases_path: str | None, today: dt.date, settled: dt.d
     return sum(d[0] for d in now["forms"][""]["days"])
 
 
+LETTERS_KEY = "uscis_decision_letters"
+LETTERS_DAYS = 28
+LETTERS_FORM_FLOOR = 100  # a form with fewer decisions than a share takes has no table (scripts/data/floors.json "share")
+
+
+def decision_letters(by_day: dict[str, list[tuple[str, str, str]]]) -> dict[str, list[list]]:
+    """{form: [[the receipt's three letters, approved, denied], the most decided first]}, "" for every form. A case
+    decided twice counts once, by its newest decision."""
+    newest = {receipt: (form, grp) for day in sorted(by_day) for receipt, form, grp in by_day[day]}
+    counts: dict[str, dict[str, list[int]]] = {}
+    for receipt, (form, grp) in newest.items():
+        for key in {"", form}:
+            counts.setdefault(key, {}).setdefault(receipt[:3], [0, 0])[grp == "denied"] += 1
+    return {form: sorted(([k, *n] for k, n in by.items()), key=lambda r: (-r[1] - r[2], r[0]))
+            for form, by in sorted(counts.items()) if not form or sum(map(sum, by.values())) >= LETTERS_FORM_FLOOR}
+
+
+def write_decision_letters(db, settled: dt.date | None, dry_run: bool = False) -> int:
+    """Write 'uscis_decision_letters': the decisions of the LETTERS_DAYS to the last finished day by the letters on the
+    receipt, from the same rows as the daily counts, none before the first month watched whole. Returns the decisions
+    counted; none keeps the last document."""
+    from lib_db import query_rows, write_doc
+
+    if not settled:
+        return 0
+    first = max(dt.date.fromisoformat(WHOLE_MONTHS_FROM), settled - dt.timedelta(days=LETTERS_DAYS - 1))
+    days = [(first + dt.timedelta(days=i)).isoformat() for i in range((settled - first).days + 1)]
+    forms = decision_letters({d: [(str(r), str(f or ""), str(g)) for r, f, g in query_rows(db, MONTH_SQL, [d, "9999-12-31"])] for d in days})
+    total = sum(a + d for _, a, d in forms.get("", []))
+    if dry_run:
+        for form, rows in forms.items():
+            print(form or "every form", rows)
+    elif total:
+        write_doc(db, LETTERS_KEY, {"from": days[0], "to": days[-1], "forms": forms})
+    return total
+
+
+def load_decision_letters(folder: str, dry_run: bool = False) -> int:
+    """The decisions by receipt letters by hand; every load of the day figures writes them from then on. It reads the
+    stored changes a day at a time through their index, so it runs in the night like the rest."""
+    from lib_db import Database
+
+    settled = settled_day(kept_copy(folder, "sample-cases.csv"))
+    if not settled:
+        print("no loaded sample-cases.csv to read the last finished day from")
+        return 1
+    print(f"{write_decision_letters(Database(), settled, dry_run):,} decisions to {settled}" + (" (dry run)" if dry_run else ""))
+    return 0
+
+
 def write_day_figures(db, cases_path: str | None, settled: dt.date | None) -> str:
     """Every figure counted by the day of USCIS's own notice, from the stored changes and the last loaded cases file:
-    the weekdays, this week against last, the month so far, what USCIS did each day. `settled` is that file's
-    settled_day, read once a run. Returns a line for the run's note."""
+    the weekdays, this week against last, the month so far, what USCIS did each day, the decisions by receipt letters,
+    and who was approved out of the cases waiting (scripts/lib_open_odds.py).
+    `settled` is that file's settled_day, read once a run. Returns a line for the run's note."""
     from lib_days import today_et
+    from lib_open_odds import write_open_odds
 
     today = today_et()
     return (f"counted whole to {settled}, {write_weekdays(db, settled)} days by weekday, "
             f"{write_two_weeks(db, settled, today):,} decisions this week, "
             f"{write_month_so_far(db, cases_path, today, settled):,} approvals this month, "
-            f"{write_daily_moves(db, settled, today):,} changes by day")
+            f"{write_daily_moves(db, settled, today):,} changes by day, "
+            f"{write_decision_letters(db, settled):,} decisions by receipt letters, "
+            f"{write_open_odds(db, open_csv, cases_path, settled):,} approvals out of the cases waiting")
 
 
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
@@ -2103,6 +2157,9 @@ def main() -> int:
     w = sub.add_parser("filed-months", help="what became of each month's I-130s and I-129Fs, from the last loaded files")
     w.add_argument("folder")
     w.add_argument("--dry-run", action="store_true", help="print the newest months; write nothing")
+    w = sub.add_parser("decision-letters", help="the decisions of the last finished days by the letters on the receipt")
+    w.add_argument("folder")
+    w.add_argument("--dry-run", action="store_true", help="print each form's counts; write nothing")
     r = sub.add_parser("redate", help="date the decisions since a day by USCIS's own notices (the column, its index, the days)")
     r.add_argument("folder", help="the sample's folder (its loaded copy of sample-history.csv is read)")
     r.add_argument("--since", required=True, help="the first sighting day to re-date, YYYY-MM-DD")
@@ -2133,6 +2190,8 @@ def main() -> int:
         return load_blocks(args.folder, args.after_load)
     if args.cmd == "petition-days":
         return load_petition_days(args.folder)
+    if args.cmd == "decision-letters":
+        return load_decision_letters(args.folder, args.dry_run)
     if args.cmd == "filed-months":
         return load_filed_months(args.folder, args.dry_run)
     if args.cmd == "form-pace":

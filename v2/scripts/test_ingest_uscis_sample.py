@@ -1444,6 +1444,42 @@ def test_what_uscis_did_each_day():
     check(row == {"approved": [0, 1, 0], "paper": [0, 0, 1]} and list(doc["forms"]) == [""], f"each on its day, small forms left out ({row})")
 
 
+def test_decisions_by_receipt_letters():
+    """Each decision once by its receipt's letters, over the days to the finished one, none before the sample watched whole."""
+    import json
+    import ingest_uscis_sample as m
+    from lib_sqlite_shim import SqliteTurso
+
+    day = m.dt.date.fromisoformat
+    db = SqliteTurso()
+    db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    m.ensure_events(db)
+
+    def move(receipt, form, was, to, on):
+        db.execute("INSERT INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, to_status, form, decided_on) "
+                   "VALUES (?, ?, ?, ?, 'x', ?, ?)", [receipt, on, was, to, form, on])
+
+    for i in range(90):
+        move(f"IOE00000{i:05d}", "I-485", "waiting", "approved", "2026-12-02")
+    for i in range(12):
+        move(f"MSC00000{i:05d}", "I-485", "waiting", "denied", "2026-12-19")
+    move("MSC0000000000", "I-485", "denied", "approved", "2026-12-18")       # its newer denial stands
+    move("LIN0000000001", "I-485", "waiting", "approved", "2026-12-20")      # a day still filling
+    move("LIN0000000002", "I-485", "waiting", "approved", "2026-11-30")      # before the first whole month
+    move("LIN0000000003", "I-485", "approved", "approved", "2026-12-03")     # reworded, not decided
+    move("SRC0000000001", "I-129F", "waiting", "approved", "2026-12-03")     # too few of the form for a table
+    check(m.write_decision_letters(db, day("2026-12-19"), dry_run=True) == 103 and
+          int(db.scalar("SELECT COUNT(*) FROM perm_docs")) == 0, "a dry run writes nothing")
+    check(m.write_decision_letters(db, day("2026-12-19")) == 103, "every decision to the finished day, once a case")
+    doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_decision_letters'"))
+    check((doc["from"], doc["to"]) == ("2026-12-01", "2026-12-19"), f"no day before December 1 ({doc['from']})")
+    check(doc["forms"] == {"": [["IOE", 90, 0], ["MSC", 0, 12], ["SRC", 1, 0]], "I-485": [["IOE", 90, 0], ["MSC", 0, 12]]}, f"{doc['forms']}")
+    check(m.write_decision_letters(db, day("2027-01-20")) == 0 and
+          json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_decision_letters'"))["to"] == "2026-12-19",
+          "a stretch with nothing decided keeps the last document")
+    check(m.write_decision_letters(db, None) == 0, "no finished day: nothing written")
+
+
 def test_an_asked_blocks_load():
     """An asked block's figures in minutes (Dec 14 2026): block-figures.json's blocks get their estimate row and a card
     counted from their own cases in the table, every other block's rows stay, and written.json names what was written.
@@ -1571,12 +1607,8 @@ def test_a_timed_out_request_goes_again_in_smaller_parts():
 
 
 def main() -> int:
-    for fn in (test_center_figures, test_the_month_so_far, test_decision_days_across_months, test_decisions_by_weekday, test_this_week_against_last, test_an_asked_blocks_load, test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
-               test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
-               test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
-               test_a_decision_takes_the_day_uscis_dates_it, test_a_case_is_approved_once, test_frozen_estimates_kept_only_when_sent,
-               test_the_last_load_is_kept_compressed, test_a_timed_out_request_goes_again_in_smaller_parts,
-               test_the_newest_finished_day, test_what_uscis_did_each_day):
+    # Every test in the file: a list kept by hand left three of them never run (Dec 24 2026).
+    for fn in [f for name, f in list(globals().items()) if name.startswith("test_")]:
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0
