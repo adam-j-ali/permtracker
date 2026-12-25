@@ -1,10 +1,12 @@
 "use client";
 
 import { Fragment, useId, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { CheckCircleIcon, WarningIcon, XCircleIcon, HourglassMediumIcon } from "@phosphor-icons/react";
 
 import { BirthDateInput } from "@/components/forms/BirthDateInput";
 import { DateInput } from "@/components/forms/DateInput";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { DateRuler } from "@/components/tools/DateRuler";
@@ -39,6 +41,24 @@ const FILING_CHARTS: readonly { value: ChartKind; label: string }[] = [
  */
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/**
+ * In a frame on another site there is no bulletin line to read (/api/bulletin-line sits behind Cloudflare's browser
+ * check, which a frame can't pass), so the reader types the month the visa became available. The same rules then read
+ * a line current from that month through today's: never earlier than the approval, as the later of the two days counts.
+ */
+function typedLine(month: string, approved: string, category: string, country: CountryKey, today: string) {
+  if (!MONTH_RE.test(month)) return [];
+  let m = DATE_RE.test(approved) && approved.slice(0, 7) > month ? approved.slice(0, 7) : month;
+  const months: string[] = [m];
+  while (m < today.slice(0, 7)) {
+    const [y, n] = m.split("-").map(Number) as [number, number];
+    m = n === 12 ? `${y + 1}-01` : `${y}-${String(n + 1).padStart(2, "0")}`;
+    months.push(m);
+  }
+  return months.map((bulletinMonth) => ({ bulletinMonth, finalAction: { [category]: { [country]: "C" } }, datesForFiling: {} }));
+}
 
 
 const COUNTRIES: { code: CountryKey; label: string }[] = [
@@ -156,7 +176,10 @@ export function CspaCalculator({
 }) {
   // Read in the browser: nothing below uses it until the reader has entered dates, so the server render never does.
   const today = useMemo(() => readerToday(), []);
+  const framed = usePathname()?.startsWith("/embed/") ?? false;
+  const [month, setMonth] = useState("");
   const ids = {
+    month: useId(),
     birth: useId(),
     category: useId(),
     country: useId(),
@@ -177,16 +200,16 @@ export function CspaCalculator({
 
   const categories = set === "family" ? familyCategories : employmentCategories;
   const formerPolicyFiling = DATE_RE.test(sought) && sought < CSPA_FINAL_ACTION_POLICY_FROM;
-  const usedChart: ChartKind = formerPolicyFiling ? chart : "finalAction";
+  const usedChart: ChartKind = formerPolicyFiling && !framed ? chart : "finalAction";
 
   const ready = DATE_RE.test(birth) && DATE_RE.test(pd) && DATE_RE.test(filed) && category !== "";
   const line = usePublicQuery<{ ok: true; line: BulletinLine }>(
-    ready ? `/api/bulletin-line?set=${set}&category=${encodeURIComponent(category)}&country=${country}` : "skip",
+    ready && !framed ? `/api/bulletin-line?set=${set}&category=${encodeURIComponent(category)}&country=${country}` : "skip",
     { clearFor: "/api/bulletin-line" },
   );
 
   const outcome = useMemo(() => {
-    if (!ready || !line.data) return null;
+    if (!ready || (!framed && !line.data)) return null;
     try {
       const r = calculateCspa({
         birthDate: birth,
@@ -195,7 +218,7 @@ export function CspaCalculator({
         priorityDate: pd,
         category,
         country,
-        bulletins: bulletinsOf(line.data.line),
+        bulletins: framed ? typedLine(month, approved, category, country, today) : bulletinsOf(line.data!.line),
         ...(DATE_RE.test(sought) ? { soughtToAcquire: sought } : {}),
         chart: usedChart,
         today,
@@ -204,12 +227,14 @@ export function CspaCalculator({
       if (pd > filed) warnings.push("The priority date is after the petition's receipt date. A priority date is usually the receipt date or earlier, so check both.");
       if (birth > filed) warnings.push("The child was born after the petition was filed. A child born later can still be a derivative, and the arithmetic below is the same.");
       if (DATE_RE.test(sought) && sought > today) warnings.push("The filing date is in the future. The answer below assumes the child files then.");
-      return { kind: "ok" as const, r, warnings };
+      if (framed && MONTH_RE.test(month) && month > today.slice(0, 7)) warnings.push("That month hasn't come yet. The answer below assumes the visa is available then.");
+      // The notes about the bulletin archive don't apply to a month the reader typed.
+      return { kind: "ok" as const, r: framed ? { ...r, caveats: [] } : r, warnings };
     } catch (e) {
       const message = e instanceof Error && /approved before/.test(e.message) ? "The approval date is before the receipt date. Check both." : "Enter each date as it appears on the notice.";
       return { kind: "error" as const, message };
     }
-  }, [ready, line.data, birth, filed, approved, pd, category, country, sought, usedChart, today]);
+  }, [ready, framed, month, line.data, birth, filed, approved, pd, category, country, sought, usedChart, today]);
 
   const r = outcome?.kind === "ok" ? outcome.r : null;
   // The newest cutoff on the chart the answer reads, in words: how far the line has to go.
@@ -222,7 +247,12 @@ export function CspaCalculator({
     const words = cutoff.kind === "current" ? "Current (C)" : cutoff.kind === "unavailable" ? "Unavailable (U)" : long(cutoff.iso);
     return { month: last.month, words };
   }, [line.data, usedChart]);
-  const v = r ? verdict(r, pd, DATE_RE.test(sought) ? sought : null) : null;
+  const found = r ? verdict(r, pd, DATE_RE.test(sought) ? sought : null) : null;
+  // A frame hasn't read the chart, so it can't say the chart never reached the date.
+  const v =
+    found && framed && r?.status === "not-yet-available"
+      ? { ...found, body: `Enter the month above once the Final Action chart shows a priority date of ${long(pd)} as current. A bulletin month starting on or before ${long(r.lastQualifyingDay!)} keeps the child under 21. Then the child has a year to file.` }
+      : found;
 
   return (
     <div className="object p-5 sm:p-8">
@@ -242,26 +272,30 @@ export function CspaCalculator({
             setCategory(list.includes("EB2") ? "EB2" : (list[0] ?? ""));
           }}
         />{" "}
-        <div>
-          <Label htmlFor={ids.category}>Category</Label>{" "}
-          <select id={ids.category} value={category} onChange={(e) => setCategory(e.target.value)} className={SELECT}>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABELS[c] ?? c}
-              </option>
-            ))}
-          </select>
-        </div>{" "}
-        <div>
-          <Label htmlFor={ids.country}>Country the line is charged to</Label>{" "}
-          <select id={ids.country} value={country} onChange={(e) => setCountry(e.target.value as CountryKey)} className={SELECT}>
-            {COUNTRIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </div>{" "}
+        {framed ? null : (
+          <>
+            <div>
+              <Label htmlFor={ids.category}>Category</Label>{" "}
+              <select id={ids.category} value={category} onChange={(e) => setCategory(e.target.value)} className={SELECT}>
+                {categories.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_LABELS[c] ?? c}
+                  </option>
+                ))}
+              </select>
+            </div>{" "}
+            <div>
+              <Label htmlFor={ids.country}>Country the line is charged to</Label>{" "}
+              <select id={ids.country} value={country} onChange={(e) => setCountry(e.target.value as CountryKey)} className={SELECT}>
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </>
+        )}{" "}
         <div>
           <Label htmlFor={ids.pd}>Priority date</Label>{" "}
           <DateInput id={ids.pd} value={pd} onChange={(e) => setPd(e.target.value)} className="mt-1.5" />
@@ -281,7 +315,14 @@ export function CspaCalculator({
           <DateInput id={ids.sought} value={sought} onChange={(e) => setSought(e.target.value)} className="mt-1.5" />{" "}
           <p className="mt-1 text-sm text-muted-foreground"><KeepWhole>{"The I-485 receipt date, the DS-260, or the visa fee."}</KeepWhole></p>
         </div>{" "}
-        {formerPolicyFiling ? (
+        {framed ? (
+          <div>
+            <Label htmlFor={ids.month}>Month a visa became available</Label>{" "}
+            <Input id={ids.month} type="month" value={month} onChange={(e) => setMonth(e.target.value)} placeholder="YYYY-MM" className="mt-1.5 min-h-11 text-base" />{" "}
+            <p className="mt-1 text-sm text-muted-foreground">The first visa bulletin month that showed the priority date current on Final Action Dates. {formerPolicyFiling ? "Filed before Aug 15, 2025: use the chart USCIS named that month." : "Leave empty if none has."}</p>
+          </div>
+        ) : null}{" "}
+        {formerPolicyFiling && !framed ? (
           <div>
             <ChoiceRow
               label="Chart USCIS named for filing"
@@ -318,7 +359,7 @@ export function CspaCalculator({
       {line.failed ? (
         <RequestFailed className="mt-5 bg-tint p-4 border-2 border-border" what="The bulletin history for this line" failure={line.failure} onRetry={line.retry} />
       ) : null}{" "}
-      {ready && !line.data && !line.failed ? (
+      {ready && !framed && !line.data && !line.failed ? (
         <p role="status" className="mt-5 text-sm text-muted-foreground">
           Reading every bulletin for this line…
         </p>
@@ -375,7 +416,10 @@ export function CspaCalculator({
             </div>
           </dl>{" "}
 
-          {r.windows.length > 0 ? (
+          {framed ? (
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">This takes the visa as still available since that month. The full calculator on PERM Tracker reads every bulletin and catches a date that moved back.</p>
+          ) : null}{" "}
+          {r.windows.length > 0 && !framed ? (
             <section className="mt-5" aria-label="When the visa was available">
               <h3 className="font-heading text-base font-bold">When the visa was available since the approval</h3>{" "}
               <ul className="mt-2 space-y-2">
