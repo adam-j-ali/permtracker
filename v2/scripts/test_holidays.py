@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from lib_holidays import (DOL_DAY_STARTS_HOUR, RULE_FROM_MS, SEEN_NEXT_MORNING_BEFORE_HOUR, add_workdays,  # noqa: E402
-                          decided_on, dol_day_starts, federal_holidays, is_dol_workday,
+                          decided_on, dol_day_starts, federal_holidays, is_business_day, is_dol_workday,
                           next_workday, workdays_between)
 from lib_db import ET  # noqa: E402
 
@@ -35,6 +35,9 @@ for y, want in fixture.items():
 
 check(not is_dol_workday(date(2026, 10, 12)), "Columbus Day 2026 is no working day")
 check(not is_dol_workday(date(2026, 7, 3)), "July 4 2026 is a Saturday, observed Friday the 3rd")
+check(not is_dol_workday(date(2026, 12, 24)) and is_business_day(date(2026, 12, 24)),
+      "Dec 24 2026, closed by executive order, isn't a DOL working day, and stays a business day for a legal count")
+check(add_workdays(date(2026, 12, 23), 1) == date(2026, 12, 28), "the working day after Dec 23 2026 is Monday the 28th")
 check(is_dol_workday(date(2026, 10, 13)) and not is_dol_workday(date(2026, 10, 10)), "a Tuesday works, a Saturday doesn't")
 check(next_workday(date(2026, 10, 10)) == date(2026, 10, 13), "after Saturday the 10th, DOL next works Tuesday the 13th")
 check(add_workdays(date(2026, 10, 9), 1) == date(2026, 10, 13), "one working day after Friday the 9th is Tuesday the 13th")

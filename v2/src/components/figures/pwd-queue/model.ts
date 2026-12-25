@@ -7,7 +7,7 @@
  * reaches the front, and its last day is done, on the days the lookup would give. Pure: no clock,
  * no DOM.
  */
-import { addBusinessDays, estimatePwdDay, type PwdDayQueue } from "@/lib/perm";
+import { dolDaysAfter, estimatePwdDay, type PwdDayQueue } from "@/lib/perm";
 import { longDate, monthYear } from "@convex/lib/months";
 import type { QueueMonth } from "../dol-queue/model";
 
@@ -121,10 +121,10 @@ export function pwdFrontMonth(run: PwdQueueRun, w: number): string {
   return run.months.find((_, i) => left.months[i]! > 0)?.month ?? run.pick;
 }
 
-/** The calendar day `w` working days after the count, the way the estimator walks: weekends and holidays skipped. */
+/** The calendar day `w` working days after the count, the way the estimator walks: the days DOL is closed skipped. */
 export function pwdDayAt(run: PwdQueueRun, w: number): string {
   const n = Math.round(w);
-  return n < 1 ? run.counted : addBusinessDays(run.counted, n);
+  return n < 1 ? run.counted : dolDaysAfter(run.counted, n);
 }
 
 /** The readout `w` working days into the run. */

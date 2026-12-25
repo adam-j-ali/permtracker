@@ -3,7 +3,7 @@ import { monthStart, monthsBetween } from '../dates/monthUtils';
 import { shiftMonth } from '../../months';
 import { dayFromNumber, dayNumber } from '../../time';
 import { addBusinessDays, subtractBusinessDays } from '../dates/businessDays';
-import { isBusinessDay } from '../dates/holidays';
+import { federalOfficesOpen } from '../dates/closings';
 import { boundRange, COLLAPSE_FRACTION, type MeasuredRangeRow } from './decisionPace';
 
 /**
@@ -264,7 +264,7 @@ export const PWD_EDGE_WORKDAYS = 5;
  */
 export function measureWorkdayPace(days: readonly { date: string; n: number }[]): WorkdayPace | null {
   const ordered = [...days].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  const work = ordered.filter((d) => isBusinessDay(d.date));
+  const work = ordered.filter((d) => federalOfficesOpen(d.date));
   if (work.length < PWD_MIN_WORKDAYS) return null;
   const sorted = work.map((d) => d.n).sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
@@ -279,7 +279,7 @@ export function measureWorkdayPace(days: readonly { date: string; n: number }[])
     i = j > i ? j : i + 1;
   }
   const kept = ordered.filter((d) => !dropped.has(d.date));
-  const keptWork = kept.filter((d) => isBusinessDay(d.date)).map((d) => d.n);
+  const keptWork = kept.filter((d) => federalOfficesOpen(d.date)).map((d) => d.n);
   if (keptWork.length < PWD_MIN_WORKDAYS) return null;
   const total = kept.reduce((a, d) => a + d.n, 0);
   const perWorkday = total / keptWork.length;
@@ -333,8 +333,12 @@ export type PwdDayEstimate =
 /** Past this many days the count and the pace are too old to date a request from. */
 export const PWD_DAY_MAX_AGE_DAYS = 3;
 
+/** `n` of DOL's working days from a day: a weekend, a federal holiday and a day closed by executive order aren't one. */
+export const dolDaysAfter = (iso: string, n: number) => addBusinessDays(iso, n, federalOfficesOpen);
+const dolDaysBefore = (iso: string, n: number) => subtractBusinessDays(iso, n, federalOfficesOpen);
+
 /** The first day DOL works on or after `iso`. */
-const workdayFrom = (iso: string) => addBusinessDays(dayFromNumber(dayNumber(iso) - 1), 1);
+const workdayFrom = (iso: string) => dolDaysAfter(dayFromNumber(dayNumber(iso) - 1), 1);
 
 /**
  * A wage request's likely determination day: the requests in process filed
@@ -359,17 +363,17 @@ export function estimatePwdDay(input: PwdDayInput): PwdDayEstimate {
   // The count is the queue as DOL left it the day before the sweep.
   const counted = dayFromNumber(asOf - 1);
   const open = workdayFrom(input.today);
-  const walk = (rate: number) => addBusinessDays(counted, Math.max(1, Math.round(ahead / rate)));
+  const walk = (rate: number) => dolDaysAfter(counted, Math.max(1, Math.round(ahead / rate)));
   const workdays = Math.max(1, Math.round(ahead / pace.perWorkday));
-  let date = addBusinessDays(counted, workdays);
+  let date = dolDaysAfter(counted, workdays);
   if (date < open) date = open;
   const row = input.measuredRange?.find((r) => r.fromDays <= workdays && workdays <= r.toDays);
   let early: string;
   let late: string;
   if (row) {
     const before = Math.max(0, -Math.min(0, row.earlyDays));
-    early = before > 0 ? subtractBusinessDays(date, before) : date;
-    late = addBusinessDays(date, Math.max(0, row.lateDays));
+    early = before > 0 ? dolDaysBefore(date, before) : date;
+    late = dolDaysAfter(date, Math.max(0, row.lateDays));
   } else {
     // If DOL keeps to its fastest or slowest recent week.
     early = walk(pace.fast);

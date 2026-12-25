@@ -91,6 +91,10 @@ check(wp is not None and abs(wp["fast"] - 773.1973154362416) < 1e-9 and abs(wp["
 check(workday_pace([(date(2026, 9, 28) + timedelta(days=i), 800) for i in range(9)]) is None,
       "under ten working days, no pace")
 from lib_holidays import is_dol_workday as _work
+eve = date(2026, 12, 24)  # closed by executive order: the same days and figures as pwdQueue.test.ts
+ep = workday_pace([(d, 4 if d == eve else 600 if d.weekday() < 5 else 0) for d in (date(2026, 11, 27) + timedelta(days=i) for i in range(28))])
+check(ep is not None and ep["workdaysUsed"] == 19 and abs(ep["perWorkday"] - (600 + 4 / 19)) < 1e-9,
+      "a day closed by order isn't one of the working days, and its few decisions stay in the pace")
 shut = [(d, 800 if _work(d) and not (date(2026, 10, 5) <= d <= date(2026, 10, 9)) else 0)
         for d in (date(2026, 9, 28) + timedelta(days=i) for i in range(28))]
 sp = workday_pace(shut)
