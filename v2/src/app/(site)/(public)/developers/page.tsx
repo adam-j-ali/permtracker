@@ -468,6 +468,12 @@ export default function DevelopersPage() {
             written against either keeps working.
           </p>{" "}
           <p>
+            Every answer to a call, and every refusal, carries an <code className="font-mono">X-Request-Id</code> header,
+            and a refusal&rsquo;s body has the same id as <code className="font-mono">requestId</code>. It&rsquo;s a
+            random number that says nothing about you or your question. Quote it when you write to support and we can
+            find that call.
+          </p>{" "}
+          <p>
             An address under <code className="font-mono">/v1</code> that isn&rsquo;t an endpoint answers 404 with the
             code <code className="font-mono">unknown_endpoint</code>, and a real endpoint asked with the wrong method
             answers 405 with no body.

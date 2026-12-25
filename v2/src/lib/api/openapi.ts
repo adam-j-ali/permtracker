@@ -1373,14 +1373,16 @@ const RATE_HEADERS = {
 
 function problemExample(status: number): Record<string, unknown> {
   const e = errorsWithStatus(status)[0]!;
+  const requestId = "5f1c2e9a-0b7d-4c43-9a1e-6d2f8b4a7c10";
   return {
     type: `${DEVELOPERS_URL}#${errorAnchor(e.code)}`,
     title: e.title,
     status,
     detail: e.meaning,
     code: e.code,
+    requestId,
     ...(status === 429 ? { retryAfter: 42 } : {}),
-    error: { code: e.code, message: e.meaning, ...(status === 429 ? { retryAfter: 42 } : {}), docs: DEVELOPERS_URL },
+    error: { code: e.code, message: e.meaning, ...(status === 429 ? { retryAfter: 42 } : {}), docs: DEVELOPERS_URL, requestId },
   };
 }
 

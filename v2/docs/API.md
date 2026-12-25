@@ -3890,3 +3890,9 @@ preview = await fetchQuery(api.cases.previewCreate, args, { token });
 ```
 
 `create` and `update` run `validateCase` again on the server and throw `Validation failed: ...` when a rule fails.
+>
+> **Request ids.** Every answer to a call, and every refusal, carries `X-Request-Id`, a random id that holds nothing about
+> the caller or the question; a refusal's body has it as `requestId` (and `error.requestId`). Quote it when you write to
+> support@permtracker.app: our error log line for a failure carries the same id. The description files (`/v1`,
+> `/v1/health`, `/v1/openapi.json`, `/v1/postman.json`) are cached and carry none, as does a "too fast" or "busy"
+> refusal from the front door.

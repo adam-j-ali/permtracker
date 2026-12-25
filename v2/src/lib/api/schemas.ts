@@ -565,11 +565,13 @@ export const ProblemSchema = z
     detail: z.string().describe("What went wrong with this request and what to do, in a sentence."),
     code: z.string().describe("A stable machine-readable code, e.g. rate_limited or not_found."),
     retryAfter: z.number().int().optional().describe("Seconds until the limit lifts. Also sent as the Retry-After header."),
+    requestId: z.string().optional().describe("This answer's id, also in the X-Request-Id header. Quote it when you write to support. A refusal from the front door, before the API is asked, has none."),
     error: z
       .looseObject({
         code: z.string().describe("The same code."),
         message: z.string().describe("The same sentence as detail."),
         retryAfter: z.number().int().optional().describe("Seconds until the limit lifts."),
+        requestId: z.string().optional().describe("The same id."),
         url: z.string().optional().describe("A page on permtracker.app that can help, when there is one."),
         docs: z.string().describe("The developer page."),
       })

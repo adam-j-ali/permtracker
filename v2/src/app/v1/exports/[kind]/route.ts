@@ -52,8 +52,8 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
   try {
     result = caller.sandbox ? sandboxExport(kind, plan) : await runExport(kind, url, plan);
   } catch (err) {
-    console.error("[api] export failed", kind, err instanceof Error ? err.message : err);
-    return apiError(500, "internal_error", "Something went wrong on our side. Nothing was counted. Try again shortly.");
+    console.error("[api] export failed", admitted.rateHeaders["X-Request-Id"], kind, err instanceof Error ? err.message : err);
+    return apiError(500, "internal_error", "Something went wrong on our side. Nothing was counted. Try again shortly.", { headers: admitted.rateHeaders });
   }
   const headers = settle(admitted, result.ok);
   if (!result.ok) return apiError(result.status, result.code, result.message, { headers });
