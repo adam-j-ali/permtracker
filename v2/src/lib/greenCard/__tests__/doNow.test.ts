@@ -111,4 +111,11 @@ describe("DOL's audit, read as the rest of the app reads it (openAudit)", () => 
     expect(roadDeadlines({ ...audited, eta9089CertificationDate: "2026-12-12", i140FilingDate: "2026-12-13" }, TODAY)).toEqual([]);
     expect(roadDeadlines({ ...audited, eta9089AuditDate: "2026-11-01" }, TODAY)).toEqual([]);
   });
+
+  it("puts a deadline before two dates that can't both be right, and those before anything counted from them", () => {
+    const clash = "Certified (Aug 20, 2026) is before Filed (Sep 1, 2026)";
+    const due = { _id: "c1", rfeEntries: [{ responseDueDate: "2026-12-20" }] };
+    expect(doNowOf(due, TODAY, [], false, clash)?.label).toMatch(/^Answer USCIS's request for evidence/);
+    expect(doNowOf({ _id: "c1" }, TODAY, [], true, clash)).toEqual({ label: `Fix a date on this case: ${clash}`, href: "/cases/c1" });
+  });
 });

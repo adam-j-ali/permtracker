@@ -71,12 +71,11 @@ const home = (over: Partial<HomeInput>) =>
   buildGreenCardHome({ cases: [I140_CASE], receipts: [], figures: {}, alerts: [], today: TODAY, ...over })!;
 
 describe("a window for the step the person is at and every step ahead", () => {
-  it("names the two dates that can't go together, and dates nothing until one is fixed", () => {
+  it("asks for the date that can't be right as the thing to do now, and dates no step until it's fixed", () => {
     const h = home({ plan: PLAN, cases: [{ ...I140_CASE, i140FilingDate: "2025-08-03" }] });
-    const notes = h.next.map((s) => s.note).join(" ");
-    expect(h.next.every((s) => !s.window)).toBe(true);
-    expect(notes).toContain("Two of the case's dates can't go together:");
-    expect(notes).toMatch(/Aug 3, 2025\) is before .*2025|Aug 3, 2025\) is before .*2026/);
+    expect(h.next.every((s) => !s.window && !s.note)).toBe(true);
+    expect(h.doNow?.label).toMatch(/^Fix a date on this case: .*Aug 3, 2025\) is before .*202[56]\)$/);
+    expect(home({ plan: PLAN }).doNow?.label ?? "").not.toMatch(/^Fix a date/);
   });
 
   it("dates each step from the case's own dates with the planner's figures, and says what each rests on", () => {

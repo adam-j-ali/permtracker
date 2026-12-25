@@ -2,7 +2,7 @@
  * The one thing to do now on the person's own road, shown at the top of their home ("To do now"). The soonest deadline
  * first: a request for information or evidence, or DOL's audit, by its due day, filing the I-140 before the PERM certification runs out
  * (calculateI140FilingDeadline, the one rule), or asking for a denied PERM to be reviewed within its 30 days
- * (denialReviewDeadline, the one rule). With no deadline: asking USCIS about a case once it's outside normal processing
+ * (denialReviewDeadline, the one rule). With no deadline: fixing two saved dates that can't both be right, then asking USCIS about a case once it's outside normal processing
  * (caseInquiry's answer), then filing the I-485 once the priority date is current. Nothing when there's nothing to do.
  * The deadlines alone (`roadDeadlines`) are what the case page and the calendar show too. Pure, so the tests read it
  * directly.
@@ -117,10 +117,12 @@ export function deadlineLine(d: RoadDeadline, today: string): string {
   return `${d.what} by ${longDate(d.due) ?? d.due}, ${inDays(d.due, today)}`;
 }
 
-export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInquiry[], lineCurrent: boolean): DoNow | null {
+export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInquiry[], lineCurrent: boolean, datesClash: string | null = null): DoNow | null {
   const href = `/cases/${c._id}`;
   const soonest = roadDeadlines(c, today)[0];
   if (soonest) return { label: deadlineLine(soonest, today), href };
+  // Nothing past this point can be trusted, or dated, while two saved dates can't both be right.
+  if (datesClash) return { label: `Fix a date on this case: ${datesClash}`, href };
 
   const askable = inquiries.find(
     (q) => q.kind === "answer" && (q.answer.kind === "now" || (q.answer.kind === "default" && q.answer.now)),

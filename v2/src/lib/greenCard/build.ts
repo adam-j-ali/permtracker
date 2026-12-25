@@ -502,7 +502,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
       (main && !sample && nowStep ? postedPeers(main.c, nowStep, stepFigures, input.today) : null),
     next: stopped ? [] : ahead,
     employer: main && !sample ? employerWeek(main.c, input.employerMoves ?? null, input.today) : null,
-    doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], forecast?.lineCurrent ?? false) : null,
+    doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], forecast?.lineCurrent ?? false, forecast?.datesClash ?? null) : null,
     alerts: [...input.alerts],
     sample: sample !== null,
     nowLine: forecast?.nowLine ?? null,
