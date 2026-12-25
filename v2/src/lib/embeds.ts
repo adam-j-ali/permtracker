@@ -72,6 +72,7 @@ export const EMBEDS: readonly EmbedDef[] = [
   { slug: "n400-early-filing", title: "When you can file the N-400", blurb: "The earliest day to file for citizenship, 90 days ahead of the residence requirement.", href: "/tools/n400-early-filing", height: 710, narrow: { at0: 810, perVw: 14 }, group: "calculator" },
   { slug: "cspa-age", title: "Will your child age out?", blurb: "The CSPA age from the petition, the visa bulletin and the birth date.", href: "/tools/cspa-age-calculator", height: 860, narrow: { at0: 1480, perVw: 60 }, group: "calculator" },
   { slug: "cap-gap", title: "How long the cap-gap lasts", blurb: "When F-1 status and work carry on while an H-1B petition is pending.", href: "/tools/cap-gap-calculator", height: 660, narrow: { at0: 1030, perVw: 37 }, group: "calculator" },
+  { slug: "uscis-rfe-deadline", title: "USCIS evidence request deadline", blurb: "The day a response to a USCIS request for evidence is due.", href: "/tools/rfe-response-deadline", height: 680, narrow: { at0: 1080, perVw: 37 }, group: "calculator" },
 ];
 
 export const EMBED_GROUP_LABEL: Record<EmbedGroup, string> = {

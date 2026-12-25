@@ -76,7 +76,7 @@ export default function RfeResponseDeadlinePage() {
           date on the notice.
         </p>
       </header>
-      <section className="mt-10">
+      <section data-embed="uscis-rfe-deadline" className="mt-10">
         <UscisRfeDeadlineCalculator />
       </section>
       <section className="mt-12">
