@@ -6,10 +6,10 @@ import Link from "next/link";
 import { longDate } from "@convex/lib/months";
 import { FILING_WINDOW_CLOSE_DAYS, FILING_WINDOW_WAIT_DAYS } from "@convex/lib/perm/constants";
 import { BarRows } from "@/components/data/BarRows";
-import { ChartTips } from "@/components/data/ChartTips";
+import { StepTimeline } from "@/components/recruitment/StepTimeline";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
-import { getRecruitmentSummary, type Paper, type RecruitmentSummary, type Spread } from "@/lib/db/recruitment";
+import { getRecruitmentSummary, type Paper } from "@/lib/db/recruitment";
 import { getAllPwdLink } from "@/lib/db/pwdLinks";
 import { softFail } from "@/lib/softRead";
 import { formatInt, formatShareOf } from "@/lib/format";
@@ -51,104 +51,6 @@ export const metadata: Metadata = withSocialCard(
 
 // Rebuilt with each quarterly disclosure load, which expires the page.
 export const revalidate = 604800;
-
-/** The rows of the timing chart: when each recorded step ran, in days before filing. */
-const TIMING: { key: keyof RecruitmentSummary["lead"]; label: string }[] = [
-  { key: "firstStep", label: "First recruitment step" },
-  { key: "secondAd", label: "Second Sunday ad" },
-  { key: "jobOrderEnd", label: "Job order's last day" },
-  { key: "lastStep", label: "Last recruitment step" },
-];
-
-/** The chart's reach, in days before filing: past the rule's limit, so cases outside it show. */
-const AXIS_DAYS = 210;
-const AXIS_TICKS = [180, 150, 120, 90, 60, 30, 0];
-
-/** Left edge is the earliest day, right edge the filing: time runs toward the filing. */
-const at = (days: number) => `${(1 - Math.min(days, AXIS_DAYS) / AXIS_DAYS) * 100}%`;
-
-function TimingChart({ lead }: { lead: RecruitmentSummary["lead"] }) {
-  const rows = TIMING.flatMap((t) => (lead[t.key] ? [{ ...t, s: lead[t.key] as Spread }] : []));
-  const windowLeft = at(FILING_WINDOW_CLOSE_DAYS);
-  const windowWidth = `${((FILING_WINDOW_CLOSE_DAYS - FILING_WINDOW_WAIT_DAYS) / AXIS_DAYS) * 100}%`;
-  return (
-    <>
-      <ChartTips label="Days before filing each step ran">
-        <ol className="mt-6 space-y-5">
-          {rows.map(({ key, label, s }) => (
-            <Fragment key={key}>
-              {" "}
-              <li
-                className="grid grid-cols-1 gap-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-center sm:gap-4"
-                data-tip={`${label}\nHalf the cases: ${s.p75} to ${s.p25} days before filing\nMedian ${s.p50} days\n${formatInt(s.n)} cases`}
-              >
-                <span className="text-base font-semibold">{label}</span>{" "}
-                <span className="relative block h-6" aria-hidden="true">
-                  <span className="absolute inset-y-0 bg-sage" style={{ left: windowLeft, width: windowWidth }} />
-                  <span className="absolute top-1/2 h-px bg-input" style={{ left: at(s.p90), right: `calc(100% - ${at(s.p10)})` }} />
-                  <span className="absolute inset-y-1 bg-chart-blue" style={{ left: at(s.p75), right: `calc(100% - ${at(s.p25)})` }} />
-                  <span className="absolute inset-y-0 w-1 -translate-x-1/2 bg-foreground" style={{ left: at(s.p50) }} />
-                </span>
-              </li>
-            </Fragment>
-          ))}
-        </ol>
-      </ChartTips>{" "}
-      <div className="mt-2 grid grid-cols-1 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4" aria-hidden="true">
-        <span />
-        <span className="relative block h-5 text-sm text-muted-foreground">
-          {AXIS_TICKS.map((d) => (
-            // The filing day ends the axis, so its label ends there too: centred, half of it ran past a phone's edge.
-            <span key={d} className={`absolute tabular-nums ${d === 0 ? "-translate-x-full" : "-translate-x-1/2"}`} style={{ left: at(d) }}>
-              {d === 0 ? "Filing " : `${d} `}
-            </span>
-          ))}
-        </span>
-      </div>{" "}
-      <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-        <span className="flex items-center gap-2">
-          <span className="inline-block h-3 w-5 bg-sage border border-input" aria-hidden="true" />
-          {`The rule's window, ${FILING_WINDOW_CLOSE_DAYS} to ${FILING_WINDOW_WAIT_DAYS} days before filing`}
-        </span>{" "}
-        <span className="flex items-center gap-2">
-          <span className="inline-block h-3 w-5 bg-chart-blue" aria-hidden="true" />
-          Half the cases
-        </span>{" "}
-        <span className="flex items-center gap-2">
-          <span className="inline-block h-3 w-1 bg-foreground" aria-hidden="true" />
-          Median
-        </span>{" "}
-        <span className="flex items-center gap-2">
-          <span className="inline-block h-px w-5 bg-input" aria-hidden="true" />
-          Eight in ten
-        </span>
-      </p>{" "}
-      <div className="sr-only">
-        <table>
-          <caption>Days before filing each step ran </caption>
-          <thead>
-            <tr>
-              <th scope="col">Step </th>
-              <th scope="col">Median days </th>
-              <th scope="col">Middle half </th>
-              <th scope="col">Cases </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ key, label, s }) => (
-              <tr key={key}>
-                <th scope="row">{`${label} `}</th>
-                <td>{`${s.p50} `}</td>
-                <td>{`${s.p75} to ${s.p25} `}</td>
-                <td>{`${formatInt(s.n)} `}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
-}
 
 function PaperList({ papers, className, id }: { papers: Paper[]; className?: string; id?: string }) {
   return (
@@ -233,7 +135,7 @@ export default async function PermRecruitmentPage() {
               {`The job order and the two Sunday ads must run ${FILING_WINDOW_WAIT_DAYS} to ${FILING_WINDOW_CLOSE_DAYS} days before filing `}
               (<span className="whitespace-nowrap">20 C.F.R. § 656.17(e)</span>).
             </p>
-            <TimingChart lead={doc.lead} />{" "}
+            <StepTimeline lead={doc.lead} />{" "}
             {wage ? (
               <MoreText gist={`From wage determination to filing: a median of ${formatInt(wage.pwdToPerm.p50)} days.`} className="mt-6">
                 <p className="text-base leading-relaxed">
