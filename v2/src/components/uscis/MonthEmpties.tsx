@@ -14,12 +14,15 @@ const PARAM = "filed";
 /** The fewest finished weeks a line is drawn from. */
 const WEEKS_DRAWN = 4;
 
+/** The fewest cases in 100 the line has to move over those weeks: a flatter line says nothing the headline doesn't. */
+const MOVE_DRAWN = 5;
+
 /** The forms whose old cases can go on showing as waiting after the green card is decided (LONG_WAIT_FORMS leaves them out for it). */
 const OWN_DECISION_RARE: readonly string[] = ["I-765", "I-131"];
 
 /**
  * How many of everyone who filed the month the reader did are still waiting, in words, beside the same month a year
- * earlier, with the two lines week by week once four finished weeks are drawn (fewer is only two dots joined flat). Where the page already has a month picker (`picker` false), this follows it and shows nothing until a pick.
+ * earlier, with the two lines week by week once four finished weeks are drawn and the line has moved (flat, or two dots joined, says nothing). Where the page already has a month picker (`picker` false), this follows it and shows nothing until a pick.
  */
 export function MonthEmpties({ lines, opened = null, picker = true }: { lines: FormMonthLines; opened?: string | null; picker?: boolean }) {
   const asked = useUrlSearchParams().get(PARAM) ?? opened;
@@ -28,6 +31,8 @@ export function MonthEmpties({ lines, opened = null, picker = true }: { lines: F
   if (!shown) return null;
   const filed = monthYear(shown.month)!;
   const drawn = shown.points.filter((p) => p.now !== null);
+  const stillWaiting = drawn.map((p) => p.now!);
+  const moved = drawn.length >= WEEKS_DRAWN && Math.max(...stillWaiting) - Math.min(...stillWaiting) >= MOVE_DRAWN;
   return (
     <div className="mt-4 max-w-3xl">
       {picker ? (
@@ -48,7 +53,7 @@ export function MonthEmpties({ lines, opened = null, picker = true }: { lines: F
           </p>
         ) : null}
       </div>{" "}
-      {drawn.length >= WEEKS_DRAWN ? (
+      {moved ? (
         <SeriesLines
           className="mt-5"
           label={`${lines.form}s filed in ${filed} still waiting at the end of each week${shown.before ? `, beside those filed in ${monthYear(shown.before.month)}` : ""}`}
