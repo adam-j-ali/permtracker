@@ -9,6 +9,17 @@ import { getBulletinBoard } from "@/lib/db/bulletin";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { getEbAwaitingVisa, getI485Offices, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { getSampleMeta } from "@/lib/db/uscisSample";
+import { dacaFigure, medianFigures, nvcFigures } from "@/lib/badgeFigures";
+import { getEoirAppeals } from "@/lib/db/eoirAppeals";
+import { getEoirCourts } from "@/lib/db/eoirCourts";
+import { getLcaSummary } from "@/lib/db/lcaCases";
+import { getNvcReadings } from "@/lib/db/nvcTimes";
+import { getCasesMeta, getFreshness } from "@/lib/db/publicData";
+import { getPwdSummary, permScope } from "@/lib/db/pwdCases";
+import { getSeasonalWaiting, filedSince } from "@/lib/db/seasonalBoard";
+import { getUscisPosted } from "@/lib/db/uscisPosted";
+import { counts as seasonalCounts, waitingSince } from "@/lib/seasonalBoard";
+import { easternDay } from "@convex/lib/time";
 import { EMPLOYMENT_CATEGORIES, issuanceSummary } from "@/lib/db/visaIssuances";
 import { getPermLine } from "@/lib/db/permLine";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
@@ -30,6 +41,9 @@ import { softFail } from "@/lib/softRead";
  * thing is what keeps one slow document from blanking the entire catalogue.
  */
 
+/** Every role of a seasonal filing, as the seasonal board counts its waiting line. */
+const SEASONAL_ROLES = ["application", "wage", "jobOrder"] as const;
+
 /** Maps a record-count href onto the badge id that carries it. */
 const COUNT_ID_BY_HREF: Record<string, string> = {
   "/case-search": "perm-decisions",
@@ -49,7 +63,7 @@ function normalise(values: number[]): number[] {
 }
 
 export const getBadgeData = cache(async (): Promise<BadgeData> => {
-  const [snap, counts, stages, board, line, forms, i485, awaiting, issued, reported, sample] = await Promise.all([
+  const [snap, counts, stages, board, line, forms, i485, awaiting, issued, reported, sample, nvc, posted, meta, pwdSum, lcaSum, seasonalOpen, freshness, courts, appeals] = await Promise.all([
     getProcessingTimes().catch(softFail("badgeData.getProcessingTimes", null)),
     getRecordCounts().catch(softFail("badgeData.getRecordCounts", [])),
     getReviewStages().catch(softFail("badgeData.getReviewStages", [])),
@@ -61,6 +75,15 @@ export const getBadgeData = cache(async (): Promise<BadgeData> => {
     issuanceSummary(),
     getReportedSummary().catch(softFail("badgeData.getReportedSummary", null)),
     getSampleMeta().catch(softFail("badgeData.getSampleMeta", null)),
+    getNvcReadings().catch(softFail("badgeData.getNvcReadings", [])),
+    getUscisPosted().catch(softFail("badgeData.getUscisPosted", null)),
+    getCasesMeta<{ firstDecisionDate?: string; lastDecisionDate?: string }>().catch(softFail("badgeData.getCasesMeta", null)),
+    getPwdSummary().catch(softFail("badgeData.getPwdSummary", null)),
+    getLcaSummary().catch(softFail("badgeData.getLcaSummary", null)),
+    getSeasonalWaiting().catch(softFail("badgeData.getSeasonalWaiting", null)),
+    getFreshness().catch(softFail("badgeData.getFreshness", null)),
+    getEoirCourts().catch(softFail("badgeData.getEoirCourts", null)),
+    getEoirAppeals().catch(softFail("badgeData.getEoirAppeals", null)),
   ]);
 
   const queue = (re: RegExp) => snap?.permQueues.find((q) => re.test(q.queue))?.priorityDate ?? null;
@@ -76,6 +99,24 @@ export const getBadgeData = cache(async (): Promise<BadgeData> => {
   if (reported) countMap["timelines-reported"] = { value: reported.headline.cases, asOf: reported.today };
   if (sample) countMap["uscis-sample-cases"] = { value: sample.cases, asOf: sample.as_of };
 
+  // Cases still waiting, each dated by the day our check of DOL's case status was read.
+  const count = (id: string, value: number | null | undefined, at: number | null | undefined) => {
+    if (typeof value === "number" && at) countMap[id] = { value, asOf: easternDay(at) };
+  };
+  count("pwd-waiting", permScope(pwdSum)?.pending, pwdSum?.computedAt);
+  count("lca-waiting", lcaSum?.pending, lcaSum?.computedAt);
+  if (seasonalOpen) {
+    const rows = seasonalOpen.filter((r) => seasonalCounts(r.code, "all", SEASONAL_ROLES)).map((r): [string, number] => [`${r.month}-01`, r.pending]);
+    count("seasonal-waiting", waitingSince(rows, filedSince(Date.now())).waiting, Number(freshness?.["seasonal-status"]?.fetchedAt) || null);
+  }
+  if (courts) countMap["court-cases"] = { value: courts.national.pending, asOf: courts.as_of };
+  if (appeals) countMap["court-appeals"] = { value: appeals.waiting, asOf: appeals.as_of };
+
+  // The federal fiscal year starts October 1 and takes the year it ends in.
+  const fyOf = (day: string | undefined) => (day && /^\d{4}-\d{2}/.test(day) ? Number(day.slice(0, 4)) + (Number(day.slice(5, 7)) >= 10 ? 1 : 0) : null);
+  const firstFy = fyOf(meta?.firstDecisionDate);
+  const lastFy = fyOf(meta?.lastDecisionDate);
+
   const stageMap: BadgeData["stages"] = {};
   for (const s of stages) stageMap[s.status] = { cases: s.cases, seenTo: s.seenTo };
   // Everything pending, summed from the stages themselves rather than taken
@@ -84,8 +125,9 @@ export const getBadgeData = cache(async (): Promise<BadgeData> => {
   // different number from somewhere else is how the two drift.
   const stagesTotal = stages.length > 0 ? stages.reduce((a, s) => a + s.cases, 0) : null;
 
-  const bulletin: BadgeData["bulletin"] = {};
-  for (const cell of board?.finalAction ?? []) {
+  const cells = (list: NonNullable<typeof board>["finalAction"]): BadgeData["bulletin"] => {
+    const bulletin: BadgeData["bulletin"] = {};
+    for (const cell of list) {
     // `cutoffLabel` is the site's own wording for the three states a cell can
     // be in - a date, "Current" (open to every priority date) and
     // "Unavailable" (shut to all of them). Writing a second version here is
@@ -102,7 +144,10 @@ export const getBadgeData = cache(async (): Promise<BadgeData> => {
       // nothing moved, which is the defect the priority-date chart already fixed.
       series: dated.length === cell.states.length ? normalise(dated) : [],
     };
-  }
+    }
+    return bulletin;
+  };
+  const bulletin = cells(board?.finalAction ?? []);
 
   // What USCIS and the State Department printed, each with its own quarter's end or month.
   const published: NonNullable<BadgeData["published"]> = {};
@@ -120,6 +165,11 @@ export const getBadgeData = cache(async (): Promise<BadgeData> => {
   }
 
   return {
+    medians: medianFigures(forms),
+    nvc: nvcFigures(nvc),
+    daca: dacaFigure(posted, easternDay()),
+    permYears: firstFy && lastFy ? { first: firstFy, last: lastFy } : null,
+    filing: cells(board?.datesForFiling ?? []),
     published,
     permQueueMonths: {
       analyst: queue(/analyst\s+review/i),

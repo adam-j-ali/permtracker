@@ -49,7 +49,7 @@ export const BULLETIN_PAGES = [
   "/sitemaps/pages.xml",
   // The badges that print a cutoff or the archive's size, derived from the
   // registry for the reason `revalidate-dol` gives: a hand list falls behind.
-  ...BADGE_DEFS.filter((d) => d.group === "Visa bulletin" || d.id === "bulletins-held").map(
+  ...BADGE_DEFS.filter((d) => d.id.startsWith("bulletin")).map(
     (d) => `/badge/${d.id}.svg`,
   ),
 ];

@@ -67,9 +67,10 @@ export default async function BadgesPage() {
       kind: def.id,
       group: def.group,
       label: def.label,
-      meaning: def.meaning,
+      meaning: spec?.meaning ?? def.meaning,
       href: def.href,
       unavailable: spec === null,
+      stopped: Boolean(def.stopped) && spec === null,
       variants,
       styles: [...def.styles],
     };

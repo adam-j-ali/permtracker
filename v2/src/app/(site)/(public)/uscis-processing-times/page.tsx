@@ -67,6 +67,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { FORM_PAGES, slotNamed, type FormPage } from "@/lib/uscisForms";
+import { KEY_FORMS, leadRow } from "@/lib/uscisKeyForms";
 import { monthsVs, pointBefore } from "@/lib/uscisTrends";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -98,20 +99,6 @@ export const metadata: Metadata = withSocialCard({
 // Quarterly data on a weekly window: the file changes four times a year and
 // the monthly ingest picks a new quarter up within a day of loading it.
 export const revalidate = 604800;
-
-/** The forms the employment green card runs through, in the order it meets them. */
-const KEY_FORMS: ReadonlyArray<{ form: string; contains?: string; equals?: string; label: string }> = [
-  { form: "I-129", label: "I-129 nonimmigrant worker petition" },
-  { form: "I-140", label: "I-140 immigrant petition" },
-  { form: "I-485", contains: "(Employment)", label: "I-485 adjustment, employment-based" },
-  { form: "I-765", contains: "Adjustment", label: "I-765 work permit, with a pending I-485" },
-  { form: "I-131", contains: "Advance Parole", label: "I-131 advance parole" },
-  { form: "I-824", label: "I-824 action on an approved petition" },
-  { form: "I-539", label: "I-539 extend or change status" },
-  { form: "I-290B", label: "I-290B appeal or motion" },
-  { form: "I-485", contains: "(Family)", label: "I-485 adjustment, family-based" },
-  { form: "N-400", equals: "Application for Naturalization", label: "N-400 naturalization" },
-];
 
 /**
  * The two DACA lines, under the name people search for, and why their pending counts read high. USCIS accepts
@@ -306,8 +293,7 @@ export default async function UscisProcessingTimesPage() {
   // Each form's one figure: its lead line's median, else the time USCIS posts for it, else how many are waiting.
   const fresh = posted && isCurrent(posted, easternDay()) ? posted : null;
   const figureOf = (page: FormPage): FormIndexFigure | null => {
-    const line = page.lines[0];
-    const row = line ? forms.find((f) => line.titles.includes(f.title)) : undefined;
+    const row = leadRow(forms, page);
     if (row?.medianMonths != null) return { text: monthsPhrase(row.medianMonths), says: "half take less" };
     const span = postedSpan(postedAtOffices(fresh, [page.form, ...(page.alsoPosted ?? [])]).filter((r) => r.form === page.form));
     if (span) return { text: span.text, says: "8 in 10 take less" };
