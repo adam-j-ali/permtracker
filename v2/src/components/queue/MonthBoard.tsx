@@ -116,7 +116,7 @@ function MonthTile({ month: m, tall, base }: { month: HomeMonth; tall: number; b
         box,
         "border-foreground",
         // DOL's own month is the one lime tile; standing as a column it keeps the page's ground and its flag.
-        m.isFront ? "bg-primary text-black hover:bg-primary-hover xl:bg-transparent xl:text-foreground xl:hover:bg-tint" : "bg-card hover:bg-tint xl:bg-transparent",
+        m.isFront ? "bg-primary text-black max-xl:pt-3.5 hover:bg-primary-hover xl:bg-transparent xl:text-foreground xl:hover:bg-tint" : "bg-card hover:bg-tint xl:bg-transparent",
       )}
     >
       {words}
