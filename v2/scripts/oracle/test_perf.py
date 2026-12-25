@@ -258,6 +258,13 @@ def test_judge() -> None:
     check("the same statement from the live site still is", len(w) == 1, str(w))
     w = perf.judge(None, None, [{"runs": 6, "meanMs": 1500, "sql": "SELECT s.employer_slug, s.employer_name FROM perm_live_recent s WHERE s.employer_slug = ?"}], None, [])
     check("a page's read that starts the same way still is", len(w) == 1, str(w))
+    links = "SELECT p.rowid, p.employer_slug, p.attorney_slug, substr(p.soc_code, 1, 7), p.received_date, w.determined_on FROM perm_cases p"
+    finder = "SELECT case_number, employer_slug, soc_code, state, status, wage, days, worksite_city FROM perm_cases WHERE x"
+    for load in (links, finder):
+        w = perf.judge(None, None, [{"runs": 7, "meanMs": 5900, "sql": load}], None, [])
+        check("a nightly load's pages of the PERM file aren't a slow page", perf.bulk_read(load) is not None and len(w) == 0, str(w))
+    w = perf.judge(None, None, [{"runs": 9, "meanMs": 2400, "sql": "SELECT source_slug, page_slug FROM employer_page_map WHERE source_slug IN (?, ?)"}], None, [])
+    check("the site's own page map read still is", len(w) == 1, str(w))
     page = "SELECT case_number, status, received_date, decision_date, days, fiscal_year, employer_name FROM perm_cases WHERE employer_slug = ?"
     w = perf.judge(None, None, [{"runs": 6, "meanMs": 1500, "sql": page}], None, [])
     check("a page's read of the same columns still is", len(w) == 1, str(w))

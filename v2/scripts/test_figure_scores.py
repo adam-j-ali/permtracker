@@ -641,6 +641,19 @@ def test_pwd_waiting_counts_what_dols_table_counts():
     check(got == {"2026-06": 4}, f"waiting on DOL's day counts first determinations only: {got}")
 
 
+def test_pwd_day_ends_when_dols_next_day_begins() -> None:
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+
+    import score_official_figures as sof
+    end = sof.pwd_day_end_ms("2026-11-30")
+
+    def seen(day: int, hour: int, minute: int) -> int:
+        return int(dt.datetime(2026, 12, day, hour, minute, tzinfo=ZoneInfo("America/New_York")).timestamp() * 1000)
+    check(seen(1, 5, 45) < end, "a decision the 5:45 AM pass saw is DOL's work of Nov 30, so it wasn't waiting that night")
+    check(seen(1, 8, 5) >= end, "one first seen at 8:05 AM was still waiting at the end of Nov 30")
+
+
 def main() -> int:
     for fn in (test_month_decisions_are_a_part_of_uscis_count, test_pending_two_ways, test_no_census_scores_nothing, test_analyst_review_windows,
                test_averages_repeated_from_an_earlier_page, test_analyst_review_edges,
@@ -649,7 +662,8 @@ def main() -> int:
                test_receipts_months_that_score_nothing, test_month_end_reading_counts_open_cases,
                test_month_end_reading_margins_from_draws, test_month_end_reading_only_from_figures_at_the_month_end,
                test_pending_month_end_scores, test_pending_months_that_score_nothing, test_month_end_kept_once,
-               test_uscis_waits_say_why, test_month_estimates_against_uscis, test_pwd_waiting_counts_what_dols_table_counts):
+               test_uscis_waits_say_why, test_month_estimates_against_uscis, test_pwd_waiting_counts_what_dols_table_counts,
+               test_pwd_day_ends_when_dols_next_day_begins):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

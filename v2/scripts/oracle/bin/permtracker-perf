@@ -98,6 +98,13 @@ BULK_READS = {
 BULK_READ_SHAPES = {
     re.compile(r"^SELECT s\.employer_slug, s\.\w+, substr\(s\.case_number, 1, length\(s\.case_number\) - 12\)"):
         "the nightly employer map grouping a program's filings",
+    # build_pwd_links.py's 50,000-row pages of every decided PERM beside its wage request: 5.9 s a page in the 1:13 AM
+    # run of Dec 25 2026, by rowid and primary key, so no index would shorten it.
+    re.compile(r"^SELECT p\.rowid, p\.employer_slug, p\.attorney_slug, substr\(p\.soc_code, 1, 7\), p\.received_date"):
+        "the wage request load linking each PERM to its request",
+    # build_sponsor_index.py's slices of the PERM file.
+    re.compile(r"^SELECT case_number, employer_slug, soc_code, state, status, wage, days, worksite_city FROM perm_cases "):
+        "the sponsor finder's nightly load reading the PERM file",
 }
 
 
