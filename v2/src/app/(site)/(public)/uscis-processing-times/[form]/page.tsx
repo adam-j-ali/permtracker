@@ -1099,6 +1099,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const workloadLine = waitingQuarter
     ? `${formatInt(waitingQuarter.pending!)} waiting at the end of ${quarterLabel(waitingQuarter.slot.fy, waitingQuarter.slot.quarter)}.`
     : undefined;
+  // The closed line of the quarter table on a computer: how many quarters, and the newest one's counts.
+  const tableLine = waitingQuarter
+    ? `${formatInt(heldQuarters.length)} quarters. ${quarterLabel(waitingQuarter.slot.fy, waitingQuarter.slot.quarter)}: ${waitingQuarter.completed != null ? `${formatInt(waitingQuarter.completed)} decided, ` : ""}${formatInt(waitingQuarter.pending!)} waiting.`
+    : undefined;
   // The question people type about a slow work permit, answered from the median the page opens with.
   const slow =
     page.form === "I-765" && lead && leadNow?.row?.medianMonths != null
@@ -1801,7 +1805,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 </Link>
               </p>
             ) : null}{" "}
-            <h3 className="mt-8 font-heading text-xl font-bold">Every quarter</h3>{" "}
+            <PhonePart shutOn="wide" title="Every quarter" line={tableLine}>
+            <h3 className="mt-8 font-heading text-xl font-bold sm:sr-only">Every quarter</h3>{" "}
             <PagedTable
               className="mt-3"
               label={`${page.form}, quarter by quarter`}
@@ -1866,6 +1871,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 {keepWhole(`Every ${page.form} quarter in the search`)}
               </Link>
             </div>
+            </PhonePart>
           </PageSection>
             </>
           ) : (
@@ -1877,6 +1883,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <PageSection
           id="monthly"
           foldOnPhone
+          foldOnWide
           title="Each month, as USCIS reports it to Congress"
           foldLine={
             monthNow && monthNow.approved !== null && monthNow.denied !== null
@@ -2005,8 +2012,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {eb5Form ? <Eb5Investment /> : null}{" "}
       {eb5Form ? <Eb5Figures form={eb5Form} data={eb5} /> : null}{" "}
       {i130Moved ? (
-        <PhonePart row title={I130_MOVED_QUESTION} line={movedLine}>
-          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h3]:sr-only">
+        <PhonePart row shutOn="both" title={I130_MOVED_QUESTION} line={movedLine}>
+          <div className="[&>section]:mt-4 [&>section>h3]:sr-only">
             <I130Moved move={i130Moved} />
           </div>
         </PhonePart>
@@ -2014,12 +2021,19 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {asylumOffices ? <AsylumOffices {...asylumOffices} /> : null}{" "}
       {courtDoc ? <AsylumCourts doc={courtDoc} /> : null}{" "}
       {officeCounts ? <I130Offices data={officeCounts} form={page.form === "N-400" ? "N-400" : "I-130"} /> : null}{" "}
-      {page.form === "I-130" ? <FamilyParoleEnded /> : null}{" "}
+      {page.form === "I-130" ? (
+        <PhonePart shutOn="wide" title={FAMILY_PAROLE_QUESTION} line={FAMILY_PAROLE_ANSWER}>
+          <div className="sm:[&>section]:mt-4 sm:[&>section>h3]:sr-only">
+            <FamilyParoleEnded />
+          </div>
+        </PhonePart>
+      ) : null}{" "}
       {page.form === "I-129F" ? <K1ReportedWaits /> : null}{" "}
       {factsheet.length > 0 && history ? (
         <PageSection
           id="history"
           foldOnPhone
+          foldOnWide
           title="Medians from FY2016"
           foldLine={historyLine}
           lede="The only longer history USCIS has published for its medians, one figure a fiscal year."

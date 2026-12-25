@@ -5,7 +5,8 @@
  *
  * It's served open, so every link is in the HTML, search engines read it and a reader without scripts sees it; on a
  * narrow screen it closes once the page is live, and follows the screen when it turns. From 640px up the summary is a
- * plain heading: no caret, no click, not a tab stop.
+ * plain heading: no caret, no click, not a tab stop. `shutOn` shuts it at every width (a long record low on a page), or
+ * from 640px up alone.
  *
  * Open on a phone, its title is an ink bar that stays in view and a button closes it from its end, so a reader always
  * knows which part they're in and where it stops. `plain` leaves both out, for a short list of links (the footer's).
@@ -18,10 +19,19 @@ import { cn } from "@/lib/utils";
 
 import { FoldClose } from "./fold-close";
 
-/** The width from which a group stands open (Tailwind's `sm`, or `md` for a wide table), with the classes that go with it. */
+/** Where a group starts shut: below the width (a phone), from it up (a computer), or at every width. */
+export type ShutOn = "phone" | "wide" | "both";
+
+/** The width that parts a phone from a computer (Tailwind's `sm`, or `md` for a wide table), with the classes for a group that stands open above it. */
 const WIDE = {
   sm: { query: "(min-width: 640px)", summary: "sm:pointer-events-none sm:min-h-0 sm:cursor-default", hide: "sm:hidden" },
   md: { query: "(min-width: 768px)", summary: "md:pointer-events-none md:min-h-0 md:cursor-default", hide: "md:hidden" },
+} as const;
+
+/** The same classes for a group that stands open below the width. */
+const NARROW = {
+  sm: { summary: "max-sm:pointer-events-none max-sm:min-h-0 max-sm:cursor-default", hide: "max-sm:hidden" },
+  md: { summary: "max-md:pointer-events-none max-md:min-h-0 max-md:cursor-default", hide: "max-md:hidden" },
 } as const;
 
 export function PhoneFold({
@@ -29,6 +39,7 @@ export function PhoneFold({
   children,
   className,
   phoneOnly = false,
+  shutOn = "phone",
   anchored = false,
   until = "sm",
   plain = false,
@@ -37,8 +48,10 @@ export function PhoneFold({
   title: ReactNode;
   children: ReactNode;
   className?: string;
-  /** For a title that's only a phone's handle (no heading to show): from 640px up the summary is gone altogether. */
+  /** For a title that's only a handle (no heading to show): where the group stands open the summary is gone altogether. */
   phoneOnly?: boolean;
+  /** Where it starts shut. */
+  shutOn?: ShutOn;
   /** A link to the part this fold sits in opens it too. */
   anchored?: boolean;
   /** The width from which the group stands open. */
@@ -49,20 +62,23 @@ export function PhoneFold({
   row?: boolean;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
+  /** The classes of the side the group stands open on; none when it folds everywhere. */
+  const still = shutOn === "phone" ? WIDE[until] : shutOn === "wide" ? NARROW[until] : null;
   useEffect(() => {
     const wide = window.matchMedia(WIDE[until].query);
     const follow = () => {
       const fold = ref.current;
       if (!fold) return;
+      const shuts = shutOn === "both" || (shutOn === "wide") === wide.matches;
       // A link straight to something inside keeps its group open.
       const target = document.getElementById(window.location.hash.slice(1));
       // An embedded view is the section itself on someone's page: nothing in it starts shut.
-      fold.open = wide.matches || window.location.pathname.startsWith("/embed/") || (target !== null && (fold.contains(target) || (anchored && target.contains(fold))));
+      fold.open = !shuts || window.location.pathname.startsWith("/embed/") || (target !== null && (fold.contains(target) || (anchored && target.contains(fold))));
       const summary = fold.querySelector("summary");
-      if (wide.matches) summary?.setAttribute("tabindex", "-1");
+      if (!shuts) summary?.setAttribute("tabindex", "-1");
       else summary?.removeAttribute("tabindex");
-      // The bar and the closing button are for a fold that folds: a wide screen, and a page before its scripts, have neither.
-      fold.classList.toggle("fold-live", !wide.matches && !plain);
+      // The bar and the closing button are for a fold that folds: a width that stands open, and a page before its scripts, have neither.
+      fold.classList.toggle("fold-live", shuts && !plain);
     };
     // A link to something inside a shut group opens it and lands on it.
     const show = (id: string) => {
@@ -87,7 +103,7 @@ export function PhoneFold({
       window.removeEventListener("hashchange", reveal);
       document.removeEventListener("click", clicked);
     };
-  }, [anchored, until, plain]);
+  }, [anchored, until, plain, shutOn]);
 
   return (
     <details
@@ -102,19 +118,19 @@ export function PhoneFold({
       <summary
         className={cn(
           "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
-          WIDE[until].summary,
-          phoneOnly && WIDE[until].hide,
+          still?.summary,
+          phoneOnly && still?.hide,
         )}
       >
         {title}{" "}
         <CaretDownIcon
           weight="bold"
           aria-hidden="true"
-          className={cn("size-5 shrink-0 text-muted-foreground group-open/phonefold:rotate-180 transition-transform duration-200 motion-reduce:transition-none", WIDE[until].hide)}
+          className={cn("size-5 shrink-0 text-muted-foreground group-open/phonefold:rotate-180 transition-transform duration-200 motion-reduce:transition-none", still?.hide)}
         />
       </summary>{" "}
       {children}
-      {plain ? null : <FoldClose className={WIDE[until].hide} />}
+      {plain ? null : <FoldClose className={still?.hide} />}
     </details>
   );
 }

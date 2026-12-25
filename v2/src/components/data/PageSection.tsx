@@ -20,6 +20,7 @@ export function PageSection({
   className,
   foldOnPhone = false,
   foldLine,
+  foldOnWide = false,
 }: {
   title: ReactNode;
   /** One sentence under the heading saying what the section shows. */
@@ -33,6 +34,8 @@ export function PageSection({
   foldOnPhone?: boolean;
   /** With `foldOnPhone`: what's inside, under the closed heading. Drawn by the stylesheet, so the heading's words stay its own. */
   foldLine?: string;
+  /** With `foldOnPhone` and a `foldLine`: shut on a computer too, its line under the heading there as well. */
+  foldOnWide?: boolean;
 }) {
   const headingId = id ? `${id}-title` : undefined;
   const lined = foldOnPhone && Boolean(foldLine);
@@ -54,11 +57,12 @@ export function PageSection({
         <PhoneFold
           anchored
           row={lined}
+          shutOn={lined && foldOnWide ? "both" : "phone"}
           title={
             lined ? (
               <hgroup className="min-w-0 flex-1">
                 {heading}{" "}
-                <p className="mt-1 text-base leading-snug text-soft sm:hidden">{foldLine ? keepWhole(foldLine) : null}</p>
+                <p className={cn("mt-1 text-base leading-snug text-soft", !(lined && foldOnWide) && "sm:hidden")}>{foldLine ? keepWhole(foldLine) : null}</p>
               </hgroup>
             ) : (
               heading
