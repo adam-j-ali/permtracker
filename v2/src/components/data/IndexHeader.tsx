@@ -35,7 +35,7 @@ export interface IndexFigure {
   note?: string;
   /** How the figure moved, drawn as the cards' chip. */
   trend?: FigureTrend;
-  /** The figure over time, oldest first: drawn as a spark line. */
+  /** The figure over time, oldest first: drawn as a spark line once it has three points. */
   spark?: readonly number[];
   /** What each point of the line says when it's read, one per point. */
   sparkTips?: readonly string[];
@@ -66,7 +66,8 @@ export function IndexFigures({ figures, className }: { figures: IndexFigure[]; c
             )
           }
           visual={
-            f.spark && f.spark.length > 1 ? (
+            // Two points are only the change the chip already says.
+            f.spark && f.spark.length > 2 ? (
               <Spark values={f.spark} label={`${f.label}, over time`} tips={f.sparkTips} className={sparkInk()} />
             ) : f.split ? (
               <SplitBar parts={f.split.parts} label={f.split.label} />
