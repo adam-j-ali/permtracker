@@ -10,7 +10,7 @@ import { formatInt } from "@/lib/format";
 import { searchRows } from "@/lib/search/rowsHref";
 import type { PremiumQuarter } from "@/lib/uscisLoads";
 
-const CELL = "px-3 py-2 text-right tabular-nums";
+const CELL = "px-2 sm:px-3 py-2 text-right tabular-nums";
 
 /** Premium processing requests a quarter, filed with the petition or added later, over the quarters picked. */
 export function PremiumRequests({ quarters, search = false }: { quarters: PremiumQuarter[]; search?: boolean }) {
@@ -54,7 +54,7 @@ export function PremiumRequests({ quarters, search = false }: { quarters: Premiu
           {/* A phone reads a row a quarter, every column named; a wider screen keeps the table. */}
           <ul id="premium-quarters" className="mt-4 divide-y divide-border border-2 border-border bg-card sm:hidden">
             {[...picked].reverse().map((q) => (
-              <li key={q.month} className="px-3 py-2">
+              <li key={q.month} className="px-2 sm:px-3 py-2">
                 <p className="flex justify-between gap-3 font-bold tabular-nums">
                   <span>{`FY${q.fy} Q${q.quarter}`}</span> <span>{`${formatInt(q.total)} in all`}</span>
                 </p>{" "}
@@ -78,7 +78,7 @@ export function PremiumRequests({ quarters, search = false }: { quarters: Premiu
           <QuarterTable label="Premium requests by form, each quarter" head={["Quarter", "With petition", "Added later", ...forms, "All"]}>
             {[...picked].reverse().map((q) => (
               <tr key={q.month} className="border-t border-border">
-                <th scope="row" className="px-3 py-2 font-semibold whitespace-nowrap">{`FY${q.fy} Q${q.quarter}`}{" "}</th>
+                <th scope="row" className="px-2 sm:px-3 py-2 font-semibold whitespace-nowrap">{`FY${q.fy} Q${q.quarter}`}{" "}</th>
                 <td className={CELL}>{formatInt(q.concurrent)}{" "}</td>
                 <td className={CELL}>{formatInt(q.upgrade)}{" "}</td>
                 {forms.map((f) => {

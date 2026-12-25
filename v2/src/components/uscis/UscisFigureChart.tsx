@@ -92,7 +92,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
   return (
     <div>
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        {timed ? <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every period held" label={`Pick the time shown: ${label}`} /> : null}{" "}
+        {timed ? <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every period" label={`Pick the time shown: ${label}`} /> : null}{" "}
         {kind !== "table" && !stacked && choices.length > 1 ? (
           <ChoiceBox label={share ? "What to show" : "Which count"} value={onShare ? SHARE.key : shown.key} onChange={setChoice}>
             {choices.map((s) => (

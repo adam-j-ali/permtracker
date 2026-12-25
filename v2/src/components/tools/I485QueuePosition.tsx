@@ -711,7 +711,7 @@ export function I485QueuePosition({
                       </span>{" "}
                       <span className="flex h-6 w-full border-input bg-sage border">
                         <span
-                          className="block h-full bg-primary"
+                          className="block h-full bg-chart-green"
                           style={{ width: `${Math.max(((t.available ?? t.total) / max) * 100, 1)}%` }}
                         />{" "}
                         <span
@@ -790,7 +790,7 @@ function InventoryYears({ trend }: { trend: readonly { asOf: string; total: numb
       </p>{" "}
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Key">
         <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-4 bg-primary" />
+          <span aria-hidden="true" className="size-4 bg-chart-green" />
           {"A visa number is available (USCIS's part) "}
         </li>{" "}
         <li className="flex items-center gap-2">
@@ -814,7 +814,7 @@ function InventoryYears({ trend }: { trend: readonly { asOf: string; total: numb
             value: t.total,
             top: formatCompact(t.total),
             parts: [
-              { value: available, fill: "bg-primary", label: "A visa number is available" },
+              { value: available, fill: "bg-chart-green", label: "A visa number is available" },
               { value: t.awaiting ?? 0, fill: "bg-chart-yellow", label: "Waiting for a visa number" },
             ],
             tip: [formatAsOf(t.asOf), `${formatInt(t.total)} pending`, t.awaiting != null ? `${formatInt(t.awaiting)} awaiting a visa number` : null].filter(Boolean).join("\n"),

@@ -450,7 +450,7 @@ export default async function I485ByFieldOfficePage() {
                   label="Family-based I-485s waiting, by state"
                   eras={[{ id: "quarter", label: `waiting on ${longDate(data.quarterEnd) ?? data.quarterEnd}`, choice: "Newest quarter", total: familyTotal, states: familyStates }]}
                 />{" "}
-                <FinePrint summary="The fifteen offices holding the most, with their decisions" className="mt-4">
+                <FinePrint summary={`${familyTop[0]!.office} holds the most, ${fmt(familyTop[0]!.famPending)}: the fifteen busiest offices and their decisions`} className="mt-4">
                   <ScrollBox label="Family-based I-485s at the fifteen offices holding the most">
                     <table className="w-full min-w-[32rem] border-collapse text-left text-base">
                       <thead>
