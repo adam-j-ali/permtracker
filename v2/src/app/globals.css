@@ -2174,7 +2174,8 @@ html.privacy-mask [data-private] ::placeholder {
   .report-rows > tr > td:nth-child(n + 4) { @apply hidden sm:table-cell; }
   .report-rows > tr > td:last-child { @apply whitespace-normal pr-0; }
   .day-col { @apply relative flex h-full flex-1 items-end; }
-  .day-bar { @apply block w-full border-t-2 border-data-info-ink bg-chart-blue; }
+  .day-count { @apply absolute -top-6 left-1/2 -translate-x-1/2 font-bold tabular-nums text-foreground; }
+  .day-bar { @apply relative block w-full border-t-2 border-data-info-ink bg-chart-blue; }
   .day-bar.day-bar-most { @apply bg-data-info; }
   .bar-slot { @apply relative flex h-full items-end; }
   .bar-stack { @apply relative flex w-full flex-col-reverse border-t-2 border-foreground; }

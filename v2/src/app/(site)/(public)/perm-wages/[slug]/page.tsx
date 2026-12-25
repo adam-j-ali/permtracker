@@ -455,7 +455,7 @@ export default async function OccupationPage({
             </section>{" "}
             {/* How long its cases take: the PERM wait and the wage request's over the last 12 months, against
                 everyone's, right under the three figures. */}
-            <EntityWaits waits={waits} className="mt-6" />
+            <EntityWaits waits={waits} kind="job" className="mt-6" />
           </>
         }
       />

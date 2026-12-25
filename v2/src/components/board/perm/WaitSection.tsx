@@ -196,6 +196,9 @@ export async function WaitSection() {
         : null;
     })
     .filter((x): x is { asOf: string; frontierMonth: string } => x !== null);
+  // The first DOL update after the last printed month: where the line ends, and why.
+  const lastPrinted = historyPoints.reduce((a, p) => (p.asOf > a ? p.asOf : a), "");
+  const stoppedOn = history.reduce<string | null>((a, h) => (h.permAsOf > lastPrinted && (a === null || h.permAsOf < a) ? h.permAsOf : a), null);
   // Matched loosely like every other row on this page. Exact equality on a
   // scraped cell meant any DOL relabel ("PERM (OEWS)") silently dropped the
   // card instead of showing up as a change.
@@ -550,7 +553,7 @@ export async function WaitSection() {
             <Chapter
               id="movement"
               title="How the queue has moved"
-              dek="Each reading DOL published, as its own page printed it."
+              dek={`Each reading DOL published, as its own page printed it${stoppedOn ? `. It stopped printing the month on ${longDate(stoppedOn)}` : ""}.`}
             >
               <QueueReadings points={historyPoints} className="mt-6" />
             </Chapter>

@@ -3,6 +3,7 @@ import type { SizeBand } from "@/lib/db/entityDetail";
 import { FinePrint } from "@/components/data/FinePrint";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
+import { THIS_ENTITY } from "./EntityPageParts";
 
 /**
  * How this entity's wait compares with the entities filing at its own rate.
@@ -25,20 +26,21 @@ import { formatInt } from "@/lib/format";
 export function SizeBandNote({
   band,
   subjectMedianDays,
-  subject,
+  kind,
   unit,
   className,
 }: {
   band: SizeBand;
   /** The subject's own median days, or null when it has none. */
   subjectMedianDays: number | null;
-  /** Plural of what one of these is: "sponsors", "firms". */
-  subject: string;
+  /** Whose page this is on. */
+  kind: "employer" | "firm";
   /** What one row is: "filings", "cases". */
   unit: string;
   className?: string;
 }) {
   if (band.medianDays == null) return null;
+  const subject = kind === "firm" ? "firms" : "sponsors";
   const delta =
     subjectMedianDays != null ? Math.round(subjectMedianDays - band.medianDays) : null;
   const range =
@@ -60,9 +62,10 @@ export function SizeBandNote({
       ? [
           {
             key: "this",
-            label: "This one",
+            label: THIS_ENTITY[kind],
             value: Math.round(subjectMedianDays),
             text: `${formatInt(Math.round(subjectMedianDays))} days`,
+            tone: "info",
           } satisfies BarRow,
         ]
       : []),
@@ -74,13 +77,13 @@ export function SizeBandNote({
           similar rate": rank is dense at the tail and sparse at the head, so
           the range is printed and the reader judges how alike they are. */}
       <h3 className="font-heading text-lg font-bold">Against the {subject} ranked nearest</h3>{" "}
-      <BarRows label="Median wait, this one against those ranked nearest" className="mt-4" rows={rows} />{" "}
+      <BarRows label={`Median wait, ${THIS_ENTITY[kind].toLowerCase()} against those ranked nearest`} className="mt-4" rows={rows} />{" "}
       <p className="mt-3 text-base text-soft">
         {delta == null
-          ? "This one has too few decided cases to place against them."
+          ? `${THIS_ENTITY[kind]} has too few decided cases to place against them.`
           : delta === 0
-            ? "Exactly where this one sits."
-            : `This one sits ${formatInt(Math.abs(delta))} days ${delta > 0 ? "behind" : "ahead of"} them.`}
+            ? `Exactly where ${THIS_ENTITY[kind].toLowerCase()} sits.`
+            : `${THIS_ENTITY[kind]} sits ${formatInt(Math.abs(delta))} days ${delta > 0 ? "behind" : "ahead of"} them.`}
       </p>{" "}
       <div className="mt-auto pt-2">
         <FinePrint summary="Why no approval rate">

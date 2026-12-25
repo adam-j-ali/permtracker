@@ -125,7 +125,7 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
                       ]
                         .filter(Boolean)
                         .join("\n")}
-                      className="min-w-0 flex-1 border border-input bg-primary"
+                      className="min-w-0 flex-1 border border-data-good-ink bg-chart-green"
                       style={{ height: `${Math.max((p.decisions / max) * 100, 1)}%` }}
                     />
                   );
@@ -198,13 +198,13 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
                       {" "}</td>
                       <td className="cell-r text-muted-foreground">
                         {c === null
-                          ? "—"
+                          ? ""
                           : `${c > 0 ? "+" : ""}${c.toLocaleString("en-US")}`}
                       {" "}</td>
                       <td className="hidden cell-r text-muted-foreground sm:table-cell">
                         {windowTotal > 0
                           ? formatShareOf(p.decisions, windowTotal)
-                          : "—"}
+                          : ""}
                       {" "}</td>
                     </tr>
                   );

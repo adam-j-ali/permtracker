@@ -179,6 +179,7 @@ work so the server and every browser print the same day
   - **How something moved:** a plain line, up to four points named on it, the newest in lime (`QueueReadings`).
   - **Where:** the state map; a list beside it shares its pick and shows a second figure, never the same one.
   - Figures and names sit on the marks at 390px; a key only where a label can't. `data-tip` on every mark, a table behind.
+  - Figures within a tenth of each other are a sentence, never a row of equal bars (`hardlyDiffer`).
   - No middle-half bands, box plots, notches or squares to count: quartiles and percentiles go in words, the readout or the table.
 - **A month tick says it's a month:** "Jun ’25" from `monthTick` (`convex/lib/months.ts`);
   "Jun 25" reads as a day. A readout names a day with `shortDate`.

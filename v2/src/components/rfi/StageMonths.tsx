@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { busiestHalf } from "@/components/data/DaysColumns";
-import { ColumnChart } from "@/components/numbers/ColumnChart";
+import { ColumnChart, axisNames } from "@/components/numbers/ColumnChart";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { PagedTable } from "@/components/ui/paged-table";
 import type { StageCohort } from "@/lib/db/rfi";
@@ -48,6 +48,8 @@ export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageC
   const columns = [...(earlier ? [{ month: null, n: earlier }] : []), ...months];
   const most = Math.max(...columns.map((c) => c.n));
   const tallest = columns.findIndex((c) => c.n === most);
+  const tick = (at: number) => { const m = columns[at]!.month; return m === null ? "Earlier" : (monthTick(m) ?? ""); };
+  const januaries = columns.flatMap((c, i) => (c.month?.endsWith("-01") ? [i] : []));
   const name = (i: number) => monthYear(months[i]!.month) ?? months[i]!.month;
   const sameYear = months[half.from]!.month.slice(0, 4) === months[half.to]!.month.slice(0, 4);
   const span = half.from === half.to ? `in ${name(half.from)}` : `from ${sameYear ? name(half.from).split(" ")[0] : name(half.from)} to ${name(half.to)}`;
@@ -56,7 +58,7 @@ export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageC
   return (
     <div className="max-w-3xl">
       <div className="flex">
-        <ChoiceBox label="Stage" value={row.status} onChange={setPicked}>
+        <ChoiceBox wide label="Stage" value={row.status} onChange={setPicked}>
           {rows.map((r) => (
             <option key={r.status} value={r.status}>
               {`${stageMeta(r.status).label} (${formatInt(r.total)})`}
@@ -71,8 +73,7 @@ export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageC
         className="mt-3"
         label={`${meta.label}: cases by the month they were filed`}
         unit="cases"
-        first={earlier ? "Earlier" : (monthTick(months[0]!.month) ?? "")}
-        last={monthTick(months.at(-1)!.month) ?? ""}
+        names={axisNames(columns.length, [tallest, 0, columns.length - 1, ...januaries].map((at) => ({ at, label: tick(at) })))}
         showMax={false}
         columns={columns.map((m, i) => {
           const label = m.month === null ? `Before ${name(0)}` : (monthYear(m.month) ?? m.month);

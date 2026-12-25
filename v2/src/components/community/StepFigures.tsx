@@ -200,9 +200,10 @@ function StepRow({
           ) : null}
         </summary>{" "}
         <div className={FOLD}>
+          <DaysColumns bins={s.bins} />{" "}
           <p>{`${cases(s.n)} finished in ${windowText(s.windowDays)}, ${s.verified ? "DOL's record" : "self-reported"}.`}</p>{" "}
           {/* A phone's closed row leaves the average out, so it's said here. */}
-          {average ? <p className="tabular-nums sm:hidden">{average}</p> : null}{" "}
+          {average ? <p className="tabular-nums sm:hidden">{`${average[0]!.toUpperCase()}${average.slice(1)}.`}</p> : null}{" "}
           {"note" in s && s.note ? <p>{keepNote(s.note)}</p> : null}{" "}
           {most ? (
             <p>
@@ -221,7 +222,6 @@ function StepRow({
               <p>{keepWhole(`${m.name}: ${m.value}.${m.note ? ` ${m.note}` : ""}`)}</p>{" "}
             </Fragment>
           ))}{" "}
-          <DaysColumns bins={s.bins} />{" "}
           {s.months.length ? (
             <>
               <p className="font-bold text-foreground">By the month each case finished</p>{" "}

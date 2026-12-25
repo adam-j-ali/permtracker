@@ -15,7 +15,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 
 export interface StageAgesProps {
   stages: ReviewStage[];
-  /** DOL's own published average, as one more bar on the same scale. */
+  /** DOL's own average from filing to decision, on the same scale and set apart: the rows above it say how old waiting cases are. */
   dolAverage?: { days: number; label: string } | null;
 }
 
@@ -43,7 +43,7 @@ export function StageAges({ stages, dolAverage = null }: StageAgesProps) {
             tone: s.meta.group,
             tip: `${s.meta.label}\n${formatInt(s.cases)} cases\nHalf are past day ${formatInt(s.age.median)}\nMiddle 80%: day ${formatInt(s.age.p10)} to ${formatInt(s.age.p90)}\n${formatInt(s.employerNames)} employer names`,
           })),
-          ...(dolAverage ? [{ key: "dol", label: dolAverage.label, days: dolAverage.days, tone: "everyone" as const, tip: `${dolAverage.label}\n${formatInt(dolAverage.days)} days` }] : []),
+          ...(dolAverage ? [{ key: "dol", label: dolAverage.label, days: dolAverage.days, tone: "source" as const, apart: true, tip: `${dolAverage.label}\n${formatInt(dolAverage.days)} days` }] : []),
         ]}
       />
     </div>

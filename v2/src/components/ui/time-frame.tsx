@@ -9,12 +9,14 @@ import { FIELD_BOX } from "@/lib/fieldBox";
 const BOX = `w-full ${FIELD_BOX}`;
 const LABEL = "flex min-w-0 flex-[1_1_9.5rem] flex-col gap-1 text-sm font-semibold sm:max-w-64 sm:flex-[1_1_11rem]";
 
+const WIDE_LABEL = "flex w-full min-w-0 flex-col items-start gap-1 text-sm font-semibold";
+
 /** One labelled choice in a row of them, the same size and look as the time frame's own. */
-export function ChoiceBox({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: React.ReactNode }) {
+export function ChoiceBox({ label, value, onChange, wide = false, children }: { label: string; value: string; onChange: (value: string) => void; /** As wide as its longest choice: for a box that stands alone. */ wide?: boolean; children: React.ReactNode }) {
   return (
-    <label className={LABEL}>
+    <label className={wide ? WIDE_LABEL : LABEL}>
       {label}{" "}
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={BOX}>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={wide ? `w-full sm:w-auto ${FIELD_BOX}` : BOX}>
         {children}
       </select>
     </label>

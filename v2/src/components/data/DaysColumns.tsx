@@ -4,6 +4,9 @@ import { formatDays, formatInt } from "@/lib/format";
 import type { ReportedBins } from "@/lib/reportedSummary";
 import { cn } from "@/lib/utils";
 
+/** The most columns whose counts have room side by side on a phone. */
+const COUNTS_FIT = 10;
+
 /** A bucket of days in words: "30 to 44 days", the last one "150 days or more". */
 const bucket = (bins: ReportedBins, i: number) =>
   i === bins.counts.length - 1 ? `${formatDays(i * bins.width)} or more` : `${formatInt(i * bins.width)} to ${formatDays((i + 1) * bins.width - 1)}`;
@@ -27,8 +30,8 @@ export function busiestHalf(counts: readonly number[]): { from: number; to: numb
 }
 
 /**
- * How many took how long, as columns: the span most cases sit in said first and drawn darker, the tallest column's
- * count printed on it. Drawn inside a ChartTips. Null without anyone. A client part, so a page of fifty steps sends
+ * How many took how long, as columns: the span most cases sit in said first and drawn darker, every column's count
+ * printed on it (past COUNTS_FIT of them, the tallest's and the last one's). Drawn inside a ChartTips. Null without anyone. A client part, so a page of fifty steps sends
  * each one's counts and not its drawn columns a second time (180 KB of the timelines page).
  */
 export function DaysColumns({ bins, noun = "cases" }: { bins: ReportedBins | null | undefined; noun?: string }) {
@@ -38,6 +41,8 @@ export function DaysColumns({ bins, noun = "cases" }: { bins: ReportedBins | nul
   const most = Math.max(...bins.counts);
   const at = bins.counts.indexOf(most);
   const last = bins.counts.length - 1;
+  // Past COUNTS_FIT, the last column's count prints only where the tallest one's leaves it room.
+  const counted = (i: number) => bins.counts.length <= COUNTS_FIT || i === at || (i === last && last - at > 2);
   const span = half.to === last ? `${formatDays(half.from * bins.width)} or more` : `${formatInt(half.from * bins.width)} to ${formatDays((half.to + 1) * bins.width - 1)}`;
   return (
     <>
@@ -50,9 +55,10 @@ export function DaysColumns({ bins, noun = "cases" }: { bins: ReportedBins | nul
                 <span
                   className={cn("day-bar", i >= half.from && i <= half.to && "day-bar-most")}
                   style={{ height: `${Math.max(3, Math.round((n / most) * 100))}%` }}
-                />
+                >
+                  {counted(i) ? <span className="day-count">{formatInt(n)} </span> : null}
+                </span>
               ) : null}
-              {i === at ? <span className="absolute -top-6 left-1/2 -translate-x-1/2 font-bold tabular-nums text-foreground">{formatInt(n)}</span> : null}
             </span>
           ))}
         </div>{" "}

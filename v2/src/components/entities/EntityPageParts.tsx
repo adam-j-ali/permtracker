@@ -95,7 +95,7 @@ export interface StatCard {
   /** The decisions behind a rate, drawn as certified against denied. */
   split?: { certified: number; denied: number };
   /** A wait drawn on one scale: the subject's median over everyone's. The note says the middle half. */
-  wait?: { median: number; everyone: number };
+  wait?: { name: string; median: number; everyone: number };
   /** A count by complete fiscal year, oldest first. */
   years?: readonly { fy: number; n: number }[];
 }
@@ -128,13 +128,13 @@ function FilingsLine({ years }: { years: readonly { fy: number; n: number }[] })
 }
 
 /** The subject's wait over everyone's, each bar named and its days printed. */
-function WaitAgainst({ label, median, everyone }: { label: string; median: number; everyone: number }) {
+function WaitAgainst({ label, name, median, everyone }: { label: string; name: string; median: number; everyone: number }) {
   return (
     <WaitBars
       className="max-w-[16rem]"
       label={label}
       rows={[
-        { key: "own", label: "This one", days: median, tone: "own" },
+        { key: "subject", label: name, days: median, tone: "subject" },
         { key: "everyone", label: "Everyone", days: everyone },
       ]}
     />
@@ -272,6 +272,10 @@ export function medianDaysCard(medianDays: number | null, standing: EntityStandi
   return card;
 }
 
+/** What a page calls its own subject beside everyone else. */
+export const THIS_ENTITY = { employer: "This employer", firm: "This firm", job: "This job" } as const;
+export type EntityKind = keyof typeof THIS_ENTITY;
+
 /** The two 12-month waits a page shows, PERM and the wage request (src/lib/entityTimes.ts). */
 export const WAIT_LABELS = {
   perm: { k: "Days to a PERM decision", counted: "decided" },
@@ -282,7 +286,7 @@ export const WAIT_LABELS = {
  * A 12-month wait as a figure: the median with its middle half, the count it rests on and the window's last day, and
  * against everyone's median over the same window. Under MIN_DECIDED_FOR_MEDIAN decisions, the count alone.
  */
-export function waitCard(which: keyof typeof WAIT_LABELS, w: WaitLine): StatCard {
+export function waitCard(which: keyof typeof WAIT_LABELS, w: WaitLine, kind: EntityKind): StatCard {
   const { k, counted } = WAIT_LABELS[which];
   const window = `in the 12 months to ${shortDate(w.through) ?? w.through}`;
   const median = shownWait(w.own);
@@ -294,7 +298,7 @@ export function waitCard(which: keyof typeof WAIT_LABELS, w: WaitLine): StatCard
   const card: StatCard = { k, v: formatInt(median), sub: `median${mid}; ${formatInt(w.own.n)} ${counted} ${window}`, icon: "days" };
   const theirs = shownWait(w.everyone);
   if (theirs !== null) card.trend = daysAgainst(median - theirs, theirs, median, `everyone's ${formatInt(theirs)}`);
-  if (theirs !== null) card.wait = { median, everyone: theirs };
+  if (theirs !== null) card.wait = { name: THIS_ENTITY[kind], median, everyone: theirs };
   return card;
 }
 
@@ -302,11 +306,11 @@ export function waitCard(which: keyof typeof WAIT_LABELS, w: WaitLine): StatCard
  * An entity page's two waits over the last 12 months, PERM and the wage request, each against everyone's over the same
  * days, as one compact figure row. Nothing when the page has neither.
  */
-export function EntityWaits({ waits, className }: { waits: { perm: WaitLine | null; pwd: WaitLine | null }; className?: string }) {
+export function EntityWaits({ waits, kind, className }: { waits: { perm: WaitLine | null; pwd: WaitLine | null }; kind: EntityKind; className?: string }) {
   if (!waits.perm && !waits.pwd) return null;
   return (
     <section aria-label="How long its cases take, over the last 12 months" className={className}>
-      <EntityStatCards cards={[waits.perm ? waitCard("perm", waits.perm) : null, waits.pwd ? waitCard("pwd", waits.pwd) : null]} />
+      <EntityStatCards cards={[waits.perm ? waitCard("perm", waits.perm, kind) : null, waits.pwd ? waitCard("pwd", waits.pwd, kind) : null]} />
     </section>
   );
 }
