@@ -53,6 +53,11 @@ export function rfeMargin(f: { share: number; low: number; high: number }): numb
   return Math.ceil(Math.max(f.share - f.low, f.high - f.share) * 10 - 1e-6) / 10;
 }
 
+/** Each form's share asked for evidence, as a fraction, for a page that sets two forms side by side. */
+export function evidenceShares(doc: SampleRfeDoc | null): Record<string, number> {
+  return Object.fromEntries((doc?.forms ?? []).map((f) => [f.form, f.share / 100]));
+}
+
 /** The wait from a request to a decision, for a form, or null when too few were watched for any figure. */
 export function rfeWait(doc: StepTimesDoc | null, form: string): RfeWait | null {
   const f = doc?.figures.find((x) => x.id === "evidence-decided" && x.form === form && x.office === null);
