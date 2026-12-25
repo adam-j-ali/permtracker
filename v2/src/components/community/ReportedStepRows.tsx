@@ -11,8 +11,6 @@ import { shortDate } from "@convex/lib/months";
  */
 
 const TH = "py-1.5 pr-3 text-left font-bold";
-const TD = "whitespace-nowrap py-1.5 pr-3 tabular-nums";
-const FOLDED = `${TD} hidden sm:table-cell`;
 const none = "Not given";
 const kindOf = (r: ReportedStepRow) => [r.category, r.premium === "premium" ? "premium" : null].filter(Boolean).join(", ");
 /** Reports a page on a phone, where each row is two or three lines. */
@@ -47,6 +45,7 @@ export function ReportedStepRows({ rows, name, all }: {
         phonePerPage={PHONE_ROWS}
         tableClassName="w-full border-collapse text-left text-base"
         headClassName="border-b-2 border-border text-sm text-muted-foreground"
+        bodyClassName="report-rows"
         columns={[
           { key: "step", label: "Step", className: TH, keys: rows.map((r) => r.step) },
           { key: "days", label: "Days", className: TH, keys: rows.map((r) => r.days), descending: true },
@@ -57,16 +56,16 @@ export function ReportedStepRows({ rows, name, all }: {
         ]}
         rows={rows.map((r, i) => (
           // Its place in the list: a report's own id names the post it came from, so it never leaves the server.
-          <tr key={i} className="border-b border-border">
-            <th scope="row" className={`${TD} text-left font-semibold max-sm:w-full max-sm:whitespace-normal max-sm:align-top`}>
+          <tr key={i}>
+            <th scope="row">
               {keepWhole(r.step)}{" "}
               <span className="block font-normal text-soft sm:hidden">{keepWhole(phoneLine(r))}</span>{" "}
             </th>
-            <td className={`${TD} max-sm:align-top`}>{formatInt(r.days)}{" "}</td>
-            <td className={`${TD} max-sm:align-top`}>{shortDate(r.finished)}{" "}</td>
-            <td className={FOLDED}>{shortDate(r.started)}{" "}</td>
-            <td className={FOLDED}>{keepWhole(kindOf(r) || none)}{" "}</td>
-            <td className="hidden py-1.5 sm:table-cell">{r.place ?? none}{" "}</td>
+            <td>{formatInt(r.days)}{" "}</td>
+            <td>{shortDate(r.finished)}{" "}</td>
+            <td>{shortDate(r.started)}{" "}</td>
+            <td>{keepWhole(kindOf(r) || none)}{" "}</td>
+            <td>{r.place ?? none}{" "}</td>
           </tr>
         ))}
       />{" "}

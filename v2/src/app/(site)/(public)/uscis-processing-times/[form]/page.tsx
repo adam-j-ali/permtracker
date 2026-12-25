@@ -1801,7 +1801,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               caption={<caption className="sr-only">{`${page.form}: received, approved, denied, decided and waiting each quarter, from USCIS's quarterly workbook`}</caption>}
               tableClassName="w-full min-w-[640px] border-collapse text-left text-base"
               headClassName="dark border-b border-black bg-[#141414] text-foreground"
-              bodyClassName="bg-card"
+              bodyClassName="figure-rows bg-card"
               boxClassName="border-t-2 border-[var(--object-border)]"
               columns={[
                 { key: "quarter", label: "Quarter", className: "px-3 py-3 text-sm font-bold", keys: heldQuarters.map((t) => `${t.slot.fy}-${t.slot.quarter}`), descending: true },
@@ -1817,15 +1817,15 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               rows={heldQuarters.map((t) => {
                 const midMonths = medians.get(`${t.slot.fy}-${t.slot.quarter}`);
                 return (
-                  <tr key={slotShort(t.slot)} className="border-t-2 border-border/30">
-                    <th scope="row" className="px-3 py-3 font-semibold whitespace-nowrap">{slotShort(t.slot)}{" "}</th>
-                    <td className="px-3 py-3 text-right tabular-nums">{monthCount(t.received)}{" "}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{monthCount(t.approved)}{" "}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{monthCount(t.denied)}{" "}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{monthCount(t.completed)}{" "}</td>
-                    <td className="px-3 py-3 text-right font-bold tabular-nums">{monthCount(t.pending)}{" "}</td>
+                  <tr key={slotShort(t.slot)}>
+                    <th scope="row" className="whitespace-nowrap">{slotShort(t.slot)}{" "}</th>
+                    <td>{monthCount(t.received)}{" "}</td>
+                    <td>{monthCount(t.approved)}{" "}</td>
+                    <td>{monthCount(t.denied)}{" "}</td>
+                    <td>{monthCount(t.completed)}{" "}</td>
+                    <td className="font-bold">{monthCount(t.pending)}{" "}</td>
                     {medians.size > 0 ? (
-                      <td className="px-3 py-3 text-right tabular-nums">{midMonths === undefined ? "Not given" : monthsLabel(midMonths)}{" "}</td>
+                      <td>{midMonths === undefined ? "Not given" : monthsLabel(midMonths)}{" "}</td>
                     ) : null}
                   </tr>
                 );
@@ -1890,7 +1890,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             caption={<caption className="sr-only">{`${monthWhat} received, approved, denied and pending each month, from USCIS's monthly report to Congress`}</caption>}
             tableClassName="w-full min-w-[720px] border-collapse text-left text-base"
             headClassName="dark border-b border-black bg-[#141414] text-foreground"
-            bodyClassName="bg-card"
+            bodyClassName="figure-rows bg-card"
             boxClassName="border-t-2 border-[var(--object-border)]"
             columns={[
               { key: "month", label: "Month", className: "px-3 py-3 text-sm font-bold", keys: monthRows.map((r) => r.month), descending: true, date: true },
@@ -1904,25 +1904,25 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             ]}
             rows={monthRows.map(({ month: m, point: p }) =>
               p ? (
-                <tr key={m} className="border-t-2 border-border/30">
-                  <th scope="row" className="px-3 py-3 font-semibold">{monthWords(m)}{" "}</th>
-                  <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.received)}{" "}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.approved)}{" "}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.denied)}{" "}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">
+                <tr key={m}>
+                  <th scope="row">{monthWords(m)}{" "}</th>
+                  <td>{monthCount(p.received)}{" "}</td>
+                  <td>{monthCount(p.approved)}{" "}</td>
+                  <td>{monthCount(p.denied)}{" "}</td>
+                  <td>
                     {(() => {
                       const sh = deniedShare(p);
                       return sh === null || p.denied === null || p.approved === null ? "Not given" : formatShareOf(p.denied, p.approved + p.denied);
                     })()}{" "}
                   </td>
-                  <td className="px-3 py-3 text-right font-bold tabular-nums">{monthCount(p.pending)}{" "}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{monthCount(p.pending_6mo)}{" "}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{p.avg_months === null ? "Not given" : p.avg_months.toFixed(1)}{" "}</td>
+                  <td className="font-bold">{monthCount(p.pending)}{" "}</td>
+                  <td>{monthCount(p.pending_6mo)}{" "}</td>
+                  <td>{p.avg_months === null ? "Not given" : p.avg_months.toFixed(1)}{" "}</td>
                 </tr>
               ) : (
-                <tr key={m} className="border-t-2 border-border/30">
-                  <th scope="row" className="px-3 py-3 font-semibold">{monthWords(m)}{" "}</th>
-                  <td colSpan={7} className="px-3 py-3 text-soft">
+                <tr key={m}>
+                  <th scope="row">{monthWords(m)}{" "}</th>
+                  <td colSpan={7} className="text-left text-soft">
                     USCIS&apos;s data page doesn&apos;t list this month&apos;s report.{" "}
                   </td>
                 </tr>

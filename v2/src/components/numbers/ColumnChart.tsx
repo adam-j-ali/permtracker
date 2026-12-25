@@ -215,7 +215,7 @@ export function ColumnChart({
                 style={{ height: pct(h) }}
               >
                 {labelled && c.top ? (
-                  <span className={cn("absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm tabular-nums text-soft", topShown)} aria-hidden="true">
+                  <span className={cn("col-top", topShown)} aria-hidden="true">
                     {c.top}{" "}
                   </span>
                 ) : null}
