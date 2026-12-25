@@ -45,6 +45,11 @@ export interface ApiPlan {
   exportRowsPerDay: number;
   /** Live DOL lookups a day for the account. 0: none on this plan. */
   liveLookupsPerDay: number;
+  /**
+   * USCIS receipt numbers the account may look up in a UTC day, one a request (src/lib/api/receiptStatus.ts). The
+   * numbers run in order, so without its own ceiling a day's calls would walk a block of them.
+   */
+  receiptLookupsPerDay: number;
   /** Webhook endpoints the account may register. 0: no webhooks on this plan. */
   webhookEndpoints: number;
   /** Case numbers and employers the account's webhooks may watch. */
@@ -63,6 +68,7 @@ export const API_PLANS: Record<ApiPlanId, ApiPlan> = {
     exportRows: 0,
     exportRowsPerDay: 0,
     liveLookupsPerDay: 0,
+    receiptLookupsPerDay: 25,
     webhookEndpoints: 0,
     webhookWatches: 0,
   },
@@ -77,6 +83,7 @@ export const API_PLANS: Record<ApiPlanId, ApiPlan> = {
     exportRows: 1_000,
     exportRowsPerDay: 20_000,
     liveLookupsPerDay: 200,
+    receiptLookupsPerDay: 200,
     webhookEndpoints: 5,
     webhookWatches: 100,
   },
@@ -88,6 +95,12 @@ export const API_PLANS: Record<ApiPlanId, ApiPlan> = {
  * admin page and the morning report print the same number.
  */
 export const API_LIVE_DAILY_CAP = 20_000;
+
+/**
+ * Receipt lookups a UTC day for every API account together (src/lib/api/receiptStatus.ts), so somebody with several
+ * accounts can't walk the numbers past their own plan's count.
+ */
+export const API_RECEIPT_DAILY_CAP = 20_000;
 
 /** The refusal for a plan with no webhooks: one sentence, used by every door. */
 export const NO_WEBHOOKS_MESSAGE = "Webhooks come with the Plus plan.";

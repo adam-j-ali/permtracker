@@ -94,26 +94,14 @@ function chartSvg(container: HTMLElement): SVGSVGElement {
   return svg as SVGSVGElement;
 }
 
-/**
- * The columns that say "these priority dates qualified", by their own fill.
- *
- * Counting every `rect` under the figure also collects the clip rect, the
- * hatch pattern's tile, the invisible hover surfaces and the cap rules, so a
- * bare count comes back inflated and reads as a product bug.
- */
-function qualifyingColumns(container: HTMLElement): SVGRectElement[] {
-  return [...chartSvg(container).querySelectorAll("rect")].filter(
-    (r) =>
-      r.getAttribute("fill") === "var(--data-good-ink)" &&
-      r.getAttribute("fill-opacity") === "0.16",
-  );
+/** A month every date qualified in: the cutoff runs along the top of the drawing. */
+function openMonths(container: HTMLElement): SVGRectElement[] {
+  return [...chartSvg(container).querySelectorAll<SVGRectElement>('rect[fill="var(--primary-text)"]')];
 }
 
-/** The columns that say "shut", which carry a pattern rather than a fill. */
+/** A closed month: a red stretch the drawing's full height. */
 function closedColumns(container: HTMLElement): SVGRectElement[] {
-  return [...chartSvg(container).querySelectorAll("rect")].filter((r) =>
-    (r.getAttribute("fill") ?? "").startsWith("url(#"),
-  );
+  return [...chartSvg(container).querySelectorAll<SVGRectElement>('rect[fill="var(--chart-red)"]')];
 }
 
 describe("PriorityDateEstimator: a future priority date", () => {
@@ -281,24 +269,16 @@ describe("PriorityDateEstimator: a closed category", () => {
 });
 
 describe("PriorityDateEstimator: chart and legend", () => {
-  it("draws a full-height column for every month of an all-current category", () => {
+  it("runs an all-current category along the top of the drawing", () => {
     const { container } = renderTool();
-    // EB-1 worldwide is C in every bulletin, so it has no dated points at all.
-    // The figure used to be gated on having two DATED months, which meant the
-    // one case the legend describes was the one case that rendered nothing.
+    // EB-1 worldwide is C in every bulletin, so it has no dated point at all and still has to draw.
     selectByLabel(/^category$/i, "EB1");
     selectByLabel(/country of birth/i, "worldwide");
-
-    const cols = qualifyingColumns(container);
-    expect(cols.length).toBe(SERIES.length);
-    // Current means every priority date qualified, so the column is the whole
-    // plot: the cutoff for that month genuinely is "everything".
-    const heights = new Set(cols.map((c) => c.getAttribute("height")));
-    expect(heights.size).toBe(1);
+    expect(openMonths(container)).toHaveLength(SERIES.length);
     expect(closedColumns(container)).toHaveLength(0);
   });
 
-  it("separates closed from current by TEXTURE, not by a second opacity", () => {
+  it("tells a closed month from an open one by its shape as well as its colour", () => {
     const mixed = [
       bulletin("2026-03", "01JAN14"),
       bulletin("2026-04", "C"),
@@ -308,20 +288,17 @@ describe("PriorityDateEstimator: chart and legend", () => {
     const { container } = render(
       <PriorityDateEstimator bulletins={mixed} categoryCodes={CODES} today={TODAY} />,
     );
-
-    // Two dated months and one current month qualify somebody; the closed one
-    // qualifies nobody and is drawn as a hatch instead of a fill.
-    expect(qualifyingColumns(container)).toHaveLength(3);
+    expect(openMonths(container)).toHaveLength(1);
     expect(closedColumns(container)).toHaveLength(1);
+    expect(Number(closedColumns(container)[0]!.getAttribute("height"))).toBeGreaterThan(Number(openMonths(container)[0]!.getAttribute("height")) * 10);
+  });
 
-    // The defect this pins: two states that differ only in how faint they are
-    // get read as one state at two strengths, which is how a closed month and
-    // an open one once shared a caption. Nothing may separate them by opacity
-    // alone.
-    const closedFill = closedColumns(container)[0]!.getAttribute("fill")!;
-    const openFill = qualifyingColumns(container)[0]!.getAttribute("fill")!;
-    expect(closedFill).not.toBe(openFill);
-    expect(closedFill).toMatch(/^url\(#/);
+  it("opens on the last five years and offers the rest", () => {
+    const long = Array.from({ length: 84 }, (_, i) => bulletin(`${2019 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`, "01JAN14"));
+    const { container } = render(<PriorityDateEstimator bulletins={long} categoryCodes={CODES} today={TODAY} />);
+    expect(container.querySelector("figcaption")!.textContent).toContain("From the 60 visa bulletins published between January 2021");
+    fireEvent.click(screen.getByText("Every bulletin"));
+    expect(container.querySelector("figcaption")!.textContent).toContain("From the 84 visa bulletins");
   });
 
   it("keys every mark on the drawing, and only the marks on it", () => {
@@ -336,7 +313,7 @@ describe("PriorityDateEstimator: chart and legend", () => {
     );
     const caption = container.querySelector("figcaption")!;
     expect(caption.textContent).toContain("Closed, no visa numbers");
-    expect(caption.textContent).toContain("Current, open to every date");
+    expect(caption.textContent).toContain("Along the top: open to every date");
     expect(caption.textContent).toContain("The cutoff that month");
     // No priority date entered, so no dashed line exists to key.
     expect(caption.textContent).not.toContain("Your priority date");

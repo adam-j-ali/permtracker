@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { BulletinBoard } from "../BulletinBoard";
+import { PlaceInLineProvider } from "@/components/tools/placeInLine/PlaceInLineContext";
 import type { BulletinBoardSummary as Board, BoardCellSummary as BoardCell } from "@/lib/db/bulletin";
 
 /**
@@ -47,10 +48,10 @@ describe("BulletinBoard: the pace", () => {
         ])}
       />,
     );
-    expect(screen.getByText("1.98x")).toBeInTheDocument();
+    expect(screen.getByText("23.8 months")).toBeInTheDocument();
     // The count is the finding: forward movement is not the same as a
     // shortening queue, and most of these queues lengthened.
-    expect(screen.getByText(/2 of the 3 queues measured here moved slower/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 of the 3 lines measured here moved less than 12 months a year/)).toBeInTheDocument();
     // The header says it from the same count and names the window the paces are measured over.
     expect(screen.getByText(/Measured from October 2014 to September 2026, 2 of the 3 queues with a pace moved slower than that\./)).toBeInTheDocument();
   });
@@ -62,10 +63,10 @@ describe("BulletinBoard: the pace", () => {
     );
     // Act
     const row = [...container.querySelectorAll<HTMLElement>("li[data-tip]")].find((li) => /China/.test(li.textContent ?? ""))!;
-    const bar = row.querySelector<HTMLElement>("span.absolute.inset-y-0.block")!;
-    // Assert
-    expect(parseFloat(bar.style.left)).toBeGreaterThanOrEqual(0);
-    expect(row.getAttribute("data-tip")).toMatch(/the cutoff moved back/);
+    // Assert: no bar at all, and the words say which way
+    expect(row.querySelector(".bg-chart-blue")).toBeNull();
+    expect(row.textContent).toContain("back 4.8 months");
+    expect(row.getAttribute("data-tip")).toMatch(/Moved back 4\.8 months a year/);
     // The days it moved are counted as lost, never as a negative gain.
     expect(row.getAttribute("data-tip")).toMatch(/240 cutoff days lost over 35 months/);
     expect(row.getAttribute("data-tip")).not.toMatch(/-240|gained/);
@@ -80,10 +81,20 @@ describe("BulletinBoard: the pace", () => {
         ])}
       />,
     );
-    const rows = [...container.querySelectorAll("li")].filter((li) =>
-      /x$/.test(li.textContent!.trim()),
+    const rows = [...container.querySelectorAll("li[data-tip]")];
+    expect(rows[0]!.textContent).toContain("23.8 months");
+  });
+
+  it("puts the line picked on the page first, in lime", () => {
+    const { container } = render(
+      <PlaceInLineProvider categories={["EB2", "EB3"]}>
+        <BulletinBoard board={board([cell({ category: "EB1", country: "india", pace: 1.98 }), cell({ category: "EB2", country: "india", pace: 0.57 })])} />
+      </PlaceInLineProvider>,
     );
-    expect(rows[0]!.textContent).toContain("1.98x");
+    const rows = [...container.querySelectorAll("li[data-tip]")];
+    expect(rows[0]!.textContent).toContain("The line you picked");
+    expect(rows[0]!.querySelector(".bg-primary")).not.toBeNull();
+    expect(rows[1]!.querySelector(".bg-primary")).toBeNull();
   });
 
   it("lists a withheld queue with its reason instead of dropping it", () => {
@@ -113,7 +124,7 @@ describe("BulletinBoard: the pace", () => {
       />,
     );
     expect(screen.getByText(/after advancing 1 year 8 months/)).toBeInTheDocument();
-    expect(screen.queryByText(/x pace/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/months a year$/)).not.toBeInTheDocument();
   });
 });
 
@@ -154,10 +165,10 @@ describe("BulletinBoard: the chart switch", () => {
         board={board([cell({ category: "EB3", country: "india", pace: 0.57 })])}
       />,
     );
-    expect(screen.getByText("0.57x")).toBeInTheDocument();
+    expect(screen.getByText("6.8 months")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /dates for filing/i }));
-    expect(screen.queryByText("0.57x")).not.toBeInTheDocument();
-    expect(screen.getByText("1.40x")).toBeInTheDocument();
+    expect(screen.queryByText("6.8 months")).not.toBeInTheDocument();
+    expect(screen.getByText("16.8 months")).toBeInTheDocument();
   });
 });

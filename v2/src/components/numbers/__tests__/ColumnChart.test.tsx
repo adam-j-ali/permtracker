@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { ColumnChart, type Column } from "../ColumnChart";
+import { axisNames, ColumnChart, type Column } from "../ColumnChart";
 
 /** The printed label over a column (the screen-reader table prints the same figure too). */
 const topLabel = (root: HTMLElement, text: string) =>
@@ -58,5 +58,14 @@ describe("the column chart's key", () => {
     expect(getByRole("list", { name: "Key" }).textContent).not.toContain("Still filling");
     rerender(<ColumnChart columns={[cols[0]!, cols[2]!]} label="Medians" first="Q1" last="Q3" unit="months" />);
     expect(queryByRole("list", { name: "Key" })).toBeNull();
+  });
+});
+
+describe("axisNames", () => {
+  it("keeps the names asked for first and drops one that would touch them", () => {
+    const at = (n: number[]) => axisNames(24, n.map((i) => ({ at: i, label: String(i) }))).map((n) => n.at);
+    expect(at([12, 0, 23, 14, 6])).toEqual([0, 6, 12, 23]);
+    // A tallest column beside the end is named in place of the end.
+    expect(at([21, 0, 23])).toEqual([0, 21]);
   });
 });

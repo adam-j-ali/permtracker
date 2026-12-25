@@ -8,6 +8,7 @@
  *
  * Pure: no server-only import.
  */
+import { receiptLookupOpen } from "./receiptLookupOpen";
 
 export interface ApiErrorDoc {
   code: string;
@@ -20,7 +21,8 @@ export interface ApiErrorDoc {
   counted: boolean;
 }
 
-export const API_ERRORS: readonly ApiErrorDoc[] = [
+/** Every code, one the API can't send yet included. */
+export const ALL_API_ERRORS: readonly ApiErrorDoc[] = [
   { code: "bad_request", status: 400, title: "The request isn't valid", meaning: "A parameter is missing, malformed or out of range. The message says which one and what it takes.", counted: false },
   { code: "refused", status: 400, title: "The change was refused", meaning: "A webhook or watch couldn't be added or removed as asked. The message says why.", counted: false },
   { code: "missing_key", status: 401, title: "No API key", meaning: "The endpoint needs a key. Make one free in Settings, under API keys, and send it as Authorization: Bearer <key>.", counted: false },
@@ -40,6 +42,8 @@ export const API_ERRORS: readonly ApiErrorDoc[] = [
   { code: "live_api_limit", status: 429, title: "The API's live lookups are used", meaning: "Every account together has used the API's live DOL lookups for today, so DOL never sees a spike from us.", counted: false },
   { code: "live_site_limit", status: 429, title: "The site's live lookups are used", meaning: "The whole site's live DOL lookups for today are used, and we hold no record of the case yet.", counted: false },
   { code: "export_daily_limit", status: 429, title: "The day's export rows are used", meaning: "The account has exported its rows for today. They reset at midnight UTC.", counted: false },
+  { code: "receipt_daily_limit", status: 429, title: "The day's receipt lookups are used", meaning: "The account has looked up its receipt numbers for today. They reset at midnight UTC.", counted: false },
+  { code: "receipt_api_limit", status: 429, title: "The API's receipt lookups are used", meaning: "Every account together has used the API's receipt lookups for today. They reset at midnight UTC.", counted: false },
   { code: "rows_used", status: 429, title: "Many rows were read", meaning: "The account has taken its hour's or day's rows from the record lists. Retry-After says when it lifts, and counts by a field take fewer rows.", counted: false },
   { code: "internal_error", status: 500, title: "Something went wrong on our side", meaning: "Our failure, not the request's. Nothing was counted. Try again shortly.", counted: false },
   { code: "unavailable", status: 503, title: "Not available right now", meaning: "A part the call needs can't be reached, or the server is full for a moment. Retry-After, when it's sent, says how long to wait.", counted: false },
@@ -51,7 +55,12 @@ export const API_ERRORS: readonly ApiErrorDoc[] = [
   { code: "not_loaded", status: 503, title: "The data isn't loaded yet", meaning: "A table the call reads isn't loaded. Try again later.", counted: false },
 ];
 
-const BY_CODE = new Map(API_ERRORS.map((e) => [e.code, e]));
+const RECEIPT_CODES = ["receipt_daily_limit", "receipt_api_limit"];
+
+/** The codes the docs list: the receipt lookup's own join them when it opens. */
+export const API_ERRORS: readonly ApiErrorDoc[] = ALL_API_ERRORS.filter((e) => !RECEIPT_CODES.includes(e.code) || receiptLookupOpen());
+
+const BY_CODE = new Map(ALL_API_ERRORS.map((e) => [e.code, e]));
 
 const STATUS_TITLES: Record<number, string> = {
   400: "The request isn't valid",

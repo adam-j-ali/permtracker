@@ -24,5 +24,9 @@ describe("every quarter's figures, a page at a time", () => {
     expect(body.querySelectorAll("tr")).toHaveLength(40);
     expect(container.querySelector("details style")?.textContent).toContain(`#${body.id} > :nth-child(n+26)`);
     expect(screen.getByRole("navigation", { name: "Pages of quarters" })).toHaveTextContent("1 to 25 of 40 quarters");
+    // A calendar quarter in its own months: the year's last one is October to December of that year.
+    expect(container.textContent).toContain("Oct to Dec 2025");
+    expect(container.textContent).toContain("Jan to Mar 2016");
+    expect(container.textContent).not.toContain("2025-Q4");
   });
 });

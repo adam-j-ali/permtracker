@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
-import { internal } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { BUDGETS } from "../lib/alertBudgets";
+import { withoutPersonalOnlyDetails } from "../lib/perm/greenCard";
 
 /**
  * The premium processing reminders: one email on the day USCIS must act on a premium I-140, one the day after when it
@@ -283,6 +284,27 @@ describe("the premium reminders on a form other than the I-140", () => {
     expect(await runOn(t, "2026-12-16")).toMatchObject({ scheduled: 1 });
     expect(await runOn(t, "2026-12-17")).toMatchObject({ scheduled: 0 });
     expect((await kinds(t)).slice(2)).toEqual([[artist.email, "owed", "your O-1 petition"]]);
+  });
+
+  it("leave nothing for the assistant: the mark's day is counted from the premium start day it never reads", async () => {
+    vi.stubEnv("PREMIUM_FORMS_OPEN", "on");
+    const t = createTestContext();
+    const { userId, caseId } = await makeAccount(t, "Hana Visa", { case: H1B });
+    await runOn(t, "2026-12-15");
+    const held = (await t.run((ctx) => ctx.db.get(caseId)))!;
+    expect([held.premiumStartDate, held.premiumRemindersSent]).toEqual(["2026-11-23", { due: "2026-12-15" }]);
+    const me = t.withIdentity({ subject: userId });
+    const reads = {
+      "the case on screen": withoutPersonalOnlyDetails(held),
+      "the usual fields": await me.query(api.chatCaseData.queryCases, {}),
+      "every field": await me.query(api.chatCaseData.queryCases, { returnAllFields: true }),
+      "both by name": await me.query(api.chatCaseData.queryCases, { fields: ["employerName", "premiumRemindersSent", "premiumStartDate"] }),
+    };
+    for (const [asked, answer] of Object.entries(reads)) {
+      const text = JSON.stringify(answer);
+      expect(text, asked).toContain("Acme Corp");
+      for (const kept of ["premiumRemindersSent", "premiumStartDate", "2026-11-23", "2026-12-15"]) expect(text, `${asked}: ${kept}`).not.toContain(kept);
+    }
   });
 
   it("stop with the H-1B and H-2 switch for a work visa case, with a closed case, and with an H-2A, which can't have it", async () => {

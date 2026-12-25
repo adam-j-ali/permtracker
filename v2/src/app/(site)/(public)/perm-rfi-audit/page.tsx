@@ -296,7 +296,7 @@ export default async function PermRfiAuditPage() {
               analystDays !== null
                 ? {
                     days: analystDays,
-                    label: "DOL's own average for analyst review",
+                    label: "DOL's average, start to decision",
                   }
                 : null
             }

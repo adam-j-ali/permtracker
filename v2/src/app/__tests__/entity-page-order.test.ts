@@ -46,7 +46,7 @@ describe("the employer page", () => {
     expect(figures).toMatch(/volumeCard\("Filings"/);
     expect(figures).toMatch(/approvalCard\(reliability, baselineDenialPct, row\)/);
     // How long: the PERM wait over the last 12 months, or the all-years median until the nightly build has it.
-    expect(src).toMatch(/const daysCard = waits\.perm \? waitCard\("perm", waits\.perm\) : medianDaysCard\(/);
+    expect(src).toMatch(/const daysCard = waits\.perm \? waitCard\("perm", waits\.perm, "employer"\) : medianDaysCard\(/);
     expect(src).toContain('aria-label="Its record in three figures"');
   });
 
@@ -129,7 +129,7 @@ describe("the law firm page", () => {
     const figures = block(src, "<EntityStatCards", "/>\n            </section>");
     expect(figures.match(/Card\(|\bdaysCard,/g)).toHaveLength(3);
     expect(figures).toMatch(/approvalCard\(reliability, baselineDenialPct, row\)/);
-    expect(src).toMatch(/const daysCard = waits\.perm \? waitCard\("perm", waits\.perm\) : medianDaysCard\(/);
+    expect(src).toMatch(/const daysCard = waits\.perm \? waitCard\("perm", waits\.perm, "firm"\) : medianDaysCard\(/);
     expect(src).toContain('aria-label="Its record in three figures"');
     // The median wage leads The practice instead.
     expect(block(src, 'id="practice"', "</Chapter>")).toMatch(/formatDollars\(row\.medianAnnualWage\)/);

@@ -39,6 +39,18 @@ export function dolUpdateRows(history: readonly ProcessingTimesSnapshot[]): DolU
     });
 }
 
+/**
+ * The queue line on /perm-queue: every update that printed a filing month, and the first update after the last of them.
+ * It takes every update held, never the newest few: DOL stopped printing the month on Oct 31 2026, so a fixed number of
+ * the newest updates holds fewer months each week and in time none.
+ */
+export function printedMonths(updates: readonly DolUpdateRow[]): { points: { asOf: string; frontierMonth: string }[]; stoppedOn: string | null } {
+  const points = updates.flatMap((u) => (u.analystMonth ? [{ asOf: u.asOf, frontierMonth: u.analystMonth }] : []));
+  const last = points.reduce((a, p) => (p.asOf > a ? p.asOf : a), "");
+  const after = updates.map((u) => u.asOf).filter((day) => last !== "" && day > last).sort();
+  return { points, stoppedOn: after[0] ?? null };
+}
+
 /** A row as it travels to the browser: its values in order, so the page doesn't carry seven names for each of 90 rows. */
 export type PackedDolRow = readonly [string, string | null, string | null, number | null, string | null, string | null, string | null];
 

@@ -9,6 +9,7 @@ import { courtHearingValidator } from "./courtHearings";
 import { CASE_BASES, EB_CATEGORIES, FAMILY_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES } from "./perm/greenCard";
 import { REQUEST_NOTICES, RFE_ENTRY_FORMS } from "./perm/rfeForms";
 import { nvcStepValidator } from "./nvcDayNotice";
+import { EARLY_REMINDER_TYPES } from "./perm/deadlines/personalDocDeadlines";
 import { CASE_STATUSES, PROGRESS_STATUSES } from "./perm/statusTypes";
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS } from "./perm/workVisa";
 import { LATER_DECISION_FIELDS, type LaterDecisionField } from "./laterDecisions";
@@ -554,6 +555,9 @@ export const casesTable = defineTable({
   passportExpirationDate: v.optional(v.string()),
   i94ExpirationDate: v.optional(v.string()),
   visaStampExpirationDate: v.optional(v.string()),
+  // Which of the passport's and the I-94's days were saved since the early reminder existed: a day saved before it isn't
+  // reminded of late (perm/deadlines/personalDocDeadlines.ts earlyReminderDue).
+  earlyReminderFor: v.optional(v.array(v.union(...EARLY_REMINDER_TYPES.map((t) => v.literal(t))))),
   // The person's own I-539, to extend their stay or change status (convex/lib/i539.ts): its receipt, its days, and a
   // request for evidence on it. Kept only while I539_OPEN is on and the Privacy Policy names it.
   i539ReceiptNumber: v.optional(v.string()),

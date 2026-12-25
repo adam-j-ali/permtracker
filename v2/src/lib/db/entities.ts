@@ -91,8 +91,6 @@ export interface FieldDistribution {
   minDecided: number;
   /** True when the cohort is the whole of it. Always true under SQL. */
   complete: boolean;
-  /** Approval percentages, one per cohort member. */
-  approval: number[];
   /** Median days, one per cohort member that has one. */
   medianDays: number[];
   /** Median offered wages, one per cohort member that has one. */
@@ -202,25 +200,23 @@ async function computeFieldDistribution(
     ),
   ]);
 
-  const approval: number[] = [];
+  let cohort = 0;
   const medianDays: number[] = [];
   const wages: number[] = [];
   for (const row of members) {
-    const share = approvedShareOfDecisions(row.certified, row.denied);
-    if (share === null) continue;
-    approval.push(share * 100);
+    if (approvedShareOfDecisions(row.certified, row.denied) === null) continue;
+    cohort += 1;
     if (row.median_days !== null) medianDays.push(row.median_days);
     if (row.median_annual_wage !== null) wages.push(row.median_annual_wage);
   }
 
   return {
-    cohort: approval.length,
+    cohort,
     kindTotal: count?.n ?? 0,
     minDecided: bar,
     // The Convex version could only prove this when its bounded scan ran past
     // the last entity that could qualify. A WHERE clause reads all of them.
     complete: true,
-    approval,
     medianDays,
     wages,
   };

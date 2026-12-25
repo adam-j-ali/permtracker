@@ -206,46 +206,19 @@ const LEGEND: {
     key: "cutoff",
     label: "The cutoff that month",
     show: (s) => s.some((x) => x.state === "date"),
-    swatch: () => (
-      <>
-        <rect x="0" y="6" width="26" height="10" fill="var(--data-good-ink)" fillOpacity="0.16" />
-        <line x1="0" y1="6" x2="26" y2="6" stroke="var(--primary-text)" strokeWidth="3" />
-      </>
-    ),
-  },
-  {
-    key: "qualified",
-    label: "Dates that qualified",
-    show: (s) => s.some((x) => x.state === "date"),
-    swatch: () => (
-      <rect x="0" y="2" width="26" height="14" fill="var(--data-good-ink)" fillOpacity="0.16" />
-    ),
+    swatch: () => <line x1="0" y1="9" x2="26" y2="9" stroke="var(--primary-text)" strokeWidth="3" />,
   },
   {
     key: "current",
-    label: "Current, open to every date",
+    label: "Along the top: open to every date",
     show: (s) => s.some((x) => x.state === "current"),
-    swatch: () => (
-      <>
-        <rect x="0" y="2" width="26" height="14" fill="var(--data-good-ink)" fillOpacity="0.16" />
-        <rect x="0" y="2" width="26" height="3" fill="var(--data-good-ink)" />
-      </>
-    ),
+    swatch: () => <line x1="0" y1="2" x2="26" y2="2" stroke="var(--primary-text)" strokeWidth="4" />,
   },
   {
     key: "closed",
     label: "Closed, no visa numbers",
     show: (s) => s.some((x) => x.state === "unavailable"),
-    swatch: () => (
-      <>
-        <rect x="0" y="2" width="26" height="14" fill="var(--data-bad)" fillOpacity="0.13" />
-        <g stroke="var(--data-bad-ink)" strokeWidth="2.5" strokeOpacity="1">
-          <line x1="1" y1="16" x2="15" y2="2" />
-          <line x1="9" y1="16" x2="23" y2="2" />
-          <line x1="17" y1="16" x2="26" y2="7" />
-        </g>
-      </>
-    ),
+    swatch: () => <rect x="0" y="0" width="26" height="16" fill="var(--chart-red)" />,
   },
   {
     key: "pd",
@@ -315,7 +288,6 @@ export function PriorityDateEstimator({
   const dateId = useId();
   const catId = useId();
   const countryId = useId();
-  const hatchId = useId();
   const clipId = useId();
 
   // On the place-in-line page the line and the date are asked once, at the top, and this reads them from there.
@@ -421,7 +393,7 @@ export function PriorityDateEstimator({
 
   // The series is drawn whether or not a priority date has been entered: the
   // movement is worth seeing on its own.
-  const series = useMemo(() => {
+  const every = useMemo(() => {
     const out: { month: string; iso: string | null; state: "date" | "current" | "unavailable" }[] = [];
     for (const b of [...bulletins].sort((a, z) => a.bulletinMonth.localeCompare(z.bulletinMonth))) {
       const cell = b[chart]?.[category]?.[country];
@@ -445,6 +417,10 @@ export function PriorityDateEstimator({
     }
     return out;
   }, [bulletins, chart, category, country]);
+  // The last five years to begin with: twenty years of bulletins squeezed the ones people are waiting on.
+  const [years, setYears] = useState(5);
+  const series = years > 0 ? every.slice(-years * 12) : every;
+  const spans = [5, 10].filter((y) => every.length > y * 12);
 
   if (bulletins.length === 0) {
     return (
@@ -527,7 +503,7 @@ export function PriorityDateEstimator({
     : [];
   const isoOf = (t: number) => new Date(t).toISOString().slice(0, 7);
 
-  const draw = ({ W, PAD_L, font, ticks }: typeof WIDE | typeof NARROW, hatch: string, clip: string, box: string) => {
+  const draw = ({ W, PAD_L, font, ticks }: typeof WIDE | typeof NARROW, clip: string, box: string) => {
     const px = (i: number) =>
       PAD_L + (series.length <= 1 ? 0 : (i / (series.length - 1)) * (W - PAD_L - PAD_R));
     const py = (t: number) =>
@@ -595,29 +571,6 @@ export function PriorityDateEstimator({
                 }
               >
                 <defs>
-                  {/* Hatching, not a second opacity. Two states that differ
-                      only in how faint they are get read as one state at two
-                      strengths, which is how a closed month and an open one
-                      once shared a caption. Shut is a different TEXTURE as
-                      well as a different colour. */}
-                  <pattern
-                    id={hatch}
-                    width="7"
-                    height="7"
-                    patternUnits="userSpaceOnUse"
-                    patternTransform="rotate(45)"
-                  >
-                    <rect width="7" height="7" fill="var(--data-bad)" fillOpacity="0.13" />
-                    <line
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="7"
-                      stroke="var(--data-bad-ink)"
-                      strokeWidth="2.5"
-                      strokeOpacity="1"
-                    />
-                  </pattern>
                   <clipPath id={clip}>
                     <rect
                       x={PAD_L}
@@ -646,43 +599,18 @@ export function PriorityDateEstimator({
                 <g clipPath={`url(#${clip})`}>
                   {series.map((s, i) => {
                     const x = px(i) - stepW / 2;
-                    if (s.state === "unavailable") {
-                      return (
-                        <rect
-                          key={`c${s.month}`}
-                          x={x}
-                          y={PAD_T}
-                          width={stepW}
-                          height={PLOT_BOTTOM - PAD_T}
-                          fill={`url(#${hatch})`}
-                        />
-                      );
-                    }
-                    // A current month qualifies every priority date, so its
-                    // column is the full height and its cutoff rule sits at
-                    // the ceiling. That is not a flourish: for a C month the
-                    // cutoff genuinely is "everything".
-                    const top = s.state === "current" ? PAD_T : py(Date.parse(s.iso!));
+                    if (s.state === "date") return null;
+                    // Closed is a red stretch the chart's full height. A current month qualifies every date, so its cutoff
+                    // runs along the top.
                     return (
-                      <g key={`c${s.month}`}>
-                        <rect
-                          x={x}
-                          y={top}
-                          width={stepW}
-                          height={Math.max(PLOT_BOTTOM - top, 0)}
-                          fill="var(--data-good-ink)"
-                          fillOpacity="0.16"
-                        />
-                        {s.state === "current" ? (
-                          <rect
-                            x={x}
-                            y={PAD_T}
-                            width={stepW}
-                            height="3"
-                            fill="var(--data-good-ink)"
-                          />
-                        ) : null}
-                      </g>
+                      <rect
+                        key={`c${s.month}`}
+                        x={x}
+                        y={PAD_T}
+                        width={stepW}
+                        height={s.state === "unavailable" ? PLOT_BOTTOM - PAD_T : 4}
+                        fill={s.state === "unavailable" ? "var(--chart-red)" : "var(--primary-text)"}
+                      />
                     );
                   })}
 
@@ -701,8 +629,9 @@ export function PriorityDateEstimator({
                     />
                   ))}
 
+                  {/* A dated month between two without a date has no line to be part of. */}
                   {series.map((s, i) =>
-                    s.state === "date" && s.iso ? (
+                    s.state === "date" && s.iso && series[i - 1]?.state !== "date" && series[i + 1]?.state !== "date" ? (
                       <circle
                         key={`d${s.month}`}
                         cx={px(i)}
@@ -1252,11 +1181,18 @@ export function PriorityDateEstimator({
         <div className="border-b-2 border-border p-6 sm:p-8">
           <h3 className="font-heading text-lg font-bold">How the cutoff has moved</h3>{" "}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Bulletin month along the bottom, the cutoff it published up the
-            side. The shaded part of each column is the range of priority dates
-            that qualified that month, so a taller column is a month more
-            people were current in.
+            Bulletin month along the bottom, the cutoff it published up the side. The higher the line, the later the
+            priority dates that could go ahead.
           </p>{" "}
+          {spans.length > 0 ? (
+            <ChoiceRow
+              className="mt-4"
+              label="Show"
+              options={[...spans, 0].map((y) => ({ value: String(y), label: y ? `Last ${y} years` : "Every bulletin" }))}
+              value={String(years > 0 && spans.includes(years) ? years : 0)}
+              onChange={(v) => setYears(Number(v))}
+            />
+          ) : null}{" "}
           {pdPlacement === "above" || pdPlacement === "below" ? (
             // Said ABOVE the drawing, because it explains an absence in the
             // drawing. A reader who typed a date and sees no dashed line has
@@ -1280,8 +1216,8 @@ export function PriorityDateEstimator({
                 scroller, which would clip the tooltip. A second tab stop on
                 the scroller would also have its arrow keys taken by ChartTips. */}
             <ChartTips label={`Cutoff history for ${category} ${country}`} className="mt-6" scroll="-mx-1 px-1">
-              {draw(WIDE, hatchId, clipId, "hidden sm:block sm:min-w-[44rem]")}{" "}
-              {draw(NARROW, `${hatchId}-phone`, `${clipId}-phone`, "block sm:hidden")}
+              {draw(WIDE, clipId, "hidden sm:block sm:min-w-[44rem]")}{" "}
+              {draw(NARROW, `${clipId}-phone`, "block sm:hidden")}
             </ChartTips>
             <figcaption className="mt-5 text-sm leading-relaxed text-muted-foreground">
               {/* The legend sits with the marks, drawn in the same fills the

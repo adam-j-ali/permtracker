@@ -73,6 +73,8 @@ vi.mock("../MailSubscriptionsCard", () => ({
 }));
 // So does the question about the Monday email's employers (SavedFactAsk.test.tsx).
 vi.mock("@/components/cases/detail/SavedFactAsk", () => ({ SavedFactAsk: ({ uses }: { uses: string[] }) => <div data-testid={`ask-${uses[0]}`} /> }));
+// So does the lock-screen switch (QuietPushRow.test.tsx).
+vi.mock("../QuietPushRow", () => ({ QuietPushRow: () => <div data-testid="quiet-push" /> }));
 // So does the Telegram account row (TelegramAccountRow.test.tsx).
 vi.mock("../TelegramAccountRow", () => ({
   TelegramAccountRow: () => <div data-testid="telegram-account" />,

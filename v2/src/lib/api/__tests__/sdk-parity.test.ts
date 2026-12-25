@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { API_VERSION, ENDPOINTS } from "../openapi";
+import { ALL_ENDPOINTS, API_VERSION } from "../openapi";
 import { WEBHOOK_EVENTS } from "@convex/lib/webhookSign";
 
 const ROOT = join(__dirname, "..", "..", "..", "..");
@@ -35,6 +35,8 @@ const METHODS: Record<string, { js: string; py: string }> = {
   lookupAnswer: { js: "lookupAnswer", py: "lookup_answer" },
   getReceiptBlocks: { js: "receiptBlocks", py: "receipt_blocks" },
   getReceiptBlock: { js: "receiptBlock", py: "receipt_block" },
+  getCases: { js: "cases", py: "cases" },
+  getReceiptStatus: { js: "receiptStatus", py: "receipt_status" },
   getReceiptMonths: { js: "receiptMonths", py: "receipt_months" },
   getUscisPetitions: { js: "i140Figures", py: "i140_figures" },
   getUscisAdjustments: { js: "i485Figures", py: "i485_figures" },
@@ -72,11 +74,11 @@ const METHODS: Record<string, { js: string; py: string }> = {
 
 describe("the SDKs cover the API", () => {
   it("has a line here for every operation in the registry, and no line for one that's gone", () => {
-    expect(Object.keys(METHODS).sort()).toEqual(ENDPOINTS.map((e) => e.id).sort());
+    expect(Object.keys(METHODS).sort()).toEqual(ALL_ENDPOINTS.map((e) => e.id).sort());
   });
 
   it("has each operation's method in the JavaScript SDK, calling its path", () => {
-    for (const e of ENDPOINTS) {
+    for (const e of ALL_ENDPOINTS) {
       const name = METHODS[e.id]!.js;
       expect(new RegExp(`^  (?:async )?${name}\\(`, "m").test(JS), `${e.id}: sdk/src/index.ts has no ${name}()`).toBe(true);
       const stem = e.path.split("{")[0]!.replace(/\/$/, "");
@@ -85,7 +87,7 @@ describe("the SDKs cover the API", () => {
   });
 
   it("has each operation's method in the Python SDK, calling its path", () => {
-    for (const e of ENDPOINTS) {
+    for (const e of ALL_ENDPOINTS) {
       const name = METHODS[e.id]!.py;
       expect(new RegExp(`^    def ${name}\\(`, "m").test(PY), `${e.id}: sdk-python has no ${name}()`).toBe(true);
       const stem = e.path.split("{")[0]!.replace(/\/$/, "");

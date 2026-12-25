@@ -45,6 +45,7 @@ DAILY_COUNTER_PREFIXES = (
     "embed_live_",
     "uscis_budget_",
     "uscis_sandbox_budget_",
+    "api_receipt_",
 )
 COUNTER_KEEP_DAYS = 90
 RUN_LOG_KEEP_DAYS = 400

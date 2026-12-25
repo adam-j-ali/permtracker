@@ -6,6 +6,7 @@ import {
   payTip,
   type Ladder,
 } from "@/lib/wageLadder";
+import { hardlyDiffer } from "@/lib/flatSeries";
 import { formatDollars } from "@/lib/format";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
@@ -64,22 +65,25 @@ export function PayByYear({
       <p className="text-base font-semibold" data-answer="">
         <KeepWhole>{`The middle wage was ${formatDollars(last.p50 as number)} in ${last.label}, against ${formatDollars(first.p50 as number)} in ${first.label}.`}</KeepWhole>
       </p>{" "}
-      <ColumnChart
-        className="mt-3 max-w-xl"
-        tone="green"
-        label="The middle wage by fiscal year"
-        unit="Middle wage in dollars"
-        showMax={false}
-        nameEach
-        columns={drawable.map((l) => ({
-          key: l.key,
-          label: l.label,
-          value: l.p50 as number,
-          top: drawable.length > 4 ? moneyShort(l.p50 as number) : formatDollars(l.p50 as number),
-          now: l === last,
-          tip: payTip(l, unit),
-        }))}
-      />{" "}
+      {/* Years this alike would be a row of equal columns: the sentence and the figures under it say it. */}
+      {hardlyDiffer(drawable.map((l) => l.p50 as number)) ? null : (
+        <ColumnChart
+          className="mt-3 max-w-xl"
+          tone="green"
+          label="The middle wage by fiscal year"
+          unit="Middle wage in dollars"
+          showMax={false}
+          nameEach
+          columns={drawable.map((l) => ({
+            key: l.key,
+            label: l.label,
+            value: l.p50 as number,
+            top: drawable.length > 4 ? moneyShort(l.p50 as number) : formatDollars(l.p50 as number),
+            now: l === last,
+            tip: payTip(l, unit),
+          }))}
+        />
+      )}{" "}
 
       {/* Rung by rung, so a reader can see which part of the distribution
           actually moved rather than inferring it from two medians. */}

@@ -357,7 +357,7 @@ export default async function AttorneyPage({
   const standing = entityStanding(row, dist, baselineDenialPct);
   const { reliability, thinMedian } = standing;
   // How long: the PERM wait over the last 12 months against everyone's, or the all-years median until it's built.
-  const daysCard = waits.perm ? waitCard("perm", waits.perm) : medianDaysCard(row.medianDays, standing);
+  const daysCard = waits.perm ? waitCard("perm", waits.perm, "firm") : medianDaysCard(row.medianDays, standing);
   // THE LIMITS PANEL CARRIES THIS FIRM'S OWN FIGURES, NOT A TEMPLATE.
   // A template caveat makes hundreds of words of every attorney page
   // byte-identical to every other one, and Google's crawl-budget guidance
@@ -572,7 +572,7 @@ export default async function AttorneyPage({
             foldOnPhone
             className="mt-4"
           />{" "}
-          <EntityWaits waits={waits} className="mt-8" />{" "}
+          <EntityWaits waits={waits} kind="firm" className="mt-8" />{" "}
           <PwdToPerm links={pwdLinks} who={row.name} className="mt-8 max-w-2xl border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6" />
         </Chapter>
       ) : null}
@@ -633,16 +633,15 @@ export default async function AttorneyPage({
             <>
               Each bar counts firms at that value. Firms with fewer than{" "}
               {dist.minDecided} decided cases are left out of the population,
-              because a rate over a handful of cases lands wherever the handful
+              because a median over a handful of cases lands wherever the handful
               landed.
             </>
           }
-          inCohortNote="The line marks this one. Approval rates pile up against 100%, so read the ties in the label rather than the position of the line."
-          outOfCohortNote={`This firm has ${formatInt(reliability.decided)} decided cases, so its median days is marked but left unranked, and no approval rate is drawn at all.`}
+          outOfCohortNote={`This firm has ${formatInt(reliability.decided)} decided cases, so its median days is marked but left unranked.`}
         />
         {/* The wait against the firms ranked nearest, and the two either side by volume, side by side. */}
         <div className="mt-8 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
-          {band ? <SizeBandNote band={band} subjectMedianDays={row.medianDays} subject="firms" unit="cases" /> : null}{" "}
+          {band ? <SizeBandNote band={band} subjectMedianDays={row.medianDays} kind="firm" unit="cases" /> : null}{" "}
           <RankLadder
             rank={row.rank}
             kindTotal={kindTotal}

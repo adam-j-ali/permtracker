@@ -125,6 +125,8 @@ const KEPT_FROM_CLIENT = [
   "nvcDaysTold",
   // Which notices about their own case the owner was already told (caseNotices.ts): the same.
   "noticesTold",
+  // Which of the two early document reminders a saved day may have (perm/deadlines/personalDocDeadlines.ts): the same.
+  "earlyReminderFor",
   // What USCIS's record said about each receipt and what the person kept against it: their own working notes.
   "receiptChecks",
   // Which premium reminder emails the account that keeps the case was sent: that account's own mail.

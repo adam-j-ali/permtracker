@@ -3,7 +3,7 @@ import "server-only";
 import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { slugify } from "@/lib/entitySlug";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
-import { one } from "./client";
+import { one, rows } from "./client";
 import { beforeFirstLoad } from "./firstLoad";
 import { discoverCaseOutcome, type DiscoveryMiss } from "./caseDiscovery";
 import { getSweepCoverage, laterDate } from "./sweepCoverage";
@@ -151,6 +151,120 @@ export function isLegacyCaseNumber(caseNumber: string): boolean {
   return /^[A-Z]-\d{5}-\d{5}$/.test(tidyCaseNumber(caseNumber));
 }
 
+type DbRow = Record<string, unknown>;
+
+const LIVE_COLS = "case_number, current_status, is_final, filing_date, employer_name, job_title, last_checked_at";
+const DECIDED_COLS =
+  "case_number, status, received_date, decision_date, days, employer_name, employer_slug, job_title, soc_code, soc_title, state, wage";
+
+/** Only a missing table is "no record"; any other failure throws. */
+const olderFilesMissing = (err: unknown): null => {
+  if (/no such table/i.test(err instanceof Error ? err.message : String(err))) return null;
+  throw err;
+};
+
+/** The live row as an answer holds it. `last_checked_at` is already the later of the row's stamp and the sweep's day. */
+const shapeLive = (r: DbRow): NonNullable<CaseLookupResult["live"]> => ({
+  status: String(r.current_status),
+  isFinal: Number(r.is_final) === 1,
+  filingDate: (r.filing_date as string) ?? null,
+  employerName: (r.employer_name as string) ?? null,
+  jobTitle: (r.job_title as string) ?? null,
+  lastCheckedAt: (r.last_checked_at as string) ?? null,
+});
+
+const shapeDecided = (r: DbRow): NonNullable<CaseLookupResult["decided"]> => ({
+  status: String(r.status),
+  receivedDate: (r.received_date as string) ?? null,
+  decisionDate: (r.decision_date as string) ?? null,
+  days: r.days === null ? null : Number(r.days),
+  employerName: (r.employer_name as string) ?? null,
+  jobTitle: (r.job_title as string) ?? null,
+  socCode: (r.soc_code as string) ?? null,
+  socTitle: (r.soc_title as string) ?? null,
+  state: (r.state as string) ?? null,
+  wage: r.wage === null ? null : Number(r.wage),
+});
+
+const filingMonthOf = (live: DbRow | null, dec: DbRow | null): string | null =>
+  ((live?.filing_date as string) ?? (dec?.received_date as string) ?? null)?.slice(0, 7) ?? null;
+
+/** Where a filing month stands, folded from the census; null when the census or the month holds nothing. */
+function cohortFor(census: Awaited<ReturnType<typeof getLiveCensus>>, month: string | null): CaseLookupResult["cohort"] {
+  if (!month || !census) return null;
+  let total = 0;
+  let done = 0;
+  for (const r of monthRowsFrom(census.matrix, month)) {
+    total += r.n;
+    if (r.is_final === 1) done += r.n;
+  }
+  if (total === 0) return null;
+  return {
+    month,
+    total,
+    decided: done,
+    pending: total - done,
+    decidedPct: (done / total) * 100,
+    aheadOfMonth: aheadPendingFrom(census.matrix, month),
+    sameMonthPending: total - done,
+  };
+}
+
+/** What a list of numbers found, and the numbers a failed read left unanswered: those are never "no record". */
+export interface ManyRead<T> {
+  found: Map<string, T>;
+  failed: Set<string>;
+}
+
+export type HeldCase = Pick<CaseLookupResult, "caseNumber" | "live" | "decided" | "cohort">;
+
+/**
+ * Our own record of each PERM case in a short list (the API's batch), each table read once whatever the list's length.
+ * The numbers come normalised (`normaliseLookupCaseNumber`). DOL is never asked. The same rows as `lookupCase`, shaped
+ * by the same functions, without the employer and the status's scale, which only the case page shows.
+ */
+export async function lookupHeldCases(numbers: readonly string[]): Promise<ManyRead<HeldCase>> {
+  const out: ManyRead<HeldCase> = { found: new Map(), failed: new Set() };
+  if (numbers.length === 0) return out;
+  const read = async (cols: string, table: string, of: readonly string[]) => {
+    const got = await rows<DbRow>(`SELECT ${cols} FROM ${table} WHERE case_number IN (${of.map(() => "?").join(", ")})`, [...of]);
+    return new Map(got.map((r) => [String(r.case_number), r]));
+  };
+  try {
+    const [live, decided, coverage, census] = await Promise.all([
+      read(LIVE_COLS, "perm_case_status", numbers),
+      read(DECIDED_COLS, "perm_cases", numbers),
+      getSweepCoverage(),
+      getLiveCensus(),
+    ]);
+    const undecided = numbers.filter((n) => !decided.has(n));
+    if (undecided.length > 0) {
+      try {
+        for (const [n, r] of (await read(DECIDED_COLS, "perm_cases_history", undecided).catch(olderFilesMissing)) ?? []) decided.set(n, r);
+      } catch (err) {
+        console.error("[caseLookup] older files not read for a list:", err instanceof Error ? err.message : err);
+        for (const n of undecided) out.failed.add(n);
+      }
+    }
+    for (const n of numbers) {
+      const l = live.get(n) ?? null;
+      const d = decided.get(n) ?? null;
+      if (out.failed.has(n) || (!l && !d)) continue;
+      if (l) l.last_checked_at = laterDate(l.last_checked_at as string | null, coverage?.finishedOn);
+      out.found.set(n, {
+        caseNumber: n,
+        live: l ? shapeLive(l) : null,
+        decided: d ? shapeDecided(d) : null,
+        cohort: cohortFor(census, filingMonthOf(l, d)),
+      });
+    }
+  } catch (err) {
+    console.error("[caseLookup] a list of cases not read:", err instanceof Error ? err.message : err);
+    return { found: new Map(), failed: new Set(numbers) };
+  }
+  return out;
+}
+
 /**
  * `discover: false` reads our own record only and never asks DOL: the
  * embedded lookup (lib/db/embedLookup.ts) decides for itself whether a
@@ -165,9 +279,7 @@ export async function lookupCase(
 
   // 1. The live mirror: the only source that knows about a PENDING case.
   let live = await one<Record<string, unknown>>(
-    `SELECT current_status, is_final, filing_date, employer_name, job_title,
-            last_checked_at
-       FROM perm_case_status WHERE case_number = ?`,
+    `SELECT ${LIVE_COLS} FROM perm_case_status WHERE case_number = ?`,
     [caseNumber],
   );
 
@@ -180,23 +292,16 @@ export async function lookupCase(
   //    carries.
   const dec =
     (await one<Record<string, unknown>>(
-      `SELECT status, received_date, decision_date, days, employer_name, employer_slug,
-              job_title, soc_code, soc_title, state, wage
-         FROM perm_cases WHERE case_number = ?`,
+      `SELECT ${DECIDED_COLS} FROM perm_cases WHERE case_number = ?`,
       [caseNumber],
     )) ??
     (await one<Record<string, unknown>>(
-      `SELECT status, received_date, decision_date, days, employer_name, employer_slug,
-              job_title, soc_code, soc_title, state, wage
-         FROM perm_cases_history WHERE case_number = ?`,
+      `SELECT ${DECIDED_COLS} FROM perm_cases_history WHERE case_number = ?`,
       [caseNumber],
       // Only a missing table is "no record". Any other failure throws, and
       // the page says our records couldn't be read: caught as null, it spent
       // a live DOL question on a FY2008 to FY2023 case and showed "none".
-    ).catch((err: unknown) => {
-      if (/no such table/i.test(err instanceof Error ? err.message : String(err))) return null;
-      throw err;
-    }));
+    ).catch(olderFilesMissing));
 
   if (!live && !dec) {
     // A three-way miss becomes a live DOL question. A real case filed last
@@ -236,10 +341,6 @@ export async function lookupCase(
     );
   }
 
-  const filing =
-    (live?.filing_date as string) ?? (dec?.received_date as string) ?? null;
-  const month = filing ? filing.slice(0, 7) : null;
-
   // 3. The cohort. Two different questions, kept separate on purpose:
   //    how far along is MY month, and how much sits in front of it.
   //
@@ -249,26 +350,7 @@ export async function lookupCase(
   //    of what made one lookup cost ~1.8M row reads. The census is one doc
   //    read shared by every consumer in the render.
   const census = await getLiveCensus();
-  let cohort: CaseLookupResult["cohort"] = null;
-  if (month && census) {
-    let total = 0;
-    let done = 0;
-    for (const r of monthRowsFrom(census.matrix, month)) {
-      total += r.n;
-      if (r.is_final === 1) done += r.n;
-    }
-    if (total > 0) {
-      cohort = {
-        month,
-        total,
-        decided: done,
-        pending: total - done,
-        decidedPct: (done / total) * 100,
-        aheadOfMonth: aheadPendingFrom(census.matrix, month),
-        sameMonthPending: total - done,
-      };
-    }
-  }
+  const cohort = cohortFor(census, filingMonthOf(live, dec));
 
   // 4. The employer's own record. The mirror and the disclosure files spell
   //    employers differently ("Psomagen, Inc." vs "Psomagen Inc"), so the
@@ -336,30 +418,8 @@ export async function lookupCase(
   return {
     caseNumber,
     censusMissing: census === null,
-    live: live
-      ? {
-          status: String(live.current_status),
-          isFinal: Number(live.is_final) === 1,
-          filingDate: (live.filing_date as string) ?? null,
-          employerName: (live.employer_name as string) ?? null,
-          jobTitle: (live.job_title as string) ?? null,
-          lastCheckedAt: (live.last_checked_at as string) ?? null,
-        }
-      : null,
-    decided: dec
-      ? {
-          status: String(dec.status),
-          receivedDate: (dec.received_date as string) ?? null,
-          decisionDate: (dec.decision_date as string) ?? null,
-          days: dec.days === null ? null : Number(dec.days),
-          employerName: (dec.employer_name as string) ?? null,
-          jobTitle: (dec.job_title as string) ?? null,
-          socCode: (dec.soc_code as string) ?? null,
-          socTitle: (dec.soc_title as string) ?? null,
-          state: (dec.state as string) ?? null,
-          wage: dec.wage === null ? null : Number(dec.wage),
-        }
-      : null,
+    live: live ? shapeLive(live) : null,
+    decided: dec ? shapeDecided(dec) : null,
     cohort,
     employer,
     statusOutlook,

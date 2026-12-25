@@ -83,106 +83,6 @@ export function fillZeros(days: readonly ActivityDay[]): ActivityDay[] {
 }
 
 // ---------------------------------------------------------------------------
-// Weekly roll-up
-// ---------------------------------------------------------------------------
-
-export interface ActivityWeek {
-  weekStart: string;
-  total: number;
-  certified: number;
-  denied: number;
-  withdrawn: number;
-  /** How many of the seven days carry a record. */
-  daysRecorded: number;
-}
-
-/**
- * A week is plotted only when it holds all seven days.
- *
- * AFTER `fillZeros` THIS ONLY EVER TRIMS THE ENDS. Every interior week of a
- * zero-filled series is complete by construction, so the floor's whole job is
- * to drop the partial week at each end: a series starting on a Wednesday would
- * otherwise open on a cliff that nothing in the world caused.
- *
- * It emphatically does NOT hide the October 2025 collapse any more. That was
- * the bug: with a 5-day floor over an unfilled series, three genuine
- * near-zero weeks were withheld as "unmeasurable" and the largest stoppage in
- * the record rendered as blank space.
- */
-export const MIN_DAYS_FOR_WEEK = 7;
-
-/**
- * Weeks, with an explicit `null` wherever the record does not support one.
- *
- * The nulls mark a break, and a caller drawing a line has to segment on them,
- * because a gap in a series is never a point to interpolate through. After
- * `fillZeros` a null means one of exactly two things and neither is "DOL
- * stopped": a partial week at an end of this series, or a stretch belonging to
- * a DIFFERENT series (the gap between the end of the disclosure corpus and the
- * start of the live record). A period when DOL really did stop is zeros, and
- * zeros are drawn.
- */
-export function toWeeks(days: readonly ActivityDay[]): (ActivityWeek | null)[] {
-  if (days.length === 0) return [];
-  const by = new Map<string, ActivityWeek>();
-  for (const d of days) {
-    const k = weekStart(d.date);
-    const w = by.get(k) ?? {
-      weekStart: k,
-      total: 0,
-      certified: 0,
-      denied: 0,
-      withdrawn: 0,
-      daysRecorded: 0,
-    };
-    w.total += d.total;
-    w.certified += d.certified;
-    w.denied += d.denied;
-    w.withdrawn += d.withdrawn;
-    w.daysRecorded += 1;
-    by.set(k, w);
-  }
-  // Walk every calendar week between the ends, so an absent week is a null in
-  // the array rather than a missing element the chart would close up over.
-  const out: (ActivityWeek | null)[] = [];
-  const cursor = new Date(`${weekStart(days[0]!.date)}T00:00:00Z`);
-  const end = new Date(`${weekStart(days[days.length - 1]!.date)}T00:00:00Z`);
-  while (cursor.getTime() <= end.getTime()) {
-    const w = by.get(cursor.toISOString().slice(0, 10));
-    out.push(w && w.daysRecorded >= MIN_DAYS_FOR_WEEK ? w : null);
-    cursor.setUTCDate(cursor.getUTCDate() + 7);
-  }
-  return out;
-}
-
-export interface WeekPoint {
-  /** Index into the full week array, so runs keep their real x position. */
-  i: number;
-  week: ActivityWeek;
-}
-
-/**
- * Contiguous runs of plottable weeks.
- *
- * Each run is drawn as its own polyline on a shared axis, so the hole between
- * two runs stays visible as a hole.
- */
-export function segments(weeks: readonly (ActivityWeek | null)[]): WeekPoint[][] {
-  const out: WeekPoint[][] = [];
-  let run: WeekPoint[] = [];
-  weeks.forEach((week, i) => {
-    if (week) {
-      run.push({ i, week });
-      return;
-    }
-    if (run.length > 0) out.push(run);
-    run = [];
-  });
-  if (run.length > 0) out.push(run);
-  return out;
-}
-
-// ---------------------------------------------------------------------------
 // The working week
 // ---------------------------------------------------------------------------
 
@@ -320,6 +220,15 @@ export interface OutcomeQuarter {
   certifiedPct: number;
   deniedPct: number;
   withdrawnPct: number;
+}
+
+/**
+ * Our daily check's days after DOL's file ends. The two records overlap once a new quarterly file lands, and the file
+ * wins every day it holds, so a count over both adds these alone.
+ */
+export function checksAfterFile<T extends { date: string }>(file: readonly { date: string }[], checks: readonly T[]): T[] {
+  const fileTo = file.at(-1)?.date ?? "";
+  return checks.filter((d) => d.date > fileTo);
 }
 
 /**

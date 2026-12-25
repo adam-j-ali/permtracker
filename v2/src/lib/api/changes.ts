@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.25.0",
+    date: "2026-12-25",
+    changes: [
+      "POST /cases/batch is new: up to 25 DOL case numbers in one request, any mix of programs, each answered as /cases/{caseNumber} answers it. A bad number never fails the rest. Each different number counts as one call against the day and the month.",
+    ],
+  },
+  {
     version: "1.24.0",
     date: "2026-12-24",
     changes: [

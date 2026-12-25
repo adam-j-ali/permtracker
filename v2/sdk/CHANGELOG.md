@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- `cases(caseNumbers)` and the command `permtracker cases <number> ...`: up to 25 DOL cases in one request.
+- `receiptStatus(receipt)` and the command `permtracker receipt <number>`: The last status we saw for one USCIS receipt number. For your own case, or one whose owner asked you to check it.
+
 ## 0.7.0
 
 ### New methods

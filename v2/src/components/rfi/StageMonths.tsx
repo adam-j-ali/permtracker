@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { busiestHalf } from "@/components/data/DaysColumns";
-import { ColumnChart } from "@/components/numbers/ColumnChart";
+import { ColumnChart, axisNames } from "@/components/numbers/ColumnChart";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { PagedTable } from "@/components/ui/paged-table";
 import type { StageCohort } from "@/lib/db/rfi";
@@ -33,7 +33,20 @@ export function tailEnd(counts: readonly number[], first: number, total: number)
  *
  * It's a count of the cases at the stage today by the month they were filed, never cases entering it that month.
  */
-export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageCohort[]; statuses: string[]; /** The filing month DOL is deciding, "2026-05". */ now?: string | null }) {
+export function StageMonths({
+  cohorts,
+  statuses,
+  now = null,
+  linked = false,
+}: {
+  cohorts: StageCohort[];
+  /** The stages to choose from; one alone has no picker. */
+  statuses: string[];
+  /** The filing month DOL is deciding, "2026-05". */
+  now?: string | null;
+  /** A month opens its own page. */
+  linked?: boolean;
+}) {
   const rows = stageRows(cohorts, statuses);
   const [picked, setPicked] = useState(() => (rows.some((r) => r.status === "RFI ISSUED") ? "RFI ISSUED" : (rows[0]?.status ?? "")));
   const row = rows.find((r) => r.status === picked) ?? rows[0];
@@ -48,6 +61,8 @@ export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageC
   const columns = [...(earlier ? [{ month: null, n: earlier }] : []), ...months];
   const most = Math.max(...columns.map((c) => c.n));
   const tallest = columns.findIndex((c) => c.n === most);
+  const tick = (at: number) => { const m = columns[at]!.month; return m === null ? "Earlier" : (monthTick(m) ?? ""); };
+  const januaries = columns.flatMap((c, i) => (c.month?.endsWith("-01") ? [i] : []));
   const name = (i: number) => monthYear(months[i]!.month) ?? months[i]!.month;
   const sameYear = months[half.from]!.month.slice(0, 4) === months[half.to]!.month.slice(0, 4);
   const span = half.from === half.to ? `in ${name(half.from)}` : `from ${sameYear ? name(half.from).split(" ")[0] : name(half.from)} to ${name(half.to)}`;
@@ -55,15 +70,15 @@ export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageC
   const marked = months.some((m) => m.month === now && m.n >= most * 0.05);
   return (
     <div className="max-w-3xl">
-      <div className="flex">
-        <ChoiceBox label="Stage" value={row.status} onChange={setPicked}>
+      {rows.length > 1 ? <div className="flex">
+        <ChoiceBox wide label="Stage" value={row.status} onChange={setPicked}>
           {rows.map((r) => (
             <option key={r.status} value={r.status}>
               {`${stageMeta(r.status).label} (${formatInt(r.total)})`}
             </option>
           ))}
         </ChoiceBox>
-      </div>{" "}
+      </div> : null}{" "}
       <p className="mt-4 text-base font-semibold" data-answer="" aria-live="polite">
         {keepWhole(`${formatInt(half.n)} of the ${formatInt(row.total)} ${meta.phrase} were filed ${span}.`)}
       </p>{" "}
@@ -71,8 +86,7 @@ export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageC
         className="mt-3"
         label={`${meta.label}: cases by the month they were filed`}
         unit="cases"
-        first={earlier ? "Earlier" : (monthTick(months[0]!.month) ?? "")}
-        last={monthTick(months.at(-1)!.month) ?? ""}
+        names={axisNames(columns.length, [tallest, 0, columns.length - 1, ...januaries].map((at) => ({ at, label: tick(at) })))}
         showMax={false}
         columns={columns.map((m, i) => {
           const label = m.month === null ? `Before ${name(0)}` : (monthYear(m.month) ?? m.month);
@@ -82,6 +96,7 @@ export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageC
             value: m.n,
             top: i === tallest ? formatInt(m.n) : undefined,
             now: m.month !== null && m.month === now,
+            href: linked && m.month !== null ? `/perm-queue/${m.month}` : undefined,
             tip: [label, `${formatInt(m.n)} ${m.n === 1 ? "case" : "cases"}`, ...(m.month !== null && m.month === now ? ["DOL is deciding this month now"] : [])].join("\n"),
           };
         })}

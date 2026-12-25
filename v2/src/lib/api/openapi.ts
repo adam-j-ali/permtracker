@@ -36,6 +36,7 @@ import { FINDER_PROGRAMS } from "@/lib/caseFinder";
 import { FINDER_SORTS } from "@/lib/finderQuery";
 
 import { API_BASE, DEVELOPERS_URL, MCP_URL, STATUS_URL } from "./addresses";
+import { CASE_BATCH_MAX, CaseBatchBody, CaseBatchSchema, batchEntries } from "./caseBatchShape";
 import { API_ERRORS, errorAnchor, errorsWithStatus } from "./errors";
 import {
   AccuracySchema,
@@ -48,6 +49,7 @@ import {
   ReceiptBlockSchema,
   ReceiptBlocksSchema,
   ReceiptMonthsSchema,
+  ReceiptStatusSchema,
   StepTimesSchema,
   RecordListsSchema,
   RecordSearchSchema,
@@ -66,7 +68,9 @@ import {
   UscisRfeRatesSchema,
   UscisQuarterlyFiguresSchema,
 } from "./figureSchemas";
-import { sandboxAnswer } from "./sandbox";
+import { receiptLookupOpen } from "./receiptLookupOpen";
+import { SAMPLE_RECEIPT_META, SAMPLE_RECEIPT_STATUS } from "./receiptStatusWords";
+import { SANDBOX_SOURCE, sandboxAnswer, sandboxCase } from "./sandbox";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import {
   CaseSchema,
@@ -91,9 +95,13 @@ import {
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.24.0";
+export const API_VERSION = "1.25.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
+
+const USCIS_TAG =
+  "USCIS's own I-140 and I-485 figures, and PERM Tracker's sample of receipt numbers checked on USCIS's Case Status page: the share approved by receipt block and by month, each with its margin, every case checked in a block (online or paper) by status, and how long each step takes. Counts and shares only: no receipt number is ever sent.";
+const RECEIPT_TAG = "One receipt number can be looked up on its own, sent in the request's body and never repeated in the answer.";
 
 /** The groups the endpoints are listed under, in the order the docs show them. */
 export const TAGS = [
@@ -101,7 +109,7 @@ export const TAGS = [
   { name: "Timing", description: "DOL's processing times, the pending PERM queue by filing month, and an estimate of when a pending PERM case is likely to be decided." },
   { name: "Visa bulletin", description: "The State Department's monthly visa bulletin charts, as printed, back to June 2005." },
   { name: "Employers, law firms and occupations", description: "Each one's PERM record from DOL's published files, and its cases pending at DOL now. Search by name, then get one by its slug." },
-  { name: "USCIS", description: "USCIS's own I-140 and I-485 figures, and PERM Tracker's sample of receipt numbers checked on USCIS's Case Status page: the share approved by receipt block and by month, each with its margin, every case checked in a block (online or paper) by status, and how long each step takes. Counts and shares only: no receipt number is ever sent." },
+  { name: "USCIS", description: receiptLookupOpen() ? `${USCIS_TAG} ${RECEIPT_TAG}` : USCIS_TAG },
   { name: "Consulates", description: "Each consulate's immigrant visa interview line, from the State Department's IV Scheduling Status Tool, and the immigrant visas it issued each month." },
   { name: "Immigration courts", description: "Each immigration court's and judge's figures from the Justice Department's EOIR case file: cases waiting, decisions and how they ended. Counts and shares only, never a case." },
   { name: "Reported timelines", description: "How long each step took for people who reported their own cases, merged across sources and counted once each. Also who's still waiting. Self-reported, and counts only." },
@@ -117,7 +125,8 @@ export type TagName = (typeof TAGS)[number]["name"];
 
 export interface ParamDoc {
   name: string;
-  in: "path" | "query";
+  /** body: a field of a POST's JSON, listed so an assistant tool can take it. The document describes it as the body. */
+  in: "path" | "query" | "body";
   required: boolean;
   description: string;
   /** A value that works, shown in the docs and sent as the OpenAPI example. */
@@ -155,10 +164,14 @@ export interface EndpointDoc {
   counted: boolean;
   /** Answered without a key, under shared limits (the browser extension's lookup). */
   keyless?: boolean;
+  /** At /mcp too, only with a key: every other tool also answers without one. */
+  keyOnly?: boolean;
   /** The scope a key needs beyond reading public records. */
   scope?: "export" | "live_lookup" | "webhooks";
   /** Its route gives a sandbox key its own answer rather than the shared samples. */
   sandboxOwn?: boolean;
+  /** How the call is counted, when it isn't "one call". */
+  countedAs?: string;
   /** A POST's JSON body. */
   body?: { description: string; schema: z.ZodType; example: Record<string, unknown> };
   /** The answer's `data`: its schema, and an example that the tests hold to the schema. */
@@ -185,6 +198,16 @@ function sample(pathAndQuery: string, params: Record<string, string> = {}): { ex
   if (!r.ok) throw new Error(`openapi: the sandbox has no sample for ${pathAndQuery}`);
   return { example: r.data, meta: r.meta };
 }
+
+/** The batch's example: a pending case, the same number again, and a number the sandbox doesn't hold. */
+const BATCH_SAMPLE = ["G-100-26000-000101", "G-100-26000-000101", "G-100-26000-000999"];
+const batchSample = {
+  cases: batchEntries(
+    BATCH_SAMPLE.map((n) => ({ asked: n, ref: { caseNumber: n, program: "perm" as const }, refusal: null })),
+    new Map(BATCH_SAMPLE.map((n) => [n, sandboxCase(n)])),
+  ),
+  counted: 0,
+};
 
 const NAME_Q: ParamDoc = { name: "q", in: "query", required: true, description: "2 to 120 characters of the name.", example: "acme", minLength: 2, maxLength: 120 };
 const LIMIT: ParamDoc = { name: "limit", in: "query", required: false, description: "Results to return, 1 to 100.", example: 25, type: "integer", minimum: 1, maximum: 100, default: 25 };
@@ -435,7 +458,8 @@ function webhookOperations(): Record<string, unknown> {
 const SAMPLE_ENTITY_SEARCH = (segment: string, q: string) => sample(`/${segment}?q=${q}`);
 const SAMPLE_ENTITY = (segment: string, slug: string) => sample(`/${segment}/${slug}`, { slug });
 
-export const ENDPOINTS: EndpointDoc[] = [
+/** Every endpoint with a route, one that isn't open yet included. */
+export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
   {
     id: "getCase",
     tag: "Cases",
@@ -467,6 +491,29 @@ export const ENDPOINTS: EndpointDoc[] = [
     counted: true,
     response: { schema: CaseSchema, schemaName: "Case", ...sample("/cases/G-100-26000-000101", { caseNumber: "G-100-26000-000101" }) },
     tool: { title: "Get a case by its number" },
+  },
+  {
+    id: "getCases",
+    tag: "Cases",
+    path: "/cases/batch",
+    method: "POST",
+    summary: "Get up to 25 cases by their numbers",
+    description:
+      `Up to ${CASE_BATCH_MAX} DOL case numbers in one request, any mix of PERM, prevailing wage, H-1B LCA, H-2A, H-2B and CW-1. The answer has one entry for each number, in the order sent: the case exactly as GET /cases/{caseNumber} gives it, or that endpoint's own error for that number, so one bad number doesn't fail the rest. A number sent twice is answered once, and the second entry's repeatOf points to the first. A batch reads our records only and never asks DOL live: for a number we don't hold yet, use GET /cases/{caseNumber}?live=1.`,
+    example: "/cases/batch",
+    params: [
+      { name: "caseNumbers", in: "body", required: true, description: `1 to ${CASE_BATCH_MAX} case numbers, as DOL prints them.`, example: `["G-100-26045-123456", "P-100-26045-123456"]` },
+    ],
+    counted: true,
+    countedAs:
+      "Each different case number counts as one call against the day and the month, and the request as one call against the minute. With fewer calls left than numbers sent, the whole request is refused and nothing is counted. A number that isn't a case number, or that couldn't be read, isn't counted.",
+    sandboxOwn: true,
+    body: {
+      description: `caseNumbers: 1 to ${CASE_BATCH_MAX} DOL case numbers, and nothing else.`,
+      schema: CaseBatchBody,
+      example: { caseNumbers: BATCH_SAMPLE },
+    },
+    response: { schema: CaseBatchSchema, schemaName: "CaseBatch", example: batchSample, meta: { source: SANDBOX_SOURCE, asOf: null, url: "https://permtracker.app/perm-case-status" } },
   },
   {
     id: "findCases",
@@ -1043,6 +1090,36 @@ export const ENDPOINTS: EndpointDoc[] = [
     tool: { title: "Get the estimates' own record" },
   },
   {
+    id: "getReceiptStatus",
+    tag: "USCIS",
+    path: "/uscis/receipt-status",
+    method: "POST",
+    summary: "Get the last status we saw for one receipt number",
+    description:
+      `One USCIS receipt number's last status, as PERM Tracker last read it on USCIS's Case Status page: the form, the status in USCIS's words, its group, the day we checked, the day the status began when we have it, and the month USCIS received the case. USCIS's own page is the authority, and the answer links it. A number we haven't checked answers checked: false, which doesn't mean there's no such case. Send the number in the JSON body, one a request, and only for your own case or one whose owner asked you to check it. The answer doesn't repeat the number. It has its own daily count beside the plan's calls: ${API_PLANS.free.receiptLookupsPerDay} on Free, ${API_PLANS.plus.receiptLookupsPerDay} on Plus.`,
+    example: "/uscis/receipt-status",
+    params: [
+      {
+        name: "receipt",
+        in: "body",
+        required: true,
+        description: "One USCIS receipt number, three letters and ten digits: the person's own, or one its owner asked about.",
+        example: EXAMPLE_RECEIPT,
+        maxLength: 40,
+      },
+    ],
+    counted: true,
+    keyOnly: true,
+    sandboxOwn: true,
+    body: {
+      description: "receipt: one USCIS receipt number, and nothing else.",
+      schema: z.strictObject({ receipt: z.string().describe("A USCIS receipt number: three letters and ten digits.") }),
+      example: { receipt: EXAMPLE_RECEIPT },
+    },
+    response: { schema: ReceiptStatusSchema, schemaName: "ReceiptStatus", example: SAMPLE_RECEIPT_STATUS, meta: SAMPLE_RECEIPT_META },
+    tool: { title: "Get one receipt number's last status" },
+  },
+  {
     id: "lookupEmployer",
     tag: "Lookups",
     path: "/lookup/employer",
@@ -1327,6 +1404,9 @@ export const ENDPOINTS: EndpointDoc[] = [
   },
 ];
 
+/** The endpoints the API offers now. Everything that describes or serves the API reads this one. */
+export const ENDPOINTS: readonly EndpointDoc[] = ALL_ENDPOINTS.filter((e) => e.id !== "getReceiptStatus" || receiptLookupOpen());
+
 /** The operations offered at /mcp as assistant tools: every read of public records. */
 export const TOOL_ENDPOINTS: readonly EndpointDoc[] = ENDPOINTS.filter((e) => e.tool);
 
@@ -1409,7 +1489,7 @@ export function openApiDocument(): Record<string, unknown> {
     const isHealth = e.id === "getHealth";
     const notes = [
       e.keyless ? "No key needed." : e.scope ? `Needs a key with the ${e.scope} scope.` : "Needs a key.",
-      e.counted ? "Counted as one call." : "Not counted against the plan's allowance.",
+      e.counted ? (e.countedAs ?? "Counted as one call.") : "Not counted against the plan's allowance.",
       e.tool ? `Also offered to AI assistants as ${toolCallWords(e.id)} at ${MCP_URL}.` : "",
     ].filter(Boolean);
     const op = {
@@ -1418,7 +1498,7 @@ export function openApiDocument(): Record<string, unknown> {
       summary: e.summary,
       description: `${e.description}\n\n${notes.join(" ")}`,
       ...(e.keyless ? { security: [] } : {}),
-      parameters: (e.params ?? []).map((p) => ({
+      parameters: (e.params ?? []).filter((p) => p.in !== "body").map((p) => ({
         name: p.name,
         in: p.in,
         required: p.required,

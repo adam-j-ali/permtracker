@@ -85,6 +85,7 @@ function Movement({ cell, name, href, page, lastMonth }: { cell: BoardCell | nul
   // kept up with the calendar; a short one fell behind; red went backward.
   const pace =
     cell.movedDays === null || !cell.spanMonths ? null : cell.movedDays / (cell.spanMonths * 30.44);
+  const rate = pace === null || pace < 0 ? "" : `, ${Math.round(pace * 120) / 10} months a year`;
   return (
     <>
       <Link href={page} className="link inline-flex min-h-11 items-center font-mono">
@@ -108,7 +109,7 @@ function Movement({ cell, name, href, page, lastMonth }: { cell: BoardCell | nul
               style={{ width: `${Math.max(3, Math.min(100, Math.abs(pace) * 100))}%` }}
             />
           </span>{" "}
-          <span className="mt-1 block text-sm text-muted-foreground">{moved}</span>
+          <span className="mt-1 block text-sm text-muted-foreground">{`${moved}${rate}`}</span>
         </span>
       ) : null}{" "}
       {cell.retrogressions.length > 0 ? (
@@ -171,8 +172,8 @@ function Board({ cells, lastMonth, title, note }: { cells: BoardCell[]; lastMont
       <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
         {`Past 12 months is this bulletin's date against ${formatMonth(shiftMonth(lastMonth, -12))}'s: what happened, not a forecast. `}
         {months ? `The bar under it is how far the date has moved since ${formatMonth(shiftMonth(lastMonth, -months))}. A retrogression is a month it went backwards. ` : null}
-        Each bar is the cutoff&apos;s pace: full means it kept up with the calendar, half means it moved six months
-        a year, red means it ended further back than it started.
+        A full bar is 12 months a year or more, the pace that keeps up with the calendar; half is six months a year. Red
+        means the date ended further back than it started.
       </p>
     </section>
   );

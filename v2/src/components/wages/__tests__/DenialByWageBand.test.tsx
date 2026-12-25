@@ -68,7 +68,7 @@ describe("DenialByWageBand", () => {
       <DenialByWageBand byYear={BY_YEAR} pooled={POOLED} />,
     );
     const reading = screen.getByText(/broadly falls/i);
-    const grid = container.querySelector(".grid");
+    const grid = container.querySelector("[data-tip]");
     expect(grid).not.toBeNull();
     expect(
       reading.compareDocumentPosition(grid as Node) &
@@ -121,15 +121,11 @@ describe("DenialByWageBand", () => {
     expect(text).toMatch(/entangled/i);
   });
 
-  it("draws the fine view first and labels the coarse one as a summary", () => {
+  it("draws one set of bars, the recent years together first, and says which band was denied most", () => {
     const { container } = render(<DenialByWageBand byYear={BY_YEAR} pooled={POOLED} />);
-    const fine = screen.getByText(/Eleven bands/i);
-    const summary = screen.getByText(/five wide bands/i);
-    expect(
-      fine.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    // And the summary is derived, so it must carry the coarse band labels.
-    expect(container.textContent).toContain("Derived from the eleven-band view");
+    expect(container.querySelectorAll("[data-tip]")).toHaveLength(POOLED.length);
+    expect(container.querySelector("[data-answer]")?.textContent).toBe("In FY2024, jobs offering $40k to $50k were denied most, 7.3% of the time.");
+    expect(screen.queryByText(/five wide bands/i)).toBeNull();
   });
 
   it("prints 'withheld' for a band under the floor instead of a bar", () => {
@@ -148,12 +144,6 @@ describe("DenialByWageBand", () => {
     expect(screen.getAllByText("80,118").length).toBeGreaterThan(0);
   });
 
-  it("shows the coarse summary summing to the same totals as the fine view", () => {
-    // A summary that could disagree with its own detail is worse than none.
-    render(<DenialByWageBand byYear={BY_YEAR} pooled={POOLED} />);
-    expect(screen.getAllByText("112,411").length).toBeGreaterThan(0);
-  });
-
   describe("the years it covers", () => {
     const older = (fy: string, denied: number): WageBandSeries => ({
       fiscalYear: fy,
@@ -162,52 +152,24 @@ describe("DenialByWageBand", () => {
     });
     const RECENT: WageBandSeries[] = ["2024", "2025", "2026"].map((fiscalYear) => ({ fiscalYear, bands: FY2024 }));
 
-    it("names the pooled panel by the years it pools, never a count that can go stale", () => {
-      render(<DenialByWageBand byYear={RECENT} pooled={POOLED} />);
-      expect(screen.getByText("FY2024 to FY2026, pooled")).toBeTruthy();
-      expect(screen.queryByText(/All three years/i)).toBeNull();
+    const picker = () => screen.getByRole("combobox", { name: "Decided in" });
+    const widths = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>(".bg-chart-red")].map((b) => parseFloat(b.style.width));
+
+    it("names the pooled years by their span, and offers every year newest first", () => {
+      render(<DenialByWageBand byYear={[older("2015", 6_000), ...RECENT]} pooled={POOLED} />);
+      expect([...picker().querySelectorAll("option")].map((o) => o.textContent)).toEqual(["FY2024 to FY2026 together", "FY2026", "FY2025", "FY2024", "FY2015"]);
     });
 
-    it("names one pooled year as that year", () => {
-      render(<DenialByWageBand byYear={BY_YEAR} pooled={POOLED} />);
-      expect(screen.getByText("FY2024, pooled")).toBeTruthy();
-    });
-
-    it("puts the older files' years in their own block below, closed, on their own scale, one year at a time", () => {
-      const { container } = render(
-        <DenialByWageBand byYear={[older("2015", 6_000), older("2016", 3_000), ...RECENT]} pooled={POOLED} />,
-      );
-      const block = container.querySelector("details[data-earlier-years]") as HTMLElement;
-      expect(block).not.toBeNull();
-      expect(block.hasAttribute("open")).toBe(false);
-      expect(within(block).getByText(/FY2015 to FY2016/)).toBeTruthy();
-      // Each block's years are its own buttons; the newest is picked first.
-      const pick = (scope: HTMLElement, fy: string) => within(scope).getByRole("button", { name: fy });
-      expect(pick(block, "FY2016").getAttribute("aria-pressed")).toBe("true");
-      const recentBlock = [...container.querySelectorAll("[role=group]")].map((g) => g.parentElement as HTMLElement).find((g) => !block.contains(g))!;
-      expect(within(recentBlock).queryByRole("button", { name: "FY2015" })).toBeNull();
-      expect(within(recentBlock).getByRole("button", { name: "FY2026" }).getAttribute("aria-pressed")).toBe("true");
-      // FY2015's 30% fills its block's scale; the recent panels' bars keep theirs.
-      const bar = (scope: Element, title: string) => {
-        const panel = [...scope.querySelectorAll("p")].find((p) => p.textContent === title)!.parentElement!;
-        return (panel.querySelector(".bg-chart-red") as HTMLElement).style.width;
-      };
-      expect(bar(block, "FY2016")).toBe("50%");
-      fireEvent.click(pick(block, "FY2015"));
-      expect(bar(block, "FY2015")).toBe("100%");
-      fireEvent.click(pick(recentBlock, "FY2024"));
-      expect(bar(recentBlock, "FY2024")).not.toBe("100%");
-    });
-
-    it("says their wages are as offered then", () => {
-      const { container } = render(<DenialByWageBand byYear={[older("2015", 6_000), ...RECENT]} pooled={POOLED} />);
-      const block = container.querySelector("details[data-earlier-years]") as HTMLElement;
-      expect(block.textContent).toMatch(/no adjustment for inflation/i);
-    });
-
-    it("has no older block when there are no older years", () => {
-      const { container } = render(<DenialByWageBand byYear={RECENT} pooled={POOLED} />);
-      expect(container.querySelector("details[data-earlier-years]")).toBeNull();
+    it("keeps the recent years on one scale, and gives the older files' years theirs, said beside them", () => {
+      const { container } = render(<DenialByWageBand byYear={[older("2015", 6_000), older("2016", 3_000), ...RECENT]} pooled={POOLED} />);
+      const together = widths(container);
+      fireEvent.change(picker(), { target: { value: "2024" } });
+      expect(Math.max(...widths(container))).toBe(100);
+      expect(Math.max(...together)).toBeLessThan(100);
+      expect(container.textContent).not.toMatch(/no adjustment for inflation/i);
+      fireEvent.change(picker(), { target: { value: "2016" } });
+      expect(widths(container)[0]).toBe(50);
+      expect(container.textContent).toMatch(/no adjustment for inflation/i);
     });
   });
 });

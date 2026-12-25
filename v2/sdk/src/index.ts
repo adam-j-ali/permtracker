@@ -18,7 +18,7 @@
  */
 
 export const DEFAULT_BASE_URL = "https://permtracker.app/v1";
-export const VERSION = "0.7.0";
+export const VERSION = "0.8.0";
 
 /** What `health()` answers. */
 export interface Health {
@@ -201,6 +201,8 @@ export interface Me {
     /** Export rows the account may take in a UTC day, all exports together. Older servers leave it out. */
     exportRowsPerDay?: number;
     liveLookupsPerDay: number;
+    /** USCIS receipt numbers the account may look up in a UTC day. Left out while the server doesn't offer it. */
+    receiptLookupsPerDay?: number;
     webhookEndpoints: number;
     webhookWatches: number;
   };
@@ -217,6 +219,9 @@ export interface Me {
     /** Export rows taken today, and what's left; null when the server couldn't count. Older servers leave them out. */
     exportRowsToday?: number | null;
     exportRowsRemainingToday?: number | null;
+    /** Receipt lookups used today, and what's left; null when the server couldn't count, left out while it isn't offered. */
+    receiptLookupsToday?: number | null;
+    receiptLookupsRemainingToday?: number | null;
     dayResetsInSeconds: number;
     monthResetsInSeconds: number;
   };
@@ -254,6 +259,47 @@ export const WEBHOOK_EVENTS = [
   "receipt_block.updated",
 ] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+
+/** Several cases asked for at once: one entry a number, in the order sent. */
+export interface CaseBatch {
+  cases: {
+    /** The number as sent. */
+    asked: string;
+    /** The case number it was read as; null when it isn't one. */
+    caseNumber: string | null;
+    case: CaseRecord | null;
+    /** The day this case's data is true for. */
+    asOf: string | null;
+    url: string | null;
+    /** Why this number has no case: bad_request, not_found or unavailable (try that one again). */
+    error: { code: string; message: string } | null;
+    /** A number sent twice: the place in this list, from 0, of the entry that answers it. */
+    repeatOf: number | null;
+  }[];
+  /** Calls this request used. */
+  counted: number;
+}
+
+/** The last status PERM Tracker saw for one USCIS receipt number. The number itself isn't repeated. */
+export interface ReceiptStatus {
+  /** False when the number hasn't been checked, which says nothing about whether the case exists. */
+  checked: boolean;
+  form: string | null;
+  /** USCIS's own words. */
+  status: string | null;
+  group: string | null;
+  checkedOn: string | null;
+  /** The day USCIS gives for the status, when known. */
+  statusSince: string | null;
+  /** The day PERM Tracker first saw the status. */
+  firstSeenOn: string | null;
+  receivedMonth: string | null;
+  /** What the answer is, in a sentence. Show it with the status. */
+  note: string;
+  /** USCIS's own case status page, the authority. */
+  uscisUrl: string;
+  unreadable: string[];
+}
 
 /** receipt.status_changed's data: a receipt the account's confirmed receipt alerts watch moved. No email address. */
 export interface ReceiptStatusChangedData {
@@ -487,6 +533,15 @@ export class PermTracker {
     return this.get(`/cases/${encodeURIComponent(n)}`, options.live ? { live: 1 } : {});
   }
 
+  /**
+   * Up to 25 DOL cases in one request, any mix of programs: one entry a number, in the order sent, each the case or
+   * its own `error`. A number sent twice is answered once (`repeatOf`). Each different number counts as one call
+   * against the day and the month. DOL is never asked live.
+   */
+  cases(caseNumbers: readonly string[]): Promise<Answer<CaseBatch>> {
+    return this.request("/cases/batch", { method: "POST", body: { caseNumbers } });
+  }
+
   /** When a pending PERM case is likely to be decided: by case number, or by filing date. */
   estimate(by: { case: string } | { filed: string }): Promise<Answer<Estimate>> {
     return this.get("/estimate", "case" in by ? { case: by.case } : { filed: by.filed });
@@ -581,6 +636,14 @@ export class PermTracker {
    */
   receiptBlock(block: string): Promise<Answer<Record<string, unknown>>> {
     return this.get(`/uscis/receipt-blocks/${encodeURIComponent(block.trim().toUpperCase())}`);
+  }
+
+  /**
+   * The last status PERM Tracker saw for one USCIS receipt number, for your own case or one whose owner asked you to
+   * check it. The number goes in the request's body, never the address. Counts against its own daily limit too.
+   */
+  receiptStatus(receipt: string): Promise<Answer<ReceiptStatus>> {
+    return this.request("/uscis/receipt-status", { method: "POST", body: { receipt } });
   }
 
   /** How long each USCIS step takes, from the receipts the sample watched move: every form unless `form`, every office unless `office`. */

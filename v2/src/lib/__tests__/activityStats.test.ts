@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  MIN_DAYS_FOR_WEEK,
+  checksAfterFile,
   fillZeros,
   isWeekend,
   outcomeByQuarter,
   pace,
-  segments,
-  toWeeks,
   weekStart,
   weekdayExtremes,
   weekdayIndex,
@@ -48,90 +46,6 @@ describe("weekday helpers", () => {
     expect(weekStart("2026-08-13")).toBe("2026-08-10");
     expect(weekStart("2026-08-10")).toBe("2026-08-10");
     expect(weekStart("2026-08-16")).toBe("2026-08-10"); // Sunday belongs back
-  });
-});
-
-describe("toWeeks", () => {
-  it("plots a complete week", () => {
-    const weeks = toWeeks(run("2026-08-17", 7, 100));
-    expect(weeks).toHaveLength(1);
-    expect(weeks[0]).toMatchObject({ weekStart: "2026-08-17", total: 700, daysRecorded: 7 });
-  });
-
-  it("withholds a partial week at an end rather than drawing a false dip", () => {
-    // After fillZeros the only partial weeks left are the two at the ends, so
-    // this floor trims a cliff rather than hiding a collapse. The collapse
-    // case is covered below: a zero-filled quiet week IS drawn.
-    const weeks = toWeeks(run("2026-08-17", MIN_DAYS_FOR_WEEK - 1, 100));
-    expect(weeks).toEqual([null]);
-  });
-
-  it("PLOTS a full week of zeros instead of withholding it", () => {
-    // The October 2025 regression test. Three consecutive weeks read 1, 0 and
-    // 0 in the real corpus; withholding them made the largest stoppage in the
-    // record render as blank space.
-    const weeks = toWeeks(fillZeros([day("2026-08-17", 1), day("2026-08-23", 0)]));
-    expect(weeks).toHaveLength(1);
-    expect(weeks[0]).toMatchObject({ total: 1, daysRecorded: 7 });
-  });
-
-  it("plots a week exactly at the floor", () => {
-    const weeks = toWeeks(run("2026-08-17", MIN_DAYS_FOR_WEEK, 100));
-    expect(weeks[0]).toMatchObject({ daysRecorded: MIN_DAYS_FOR_WEEK });
-  });
-
-  it("emits a null for every absent calendar week, so a hole stays a hole", () => {
-    // The real shape of this series: the disclosure file ends 2026-06-30 and
-    // the live scan starts 2026-08-13, with 43 days between them. Walking
-    // calendar weeks is what makes those weeks exist as nulls; grouping only
-    // the recorded days would put the two runs side by side.
-    const days = [...run("2026-06-22", 9), ...run("2026-08-17", 7, 100)].map(
-      (d, i) => (i < 9 ? day(d.date, 200) : d),
-    );
-    const weeks = toWeeks(days);
-    expect(weeks).toHaveLength(9); // Jun 22 through Aug 17 inclusive
-    expect(weeks[0]).not.toBeNull();
-    expect(weeks.slice(2, 8).every((w) => w === null)).toBe(true);
-    expect(weeks[8]).toMatchObject({ weekStart: "2026-08-17" });
-  });
-
-  it("sums the outcome columns as well as the total", () => {
-    const days = run("2026-08-17", 7, 100).map((d) =>
-      day(d.date, 100, { certified: 90, denied: 7, withdrawn: 3 }),
-    );
-    expect(toWeeks(days)[0]).toMatchObject({
-      total: 700,
-      certified: 630,
-      denied: 49,
-      withdrawn: 21,
-    });
-  });
-
-  it("returns nothing for an empty series", () => {
-    expect(toWeeks([])).toEqual([]);
-  });
-});
-
-describe("segments", () => {
-  it("splits at every null and keeps each point's real x index", () => {
-    const weeks = toWeeks([
-      ...run("2026-06-22", 14, 200),
-      ...run("2026-08-17", 7, 100),
-    ]);
-    const runs = segments(weeks);
-    expect(runs).toHaveLength(2);
-    expect(runs[0]!.map((p) => p.i)).toEqual([0, 1]);
-    // The live run keeps index 8, not index 2. Renumbering it would place a
-    // six-week hole directly beside the run before it.
-    expect(runs[1]!.map((p) => p.i)).toEqual([8]);
-  });
-
-  it("returns one run when nothing is missing", () => {
-    expect(segments(toWeeks(run("2026-06-22", 21, 200)))).toHaveLength(1);
-  });
-
-  it("returns nothing when every week is withheld", () => {
-    expect(segments([null, null])).toEqual([]);
   });
 });
 
@@ -291,6 +205,14 @@ describe("weekdayExtremes", () => {
 
   it("handles an empty series without throwing", () => {
     expect(weekdayExtremes([], 5)).toEqual({ busiest: [], quietest: [] });
+  });
+});
+
+describe("checksAfterFile", () => {
+  it("adds only the days DOL's file doesn't hold", () => {
+    const checks = [day("2026-08-26", 5), day("2026-09-30", 6), day("2026-10-01", 7)];
+    expect(checksAfterFile([day("2026-06-30", 1), day("2026-09-30", 9)], checks).map((d) => d.date)).toEqual(["2026-10-01"]);
+    expect(checksAfterFile([], checks)).toHaveLength(3);
   });
 });
 

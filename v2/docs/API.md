@@ -96,6 +96,24 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > answers through `getUscisChartMonths` (`src/lib/uscisChartsFetch.ts`), which the visa bulletin pages use too: the
 > table `uscis_chart_months`, from USCIS's notice, since October 2026. Older months are pictures on USCIS's page and aren't held.
 >
+> **Many case numbers at once (1.25.0).** `POST /v1/cases/batch` with `{"caseNumbers": [...]}`, 1 to 25 of any program
+> (`src/lib/api/caseBatch.ts`), answers one entry a number in the order sent: the case `GET /v1/cases/{caseNumber}`
+> gives, or that endpoint's own error. Both are shaped by the same functions in `src/lib/api/reads.ts`, and
+> `caseBatch.test.ts` compares them. Each distinct case number is one call against the day and month, charged before the
+> read, all or none (`chargeCalls` in `src/lib/api/usage.ts`); the request is one call against the minute. A number a
+> failed read covers answers `unavailable` and is given back. The reads are key lists, so a batch of 25 sends the same
+> number of statements as a batch of one of each program. It never asks DOL live, and there's no assistants' tool.
+>
+> **One receipt number's last status (built, not offered yet).** `POST /v1/uscis/receipt-status` with
+> `{"receipt": "..."}` answers through `getReceiptLastStatus` (`src/lib/api/receiptStatus.ts`), and so does the
+> assistants' `get_receipt_status`, with a key. The number is never in an address, a log line, an error, the answer or a
+> count, and `receiptStatus.test.ts` holds that. `statusSince` is USCIS's own day from the receipt's history, and
+> `firstSeenOn` is ours. The day's count is `perm_docs` `api_receipt_<date>`, charged before the read
+> (`receiptLookupsPerDay` in `convex/lib/apiPlans.ts`), then every account's together (`API_RECEIPT_DAILY_CAP`, 20,000). `RECEIPT_LOOKUP_API_OPEN=on` in the site's environment opens the
+> endpoint, the tool and their docs together; the docs are built with the site, so it takes a build. Until then the
+> address answers `unknown_endpoint`. Its Privacy Policy and API terms text ships first, and the version, its entry in
+> `src/lib/api/changes.ts` and the SDKs' release go with the switch.
+>
 > **The last day to file the I-140 (1.23.0).** `/v1/cases` and `/v1/cases/{caseNumber}` give `i140FileBy` on a
 > certified PERM, and the cases export ends with `i140_file_by`, from
 > the decision day in DOL's file alone (`src/lib/i140LastDay.ts`, over `calculateI140FilingDeadline`). A certification

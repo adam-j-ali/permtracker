@@ -970,7 +970,7 @@ export default async function EmployerPage({
   const standing = entityStanding(row, dist, baselineDenialPct);
   const { reliability, thinMedian } = standing;
   // How long: the PERM wait over the last 12 months against everyone's, or the all-years median until it's built.
-  const daysCard = waits.perm ? waitCard("perm", waits.perm) : medianDaysCard(row.medianDays, standing);
+  const daysCard = waits.perm ? waitCard("perm", waits.perm, "employer") : medianDaysCard(row.medianDays, standing);
   // Each caveat leads with THIS sponsor's own figure. See the note on the
   // attorney page: 721 words of every entity page were byte-identical, and the
   // entity long tail is what GSC has discovered and never crawled.
@@ -1268,7 +1268,7 @@ export default async function EmployerPage({
       </Chapter>
 
       <Chapter id="wait" title="How long it takes">
-        <EntityWaits waits={waits} className="mb-6" />{" "}
+        <EntityWaits waits={waits} kind="employer" className="mb-6" />{" "}
         {waits.perm ? <EmployerSizeWait sizes={timesDoc?.employers.bySize} ownCount={waits.perm.own.n} className="-mt-3 mb-6 max-w-3xl" /> : null}{" "}
         <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
           <EmployerWait name={row.name} mine={empWait} field={fieldWait} today={filedToday} late={late} level={3} className={CARD} />{" "}
@@ -1296,7 +1296,7 @@ export default async function EmployerPage({
             facts={(sponsor?.facts ?? []).filter((f) => f.id === "dependent" || f.id === "willful")}
             className={CARD}
           />{" "}
-          {band ? <SizeBandNote band={band} subjectMedianDays={row.medianDays} subject="sponsors" unit="filings" /> : null}
+          {band ? <SizeBandNote band={band} subjectMedianDays={row.medianDays} kind="employer" unit="filings" /> : null}
         </div>{" "}
         {/* Where does this sponsor sit in the field? A stat card states a
             number; only the distribution says whether that number is unusual. */}
@@ -1310,11 +1310,11 @@ export default async function EmployerPage({
             <>
               Each bar counts sponsors at that value. Sponsors with fewer than{" "}
               {dist.minDecided} decided cases are left out of the population,
-              because a rate over a handful of cases lands wherever the handful
+              because a median over a handful of cases lands wherever the handful
               landed.
             </>
           }
-          outOfCohortNote={`This sponsor has ${formatInt(reliability.decided)} decided cases, so its median days is marked but left unranked, and no approval rate is drawn at all.`}
+          outOfCohortNote={`This sponsor has ${formatInt(reliability.decided)} decided cases, so its median days is marked but left unranked.`}
         />{" "}
           </PhonePart>{" "}
         {/* The peers either side carry the rank's neighbours, so no separate ladder. */}

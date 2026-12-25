@@ -67,6 +67,30 @@ export interface Column {
 /** The most columns whose `top` labels have room to stand side by side: past it they print over each other. */
 const TOPS_MAX = 16;
 
+export interface AxisName {
+  /** The column it stands under. */
+  at: number;
+  label: string;
+}
+
+/** The share of a phone's width one month name needs, with the space beside it. */
+const NAME_ROOM = 0.17;
+
+/** The names that fit under `count` columns side by side on a phone, the ones given first kept first. */
+export function axisNames(count: number, wanted: readonly AxisName[]): AxisName[] {
+  const half = NAME_ROOM / 2;
+  const middle = (at: number) => Math.min(1 - half, Math.max(half, (at + 0.5) / count));
+  const kept: AxisName[] = [];
+  for (const w of wanted) if (kept.every((k) => Math.abs(middle(k.at) - middle(w.at)) >= NAME_ROOM)) kept.push(w);
+  return kept.sort((a, b) => a.at - b.at);
+}
+
+/** Where a word over or under a column sits: over its middle, or against the chart's edge where it would run past it. */
+function edgeOf(at: number, count: number): "left" | "right" | null {
+  const x = (at + 0.5) / count;
+  return x < 0.1 ? "left" : x > 0.9 ? "right" : null;
+}
+
 /** A share of the chart's height, to two places: more digits are page weight nobody can see. */
 const pct = (n: number) => `${Math.round(n * 100) / 100}%`;
 
@@ -76,6 +100,7 @@ export function ColumnChart({
   label,
   first,
   last,
+  names,
   unit,
   className,
   height = "h-36 sm:h-40",
@@ -90,6 +115,7 @@ export function ColumnChart({
   nameEach = false,
   lastTop = false,
   says,
+  onPick,
 }: {
   columns: readonly Column[];
   tone?: ColumnTone;
@@ -98,6 +124,8 @@ export function ColumnChart({
   /** The tick under the first and the last column. */
   first?: string;
   last?: string;
+  /** Named columns under the chart, in place of `first` and `last` (axisNames picks the ones with room). */
+  names?: readonly AxisName[];
   /** "cases", "RFIs": the table's value heading. */
   unit: string;
   className?: string;
@@ -129,6 +157,8 @@ export function ColumnChart({
   lastTop?: boolean;
   /** The image label, where the range of heights says nothing: columns that all fill the scale. */
   says?: string;
+  /** A tap on a column hands its key back, for a chart whose columns open into something; a control beside it does the same. */
+  onPick?: (key: string) => void;
 }) {
   if (columns.length === 0) return null;
   const values = columns.filter((c) => !c.gap).map((c) => c.value);
@@ -149,8 +179,13 @@ export function ColumnChart({
   const tops = columns.filter((c) => c.top).length;
   const labelled = tops === 1 || (tops > 0 && (lastTop || columns.length <= TOPS_MAX));
   const hiddenTop = topsFrom === "sm" ? "hidden sm:block" : topsFrom === "xl" ? "hidden xl:block" : "";
+  // A lone label on many narrow columns is wider than its own: near an edge it's held inside the chart.
+  const loneEdge = (i: number) => {
+    const edge = tops === 1 && columns.length > TOPS_MAX ? edgeOf(i, columns.length) : null;
+    return edge === "left" ? "left-0 translate-x-0" : edge === "right" ? "left-auto right-0 translate-x-0" : "";
+  };
   // The newest column's figure stays on a phone, where a narrow column would push it past the chart's edge: it sits flush.
-  const topShown = (i: number) => (lastTop && i === columns.length - 1 ? "max-sm:left-auto max-sm:right-0 max-sm:translate-x-0" : hiddenTop);
+  const topShown = (i: number) => cn(loneEdge(i), lastTop && i === columns.length - 1 ? "max-sm:left-auto max-sm:right-0 max-sm:translate-x-0" : hiddenTop);
   const topRoom = lastTop ? "pt-7" : topsFrom === "sm" ? "sm:pt-7" : topsFrom === "xl" ? "xl:pt-7" : "pt-7";
   return (
     <div className={cn(grow && "flex flex-1 flex-col", className)}>
@@ -158,6 +193,10 @@ export function ColumnChart({
       <ChartTips label={label} className={cn(grow && "flex flex-1 flex-col")}>
         <div
           className={cn("mt-1 flex items-end gap-[3px] border-b-2 border-input", height, grow && "flex-1", labelled && topRoom)}
+          onClick={onPick ? (e) => {
+            const at = [...e.currentTarget.children].findIndex((el) => el.contains(e.target as Node));
+            if (at >= 0) onPick(columns[at]!.key);
+          } : undefined}
           role="img"
           aria-label={says ?? `${label}: from ${format(Math.min(...values, max))} to ${format(Math.max(0, ...values))}.`}
         >
@@ -231,7 +270,8 @@ export function ColumnChart({
                   // striped bar (and the key's small square) read as the letter Z.
                   c.partial && "border-2 border-foreground bg-hatch text-input",
                 )}
-                style={{ height: pct(h) }}
+                // A zero draws nothing: its top line alone read as a small count.
+                style={{ height: pct(h), ...(c.value === 0 && !c.now && !c.partial ? { borderTopWidth: 0 } : {}) }}
               >
                 {labelled && c.top ? (
                   <span className={cn("col-top", topShown(at))} aria-hidden="true">
@@ -258,6 +298,23 @@ export function ColumnChart({
               <span className="min-w-0 flex-1">{c.label}</span>
             </Fragment>
           ))}
+        </div>
+      ) : names?.length ? (
+        <div aria-hidden="true" className="relative mt-2 h-5 text-sm tabular-nums text-muted-foreground">
+          {names.map((n) => {
+            const edge = edgeOf(n.at, columns.length);
+            return (
+              <Fragment key={n.at}>
+                {" "}
+                <span
+                  className={cn("absolute whitespace-nowrap", edge === "left" ? "left-0" : edge === "right" ? "right-0" : "-translate-x-1/2")}
+                  style={edge ? undefined : { left: pct(((n.at + 0.5) / columns.length) * 100) }}
+                >
+                  {n.label}
+                </span>
+              </Fragment>
+            );
+          })}
         </div>
       ) : (
         <div className="mt-2 flex justify-between gap-4 text-sm tabular-nums text-muted-foreground">

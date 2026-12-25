@@ -21,7 +21,8 @@ import { getLiveRemainderSummary } from "@/lib/db/liveCases";
 import { getMeta, getOlderYears } from "@/lib/db/cases";
 import { mergeOlderYears } from "@/lib/permCasesMeta";
 import { getDailyDecisions } from "@/lib/db/publicData";
-import { DailyDecisionsChart } from "@/components/tools/DailyDecisionsChart";
+import { DecisionsByYear } from "@/components/activity/DecisionsByYear";
+import { decidedMonths } from "@/lib/decidedByYear";
 import { getSocNames } from "@/lib/db/socNames";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -135,7 +136,7 @@ export default async function PermCasesPage() {
   // The decided card's picture: how many DOL decided in each of the last two years' months, from the published files.
   const perMonth = new Map<string, number>();
   for (const d of daily) perMonth.set(d.date.slice(0, 7), (perMonth.get(d.date.slice(0, 7)) ?? 0) + d.total);
-  const decidedMonths = [...perMonth].sort(([a], [b]) => a.localeCompare(b)).slice(-24);
+  const lastMonths = [...perMonth].sort(([a], [b]) => a.localeCompare(b)).slice(-24);
 
   const figures: IndexFigure[] = [
     ...(meta
@@ -144,8 +145,8 @@ export default async function PermCasesPage() {
           label: "Decided, in DOL's published files",
           value: formatInt(meta.totalCases),
           note: `${monthYear(meta.firstDecisionDate)} to ${monthYear(meta.lastDecisionDate)}`,
-          spark: decidedMonths.map(([, n]) => n),
-          sparkTips: decidedMonths.map(([m, n]) => `${monthYear(`${m}-01`)}\n${formatInt(n)} decided`),
+          spark: lastMonths.map(([, n]) => n),
+          sparkTips: lastMonths.map(([m, n]) => `${monthYear(`${m}-01`)}\n${formatInt(n)} decided`),
         }]
       : []),
     ...(liveSummary
@@ -165,7 +166,7 @@ export default async function PermCasesPage() {
   ];
   const chapters: ChapterItem[] = [
     { id: "decided", label: "Decided cases" },
-    { id: "by-day", label: "Decisions by month" },
+    { id: "by-day", label: "Decisions by year" },
   ];
 
   return (
@@ -233,8 +234,8 @@ export default async function PermCasesPage() {
               so outside the boundary it is in the HTML a crawler gets and paints
               before the JS lands. Inside, it would exist only in the escaped RSC
               payload. */}
-          <Chapter id="by-day" title="How many cases DOL decides" dek="Every decision in DOL's published files, counted by month.">
-            <DailyDecisionsChart points={daily} />
+          <Chapter id="by-day" title="How many cases DOL decides" dek="Every decision in DOL's published files, counted by fiscal year.">
+            {daily.length ? <DecisionsByYear months={decidedMonths([daily])} from={daily[0]!.date} through={daily[daily.length - 1]!.date} /> : null}
           </Chapter>
         </>
       ) : (

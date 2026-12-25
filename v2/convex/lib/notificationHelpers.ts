@@ -25,7 +25,7 @@ import type { CaseStatus } from "./perm/statusTypes";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
 import type { DolReviewDeadlineType } from "./perm/deadlines/dolReviewDeadlines";
-import { PERSONAL_DOC_DEADLINE_NOTES, isPersonalDocDeadlineType, type PersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
+import { EARLY_REMINDER_NOTES, PERSONAL_DOC_DEADLINE_NOTES, hasEarlyReminder, isPersonalDocDeadlineType, type PersonalDocDeadlineType } from "./perm/deadlines/personalDocDeadlines";
 import { I751_DEADLINE_NOTES, isI751DeadlineType, type I751DeadlineType } from "./perm/deadlines/i751Deadlines";
 import { QUIET_PERIOD_NOTE } from "./perm/constants";
 import { N400_DEADLINE_NOTES, isN400DeadlineType, type N400DeadlineType } from "./perm/deadlines/n400Deadlines";
@@ -122,6 +122,8 @@ export interface NotificationContext {
   requestNotice?: string;
   /** The second ad due is a professional journal's (perm/recruitment/journalAd.ts). */
   journalAd?: boolean;
+  /** A passport's or an I-94's earlier reminder (perm/deadlines/personalDocDeadlines.ts earlyReminderDue). */
+  early?: boolean;
   /** Days until deadline (negative = overdue) */
   daysUntilDeadline?: number;
   /** New case status (for status_change) */
@@ -509,7 +511,7 @@ export function generateNotificationMessage(
       const verb = VERBS[phrase?.verb ?? "due"];
       const days = context.daysUntilDeadline;
       // The I-94's and the visa stamp's line, after the sentence (deadlineReminderNote).
-      const note = deadlineReminderNote(context.deadlineType);
+      const note = deadlineReminderNote(context.deadlineType, context.early);
       const withNote = (sentence: string) => (note ? `${sentence} ${note}` : sentence);
 
       if (days !== undefined && days < 0) {
@@ -759,10 +761,11 @@ const JOURNAL_AD_NOUN = "Professional journal ad";
  * The one plain line a reminder adds after its sentence, for the kinds whose day means more than its name says: the
  * I-94 (the stay itself), the visa stamp (not the stay), an I-751 case's two days (what to file by when),
  * the first day to file an ETA 9089 (the quiet period before it), the first day to file an N-400 (open from then on) and an OPT case's days (what each asks for). perm/deadlines/personalDocDeadlines.ts, i751Deadlines.ts,
- * n400Deadlines.ts and optDeadlines.ts have the sources.
+ * n400Deadlines.ts and optDeadlines.ts have the sources. A passport's and an I-94's `early` reminder says what to do now.
  */
-export function deadlineReminderNote(deadlineType: string | undefined): string | undefined {
+export function deadlineReminderNote(deadlineType: string | undefined, early = false): string | undefined {
   if (!deadlineType) return undefined;
+  if (early && hasEarlyReminder(deadlineType)) return EARLY_REMINDER_NOTES[deadlineType];
   if (deadlineType === "filing_window_opens") return QUIET_PERIOD_NOTE;
   if (deadlineType === VISA_LOOK_REMINDER_TYPE) return VISA_LOOK_REMINDER_NOTE;
   if (isNvcDayType(deadlineType)) return NVC_DAY_NOTES[deadlineType];

@@ -75,7 +75,7 @@ import { getEstimatorData } from "@/lib/db/estimate";
 
 import { Chapter } from "@/components/entities/Chapter";
 import { DolUpdatesTable } from "@/components/board/perm/DolUpdatesTable";
-import { dolUpdateRows, packDolRows } from "@/lib/dolUpdates";
+import { dolUpdateRows, packDolRows, printedMonths } from "@/lib/dolUpdates";
 import { FinePrint } from "@/components/data/FinePrint";
 import { FaqList } from "@/components/tools/FaqList";
 import { SITE_URL } from "@/lib/constants/site";
@@ -144,9 +144,10 @@ const FAQ = [
 ];
 
 export async function WaitSection() {
-  const [snapshot, history, disclosure, estimator, summary, permBoard, pwdLine, waitTrend, permLine, backlog, everyUpdate] = await Promise.all([
+  const [snapshot, everyUpdate, disclosure, estimator, summary, permBoard, pwdLine, waitTrend, permLine, backlog] = await Promise.all([
     getProcessingTimes(),
-    getProcessingTimesHistory(24),
+    // Every DOL update, newest first, the Internet Archive's copies before Aug 20 2026 included.
+    getProcessingTimesHistory(120),
     // The quarterly files, for the decisions-per-month series. A separate
     // publication on a separate cadence, labelled as such on the page.
     getDisclosureStats(),
@@ -166,10 +167,10 @@ export async function WaitSection() {
     getPermLine().catch(softFail("perm-queue/wait.getPermLine", null)),
     // The oldest month DOL still has open, for one figure beside the month it's deciding. The page stands without it.
     getLiveBacklog().catch(softFail("perm-queue/wait.getLiveBacklog", [] as CohortMonth[])),
-    // Every DOL update for its own table, the Internet Archive's copies before Aug 20 2026 included. The page stands without it.
-    getProcessingTimesHistory(120).catch(softFail("perm-queue/wait.everyUpdate", [] as Awaited<ReturnType<typeof getProcessingTimesHistory>>)),
   ]);
   const updates = dolUpdateRows(everyUpdate);
+  // The figures' small trends compare the newest updates alone.
+  const history = everyUpdate.slice(0, 24);
   const howLong = howLongSentence(permBoard, snapshot, permLine);
   // The section's answer: our own measured wait first, dated, then DOL's posted average with DOL's date.
   const lead = waitLead(permBoard, snapshot, permLine);
@@ -185,16 +186,8 @@ export async function WaitSection() {
   const analystAvg = snapshot ? analystReviewAverage(snapshot.permAverageDays) : undefined;
   // DOL's layout from Oct 31 2026: averages over the last 30, 90 and 180 days, and no filing month.
   const avgWindows = snapshot ? analystReviewWindows(snapshot.permAverageDays) : [];
-  // The chart's input: one point per stored snapshot that carries an analyst
-  // queue reading. `history` is newest-first from the query; the chart sorts.
-  const historyPoints = history
-    .map((snap) => {
-      const q = analystReviewQueue(snap.permQueues);
-      return q?.priorityDate && snap.permAsOf
-        ? { asOf: snap.permAsOf, frontierMonth: q.priorityDate }
-        : null;
-    })
-    .filter((x): x is { asOf: string; frontierMonth: string } => x !== null);
+  // Every reading DOL printed a month in, and the update where it stopped.
+  const { points: historyPoints, stoppedOn } = printedMonths(updates);
   // Matched loosely like every other row on this page. Exact equality on a
   // scraped cell meant any DOL relabel ("PERM (OEWS)") silently dropped the
   // card instead of showing up as a change.
@@ -549,7 +542,7 @@ export async function WaitSection() {
             <Chapter
               id="movement"
               title="How the queue has moved"
-              dek="Each reading DOL published, as its own page printed it."
+              dek={`Each reading DOL published, as its own page printed it${stoppedOn ? `. It stopped printing the month on ${longDate(stoppedOn)}` : ""}.`}
             >
               <QueueReadings points={historyPoints} className="mt-6" />
             </Chapter>

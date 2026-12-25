@@ -250,6 +250,20 @@ describe("live lookups, exports and webhooks", () => {
     expect(f.mock.calls[2]![1]!.method).toBe("DELETE");
   });
 
+  it("asks for many cases in one request, in the order given", async () => {
+    const f = fakeFetch(200, { data: { cases: [], counted: 0 }, meta: {} });
+    await new PermTracker({ apiKey: KEY, fetch: f as unknown as typeof fetch }).cases(["P-100-26045-123456", "G-100-26045-123456"]);
+    expect(String(f.mock.calls[0]![0])).toBe("https://permtracker.app/v1/cases/batch");
+    expect(f.mock.calls[0]![1]).toMatchObject({ method: "POST", body: JSON.stringify({ caseNumbers: ["P-100-26045-123456", "G-100-26045-123456"] }) });
+  });
+
+  it("sends a receipt number to look up in the body, never the address", async () => {
+    const f = fakeFetch(200, { data: { checked: false }, meta: {} });
+    await new PermTracker({ apiKey: KEY, fetch: f as unknown as typeof fetch }).receiptStatus("SRC3512312345");
+    expect(String(f.mock.calls[0]![0])).toBe("https://permtracker.app/v1/uscis/receipt-status");
+    expect(f.mock.calls[0]![1]).toMatchObject({ method: "POST", body: JSON.stringify({ receipt: "SRC3512312345" }) });
+  });
+
   it("checks a delivery signed by an independent Standard Webhooks library", async () => {
     const secret = "whsec_" + Buffer.from("k".repeat(32)).toString("base64");
     const body = JSON.stringify({ type: "queue.moved", timestamp: "2026-10-09T16:00:00.000Z", data: { to: "2026-01" } });

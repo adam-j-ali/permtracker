@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ordinal, type ReleaseSummary } from "@/lib/bulletinRelease";
-import { ChartHit } from "@/components/data/ChartHit";
-import { ChartTips } from "@/components/data/ChartTips";
 import { MoreText } from "@/components/data/MoreText";
+import { ColumnChart, axisNames } from "@/components/numbers/ColumnChart";
 import { easternDay, emailStamp } from "@/lib/time";
 import { MONTH_NAMES, monthYear, shiftMonth } from "@convex/lib/months";
 import { longDate } from "@convex/lib/months";
@@ -32,12 +31,11 @@ export interface BulletinReleaseProps {
 }
 
 /**
- * When in the month before a bulletin has come out, as a floor: the share of
- * bulletins the Internet Archive had already captured by each day. The
+ * When in the month before a bulletin has come out: how many the Internet
+ * Archive first captured on each day, the latest each can have come out. The
  * State Department announces no date; this is the only evidence there is.
  */
 export function BulletinRelease({ rows, summary, next, measured, today: todayProp, checkedAt }: BulletinReleaseProps) {
-  const titleId = `${useId()}-release`;
   const [today, setToday] = useState<string | null>(todayProp ?? null);
   useEffect(() => {
     if (!todayProp) setToday(easternDay());
@@ -49,52 +47,10 @@ export function BulletinRelease({ rows, summary, next, measured, today: todayPro
   const todayDay = waiting ? Number(today!.slice(8, 10)) : null;
   const byToday = todayDay ? rows[Math.min(todayDay, 31) - 1] : null;
 
-  const H = 180;
-  const PAD = { l: 8, r: 8, t: 16, b: 34 };
-  const plotH = H - PAD.t - PAD.b;
-
-  // Drawn twice, each to its own width, so all 31 days fit a phone without a sideways scroll.
-  const draw = (W: number, font: number, id: string, box: string) => {
-    const bw = (W - PAD.l - PAD.r) / 31;
-    return (
-        <svg viewBox={`0 0 ${W} ${H}`} className={`w-full text-foreground ${box}`} role="img" aria-labelledby={id}>
-          <title id={id}>{`Share of bulletins out by each day of the month before, ${summary.months} bulletins`}</title>
-          {rows.map((r, i) => {
-            const h = r.of ? (plotH * r.captured) / r.of : 0;
-            const isToday = todayDay === r.day;
-            return (
-              <ChartHit
-                key={r.day}
-                tip={`By the ${ordinal(r.day)} of the month before\n${r.captured} of ${r.of} bulletins out${isToday ? "\nToday" : ""}`}
-                x={PAD.l + i * bw}
-                width={bw}
-                y={PAD.t}
-                height={plotH}
-              >
-                <rect
-                  x={PAD.l + i * bw + 1}
-                  y={H - PAD.b - h}
-                  width={Math.max(bw - 2, 1)}
-                  height={h}
-                  className={isToday ? "fill-primary stroke-data-good-ink" : "fill-chart-blue"}
-                />
-              </ChartHit>
-            );
-          })}
-          <line x1={PAD.l} x2={W - PAD.r} y1={H - PAD.b} y2={H - PAD.b} className="stroke-foreground" strokeWidth={2} />
-          {[1, 10, 20, 31].map((d) => (
-            <text
-              key={d}
-              x={PAD.l + (d - 0.5) * bw}
-              y={H - 10}
-              fontSize={font}
-              textAnchor={d === 1 ? "start" : d === 31 ? "end" : "middle"}
-              className="fill-foreground"
-            >{`${ordinal(d)} `}</text>
-          ))}
-        </svg>
-    );
-  };
+  // How many were first seen on each day: the running count's own steps.
+  const perDay = rows.map((r, i) => ({ day: r.day, n: r.captured - (rows[i - 1]?.captured ?? 0), of: r.of }));
+  const most = Math.max(...perDay.map((d) => d.n));
+  const tallest = perDay.findIndex((d) => d.n === most);
 
   return (
     <div className="mt-4 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border">
@@ -136,14 +92,25 @@ export function BulletinRelease({ rows, summary, next, measured, today: todayPro
           )}
         </p>
       ) : null}{" "}
-      <ChartTips label="Bulletins out by each day of the month before" className="mt-5" scroll="">
-        {draw(300, 14, `${titleId}-phone`, "sm:hidden")}{" "}
-        {draw(720, 16, titleId, "hidden sm:block sm:min-w-[520px]")}
-      </ChartTips>{" "}
+      <ColumnChart
+        className="mt-5"
+        label="Past bulletins by the day of the month before they came out"
+        unit="bulletins"
+        showMax={false}
+        names={axisNames(31, [1, 10, 20, 31].map((d) => ({ at: d - 1, label: ordinal(d) })))}
+        columns={perDay.map((d, i) => ({
+          key: String(d.day),
+          label: `The ${ordinal(d.day)}`,
+          value: d.n,
+          top: i === tallest ? `${d.n} on the ${ordinal(d.day)}` : undefined,
+          now: todayDay === d.day,
+          tip: `The ${ordinal(d.day)} of the month before\n${d.n} of ${d.of} bulletins came out${todayDay === d.day ? "\nToday" : ""}`,
+        }))}
+      />{" "}
       <MoreText gist={"When past bulletins were first seen online, by day of the month: a floor, from the Internet Archive."} className="mt-3">
         <p className="text-base text-soft">
-          Each bar is the share of those {summary.months} bulletins the Internet Archive had captured by that day of the
-          month before. A capture only shows the page was up by then, so the real share is at least this high.
+          Each column is how many of those {summary.months} bulletins the Internet Archive first captured on that day of the
+          month before. A capture only shows the page was up by then, so a bulletin may have come out a little earlier.
           {summary.setAside > 0
             ? ` ${summary.setAside} more ${summary.setAside === 1 ? "was" : "were"} first captured only after their month began, mostly because the archive has no captures of these pages before December 2017, so they say nothing about the day and aren't counted. A bulletin published in a month's last days could be missed the same way, which makes these days read a little early.`
             : ""}{" "}

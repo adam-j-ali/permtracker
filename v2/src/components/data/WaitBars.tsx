@@ -11,12 +11,13 @@ import { cn } from "@/lib/utils";
  * Money and counts have their own charts: this bar is for days only.
  */
 
-/** Whose wait it is: the subject or the reader in lime, people or everyone in blue, another source's figure in orange, an outcome or a review stage in its own colour (rfi/stageMeta GROUP_STYLE). */
-export type WaitTone = "own" | "everyone" | "source" | "denied" | "withdrawn" | "queue" | "review" | "appeal";
+/** Whose wait it is: the reader in lime, the page's subject in the strong blue, people or everyone in the soft one, another source's figure in orange, an outcome or a review stage in its own colour (rfi/stageMeta GROUP_STYLE). */
+export type WaitTone = "own" | "subject" | "everyone" | "source" | "denied" | "withdrawn" | "queue" | "review" | "appeal";
 
 // The soft fills are under 3:1 on the paper, so each bar ends in an ink cap that passes.
 const FILL: Record<WaitTone, string> = {
   own: "bg-primary border-foreground",
+  subject: "bg-data-info border-data-info-ink",
   everyone: "bg-chart-blue border-data-info-ink",
   source: "bg-chart-orange border-data-warn-ink",
   denied: "bg-chart-red border-data-bad-ink",
@@ -42,6 +43,8 @@ export interface WaitBar {
   label?: string;
   days: number;
   tone?: WaitTone;
+  /** Measures something else than the rows above it: set off by a gap. */
+  apart?: boolean;
   /** The readout, lines split by "\n"; by default the name and the days by which half were done. */
   tip?: string;
 }
@@ -56,7 +59,7 @@ export function WaitBars({ rows, label, max, className }: { rows: readonly WaitB
         {rows.map((r) => (
           <Fragment key={r.key}>
             {" "}
-            <li>
+            <li className={r.apart ? "mt-4" : undefined}>
               {r.label ? (
                 <span className="flex items-baseline justify-between gap-x-3 text-sm leading-snug">
                   <span className="min-w-0">{keepWhole(r.label)}</span>{" "}

@@ -23,10 +23,9 @@ import { api } from "@convex/_generated/api";
 import { NO_WEBHOOKS_MESSAGE } from "@convex/lib/apiPlans";
 import { WEBHOOK_EVENTS } from "@convex/lib/webhookSign";
 
-import { admitKeyed, apiError, settle, type Admitted } from "./route";
+import { admitKeyed, apiError, readJsonBody, settle, type Admitted } from "./route";
 import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
-const BODY_MAX = 4096;
 const HEADERS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } as const;
 
 /**
@@ -52,17 +51,6 @@ async function admitWebhooks(request: Request): Promise<Admitted | NextResponse>
     });
   }
   return admitted;
-}
-
-async function readBody(request: Request): Promise<Record<string, unknown> | null> {
-  const text = await request.text().catch(() => "");
-  if (text.length === 0 || text.length > BODY_MAX) return null;
-  try {
-    const v: unknown = JSON.parse(text);
-    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
 }
 
 function answer(admitted: Admitted, status: number, data: unknown): NextResponse {
@@ -133,7 +121,7 @@ const ALERTS_UNREAD = "Receipt alerts and block follows can't be listed just now
 
 /** POST /v1/webhooks {url, events}: a new endpoint, its secret shown once. */
 export async function createWebhook(request: Request): Promise<NextResponse> {
-  const body = await readBody(request);
+  const body = await readJsonBody(request);
   if (!body) return apiError(400, "bad_request", 'Send JSON like {"url": "https://example.com/hooks", "events": ["case.status_changed"]}.');
   const url = typeof body.url === "string" ? body.url : "";
   const events = Array.isArray(body.events) ? body.events.filter((e): e is string => typeof e === "string").slice(0, 20) : [];
@@ -192,7 +180,7 @@ function watchAsked(body: Record<string, unknown> | null): { kind: "case" | "emp
  * click in a confirmation email.
  */
 export async function addWatch(request: Request): Promise<NextResponse> {
-  const body = await readBody(request);
+  const body = await readJsonBody(request);
   const asked = watchAsked(body);
   if (!asked) return apiError(400, "bad_request", WATCH_SHAPES);
   const form = typeof body?.form === "string" ? body.form.slice(0, 12) : undefined;

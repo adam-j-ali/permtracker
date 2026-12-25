@@ -2,19 +2,17 @@ import { certifiedShareOfOutcomes } from "@convex/lib/approval";
 import type { ActivityDay } from "@/lib/activityStats";
 import { formatDays, formatInt, formatShareOf } from "@/lib/format";
 import { Fragment, type ReactNode } from "react";
-import { EnvelopeSimpleIcon, HourglassMediumIcon, SealCheckIcon, TimerIcon } from "@phosphor-icons/react/ssr";
+import { EnvelopeSimpleIcon, SealCheckIcon, TimerIcon } from "@phosphor-icons/react/ssr";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
 import { SplitBar } from "@/components/data/FigureVisual";
-import { WaitBars } from "@/components/data/WaitBars";
 import { kindsOf, type FigureKind } from "@/lib/sourceKind";
 import { formatAsOf } from "@/lib/dolFormat";
 import type { RfiClock } from "@/lib/perm";
 import { stageDurationFor, type StageStats } from "@/lib/db/stageStats";
 import {
   MOVE_FILL,
-  moveLabel,
   movesFrom,
   parseRfiPath,
   reconsiderationOutcome,
@@ -67,7 +65,7 @@ function Figure({
   children?: ReactNode;
 }) {
   return (
-    <div data-source-kind={kindsOf(kind).join(" ")} className="flex flex-col border-2 border-border bg-card p-4 shadow-hard-sm sm:p-5">
+    <div data-source-kind={kindsOf(kind).join(" ")} className="flex h-full flex-col border-2 border-border bg-card p-4 shadow-hard-sm sm:p-5">
       <p className="flex items-center gap-1.5 text-sm font-semibold">
         <span aria-hidden="true" className="inline-flex shrink-0 [&_svg]:size-4">
           {icon}
@@ -81,7 +79,6 @@ function Figure({
   );
 }
 
-/** One stacked bar of destinations, a mark per destination with its tooltip. */
 /** Where cases leaving a step went, as one bar (the key below carries the figures). */
 export function MoveBar({ rows, label }: { rows: MoveRow[]; label: string }) {
   return (
@@ -120,14 +117,45 @@ export function MoveKey({ rows }: { rows: MoveRow[] }) {
   );
 }
 
-/** The two waits as bars on one scale, so the reply's length shows against DOL's. */
-function clockBar(label: string, clock: RfiClock, days: number) {
-  return <WaitBars label={label} rows={[{ key: label, days }]} max={Math.max(clock.leaveDays.p50, clock.afterLeaveDays.p50)} />;
+/** The two waits end to end, as one line of time: the days the reply took, then DOL's days after it. */
+function ReplyThenDecision({ reply, after }: { reply: number; after: number }) {
+  const parts = [
+    { name: "The reply", days: reply, fill: "bg-chart-yellow border-data-warn-ink" },
+    { name: "DOL's decision after it", days: after, fill: "bg-chart-blue border-data-info-ink" },
+  ];
+  return (
+    <ChartTips label="From the RFI to the decision, in days">
+      <div className="flex h-7 w-full bg-sage" role="img" aria-label={`The reply, ${formatDays(reply)}, then DOL's decision, ${formatDays(after)}.`}>
+        {parts.map((p) => (
+          <span
+            key={p.name}
+            aria-hidden="true"
+            data-tip={`${p.name}\nHalf within ${formatDays(p.days)}`}
+            className={cn("h-full min-w-1 border-r-[3px]", p.fill)}
+            style={{ width: `${(p.days / Math.max(1, reply + after)) * 100}%` }}
+          />
+        ))}
+      </div>{" "}
+      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        {parts.map((p) => (
+          <Fragment key={p.name}>
+            {" "}
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className={cn("size-3 shrink-0 border", p.fill)} />{" "}
+              <span>
+                {p.name} <b className="font-bold tabular-nums">{formatDays(p.days)}</b>
+              </span>
+            </li>
+          </Fragment>
+        ))}
+      </ul>
+    </ChartTips>
+  );
 }
 
 /** The middle half in words, where both ends are known. */
 const middleHalf = (d: { p25: number | null; p75: number | null }) =>
-  d.p25 === null || d.p75 === null ? "" : ` The middle half took ${d.p25 === d.p75 ? "" : `${formatInt(d.p25)} to `}${formatDays(d.p75)}.`;
+  d.p25 === null || d.p75 === null ? "" : d.p25 === d.p75 ? ` At least half took exactly ${formatDays(d.p75)}.` : ` The middle half took ${formatInt(d.p25)} to ${formatDays(d.p75)}.`;
 
 export function RfiJourney({
   stats,
@@ -161,23 +189,17 @@ export function RfiJourney({
       : null;
   const afterReply = path ? sumOutcomes(path.afterReply) : 0;
   if (!path && !clock) return null;
-  const outcomeRows: MoveRow[] = path && decided > 0
+  const ends = path
     ? (
         [
-          ["CERTIFIED", path.decided.certified],
-          ["WITHDRAWN", path.decided.withdrawn],
-          ["DENIED", path.decided.denied],
-          ["OTHER", path.decided.other],
+          ["certified", path.decided.certified],
+          ["denied", path.decided.denied],
+          ["withdrawn", path.decided.withdrawn],
+          ["decided another way", path.decided.other],
         ] as const
       )
         .filter(([, n]) => n > 0)
-        .map(([to, n]) => ({
-          to,
-          label: to === "OTHER" ? "Decided another way" : moveLabel(to),
-          n,
-          share: n / decided,
-          tone: to === "CERTIFIED" ? "good" : to === "WITHDRAWN" ? "withdrawn" : to === "DENIED" ? "bad" : "other",
-        }))
+        .map(([how, n]) => `${formatInt(n)} ${n === 1 ? "was" : "were"} ${how}`)
     : [];
 
   return (
@@ -190,17 +212,14 @@ export function RfiJourney({
           </Figure>
         ) : null}{" "}
         {clock ? (
-          <Figure kind="measured" icon={<TimerIcon weight="bold" className="text-primary-text" />} label="Time to reply" value={`${clock.leaveDays.p50} days`}
-            visual={clockBar("Time to reply", clock, clock.leaveDays.p50)}>
-            Half of the RFIs left RFI status by day {clock.leaveDays.p50}. The letter sets the date, and DOL usually gives 30 days.{middleHalf(clock.leaveDays)}
-          </Figure>
-        ) : null}{" "}
-        {clock ? (
-          <Figure kind="measured" icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />} label="Once the reply is in" value={`${clock.afterLeaveDays.p50} days`}
-            visual={clockBar("Once the reply is in", clock, clock.afterLeaveDays.p50)}>
-            Half were decided within {clock.afterLeaveDays.p50} days of going back to review
-                        {clock.afterLeaveWatched ? `, over ${formatInt(clock.afterLeaveWatched)} decided cases` : ""}.{middleHalf(clock.afterLeaveDays)}
-          </Figure>
+          <div className={narrow ? "sm:order-last sm:col-span-2" : "lg:col-span-2"}>
+            <Figure kind="measured" icon={<TimerIcon weight="bold" className="text-primary-text" />} label="Time to reply" value={`${clock.leaveDays.p50} days`}
+              visual={<ReplyThenDecision reply={clock.leaveDays.p50} after={clock.afterLeaveDays.p50} />}>
+              Half of the RFIs left RFI status by day {clock.leaveDays.p50}. The letter sets the date, and DOL usually gives 30 days.{middleHalf(clock.leaveDays)}{" "}
+              Once the reply was in, half were decided within {formatDays(clock.afterLeaveDays.p50)} of going back to review
+              {clock.afterLeaveWatched ? `, over ${formatInt(clock.afterLeaveWatched)} decided cases` : ""}.{middleHalf(clock.afterLeaveDays)}
+            </Figure>
+          </div>
         ) : null}{" "}
         {path && afterReply > 0 ? (
           <Figure kind="measured"
@@ -223,14 +242,10 @@ export function RfiJourney({
           </Figure>
         ) : null}
       </div>{" "}
-      {outcomeRows.length > 0 ? (
-        <div className="mt-6">
-          <p className="text-base font-semibold">How the {formatInt(decided)} decided RFIs ended</p>{" "}
-          <div className="mt-2">
-            <MoveBar rows={outcomeRows} label={`How ${formatInt(decided)} decided RFIs ended`} />
-            <MoveKey rows={outcomeRows} />
-          </div>
-        </div>
+      {ends.length > 0 ? (
+        <p className="mt-6 max-w-3xl text-base leading-relaxed">
+          {`Of the ${formatInt(decided)} RFIs we've watched reach a decision, ${new Intl.ListFormat("en-US").format(ends)}.`}
+        </p>
       ) : null}{" "}
       {compare ? (
         <div className="mt-6">

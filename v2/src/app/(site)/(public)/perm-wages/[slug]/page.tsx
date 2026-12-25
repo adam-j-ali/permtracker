@@ -455,7 +455,7 @@ export default async function OccupationPage({
             </section>{" "}
             {/* How long its cases take: the PERM wait and the wage request's over the last 12 months, against
                 everyone's, right under the three figures. */}
-            <EntityWaits waits={waits} className="mt-6" />
+            <EntityWaits waits={waits} kind="job" className="mt-6" />
           </>
         }
       />
@@ -475,7 +475,7 @@ export default async function OccupationPage({
         standing={standing}
         medianDays={row.medianDays}
         lead="Each bar counts occupations at that value. PERM runs two labour markets through one process, which is why the wage axis shows two humps."
-        outOfCohortNote={`This occupation has ${formatInt(reliability.decided)} decided cases, so its wage and its median days are marked but left unranked, and no approval rate is drawn at all.`}
+        outOfCohortNote={`This occupation has ${formatInt(reliability.decided)} decided cases, so its wage and its median days are marked but left unranked.`}
         first={
           <FieldPosition
             population={dist.wages}

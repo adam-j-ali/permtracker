@@ -49,6 +49,9 @@ export function namedReadings(sorted: readonly QueueReading[]): Set<number> {
   return new Set([0, ...middle, last]);
 }
 
+/** Past this many readings the small dots run together on a phone, so the line stands alone; each still has its tip. */
+const DOTTED = 30;
+
 const round = (n: number) => Math.round(n * 100) / 100;
 
 export function QueueReadings({ points, className }: { points: readonly QueueReading[]; className?: string }) {
@@ -75,9 +78,9 @@ export function QueueReadings({ points, className }: { points: readonly QueueRea
 
   return (
     <div className={className}>
-      <p className="text-lg font-bold" data-answer="">{says}</p>{" "}
+      <p className="text-lg font-bold" data-answer="">{`${says.slice(0, -1)}, from ${day(first.asOf)} to ${day(last.asOf)}.`}</p>{" "}
       <p className="mt-1 text-base text-soft">
-        {`On ${day(first.asOf)} it was deciding ${formatMonth(first.frontierMonth)} filings. By ${day(last.asOf)} it was on ${formatMonth(last.frontierMonth)}.`}
+        {`It went from deciding ${formatMonth(first.frontierMonth)} filings to ${formatMonth(last.frontierMonth)} ones.`}
       </p>{" "}
       <DataView
         className="mt-4"
@@ -106,7 +109,7 @@ export function QueueReadings({ points, className }: { points: readonly QueueRea
                             aria-hidden="true"
                             className={cn(
                               "block rounded-full border-2",
-                              end ? "size-4 border-foreground bg-primary" : named.has(i) ? "size-3.5 border-data-info-ink bg-card" : "size-2 border-data-info-ink bg-data-info",
+                              end ? "size-4 border-foreground bg-primary" : named.has(i) ? "size-3.5 border-data-info-ink bg-card" : sorted.length <= DOTTED ? "size-2 border-data-info-ink bg-data-info" : "hidden",
                             )}
                           />
                         </span>

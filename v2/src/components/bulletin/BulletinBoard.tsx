@@ -20,6 +20,7 @@
 import { Fragment, useMemo, useState } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { usePlaceInLine } from "@/components/tools/placeInLine/PlaceInLineContext";
 import { ViewToggle } from "@/components/tools/ViewToggle";
 import { formatMonth, formatAsOf } from "@/lib/dolFormat";
 // TYPE-ONLY. `@/lib/db/bulletin` carries `import "server-only"`, and a
@@ -92,6 +93,12 @@ function stateText(cell: BoardCell): string {
   return formatAsOf(cell.latest.iso) ?? cell.latest.iso;
 }
 
+/** The cutoff's months forward for every 12 months that pass: a pace of 1 is 12. */
+const monthsAYear = (pace: number) => Math.round(pace * 120) / 10;
+
+/** "6.8 months", "1 month". */
+const formatMonths = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
+
 export function BulletinBoard({ board, className }: BulletinBoardProps) {
   const [chart, setChart] = useState<ChartKind>("finalAction");
   const cells = chart === "finalAction" ? board.finalAction : board.datesForFiling;
@@ -142,13 +149,12 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
     };
   }, [withheld]);
 
-  // The scale always includes 1.0 with room past it, so the holding-station
-  // line never sits against an edge where it reads as the maximum.
-  const domainMax = useMemo(
-    () => Math.max(2, ...paced.map((c) => c.pace)) * 1.06,
-    [paced],
-  );
-  const zeroPct = (1 / domainMax) * 100;
+  // The line picked on the page comes first, then the rest, fastest first.
+  const linked = usePlaceInLine();
+  const own = linked ? paced.find((c) => c.category === linked.category && c.country === linked.country) : undefined;
+  const rows = own ? [own, ...paced.filter((c) => c !== own)] : paced;
+  // The scale runs past 12 months, so the mark a line has to reach never sits on the edge.
+  const top = Math.max(14, ...paced.map((c) => monthsAYear(c.pace)));
 
   // Said from the count itself: "most" was typed here while 13 of 27 queues were slower (Oct 21 2026).
   const slower = paced.filter((c) => c.pace < 1).length;
@@ -241,7 +247,7 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
                               </span>{" "}
                               {cell.pace !== null ? (
                                 <span className="block text-sm text-muted-foreground">
-                                  {cell.pace.toFixed(2)}x pace
+                                  {cell.pace < 0 ? `back ${formatMonths(-monthsAYear(cell.pace))} a year` : `${formatMonths(monthsAYear(cell.pace))} a year`}
                                 </span>
                               ) : null}
                             </>
@@ -271,30 +277,28 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
           <PhoneFold
             title={
               <h3 className="font-heading text-lg font-bold">
-                Cutoff days gained per calendar month
+                How far each line moves in a year
               </h3>
             }
           >
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Between the first and last bulletin with a real cutoff for each line. At 1.00 the cutoff keeps
-            pace with the calendar. Below it, the wait got longer even as the date moved forward.
+            For every year that passes, how many months each line&apos;s cutoff moved forward, between its first and last
+            bulletin with a real date. A line keeps up at 12 months a year, the upright mark. Short of it, the wait got
+            longer.
           </p>{" "}
-
-          <ChartTips label="Cutoff days gained per calendar month, by queue" className="mt-6">
+          <ChartTips label="Months each line's cutoff moved forward for every year that passed" className="mt-6">
           <ul className="space-y-3">
-            {paced.map((c) => {
-              const gaining = c.pace >= 1;
-              // A cutoff that moved back has a pace below zero: its bar stops at the track's left edge.
-              const pct = Math.max(0, (c.pace / domainMax) * 100);
-              const left = gaining ? zeroPct : pct;
-              const width = Math.max(Math.abs(pct - zeroPct), 0.5);
+            {rows.map((c) => {
+              const yours = c === own;
+              const a = monthsAYear(c.pace);
+              const name = `${categoryLabel(c.category)} ${COUNTRY_LABELS[c.country]}`;
               return (
                 <Fragment key={`${c.category}|${c.country}`}>
                   {" "}
                   <li
                     data-tip={[
-                      `${categoryLabel(c.category)} ${COUNTRY_LABELS[c.country]}`,
-                      `${c.pace.toFixed(2)}x: ${c.pace < 0 ? "the cutoff moved back" : gaining ? "the queue shortened" : "the queue lengthened"}`,
+                      name,
+                      a < 0 ? `Moved back ${formatMonths(-a)} a year` : `${formatMonths(a)} forward a year: ${c.pace >= 1 ? "the wait got shorter" : "the wait got longer"}`,
                       c.movedDays !== null && c.spanMonths !== null
                         ? `${Math.abs(c.movedDays).toLocaleString("en-US")} cutoff days ${c.movedDays < 0 ? "lost" : "gained"} over ${c.spanMonths} ${c.spanMonths === 1 ? "month" : "months"}`
                         : null,
@@ -304,34 +308,24 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
                     ]
                       .filter(Boolean)
                       .join("\n")}
-                    className="grid grid-cols-1 gap-1 sm:grid-cols-[13rem_1fr_5rem] sm:items-center sm:gap-3 [&>*]:min-w-0"
+                    className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 sm:grid-cols-[14rem_minmax(0,1fr)_8rem] sm:items-center", yours && "border-b-2 border-border pb-4")}
                   >
-                  <span className="text-sm font-bold">
-                    {categoryLabel(c.category)} {COUNTRY_LABELS[c.country]}
+                  <span className="text-base font-bold">
+                    {name}
+                    {yours ? <span className="block text-sm font-semibold text-muted-foreground">{" "}The line you picked</span> : null}
                   </span>{" "}
-                  <span className="relative block h-6 border-input bg-sage border">
-                    <span
-                      className="absolute inset-y-0 block"
-                      style={{
-                        left: `${left}%`,
-                        width: `${width}%`,
-                        // Soft colours (round 3, Oct 15 2026): green moving
-                        // forward, yellow going back or holding.
-                        background: gaining
-                          ? "var(--chart-green)"
-                          : "var(--chart-yellow)",
-                      }}
-                    />
-                    {/* The baseline is the whole point of the drawing, so it
-                        is drawn last and sits above the bars. */}
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-y-0 block w-[2px] bg-foreground"
-                      style={{ left: `${zeroPct}%` }}
-                    />
+                  <span aria-hidden="true" className="relative order-last col-span-2 block h-4 bg-sage sm:order-none sm:col-span-1">
+                    {a > 0 ? (
+                      <span
+                        className={cn("absolute inset-y-0 left-0 block border-r-[3px]", yours ? "border-foreground bg-primary" : "border-data-info-ink bg-chart-blue")}
+                        style={{ width: `${Math.min(100, (a / top) * 100)}%` }}
+                      />
+                    ) : null}
+                    {/* What keeping up takes, over the bars. */}
+                    <span className="absolute -inset-y-1 block w-[2px] bg-foreground" style={{ left: `${(12 / top) * 100}%` }} />
                   </span>{" "}
-                  <span className="text-sm font-bold tabular-nums sm:text-right">
-                    {c.pace.toFixed(2)}x
+                  <span className="text-base font-bold tabular-nums sm:text-right">
+                    {a < 0 ? `back ${formatMonths(-a)}` : formatMonths(a)}
                   </span>
                   </li>
                 </Fragment>
@@ -339,18 +333,8 @@ export function BulletinBoard({ board, className }: BulletinBoardProps) {
             })}
           </ul>
           </ChartTips>{" "}
-
-          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            The upright rule is 1.00, holding station. Bars reaching{" "}
-            <strong className="font-bold text-primary-text">right</strong> of it
-            are queues that shortened. Bars reaching{" "}
-            <strong className="font-bold text-data-warn-ink">left</strong> of it
-            are queues that lengthened while their cutoff was still moving
-            forward.
-          </p>{" "}
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {paced.filter((c) => c.pace < 1).length} of the {paced.length}{" "}
-            queues measured here moved slower than one month per month.
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+            {slower} of the {paced.length} lines measured here moved less than 12 months a year.
           </p>
           </PhoneFold>
         </div>

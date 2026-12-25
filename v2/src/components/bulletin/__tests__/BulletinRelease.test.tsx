@@ -79,15 +79,12 @@ describe("BulletinRelease", () => {
     expect(document.body.textContent).not.toContain("Today is");
   });
 
-  it("draws one bar per day, each with its own hover detail", () => {
-    const { container } = render(
-      <BulletinRelease rows={rows} summary={summary} next="2026-10" measured="2026-09-26" today="2026-08-01" />,
-    );
-    const days = container.querySelectorAll("svg[class*='sm:block'] g[data-tip]");
+  it("draws how many came out on each day, and nothing on a day none did", () => {
+    const { container } = render(<BulletinRelease rows={rows} summary={summary} next="2026-10" measured="2026-09-26" today="2026-08-01" />);
+    const days = [...container.querySelectorAll<HTMLElement>("[data-tip]")];
     expect(days).toHaveLength(31);
-    // 6 of the 12 were out by the 12th (the half day the summary states).
-    expect(days[11]!.getAttribute("data-tip")).toBe("By the 12th of the month before\n6 of 12 bulletins out");
-    // The detail lives in ChartTips, so no rect carries an SVG <title> as well.
-    expect(container.querySelector("svg rect title")).toBeNull();
+    expect(days[11]!.dataset.tip).toBe("The 12th of the month before\n1 of 12 bulletins came out");
+    expect(days[3]!.dataset.tip).toBe("The 4th of the month before\n0 of 12 bulletins came out");
+    expect(days[3]!.style.height).toBe("0%");
   });
 });

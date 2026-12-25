@@ -1,187 +1,41 @@
 import { formatShareOf } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
-import { Fragment } from "react";
 
-import { ChartTips } from "@/components/data/ChartTips";
 import type { BlendedRfiFunnel, RfiFunnel } from "@/lib/db/rfi";
 import { MoreText } from "@/components/data/MoreText";
-import { keepWhole } from "@/components/ui/keep-whole";
+import type { MoveRow } from "@/lib/stageMoves";
+import { MoveBar, MoveKey } from "./StepByStep";
 
 /**
- * What happened to the cases that already went through an RFI.
+ * How the cases that went through an RFI ended: one bar of the decided ones, in the site's status colours, with each
+ * ending's share and count under it.
  *
- * A REAL FUNNEL, WHICH MEANS THE SECOND ROW NESTS INSIDE THE FIRST. Every
- * segment on both rows is a share of the SAME denominator, the 3,213 RFIs
- * ever issued, so the certified block is genuinely as wide as its share of the
- * whole and the two rows line up. The easy version normalises the outcome row
- * to its own 100%, which draws the denied slice five times too wide and turns
- * a funnel into two unrelated bar charts stacked up.
- *
- * FOUR OUTCOMES, FOUR COLOURS. Certified, denied and withdrawn are three
- * different endings and "no decision yet" is not an ending at all. Shading
- * them one hue at four opacities would put the difference between "you won"
- * and "you lost" in an alpha channel.
+ * ONE BAR, ONE DENOMINATOR. The share certified is of the RFIs DOL has decided, and the ones still open are said in the
+ * sentence under the bar with the share of every RFI issued, because the first share alone is the reassuring one.
  */
-
-interface Segment {
-  key: string;
-  label: string;
-  n: number;
-  fill: string;
-  /** Text-safe variant of the same meaning. */
-  ink: string;
-}
-
 export function RfiOutcomes({ funnel }: { funnel: RfiFunnel | BlendedRfiFunnel }) {
-  const { everIssued, resolved, certified, denied, withdrawn, stillOpen } =
-    funnel;
-
-  const outcomes: Segment[] = [
-    {
-      key: "certified",
-      label: "Certified",
-      n: certified,
-      fill: "var(--chart-green)",
-      ink: "var(--data-good-ink)",
-    },
-    {
-      key: "denied",
-      label: "Denied",
-      n: denied,
-      fill: "var(--chart-red)",
-      ink: "var(--data-bad-ink)",
-    },
-    {
-      key: "withdrawn",
-      label: "Withdrawn",
-      n: withdrawn,
-      fill: "var(--chart-purple)",
-      ink: "var(--data-purple-ink)",
-    },
-    {
-      key: "open",
-      label: "No decision yet",
-      n: stillOpen,
-      fill: "var(--chart-yellow)",
-      ink: "var(--data-warn-ink)",
-    },
-  ];
-
-  const share = (n: number) => (everIssued > 0 ? (n / everIssued) * 100 : 0);
-  const certifiedOfResolved =
-    resolved > 0 ? formatShareOf(certified, resolved) : null;
-
+  const { everIssued, resolved, certified, denied, withdrawn, stillOpen } = funnel;
+  if (resolved <= 0) return null;
+  const rows: MoveRow[] = [
+    { to: "CERTIFIED", label: "Certified", n: certified, tone: "good" as const },
+    { to: "DENIED", label: "Denied", n: denied, tone: "bad" as const },
+    { to: "WITHDRAWN", label: "Withdrawn", n: withdrawn, tone: "withdrawn" as const },
+  ]
+    .filter((r) => r.n > 0)
+    .map((r) => ({ ...r, share: r.n / resolved }));
   return (
     <div>
-      <div className="bg-tint p-4 sm:p-6 border-2 border-border">
-        <ChartTips label="What became of every RFI DOL issued">
-        <Row label={`${everIssued.toLocaleString()} RFIs issued`}>
-          <div
-            className="h-full border-r-2 border-border bg-chart-green"
-            style={{ width: `${share(resolved)}%` }}
-            data-tip={`Reached a decision\n${resolved.toLocaleString()} of ${everIssued.toLocaleString()} RFIs issued\n${formatShareOf(resolved, everIssued)}`}
-          />
-          <div
-            className="h-full flex-1 bg-chart-yellow"
-            data-tip={`No decision yet\n${stillOpen.toLocaleString()} of ${everIssued.toLocaleString()} RFIs issued\n${formatShareOf(stillOpen, everIssued)}`}
-          />
-        </Row>
-
-        <div className="my-1 grid grid-cols-[7.5rem_1fr] gap-3">
-          <div />{" "}
-          <div className="relative h-3">
-            {/*
-              The split point, drawn where it actually falls rather than in
-              the middle. Everything left of it has a final decision.
-            */}
-            <div
-              className="absolute inset-y-0 w-[2px] bg-foreground"
-              style={{ left: `${share(resolved)}%` }}
-              aria-hidden="true"
-            />
-          </div>
-        </div>
-
-        <Row label="How they ended">
-          {outcomes.map((s) => (
-            <Fragment key={s.key}>{" "}
-            {/*
-              HUE IS NOT THE ONLY CHANNEL, because it cannot be. Certified
-              (#1D8229) and no-decision-yet (#B45309) measure 1.02:1 against
-              each other: near-identical luminance, so they are separable by
-              hue alone and by nothing else. Four categories cannot be spread
-              across a luminance ramp without one of them landing on the page
-              colour. So the bar carries proportion, the legend below carries
-              the name, the count and the share for every segment, and each
-              segment carries its own hover detail.
-            */}
-            <div
-              className="h-full border-r-2 border-border last:border-r-0"
-              style={{ width: `${share(s.n)}%`, backgroundColor: s.fill }}
-              data-tip={`${s.label}\n${s.n.toLocaleString()} of ${everIssued.toLocaleString()} RFIs issued\n${formatShareOf(s.n, everIssued)}${s.key === "certified" && certifiedOfResolved !== null ? `\n${certifiedOfResolved} of those that reached a decision` : ""}`}
-            />
-            </Fragment>
-          ))}
-        </Row>
-        </ChartTips>
-
-        <ul className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
-          {outcomes.map((s) => (
-            <Fragment key={s.key}>{" "}
-            <li className="flex items-baseline gap-2.5">
-              <span
-                className="mt-1 inline-block h-3 w-3 shrink-0 border border-input"
-                style={{ backgroundColor: s.fill }}
-                aria-hidden="true"
-              />{" "}
-              <span className="font-mono text-sm font-bold tabular-nums">
-                {s.n.toLocaleString()}
-              </span>{" "}
-              <span className="text-sm">{keepWhole(s.label)}</span>{" "}
-              <span
-                className="ml-auto font-mono text-sm tabular-nums"
-                style={{ color: s.ink }}
-              >
-                {formatShareOf(s.n, everIssued)}
-              </span>
-            </li>
-            </Fragment>
-          ))}
-        </ul>
-      </div>
-
-      {/*
-        THE TWO DENOMINATORS, BOTH STATED, BECAUSE ONE OF THEM IS THE
-        REASSURING ONE AND IT IS EASY TO QUOTE ALONE. 84% is the share of
-        RESOLVED RFIs that certified. 56% is the share of ALL RFIs ever issued,
-        because a third of them have no decision yet. Both are true and the
-        first is only true about finished cases.
-      */}
-      <Provenance funnel={funnel} />
-
-      {certifiedOfResolved !== null ? (
-        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-          <b className="font-bold text-foreground">
-            {certifiedOfResolved} of the RFIs that reached a
-            decision were certified
-          </b>{" "}
-          ({certified.toLocaleString()} of {resolved.toLocaleString()}). Counting every RFI ever issued
-          it&apos;s {formatShareOf(certified, everIssued)}, since {stillOpen.toLocaleString()} haven&apos;t been decided.
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[7.5rem_1fr] items-center gap-3">
-      <div className="text-sm font-bold leading-tight">
-        {label}
+      <p className="text-base font-semibold" data-answer="">
+        {`${formatShareOf(certified, resolved)} of the RFIs that reached a decision were certified.`}
+      </p>{" "}
+      <div className="mt-3 max-w-3xl">
+        <MoveBar rows={rows} label={`How the ${resolved.toLocaleString("en-US")} decided RFIs ended`} />
+        <MoveKey rows={rows} />
       </div>{" "}
-      <div className="flex h-9 border-2 border-foreground bg-card">
-        {children}
-      </div>
+      <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
+        {`The bar is the ${resolved.toLocaleString("en-US")} decided. Another ${stillOpen.toLocaleString("en-US")} have no decision yet, so certified cases are ${formatShareOf(certified, everIssued)} of all ${everIssued.toLocaleString("en-US")} RFIs issued.`}
+      </p>{" "}
+      <Provenance funnel={funnel} />
     </div>
   );
 }
