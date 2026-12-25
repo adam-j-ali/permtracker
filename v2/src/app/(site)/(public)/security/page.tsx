@@ -114,7 +114,7 @@ export default function SecurityPage() {
         <h2 id="headers" className="font-heading text-2xl font-bold">
           What every page is sent with
         </h2>{" "}
-        <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
+        <ul data-answer="" className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
           {SENT_WITH.map(({ Icon, text }) => (
             <Fragment key={text}>
               {" "}
