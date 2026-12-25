@@ -111,6 +111,7 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/db/__tests__/dateSourcesSampleDay.test.ts",
   "src/lib/db/__tests__/smallStageRecords.test.ts",
   "src/lib/db/__tests__/officeReportedCases.test.ts",
+  "src/lib/db/__tests__/reportedCasesBuiltAt.test.ts",
   "src/lib/db/__tests__/uscisSampleBlockRows.test.ts",
   // A receipt range's reads, through a mocked database client (Dec 21 2026).
   "src/lib/db/__tests__/uscisSampleSlices.test.ts",
