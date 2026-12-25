@@ -101,5 +101,9 @@ got = behind()
 check("a figure and a block row from an earlier load are named, the history's own two days allowed", got == {"the receipt sample's copies": [
     "uscis_sample_months is from 2026-12-19, not 2026-12-22", "uscis_sample_next is from 2026-12-19, more than 2 days before 2026-12-22",
     "1 paper block rows are from before 2026-12-22"]}, got)
+db.script(["INSERT INTO uscis_sample_block_rows VALUES ('petitions','IOE09100','2026-12-20','{}'), ('petitions','IOE09200','2026-12-19','{}')"])
+got = behind()
+check("the petitions' rows, written by the history load, have its two days too",
+      "1 petitions block rows are from before 2026-12-20" in got["the receipt sample's copies"], got)
 print(f"{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)

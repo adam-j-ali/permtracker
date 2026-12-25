@@ -37,6 +37,7 @@ import { parseCutoff, type CountryKey } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@convex/lib/format";
 import { MONTH_NAMES, shiftMonth } from "@convex/lib/months";
+import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 type Chart = "finalAction" | "datesForFiling";
 
@@ -175,7 +176,7 @@ export function CutoffsOverTime({
               className={cn(choiceVariants({ on }), "inline-flex items-center gap-2")}
             >
               {/* The mark keeps its own ground, so its colour reads on the lime. */}
-              <span className="grid size-5 shrink-0 place-items-center bg-card">
+              <span className="inline-flex size-5 shrink-0 items-center justify-center bg-card">
                 <Mark country={c} />
               </span>{" "}
               {COUNTRY_LABEL[c]}
@@ -204,18 +205,17 @@ export function CutoffsOverTime({
   );
 }
 
-const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 const shortMonthName = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]!.slice(0, 3)} ${ym.slice(0, 4)}`;
 
 /** Round dates inside the range for the scale: years, or quarters when the range is under two years. */
 export function dateTicks(lo: number, hi: number): { at: number; label: string }[] {
-  const ym = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 7);
+  const ym = (n: number) => dayFromNumber(n).slice(0, 7);
   const years = (hi - lo) / 365;
   const every = years > 2 ? 12 * Math.ceil(years / 5) : years > 1 ? 6 : years > 0.4 ? 3 : 1;
   const out: { at: number; label: string }[] = [];
-  for (let month = shiftMonth(ym(lo), 1); day(`${month}-01`) <= hi; month = shiftMonth(month, 1)) {
+  for (let month = shiftMonth(ym(lo), 1); dayNumber(`${month}-01`) <= hi; month = shiftMonth(month, 1)) {
     const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
-    if (index % every === 0) out.push({ at: day(`${month}-01`), label: every >= 12 ? month.slice(0, 4) : shortMonthName(month) });
+    if (index % every === 0) out.push({ at: dayNumber(`${month}-01`), label: every >= 12 ? month.slice(0, 4) : shortMonthName(month) });
   }
   return out;
 }
@@ -247,7 +247,7 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
 
   const dates = rows.flatMap((r) => r.cells.flatMap((c) => {
     const p = parseCutoff(c);
-    return p?.kind === "date" ? [day(p.iso)] : [];
+    return p?.kind === "date" ? [dayNumber(p.iso)] : [];
   }));
   const anyCurrent = rows.some((r) => r.cells.includes("C"));
   const low = dates.length > 0 ? Math.min(...dates) : 0;
@@ -258,7 +258,7 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
   const CURRENT_AT = 6;
   const top = anyCurrent ? 18 : 2;
   const x = (i: number) => Math.round((i / n) * 10_000) / 100;
-  const y = (iso: string | null) => (iso === null ? CURRENT_AT : Math.round((top + (1 - (day(iso) - lo) / (hi - lo)) * (98 - top)) * 100) / 100);
+  const y = (iso: string | null) => (iso === null ? CURRENT_AT : Math.round((top + (1 - (dayNumber(iso) - lo) / (hi - lo)) * (98 - top)) * 100) / 100);
   const yTicks = dates.length > 0 ? dateTicks(lo, hi) : [];
   const xTicks = [...new Set([0, Math.round((n - 1) / 3), Math.round(((n - 1) * 2) / 3), n - 1])];
   const word = (cell: string) => cutoffLabel(parseCutoff(cell));
@@ -273,7 +273,7 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
   return (
     <div className="mt-6">
       <p className="text-sm text-soft">{`${chartName} cutoff date, by bulletin month`}</p>{" "}
-      <div className="mt-2 grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-2">
+      <div className="mt-2 grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-2 [&>*]:min-w-0">
         <div aria-hidden="true" className="relative h-64 text-sm tabular-nums text-soft">
           {anyCurrent ? (
             <span className="absolute right-2 -translate-y-1/2 font-semibold text-foreground" style={{ top: `${CURRENT_AT}%` }}>

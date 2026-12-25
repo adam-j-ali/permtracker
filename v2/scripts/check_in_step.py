@@ -106,6 +106,7 @@ DAY = rf"((?:{'|'.join(MONTHS)}) \d{{1,2}}, \d{{4}})"
 HISTORY_DAYS = 2
 NIGHTLY = ("uscis_sample_blocks", "uscis_sample_months", "uscis_sample_block_mix", "uscis_sample_eb_split")
 HISTORY = ("uscis_sample_steps", "uscis_sample_next")
+HISTORY_ROWS = "petitions"  # the one kind of block row the history load writes (PETITION_ROWS in ingest_uscis_sample.py)
 # Where a reader sees each source's day or month, and the words it stands in there.
 BULLETIN_PAGES = (("/visa-bulletin", rf"{MONTH} visa bulletin"), ("/visa-bulletin/family", rf"bulletins from [A-Z][a-z]+ \d{{4}} to {MONTH}"),
                   ("/embed/visa-bulletin", rf"published between [A-Z][a-z]+ \d{{4}} and {MONTH}"), ("/today", rf"in the {MONTH} bulletin"))
@@ -153,8 +154,9 @@ def sample_copies_behind(db) -> list[str]:
     oldest_history = (dt.date.fromisoformat(newest) - dt.timedelta(days=HISTORY_DAYS)).isoformat()
     out = [f"{k} is from {held.get(k) or 'no load'}, not {newest}" for k in NIGHTLY if held.get(k, "") < newest]
     out += [f"{k} is from {held.get(k) or 'no load'}, more than {HISTORY_DAYS} days before {newest}" for k in HISTORY if held.get(k, "") < oldest_history]
-    out += [f"{int(n):,} {kind} block rows are from before {newest}" for kind, n in query_rows(
-        db, "SELECT kind, COUNT(*) FROM uscis_sample_block_rows WHERE as_of < ? GROUP BY kind", [newest])]
+    out += [f"{int(n):,} {kind} block rows are from before {oldest_history if kind == HISTORY_ROWS else newest}" for kind, n in query_rows(
+        db, "SELECT kind, COUNT(*) FROM uscis_sample_block_rows WHERE as_of < CASE kind WHEN ? THEN ? ELSE ? END GROUP BY kind",
+        [HISTORY_ROWS, oldest_history, newest])]
     return out
 
 
