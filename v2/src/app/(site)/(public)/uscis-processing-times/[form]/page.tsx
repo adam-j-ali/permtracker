@@ -250,15 +250,47 @@ const descriptionOf = (p: FormPage) =>
       ? `How long the ${p.form} takes: the time USCIS posts for it, office by office, within which it decided 8 cases in 10, and the day it posted it.`
       : `How long USCIS took to decide the ${p.form} each quarter (its median), with forms received, decided and waiting (the backlog), from USCIS's quarterly data.`);
 
+/** What follows the posted figure in a description, the fullest that fits, for a form whose page holds more than its time. */
+const REPORT_TAILS: Partial<Record<string, readonly string[]>> = {
+  "I-360": ["VAWA and juvenile (SIJ) approvals each year."],
+  "I-526": ["EB-5 petitions received, by category and country."],
+  "I-526E": ["EB-5 petitions received, by category and country."],
+  "I-601": ["How many it approves and denies."],
+  "I-212": ["How many it approves and denies."],
+  "I-612": ["How many it approves and denies."],
+  "I-914": ["T visa approvals, denials and cases waiting, by year."],
+  "I-918": ["U visa approvals, denials and cases waiting, by year."],
+};
+/** What a search result shows of a description, in characters. */
+const DESCRIPTION_LIMIT = 155;
+const withTail = (said: string, tails: readonly string[]) => {
+  const tail = tails.find((t) => said.length + 1 + t.length <= DESCRIPTION_LIMIT);
+  return tail ? `${said} ${tail}` : said;
+};
+
 /** The description a search result shows: the page's own figure where there is one, else what the page holds. */
 async function describe(p: FormPage): Promise<string> {
-  if (REPORT_DESCRIPTIONS[p.form] || p.postedOnly || p.noTime || !p.lines[0]) return descriptionOf(p);
+  if (REPORT_DESCRIPTIONS[p.form] || p.postedOnly) {
+    const doc = await getUscisPosted().catch(softFail("uscis-processing-times/[form]/page.describePosted", null));
+    const current = doc && isCurrent(doc, easternDay()) ? doc : null;
+    const said = current ? postedLead(p.form, postedAtOffices(current, [p.form]), current.published) : null;
+    return said ? withTail(said, REPORT_TAILS[p.form] ?? ["Check your own receipt there too."]) : descriptionOf(p);
+  }
+  if (!p.lines[0]) return descriptionOf(p);
   const rows = await getUscisFormRows(p.form).catch(softFail("uscis-processing-times/[form]/page.describe", []));
+  if (p.noTime) {
+    // No time to give: the newest quarter's count of the ones still waiting is the page's figure.
+    const last = [...lineSeries(rows, p.lines[0], quarterSlots(rows))].reverse().find((x) => x.row?.pending != null)?.row;
+    if (!last) return descriptionOf(p);
+    return withTail(`${formatInt(last.pending!)} ${p.lines[0].inSentence} were waiting at USCIS (${quarterMonths(last.fy, last.quarter)}). It posts no processing time.`, [
+      "How many it received and completed, every quarter.",
+      "Every quarter's count.",
+    ]);
+  }
   const now = [...lineSeries(rows, p.lines[0], quarterSlots(rows))].reverse().find((x) => x.row?.medianMonths != null)?.row;
   if (!now || now.medianMonths === null) return descriptionOf(p);
   const said = `USCIS decided half its ${p.lines[0].inSentence} within ${monthsPhrase(now.medianMonths)} (${quarterMonths(now.fy, now.quarter)})${now.pending === null ? "" : `, with ${formatInt(now.pending)} waiting`}.`;
-  const more = [" Every quarter, each office's posted time, and a check of your own receipt.", " Every quarter, and a check of your own receipt."];
-  return said + (more.find((m) => said.length + m.length <= 155) ?? "");
+  return withTail(said, ["Every quarter, each office's posted time, and a check of your own receipt.", "Every quarter, and a check of your own receipt."]);
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ form: string }> }): Promise<Metadata> {
