@@ -408,6 +408,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: /biometrics[\s"+]+appointment[\s\S]{0,120}reused/,
   },
   {
+    name: "STEP_NOTES_OPEN (a post's biometrics or interview held, waived or reused; scripts/lib_reported_cases.py)",
+    // Written before the switch is on, so the text stays whatever it says.
+    on: true,
+    heading: "Posts people share about their own cases",
+    says: phrase("and whether biometrics or an interview was held, waived or reused"),
+  },
+  {
     name: "INTERVIEW_FOR_OPEN (whether one interview saw a whole family, on a shared timeline)",
     on: INTERVIEW_FOR_OPEN,
     heading: "Timelines You Share",

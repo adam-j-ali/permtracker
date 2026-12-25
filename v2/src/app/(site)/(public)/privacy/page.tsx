@@ -2684,7 +2684,8 @@ export default function PrivacyPage() {
               <KeepWhole>
                 {"We read people's posts about their own cases in public Reddit communities and in Telegram groups, " +
                   "WhatsApp groups and Discord servers about green cards, and keep only the dates, categories, offices " +
-                  "and consulates they give, with a one-way code in place of the poster, never a name, a username, a " +
+                  "and consulates they give, and whether biometrics or an interview was held, waived or reused, " +
+                  "with a one-way code in place of the poster, never a name, a username, a " +
                   "phone number or the words of a post. " +
                   "We also read people’s posts about a visa held under section 221(g) in a Telegram group about them, " +
                   "for work, student and visitor visas as well as immigrant ones. From those we keep only the kind of " +

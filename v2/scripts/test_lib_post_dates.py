@@ -584,12 +584,13 @@ def main() -> int:
                        ("06/30 USCIS waived my biometrics", {"biometrics_how": "waived"}),
                        ("Biometrics waived (given for a pending EB-2 I-485)", {"biometrics_how": "waived"}),
                        ("I-485 filed 02/03/2026, interview waived, card in hand", {"interview_how": "waived"}),
-                       ("07/14 family interview at the Tampa office", {"interview_how": "family"}),
-                       ("We were interviewed together on 07/14", {"interview_how": "family"}),
+                       # Who an interview was for isn't kept: the Privacy Policy names only held, waived or reused.
+                       ("07/14 family interview at the Tampa office", {}),
+                       ("We were interviewed together on 07/14", {}),
                        ("Hoping my interview gets waived", {}), ("Biometrics was not waived", {}),
                        ("Is the interview waived for EB-2?", {}), ("My friend's interview was waived", {}),
                        ("Biometrics done 03/02, interview 07/14", {}),
-                       ("Interview waived.\nThen a family interview on 07/14", {})):
+                       ("Biometrics waived.\nThen my biometrics were reused", {})):
         check(pd.step_notes(line) == said, f"{line!r} read as {pd.step_notes(line)}")
 
     print(f"{failures} failed")
