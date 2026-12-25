@@ -14,6 +14,7 @@ import { ordinal } from "@/lib/firmRanks";
 import { HOURS_PER_YEAR } from "@/lib/wageFormat";
 import { buttonVariants } from "@/components/ui/button";
 import { dataFetch } from "@/lib/net/dataFetch";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * Compare my offer: where a salary sits among what employers actually filed.
@@ -33,7 +34,7 @@ import { dataFetch } from "@/lib/net/dataFetch";
  */
 
 const field =
-  "min-h-11 w-full border-2 border-input bg-background px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  `w-full ${FIELD_BOX}`;
 const label = "block text-sm font-bold text-muted-foreground";
 
 interface Props {

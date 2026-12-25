@@ -14,6 +14,7 @@
 import { ListNumbersIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 import { BoldPicture } from "@/components/ui/bold-picture";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 // ============================================================================
 // TYPES
@@ -53,7 +54,7 @@ export function CaseListEmptyState({
         className="flex flex-col items-center justify-center bg-tint px-5 py-12 text-center border-2 shadow-hard border-border sm:px-6 sm:py-16"
       >
         <BoldPicture name="folder" framed className="mb-4 w-40" />{" "}
-        <h2 className="font-heading text-2xl font-bold mb-2">No cases yet</h2>{" "}
+        <h2 className={`mb-2 ${SECTION_TITLE}`}>No cases yet</h2>{" "}
         <p className="text-muted-foreground max-w-md mb-6">
           {onAddByNumber
             ? "Paste their DOL case numbers and each case fills in from DOL’s record. Its deadlines then show here, on your calendar and in your reminders."
@@ -100,7 +101,7 @@ export function CaseListEmptyState({
       data-testid="empty-state-no-results"
       className="flex flex-col items-center justify-center bg-tint px-6 py-16 border-2 shadow-hard border-border"
     >
-      <h2 className="font-heading text-2xl font-bold mb-2">
+      <h2 className={`mb-2 ${SECTION_TITLE}`}>
         {closedTab ? "No closed cases to show" : "No cases match these filters"}
       </h2>{" "}
       <p className="text-muted-foreground text-center max-w-md mb-6">

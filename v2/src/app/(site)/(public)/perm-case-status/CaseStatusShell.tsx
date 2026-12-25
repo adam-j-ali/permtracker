@@ -5,7 +5,7 @@ import { normaliseFlagCaseNumber, type FlagProgram } from "@/lib/flagCaseNumber"
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import type { BoldPictureName } from "@/lib/boldPictures";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * The parts of /perm-case-status that its loading state and the page share,
@@ -109,7 +109,7 @@ export function CaseStatusHead({
 export function CheckAnother({ typed }: { typed: string }) {
   return (
     <section aria-labelledby="check-another" className="mt-12 border-t border-border pt-8 sm:mt-16">
-      <h2 id="check-another" className="font-heading text-xl font-bold">
+      <h2 id="check-another" className={CARD_TITLE}>
         Check another case
       </h2>{" "}
       <CaseLookupForm defaultValue={typed} source="case-page" label="Case number" help={null} className="mt-4" />

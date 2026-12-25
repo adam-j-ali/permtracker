@@ -13,6 +13,7 @@ import { monthTick } from "@convex/lib/months";
 import { withinRows, type StepFigure, type StepMonth } from "@/lib/reportedSummary";
 import { BASIS_LABEL, parseStepAsk, STEP_CATEGORIES, STEP_FLOOR, type CountedBy, type StepBasis, type StepChoice, type StepTimes } from "@/lib/stepTimes";
 import { timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 type Figure = Pick<StepFigure, "n" | "median" | "p25" | "p75" | "within"> & { p90?: number | null; months?: readonly StepMonth[] };
 
@@ -87,7 +88,7 @@ export function HowSoon({
             <select
               value={pick.step}
               onChange={(e) => set({ step: e.target.value })}
-              className="min-h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal"
+              className={`w-full ${FIELD_BOX}`}
             >
               {groups.map((g) => (
                 <optgroup key={g} label={g}>

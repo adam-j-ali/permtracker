@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { TOUR_SHOTS } from "@/components/marketing/tourShots";
 import { JobCodeTabs, type JobCodeStep } from "./JobCodeTabs";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * "From a job title to a job description": the case app's SOC code work in one band, three steps as one switch over
@@ -40,7 +41,7 @@ export function JobCodeSection() {
       <div className="mx-auto max-w-[1400px] px-4 py-14 sm:px-8 sm:py-20">
         <div className="grid gap-10 [&>*]:min-w-0 lg:grid-cols-12 lg:items-start lg:gap-14">
           <div className="lg:col-span-4">
-            <h2 id="job-code-heading" className="font-heading text-3xl font-bold leading-[1.05] tracking-[-0.02em] sm:text-4xl">
+            <h2 id="job-code-heading" className={BAND_TITLE}>
               From a job title to a job description
             </h2>{" "}
             <p className="mt-4 text-lg leading-relaxed text-soft">

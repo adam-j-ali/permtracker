@@ -37,7 +37,7 @@ import { choiceVariants } from "@/components/ui/choice";
 import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ShareLine } from "@/components/updates/ShareLine";
 
@@ -218,7 +218,7 @@ export async function H1bEmployersPage({ state }: { state: string }) {
       ) : null}{" "}
       {states.length > 0 ? (
         <section aria-labelledby="h1b-by-state" className="mt-12">
-          <h2 id="h1b-by-state" className="font-heading text-2xl font-bold">
+          <h2 id="h1b-by-state" className={SECTION_TITLE}>
             By state
           </h2>{" "}
           <ul className="mt-4 flex flex-wrap gap-2">
@@ -248,7 +248,7 @@ export async function H1bEmployersPage({ state }: { state: string }) {
         </section>
       ) : null}{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} openFirst={false} />
       </section>{" "}
       <FinePrint summary="How these are counted" className="mt-8">

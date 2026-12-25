@@ -7,6 +7,7 @@ import { softFail } from "@/lib/softRead";
 import { ownPostedTime } from "@/lib/uscisPosted";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { longDate } from "@convex/lib/months";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * Under an open receipt's result, for a form USCIS posts one time for (the I-129F, the I-751, the N-400): how long
@@ -20,7 +21,7 @@ export async function OwnPostedTimeCard({ form, grp, month }: { form: string; gr
   const page = FORM_PAGES.find((p) => p.form === form);
   return (
     <section className="mt-8 border-2 border-border bg-card p-5 sm:p-6" aria-labelledby="posted-time-title">
-      <h2 id="posted-time-title" className="font-heading text-xl font-bold">
+      <h2 id="posted-time-title" className={CARD_TITLE}>
         <KeepWhole>{`How long the ${form} is taking`}</KeepWhole>
       </h2>{" "}
       <p className="mt-3 font-heading text-3xl font-bold tabular-nums">{time.value}</p>{" "}

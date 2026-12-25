@@ -10,6 +10,8 @@ import { PD_ANCHOR, parsePdPartial, pdSearch, showsFigure, type PdCohort, type P
 import { monthYear } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * People with your priority date (N27 section Q.2, Nov 29 2026): pick a category, a country and a priority date month,
@@ -20,7 +22,7 @@ import { dataFetch } from "@/lib/net/dataFetch";
 const API = "/api/priority-date-cohorts";
 const ANCHOR = PD_ANCHOR;
 const selectCls =
-  "mt-1.5 block h-11 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  `mt-1.5 block w-full ${FIELD_BOX}`;
 
 const STEP_WORDS: Record<PdStepId, [string, string]> = {
   filed: ["I-485 filed", "I-485s filed"],
@@ -107,7 +109,7 @@ export function PriorityDateCohorts() {
 
   return (
     <section id={ANCHOR} className="mt-12 scroll-mt-24" aria-labelledby={`${ANCHOR}-h`}>
-      <h2 id={`${ANCHOR}-h`} className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id={`${ANCHOR}-h`} className={SECTION_TITLE}>
         People with your priority date
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">

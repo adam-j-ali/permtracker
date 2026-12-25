@@ -3,6 +3,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { MOVE_KINDS, movesDays, movesSentence, type DailyMovesDoc, type MoveKind } from "@/lib/uscisMoves";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export const MOVES_BY_DAY_ID = "each-day";
 
@@ -30,7 +31,7 @@ export function MovesByDay({ doc, form, className = "" }: { doc: DailyMovesDoc |
   const what = form ? `${form} status changes` : "USCIS status changes";
   return (
     <section id={MOVES_BY_DAY_ID} aria-labelledby="moves-title" className={`scroll-mt-24 ${className}`}>
-      <h2 id="moves-title" className="font-heading text-2xl font-bold">
+      <h2 id="moves-title" className={SECTION_TITLE}>
         <KeepWhole>{form ? `What USCIS did with ${form}s each day` : "What USCIS did each day"}</KeepWhole>
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">

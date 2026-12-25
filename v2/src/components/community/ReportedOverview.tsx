@@ -8,6 +8,7 @@ import { shortSourceName } from "@/lib/reportedCases";
 import { officeByCode, officeHref } from "@/lib/uscisOffices";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * Every case people reported, from every source, at a glance (the merged list, src/lib/reportedCases.ts): how many
@@ -43,7 +44,7 @@ export function ReportedOverview({
 
   return (
     <section className="mt-10" aria-labelledby="everyone-h">
-      <h2 id="everyone-h" className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id="everyone-h" className={SECTION_TITLE}>
         Every case people reported, from every source
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">

@@ -62,6 +62,7 @@ import { NOT_LISTED, SOURCE_WORDS, accountCode } from "@/lib/uscis/accountCodes"
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { HOLD_REASONS } from "@convex/lib/holdReasons";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The boxes of a shared timeline, ONE field list: each part here (a date, a pick, the account updates, the RFEs, a
@@ -79,7 +80,7 @@ import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 export type Set = <K extends keyof TimelineInput>(k: K, v: TimelineInput[K]) => void;
 
 export const selectCls =
-  "mt-1.5 block h-11 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  `mt-1.5 block w-full ${FIELD_BOX}`;
 // Two columns, and a last field left alone in its row spans both, so no row ends half way across. A fieldset's
 // legend is its first child, so there the lone last field sits at an even place.
 const gridCls = "grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>:last-child:nth-child(odd)]:col-span-2";

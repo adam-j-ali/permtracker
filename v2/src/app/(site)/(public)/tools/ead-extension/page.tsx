@@ -19,7 +19,7 @@ import { h4EadTimes } from "@/lib/uscisPosted";
 import { longDate } from "@convex/lib/months";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { easternDay } from "@convex/lib/time";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -101,7 +101,7 @@ export default async function EadExtensionPage() {
       </div>
 
       <section className="mt-10 max-w-4xl">
-        <h2 className="font-heading text-2xl font-bold">Where the card prints them</h2>{" "}
+        <h2 className={SECTION_TITLE}>Where the card prints them</h2>{" "}
         <ScreenshotFigure
           src="/images/tools/ead-cards.webp"
           alt="USCIS sample work permits, the older design and the 2023 redesign, each showing a Category code and a Card Expires date"
@@ -114,7 +114,7 @@ export default async function EadExtensionPage() {
       </section>
 
       <section className="mt-10 max-w-3xl" id="h4-ead">
-        <h2 className="font-heading text-2xl font-bold"><KeepWhole>{"H-4 EAD: who can apply, and how long it takes"}</KeepWhole></h2>{" "}
+        <h2 className={SECTION_TITLE}><KeepWhole>{"H-4 EAD: who can apply, and how long it takes"}</KeepWhole></h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
           <KeepWhole>
             {"An H-4 spouse of an H-1B worker can get a work permit only if the H-1B worker has an approved " +
@@ -203,7 +203,7 @@ export default async function EadExtensionPage() {
       </FoldList>
 
       <section className="mt-10">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
 

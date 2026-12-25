@@ -29,7 +29,7 @@ import { PRERENDERED_ENTITY_HEAD } from "@/lib/db/entities";
 import { getSocCodes, getSocTitle, getSocTitlePages } from "@/lib/db/socTitles";
 import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { codeHref, zoneLabelOf, type TitleAnswer, type TitleCode } from "@/lib/socFinder";
 import { keyOfSlug } from "@/lib/socTitleKey";
 import { finderHref, DEFAULT_FILTERS } from "@/lib/sponsorFinder";
@@ -181,7 +181,7 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
         aside={
           top ? (
             <section aria-labelledby="next-title" className="border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6">
-              <h2 id="next-title" className="font-heading text-xl font-bold">
+              <h2 id="next-title" className={CARD_TITLE}>
                 With the code
               </h2>{" "}
               <ul className="mt-2 space-y-1 text-base">
@@ -289,7 +289,7 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
         </ChapterFold>
       ) : null}{" "}
       <section className="mt-12 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={faqs} />
       </section>{" "}
       <SocSources codes={codes} />{" "}

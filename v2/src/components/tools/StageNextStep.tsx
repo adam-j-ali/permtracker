@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { CaseNextStep } from "./CaseNextStep";
 import { ReceiptNextStep } from "./ReceiptNextStep";
 import { BulletinNextStep, ConsulateNextStep } from "./StepNextBoxes";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The end of a page, for the step it's about (src/lib/stageLinks.ts): the box that asks for what the reader holds at
@@ -115,7 +116,7 @@ export function StageRoad({ stage, pathname, className, alertSaid = false }: { s
   ].filter((m) => !(pathname === "/calculators" && CALCULATOR_PAGES.some((c) => c.href === m.href)));
   return (
     <nav aria-label="Where this step leads" className={cn("print:hidden", className)} data-stage={stage}>
-      <h2 className="font-heading text-xl font-bold leading-tight">Where this step leads</h2>{" "}
+      <h2 className={CARD_TITLE}>Where this step leads</h2>{" "}
       <ol className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-stretch">
         {before ? (
           <>

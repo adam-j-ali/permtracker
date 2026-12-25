@@ -31,6 +31,7 @@ import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { QueuePushAlert } from "@/components/tools/QueueEmployerPushAlerts";
 import { QueueTelegramAlert } from "@/components/tools/TelegramAlert";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * Filing months a live PERM case could plausibly carry: `newest` back to 2020.
@@ -187,7 +188,7 @@ export function QueueAlertForm({
   return (
     <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} className={cn(frame, "print:hidden")}>
       {bare ? null : (
-        <h2 className="font-heading text-xl font-bold">Email me when DOL reaches my month</h2>
+        <h2 className={CARD_TITLE}>Email me when DOL reaches my month</h2>
       )}{" "}
       {/* The queue is named from the prop: on the prevailing wage pages
           "analyst review" is the wrong queue, the PERM stage. */}

@@ -49,6 +49,7 @@ import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { formatDollars } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities"] as const;
@@ -197,7 +198,7 @@ export default async function PermWagesPage() {
           <ChapterNav items={chapters} className="mt-10" />
           {ladder ? (
             <section id="ladder" className="dark @container mt-10 border-2 shadow-hard border-black bg-[#141414] text-foreground p-6 sm:p-8">
-              <h2 className="font-heading text-2xl font-bold">
+              <h2 className={SECTION_TITLE}>
                 How PERM pay spreads, low to high
               </h2>{" "}
               <dl className="mt-6 grid [&>*]:min-w-0 grid-cols-2 gap-4 @md:grid-cols-3 @2xl:grid-cols-5">
@@ -347,7 +348,7 @@ export default async function PermWagesPage() {
         </div>
       </section>
       <section className="mt-12" aria-labelledby="wage-faqs">
-        <h2 id="wage-faqs" className="font-heading text-2xl font-bold">
+        <h2 id="wage-faqs" className={SECTION_TITLE}>
           Questions
         </h2>{" "}
         <FaqList items={FAQS} />

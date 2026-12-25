@@ -1,6 +1,7 @@
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { CasePromises } from "@/components/tools/CasePromises";
 import { cn } from "@/lib/utils";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The next-step box as it was before the one box (Dec 9 2026), for a page framed on another site: the one box's
@@ -50,7 +51,7 @@ export function PlainCaseNextStep({
 }: PlainCaseNextStepProps) {
   return (
     <section aria-label={label} className={cn("object p-5 sm:p-6", className)}>
-      <h2 className="text-balance font-heading text-xl font-bold leading-tight">{question}</h2>{" "}
+      <h2 className={`text-balance ${CARD_TITLE}`}>{question}</h2>{" "}
       <CasePromises className="mt-4" />{" "}
       <CaseLookupForm
         className="mt-4"

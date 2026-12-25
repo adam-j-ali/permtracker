@@ -28,7 +28,7 @@ import { splitForRows } from "@/lib/reviews/rows";
 import { newestReviewDay } from "@/lib/reviews/senjaParse";
 import { withSocialCard } from "@/lib/socialCard";
 import { cardDay } from "@/lib/reviews/cardDay";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { BAND_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
 
 const TITLE = "PERM Tracker Reviews";
@@ -112,7 +112,7 @@ export default async function ReviewsPage() {
           </div>
         </section>{" "}
         <section id="said" aria-labelledby="said-heading" className="mt-24 scroll-mt-24">
-          <h2 id="said-heading" className="text-center font-heading text-3xl font-bold sm:text-4xl">
+          <h2 id="said-heading" className={`text-center ${BAND_TITLE}`}>
             What people say
           </h2>{" "}
           <p className="mx-auto mt-3 max-w-2xl text-center text-base leading-relaxed text-muted-foreground">

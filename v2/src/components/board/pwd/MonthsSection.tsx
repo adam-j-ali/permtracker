@@ -2,6 +2,7 @@ import { MonthBars, type MonthBarsScheme } from "@/components/board/MonthBars";
 import { MonthDays, type MonthDaysMonth } from "@/components/board/MonthDays";
 import type { BoardBar, BoardGrain, BoardLens } from "@/lib/boardMonths";
 import { longDate } from "@convex/lib/months";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The wage request board's filing months (/pwd-cases#months): every month as a bar, filed in (how its requests stand
@@ -45,7 +46,7 @@ export function PwdMonthsSection({ bars, months, frontDay, frontMonth, where, fi
   };
   return (
     <section id="months" aria-labelledby="months-h" className="mt-12 scroll-mt-24">
-      <h2 id="months-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+      <h2 id="months-h" className={BAND_TITLE}>
         Every filing month
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">

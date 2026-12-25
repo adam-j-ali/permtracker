@@ -11,7 +11,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { buttonVariants } from "@/components/ui/button";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { reminderDaysInWords } from "@convex/lib/userDefaults";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -104,12 +104,12 @@ export default function PermDeadlineCalculatorPage() {
       </section>
 
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
 
       <section className="mt-12 bg-tint p-6 sm:p-8 border-2 shadow-hard border-border">
-        <h2 className="font-heading text-2xl font-bold">
+        <h2 className={SECTION_TITLE}>
           Working these out once is the easy part
         </h2>{" "}
         <MoreText gist="Move one date and PERM Tracker recalculates the rest and warns you." className="mt-3">

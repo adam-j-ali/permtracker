@@ -66,6 +66,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 /** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
 import { DECISIONS_DATASETS } from "./datasets";
 import { FoldCaret } from "@/components/data/Fold";
+import { BAND_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 export { DECISIONS_DATASETS };
 
 
@@ -239,7 +240,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
 
       {activity ? (
         <section id="day" className="mt-10 scroll-mt-24">
-          <h2 className="font-heading text-2xl font-bold">
+          <h2 className={SECTION_TITLE}>
             The cases DOL moved, day by day
           </h2>{" "}
           <details className="group/fold mt-2 max-w-3xl">
@@ -400,7 +401,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
 
       {extremes.busiest.length > 0 ? (
         <section className="mt-10">
-          <h2 className="font-heading text-2xl font-bold">
+          <h2 className={SECTION_TITLE}>
             The heaviest and lightest days
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -504,7 +505,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
   return (
     <section id="decisions" aria-labelledby="decisions-h" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
       <header className="max-w-2xl">
-        <h2 id="decisions-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+        <h2 id="decisions-h" className={BAND_TITLE}>
           PERM decisions over time
         </h2>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">

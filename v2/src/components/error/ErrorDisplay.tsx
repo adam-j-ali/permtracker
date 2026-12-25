@@ -10,6 +10,7 @@ import { WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 export interface ErrorAction {
   label: string;
@@ -42,7 +43,7 @@ export function ErrorDisplay({
       <Icon className="size-8 text-destructive-text" aria-hidden="true" />{" "}
 
       <div className="text-center">
-        <h2 className="font-heading text-xl font-bold text-foreground">
+        <h2 className={`text-foreground ${CARD_TITLE}`}>
           {title}
         </h2>{" "}
         <p className="mt-2 max-w-md text-base text-soft">{message}</p>

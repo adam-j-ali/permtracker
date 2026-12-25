@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SLICE_MAX, type ParsedSlice } from "@convex/lib/receiptSlices";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * A block's or a receipt range's steps (convex/lib/receiptSlices.ts): the ten ranges one character narrower, each a
@@ -27,7 +28,7 @@ export function SliceSteps({
   const last = slice.prefix.length >= SLICE_MAX;
   return (
     <section className="mt-10" aria-labelledby="steps-title">
-      <h2 id="steps-title" className="font-heading text-2xl font-bold">
+      <h2 id="steps-title" className={SECTION_TITLE}>
         Narrower and wider
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">

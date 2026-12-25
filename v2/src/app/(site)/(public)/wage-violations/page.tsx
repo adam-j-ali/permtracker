@@ -12,7 +12,7 @@ import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -65,7 +65,7 @@ function ProgramBlock({ p, first, last }: { p: WhdBoardProgram; first: number; l
   const id = p.program.toLowerCase().replace("-", "");
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="mt-12 border-t-2 border-border pt-8">
-      <h2 id={`${id}-h`} className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id={`${id}-h`} className={SECTION_TITLE}>
         {keepWhole(p.program)}
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base text-muted-foreground">{ABOUT[p.program]}</p>{" "}

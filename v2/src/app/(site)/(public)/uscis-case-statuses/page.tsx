@@ -24,7 +24,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { askingLines, ownNext, statusAnchor, USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { FoldCaret } from "@/components/data/Fold";
@@ -162,7 +162,7 @@ export default async function UscisCaseStatusesPage() {
               row
               title={
                 <hgroup className="min-w-0 flex-1">
-                  <h2 id={`${g.key}-title`} className={`border-2 border-foreground px-3 py-2 font-heading text-2xl font-bold ${headingBand(g.key)}`}>
+                  <h2 id={`${g.key}-title`} className={`border-2 border-foreground px-3 py-2 ${SECTION_TITLE} ${headingBand(g.key)}`}>
                     {keepWhole(g.name)}
                   </h2>{" "}
                   <p className="mt-2 max-w-2xl text-base">{keepWhole(g.means)}</p>
@@ -255,7 +255,7 @@ export default async function UscisCaseStatusesPage() {
         : null}{" "}
       {monthsDoc ? <FormEndingsTable doc={monthsDoc} /> : null}{" "}
       <section className="mt-10 max-w-2xl" aria-labelledby="tps-asylum-h">
-        <h2 id="tps-asylum-h" className="font-heading text-2xl font-bold">
+        <h2 id="tps-asylum-h" className={SECTION_TITLE}>
           <KeepWhole>{"TPS (Form I-821) and asylum (Form I-589)"}</KeepWhole>
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">

@@ -69,7 +69,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { pdHref } from "@/lib/priorityDateCohorts";
 import ShareButtons from "@/components/content/ShareButtons";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -301,7 +301,7 @@ export default async function VisaBulletinPage() {
             anchored
             className="mt-12"
             title={
-              <h2 className="font-heading text-2xl font-bold tracking-tight">
+              <h2 className={SECTION_TITLE}>
                 What the {monthLabel(last.bulletinMonth)} bulletin did
               </h2>
             }
@@ -395,7 +395,7 @@ export default async function VisaBulletinPage() {
         anchored
         className="mt-12"
         title={
-          <h2 id="two-countries" className="scroll-mt-24 font-heading text-2xl font-bold tracking-tight">
+          <h2 id="two-countries" className={`scroll-mt-24 ${SECTION_TITLE}`}>
             Two countries of birth, side by side
           </h2>
         }
@@ -407,7 +407,7 @@ export default async function VisaBulletinPage() {
         anchored
         className="mt-12"
         title={
-          <h2 className="font-heading text-2xl font-bold tracking-tight">
+          <h2 className={SECTION_TITLE}>
             What earlier {monthName(targetMonth)} bulletins did, by category
           </h2>
         }
@@ -452,7 +452,7 @@ export default async function VisaBulletinPage() {
         anchored
         className="mt-12"
         title={
-          <h2 id="bulletin-release" className="scroll-mt-24 font-heading text-2xl font-bold tracking-tight">
+          <h2 id="bulletin-release" className={`scroll-mt-24 ${SECTION_TITLE}`}>
             When it comes out
           </h2>
         }
@@ -491,7 +491,7 @@ export default async function VisaBulletinPage() {
           hint={`The employment-based limit by category, ${formatInt(spill.employmentTotal)} worldwide`}
           className="mt-12"
         >
-          <h2 className="font-heading text-2xl font-bold tracking-tight">The spillover, as the Department set it</h2>{" "}
+          <h2 className={SECTION_TITLE}>The spillover, as the Department set it</h2>{" "}
           <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
             For fiscal year {spill.fiscalYear}, the State Department set the employment-based limit at{" "}
             {formatInt(spill.employmentTotal)} worldwide: the statutory {formatInt(spill.employmentBase)} plus{" "}
@@ -554,7 +554,7 @@ export default async function VisaBulletinPage() {
       </div>
 
       <div className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
+        <h2 className={SECTION_TITLE}>FAQs</h2>{" "}
         <FaqList items={faqs} />
       </div>
 

@@ -14,9 +14,10 @@ import { Label } from "@/components/ui/label";
 import { formatInt, formatShare } from "@/lib/format";
 import type { CsvSpec } from "@/lib/lists/csv";
 import { unpackJudgeYear, type JudgeTableRow, type PackedJudges } from "@/lib/eoirJudges";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const SELECT_CLASS =
-  "mt-1.5 block min-h-11 w-full border-2 border-foreground bg-card px-3 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  `mt-1.5 block w-full ${FIELD_BOX}`;
 
 function shareCell(v: number | null) {
   return v === null ? <span className="text-sm text-muted-foreground">Too few</span> : formatShare(v);

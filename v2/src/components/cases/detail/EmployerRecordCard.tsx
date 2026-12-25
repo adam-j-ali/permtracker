@@ -20,6 +20,7 @@ import type { CaseType } from "@/lib/perm";
 import { stateName } from "@/lib/usStateNames";
 import { cn } from "@/lib/utils";
 import { fySpan } from "@/lib/permEras";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 const UNREADABLE = "The employer's records couldn't be read just now.";
 const RECENT_LABEL = "H-1B LCAs in the newest fiscal years";
@@ -160,7 +161,7 @@ function JobOrderMatchCard({ match }: { match: CaseJobOrder }) {
   );
   return (
     <section aria-labelledby="work-visa-job-order" className="object p-4 sm:p-6">
-      <h2 id="work-visa-job-order" className="font-heading text-xl font-bold">
+      <h2 id="work-visa-job-order" className={CARD_TITLE}>
         The job order is matched to its application
       </h2>{" "}
       <dl className="mt-2 grid grid-cols-1 gap-x-6 [&>*]:min-w-0 sm:grid-cols-2">
@@ -185,7 +186,7 @@ export function LcaWageCard({ wages }: { wages: CaseWages }) {
   const where = wages.state ? `in ${stateName(wages.state)}` : "across the country";
   return (
     <section aria-labelledby="work-visa-wage" className="object p-4 sm:p-6">
-      <h2 id="work-visa-wage" className="font-heading text-xl font-bold">
+      <h2 id="work-visa-wage" className={CARD_TITLE}>
         The wage beside others for this job
       </h2>{" "}
       <p className="mt-2 text-base" data-private>
@@ -208,7 +209,7 @@ export function LcaWageCard({ wages }: { wages: CaseWages }) {
 export function EmployerRecordView({ answer, kind }: { answer: CaseEmployerAnswer; kind: Exclude<CaseType, "green-card"> }) {
   return (
     <section aria-labelledby="work-visa-employer" className="object p-4 sm:p-6">
-      <h2 id="work-visa-employer" className="font-heading text-xl font-bold">
+      <h2 id="work-visa-employer" className={CARD_TITLE}>
         The employer in DOL&apos;s files
       </h2>{" "}
       {answer.ok && answer.employer ? (

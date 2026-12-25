@@ -10,6 +10,7 @@ import { SEASONAL_FLOOR, type SeasonalDay, type SeasonalReading } from "@/lib/se
 import { checkedLabel, clockLabel, easternDay } from "@/lib/time";
 import { dayName, lastLabel } from "@/lib/todaySoFar";
 import { longDate, monthDay } from "@convex/lib/months";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The seasonal and CNMI work board's newest day and its days (/seasonal-cases#today, #days), for the program picked:
@@ -106,7 +107,7 @@ export function SeasonalTodaySection({
     <>
       {reading && (reading.last || reading.before) ? (
         <section id="today" aria-labelledby="today-h" className="mt-12 scroll-mt-24">
-          <h2 id="today-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+          <h2 id="today-h" className={BAND_TITLE}>
             What DOL decided on its last working day
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -141,7 +142,7 @@ export function SeasonalTodaySection({
       ) : null}{" "}
 
       <section id="days" aria-labelledby="days-h" className="mt-12 scroll-mt-24">
-        <h2 id="days-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+        <h2 id="days-h" className={BAND_TITLE}>
           Each day
         </h2>{" "}
         <div className="mt-5 grid grid-cols-1 gap-2 lg:grid-cols-12 [&>*]:min-w-0">

@@ -13,9 +13,10 @@ import { PLAN_CATEGORIES, PLAN_COUNTRIES, type PlanCategory, type PlanCountry } 
 import { milestonesUpTo, planPatch, requiredMilestones, WHERE, type PlanUrlState, type WhereKey } from "./planUrl";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 export const FIELD =
-  "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  `mt-1.5 w-full ${FIELD_BOX}`;
 export const CHECK = "size-5 accent-primary";
 
 export const CATEGORY_LABEL: Record<PlanCategory, { long: string; short: string }> = {

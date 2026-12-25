@@ -16,7 +16,7 @@ import { NotFoundSuggestions } from "@/components/search/NotFoundSuggestions";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { APP_PAGE_TITLE } from "@/lib/pageTitle";
+import { APP_PAGE_TITLE, CARD_TITLE } from "@/lib/pageTitle";
 
 const DOORS = [
   { href: "/", label: "Home", Icon: HouseIcon },
@@ -56,7 +56,7 @@ export function NotFoundBody({
       </div>{" "}
 
       <div className="mt-12 flex items-end justify-between gap-4">
-        <h2 className="font-heading text-xl font-bold">Or go to</h2>{" "}
+        <h2 className={CARD_TITLE}>Or go to</h2>{" "}
         {/* A signpost, decorative beside the heading and the list of places. */}
         <BoldPicture name="signpost" framed className="w-28 shrink-0 sm:w-36" />
       </div>{" "}

@@ -11,6 +11,7 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { cn } from "@/lib/utils";
 import { RoadNumberForm } from "./RoadNumberForm";
 import { StartFromDates } from "./StartFromDates";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * Every way to add a case of one's own: any number (RoadNumberForm, convex/myRoad.ts), where a
@@ -41,7 +42,7 @@ export function AddToMyRoad({
       <div className="object object-mine p-5 sm:p-6">
         <div className="flex items-center gap-4">
           <PathIcon className="size-6 shrink-0 text-primary-text" weight="bold" aria-hidden="true" />{" "}
-          <h2 id="add-to-road-title" className="font-heading text-xl font-bold leading-tight sm:text-2xl">
+          <h2 id="add-to-road-title" className={CARD_TITLE}>
             Have a case or receipt number?
           </h2>
         </div>{" "}

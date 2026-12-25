@@ -91,6 +91,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 
 /** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
 import { WAIT_DATASETS } from "./datasets";
+import { BAND_TITLE } from "@/lib/pageTitle";
 export { WAIT_DATASETS };
 
 const DOL_SOURCE = "https://flag.dol.gov/processingtimes";
@@ -326,7 +327,7 @@ export async function WaitSection() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
-        <h2 id="wait-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+        <h2 id="wait-h" className={BAND_TITLE}>
           PERM processing times
         </h2>{" "}
         {/* Our own measured wait leads, dated; DOL's posted average follows with DOL's date. The sentence a search

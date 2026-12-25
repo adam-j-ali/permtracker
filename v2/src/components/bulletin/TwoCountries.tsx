@@ -7,6 +7,7 @@ import { CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
 import type { CountryKey, Cutoff } from "@/lib/perm";
 import { gapWords } from "@/lib/placeInLine";
 import { daysBetween } from "@/lib/time";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /** State's rules of chargeability, 22 CFR 42.12, read Dec 23 2026. The two exceptions are quoted word for word. A
  * parent not using a child's country is USCIS's Policy Manual, volume 7, part A, chapter 6, read the same day. */
@@ -41,7 +42,7 @@ export function compareWords(mine: { country: CountryKey; cutoff: Cutoff | null 
 }
 
 const CONTROL =
-  "mt-1 block min-h-11 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:ring-2 focus-visible:ring-primary";
+  `mt-1 block w-full ${FIELD_BOX}`;
 
 /**
  * One category's cutoffs for two countries of birth side by side, for a couple or a family who may be able to use

@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { hasEveryWord } from "@/lib/fuzzy";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The catalogue: pick a shape, a theme and a snippet format once, and every
@@ -458,7 +459,7 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
   return (
     <>
       <section className="mt-10 bg-tint p-5 sm:p-6 border-2 shadow-hard border-border">
-        <h2 className="font-heading text-2xl font-bold">Find one and set it up</h2>{" "}
+        <h2 className={SECTION_TITLE}>Find one and set it up</h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Search the badges, then pick a shape, a background and a snippet once for all of them.
         </p>
@@ -541,7 +542,7 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
 
       {groups.map((group) => (
         <section key={group} className="mt-12">
-          <h2 className="font-heading text-2xl font-bold">{group}</h2>{" "}
+          <h2 className={SECTION_TITLE}>{group}</h2>{" "}
           {GROUP_USE[group] ? <p className="mt-1 text-base leading-relaxed text-muted-foreground">{keepWhole(GROUP_USE[group])}</p> : null}{" "}
           {matrixOf(matches.filter((r) => r.group === group)) ? (
             <MatrixGroup

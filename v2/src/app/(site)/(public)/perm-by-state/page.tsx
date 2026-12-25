@@ -33,7 +33,7 @@ import { PageBasics } from "@/components/data/PageBasics";
 import { stateName } from "@/lib/usStateNames";
 import { formatInt } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { formatShareOf } from "@convex/lib/format";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -192,7 +192,7 @@ export default async function PermByStatePage() {
           {stateProfiles.length > 0 ? (
             <>
               <section className="mt-12">
-                <h2 className="font-heading text-2xl font-bold">
+                <h2 className={SECTION_TITLE}>
                   What each state files
                 </h2>{" "}
                 <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
@@ -215,7 +215,7 @@ export default async function PermByStatePage() {
               </section>
 
               <section className="mt-12">
-                <h2 className="font-heading text-2xl font-bold">
+                <h2 className={SECTION_TITLE}>
                   Every state&apos;s biggest occupation and biggest employer
                 </h2>{" "}
                 {/* How the names were grouped, and the worked example that

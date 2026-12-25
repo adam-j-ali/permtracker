@@ -4,8 +4,9 @@ import { useId } from "react";
 
 import { LAST_MONTHS, parseTimeFrame, timeFrameDays, type TimeFrame } from "@/lib/timeFrame";
 import { monthFromIndex, monthIndex, monthYear } from "@convex/lib/months";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
-const BOX = "min-h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal";
+const BOX = `w-full ${FIELD_BOX}`;
 const LABEL = "flex min-w-0 flex-[1_1_9.5rem] flex-col gap-1 text-sm font-semibold sm:max-w-64 sm:flex-[1_1_11rem]";
 
 /** One labelled choice in a row of them, the same size and look as the time frame's own. */

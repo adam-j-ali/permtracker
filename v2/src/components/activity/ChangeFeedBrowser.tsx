@@ -35,6 +35,7 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { useListSize, writeQuery } from "@/components/ui/pagination";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * Everything DOL moved on a day, searchable, filterable and sortable.
@@ -78,7 +79,7 @@ import { FoldCaret } from "@/components/data/Fold";
 const PAGE_SIZES = [10, 25, 50, 100, 250] as const;
 
 const CONTROL =
-  "w-full min-w-0 min-h-[44px] border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:text-muted-foreground";
+  `w-full disabled:cursor-not-allowed disabled:text-muted-foreground ${FIELD_BOX}`;
 const NAV =
   "min-h-[44px] border-2 border-input bg-card px-4 text-sm font-bold hover:bg-tint disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary";
 const LABEL =

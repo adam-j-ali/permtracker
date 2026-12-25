@@ -10,7 +10,7 @@ import type { OtherEmployerRecord } from "@/lib/db/otherEmployers";
 import type { SeasonalEmployerCase } from "@/lib/db/seasonalEmployers";
 import { longDate } from "@convex/lib/months";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PastFilingsNote } from "@/components/entities/PastFilingsNote";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -47,7 +47,7 @@ function SeasonalCaseList({
   if (cases.length === 0) return null;
   return (
     <section className="mt-10 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
-      <h2 className="font-heading text-xl font-bold">
+      <h2 className={CARD_TITLE}>
         {keepWhole(more
           ? `Its newest ${formatInt(cases.length)} H-2A, H-2B and CW-1 filings`
           : `Its ${formatInt(cases.length)} H-2A, H-2B and CW-1 ${cases.length === 1 ? "filing" : "filings"}`)}

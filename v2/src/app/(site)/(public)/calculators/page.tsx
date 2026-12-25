@@ -19,7 +19,7 @@ import { CalculatorTour } from "@/components/tools/CalculatorTour";
 import { SITE_URL } from "@/lib/constants/site";
 import { CALCULATOR_PAGES, pageName } from "@/lib/siteMap";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 // Its calculators run from the wage request to citizenship, the H-1B and OPT, so the title and H1 name more than PERM.
@@ -142,7 +142,7 @@ export default function CalculatorsPage() {
     </div>{" "}
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <section className="mt-8" data-answer="">
-        <h2 className="font-heading text-2xl font-bold">What do you want to know?</h2>{" "}
+        <h2 className={SECTION_TITLE}>What do you want to know?</h2>{" "}
         <div className="mt-4">
           <CalculatorTour />
         </div>{" "}
@@ -163,7 +163,7 @@ export default function CalculatorsPage() {
           input about you, so they get a row of plain records rather than
           another card with a diagram of a mechanism they do not have. */}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">
+        <h2 className={SECTION_TITLE}>
           Wages and approval rates in your field
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -202,7 +202,7 @@ export default function CalculatorsPage() {
       </section>
 
       <section className="mt-12 bg-tint p-6 sm:p-8 border-2 border-border">
-        <h2 className="font-heading text-xl font-bold">
+        <h2 className={CARD_TITLE}>
           Why some of these refuse to give you a number
         </h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">

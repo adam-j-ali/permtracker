@@ -5,6 +5,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { formatAsOf } from "@/lib/dolFormat";
 import { weekdayBars, weekdaySentence, type WeekdaysDoc } from "@/lib/uscisWeekdays";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** Which days of the week USCIS decides on, as the sample saw it: one bar a weekday, approvals under denials. */
 export function WeekdayDecisions({ doc, form }: { doc: WeekdaysDoc | null; form: string | null }) {
@@ -17,7 +18,7 @@ export function WeekdayDecisions({ doc, form }: { doc: WeekdaysDoc | null; form:
   const label = `${what} on an average day, by weekday`;
   return (
     <section aria-labelledby="weekday-title" className="mt-12">
-      <h2 id="weekday-title" className="font-heading text-2xl font-bold">
+      <h2 id="weekday-title" className={SECTION_TITLE}>
         <KeepWhole>{`${what} by day of the week`}</KeepWhole>
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">{weekdaySentence(bars)}</p>{" "}

@@ -22,7 +22,7 @@ import { getSamplePremium } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FEE_SCHEDULE } from "@/lib/perm";
 import { PREMIUM_GUIDE, PREMIUM_PAGE_FAQS, PREMIUM_ROWS } from "@/lib/premiumPage";
 import { DHS_PREMIUM_REFUNDS, premiumMeasured, premiumReallyTakes } from "@/lib/premiumSample";
@@ -251,7 +251,7 @@ export default async function PremiumProcessingPage() {
         </ul>
       </PageSection>{" "}
       <section className="mt-12" aria-labelledby="faq-h" id="questions">
-        <h2 id="faq-h" className="font-heading text-2xl font-bold">
+        <h2 id="faq-h" className={SECTION_TITLE}>
           Questions
         </h2>{" "}
         <FaqList items={faqs} />

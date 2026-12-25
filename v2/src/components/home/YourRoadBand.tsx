@@ -11,6 +11,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { ABOUT_TWO_HALVES } from "@/lib/constants/about";
 import { FILM_WAITING } from "@/lib/constants/films";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const GIVES = [
   { icon: BellRingingIcon, text: "An email the day DOL or USCIS moves your case", tile: "bg-foreground text-background" },
@@ -43,7 +44,7 @@ export function YourRoadBand() {
         className={`mx-auto ${HOME_WIDTH} grid grid-cols-1 gap-x-12 gap-y-6 px-4 py-12 [&>*]:min-w-0 sm:px-8 sm:py-16 lg:grid-cols-[1fr_1.1fr] lg:[grid-template-areas:'head_picture'_'gives_picture'_'film_film']`}
       >
         <div className="lg:self-end lg:[grid-area:head]">
-          <h2 id="home-your-road-h" className="font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="home-your-road-h" className={SECTION_TITLE}>
             Stop checking your case every day
           </h2>{" "}
           <p className="mt-2 max-w-xl text-base leading-relaxed text-soft">

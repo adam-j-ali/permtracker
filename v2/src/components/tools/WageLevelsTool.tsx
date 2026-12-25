@@ -24,6 +24,7 @@ import { WageProposalTable } from "@/components/tools/WageProposalTable";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
 import { FoldCaret } from "@/components/data/Fold";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The four prevailing wage levels for one occupation in one area, read live
@@ -33,7 +34,7 @@ import { FoldCaret } from "@/components/data/Fold";
  * Nothing is computed here.
  */
 
-const SELECT = "mt-1.5 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const SELECT = `mt-1.5 w-full ${FIELD_BOX}`;
 const usd = (n: number, digits = 0) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: digits, minimumFractionDigits: digits });
 
 type Result =

@@ -26,7 +26,7 @@ import { JUDGES_PATH, judgeHref, MIN_SHARE_DECISIONS, packJudges, shownJudges } 
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -150,7 +150,7 @@ export default async function ImmigrationJudgesPage() {
         ) : null}
       </FigureRow>{" "}
       <section aria-labelledby="busiest-title" className="mt-12">
-        <h2 id="busiest-title" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="busiest-title" className={SECTION_TITLE}>
           {`The ${busiest.length} judges with the most decisions`}
         </h2>{" "}
         {busiest[0] ? (
@@ -177,7 +177,7 @@ export default async function ImmigrationJudgesPage() {
         />
       </section>{" "}
       <section aria-labelledby="judges-title" className="mt-12">
-        <h2 id="judges-title" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="judges-title" className={SECTION_TITLE}>
           Every judge: search, filter, sort and download
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -188,7 +188,7 @@ export default async function ImmigrationJudgesPage() {
         </div>
       </section>{" "}
       <section aria-labelledby="judges-by-title" className="mt-12">
-        <h2 id="judges-by-title" className="font-heading text-2xl font-bold">
+        <h2 id="judges-by-title" className={SECTION_TITLE}>
           Judges by nationality and representation
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -207,7 +207,7 @@ export default async function ImmigrationJudgesPage() {
         </p>
       </section>{" "}
       <section aria-labelledby="clock-title" className="mt-12">
-        <h2 id="clock-title" className="font-heading text-2xl font-bold">
+        <h2 id="clock-title" className={SECTION_TITLE}>
           How long a court case has been open
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -218,7 +218,7 @@ export default async function ImmigrationJudgesPage() {
         </div>
       </section>{" "}
       <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
-        <h2 id="read-title" className="font-heading text-xl font-bold">
+        <h2 id="read-title" className={CARD_TITLE}>
           What a judge&apos;s figures can tell you
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">

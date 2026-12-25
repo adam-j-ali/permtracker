@@ -22,7 +22,7 @@ import { STORES_READ } from "@/lib/compare/phones";
 import { money, PLANS } from "@/lib/compare/plans";
 import { checkedPhrase, nameList, PERM_TRACKER, readingDays } from "@/lib/compare/trackers";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { SITE_URL } from "@/lib/constants/site";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -75,7 +75,7 @@ export default function UscisAppsPage() {
         <AppPicks rows={rows} picks={PICKS} ownHref={OWN_HREF} />
       </section>{" "}
       <section aria-labelledby="pick" className="mt-12 sm:mt-14">
-        <h2 id="pick" className="font-heading text-2xl font-bold">
+        <h2 id="pick" className={SECTION_TITLE}>
           What do you need it to do?
         </h2>{" "}
         <div className="mt-1">
@@ -85,7 +85,7 @@ export default function UscisAppsPage() {
         </div>
       </section>{" "}
       <section aria-labelledby="cost" className="mt-12 sm:mt-14">
-        <h2 id="cost" className="font-heading text-2xl font-bold">
+        <h2 id="cost" className={SECTION_TITLE}>
           What the cheapest monthly plan costs
         </h2>{" "}
         <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] [&>*]:min-w-0">
@@ -126,7 +126,7 @@ export default function UscisAppsPage() {
         <PhoneFold
           row
           title={
-            <h2 id="table" className="font-heading text-xl font-bold sm:text-2xl">
+            <h2 id="table" className={CARD_TITLE}>
               Every detail in one table
             </h2>
           }
@@ -137,7 +137,7 @@ export default function UscisAppsPage() {
         </PhoneFold>
       </section>{" "}
       <section aria-labelledby="faq" className="mt-12 sm:mt-14">
-        <h2 id="faq" className="font-heading text-2xl font-bold">
+        <h2 id="faq" className={SECTION_TITLE}>
           Questions
         </h2>{" "}
         <FaqList items={faq} openFirst={false} />

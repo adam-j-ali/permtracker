@@ -52,7 +52,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ISO_MONTH_RE } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 // A bulletin changes once a month; a day bounds any re-parse far below that.
@@ -264,7 +264,7 @@ function ChartTable({
 }) {
   return (
     <div className="mt-8">
-      <h2 className="font-heading text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>{" "}
+      <h2 className={CARD_TITLE}>{title}</h2>{" "}
       <p className="mt-1 text-sm text-muted-foreground">
         {since ? `Each cell shows the cutoff and its move since the ${since} bulletin.` : first}
       </p>{" "}
@@ -357,7 +357,7 @@ export default async function BulletinMonthPage({
       </p>{" "}
       {prev ? (
         <section aria-labelledby="moved" data-answer="" className="mt-6 border-2 shadow-hard-sm p-5 sm:p-6 bg-card border-border">
-          <h2 id="moved" className="font-heading text-xl font-bold">
+          <h2 id="moved" className={CARD_TITLE}>
             {`What moved since ${sinceLabel ?? "the bulletin before"}`}
           </h2>{" "}
           <p className="mt-1 text-sm text-muted-foreground">

@@ -49,7 +49,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
@@ -444,7 +444,7 @@ export async function FirmRankingsPage({ state }: { state: string }) {
           </EmptyState>
         )}{" "}
         <section className="mt-12">
-          <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+          <h2 className={SECTION_TITLE}>FAQs</h2>
           <FaqList items={FAQS} openFirst={false} />
         </section>{" "}
         <FinePrint summary="How these are counted" className="mt-8">

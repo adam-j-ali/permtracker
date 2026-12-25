@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { longDate } from "@convex/lib/months";
@@ -78,7 +78,7 @@ export async function generateMetadata({ params }: { params: Promise<{ tracker: 
 function Points({ title, items, mine }: { title: string; items: { key: string; row?: RowKey; text: string; note?: string }[]; mine?: boolean }) {
   return (
     <div className={cn("object bg-card p-4 sm:p-6", mine && "object-mine")}>
-      <h2 className="font-heading text-xl font-bold">{title}</h2>{" "}
+      <h2 className={CARD_TITLE}>{title}</h2>{" "}
       <ul className="mt-3 space-y-1.5 text-base sm:space-y-3">
         {items.map((i) =>
           // One of ours with more to say opens on a phone: thirteen notes in a row was a wall of words there.
@@ -151,7 +151,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
         <FinderDockPanel className="mt-6" />
       </FinderDock>{" "}
       <section aria-labelledby="short" className="mt-10">
-        <h2 id="short" className="font-heading text-2xl font-bold">
+        <h2 id="short" className={SECTION_TITLE}>
           The two at a glance
         </h2>{" "}
         {/* Side by side at every width: each with the first screen of its own site. */}
@@ -216,7 +216,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
       </section>{" "}
       {strengths.length ? (
         <section aria-labelledby="well" className="mt-10">
-          <h2 id="well" className="font-heading text-2xl font-bold">
+          <h2 id="well" className={SECTION_TITLE}>
             What {t.name} does well
           </h2>{" "}
           <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 [&>*]:min-w-0">
@@ -234,7 +234,7 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
         {alone.length ? <Points mine title={`What we have that ${t.name} doesn't`} items={alone.map((r) => ({ key: r.key, row: r.key, text: r.label, note: r.ours.note }))} /> : null}
       </section>{" "}
       <section aria-labelledby="every" className="mt-14">
-        <h2 id="every" className="font-heading text-2xl font-bold">
+        <h2 id="every" className={SECTION_TITLE}>
           Every question, side by side
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base text-soft">
@@ -313,13 +313,13 @@ export default async function TrackerAlternativePage({ params }: { params: Promi
         </p>
       </section>{" "}
       <section aria-labelledby="faq" className="mt-14">
-        <h2 id="faq" className="font-heading text-2xl font-bold">
+        <h2 id="faq" className={SECTION_TITLE}>
           Questions about {t.name}
         </h2>{" "}
         <FaqList items={faq} openFirst />
       </section>{" "}
       <nav aria-labelledby="more" className="mt-14">
-        <h2 id="more" className="font-heading text-2xl font-bold">
+        <h2 id="more" className={SECTION_TITLE}>
           The nearest others
         </h2>{" "}
         <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">

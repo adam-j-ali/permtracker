@@ -48,7 +48,7 @@ import { daysBetween, easternDay } from "@/lib/time";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { OCTOBER_HOLDS_DAY, SUSPENSION_RULE_URL, suspensionCheckpoint } from "@/lib/octoberHolds";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -156,7 +156,7 @@ const MOVES_SHOWN = 12;
 function OctoberSuspensions() {
   return (
     <section className="mt-10 max-w-3xl" aria-labelledby="october-suspensions">
-      <h2 id="october-suspensions" className="font-heading text-xl font-bold">
+      <h2 id="october-suspensions" className={CARD_TITLE}>
         {`The ${longDate(OCTOBER_HOLDS_DAY)} suspensions and the 180-day mark`}
       </h2>{" "}
       <p className="mt-2 text-base leading-relaxed text-soft">
@@ -288,7 +288,7 @@ export default async function EmployersUnderReviewPage() {
       </h1>{" "}
       {doc ? (
         <section aria-labelledby="hold-check" className="mt-6 border-2 border-border bg-card p-5 shadow-hard sm:p-6" data-answer>
-          <h2 id="hold-check" className="font-heading text-xl font-bold sm:text-2xl">
+          <h2 id="hold-check" className={CARD_TITLE}>
             Is your employer suspended or barred?
           </h2>{" "}
           <HoldCheck employers={doc.employers} alsoHeld={doc.alsoHeld} asOf={doc.asOf} logFrom={doc.logFrom} behind={doc.behind} debarred={debarred} />
@@ -317,7 +317,7 @@ export default async function EmployersUnderReviewPage() {
         <>
           {newest ? (
             <section className="mt-8 border-2 shadow-hard p-6 sm:p-8 bg-card border-border" aria-labelledby="newest-move" data-answer>
-              <h2 id="newest-move" className="font-heading text-lg font-bold sm:text-xl">
+              <h2 id="newest-move" className={CARD_TITLE}>
                 {`DOL's newest move: ${weekdayDate(newest.date)}`}
               </h2>{" "}
               <p className="mt-3 max-w-3xl font-heading text-2xl font-bold leading-snug tracking-tight sm:text-3xl">
@@ -367,7 +367,7 @@ export default async function EmployersUnderReviewPage() {
 
           {held.length > 0 ? (
             <section className="mt-10" aria-labelledby="on-hold-now" data-answer>
-              <h2 id="on-hold-now" className="font-heading text-xl font-bold">On hold right now</h2>{" "}
+              <h2 id="on-hold-now" className={CARD_TITLE}>On hold right now</h2>{" "}
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {`${formatInt(onHold)} PERM cases are on hold, ${formatShare(doc.pendingTotal ? onHold / doc.pendingTotal : 0)} of the ${formatInt(doc.pendingTotal)} DOL has pending, as of ${longDate(doc.asOf)}.`}
               </p>{" "}
@@ -426,7 +426,7 @@ export default async function EmployersUnderReviewPage() {
 
           {doc.logFrom && days.length > 0 ? (
             <section className="mt-10" aria-labelledby="when-moved">
-              <h2 id="when-moved" className="font-heading text-xl font-bold">When DOL moved them</h2>{" "}
+              <h2 id="when-moved" className={CARD_TITLE}>When DOL moved them</h2>{" "}
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {`Days DOL moved five or more of one employer's cases into or out of hold, from this site's daily record since ${longDate(doc.logFrom)}.`}
               </p>{" "}
@@ -456,7 +456,7 @@ export default async function EmployersUnderReviewPage() {
             </summary>
             <div className="border-t-2 border-border px-5 pb-6">
           <section className="mt-10 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
-            <h2 className="font-heading text-xl font-bold">Nationwide, as of {longDate(doc.asOf)}</h2>{" "}
+            <h2 className={CARD_TITLE}>Nationwide, as of {longDate(doc.asOf)}</h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               {formatInt(doc.pendingTotal)} PERM cases are pending. {formatInt(doc.nationwide[QUEUE_STATUS] ?? 0)} of them
               are in analyst review. The rest sit at one of these stages.
@@ -489,7 +489,7 @@ export default async function EmployersUnderReviewPage() {
 
 
           <section className="mt-10">
-            <h2 className="font-heading text-xl font-bold">Most cases outside the normal queue</h2>{" "}
+            <h2 className={CARD_TITLE}>Most cases outside the normal queue</h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               By count. The biggest filers lead this list because they file the
               most. The share list below corrects for size.
@@ -544,7 +544,7 @@ export default async function EmployersUnderReviewPage() {
           </section>{" "}
 
           <section className="mt-10">
-            <h2 className="font-heading text-xl font-bold">Highest share of their own queue</h2>{" "}
+            <h2 className={CARD_TITLE}>Highest share of their own queue</h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               Employers with at least {SHARE_FLOOR} pending cases, ranked by the
               share outside the normal queue. Below that floor a share is noise:
@@ -596,7 +596,7 @@ export default async function EmployersUnderReviewPage() {
           </section>{" "}
 
           <section className="mt-10">
-            <h2 className="font-heading text-xl font-bold">Every employer with five or more pending cases</h2>{" "}
+            <h2 className={CARD_TITLE}>Every employer with five or more pending cases</h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
               {formatInt(doc.employers.length)} employers. Search by name, sort any column, or
               download the table. Each name opens the employer&apos;s page. To see the
@@ -643,7 +643,7 @@ export default async function EmployersUnderReviewPage() {
 
       <section aria-labelledby="hold-questions" className="mt-12">
         <JsonLdScript schema={getFAQPageSchema(FAQS)} />
-        <h2 id="hold-questions" className="font-heading text-xl font-bold">
+        <h2 id="hold-questions" className={CARD_TITLE}>
           Questions about holds and suspensions
         </h2>{" "}
         <div className="mt-4">

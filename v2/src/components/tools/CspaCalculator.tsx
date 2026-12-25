@@ -19,6 +19,7 @@ import { bulletinsOf, type BulletinLine, type LineChartSet } from "@/lib/bulleti
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { readerToday } from "@/lib/readerToday";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /** The Label component's look, for the rows that are a group rather than one field. */
 const LABEL = "block text-sm font-semibold leading-none";
@@ -88,7 +89,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const SELECT =
-  "mt-1.5 block min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  `mt-1.5 block w-full ${FIELD_BOX}`;
 
 const long = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });

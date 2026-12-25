@@ -40,7 +40,7 @@ import {
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf, formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { sliceCoverage, sumBlockMixes, type SliceCoverage, type SliceFigures } from "@/lib/receiptSliceFigures";
 import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
@@ -249,7 +249,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
 
       {forms.length ? (
         <section className="mt-10" aria-labelledby="forms-title">
-          <h2 id="forms-title" className="font-heading text-2xl font-bold">
+          <h2 id="forms-title" className={SECTION_TITLE}>
             Each form in {prefix}
           </h2>{" "}
           <ScrollBox cue className="mt-4" label={`Each form in ${prefix}`}>

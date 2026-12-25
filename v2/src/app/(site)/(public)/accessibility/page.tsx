@@ -16,7 +16,7 @@ import Link from "next/link";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { MoreText } from "@/components/data/MoreText";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 export const dynamic = "force-static";
@@ -50,7 +50,7 @@ export default function AccessibilityPage() {
 
         <div className="prose prose-neutral dark:prose-invert max-w-none space-y-6">
           <section>
-            <h2 className="font-heading text-2xl font-bold mt-2 mb-4">The standard</h2>{" "}
+            <h2 className={`mt-2 mb-4 ${SECTION_TITLE}`}>The standard</h2>{" "}
             <MoreText gist={"Built to WCAG 2.2 AA, which covers Section 508; no third-party audit yet."}>
               <p className="text-soft leading-relaxed">
                 PERM Tracker builds to the Web Content Accessibility Guidelines (WCAG) 2.2
@@ -64,7 +64,7 @@ export default function AccessibilityPage() {
           </section>{" "}
 
           <section>
-            <h2 className="font-heading text-2xl font-bold mt-8 mb-4">What that means here</h2>{" "}
+            <h2 className={`mt-8 mb-4 ${SECTION_TITLE}`}>What that means here</h2>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4">
               <li id="dark-mode">Body text is at least 16px and text contrast is at least 4.5:1 (3:1 for large text), in light and dark mode.</li>{" "}
               <li>Every control can be reached and operated from a keyboard, with a visible focus state, and nothing depends on hovering.</li>{" "}
@@ -77,7 +77,7 @@ export default function AccessibilityPage() {
           </section>{" "}
 
           <section>
-            <h2 className="font-heading text-2xl font-bold mt-8 mb-4">Known limits</h2>{" "}
+            <h2 className={`mt-8 mb-4 ${SECTION_TITLE}`}>Known limits</h2>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4">
               <li>Some government documents are shown as the printed first page of a PDF; the text of each is linked beside the image.</li>{" "}
               <li>The bot check on the sign-up, password-reset and contact forms is a third party&apos;s widget. It renders its own markup, which this site can&apos;t change.</li>{" "}
@@ -86,7 +86,7 @@ export default function AccessibilityPage() {
           </section>{" "}
 
           <section>
-            <h2 className="font-heading text-2xl font-bold mt-8 mb-4">Report a barrier</h2>{" "}
+            <h2 className={`mt-8 mb-4 ${SECTION_TITLE}`}>Report a barrier</h2>{" "}
             <p className="text-soft leading-relaxed">
               If something on this site is hard or impossible for you to use, email{" "}
               <a href="mailto:support@permtracker.app?subject=Accessibility" className="font-bold link">

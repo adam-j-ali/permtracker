@@ -21,7 +21,7 @@ import { getFreshness, type DatasetFreshness } from "@/lib/db/publicData";
 import { getServerReport } from "@/lib/db/serverHealth";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { sourceState, sourceStatusRows, statusVerdict, type SourceState, type VerdictTone } from "@/lib/sourceStatus";
@@ -110,7 +110,7 @@ export default async function StatusPage() {
         </p>
       </header>{" "}
       <section data-answer="" aria-labelledby="verdict" className="object mt-8 max-w-3xl p-5 sm:p-6">
-        <h2 id="verdict" className="flex items-start gap-3 font-heading text-2xl font-bold">
+        <h2 id="verdict" className={`flex items-start gap-3 ${SECTION_TITLE}`}>
           <mark.Icon weight="fill" className={`mt-0.5 size-8 shrink-0 ${mark.tone}`} aria-hidden="true" />{" "}
           <span>{keepWhole(verdict.headline)}</span>
         </h2>{" "}

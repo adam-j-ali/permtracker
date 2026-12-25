@@ -8,7 +8,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 import { i751WindowDays } from "@convex/lib/perm/calculators/conditionalResidence";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -91,7 +91,7 @@ export default function I751FilingWindowPage() {
         <I751WindowCalculator />
       </section>
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
       <ToolPageFooter

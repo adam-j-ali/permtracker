@@ -32,7 +32,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
-import { APP_PAGE_TITLE } from "@/lib/pageTitle";
+import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { YourGreenCardHome } from "./YourGreenCardHome";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
@@ -186,7 +186,7 @@ export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): Reac
   const running = !!k && today >= k.start;
   return (
     <section aria-labelledby="your-opt" className="object object-mine p-5 sm:p-7">
-      <h2 id="your-opt" className="font-heading text-2xl font-bold">
+      <h2 id="your-opt" className={SECTION_TITLE}>
         <KeepWhole>Your OPT</KeepWhole>
       </h2>{" "}
       {running ? <UsedBar share={k.used / k.limit} tone="warn" /> : null}{" "}
@@ -226,7 +226,7 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
   return (
     <section aria-labelledby="your-h1b" className="object object-mine p-5 sm:p-7">
       {titled ? (
-        <h2 id="your-h1b" className="font-heading text-2xl font-bold">
+        <h2 id="your-h1b" className={SECTION_TITLE}>
           <KeepWhole>Your H-1B</KeepWhole>
         </h2>
       ) : (

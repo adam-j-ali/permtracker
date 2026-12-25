@@ -14,6 +14,7 @@ import { pdHref } from "@/lib/priorityDateCohorts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { statusPath, uscisStatusTitle, whatToDo } from "@/lib/uscis/statusGroups";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, decidedOnLine, QUEUED_READ_MINUTES } from "@/lib/uscisSample";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * A typed receipt's answer, first on /uscis-case-status: the last status our sample saw for this exact number, as a
@@ -55,7 +56,7 @@ export function ReceiptStatusCard({
           <ClockIcon className="h-4 w-4" weight="bold" aria-hidden="true" />
           Queued
         </p>{" "}
-        <h2 id="status-card-title" className="mt-3 font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="status-card-title" className={`mt-3 ${SECTION_TITLE}`}>
           We haven&apos;t checked this number yet
         </h2>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed">
@@ -92,7 +93,7 @@ export function ReceiptStatusCard({
       <p className={`mt-3 inline-flex items-center gap-2 border-2 border-foreground px-3 py-1 text-base font-bold ${CASE_STATUS_FILL[tint]}`}>
         {SAMPLE_GROUP_WORD[seen.grp] ?? seen.grp}
       </p>{" "}
-      <h2 id="status-card-title" className="mt-3 font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id="status-card-title" className={`mt-3 ${SECTION_TITLE}`}>
         {seen.status}
       </h2>{" "}
       {elsewhere ? (

@@ -21,6 +21,7 @@ import { focusLabel } from "@/lib/firmProfile";
 import { entityHref } from "@/lib/entityPayload";
 import { useFocusNext } from "@/components/ui/use-focus-next";
 import { PagedList } from "@/components/ui/paged-list";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 export type FirmClaimsData = FunctionReturnType<typeof api.firmClaims.listForAdmin>;
 type Claim = FirmClaimsData["review"][number];
@@ -302,7 +303,7 @@ function EditCard({ e }: { e: Edit }) {
 function Group({ title, note, claims }: { title: string; note: string; claims: Claim[] }) {
   return (
     <section>
-      <h2 className="font-heading text-xl font-bold">
+      <h2 className={CARD_TITLE}>
         {title} <span className="tabular-nums text-muted-foreground">{claims.length}</span>
       </h2>{" "}
       <p className="mt-1 text-sm text-muted-foreground">{note}</p>{" "}
@@ -329,7 +330,7 @@ export function FirmClaimsPanel({ data }: { data: FirmClaimsData | undefined }) 
         claims={data.review}
       />{" "}
       <section>
-        <h2 className="font-heading text-xl font-bold">
+        <h2 className={CARD_TITLE}>
           Profile changes waiting <span className="tabular-nums text-muted-foreground">{data.edits.length}</span>
         </h2>{" "}
         <p className="mt-1 text-sm text-muted-foreground">

@@ -16,11 +16,12 @@ import { SOC_CODE_RE } from "@/lib/socCode";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { JobStateWages } from "./JobStateWages";
 import { FoldCaret } from "@/components/data/Fold";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 // Asked for by few, so its questions load only when opened.
 const LevelEstimator = dynamic(() => import("@/components/tools/LevelEstimator").then((m) => m.LevelEstimator));
 
-const CONTROL = "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+const CONTROL = `w-full ${FIELD_BOX}`;
 const STATES = Object.entries(US_STATE_NAMES).sort((a, b) => a[1].localeCompare(b[1]));
 
 type Field = "socCode" | "jobOrderState" | "pwdWageLevel";

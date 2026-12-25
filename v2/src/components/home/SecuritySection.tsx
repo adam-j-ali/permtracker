@@ -4,6 +4,7 @@ import { RecordList } from "@/components/data/RecordList";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { IDLE_SIGN_OUT_MINUTES } from "@/lib/auth/session";
 import { HOME_WIDTH } from "./homeWidth";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * How a practice's client data is protected, as one plain list. Each line is
@@ -27,7 +28,7 @@ export function SecuritySection() {
           <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center border-2 border-black bg-primary text-black">
             <LockKeyIcon weight="bold" className="size-6" />
           </span>{" "}
-          <h2 id="security-title" className="font-heading text-3xl font-bold sm:text-4xl">
+          <h2 id="security-title" className={BAND_TITLE}>
             Your client data, protected
           </h2>
         </div>{" "}

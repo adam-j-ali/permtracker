@@ -8,9 +8,11 @@ import { WaitBar } from "@/components/board/BoardParts";
 import { estimateScheduling, type SchedulingEstimate, type SchedulingReading } from "@/lib/consular/interviewEstimate";
 import { IV_CATEGORIES, IV_CATEGORY_LABEL, type IvCategory } from "@/lib/consular/scheduling";
 import { longDate, monthYear } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const CONTROL =
-  "w-full min-w-0 min-h-[44px] border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary";
+  `w-full ${FIELD_BOX}`;
 
 /** "8 months", "1 month". */
 const months = (n: number) => `${n} month${n === 1 ? "" : "s"}`;
@@ -41,7 +43,7 @@ export function InterviewEstimate({
 
   return (
     <section id="interview" aria-labelledby={`${id}-h`} className={className}>
-      <h2 id={`${id}-h`} className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id={`${id}-h`} className={SECTION_TITLE}>
         When will my interview be scheduled?
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">

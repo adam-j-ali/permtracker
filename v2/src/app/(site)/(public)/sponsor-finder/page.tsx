@@ -42,6 +42,8 @@ import { US_STATE_NAMES, stateName } from "@/lib/usStateNames";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PendingLink } from "@/components/ui/pending-link";
 import { GuideNext } from "@/components/content/GuideNext";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * Find a green card sponsor by job, place and what its record shows: the
@@ -67,7 +69,7 @@ export const metadata: Metadata = withSocialCard({
 
 const STATES = new Set(Object.keys(US_STATE_NAMES));
 const FIELD =
-  "min-h-[44px] w-full border-2 border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary";
+  `w-full ${FIELD_BOX}`;
 const NONE = "—";
 
 interface Column {
@@ -445,7 +447,7 @@ export default async function SponsorFinderPage({
           </p>
         ) : (
           <section className="mt-8" aria-labelledby="results">
-            <h2 id="results" className="font-heading text-2xl font-bold">
+            <h2 id="results" className={SECTION_TITLE}>
               {found.total === 0
                 ? "No sponsor matches every filter"
                 : `${formatInt(found.total)} ${found.total === 1 ? "sponsor matches" : "sponsors match"}`}

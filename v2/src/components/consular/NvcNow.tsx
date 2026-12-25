@@ -18,6 +18,7 @@ import { NVC_TIMES_PATH, NVC_WEEKS_ID, nvcStepsIn, nvcWeeks, type NvcStepKey, ty
 import { softFail } from "@/lib/softRead";
 import { cn } from "@/lib/utils";
 import { longDate, monthDay } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The weeks a card draws: about three months. */
 const WEEKS = 12;
@@ -44,7 +45,7 @@ export async function NvcNow({ className, own = false }: { className?: string; o
   });
   return (
     <section aria-labelledby="nvc-now-h" className={cn("object p-5 sm:p-6", className)}>
-      <h2 id="nvc-now-h" className="font-heading text-2xl font-bold">
+      <h2 id="nvc-now-h" className={SECTION_TITLE}>
         Where the National Visa Center is this week
       </h2>{" "}
       <dl className={cn("mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0", rows.length > 2 ? "lg:grid-cols-3" : "sm:grid-cols-2")}>

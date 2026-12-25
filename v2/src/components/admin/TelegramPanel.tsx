@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatInt } from "@/lib/format";
 import { PagedList } from "@/components/ui/paged-list";
 import { PagedTable } from "@/components/ui/paged-table";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export type TelegramData = FunctionReturnType<typeof api.adminTelegram.getTelegram>;
 
@@ -61,7 +62,7 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
       : { tone: "border-data-good", text: "Working: nothing failed in the last 24 hours." };
   return (
     <section aria-labelledby="telegram-h" className="space-y-5">
-      <h2 id="telegram-h" className="font-heading text-2xl font-bold">
+      <h2 id="telegram-h" className={SECTION_TITLE}>
         Telegram bot
       </h2>{" "}
       <p className={`border-l-4 ${status.tone} bg-card px-4 py-3 text-base`}>{status.text}</p>{" "}

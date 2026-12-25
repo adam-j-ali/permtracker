@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * What one employer's H-1B LCAs were for: new hires against transfers, the
@@ -90,7 +91,7 @@ export function LcaProfile({
 
   return (
     <section className={cn("mt-10 border-2 shadow-hard p-6 sm:p-8 bg-card border-border", className)}>
-      <h2 className="font-heading text-xl font-bold"><KeepWhole>{"What its H-1B LCAs were for"}</KeepWhole></h2>{" "}
+      <h2 className={CARD_TITLE}><KeepWhole>{"What its H-1B LCAs were for"}</KeepWhole></h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
         From DOL&apos;s LCA files{p.fyFrom ? `, FY${p.fyFrom} on` : ""}: {formatInt(p.filings)}{" "}
         {p.filings === 1 ? "LCA" : "LCAs"} filed by {name}

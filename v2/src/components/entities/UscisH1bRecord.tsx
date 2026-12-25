@@ -16,6 +16,7 @@ import { formatInt } from "@/lib/format";
 import { formatShareOf } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * What USCIS decided on one employer's H-1B petitions, year by year, from its
@@ -50,7 +51,7 @@ export function UscisH1bRecord({
 
   return (
     <section className={cn("mt-10 border-2 shadow-hard p-6 sm:p-8 bg-card border-border", className)}>
-      <h2 className="font-heading text-xl font-bold"><KeepWhole>{"What USCIS decided on its H-1B petitions"}</KeepWhole></h2>{" "}
+      <h2 className={CARD_TITLE}><KeepWhole>{"What USCIS decided on its H-1B petitions"}</KeepWhole></h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
         Workers approved and denied on USCIS&apos;s first decision, FY{first} to FY{newest.fy}
         {throughLabel && through && through < `${newest.fy}-09-30` ? ` (through ${throughLabel})` : ""}, from{" "}

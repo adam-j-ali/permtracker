@@ -8,6 +8,7 @@ import { ACCOUNT_ANSWERS, answerUrl } from "@/lib/uscis/accountAddresses";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { normaliseReceipt } from "@/lib/uscis/receipt";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The pages a person's own USCIS account answers at, one for each thing it knows, opened in their own browser: they
@@ -49,7 +50,7 @@ export function AccountAnswerLinks() {
             id={`${uid}-form`}
             value={form}
             onChange={(e) => setForm(e.target.value)}
-            className="mt-2 block min-h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={`mt-2 block h-12 w-full ${FIELD_BOX}`}
           >
             {FORMS.map((f) => (
               <option key={f} value={f}>

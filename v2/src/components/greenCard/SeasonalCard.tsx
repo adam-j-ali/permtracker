@@ -5,6 +5,7 @@ import { CaseActions } from "@/components/cases/CaseActions";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** A worker's own H-2A, H-2B or CW-1 case at a glance: its two steps, its numbers, and its page for the rest. */
 export function SeasonalCard({ c, title }: { c: Record<string, unknown> & { _id: string }; title: string }): ReactNode {
@@ -13,7 +14,7 @@ export function SeasonalCard({ c, title }: { c: Record<string, unknown> & { _id:
   const receipt = typeof c.h2ReceiptNumber === "string" ? c.h2ReceiptNumber : null;
   return (
     <section aria-labelledby={heading} className="object object-mine p-5 sm:p-7">
-      <h2 id={heading} className="font-heading text-2xl font-bold">
+      <h2 id={heading} className={SECTION_TITLE}>
         {keepWhole(title)}
       </h2>{" "}
       <ol aria-label="Step by step" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">

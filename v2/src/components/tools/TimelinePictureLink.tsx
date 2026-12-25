@@ -5,6 +5,7 @@ import { exampleCard, pictureAlt } from "@/lib/timelinePicture";
 import { layoutPicture } from "@/lib/timelinePictureLayout";
 
 import { TimelinePictureSvg } from "./TimelinePictureSvg";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The way to the timeline picture from the pages people read while they wait (the receipt lookup, the I-485 and
@@ -20,7 +21,7 @@ export function TimelinePictureLink({ note, className }: { note?: string; classN
     <section aria-labelledby="timeline-picture-h" className={`grid grid-cols-1 items-center gap-6 sm:grid-cols-[minmax(0,14rem)_1fr] [&>*]:min-w-0 ${className ?? ""}`}>
       <TimelinePictureSvg layout={LAYOUT} label={ALT} className="block h-auto w-full max-w-[14rem] border-2 border-border" />{" "}
       <div>
-        <h2 id="timeline-picture-h" className="font-heading text-2xl font-bold">
+        <h2 id="timeline-picture-h" className={SECTION_TITLE}>
           Share your timeline as a picture
         </h2>{" "}
         <p className="mt-2 max-w-prose text-base leading-relaxed text-soft">

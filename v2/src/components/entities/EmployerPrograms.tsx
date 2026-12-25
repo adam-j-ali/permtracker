@@ -14,6 +14,7 @@ import {
 } from "@/lib/employerPrograms";
 import { formatDollars, formatInt, formatShare } from "@/lib/format";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * One employer across DOL's programs, as a ledger.
@@ -68,7 +69,7 @@ export function EmployerPrograms({
     <section className={heading ? "mt-10" : undefined}>
       {heading ? (
         <>
-          <h2 className="font-heading text-xl font-bold">Across DOL&apos;s programs</h2>{" "}
+          <h2 className={CARD_TITLE}>Across DOL&apos;s programs</h2>{" "}
           <p className="mt-2 max-w-3xl text-base text-soft">
             {keepWhole(perm ? "The wage request, the PERM and the H-1B labor condition application" : "Each program it files")}
             {keepWhole(perm && seasonal ? ", and its seasonal H-2A, H-2B and CW-1 work" : "")}, one line each.

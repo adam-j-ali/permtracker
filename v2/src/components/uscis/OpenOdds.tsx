@@ -12,6 +12,7 @@ import { oddsLine, orderLine, perHundred, spanDays, startMonth, yearApart, type 
 import { formatShareOf } from "@convex/lib/format";
 import { formatInt } from "@/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const FORM = "form";
 const FILED = "filed";
@@ -93,7 +94,7 @@ export function OpenOdds({ span, forms }: { span: Pick<OpenOddsDoc, "from" | "to
         </div>
       </div>{" "}
       <section aria-labelledby="odds-months" className="mt-10">
-        <h2 id="odds-months" className="font-heading text-2xl font-bold">{`${now.form}s approved, by the month filed`}</h2>{" "}
+        <h2 id="odds-months" className={SECTION_TITLE}>{`${now.form}s approved, by the month filed`}</h2>{" "}
         {order ? <p className="mt-2 max-w-2xl text-base leading-relaxed">{keepWhole(order)}</p> : null}{" "}
         <ColumnChart
           columns={now.months.map((m) => ({
@@ -119,7 +120,7 @@ export function OpenOdds({ span, forms }: { span: Pick<OpenOddsDoc, "from" | "to
       </section>{" "}
       {now.statuses.length > 1 ? (
         <section aria-labelledby="odds-statuses" className="mt-10">
-          <h2 id="odds-statuses" className="font-heading text-2xl font-bold">What their status said first</h2>{" "}
+          <h2 id="odds-statuses" className={SECTION_TITLE}>What their status said first</h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed">{keepWhole(`${now.form}s by the status they showed on ${day(span.from)}, and the share approved by ${day(span.to)}.`)}</p>{" "}
           <BarRows
             label={`${now.form}s approved, by the status shown first`}

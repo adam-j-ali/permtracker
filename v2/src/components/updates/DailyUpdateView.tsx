@@ -31,7 +31,7 @@ import { splitShareLine } from "@/lib/shareWords";
 import { daytimeChecksRunning, nextCheckLabel } from "@/lib/sweepSchedule";
 import { checkedLabel, easternDay } from "@/lib/time";
 import { soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { BAND_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate, shortDate, weekdayName } from "@convex/lib/months";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -201,7 +201,7 @@ export function DailyUpdateView({
     >
       {section ? (
         <header>
-          <h2 id="today-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+          <h2 id="today-h" className={BAND_TITLE}>
             Today&apos;s decisions
           </h2>{" "}
           <p className="mt-2 text-base text-soft">

@@ -18,6 +18,7 @@ import {
 } from "@convex/lib/dailyReportCompose";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PagedList } from "@/components/ui/paged-list";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 const WORD: Record<SectionStatus, string> = {
   fail: "Failing",
@@ -44,7 +45,7 @@ export function MonitorPanel() {
   if (!report) {
     return (
       <section className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-        <h2 className="font-heading text-xl font-bold">Daily monitor</h2>{" "}
+        <h2 className={CARD_TITLE}>Daily monitor</h2>{" "}
         <p className="mt-2 text-base text-muted-foreground">
           No report yet. The first one arrives the morning after the daily-monitor workflow is live, around 7:30 AM
           Eastern.
@@ -57,7 +58,7 @@ export function MonitorPanel() {
   return (
     <div className="space-y-6">
       <section aria-labelledby="monitor-h" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-        <h2 id="monitor-h" className="font-heading text-xl font-bold">
+        <h2 id="monitor-h" className={CARD_TITLE}>
           {`Daily report, ${dayLabel(report.day)}`}
         </h2>{" "}
         {/* A day, its verdict, and for a red day the parts that were red: a row of red chips said nothing to act on. */}

@@ -8,6 +8,7 @@ import { formatInt } from "@/lib/format";
 import { softFail } from "@/lib/softRead";
 import { SELF_REPORTED } from "@convex/lib/consularReport";
 import { longDate } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** How many reports a step needs before one consulate's page shows it. */
 const AT_A_CONSULATE_FLOOR = 5;
@@ -20,7 +21,7 @@ export function K1ReportedWaitsView({ k1, asOf, place, className = "mt-14" }: { 
   const { petition, interview } = k1;
   return (
     <section className={className} aria-labelledby="k1-reported">
-      <h2 id="k1-reported" className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id="k1-reported" className={SECTION_TITLE}>
         <KeepWhole>{"What people with a K-1 report"}</KeepWhole>
       </h2>{" "}
       <FigureRow className="mt-6">

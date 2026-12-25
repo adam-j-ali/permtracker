@@ -10,6 +10,7 @@ import { CHECK, Field, FIELD } from "./CaseInputs";
 import { dayLabel, usd } from "./format";
 import { NumberBox } from "./NumberBox";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The most people one case files for, the fee schedule's own limit. */
 export const MAX_PEOPLE = 20;
@@ -78,7 +79,7 @@ export function PlanCosts({
 
   return (
     <section aria-labelledby={ids("h")} className="mt-14">
-      <h2 id={ids("h")} className="font-heading text-2xl font-bold">
+      <h2 id={ids("h")} className={SECTION_TITLE}>
         What it costs, and when
       </h2>{" "}
       <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] [&>*]:min-w-0">

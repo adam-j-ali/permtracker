@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import type { WorkPost } from "@/lib/db/consularPosts";
 import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The consulates with work, student and visitor visas alone, under their country, each linked to its page. */
 export function WorkPostList({ posts, className }: { posts: readonly WorkPost[]; className?: string }) {
@@ -14,7 +15,7 @@ export function WorkPostList({ posts, className }: { posts: readonly WorkPost[];
   const groups = [...byCountry].sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b));
   return (
     <section className={className} aria-labelledby="work-posts">
-      <h2 id="work-posts" className="font-heading text-2xl font-bold">
+      <h2 id="work-posts" className={SECTION_TITLE}>
         Consulates for work, student and visitor visas
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base text-muted-foreground">

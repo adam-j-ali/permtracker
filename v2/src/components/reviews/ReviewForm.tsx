@@ -21,6 +21,7 @@ import { NOTE_MAX, REVIEW_NAME_MAX, REVIEW_TEXT_MAX, type ReviewField } from "@c
 import { FormCheck, type FormCheckHandle } from "@/components/security/FormCheck";
 import { FORM_CHECK_ACTIONS } from "@convex/lib/formCheck";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The site's review form, kept to the least a person has to do (the owner's call, Oct 23 2026): tap the stars, write something if they want, a name, an email if they
@@ -319,7 +320,7 @@ export function ReviewForm() {
           ))}
         </div>{" "}
         {/* Focus lands on the heading, so a screen reader starts with it and reads on. */}
-        <h2 ref={thanks} tabIndex={-1} className="mt-6 font-heading text-3xl font-bold outline-none">
+        <h2 ref={thanks} tabIndex={-1} className={`mt-6 outline-none ${BAND_TITLE}`}>
           {keepWhole(words.title)}
         </h2>{" "}
         <p className="mt-3 text-lg leading-relaxed text-soft">{words.body}</p>{" "}

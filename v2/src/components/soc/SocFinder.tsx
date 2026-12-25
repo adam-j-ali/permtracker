@@ -13,6 +13,7 @@ import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { DidYouMean, useNameSuggestions } from "@/components/search/DidYouMean";
 import { dataFetch } from "@/lib/net/dataFetch";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The job code finder: a job title or a code in, the codes employers filed it under out, each with
@@ -132,7 +133,7 @@ export function SocFinder({ examples }: { examples: { slug: string; title: strin
               maxLength={MAX}
               autoComplete="off"
               placeholder="Data scientist"
-              className="h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={`h-12 w-full ${FIELD_BOX}`}
             />
           </RecentSearchesField>{" "}
           <button type="submit" className={buttonVariants({ size: "lg" })}>

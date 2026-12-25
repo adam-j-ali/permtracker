@@ -11,6 +11,7 @@ import { api } from "@convex/_generated/api";
 import { ALERT_ROUTES, CHANNEL_ORDER, CHANNEL_WORDS, RUNS_WORDS } from "@convex/lib/alertRoutes";
 import { type AlertTone, alertState } from "@/lib/admin/alertRouteState";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 const TONE_WORD: Record<AlertTone, string> = { on: "On now", seen: "Lately", clear: "Clear", unknown: "Latest" };
 const TONE_CLASS: Record<AlertTone, string> = {
@@ -26,7 +27,7 @@ export function AlertRoutesPanel() {
 
   return (
     <section aria-labelledby="alert-routes-h" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-      <h2 id="alert-routes-h" className="font-heading text-xl font-bold">
+      <h2 id="alert-routes-h" className={CARD_TITLE}>
         Where each alert goes
       </h2>{" "}
       <p className="mt-2 text-base text-muted-foreground">

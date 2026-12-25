@@ -11,6 +11,7 @@ import type { Seen } from "@/lib/greenCard/sinceLastLook";
 import { changedSince } from "@/lib/greenCard/today";
 import { forCase } from "@/lib/myCase/whose";
 import { readerToday } from "@/lib/readerToday";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const KEY = "pt-home-today";
 
@@ -42,7 +43,7 @@ export function TodayCard({ numbers, doNow, whose }: Pick<GreenCardHomeData, "nu
   if (changed.length === 0 && !doNow) return null;
   return (
     <section aria-labelledby="today-title" className="object object-todo p-5 sm:p-6">
-      <h2 id="today-title" className="font-heading text-2xl font-bold">
+      <h2 id="today-title" className={SECTION_TITLE}>
         Today
       </h2>{" "}
       {changed.length > 0 ? (

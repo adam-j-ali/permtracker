@@ -59,7 +59,7 @@ import { formatInt } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { formatShareOf } from "@convex/lib/format";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -262,7 +262,7 @@ export default async function I140AwaitingVisaPage() {
 
           {history && history.asOfs.length > 2 ? (
             <section id="since" className="mt-12 scroll-mt-24">
-              <h2 className="font-heading text-2xl font-bold">Against an older count</h2>{" "}
+              <h2 className={SECTION_TITLE}>Against an older count</h2>{" "}
               <SearchParamsBoundary>
                 <AwaitingSince history={history} labels={CATEGORY_LABEL} />
               </SearchParamsBoundary>
@@ -270,7 +270,7 @@ export default async function I140AwaitingVisaPage() {
           ) : null}{" "}
 
           <section id="every-cell" className="mt-12 scroll-mt-24">
-            <h2 className="font-heading text-2xl font-bold">The whole table</h2>{" "}
+            <h2 className={SECTION_TITLE}>The whole table</h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
               USCIS&apos;s nine columns and six rows, as printed. The TOTAL row is USCIS&apos;s,
               and this site refuses the file if the countries don&apos;t sum to it.
@@ -379,12 +379,12 @@ export default async function I140AwaitingVisaPage() {
       ) : null}
 
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
 
       <section className="mt-12 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
-        <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
+        <h2 className={SECTION_TITLE}>Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
             <Link href="/guides/approved-i140-no-visa-number-eb2-india" className="link inline-flex min-h-11 items-center">

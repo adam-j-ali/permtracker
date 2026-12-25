@@ -45,7 +45,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { longDate, MONTH_ABBR, shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -224,7 +224,7 @@ export default async function OpenDataPage() {
       </div>{" "}
 
       <section id="doi" aria-labelledby="doi-title" className="mt-12 scroll-mt-24">
-        <h2 id="doi-title" className="font-heading text-2xl font-bold">
+        <h2 id="doi-title" className={SECTION_TITLE}>
           Cite a fixed copy
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
@@ -253,7 +253,7 @@ export default async function OpenDataPage() {
       </section>{" "}
 
       <section id="figures" aria-labelledby="figures-title" className="mt-12 scroll-mt-24">
-        <h2 id="figures-title" className="font-heading text-2xl font-bold">
+        <h2 id="figures-title" className={SECTION_TITLE}>
           Agency figures and people&rsquo;s reports
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
@@ -282,7 +282,7 @@ export default async function OpenDataPage() {
       </section>{" "}
 
       <section id="credit" className="mt-12 scroll-mt-24 border-3 shadow-hard p-5 sm:p-6 bg-card border-border">
-        <h2 className="font-heading text-2xl font-bold">Credit</h2>{" "}
+        <h2 className={SECTION_TITLE}>Credit</h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           Free to copy, change and publish for non-commercial use under{" "}
           <a href={OPEN_DATA_LICENSE.url} className="link" rel="license">
@@ -363,7 +363,7 @@ function DatasetPanel<T extends object>({
   return (
     <section className="flex flex-col bg-tint">
       <div className="border-b-3 border-border p-5 sm:p-6">
-        <h2 className="font-heading text-2xl font-bold">{title}</h2>{" "}
+        <h2 className={SECTION_TITLE}>{title}</h2>{" "}
         <p className="mt-2 text-base leading-relaxed text-soft">{summary}</p>{" "}
         {/* The first stat is a span of two dates, so on a phone it takes its own row. */}
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:first-child]:col-span-2">

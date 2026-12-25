@@ -35,6 +35,8 @@ import { choiceVariants } from "@/components/ui/choice";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The ranked list on /h1b-employers and its state pages.
@@ -50,7 +52,7 @@ import { pushWithProgress } from "@/lib/navigationProgress";
  */
 
 const FIELD =
-  "min-h-[44px] w-full border-2 border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary";
+  `w-full ${FIELD_BOX}`;
 const money = (n: number) => `$${formatInt(Math.round(n))}`;
 const rankOf = (r: H1bRankRow, by: H1bBasis) => (by === "lca" ? r.rankLca : r.rankUscis);
 /** A share that never rounds to a clean 0% or 100% the counts don't have. */
@@ -375,7 +377,7 @@ export function H1bEmployerRanks({
         ) : null}{" "}
         {rows.length > 0 ? (
           <section ref={listTop} aria-labelledby="h1b-ranked" className="mt-10 scroll-mt-24">
-            <h2 id="h1b-ranked" className="font-heading text-2xl font-bold sm:text-3xl">
+            <h2 id="h1b-ranked" className={SECTION_TITLE}>
               The {rows.length} busiest, FY{year.fy}
             </h2>{" "}
             <div className={`${ROW_GRID} mt-4 hidden pb-2 text-sm font-bold lg:grid`} aria-hidden="true">

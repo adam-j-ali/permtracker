@@ -45,6 +45,8 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PlaceSelectionNote, usePlaceInLine } from "@/components/tools/placeInLine/PlaceInLineContext";
 import { FilingDateFinder, PERM_FILED_LINES } from "@/components/tools/FilingDateFinder";
 import { filingVerdict } from "@/lib/placeInLine";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 export interface PriorityDateEstimatorProps {
   bulletins: readonly BulletinMonth[];
@@ -864,7 +866,7 @@ export function PriorityDateEstimator({
         {/* data-embed-hide: the embed's own title bar already says this. */}
         <div data-embed-hide className="flex items-center gap-3">
           <CalendarRange className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
-          <h2 className="font-heading text-2xl font-bold leading-tight">
+          <h2 className={SECTION_TITLE}>
             Is my priority date current?
           </h2>
         </div>{" "}
@@ -913,7 +915,7 @@ export function PriorityDateEstimator({
               id={catId}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="mt-2 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+              className={`mt-2 block w-full ${FIELD_BOX}`}
             >
               {categoryCodes.map((code) => (
                 <option key={code} value={code}>
@@ -930,7 +932,7 @@ export function PriorityDateEstimator({
               id={countryId}
               value={country}
               onChange={(e) => setCountry(e.target.value as CountryKey)}
-              className="mt-2 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+              className={`mt-2 block w-full ${FIELD_BOX}`}
             >
               {COUNTRIES.map((c) => (
                 <option key={c.code} value={c.code}>

@@ -42,6 +42,8 @@ import { MONTH_ABBR, shortDate, weekdayName } from "@convex/lib/months";
 
 import { StepBars, StepTable } from "./StepBars";
 import { FoldCaret } from "@/components/data/Fold";
+import { BAND_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * A step page's pick and compare, and its pictures (U1, Dec 2026): one row of controls (a day, a week, a month, a
@@ -146,7 +148,7 @@ const years = (first: string, today: string) => {
 };
 
 const fieldClass =
-  "min-h-11 border-2 border-foreground bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  FIELD_BOX;
 
 /** The inputs for one period at a grain: a date, a month and a year, a quarter, a year, a fiscal year, or two dates. */
 function PeriodFields({
@@ -429,7 +431,7 @@ export function StepPickPanel(props: StepPickProps & { heading?: string; intro?:
   if (!loaded) {
     return (
       <section id="pick" aria-labelledby="pick-h" className="mt-12 scroll-mt-24">
-        <h2 id="pick-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+        <h2 id="pick-h" className={BAND_TITLE}>
           {props.heading ?? "Pick a day, a range or a month"}
         </h2>{" "}
         <p className="mt-3 text-base">The daily counts couldn&apos;t be read just now. The figures above and below still stand.</p>
@@ -446,7 +448,7 @@ export function StepPickPanel(props: StepPickProps & { heading?: string; intro?:
   const against = againstOf(pick, loaded.series[0]!.s.workdays);
   return (
     <section id="pick" aria-labelledby="pick-h" className="mt-12 scroll-mt-24">
-      <h2 id="pick-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+      <h2 id="pick-h" className={BAND_TITLE}>
         {props.heading ?? "Pick a day, a range or a month"}
       </h2>{" "}
       {props.intro ? <div className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{props.intro}</div> : null}{" "}

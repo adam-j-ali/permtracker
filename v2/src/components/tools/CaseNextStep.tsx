@@ -1,6 +1,7 @@
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { CasePromises } from "@/components/tools/CasePromises";
 import { cn } from "@/lib/utils";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The one next step for someone waiting on a case, on the pages they land on
@@ -44,7 +45,7 @@ export function CaseNextStep({
 }: CaseNextStepProps) {
   return (
     <section aria-label={label} className={cn("object p-5 sm:p-6", className)}>
-      <h2 className="text-balance font-heading text-xl font-bold leading-tight">{question}</h2>{" "}
+      <h2 className={`text-balance ${CARD_TITLE}`}>{question}</h2>{" "}
       <CasePromises className="mt-4" />{" "}
       <UniversalCaseBox
         className="mt-4"

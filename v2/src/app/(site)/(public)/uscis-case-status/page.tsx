@@ -67,6 +67,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { USCIS_STATUS_FRAME, UscisStatusAlso, UscisStatusHeading, UscisStatusIntro } from "./UscisStatusShell";
 import { GuidesFor } from "@/components/content/GuidesFor";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * A USCIS receipt number in; what it encodes, and (with USCIS's API keys on
@@ -461,7 +462,7 @@ export default async function UscisCaseStatusPage({
       </p>
 
       <section className="mt-14">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
+        <h2 className={SECTION_TITLE}>FAQs</h2>{" "}
         <FaqList items={faqs} />
       </section>
 
@@ -528,7 +529,7 @@ function CheckWithUscis() {
       aria-labelledby="check-heading"
       className="border-2 border-border bg-card p-5 shadow-hard sm:p-6"
     >
-      <h2 id="check-heading" className="font-heading text-2xl font-bold">
+      <h2 id="check-heading" className={SECTION_TITLE}>
         Check case status with USCIS
       </h2>{" "}
       <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">

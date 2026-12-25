@@ -23,6 +23,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { GuideNext } from "@/components/content/GuideNext";
 import { formatWholeShare } from "@convex/lib/format";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * ICE's yearly top-200 lists of employers of F-1 students on OPT, STEM OPT
@@ -166,7 +167,7 @@ export default async function OptEmployersPage() {
 
       {current.map((l) => (
         <section key={`${l.year}-${l.list}`} className="mt-10" aria-labelledby={`h-${l.year}-${l.list}`}>
-          <h2 id={`h-${l.year}-${l.list}`} className="font-heading text-2xl font-bold">
+          <h2 id={`h-${l.year}-${l.list}`} className={SECTION_TITLE}>
             {l.year}: {label(l)}
           </h2>{" "}
           <p className="mt-1 text-base text-muted-foreground">
@@ -183,7 +184,7 @@ export default async function OptEmployersPage() {
 
       {earlier.length > 0 ? (
         <section className="mt-12" aria-labelledby="earlier">
-          <h2 id="earlier" className="font-heading text-2xl font-bold">
+          <h2 id="earlier" className={SECTION_TITLE}>
             Earlier years
           </h2>{" "}
           <div className="mt-4 space-y-3">
@@ -209,7 +210,7 @@ export default async function OptEmployersPage() {
       ) : null}
 
       <section className="mt-12 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold">How to read these</h2>{" "}
+        <h2 className={SECTION_TITLE}>How to read these</h2>{" "}
         <div className="mt-4 space-y-4 text-base leading-relaxed text-soft">
           <p>
             Names are ICE&apos;s and often a brand (&quot;Amazon&quot;) rather than the company that files, so each

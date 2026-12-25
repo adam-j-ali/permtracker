@@ -59,7 +59,7 @@ import { StageBand } from "@/components/scroll/StageBand";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { OPEN_DATA_CREDIT } from "@/lib/openData";
 import { agencyNames } from "@/lib/sourceAgencies";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -316,7 +316,7 @@ export default function DevelopersPage() {
 
       <OpenOnHash />
       <section className="mt-12" aria-labelledby="limits">
-        <h2 id="limits" className="font-heading text-2xl font-bold">
+        <h2 id="limits" className={SECTION_TITLE}>
           Plans
         </h2>{" "}
         <p className="mt-2 max-w-2xl bg-tint px-4 py-3 text-base border-2 border-border">
@@ -365,7 +365,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="endpoints">
-        <h2 id="endpoints" className="font-heading text-2xl font-bold">
+        <h2 id="endpoints" className={SECTION_TITLE}>
           Endpoints
         </h2>{" "}
         <p className="mt-2 text-base text-soft">
@@ -449,7 +449,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="errors">
-        <h2 id="errors" className="font-heading text-2xl font-bold">
+        <h2 id="errors" className={SECTION_TITLE}>
           Errors
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -508,7 +508,7 @@ export default function DevelopersPage() {
       <section className="mt-12" aria-labelledby="keys">
         <div className="flex items-start justify-between gap-6">
           <div className="min-w-0">
-            <h2 id="keys" className="font-heading text-2xl font-bold">
+            <h2 id="keys" className={SECTION_TITLE}>
               Scopes, lifetimes and rotation
             </h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
@@ -531,7 +531,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="sandbox">
-        <h2 id="sandbox" className="font-heading text-2xl font-bold">
+        <h2 id="sandbox" className={SECTION_TITLE}>
           Sandbox keys
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
@@ -551,7 +551,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="live">
-        <h2 id="live" className="font-heading text-2xl font-bold">
+        <h2 id="live" className={SECTION_TITLE}>
           Exports and live DOL lookups
         </h2>{" "}
         <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
@@ -584,7 +584,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="webhooks">
-        <h2 id="webhooks" className="font-heading text-2xl font-bold">
+        <h2 id="webhooks" className={SECTION_TITLE}>
           How webhooks work
         </h2>{" "}
         <ol className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
@@ -634,7 +634,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="assistants">
-        <h2 id="assistants" className="font-heading text-2xl font-bold">
+        <h2 id="assistants" className={SECTION_TITLE}>
           AI assistants
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">
@@ -709,7 +709,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="what-changed">
-        <h2 id="what-changed" className="font-heading text-2xl font-bold">
+        <h2 id="what-changed" className={SECTION_TITLE}>
           What changed
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -731,7 +731,7 @@ export default function DevelopersPage() {
       </section>
 
       <section className="mt-12 border-3 shadow-hard p-5 sm:p-6 bg-card border-border">
-        <h2 className="font-heading text-2xl font-bold">The rules</h2>{" "}
+        <h2 className={SECTION_TITLE}>The rules</h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           Use it under the{" "}
           <Link href="/api-terms" className="font-bold link">

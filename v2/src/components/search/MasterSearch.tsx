@@ -52,6 +52,8 @@ import { dolAsked, keepSortFitting, PAGE_MAX, type SearchQuery, type Sort, type 
 import type { Period } from "@/lib/search/periods";
 import { dayFromNumber, dayNumber, easternDay } from "@/lib/time";
 import { FoldCaret } from "@/components/data/Fold";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The master search (U1, Dec 2026): every DOL case we hold, any filter alone or together, any sort, as a list or as
@@ -320,7 +322,7 @@ export function MasterSearch({
   const sheet = (
     <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick className={cn("mt-4", !inColumn && "lg:hidden")} />
   );
-  const heading = listTitle ? <h2 className="font-heading text-2xl font-bold sm:text-3xl">{keepWhole(listTitle)}</h2> : null;
+  const heading = listTitle ? <h2 className={SECTION_TITLE}>{keepWhole(listTitle)}</h2> : null;
 
   if (paused) {
     return (
@@ -394,7 +396,7 @@ export function MasterSearch({
           <a href="#matching-cases" className="sr-only focus:not-sr-only focus:mb-3 focus:inline-flex focus:min-h-11 focus:items-center focus:bg-card focus:px-3 focus:underline">
             Skip the filters to the cases
           </a>{" "}
-          <h2 id="filters-heading" className="font-heading text-2xl font-bold">
+          <h2 id="filters-heading" className={SECTION_TITLE}>
             Filters
           </h2>{" "}
           <div className="mt-4">
@@ -492,7 +494,7 @@ export function MasterSearch({
                   <select
                     value={query.sort}
                     onChange={(e) => show({ ...query, sort: e.target.value as Sort, page: 1 })}
-                    className="mt-1 block h-11 min-w-0 border-2 border-input bg-card px-2 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className={`mt-1 block ${FIELD_BOX}`}
                   >
                     {sortsFor(query).map((s) => (
                       <option key={s} value={s}>

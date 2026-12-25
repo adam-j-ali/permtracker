@@ -8,7 +8,7 @@ import { COURTS_PATH } from "@/lib/eoirCourts";
 import { JUDGES_PATH } from "@/lib/eoirJudges";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
-import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { COURT_FIND_EXAMPLES } from "@/lib/search/findExamples";
 import { COURT_DECISIONS } from "@/lib/search/presets";
 import { searchOn } from "@/lib/search/switch";
@@ -82,7 +82,7 @@ export default async function CourtDecisionsPage() {
         examples={COURT_FIND_EXAMPLES}
       />{" "}
       <section aria-labelledby="where-title" className="mt-16 max-w-3xl">
-        <h2 id="where-title" className="font-heading text-2xl font-bold">
+        <h2 id="where-title" className={SECTION_TITLE}>
           Where these come from
         </h2>{" "}
         <div className="mt-4 space-y-4 text-base leading-relaxed text-soft">

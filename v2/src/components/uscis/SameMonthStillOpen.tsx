@@ -8,6 +8,7 @@ import { monthProgress, progressShare } from "@/lib/uscisSample";
 import { longDate } from "@convex/lib/months";
 import { wilsonInterval } from "@convex/lib/wilson";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /** Fewer checked cases than this say nothing about a month. */
 const MIN_CHECKED = 30;
@@ -25,7 +26,7 @@ export async function SameMonthStillOpen({ form, month }: { form: string; month:
   const range = row.full ? null : wilsonInterval(row.open * row.counted, row.counted);
   return (
     <section className="mt-8 border-2 border-border bg-card p-5 sm:p-6" aria-labelledby="same-month-title">
-      <h2 id="same-month-title" className="font-heading text-xl font-bold">
+      <h2 id="same-month-title" className={CARD_TITLE}>
         {`Cases filed the same month: ${formatMonth(month) ?? month}`}
       </h2>{" "}
       <p className="mt-3 font-heading text-3xl font-bold tabular-nums">{progressShare(row.open, row.counted)} still open</p>{" "}

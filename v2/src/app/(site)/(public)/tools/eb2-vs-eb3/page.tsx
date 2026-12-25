@@ -12,7 +12,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getLineSnapshot } from "@/lib/db/greenCardLine";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -91,7 +91,7 @@ export default async function Eb2VsEb3Page() {
 
       <StepBothSources here="/tools/eb2-vs-eb3" groups={["i485"]} />{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
+        <h2 className={SECTION_TITLE}>FAQs</h2>{" "}
         <FaqList items={FAQS} />
       </section>
 

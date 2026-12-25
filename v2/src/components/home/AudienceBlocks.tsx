@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { HOME_WIDTH } from "./homeWidth";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The professionals' band. The homepage is the front door of the person waiting on a case, so the other side gets one
@@ -44,7 +45,7 @@ export function AudienceBlocks() {
       <div className={`mx-auto grid ${HOME_WIDTH} grid-cols-1 items-center gap-8 px-4 sm:px-8 lg:grid-cols-2 lg:gap-10 [&>*]:min-w-0`}>
         <div>
           <BoldPicture name="practice" framed className="w-32 sm:w-40" />{" "}
-          <h2 id="who-it-is-for-heading" className="mt-4 font-heading text-2xl font-bold sm:text-3xl">
+          <h2 id="who-it-is-for-heading" className={`mt-4 ${SECTION_TITLE}`}>
             {keepWhole("For attorneys, paralegals and HR teams")}
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base text-soft">Put in a case&apos;s dates once and every PERM deadline is worked out, with a reminder before each. It&apos;s free.</p>{" "}

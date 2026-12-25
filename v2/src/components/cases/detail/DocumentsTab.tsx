@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
 import { fmtTimestamp } from "./case-detail-utils";
 import type { CaseDetailData } from "./case-detail-types";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 type DocumentEntry = NonNullable<CaseDetailData["documents"]>[number];
 
@@ -29,7 +30,7 @@ interface DocumentsTabProps {
 const ITEMS_PER_PAGE = 10;
 
 /** A select at the controls' height (44px), the input's own outline, 16px on a phone so iOS doesn't zoom in. */
-const SELECT = "min-h-11 border-2 border-input bg-card px-2 text-base md:text-sm font-semibold text-foreground disabled:opacity-60";
+const SELECT = `disabled:opacity-60 ${FIELD_BOX}`;
 
 /** A file chosen and waiting to go up, with its category and, after a failed try, why. */
 interface PendingFile {

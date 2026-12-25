@@ -26,7 +26,7 @@ import { debarredDays, isPermanent } from "@/lib/debarred";
 import { formatInt } from "@/lib/format";
 import { shortDate } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { easternDay } from "@convex/lib/time";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ShareLine } from "@/components/updates/ShareLine";
@@ -206,7 +206,7 @@ export default async function DebarmentsPage() {
           />{" "}
           {bars.length > 0 ? (
             <section className="mt-12" aria-labelledby="bars-title">
-              <h2 id="bars-title" className="font-heading text-xl font-bold sm:text-2xl">
+              <h2 id="bars-title" className={CARD_TITLE}>
                 Bars in force, start to end
               </h2>{" "}
               <div className="mt-4">
@@ -223,7 +223,7 @@ export default async function DebarmentsPage() {
       )}{" "}
 
       <section className="mt-10 max-w-3xl">
-        <h2 className="font-heading text-xl font-bold sm:text-2xl">What a debarment is, and is not</h2>{" "}
+        <h2 className={CARD_TITLE}>What a debarment is, and is not</h2>{" "}
         {/* The regulation behind the list, on demand. The rows above are what
             a reader came for; this stays in the DOM for search either way. */}
         <FinePrint summary="The rule, and what this page doesn't count as one" className="mt-3">

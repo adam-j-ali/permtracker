@@ -30,7 +30,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { CASE_CHECKS } from "@/lib/sweepSchedule";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { longDate, weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -158,7 +158,7 @@ export default async function ForEmployersPage() {
       <EmployersTour />{" "}
       <div className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6">
         <section className="mt-14" aria-labelledby="questions">
-          <h2 id="questions" className="font-heading text-2xl font-bold">
+          <h2 id="questions" className={SECTION_TITLE}>
             Questions
           </h2>
           <FaqList items={EMPLOYER_FAQS} />

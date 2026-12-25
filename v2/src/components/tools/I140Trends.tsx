@@ -15,6 +15,8 @@ import {
 } from "@/lib/i140Trends";
 import { formatInt } from "@/lib/format";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * USCIS's quarterly I-140 counts, by category.
@@ -97,7 +99,7 @@ export function I140Trends({ rows }: I140TrendsProps) {
   return (
     <div className="border-border bg-card border">
       <div className="border-b-2 border-border p-6 sm:p-8">
-        <h2 className="font-heading text-2xl font-bold leading-tight">
+        <h2 className={SECTION_TITLE}>
           <KeepWhole>{"I-140 petitions, quarter by quarter"}</KeepWhole>
         </h2>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
@@ -117,7 +119,7 @@ export function I140Trends({ rows }: I140TrendsProps) {
               id={selectId}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="mt-2 block w-full min-w-0 min-h-[44px] border-2 border-input bg-background px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+              className={`mt-2 block w-full ${FIELD_BOX}`}
             >
               {/* Grouped because the categories are a HIERARCHY: a preference
                   is the sum of its subtypes, so a flat list invites adding a

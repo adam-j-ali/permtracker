@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { fmtISODate } from "../case-detail-utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * Each recruitment step the case entered, with the proof the rule names for it and the files that prove it. A file
@@ -25,7 +26,7 @@ export interface ProofDocument {
 }
 
 const SELECT =
-  "flex min-h-11 w-full min-w-0 border-2 border-input bg-card px-3 py-2 text-base shadow-hard-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  `flex w-full shadow-hard-sm ${FIELD_BOX}`;
 
 export function RecruitmentProof({
   caseId,

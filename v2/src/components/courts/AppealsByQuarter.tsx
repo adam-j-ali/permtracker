@@ -9,6 +9,7 @@ import { ViewToggle } from "@/components/tools/ViewToggle";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { APPEALS_PATH, quarterCount, quarterMonths, type AppealQuarter, type Held } from "@/lib/eoirAppeals";
 import { formatInt, formatShareOf } from "@/lib/format";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const HELD: { value: Held; label: string }[] = [
   { value: "all", label: "Everyone" },
@@ -38,7 +39,7 @@ export function AppealsByQuarter({ quarters, asOf }: { quarters: AppealQuarter[]
           <select
             value={picked.quarter}
             onChange={(e) => patchAddress({ filed: e.target.value })}
-            className="mt-1 block min-h-11 border-2 border-input bg-background px-2 text-base font-normal"
+            className={`mt-1 block ${FIELD_BOX}`}
           >
             {[...quarters].reverse().map((q) => (
               <option key={q.quarter} value={q.quarter}>

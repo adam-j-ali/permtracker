@@ -9,6 +9,7 @@ import {
 } from "@convex/lib/perm/constants";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The attorney page's case for computing deadlines: each deadline that can
@@ -66,7 +67,7 @@ export function StakesSection() {
   return (
     <section id="stakes" aria-labelledby="stakes-title" className="border-t-2 border-black bg-muted">
       <div className="mx-auto max-w-[1300px] px-4 py-16 sm:px-8 sm:py-20">
-        <h2 id="stakes-title" className="font-heading text-3xl font-bold sm:text-4xl">
+        <h2 id="stakes-title" className={BAND_TITLE}>
           What a missed deadline costs
         </h2>{" "}
         <p className="mt-3 max-w-2xl text-lg leading-relaxed text-soft">

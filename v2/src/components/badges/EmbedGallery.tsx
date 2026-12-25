@@ -5,6 +5,7 @@ import { FoldCaret } from "@/components/data/Fold";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { EMBED_GROUP_LABEL, EMBED_SITE_DAILY_LIVE, EMBEDS, embedSnippet, type EmbedGroup } from "@/lib/embeds";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The embed gallery on /badges: every tool another site can frame, grouped,
@@ -23,7 +24,7 @@ export function EmbedGallery({ origin }: { origin: string }) {
   const lookup = EMBEDS.find((e) => e.slug === "case-status")!;
   return (
     <section id="embeds" className="mt-14 scroll-mt-24" aria-labelledby="embeds-h">
-      <h2 id="embeds-h" className="font-heading text-3xl font-bold">
+      <h2 id="embeds-h" className={BAND_TITLE}>
         Embed a whole tool
       </h2>{" "}
       <p className="mt-3 max-w-3xl text-lg leading-relaxed text-muted-foreground">

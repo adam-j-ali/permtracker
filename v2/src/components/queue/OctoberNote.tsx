@@ -2,6 +2,7 @@ import { WarningIcon } from "@phosphor-icons/react/ssr";
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { MoreText } from "@/components/data/MoreText";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * Why one month in the backlog is a twelfth the size of its neighbours.
@@ -82,7 +83,7 @@ export function OctoberNote() {
     >
       <h2
         id="october-2025-heading"
-        className="flex items-start gap-2 font-heading text-xl font-bold sm:text-2xl"
+        className={`flex items-start gap-2 ${CARD_TITLE}`}
       >
         <WarningIcon
           className="mt-1 h-5 w-5 shrink-0 text-data-warn-ink"

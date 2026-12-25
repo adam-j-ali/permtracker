@@ -11,6 +11,7 @@ import { formatInt } from "@/lib/format";
 import type { TableAddressShape } from "@/lib/lists/tableAddress";
 import { nextSort, sortRows, type SortColumn, type SortState } from "@/lib/tableSort";
 import { fyLabel, type KnownGap, type RefusalRow, type RefusalTotals } from "@/lib/visaRefusals";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * Every ground of one fiscal year from State's refusal table, sortable, with State's own total
@@ -47,7 +48,7 @@ const SHAPE: TableAddressShape = {
 };
 
 const SELECT =
-  "min-h-[44px] min-w-0 border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary";
+  FIELD_BOX;
 
 function Cell({ value }: { value: number | null }) {
   return (

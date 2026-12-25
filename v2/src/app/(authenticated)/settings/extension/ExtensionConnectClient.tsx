@@ -11,6 +11,7 @@ import { EXTENSION_ID_RE, redirectFor } from "@convex/lib/extensionIds";
 import { Button } from "@/components/ui/button";
 
 import { PageHeading } from "../../components/PageHeading";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /** What a connected browser can and can't do, said before the yes. */
 const CAN = [
@@ -77,7 +78,7 @@ export function ExtensionConnectClient() {
           lede="The PERM Tracker extension in this browser is asking to sign in to your account."
         />{" "}
         <section aria-labelledby="ext-can" className="mt-6 border-2 border-border bg-card p-5 sm:p-6">
-          <h2 id="ext-can" className="font-heading text-xl font-bold">
+          <h2 id="ext-can" className={CARD_TITLE}>
             Once connected, it can
           </h2>{" "}
           <ul className="mt-3 space-y-2 text-base leading-relaxed">

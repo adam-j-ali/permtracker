@@ -55,7 +55,7 @@ import {
   type RfeYear,
 } from "@/lib/uscisRfe";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatInt } from "@/lib/format";
 import { GuideNext } from "@/components/content/GuideNext";
@@ -263,7 +263,7 @@ export default async function UscisRfeRatesPage() {
       </header>
 
       <section id="h1b-now" className="mt-10 scroll-mt-24" aria-labelledby="h1b-now-title" data-answer="">
-        <h2 id="h1b-now-title" className="font-heading text-2xl font-bold">
+        <h2 id="h1b-now-title" className={SECTION_TITLE}>
           <KeepWhole>{"H-1B, FY"}</KeepWhole>{h1b.fy} so far
         </h2>{" "}
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
@@ -365,7 +365,7 @@ export default async function UscisRfeRatesPage() {
       </section>
 
       <section id="by-visa" className="mt-12 scroll-mt-24">
-        <h2 className="font-heading text-2xl font-bold"><KeepWhole>{"Every I-129 visa, by fiscal year"}</KeepWhole></h2>{" "}
+        <h2 className={SECTION_TITLE}><KeepWhole>{"Every I-129 visa, by fiscal year"}</KeepWhole></h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           The share of each visa&apos;s decisions that had an RFE, FY{fys[0]} to FY{fys[fys.length - 1]}, every card on the
           same scale.
@@ -479,7 +479,7 @@ export default async function UscisRfeRatesPage() {
       </section>
 
       <section className="mt-12 border-2 border-border bg-card p-6 shadow-hard sm:p-8">
-        <h2 className="font-heading text-2xl font-bold">Read next</h2>{" "}
+        <h2 className={SECTION_TITLE}>Read next</h2>{" "}
         <ul className="mt-4 space-y-2">
           <li>
             <Link href="/guides/uscis-request-for-evidence" className="link inline-flex min-h-11 items-center">

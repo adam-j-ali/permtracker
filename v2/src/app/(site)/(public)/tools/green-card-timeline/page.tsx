@@ -16,7 +16,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { easternDay } from "@convex/lib/time";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
@@ -109,7 +109,7 @@ export default async function GreenCardTimelinePage() {
       </p>
       <StepBothSources here="/tools/green-card-timeline" groups={["pwd", "perm", "i140", "i485", "consular"]} foldOnPhone />{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
+        <h2 className={SECTION_TITLE}>FAQs</h2>{" "}
         <FaqList items={FAQS} />
       </section>
       <GuidesFor page="/tools/green-card-timeline" skip={["waiting-on-your-green-card"]} />{" "}

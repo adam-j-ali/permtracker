@@ -21,6 +21,7 @@ import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 export function PostedFollowForm({
   form: only,
@@ -106,7 +107,7 @@ export function PostedFollowForm({
             id={pickId}
             value={form}
             onChange={(e) => setForm(e.target.value)}
-            className="mt-2 min-h-11 w-full min-w-0 border-2 border-border bg-background px-3 text-base text-foreground"
+            className={`mt-2 w-full ${FIELD_BOX}`}
           >
             {choices.map((c) => (
               <option key={c} value={c}>

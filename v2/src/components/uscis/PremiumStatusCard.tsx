@@ -5,6 +5,7 @@ import { formatInt } from "@/lib/format";
 import { premiumMeaning, receiptPremiumClock } from "@/lib/premiumSample";
 import { I140_PREMIUM_BUSINESS_DAYS, premiumDeadline, type PremiumClockState } from "@convex/lib/perm";
 import { longDate, weekdayName } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * A receipt's lookup, when USCIS's page shows a premium status or the sample saw one on the way: what the status means,
@@ -59,7 +60,7 @@ export function PremiumStatusCard({
   const slug = clock ? clock.form.toLowerCase() : null;
   return (
     <section aria-labelledby="premium-status-title" className="object mt-8 p-5 sm:p-6">
-      <h2 id="premium-status-title" className="font-heading text-2xl font-bold">
+      <h2 id="premium-status-title" className={SECTION_TITLE}>
         Premium processing on this case
       </h2>{" "}
       {meaning ? <p className="mt-2 max-w-2xl text-lg leading-relaxed">{keepWhole(meaning)}</p> : null}{" "}

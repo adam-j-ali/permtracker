@@ -40,7 +40,7 @@ import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PermStatusMore, STAGE_AGES, STATUS_LIMITS, type QueueShare } from "@/components/statuses/PermStatusMore";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -153,7 +153,7 @@ function ProgramSection({
           row
           title={
             <hgroup className="min-w-0 flex-1">
-              <h2 id={`${id}-title`} className="font-heading text-2xl font-bold">
+              <h2 id={`${id}-title`} className={SECTION_TITLE}>
                 <span className="dark flex items-center gap-3 border-2 border-black bg-[#141414] px-5 py-4 text-foreground">
                   <span aria-hidden="true" className="size-3.5 shrink-0 bg-primary" />
                   <span>{keepWhole(title)}</span>
@@ -172,7 +172,7 @@ function ProgramSection({
     <section id={id} aria-labelledby={`${id}-title`} className="mt-14 scroll-mt-28">
       <div className="dark flex items-center gap-3 border-2 border-black bg-[#141414] px-5 py-4 text-foreground">
         <span aria-hidden="true" className="size-3.5 shrink-0 bg-primary" />
-        <h2 id={`${id}-title`} className="font-heading text-2xl font-bold">
+        <h2 id={`${id}-title`} className={SECTION_TITLE}>
           {keepWhole(title)}
         </h2>
       </div>{" "}
@@ -228,7 +228,7 @@ function AtAGlance({ entries }: { entries: StatusMeaning[] }) {
   if (entries.length === 0) return null;
   return (
     <section aria-labelledby="at-a-glance" className="mt-10">
-      <h2 id="at-a-glance" className="font-heading text-2xl font-bold">
+      <h2 id="at-a-glance" className={SECTION_TITLE}>
         Common PERM statuses at a glance
       </h2>{" "}
       <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
@@ -634,7 +634,7 @@ export default async function PermCaseStatusesPage() {
       </section>
 
       <section className="mt-14 max-w-3xl" aria-labelledby="status-faq">
-        <h2 id="status-faq" className="font-heading text-2xl font-bold">
+        <h2 id="status-faq" className={SECTION_TITLE}>
           Questions people ask
         </h2>{" "}
         <div className="mt-4">
@@ -643,7 +643,7 @@ export default async function PermCaseStatusesPage() {
       </section>
 
       <section className="mt-14 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold">Where these words come from</h2>{" "}
+        <h2 className={SECTION_TITLE}>Where these words come from</h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
           <KeepWhole>
             {"DOL's case-status search shows one status per case and never explains it. The regulations (20 CFR " +

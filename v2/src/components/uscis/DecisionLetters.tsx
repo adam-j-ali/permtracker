@@ -5,6 +5,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { DECISION_LETTERS_ID, decisionLetters, LETTERS_CAUTION, lettersIntro, lettersLine, type DecisionLettersDoc } from "@/lib/decisionLetters";
 import { formatInt } from "@/lib/format";
 import type { SampleRfeDoc } from "@/lib/rfeSample";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** A form's decisions by the letters on the receipt, the most decided first; every form together when none is picked. */
 export function DecisionLetters({ doc, rfe, form, className = "" }: { doc: DecisionLettersDoc | null; rfe: SampleRfeDoc | null; form: string | null; className?: string }) {
@@ -12,7 +13,7 @@ export function DecisionLetters({ doc, rfe, form, className = "" }: { doc: Decis
   if (!got) return null;
   return (
     <section id={DECISION_LETTERS_ID} aria-labelledby="letters-title" className={`scroll-mt-24 ${className}`}>
-      <h2 id="letters-title" className="font-heading text-2xl font-bold">
+      <h2 id="letters-title" className={SECTION_TITLE}>
         <KeepWhole>{form ? `${form} decisions by the letters on the receipt` : "Decisions by the letters on the receipt"}</KeepWhole>
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">

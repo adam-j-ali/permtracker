@@ -5,6 +5,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatCompact, formatInt } from "@/lib/format";
 import { weekHolidays, weekPair, weekSentence, type TwoWeeksDoc } from "@/lib/uscisWeeks";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export const WEEK_AGAINST_LAST_ID = "this-week";
 
@@ -33,7 +34,7 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
   const bar = (n: number, tone: string) => <span className={`block flex-1 border border-border ${tone}`} style={{ height: `${Math.max(1, (n / max) * 100)}%` }} />;
   return (
     <section id={WEEK_AGAINST_LAST_ID} aria-labelledby="week-title" className={`scroll-mt-24 ${className}`}>
-      <h2 id="week-title" className="font-heading text-2xl font-bold">
+      <h2 id="week-title" className={SECTION_TITLE}>
         <KeepWhole>{weekQuestion(form)}</KeepWhole>
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed">

@@ -9,6 +9,7 @@ import { Pagination, usePagedRows, useQueryString, writeQuery } from "@/componen
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { cn } from "@/lib/utils";
 import { MONTH_ABBR } from "@convex/lib/months";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * Every case people reported at an office, a page at a time: 25 rows on a wide screen, 10 on a phone, with the pager
@@ -51,7 +52,7 @@ export function cellDay(cell: string): string | null {
 }
 
 const SELECT =
-  "min-h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal focus-visible:ring-2 focus-visible:ring-primary";
+  `w-full ${FIELD_BOX}`;
 
 export function OfficeCaseTable({
   label,

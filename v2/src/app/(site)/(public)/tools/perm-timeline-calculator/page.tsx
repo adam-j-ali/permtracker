@@ -29,7 +29,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
 import { easternDay } from "@convex/lib/time";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -170,12 +170,12 @@ export default async function PermTimelineCalculatorPage() {
 
       <StepBothSources gate here="/tools/perm-timeline-calculator" groups={["perm"]} />{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
 
       <section className="mt-12 bg-tint p-6 sm:p-8 border-2 shadow-hard border-border">
-        <h2 className="font-heading text-2xl font-bold">
+        <h2 className={SECTION_TITLE}>
           The deadlines on your side of the process are fixed
         </h2>{" "}
         <p className="mt-3 leading-relaxed text-muted-foreground">

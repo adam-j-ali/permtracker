@@ -7,6 +7,7 @@ import { formatInt } from "@/lib/format";
 import type { NewestDay } from "@/lib/newestDays";
 import { cn } from "@/lib/utils";
 import { monthDay } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const LINES: { key: keyof Days; name: string; good: string; bad: string; other: string; note?: string; href: string; link: string }[] = [
   { key: "pwd", name: "PERM wage requests", good: "wage set", bad: "denied", other: "withdrawn or returned", href: "/pwd-cases", link: "Wage requests" },
@@ -57,7 +58,7 @@ export function NewestDays({ days, className }: { days: Days; className?: string
   if (shown.length === 0) return null;
   return (
     <section aria-labelledby="other-lines" className={className}>
-      <h2 id="other-lines" className="font-heading text-2xl font-bold">
+      <h2 id="other-lines" className={SECTION_TITLE}>
         The newest day everywhere else
       </h2>{" "}
       <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">

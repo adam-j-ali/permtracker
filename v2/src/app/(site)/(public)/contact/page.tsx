@@ -13,7 +13,7 @@ import Link from "next/link";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { ContactForm } from "./ContactForm";
 import { PATH as SPONSOR_FINDER_PATH } from "@/lib/sponsorFinder";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import {
   BUG_REPORT_URL,
   FEATURE_REQUEST_URL,
@@ -56,7 +56,7 @@ export default function ContactPage() {
         {/* The routes come before the form: several answer faster than a
             message does (a case question is usually answered by the case
             lookup), and the form catches the rest. */}
-        <h2 className="font-heading text-2xl font-bold">Where to send it</h2>
+        <h2 className={SECTION_TITLE}>Where to send it</h2>
         <div className="mt-6 space-y-8">
           {/* Email: the page's answer, so it's on a phone's first screen. */}
           <div className="flex items-start gap-4" data-answer="">
@@ -139,7 +139,7 @@ export default function ContactPage() {
           the routes; a normal block below `lg`. */}
       <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
         <div className="bg-tint p-6 sm:p-8">
-          <h2 className="font-heading text-2xl font-bold">
+          <h2 className={SECTION_TITLE}>
             Or write to us here
           </h2>{" "}
           <p className="mt-2 text-muted-foreground">

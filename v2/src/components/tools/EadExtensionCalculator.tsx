@@ -10,6 +10,7 @@ import { EAD_CATEGORIES, EXTENSION_DAYS, eadExtension, type EadVerdict } from "@
 import { SelectedInFull } from "@/components/tools/SelectedInFull";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { readerToday } from "@/lib/readerToday";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /** A category as the receipt prints it, "(c)(9)", with its name. */
 function categoryLabel(c: { code: string; label: string }): string {
@@ -118,7 +119,7 @@ export function EadExtensionCalculator() {
             id={categoryId}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="mt-1.5 min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 text-base focus:outline-none focus:ring-2 focus:ring-primary"
+            className={`mt-1.5 w-full ${FIELD_BOX}`}
           >
             {EAD_CATEGORIES.map((c) => (
               <option key={c.code} value={c.code}>

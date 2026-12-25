@@ -26,6 +26,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { officeByCode } from "@/lib/uscisOffices";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NOT_LISTED, accountCode, codeWithMeaning } from "@/lib/uscis/accountCodes";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The visual half of the green card timelines page, server-rendered, no
@@ -167,7 +168,7 @@ export function RecentApprovals({
   const counted = recent.steps.filter((s) => s.count !== null);
   return (
     <section className="mt-8" aria-labelledby="recent-h">
-      <h2 id="recent-h" className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id="recent-h" className={SECTION_TITLE}>
         Approvals reported this week
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base text-muted-foreground">

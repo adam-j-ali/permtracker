@@ -17,9 +17,11 @@ import type { CountryKey } from "@/lib/perm";
 import { placeInLineHref } from "@/lib/placeInLine";
 import { cn } from "@/lib/utils";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const SELECT_CLASS =
-  "mt-2 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2";
+  `mt-2 block w-full ${FIELD_BOX}`;
 const EYEBROW_CLASS = "text-sm font-semibold text-muted-foreground";
 
 const LINE_NAME = { EB2: "EB-2", EB3: "EB-3" } as const;
@@ -72,7 +74,7 @@ export function Eb2VsEb3({ snapshot, defaultCountry = "india", className }: Eb2V
       <div className="border-b-2 border-border p-6 sm:p-8">
         <div className="flex items-center gap-3">
           <ScalesIcon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
-          <h2 className="font-heading text-2xl font-bold leading-tight">Compare the two lines</h2>
+          <h2 className={SECTION_TITLE}>Compare the two lines</h2>
         </div>{" "}
         <div className="mt-6 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2">
           <div>

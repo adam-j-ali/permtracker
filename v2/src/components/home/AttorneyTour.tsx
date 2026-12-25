@@ -15,6 +15,7 @@ import { BandFacts } from "@/components/scroll/BandFacts";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { buttonVariants } from "@/components/ui/button";
 import { STAGE_BAND_NO_SCRIPT_CSS, StageBand } from "@/components/scroll/StageBand";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The attorney page's product sections: each one a page of the signed-in app,
@@ -235,7 +236,7 @@ function AssistantSection() {
     <section id="assistant" className="overflow-hidden border-b-2 border-black bg-background">
       <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-14 [&>*]:min-w-0 sm:px-8 sm:py-20 lg:grid-cols-12 lg:items-center lg:gap-14">
         <div className="lg:col-span-5">
-          <h2 className="font-heading text-3xl font-bold leading-[1.05] tracking-[-0.02em] sm:text-4xl">Ask about your caseload</h2>{" "}
+          <h2 className={BAND_TITLE}>Ask about your caseload</h2>{" "}
           <p className="mt-4 text-lg leading-relaxed text-soft">
             The assistant reads your cases and answers in plain words. It can update a case or sync a calendar, and asks
             before it changes anything, unless you switch it to Auto.

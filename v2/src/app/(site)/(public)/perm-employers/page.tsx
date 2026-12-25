@@ -40,6 +40,7 @@ import { softFail } from "@/lib/softRead";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { GuideNext } from "@/components/content/GuideNext";
 import { GuidesFor } from "@/components/content/GuidesFor";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities", "perm-case-status"] as const;
@@ -254,7 +255,7 @@ export default async function PermEmployersPage() {
                 we hold only from DOL's live feed, 21,495 of which have never
                 appeared in a disclosure file. The heading says which corpus the
                 TABLE is, and the sentence under it says where the rest are. */}
-            <h2 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+            <h2 className={BAND_TITLE}>
               All {employerCount.toLocaleString("en-US")} sponsors in the
               published files
             </h2>{" "}

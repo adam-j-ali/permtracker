@@ -26,7 +26,7 @@ import Link from "next/link";
 import { EXTENSION_PRIORITY_PRIVACY_LINE, EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
 import { USCIS_READING_ENABLED } from "../../../../../extension/src/uscis/flags";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -87,7 +87,7 @@ export default function PrivacyPage() {
         <div className="prose prose-neutral dark:prose-invert max-w-none space-y-6">
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="introduction" className="font-heading text-2xl font-bold m-0">1. Introduction</h2>{" "}
+              <h2 id="introduction" className={`m-0 ${SECTION_TITLE}`}>1. Introduction</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -108,7 +108,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="information-we-collect" className="font-heading text-2xl font-bold m-0">2. Information We Collect</h2>{" "}
+              <h2 id="information-we-collect" className={`m-0 ${SECTION_TITLE}`}>2. Information We Collect</h2>{" "}
               <FoldCaret />
             </summary>{" "}
 
@@ -1336,7 +1336,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="how-we-use-your-information" className="font-heading text-2xl font-bold m-0">3. How We Use Your Information</h2>{" "}
+              <h2 id="how-we-use-your-information" className={`m-0 ${SECTION_TITLE}`}>3. How We Use Your Information</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -1368,7 +1368,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="google-oauth-disclosure" className="font-heading text-2xl font-bold m-0">4. Google OAuth Disclosure</h2>{" "}
+              <h2 id="google-oauth-disclosure" className={`m-0 ${SECTION_TITLE}`}>4. Google OAuth Disclosure</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -1415,7 +1415,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="data-storage-security" className="font-heading text-2xl font-bold m-0">5. Data Storage &amp; Security</h2>{" "}
+              <h2 id="data-storage-security" className={`m-0 ${SECTION_TITLE}`}>5. Data Storage &amp; Security</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -1485,7 +1485,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="ai-chat-assistant" className="font-heading text-2xl font-bold m-0">6. AI Chat Assistant</h2>{" "}
+              <h2 id="ai-chat-assistant" className={`m-0 ${SECTION_TITLE}`}>6. AI Chat Assistant</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -1597,7 +1597,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="product-analytics" className="font-heading text-2xl font-bold m-0">7. Product Analytics</h2>{" "}
+              <h2 id="product-analytics" className={`m-0 ${SECTION_TITLE}`}>7. Product Analytics</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -1757,7 +1757,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="error-monitoring-session-replay" className="font-heading text-2xl font-bold m-0">8. Error Monitoring &amp; Session Replay</h2>{" "}
+              <h2 id="error-monitoring-session-replay" className={`m-0 ${SECTION_TITLE}`}>8. Error Monitoring &amp; Session Replay</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -1834,7 +1834,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="bot-fraud-prevention" className="font-heading text-2xl font-bold m-0">9. Bot &amp; Fraud Prevention</h2>{" "}
+              <h2 id="bot-fraud-prevention" className={`m-0 ${SECTION_TITLE}`}>9. Bot &amp; Fraud Prevention</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -1986,7 +1986,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="push-notifications" className="font-heading text-2xl font-bold m-0">10. Push Notifications</h2>{" "}
+              <h2 id="push-notifications" className={`m-0 ${SECTION_TITLE}`}>10. Push Notifications</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -2106,7 +2106,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="google-calendar-integration" className="font-heading text-2xl font-bold m-0">11. Google Calendar Integration</h2>{" "}
+              <h2 id="google-calendar-integration" className={`m-0 ${SECTION_TITLE}`}>11. Google Calendar Integration</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -2158,7 +2158,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="cookies-local-storage" className="font-heading text-2xl font-bold m-0">12. Cookies &amp; Local Storage</h2>{" "}
+              <h2 id="cookies-local-storage" className={`m-0 ${SECTION_TITLE}`}>12. Cookies &amp; Local Storage</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -2220,7 +2220,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="thirdparty-services" className="font-heading text-2xl font-bold m-0">13. Third-Party Services</h2>{" "}
+              <h2 id="thirdparty-services" className={`m-0 ${SECTION_TITLE}`}>13. Third-Party Services</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -2366,7 +2366,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="data-retention-deletion" className="font-heading text-2xl font-bold m-0">14. Data Retention &amp; Deletion</h2>{" "}
+              <h2 id="data-retention-deletion" className={`m-0 ${SECTION_TITLE}`}>14. Data Retention &amp; Deletion</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4">
@@ -2482,7 +2482,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="your-rights" className="font-heading text-2xl font-bold m-0">15. Your Rights</h2>{" "}
+              <h2 id="your-rights" className={`m-0 ${SECTION_TITLE}`}>15. Your Rights</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -2621,7 +2621,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="international-data-transfers" className="font-heading text-2xl font-bold m-0">16. International Data Transfers</h2>{" "}
+              <h2 id="international-data-transfers" className={`m-0 ${SECTION_TITLE}`}>16. International Data Transfers</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -2640,7 +2640,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="childrens-privacy" className="font-heading text-2xl font-bold m-0">17. Children&apos;s Privacy</h2>{" "}
+              <h2 id="childrens-privacy" className={`m-0 ${SECTION_TITLE}`}>17. Children&apos;s Privacy</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -2654,7 +2654,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="uscis-case-status" className="font-heading text-2xl font-bold m-0">18. USCIS Case Status Lookups</h2>{" "}
+              <h2 id="uscis-case-status" className={`m-0 ${SECTION_TITLE}`}>18. USCIS Case Status Lookups</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -2733,7 +2733,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="changes-to-this-policy" className="font-heading text-2xl font-bold m-0">19. Changes to This Policy</h2>{" "}
+              <h2 id="changes-to-this-policy" className={`m-0 ${SECTION_TITLE}`}>19. Changes to This Policy</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
@@ -2774,7 +2774,7 @@ export default function PrivacyPage() {
 
           <details className="legal-section group group/fold border-b-2 border-border">
             <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-4 [&::-webkit-details-marker]:hidden">
-              <h2 id="contact-us" className="font-heading text-2xl font-bold m-0">20. Contact Us</h2>{" "}
+              <h2 id="contact-us" className={`m-0 ${SECTION_TITLE}`}>20. Contact Us</h2>{" "}
               <FoldCaret />
             </summary>{" "}
             <p className="text-soft leading-relaxed">

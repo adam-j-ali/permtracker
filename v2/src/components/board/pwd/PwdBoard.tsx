@@ -49,6 +49,7 @@ import { longDate } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { GuidesFor } from "@/components/content/GuidesFor";
+import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The wage request board (U1 stage 4, Dec 2026): one page for where DOL is in the PERM wage request line, what it
@@ -182,7 +183,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
           <StepAnswer step="pwd" h={heads.pwd} />{" "}
           {monthTiles.length ? (
             <section id="your-filing-month" aria-labelledby="your-filing-month-h" className="scroll-mt-24">
-              <h2 id="your-filing-month-h" className="font-heading text-2xl font-bold">Your filing month</h2>{" "}
+              <h2 id="your-filing-month-h" className={SECTION_TITLE}>Your filing month</h2>{" "}
               <p className="mt-1 text-base text-soft">Tap your month to see its days and how much DOL has decided.</p>{" "}
               <MonthBoard months={monthTiles} base="/pwd-cases" earlierHref="#months" className="mt-5" />
             </section>
@@ -336,7 +337,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
           </PhonePart>{" "}
 
           <section className="mt-12 max-w-3xl" aria-labelledby="your-wage-h">
-            <h2 id="your-wage-h" className="font-heading text-xl font-bold">
+            <h2 id="your-wage-h" className={CARD_TITLE}>
               What wage will your job get?
             </h2>{" "}
             <p className="mt-2 text-base leading-relaxed">

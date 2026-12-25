@@ -37,7 +37,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { CaveatFold } from "@/components/ui/note";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
 import { FoldCaret } from "@/components/data/Fold";
@@ -277,7 +277,7 @@ export default function H1bLotteryOddsPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="weighted">
-        <h2 id="weighted" className="font-heading text-2xl font-bold">
+        <h2 id="weighted" className={SECTION_TITLE}>
           From FY{WEIGHTED_FROM}, the odds depend on the wage
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -322,7 +322,7 @@ export default function H1bLotteryOddsPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="table">
-        <h2 id="table" className="font-heading text-2xl font-bold">
+        <h2 id="table" className={SECTION_TITLE}>
           USCIS&apos;s counts, year by year
         </h2>{" "}
         {/* Each year's registrations against those selected, on one scale; the table below holds every column. */}
@@ -389,7 +389,7 @@ export default function H1bLotteryOddsPage() {
       </section>
 
       <section className="mt-12" aria-labelledby="after-registration">
-        <h2 id="after-registration" className="font-heading text-2xl font-bold">
+        <h2 id="after-registration" className={SECTION_TITLE}>
           After your employer registers you
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">
@@ -431,7 +431,7 @@ export default function H1bLotteryOddsPage() {
           for, its yearly cap and who files. Who and how are from USCIS's own pages; the caps are the statute's: 8 U.S.C.
           1184(g) limits the H-1B, the H-1B1 (g)(8), the E-3 (g)(11) and the H-2B, and no other road here. Read Dec 22 2026. */}
       <section className="mt-12" aria-labelledby="not-selected">
-        <h2 id="not-selected" className="font-heading text-2xl font-bold">
+        <h2 id="not-selected" className={SECTION_TITLE}>
           Not selected?
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-muted-foreground"><KeepWhole>{"The lottery only decides cap-subject H-1Bs. None of these go through it."}</KeepWhole></p>{" "}
@@ -497,7 +497,7 @@ export default function H1bLotteryOddsPage() {
 
       <StepBothSources here="/h1b-lottery-odds" groups={["h1b"]} />{" "}
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
+        <h2 className={SECTION_TITLE}>FAQs</h2>{" "}
         <FaqList items={FAQS} />
       </section>
 

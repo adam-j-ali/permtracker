@@ -2,6 +2,7 @@ import Link from "next/link";
 import * as React from "react";
 import { MONTH_ABBR } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * Every bulletin the archive holds, one link each, grouped by year.
@@ -98,7 +99,7 @@ export function BulletinMonthStrip({ months, newest }: BulletinMonthStripProps) 
 
   return (
     <nav aria-label="Every bulletin held" className="mt-12">
-      <h2 className="font-heading text-2xl font-bold tracking-tight">Every bulletin held</h2>{" "}
+      <h2 className={SECTION_TITLE}>Every bulletin held</h2>{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
         {months.length} months, every employment and family cutoff, each on its own page with what moved since the month
         before. A dashed month is one the archive doesn&apos;t hold.

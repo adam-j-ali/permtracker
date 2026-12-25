@@ -1,6 +1,7 @@
 import { monthDay, monthYear } from "@convex/lib/months";
 import type { OutcomeDays } from "@/lib/db/outcomeDays";
 import { SpreadBar } from "@/components/data/FigureVisual";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const NAMES = { denied: "Denied", withdrawn: "Withdrawn" } as const;
 
@@ -13,7 +14,7 @@ export function OutcomeDaysSection({ rows }: { rows: OutcomeDays[] }) {
   if (rows.length === 0) return null;
   return (
     <section id="how-long" className="mt-12">
-      <h2 className="font-heading text-2xl font-bold">How long those answers took</h2>{" "}
+      <h2 className={SECTION_TITLE}>How long those answers took</h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
         Days from filing to the answer, for the cases in DOL&rsquo;s files. Half took the median or less. It isn&rsquo;t a
         prediction for any one case.

@@ -14,7 +14,7 @@ import { splitYears } from "@/lib/wageSourceYears";
 import { entityHref } from "@/lib/entityPayload";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ListPages } from "@/components/ui/list-pages";
 import { AnswerShare } from "@/components/updates/AnswerShare";
@@ -101,7 +101,7 @@ export default async function LcaWageSourcesPage() {
       ) : (
         <>
           <section className="mt-10" aria-labelledby="by-year">
-            <h2 id="by-year" className="font-heading text-2xl font-bold">By fiscal year</h2>{" "}
+            <h2 id="by-year" className={SECTION_TITLE}>By fiscal year</h2>{" "}
             <ChartTips label="Prevailing wage sources by fiscal year">
               <ul className="mt-4 grid grid-cols-1 gap-3">
                 {years.map((y) => (
@@ -172,7 +172,7 @@ export default async function LcaWageSourcesPage() {
 
           <section className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0" aria-label="Surveys">
             <div>
-              <h2 className="font-heading text-2xl font-bold">Survey publishers</h2>{" "}
+              <h2 className={SECTION_TITLE}>Survey publishers</h2>{" "}
               <ol id="survey-publishers" className="mt-3 divide-y divide-border/60">
                 {doc.publishers.map((p) => (
                   <Fragment key={p.name}>
@@ -193,7 +193,7 @@ export default async function LcaWageSourcesPage() {
               <ListPages listId="survey-publishers" total={doc.publishers.length} perPage={doc.publishers.length} phonePerPage={6} paramKey="publishers" noun="publishers" />
             </div>{" "}
             <div>
-              <h2 className="font-heading text-2xl font-bold">Surveys named</h2>{" "}
+              <h2 className={SECTION_TITLE}>Surveys named</h2>{" "}
               <ol id="surveys-named" className="mt-3 divide-y divide-border/60">
                 {doc.surveys.slice(0, 15).map((s) => (
                   <Fragment key={s.name}>
@@ -211,7 +211,7 @@ export default async function LcaWageSourcesPage() {
           </section>
 
           <section className="mt-12" aria-labelledby="employers">
-            <h2 id="employers" className="font-heading text-2xl font-bold">Employers that use private surveys most</h2>{" "}
+            <h2 id="employers" className={SECTION_TITLE}>Employers that use private surveys most</h2>{" "}
             <p className="mt-2 max-w-3xl text-base text-muted-foreground">
               LCAs whose prevailing wage came from a private survey, and that count&apos;s share of the employer&apos;s
               LCAs with a wage source on file.

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { FlapWord } from "@/components/home/FlapBoard";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The page's last word: one door per audience, so a page built for both sides
@@ -17,7 +18,7 @@ export function CTASection({ lead = "lookup" }: { lead?: "lookup" | "app" }) {
     <section aria-labelledby="cta-title" className="bg-primary text-primary-foreground">
       <div className="mx-auto flex max-w-3xl flex-col items-center px-4 py-14 text-center sm:px-8 sm:py-16">
         <FlapWord word="permtracker.app" />{" "}
-        <h2 id="cta-title" className="mt-6 font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="cta-title" className={`mt-6 ${SECTION_TITLE}`}>
           Check a case, or track a caseload
         </h2>{" "}
         <p className="mx-auto mt-3 max-w-lg text-base leading-relaxed">

@@ -32,6 +32,7 @@ import { entityHref } from "@/lib/entityPayload";
 import { cn } from "@/lib/utils";
 import { PagedList } from "@/components/ui/paged-list";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 export type Delivery = FunctionReturnType<typeof api.adminDelivery.getDelivery>;
 
@@ -86,7 +87,7 @@ export function BudgetPools({
   const waited = pools.reduce((a, p) => a + p.queuedLast7d, 0);
   return (
     <section aria-labelledby="pools-h" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-      <h2 id="pools-h" className="font-heading text-xl font-bold">
+      <h2 id="pools-h" className={CARD_TITLE}>
         Daily email budgets
       </h2>{" "}
       {refused > 0 ? (
@@ -189,7 +190,7 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
   return (
     <div className="space-y-8">
       <section aria-labelledby="outbox-h" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-        <h2 id="outbox-h" className="font-heading text-xl font-bold">
+        <h2 id="outbox-h" className={CARD_TITLE}>
           Alert delivery, last 7 days
         </h2>{" "}
         <p className="mt-1 text-sm text-muted-foreground">
@@ -220,7 +221,7 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
       </section>{" "}
 
       <section aria-labelledby="recent-h">
-        <h2 id="recent-h" className="font-heading text-xl font-bold">
+        <h2 id="recent-h" className={CARD_TITLE}>
           Latest alerts
         </h2>{" "}
         {data.recent.length === 0 ? (
@@ -294,7 +295,7 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
       </section>{" "}
 
       <section aria-labelledby="follows-h" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-        <h2 id="follows-h" className="font-heading text-xl font-bold">
+        <h2 id="follows-h" className={CARD_TITLE}>
           Employer follows
         </h2>{" "}
         <div className="mt-3 grid grid-cols-1 gap-3 sm:max-w-md sm:grid-cols-3">

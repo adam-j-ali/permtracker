@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { HOME_FAQS, type HomeFaqItem } from "./faqData";
 import { HOME_WIDTH } from "./homeWidth";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 
 
@@ -109,7 +110,7 @@ export function FAQSection() {
           question on the left, the answers on the right. */}
       <div className={`mx-auto grid ${HOME_WIDTH} grid-cols-1 gap-8 px-4 [&>*]:min-w-0 sm:px-8 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-10 lg:gap-14`}>
         <div>
-          <h2 id="faq-h" className="font-heading text-3xl font-bold sm:text-4xl">
+          <h2 id="faq-h" className={BAND_TITLE}>
             Questions about PERM Tracker
           </h2>{" "}
           <Link

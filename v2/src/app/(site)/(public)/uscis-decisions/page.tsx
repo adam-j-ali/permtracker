@@ -63,6 +63,8 @@ import { easternDay } from "@convex/lib/time";
 import { DECISIONS_FRAME, DecisionsHead, DecisionsSkeleton } from "./DecisionsShell";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { CARD_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 // Rendered per request: it reads its filters from the address. A day's rows are read once per half hour per server
 // copy (src/lib/db/uscisDecisions.ts), so a visit costs no database read past the first.
@@ -183,7 +185,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
           {/* The day's totals are the page's answer: how many USCIS approved, denied or asked about that day. */}
           <section aria-labelledby="day-totals" className="mt-8" data-answer="">
             {/* The figures carry their day in words, so the tiles read on their own. */}
-            <h2 id="day-totals" className="font-heading text-xl font-bold">
+            <h2 id="day-totals" className={CARD_TITLE}>
               {ask.day === today ? "Decisions today so far" : `Decisions on ${dayName(ask.day)}`}
             </h2>{" "}
             {/* A day is whole only once its cases have been looked at again, so a new day's low count reads as low. */}
@@ -266,7 +268,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
             {quiet ? <p className="mt-3 text-base text-soft">{quiet}</p> : null}
           </section>{" "}
           <section aria-labelledby="filters-title" className="mt-8 space-y-5">
-            <h2 id="filters-title" className="font-heading text-xl font-bold">
+            <h2 id="filters-title" className={CARD_TITLE}>
               Narrow it down
             </h2>{" "}
             <div>
@@ -295,7 +297,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                   ))}
                   <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
                     All forms{" "}
-                    <select name="form" defaultValue={ask.form ?? ""} className="min-h-11 border-2 border-border bg-card px-3 text-base font-normal">
+                    <select name="form" defaultValue={ask.form ?? ""} className={FIELD_BOX}>
                       <option value="">Every form</option>
                       {allForms.map((f) => (
                         <option key={f} value={f}>
@@ -359,7 +361,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                       <select
                         name="month"
                         defaultValue={ask.month ?? ""}
-                        className="min-h-11 border-2 border-border bg-card px-3 text-base font-normal"
+                        className={FIELD_BOX}
                       >
                         <option value="">Any month</option>
                         {allMonths.map((m) => (
@@ -380,7 +382,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
           {overTime?.days ? <DecisionsByDay days={overTime.days} picked={ask.day} hrefFor={(d) => (days.includes(d) ? href({ day: d }) : null)} /> : null}{" "}
           <MovesByDay doc={moves} form={ask.form} className="mt-12" />{" "}
           <section aria-labelledby="list-title" className="mt-10">
-            <h2 id="list-title" className="font-heading text-2xl font-bold">
+            <h2 id="list-title" className={SECTION_TITLE}>
               {`${formatInt(got.total)} ${got.total === 1 ? "case" : "cases"} ${groupWord}, ${dayName(ask.day)}`}
             </h2>{" "}
             {got.total === 0 ? (
@@ -418,7 +420,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
           </section>{" "}
           {overTime && decisionsReach(overTime) ? (
             <section id="any-time" aria-labelledby="any-time-title" className="mt-12 scroll-mt-24">
-              <h2 id="any-time-title" className="font-heading text-2xl font-bold">
+              <h2 id="any-time-title" className={SECTION_TITLE}>
                 How many over any time
               </h2>{" "}
               <p className="mt-2 max-w-2xl text-base leading-relaxed">Pick a form and a time frame.</p>{" "}
@@ -428,7 +430,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
             </section>
           ) : null}{" "}
           <section aria-labelledby="month-title" className="mt-12">
-            <h2 id="month-title" className="font-heading text-2xl font-bold">
+            <h2 id="month-title" className={SECTION_TITLE}>
               This month so far, form by form
             </h2>{" "}
             <p className="mt-2 max-w-2xl text-base leading-relaxed">How many are approved, and which filing months they came from.</p>{" "}
@@ -447,7 +449,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
           <WeekAgainstLast doc={weeks} form={ask.form} className="mt-12" />{" "}
           <WeekdayDecisions doc={weekdays} form={ask.form} />{" "}
           <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
-            <h2 id="how-title" className="font-heading text-xl font-bold">
+            <h2 id="how-title" className={CARD_TITLE}>
               Where these come from
             </h2>{" "}
             <p className="mt-2 text-base leading-relaxed">

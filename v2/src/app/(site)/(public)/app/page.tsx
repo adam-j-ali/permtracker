@@ -19,7 +19,7 @@ import { DEVICES, GUIDES } from "@/lib/pwa/installSteps";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "PERM Tracker app: add it to your home screen";
@@ -55,7 +55,7 @@ export default function AppPage() {
             like an app, with no app store.
           </p>{" "}
           <section aria-labelledby="this-device-h" className="object mt-6 max-w-xl p-5 sm:p-6">
-            <h2 id="this-device-h" className="font-heading text-xl font-bold">
+            <h2 id="this-device-h" className={CARD_TITLE}>
               On this device
             </h2>{" "}
             <InstallPanel where="page" className="mt-3" />
@@ -65,7 +65,7 @@ export default function AppPage() {
       </header>{" "}
       {DEVICES.map((device) => (
         <section key={device.id} id={device.id} aria-labelledby={`${device.id}-h`} className="mt-16 scroll-mt-24 sm:mt-20">
-          <h2 id={`${device.id}-h`} className="font-heading text-2xl font-bold">
+          <h2 id={`${device.id}-h`} className={SECTION_TITLE}>
             {device.title}
           </h2>{" "}
           {device.guides.map((key) => {
@@ -112,7 +112,7 @@ export default function AppPage() {
         </section>
       ))}{" "}
       <section aria-labelledby="changes-h" className="mt-16 sm:mt-20">
-        <h2 id="changes-h" className="font-heading text-2xl font-bold">
+        <h2 id="changes-h" className={SECTION_TITLE}>
           Once it&rsquo;s added
         </h2>{" "}
         <ul className="mt-5 grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">

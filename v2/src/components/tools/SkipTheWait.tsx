@@ -8,6 +8,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import type { QuizDoor } from "@convex/lib/quizResults";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /** Where the door sits: the page's own wait it offers a way past. One list with the quiz's count of where it was opened. */
 export type SkipFrom = QuizDoor;
@@ -51,7 +52,7 @@ export function SkipTheWait({ from, wait, className }: { from: SkipFrom; wait?: 
         <div className="flex gap-3">
           <LightningIcon aria-hidden="true" weight="bold" className="mt-1 size-6 shrink-0 text-primary-text" />{" "}
           <div className="min-w-0">
-            <h2 id={`skip-wait-${from}`} className="font-heading text-xl font-bold">
+            <h2 id={`skip-wait-${from}`} className={CARD_TITLE}>
               <KeepWhole>{c.title}</KeepWhole>
             </h2>{" "}
             <p className="mt-1 text-base leading-relaxed">

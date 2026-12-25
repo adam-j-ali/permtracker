@@ -7,6 +7,7 @@
 
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
 import { useBlockCheck } from "@/components/uscis/blockCheck";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 export function BlockFollowAndCheck({
   block,
@@ -27,7 +28,7 @@ export function BlockFollowAndCheck({
   if (bare) return form;
   return (
     <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5 print:hidden">
-      <h2 className="font-heading text-xl font-bold">{`Follow ${block}`}</h2>{" "}
+      <h2 className={CARD_TITLE}>{`Follow ${block}`}</h2>{" "}
       <div className="mt-2">{form}</div>
     </div>
   );

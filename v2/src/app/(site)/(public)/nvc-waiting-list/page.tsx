@@ -37,7 +37,7 @@ import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { NvcNow } from "@/components/consular/NvcNow";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 export const revalidate = 86400;
@@ -224,7 +224,7 @@ export default async function NvcWaitingListPage() {
           <ConsularPauseNote className="mt-6" />{" "}
 
           <section className="mt-12" aria-labelledby="employment">
-            <h2 id="employment" className="font-heading text-2xl font-bold">
+            <h2 id="employment" className={SECTION_TITLE}>
               Employment-based, by category
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base text-soft">
@@ -242,7 +242,7 @@ export default async function NvcWaitingListPage() {
             <PhonePart title="Employment-based, by country" className="max-sm:mt-3">
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
                 <section className="mt-12" aria-labelledby="countries">
-                  <h2 id="countries" className="font-heading text-2xl font-bold">
+                  <h2 id="countries" className={SECTION_TITLE}>
                     Employment-based, by country, {dateLabel(newest.asOf)}
                   </h2>{" "}
                   <ul className="mt-4 grid grid-cols-1 gap-2 [&>*]:min-w-0 sm:grid-cols-2">
@@ -265,7 +265,7 @@ export default async function NvcWaitingListPage() {
           <PhonePart title="Family-sponsored, by category" className="max-sm:mt-3">
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
               <section className="mt-12" aria-labelledby="family">
-                <h2 id="family" className="font-heading text-2xl font-bold">
+                <h2 id="family" className={SECTION_TITLE}>
                   Family-sponsored, by category
                 </h2>{" "}
                 <CategoryTable rows={family} caption="Family-sponsored applicants at the National Visa Center, each November" />
@@ -276,7 +276,7 @@ export default async function NvcWaitingListPage() {
           <PhonePart title="Every year, newest first" className="max-sm:mt-3">
             <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
               <section className="mt-12" aria-labelledby="every-year">
-                <h2 id="every-year" className="font-heading text-2xl font-bold">
+                <h2 id="every-year" className={SECTION_TITLE}>
                   Every year, newest first
                 </h2>{" "}
                 <YearTable rows={[...employment, ...family]} />{" "}

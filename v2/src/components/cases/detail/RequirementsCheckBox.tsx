@@ -7,9 +7,10 @@ import { NewTabLink } from "@/components/ui/new-tab-link";
 import { useOccupationBasis } from "@/hooks/useOccupationBasis";
 import { checkRequirements, requirementsText } from "@/lib/requirementsCheck";
 import { DEGREE_LABELS, type Degree } from "@/lib/wageLevelEstimate";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const DEGREES = Object.keys(DEGREE_LABELS) as Degree[];
-const FIELD = "min-h-11 w-full min-w-0 max-w-md border-2 border-input bg-background px-2 text-base";
+const FIELD = `w-full max-w-md ${FIELD_BOX}`;
 
 /**
  * The requirements check on a PERM case's job card (src/lib/requirementsCheck.ts says what it checks). The degree and

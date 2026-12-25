@@ -18,7 +18,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { MoreText } from "@/components/data/MoreText";
 import { WARN_STATE_COUNT } from "@/lib/warnStates";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { monthYear } from "@convex/lib/months";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -148,7 +148,7 @@ export default async function LayoffsPage() {
       ) : null}{" "}
 
       <section className="mt-10 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold">Laid off on a work visa: up to 60 days</h2>{" "}
+        <h2 className={SECTION_TITLE}>Laid off on a work visa: up to 60 days</h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
           <KeepWhole>
             {"A person in H-1B, H-1B1, L-1, O-1, TN, E-1, E-2 or E-3 status can stay up to 60 days in a row after the " +
@@ -169,7 +169,7 @@ export default async function LayoffsPage() {
       </section>
 
       <section className="mt-10 max-w-3xl">
-        <h2 className="font-heading text-2xl font-bold">What&apos;s read, and what isn&apos;t</h2>{" "}
+        <h2 className={SECTION_TITLE}>What&apos;s read, and what isn&apos;t</h2>{" "}
         <MoreText gist={"Forty-seven states and DC are read. A sponsor with layoffs in the other three isn't cleared here."} className="mt-3">
           <p className="text-base leading-relaxed text-soft">
             Forty-seven states and the District of Columbia are read, each from the record it publishes, and each

@@ -13,6 +13,7 @@ import { shortDate } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 import type { Program } from "@/lib/search/query";
 import { groupLabel } from "@/lib/search/words";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * Compare to before: one tap for the comparisons people make (the period before, a year earlier, the last 30 days,
@@ -77,7 +78,7 @@ export function ComparePanel({
           <select
             value={view.focus ?? ""}
             onChange={(e) => onView({ ...view, focus: e.target.value || null })}
-            className="mt-1 block h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={`mt-1 block w-full ${FIELD_BOX}`}
           >
             <option value="">The one under way now</option>
             {focusable.map((p) => (

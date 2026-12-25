@@ -24,7 +24,7 @@ import { getOptQuarters } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
 import { searchOn } from "@/lib/search/switch";
 import { withSocialCard } from "@/lib/socialCard";
@@ -154,7 +154,7 @@ export default async function OptTrackerPage() {
       </header>
 
       <section id="track" aria-labelledby="track-title" className="object mt-6 max-w-3xl p-5 sm:p-6">
-        <h2 id="track-title" className="font-heading text-2xl font-bold">
+        <h2 id="track-title" className={SECTION_TITLE}>
           Check your OPT status
         </h2>{" "}
         <UscisReceiptForm compact className="mt-4" />
@@ -245,7 +245,7 @@ export default async function OptTrackerPage() {
       </PageSection>{" "}
 
       <section className="mt-12" aria-labelledby="faq-h" id="questions">
-        <h2 id="faq-h" className="font-heading text-2xl font-bold">
+        <h2 id="faq-h" className={SECTION_TITLE}>
           Questions
         </h2>{" "}
         <FaqList items={faqs} />

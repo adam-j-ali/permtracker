@@ -26,6 +26,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { fmtISOShort } from "../case-detail-utils";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * A case's applicant log: one row per U.S. applicant, the record the recruitment report counts (20 CFR 656.17(g)).
@@ -47,7 +48,7 @@ interface Draft {
 const EMPTY: Draft = { ref: "", appliedOn: "", source: "", contactedOn: "", contactMethod: "", outcome: "pending", reason: "" };
 
 const SELECT =
-  "flex min-h-11 w-full min-w-0 border-2 border-input bg-card px-3 py-2 text-base shadow-hard-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  `flex w-full shadow-hard-sm ${FIELD_BOX}`;
 
 function toDraft(a: Applicant): Draft {
   return {

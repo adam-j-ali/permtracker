@@ -14,6 +14,8 @@ import { SelectedInFull } from "@/components/tools/SelectedInFull";
 import { caseMarks, congressNote, inquiryAnswer, ombudsmanFrom, OMBUDSMAN, postedInSentence, type InquiryAnswer } from "@/lib/uscisInquiry";
 import { formatInt } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /** The forms whose receipt can name the National Benefits Center while the local field office's time is the one to read (USCIS's processing-times page, "more info"). */
 const NBC_READS_FIELD_OFFICE: ReadonlySet<string> = new Set(["I-485", "N-400", "N-600"]);
@@ -45,7 +47,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
  */
 const OPENS_ON: Record<string, string> = { "I-485": "131A", "I-765": "147-C9", "I-131": "141B-OTH", "I-140": "136A-E21" };
 const SELECT =
-  "mt-1.5 block min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  `mt-1.5 block w-full ${FIELD_BOX}`;
 const INPUT =
   "mt-1.5 block min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
@@ -244,7 +246,7 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
       ) : null}{" "}
 
       <section aria-labelledby={`${ids.form}-way`}>
-        <h2 id={`${ids.form}-way`} className="font-heading text-2xl font-bold">What happens along the way</h2>{" "}
+        <h2 id={`${ids.form}-way`} className={SECTION_TITLE}>What happens along the way</h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed">
           USCIS mails a receipt notice with your receipt number, and for many forms an appointment to take fingerprints and a photo.
         </p>{" "}
@@ -257,7 +259,7 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
       </section>{" "}
 
       <section aria-labelledby={`${ids.form}-steps`}>
-        <h2 id={`${ids.form}-steps`} className="font-heading text-2xl font-bold">If it runs late: the steps, in order</h2>{" "}
+        <h2 id={`${ids.form}-steps`} className={SECTION_TITLE}>If it runs late: the steps, in order</h2>{" "}
         <p className="mt-2 max-w-3xl text-base text-muted-foreground">Each step has its own wait before the next one opens.</p>{" "}
         <ol className="mt-4 space-y-4">
           <Step n={1} title="Ask USCIS" now={canAsk}>
@@ -303,7 +305,7 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
 
       <section aria-labelledby={`${ids.form}-note`} className="object p-5 sm:p-8">
         {/* A phone keeps the drafting form closed until the reader wants it. */}
-        <PhoneFold title={<h2 id={`${ids.form}-note`} className="font-heading text-2xl font-bold">A note for a congressional office</h2>}>
+        <PhoneFold title={<h2 id={`${ids.form}-note`} className={SECTION_TITLE}>A note for a congressional office</h2>}>
         <p className="mt-2 max-w-3xl text-base text-muted-foreground">
           Fill in what you have, then copy the note into the office&apos;s form or email. It stays in this browser, and nothing is sent anywhere.
           Never put a Social Security number in it.

@@ -5,6 +5,7 @@ import { formatInt, formatShareOf, formatDays } from "@/lib/format";
 import type { SeasonalWait } from "@/lib/seasonalBoard";
 import { checkedLabel } from "@/lib/time";
 import { longDate, monthDay, monthYear } from "@convex/lib/months";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The seasonal and CNMI work board's wait (/seasonal-cases#wait), for the program picked: how long the wage requests
@@ -84,7 +85,7 @@ export function SeasonalWaitSection({ wage, certified, dol, timing, asOf, withhe
   const queues = dol.queues.filter((q) => q.month);
   return (
     <section id="wait" aria-labelledby="wait-h" className="mt-12 scroll-mt-24">
-      <h2 id="wait-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+      <h2 id="wait-h" className={BAND_TITLE}>
         How long these take
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">

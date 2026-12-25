@@ -23,7 +23,7 @@ import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { H4_RULE_RIN, h4Lead, h4StillValid, h4Times } from "@/lib/h4";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
 import type { ReportedSummary } from "@/lib/reportedSummary";
@@ -242,7 +242,7 @@ export default async function H4VisaPage() {
       </PageSection>{" "}
 
       <section className="mt-12" aria-labelledby="faq-h" id="questions">
-        <h2 id="faq-h" className="font-heading text-2xl font-bold">
+        <h2 id="faq-h" className={SECTION_TITLE}>
           Questions
         </h2>{" "}
         <FaqList items={faqs} />

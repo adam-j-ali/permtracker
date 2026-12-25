@@ -13,10 +13,12 @@ import { estimatePriorityDate, type BulletinMonth, type ChartKind, type CountryK
 import { filingVerdict, gapWords } from "@/lib/placeInLine";
 import type { UscisChart } from "@/lib/uscisCharts";
 import { cn } from "@/lib/utils";
+import { CARD_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const COUNTRIES: readonly CountryKey[] = ["worldwide", "china", "india", "mexico", "philippines"];
 const SELECT =
-  "mt-2 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2";
+  `mt-2 block w-full ${FIELD_BOX}`;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** One chart's answer for the date, as printed: earlier than the cutoff, on it, after it, or no visas this month. */
@@ -101,7 +103,7 @@ export function FamilyDateCheck({
 
   return (
     <section aria-labelledby={`${id}-h`} className={cn("border-2 border-border bg-card p-5 shadow-hard-sm sm:p-6", className)}>
-      <h2 id={`${id}-h`} className="font-heading text-xl font-bold sm:text-2xl">
+      <h2 id={`${id}-h`} className={CARD_TITLE}>
         Check your priority date
       </h2>{" "}
       <p className="mt-1 text-base text-soft">

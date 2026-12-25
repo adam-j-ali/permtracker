@@ -14,7 +14,7 @@ import { accountCalendar, type AccountCase, type CalendarCase, type CalendarDay 
 import { dayCount } from "@/lib/myCase/roadGlance";
 import type { CaseName } from "@/lib/myCase/whose";
 import { cn } from "@/lib/utils";
-import { APP_PAGE_TITLE } from "@/lib/pageTitle";
+import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { longDate, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 import { FoldCaret } from "@/components/data/Fold";
@@ -176,7 +176,7 @@ export function MyCalendar({
       </div>{" "}
 
       <section aria-labelledby="coming-up">
-        <h2 id="coming-up" className="font-heading text-2xl font-bold">
+        <h2 id="coming-up" className={SECTION_TITLE}>
           Coming up
         </h2>{" "}
         {ahead.length > 0 || windows.length > 0 ? (
@@ -216,7 +216,7 @@ export function MyCalendar({
 
       {past.length > 0 ? (
         <section aria-labelledby="already-happened">
-          <h2 id="already-happened" className="font-heading text-2xl font-bold">
+          <h2 id="already-happened" className={SECTION_TITLE}>
             Already happened
           </h2>{" "}
           <div className="mt-4 space-y-6">

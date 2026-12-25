@@ -86,7 +86,7 @@ import { caseNameAlone } from "@convex/lib/caseWhose";
 import { CasePrintSheet } from "@/components/cases/detail/CasePrintSheet";
 import { usePrintSheet } from "@/components/ui/print-sheet";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { APP_PAGE_TITLE } from "@/lib/pageTitle";
+import { APP_PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 
 // ============================================================================
@@ -155,7 +155,7 @@ function NotFoundState() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
       <div className="text-center space-y-2">
-        <h2 className="font-heading text-2xl font-bold">Case not found</h2>{" "}
+        <h2 className={SECTION_TITLE}>Case not found</h2>{" "}
         <p className="text-muted-foreground">
           The case you&apos;re looking for doesn&apos;t exist or has been deleted.
         </p>

@@ -51,6 +51,7 @@ import { SaveDatesAsCase } from "./SaveDatesAsCase";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export interface PermDeadlineCalculatorProps {
   className?: string;
@@ -312,7 +313,7 @@ export function PermDeadlineCalculator({ className }: PermDeadlineCalculatorProp
         {/* data-embed-hide: the embed's own title bar already says this. */}
         <div data-embed-hide className="flex items-center gap-3">
           <CalendarCheckIcon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
-          <h2 className="font-heading text-2xl font-bold leading-tight">
+          <h2 className={SECTION_TITLE}>
             Your PERM deadlines
           </h2>
         </div>

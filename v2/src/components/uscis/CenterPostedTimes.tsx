@@ -6,6 +6,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatAsOf } from "@/lib/dolFormat";
 import type { PostedAtOffice } from "@/lib/postedOffices";
 import { FORM_PAGES } from "@/lib/uscisForms";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const SLUG_OF = new Map(FORM_PAGES.map((p) => [p.form, p.slug]));
 
@@ -20,7 +21,7 @@ export function CenterPostedTimes({ rows, published }: { rows: readonly PostedAt
       <PhoneFold
         anchored
         title={
-          <h2 id="scops-h" className="font-heading text-2xl font-bold">
+          <h2 id="scops-h" className={SECTION_TITLE}>
             <KeepWhole>{"Posted times at SCOPS and the service centers"}</KeepWhole>
           </h2>
         }

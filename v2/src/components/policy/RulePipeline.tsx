@@ -29,6 +29,7 @@ import { dayLabel } from "./format";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
 import { SiteImage } from "@/components/ui/site-image";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** "RIN 1615-AD27", or both numbers of a rule two agencies issued together. */
 const rinWords = (rule: RuleRecord): string => `RIN ${[rule.rin, ...(rule.alsoRins ?? [])].join(" and ")}`;
@@ -362,7 +363,7 @@ export function RulePipeline({
   const editions = [...new Set(listed.map((r) => r.aEdition).filter((e): e is string => Boolean(e)))];
   return (
     <section className="mt-12" id="pipeline">
-      <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Rules in the pipeline</h2>{" "}
+      <h2 className={SECTION_TITLE}>Rules in the pipeline</h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
         Agencies list the rules they plan in the Unified Agenda. A rule then goes to the White House for review,
         on public inspection, and into the Federal Register. Open a rule to see each step&apos;s date.

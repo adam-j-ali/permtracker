@@ -9,7 +9,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -87,13 +87,13 @@ export default function CapGapCalculatorPage() {
         </p>
       </header>
       <section data-embed="cap-gap" aria-labelledby="capgap-h" className="mt-10">
-        <h2 id="capgap-h" className="mb-4 font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="capgap-h" className={`mb-4 ${SECTION_TITLE}`}>
           How long the cap-gap lasts
         </h2>{" "}
         <CapGapPart />
       </section>{" "}
       <section id="when" aria-labelledby="when-h" className="mt-14">
-        <h2 id="when-h" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="when-h" className={SECTION_TITLE}>
           When status and work carry on, and when they don&apos;t
         </h2>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed">
@@ -143,7 +143,7 @@ export default function CapGapCalculatorPage() {
         </p>
       </section>{" "}
       <section id="opt-days" aria-labelledby="optdays-h" className="mt-14">
-        <h2 id="optdays-h" className="mb-4 font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="optdays-h" className={`mb-4 ${SECTION_TITLE}`}>
           OPT unemployment days left
         </h2>{" "}
         <h3 className="mb-3 font-heading text-lg font-bold">Counted from your job dates</h3>{" "}
@@ -152,7 +152,7 @@ export default function CapGapCalculatorPage() {
         <OptDaysPart />
       </section>{" "}
       <section id="stem-opt" aria-labelledby="stemopt-h" className="mt-14">
-        <h2 id="stemopt-h" className="mb-4 font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="stemopt-h" className={`mb-4 ${SECTION_TITLE}`}>
           STEM OPT: the degree list and the reports
         </h2>{" "}
         <h3 className="mb-3 font-heading text-lg font-bold">Is the degree on DHS&apos;s STEM list?</h3>{" "}
@@ -161,13 +161,13 @@ export default function CapGapCalculatorPage() {
         <StemReportsPart />
       </section>{" "}
       <section id="cpt" aria-labelledby="cpt-h" className="mt-14">
-        <h2 id="cpt-h" className="mb-4 font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="cpt-h" className={`mb-4 ${SECTION_TITLE}`}>
           Full-time CPT and OPT
         </h2>{" "}
         <CptPart />
       </section>
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">FAQs</h2>
+        <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={FAQS} />
       </section>
       <ToolPageFooter

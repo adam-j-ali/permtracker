@@ -7,6 +7,7 @@ import type { CodeSummary } from "@/lib/db/reference";
 import { codeHref, type TitleCode } from "@/lib/socFinder";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * What each SOC code a title was filed under covers, side by side: O*NET's description, its three most
@@ -93,7 +94,7 @@ export function CodeCards({
   );
   return (
     <section className={cn("mt-12", className)} aria-labelledby="covers">
-      <h2 id="covers" className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id="covers" className={SECTION_TITLE}>
         {described.length === 1 ? `What ${described[0]!.soc} covers` : "What each code covers"}
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base text-soft">

@@ -27,7 +27,7 @@ import { JUDGES_PATH } from "@/lib/eoirJudges";
 import { countTrend } from "@/lib/figureTrend";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
 import { withSocialCard } from "@/lib/socialCard";
@@ -407,7 +407,7 @@ export default async function ImmigrationAppealsPage() {
         ) : null}
       </section>{" "}
       <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
-        <h2 id="how-title" className="font-heading text-xl font-bold">
+        <h2 id="how-title" className={CARD_TITLE}>
           Where these come from
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">

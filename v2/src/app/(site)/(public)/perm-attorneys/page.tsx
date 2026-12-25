@@ -31,6 +31,7 @@ import { entityHref } from "@/lib/entityPayload";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PendingLink } from "@/components/ui/pending-link";
 import { GuideNext } from "@/components/content/GuideNext";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities"] as const;
@@ -185,7 +186,7 @@ export default async function PermAttorneysPage() {
           </Chapter>
 
           <section id="all" className="mt-16 border-t-4 border-foreground pt-4">
-            <h2 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+            <h2 className={BAND_TITLE}>
               All {firmCount.toLocaleString("en-US")} firms
             </h2>{" "}
             {/* The consequence stays visible because it changes how a row is

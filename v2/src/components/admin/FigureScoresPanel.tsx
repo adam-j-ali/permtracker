@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { api } from "@convex/_generated/api";
 import { longDate } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 
@@ -171,7 +172,7 @@ export function FigureScoresView({ lines, waits, failed }: { lines: ScoreLine[] 
   const sum = Array.isArray(lines) ? scoreSummary(lines) : null;
   return (
     <section aria-labelledby="figure-scores-title">
-      <h2 id="figure-scores-title" className="font-heading text-xl font-bold">
+      <h2 id="figure-scores-title" className={CARD_TITLE}>
         Our figures against the agency&apos;s own
       </h2>{" "}
       {failed ? (

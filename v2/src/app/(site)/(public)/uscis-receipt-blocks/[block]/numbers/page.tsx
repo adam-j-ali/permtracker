@@ -34,7 +34,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { BLOCK_NUMBERS_PER, groupCounts, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { parseSlice } from "@convex/lib/receiptSlices";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { formatInt } from "@/lib/format";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -171,7 +171,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
         </div>
       ) : (
         <section className="mt-4" aria-labelledby="numbers-title">
-          <h2 id="numbers-title" className="font-heading text-2xl font-bold">
+          <h2 id="numbers-title" className={SECTION_TITLE}>
             {`${formatInt(facets.all)} numbers checked`}
           </h2>{" "}
           {wide ? (
@@ -294,7 +294,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
       {/* The same follow as the block's own page. A wider range has no follow. */}
       {isOne ? (
         <section className="mt-10 max-w-2xl border-2 border-border bg-card p-5 print:hidden">
-          <h2 className="font-heading text-xl font-bold">{`Follow ${block}`}</h2>{" "}
+          <h2 className={CARD_TITLE}>{`Follow ${block}`}</h2>{" "}
           <div className="mt-2">
             <BlockFollowForm block={block} source="uscis-block-numbers" />
           </div>

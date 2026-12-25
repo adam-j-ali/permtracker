@@ -18,6 +18,7 @@ import { convexSiteUrl } from "@/lib/convexSite";
 import { formText } from "@/lib/forms/formText";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 const SOURCE = "policy-changes";
 
@@ -71,7 +72,7 @@ export function PolicyFollowForm({ className }: { className?: string }) {
   if (status === "done") {
     return (
       <div className={box}>
-        <h2 className="font-heading text-xl font-bold">{replyHeading(queued)}</h2>{" "}
+        <h2 className={CARD_TITLE}>{replyHeading(queued)}</h2>{" "}
         <AlertDone message={message} queued={queued} email={email} className="mt-2" />
       </div>
     );
@@ -79,7 +80,7 @@ export function PolicyFollowForm({ className }: { className?: string }) {
 
   return (
     <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} noValidate={false} aria-describedby={noteId} className={box}>
-      <h2 className="font-heading text-xl font-bold">Email me when a policy changes</h2>{" "}
+      <h2 className={CARD_TITLE}>Email me when a policy changes</h2>{" "}
       <fieldset className="mt-3">
         <legend className="text-base">Pick what to hear about. At most one email a day.</legend>{" "}
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">

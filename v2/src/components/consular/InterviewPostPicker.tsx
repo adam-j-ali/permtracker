@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const CONTROL =
-  "w-full min-w-0 min-h-[44px] border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary";
+  `w-full ${FIELD_BOX}`;
 
 /** What the picker says and where it goes: the interview estimate unless a page asks for another part of the page. */
 const ESTIMATE = {
@@ -42,7 +44,7 @@ export function InterviewPostPicker({
   if (sorted.length === 0) return null;
   return (
     <section id={words.section} aria-labelledby={`${id}-h`} className={className}>
-      <h2 id={`${id}-h`} className="font-heading text-2xl font-bold sm:text-3xl">
+      <h2 id={`${id}-h`} className={SECTION_TITLE}>
         {keepWhole(words.title)}
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">

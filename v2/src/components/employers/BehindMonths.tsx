@@ -6,6 +6,7 @@ import { entityHref } from "@/lib/entityPayload";
 import type { BehindMonths as Behind } from "@/lib/employerStages";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { monthYear } from "@convex/lib/months";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * Employers whose cases move slower than others filed in the same months: cases DOL still has in analyst review from
@@ -16,7 +17,7 @@ export function BehindMonths({ behind }: { behind: Behind }) {
   const max = behind.employers[0]!.waiting;
   return (
     <section className="mt-10" aria-labelledby="behind-the-line" data-answer>
-      <h2 id="behind-the-line" className="font-heading text-xl font-bold">
+      <h2 id="behind-the-line" className={CARD_TITLE}>
         Behind the line: employers slower than their filing month
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">

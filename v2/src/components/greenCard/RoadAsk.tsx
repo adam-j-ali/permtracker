@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { useAskTurn } from "@/hooks/useAskTurn";
 import { handleOperationError } from "@/lib/errors";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 type AskCase = OwnRoadCandidate & Record<string, unknown> & { _id: string };
 
@@ -65,7 +66,7 @@ export function RoadAsk({ cases }: { cases: readonly AskCase[] }): ReactNode {
       <span ref={marker} hidden />
       {mine ? (
         <section aria-labelledby="road-ask-heading" className="border-2 border-foreground bg-card p-5 shadow-hard sm:p-6">
-          <h2 id="road-ask-heading" className="font-heading text-xl font-bold sm:text-2xl">
+          <h2 id="road-ask-heading" className={CARD_TITLE}>
             {one ? "Is this the case you're waiting on?" : "Which of these is the case you're waiting on?"}
           </h2>{" "}
           <p className="mt-1 max-w-2xl text-base text-muted-foreground">

@@ -42,7 +42,7 @@ import { queryStatic } from "@/lib/convexStatic";
 import { softFail } from "@/lib/softRead";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -233,7 +233,7 @@ export default async function EstimateScorecardPage() {
 
       {shortAnswer.length > 0 ? (
         <section aria-labelledby="short-h" className="mt-8 max-w-3xl border-l-4 border-primary pl-5" data-answer="">
-          <h2 id="short-h" className="font-heading text-2xl font-bold">The short answer</h2>{" "}
+          <h2 id="short-h" className={SECTION_TITLE}>The short answer</h2>{" "}
           <ul className="mt-3 list-disc space-y-2 pl-5 text-lg leading-relaxed">
             {shortAnswer.slice(0, LEAD_READINGS).map((line) => (
               <li key={line}>{line}</li>
@@ -316,7 +316,7 @@ export default async function EstimateScorecardPage() {
 
       {everyCheck.length > 0 ? (
         <section aria-labelledby="every-h" className="mt-8" data-embed="estimate-checks">
-          <h2 id="every-h" className="font-heading text-2xl font-bold sm:text-3xl">Every estimate, checked</h2>{" "}
+          <h2 id="every-h" className={SECTION_TITLE}>Every estimate, checked</h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
             <KeepWhole>
               {"Each kind of date the site gives, rebuilt from the record as it stood earlier and set against " +
@@ -348,7 +348,7 @@ export default async function EstimateScorecardPage() {
       ) : null}
 
       <section aria-labelledby="sample-h" className="mt-8 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
-        <h2 id="sample-h" className="font-heading text-2xl font-bold sm:text-3xl">A fresh sample, every morning</h2>{" "}
+        <h2 id="sample-h" className={SECTION_TITLE}>A fresh sample, every morning</h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           Each day a few random pending cases from every filing month get the estimate the case page would show them,
           written down before DOL decides and graded once it has. Nobody picks the cases. The figures count the
@@ -455,7 +455,7 @@ export default async function EstimateScorecardPage() {
       </section>
 
       <section aria-labelledby="other-h" className="mt-12">
-        <h2 id="other-h" className="font-heading text-2xl font-bold sm:text-3xl">The other estimates</h2>{" "}
+        <h2 id="other-h" className={SECTION_TITLE}>The other estimates</h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">
           <KeepWhole>
             {"The wage-request date and the H-2A, H-2B and CW-1 dates, written down and graded the same way. Each " +
@@ -550,7 +550,7 @@ export default async function EstimateScorecardPage() {
       <UscisEstimateGrades totals={uscisTotals} />
 
       <section aria-labelledby="ungraded-h" className="mt-12">
-        <h2 id="ungraded-h" className="font-heading text-2xl font-bold sm:text-3xl">Estimates we don&apos;t grade yet</h2>{" "}
+        <h2 id="ungraded-h" className={SECTION_TITLE}>Estimates we don&apos;t grade yet</h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">
           These show on the site but aren&apos;t scored case by case, because the outcome that would grade them
           hasn&apos;t happened yet or isn&apos;t published.

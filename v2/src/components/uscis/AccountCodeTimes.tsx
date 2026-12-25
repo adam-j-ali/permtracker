@@ -4,6 +4,7 @@ import { getAccountCodeTimes } from "@/lib/db/reportedSummary";
 import { ACCOUNT_CODE_INFO } from "@/lib/uscis/accountCodes";
 import { formatInt } from "@convex/lib/format";
 import { longDate } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** The most codes the table lists: the ones most people saw. */
 const SHOWN = 15;
@@ -20,7 +21,7 @@ export async function AccountCodeTimes() {
   const rows = view.codes.slice(0, SHOWN);
   return (
     <section id="code-times" className="mt-12 max-w-4xl scroll-mt-28" aria-labelledby="code-times-h">
-      <h2 id="code-times-h" className="font-heading text-2xl font-bold">
+      <h2 id="code-times-h" className={SECTION_TITLE}>
         When people saw each code
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">

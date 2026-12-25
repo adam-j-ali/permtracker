@@ -28,7 +28,7 @@ import { judgeAllYears, judgeAsylum, judgeHref, judgesAt, judgeShares, judgeYear
 import { firstThatFits } from "@/lib/describe";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { SITE_URL } from "@/lib/constants/site";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
@@ -291,7 +291,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
         </FigurePlate>
       ) : null}{" "}
       <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
-        <h2 id="read-title" className="font-heading text-xl font-bold">
+        <h2 id="read-title" className={CARD_TITLE}>
           What these figures can tell you
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">

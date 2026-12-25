@@ -36,6 +36,7 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import type { TimeRange } from "@convex/lib/timelineRange";
 import { extractMilestones } from "@/lib/timeline/milestones";
 import type { Stage } from "@/lib/timeline/types";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 /**
  * The timeline while it loads, in the page's own frame: the controls row and
@@ -351,7 +352,7 @@ function CaseManagerTimeline() {
         {/* Empty: a title, one sentence, one action. With cases, all closed or taken off, the action is the picker. */}
         {totalCaseCount > 0 ? (
           <div className="bg-tint px-4 py-12 text-center">
-            <h2 className="font-heading text-xl font-bold">None of your cases are on the timeline</h2>{" "}
+            <h2 className={CARD_TITLE}>None of your cases are on the timeline</h2>{" "}
             <p className="mx-auto mt-2 max-w-md text-muted-foreground">
               Closed cases leave it, and any case can be taken off. Choose the ones to show.
             </p>
@@ -361,7 +362,7 @@ function CaseManagerTimeline() {
           </div>
         ) : (
           <div className="bg-tint px-4 py-12 text-center">
-            <h2 className="font-heading text-xl font-bold">No cases yet</h2>{" "}
+            <h2 className={CARD_TITLE}>No cases yet</h2>{" "}
             <p className="mx-auto mt-2 max-w-md text-muted-foreground">
               Add a case and its stages and dates appear here across time.
             </p>

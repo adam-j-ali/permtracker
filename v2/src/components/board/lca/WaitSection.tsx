@@ -6,6 +6,7 @@ import type { LcaWait } from "@/lib/lcaBoard";
 import { addBusinessDays } from "@/lib/perm";
 import { checkedLabel } from "@/lib/time";
 import { longDate, monthDay } from "@convex/lib/months";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The H-1B LCA board's wait (/lca-cases#wait): how long the LCAs DOL certified each day of the last four weeks had
@@ -40,7 +41,7 @@ export function LcaWaitSection({ waits, today, asOf }: LcaWaitProps) {
   }.`;
   return (
     <section id="wait" aria-labelledby="wait-h" className="mt-12 scroll-mt-24">
-      <h2 id="wait-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+      <h2 id="wait-h" className={BAND_TITLE}>
         How long LCAs take
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">

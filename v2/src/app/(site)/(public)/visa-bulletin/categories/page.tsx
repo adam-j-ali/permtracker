@@ -24,7 +24,7 @@ import { softFail } from "@/lib/softRead";
 import { upperFirst } from "@convex/lib/format";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -180,7 +180,7 @@ export default async function BulletinCategoriesPage() {
       ) : null}
 
       <section className="mt-12">
-        <h2 className="font-heading text-2xl font-bold">One category&apos;s history</h2>{" "}
+        <h2 className={SECTION_TITLE}>One category&apos;s history</h2>{" "}
         {/* A category's block names it the way people search it ("eb3 visa bulletin" names no country: Search
             Console, Nov 30 2026), with an anchor and each country's final action date in words beside its link. */}
         <div className="mt-4 grid grid-cols-1 gap-0 sm:gap-6 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -226,7 +226,7 @@ export default async function BulletinCategoriesPage() {
 
       {family ? (
         <section id="family" className="mt-12 scroll-mt-28">
-          <h2 className="font-heading text-2xl font-bold">Family cutoffs</h2>{" "}
+          <h2 className={SECTION_TITLE}>Family cutoffs</h2>{" "}
           <p className="mt-2 text-base text-muted-foreground">
             {`Final action dates in the ${bulletinMonthLabel(family.lastMonth)} bulletin. `}
             <Link href="/visa-bulletin/family" className="link">

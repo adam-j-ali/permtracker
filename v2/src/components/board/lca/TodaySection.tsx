@@ -10,6 +10,7 @@ import type { FlowSpan } from "@/lib/pwdNow";
 import { checkedLabel, clockLabel } from "@/lib/time";
 import { dayName, lastLabel } from "@/lib/todaySoFar";
 import { longDate, monthDay } from "@convex/lib/months";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The H-1B LCA board's today and its days (/lca-cases#today, #days): what DOL decided today (its morning batch) with
@@ -63,7 +64,7 @@ export function LcaTodaySection({ reading, days, filedByDay, flow }: LcaTodayPro
     <>
       {reading && (reading.today || reading.last) ? (
         <section id="today" aria-labelledby="today-h" className="mt-12 scroll-mt-24">
-          <h2 id="today-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+          <h2 id="today-h" className={BAND_TITLE}>
             What DOL decided today
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -100,7 +101,7 @@ export function LcaTodaySection({ reading, days, filedByDay, flow }: LcaTodayPro
       ) : null}{" "}
 
       <section id="days" aria-labelledby="days-h" className="mt-12 scroll-mt-24">
-        <h2 id="days-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+        <h2 id="days-h" className={BAND_TITLE}>
           Each day
         </h2>{" "}
         <div className="mt-5 grid grid-cols-1 gap-2 lg:grid-cols-12 [&>*]:min-w-0">

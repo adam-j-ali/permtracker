@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * A main section of a page: a heavy ink rule (the original's border-t-4), a
@@ -36,7 +37,7 @@ export function PageSection({
   const headingId = id ? `${id}-title` : undefined;
   const lined = foldOnPhone && Boolean(foldLine);
   const heading = (
-    <h2 id={headingId} className={"font-heading text-2xl font-bold sm:text-[1.75rem]"}>
+    <h2 id={headingId} className={SECTION_TITLE}>
       {keepWhole(title)}
     </h2>
   );

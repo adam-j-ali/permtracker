@@ -13,6 +13,7 @@ import { sparkInk } from "@/lib/figureTrend";
 import { formatInt } from "@/lib/format";
 import { monthTick, monthYear } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const monthName = (m: string) => monthYear(m) ?? m;
 
@@ -63,7 +64,7 @@ export function WorkVisasView({
   const allHeld = data.held.length === data.months.length;
   const span = allHeld ? `the ${data.months.length} months` : `the ${data.held.length} months State posted of the ${data.months.length}`;
   const heading = (
-    <h2 id="work-visas" className="font-heading text-2xl font-bold">
+    <h2 id="work-visas" className={SECTION_TITLE}>
       Work visas issued here
     </h2>
   );

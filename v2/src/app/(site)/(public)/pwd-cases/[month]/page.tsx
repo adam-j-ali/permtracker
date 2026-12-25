@@ -12,7 +12,7 @@ import { formatMonth } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { prettyStatus } from "@/lib/statusTone";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { pwdMonthOutcomes } from "@/lib/pwdBoardMonths";
 import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
@@ -91,7 +91,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
         </p>
       </header>{" "}
       <section aria-labelledby="by-day-title" className="mt-10">
-        <h2 id="by-day-title" className="font-heading text-2xl font-bold">
+        <h2 id="by-day-title" className={SECTION_TITLE}>
           Each filing day
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">
@@ -106,7 +106,7 @@ export default async function WageMonthPage({ params }: { params: Promise<{ mont
       </section>{" "}
       {outcomes ? (
         <section aria-labelledby="perm-standing-title" className="mt-10">
-          <h2 id="perm-standing-title" className="font-heading text-2xl font-bold">
+          <h2 id="perm-standing-title" className={SECTION_TITLE}>
             <KeepWhole>How the PERM requests stand</KeepWhole>
           </h2>{" "}
           <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 [&>*]:min-w-0">

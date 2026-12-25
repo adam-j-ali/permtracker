@@ -29,6 +29,7 @@ import { daysBetween, easternDay } from "@convex/lib/time";
 import { longDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The job change and layoff check: a few answers about where the case stands, and what changing employers or losing
@@ -296,7 +297,7 @@ export function JobChangeCheck({ className }: { className?: string }) {
         </form>{" "}
 
         <section className="border-t-2 border-border p-6 sm:p-8 lg:border-l-2 lg:border-t-0" aria-labelledby={`${uid}-result`}>
-          <h2 id={`${uid}-result`} className="font-heading text-2xl font-bold leading-tight">
+          <h2 id={`${uid}-result`} className={SECTION_TITLE}>
             What happens to your case
           </h2>{" "}
           <p className="sr-only" aria-live="polite">

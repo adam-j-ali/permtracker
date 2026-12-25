@@ -5,6 +5,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import type { BlockPremium as Split } from "@/lib/blockPremium";
 import { formatInt, formatWholeShare } from "@/lib/format";
 import { longDate, monthDay } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const FILLS = { fast: "bg-chart-blue", late: "bg-chart-purple", other: "bg-chart-green" } as const;
 
@@ -24,7 +25,7 @@ export function BlockPremium({ block, split }: { block: string; split: Split }) 
   ];
   return (
     <section className="mt-10" aria-labelledby="premium-title">
-      <h2 id="premium-title" className="font-heading text-2xl font-bold">
+      <h2 id="premium-title" className={SECTION_TITLE}>
         <KeepWhole>{`Which I-140s in ${block} were likely premium`}</KeepWhole>
       </h2>{" "}
       <p className="mt-3 max-w-2xl text-base leading-relaxed">

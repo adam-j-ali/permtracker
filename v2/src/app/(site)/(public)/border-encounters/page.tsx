@@ -25,7 +25,7 @@ import { shareTrend } from "@/lib/figureTrend";
 import { formatInt, formatShare } from "@/lib/format";
 import { ICE_DETENTION_PATH } from "@/lib/iceDetention";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { PAGE_TITLE } from "@/lib/pageTitle";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
 import { withSocialCard } from "@/lib/socialCard";
@@ -233,7 +233,7 @@ export default async function BorderEncountersPage() {
         </FigurePlate>
       ) : null}{" "}
       <section aria-labelledby="countries-title" className="mt-12">
-        <h2 id="countries-title" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="countries-title" className={SECTION_TITLE}>
           Encounters by citizenship
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -243,7 +243,7 @@ export default async function BorderEncountersPage() {
         <ListPages listId="cbp-countries" total={countryRows.length} perPage={25} phonePerPage={10} noun="countries" />
       </section>{" "}
       <section aria-labelledby="states-title" className="mt-12">
-        <h2 id="states-title" className="font-heading text-2xl font-bold sm:text-3xl">
+        <h2 id="states-title" className={SECTION_TITLE}>
           Encounters by state
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
@@ -253,7 +253,7 @@ export default async function BorderEncountersPage() {
         <ListPages listId="cbp-states" total={stateRows.length} perPage={25} phonePerPage={10} noun="states" />
       </section>{" "}
       <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
-        <h2 id="how-title" className="font-heading text-xl font-bold">
+        <h2 id="how-title" className={CARD_TITLE}>
           Where these come from
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">

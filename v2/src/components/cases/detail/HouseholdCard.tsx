@@ -20,6 +20,7 @@ import { plainError } from "@/lib/caseWriteErrors";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 const ROLE_LABEL = { spouse: "Spouse", child: "Child" } as const;
 type HouseholdRole = keyof typeof ROLE_LABEL;
@@ -294,7 +295,7 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, fo
                   data-private
                   value={pick}
                   onChange={(e) => setPick(e.target.value)}
-                  className="mt-2 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base"
+                  className={`mt-2 w-full ${FIELD_BOX}`}
                 >
                   <option value="">Pick a case</option>
                   {view.candidates.map((c) => (

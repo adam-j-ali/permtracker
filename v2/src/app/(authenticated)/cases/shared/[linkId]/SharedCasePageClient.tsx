@@ -56,7 +56,7 @@ import { readerToday } from "@/lib/readerToday";
 import { easternDay } from "@/lib/time";
 import { sharedRoadView } from "@/lib/sharedRoad";
 import { toast } from "@/lib/toast";
-import { APP_PAGE_TITLE } from "@/lib/pageTitle";
+import { APP_PAGE_TITLE, CARD_TITLE } from "@/lib/pageTitle";
 
 type Shared = NonNullable<ReturnType<typeof useQuery<typeof api.clientCaseLinks.sharedCase>>>;
 type SharedCase = Shared["case"];
@@ -337,7 +337,7 @@ function SharedCase({ shared }: { shared: Shared }) {
       </header>
 
       <section aria-labelledby="road-title" className="object p-4 sm:p-6">
-        <h2 id="road-title" className="font-heading text-xl font-bold">
+        <h2 id="road-title" className={CARD_TITLE}>
           Your road to the green card
         </h2>{" "}
         <CaseRoadView steps={sharedRoadView(c, visaCurrent)} extra={estimates} className="mt-5" />

@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { daysBetween } from "@convex/lib/time";
 
 import { usePlaceInLine } from "./PlaceInLineContext";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /**
  * The answer on the place-in-line page's first screen, for the line and date asked at the top: where the date stands
@@ -295,7 +296,7 @@ export function PlaceInLineAnswer({
           {pd ? `, priority date ${formatAsOf(pd)}` : ""}
           {bulletinMonth ? `, the ${formatMonth(bulletinMonth)} bulletin` : ""}
         </p>{" "}
-        <h2 className="mt-2 font-heading text-2xl font-bold leading-tight sm:text-3xl" aria-live="polite">
+        <h2 className={`mt-2 ${SECTION_TITLE}`} aria-live="polite">
           {headline}
         </h2>
         {future ? (

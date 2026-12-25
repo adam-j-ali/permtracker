@@ -2,6 +2,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { EB5_AMOUNTS, EB5_NOTICE } from "@/lib/eb5Investment";
 import { formatInt } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
+import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** On a phone the cells sit closer, so both amounts fit whole. Important, since an article's own table rules outrank a class. */
 const TIGHT = "min-[360px]:max-sm:px-2! max-[359px]:px-1!";
@@ -16,7 +17,7 @@ export function Eb5Investment() {
   ];
   return (
     <section id="investment" className="mt-12 scroll-mt-24" aria-labelledby="investment-title">
-      <h2 id="investment-title" className="font-heading text-2xl font-bold">
+      <h2 id="investment-title" className={SECTION_TITLE}>
         <KeepWhole>How much does an EB-5 investor have to invest?</KeepWhole>
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed">

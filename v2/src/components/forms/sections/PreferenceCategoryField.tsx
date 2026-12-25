@@ -3,6 +3,7 @@
 import { FormField } from "@/components/forms/FormField";
 import { EB_CATEGORIES, EB_CATEGORY_LABELS, i140CategoryFor, isEbCategory } from "@/lib/perm";
 import { cn } from "@/lib/utils";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The preference category the select shows: the subclass when the case has one, otherwise the older I-140 category
@@ -53,15 +54,7 @@ export function PreferenceCategoryField({ values, errors, onChange, className }:
           onChange("ebCategory", picked);
           onChange("i140Category", i140CategoryFor(picked));
         }}
-        className={cn(
-          // 16px on a phone (iOS zooms into anything smaller) and 44px tall to tap.
-          "flex min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base md:text-sm",
-          "ring-offset-background placeholder:text-muted-foreground",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          "disabled:cursor-not-allowed disabled:text-muted-foreground",
-          "transition-colors shadow-hard-sm",
-          error && "border-destructive"
-        )}
+        className={cn(FIELD_BOX, "w-full shadow-hard-sm disabled:cursor-not-allowed disabled:text-muted-foreground", error && "border-destructive")}
         aria-invalid={!!error}
       >
         <option value="">Select category (optional)</option>

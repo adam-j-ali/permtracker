@@ -188,6 +188,7 @@ import { longDate } from "@convex/lib/months";
 import { Spark } from "@/components/data/FigureVisual";
 import { countTrend, sparkInk } from "@/lib/figureTrend";
 import { GuidesFor } from "@/components/content/GuidesFor";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -1595,7 +1596,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <PhonePart row title="Pick a quarter" line={newest?.completed != null ? `${formatInt(newest.completed)} decided in ${quarterLabel(newest.slot.fy, newest.slot.quarter)}.` : undefined}>
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
             <section className="mt-12" aria-labelledby="pick-title">
-              <h2 id="pick-title" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+              <h2 id="pick-title" className={BAND_TITLE}>
                 Pick a quarter
               </h2>{" "}
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">

@@ -32,6 +32,8 @@ import {
 import { PAGE_MAX, type SearchQuery } from "@/lib/search/query";
 import { cn } from "@/lib/utils";
 import { PageCapNote } from "./PageCapNote";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * A list of records in the master search (Dec 14 2026): employers or law firms as rows, or counted by any mix of their
@@ -134,7 +136,7 @@ export function RecordRows({
 
   return (
     <section aria-labelledby={headingId} className="scroll-mt-24">
-      <h2 id={headingId} className={cn("font-heading text-2xl font-bold", !heading && "sr-only")}>
+      <h2 id={headingId} className={cn(SECTION_TITLE, !heading && "sr-only")}>
         {keepWhole(set.label)}
       </h2>{" "}
       {heading}{" "}
@@ -177,7 +179,7 @@ export function RecordRows({
               const dir = e.target.value.endsWith("-asc") ? "asc" : "desc";
               set_({ sort: { key: e.target.value.replace(/-(asc|desc)$/, ""), dir } });
             }}
-            className="mt-1 block h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={`mt-1 block w-full ${FIELD_BOX}`}
           >
             {keys.flatMap((key) =>
               (["desc", "asc"] as const).map((dir) => (

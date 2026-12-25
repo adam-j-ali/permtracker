@@ -3,6 +3,7 @@ import { MonthDays, type MonthDaysMonth } from "@/components/board/MonthDays";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import type { BoardBar, BoardGrain, BoardLens } from "@/lib/boardMonths";
 import { longDate } from "@convex/lib/months";
+import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
  * The H-1B LCA board's filing months (/lca-cases#months): every month as a bar, filed in (how its LCAs stand now) or
@@ -50,7 +51,7 @@ export function LcaMonthsSection({ bars, months, frontDay, frontMonth, where, de
   };
   return (
     <section id="months" aria-labelledby="months-h" className="mt-12 scroll-mt-24">
-      <h2 id="months-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+      <h2 id="months-h" className={BAND_TITLE}>
         Every filing month
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">

@@ -47,6 +47,7 @@ import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { easternDay } from "@/lib/time";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { CARD_TITLE } from "@/lib/pageTitle";
 
 export type { JobDescEditProps } from "./JobDescriptionCard";
 
@@ -187,7 +188,7 @@ export function OverviewTab({
           replaced the side timeline, which stopped at the I-140's approval (Wave 1 item 7). */}
       <section aria-labelledby="road-title" className="object p-4 sm:p-6">
         {/* This page is the case manager's (or the sample case's): the road is the case's, never "your" road. */}
-        <h2 id="road-title" className="font-heading text-xl font-bold">
+        <h2 id="road-title" className={CARD_TITLE}>
           The road to the green card
         </h2>{" "}
         <CaseRoadView steps={caseRoadView(withAccountNotices({ ...caseData, _id: caseId }, accountNotices, true))} extra={roadExtra} className="mt-5" client notesBelow={!isMobile} />

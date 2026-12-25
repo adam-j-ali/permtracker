@@ -27,6 +27,8 @@ import { EASTERN_TIMEZONE } from "@/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { PagedList } from "@/components/ui/paged-list";
 import { FoldCaret } from "@/components/data/Fold";
+import { CARD_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 export type Signals = FunctionReturnType<typeof api.adminSignals.getSignals>;
 type Sub = Signals["subscriptions"]["caseAlerts"][number];
@@ -179,7 +181,7 @@ export function SubscriptionsPanel({ signals, dolMonth = null }: { signals: Sign
   return (
     <section aria-labelledby="subs-h" className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="subs-h" className="font-heading text-xl font-bold">
+        <h2 id="subs-h" className={CARD_TITLE}>
           Subscriptions
         </h2>{" "}
         <label className="flex w-full flex-col gap-1 text-sm font-bold sm:w-80">
@@ -190,7 +192,7 @@ export function SubscriptionsPanel({ signals, dolMonth = null }: { signals: Sign
             placeholder="An address, case number, employer or series…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="min-h-[44px] border-2 border-input bg-background px-3 text-base font-normal focus:outline-none focus:ring-2 focus:ring-primary"
+            className={FIELD_BOX}
           />
         </label>
       </div>
@@ -257,7 +259,7 @@ export function ActivityPanel({ signals }: { signals: Signals }) {
   const { totals, policy, recentUsers } = signals;
   return (
     <section aria-labelledby="activity-h" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-      <h2 id="activity-h" className="font-heading text-xl font-bold">
+      <h2 id="activity-h" className={CARD_TITLE}>
         Recent activity
       </h2>{" "}
       <p className="mt-1 text-sm text-muted-foreground">
@@ -288,7 +290,7 @@ export function DigestPanel({ signals }: { signals: Signals }) {
   const { newsletter } = signals;
   return (
     <section aria-labelledby="digest-h" className="border-2 border-border bg-card p-5 sm:p-6 shadow-hard">
-      <h2 id="digest-h" className="font-heading text-xl font-bold">
+      <h2 id="digest-h" className={CARD_TITLE}>
         Weekly digest
       </h2>{" "}
       <p className="mt-2 text-base">

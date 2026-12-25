@@ -35,6 +35,8 @@ import { PAGE_MAX, type SearchQuery } from "@/lib/search/query";
 import { longDate } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 import { PageCapNote } from "./PageCapNote";
+import { SECTION_TITLE } from "@/lib/pageTitle";
+import { FIELD_BOX } from "@/lib/fieldBox";
 
 /**
  * The immigration courts' decisions in the master search (Dec 14 2026): EOIR's own case file counted by any mix of
@@ -133,7 +135,7 @@ export function CourtDecisions({
 
   return (
     <section aria-labelledby="court-decisions-heading" className="scroll-mt-24">
-      <h2 id="court-decisions-heading" className={cn("font-heading text-2xl font-bold", !heading && "sr-only")}>
+      <h2 id="court-decisions-heading" className={cn(SECTION_TITLE, !heading && "sr-only")}>
         Decisions counted by the groups you pick
       </h2>{" "}
       {heading}{" "}
@@ -196,7 +198,7 @@ export function CourtDecisions({
               const [key, dir] = [e.target.value.replace(/-(asc|desc)$/, ""), e.target.value.endsWith("-asc") ? "asc" : "desc"] as const;
               set({ sort: { key: key as CourtSortKey, dir } });
             }}
-            className="mt-1 block h-11 w-full max-w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={`mt-1 block w-full max-w-full ${FIELD_BOX}`}
           >
             {sortOptions.flatMap((key) =>
               (["desc", "asc"] as const).map((dir) => (
