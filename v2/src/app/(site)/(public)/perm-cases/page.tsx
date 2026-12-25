@@ -166,7 +166,7 @@ export default async function PermCasesPage() {
   ];
   const chapters: ChapterItem[] = [
     { id: "decided", label: "Decided cases" },
-    { id: "by-day", label: "Decisions by month" },
+    { id: "by-day", label: "Decisions by year" },
   ];
 
   return (
