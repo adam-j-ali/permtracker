@@ -12,6 +12,7 @@
  *   show here as overdue while every other surface calls it done.
  */
 
+import { WORKER_PLACEHOLDER } from "@convex/lib/caseLabel";
 import { petitionFormOf } from "@convex/lib/perm/greenCard";
 import { differenceInDays, parseISO } from "date-fns";
 import {
@@ -77,12 +78,17 @@ function formatEventTitle(
   return `${label}: ${employerName}`;
 }
 
+/** The name a title ends with, in caseTitle's order (convex/lib/caseLabel.ts): the owner's, the employer, the person; "" for none. */
+function nameInTitle(c: { roadName?: string; employerName?: string | null; beneficiaryIdentifier?: string }): string {
+  const person = c.beneficiaryIdentifier?.trim() ?? "";
+  return c.roadName || c.employerName?.trim() || (person === WORKER_PLACEHOLDER ? "" : person);
+}
+
 /**
- * An event's title as its two parts: what's due, and the name the title ends with ("" when it names none): the one the
- * case's owner gave it, else the employer. The calendar draws that name apart so the privacy mask can blur it alone (src/lib/privacyMask.ts).
+ * An event's title as its two parts: what's due, and the name the title ends with ("" when it names none). The calendar draws that name apart so the privacy mask can blur it alone (src/lib/privacyMask.ts).
  */
-export function splitEventTitle(event: { title: string; employerName?: string | null; roadName?: string }): { what: string; employer: string } {
-  const employer = (event.roadName || event.employerName || "").trim();
+export function splitEventTitle(event: { title: string; employerName?: string | null; roadName?: string; beneficiaryIdentifier?: string }): { what: string; employer: string } {
+  const employer = nameInTitle(event).trim();
   const tail = `: ${employer}`;
   if (employer && event.title.endsWith(tail)) return { what: event.title.slice(0, -tail.length), employer };
   return { what: event.title, employer: "" };
@@ -139,8 +145,8 @@ export function caseToCalendarEvents(
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  // What a title names the case by: the name its owner gave it, else the employer.
-  const employerLabel = caseData.roadName || caseData.employerName?.trim() || "";
+  // A family petition has no employer, so its titles end with the person.
+  const employerLabel = nameInTitle(caseData);
   const caseId = caseData._id;
 
   // Convert CalendarCaseData to CaseWithDates for extractMilestones
@@ -242,7 +248,10 @@ export function caseToCalendarEvents(
 
   // A closed case has no progress to show, as on its card.
   const form = petitionFormOf(caseData);
-  const named = form === "I-140" ? events : events.map((event) => ({ ...event, petitionForm: form }));
+  // The person travels with an event only when its title ends with them, so the tooltip and the privacy mask know the name.
+  const byPerson = employerLabel !== "" && !caseData.roadName && !caseData.employerName?.trim();
+  const titled = byPerson ? events.map((event) => ({ ...event, beneficiaryIdentifier: employerLabel })) : events;
+  const named = form === "I-140" ? titled : titled.map((event) => ({ ...event, petitionForm: form }));
   if (caseData.caseStatus === "closed") return named;
   const progress = shownProgress(caseData as unknown as Parameters<typeof shownProgress>[0]);
   return named.map((event) => ({ ...event, progress }));

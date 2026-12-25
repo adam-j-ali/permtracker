@@ -40,7 +40,7 @@ import { industryFrames, industryTitle, industryTitleName } from "@/lib/industry
 import { BAND_TITLE, CARD_TITLE, PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { lowerFirst, formatWholeShare } from "@convex/lib/format";
+import { formatWholeShare } from "@convex/lib/format";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
@@ -420,13 +420,6 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
           ...(h1b ? ["lca-disclosure"] : []),
           ...(kind === "city" ? ["census-geo", "bls-oews", "oflc-wage-levels"] : []),
         ]}
-      />
-      {/* The page ends on the reader's own next step, as the employer page does. */}
-      <CaseNextStep
-        question={`Still ${lowerFirst(ask)}`}
-        source={`${kind}-page-end`}
-        label="Check your case, at the end of the page"
-        className="mt-16 max-w-2xl"
       />
     </div>
   );

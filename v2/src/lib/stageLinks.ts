@@ -273,3 +273,27 @@ export function linksFor(stage: Stage, pathname: string): { before: SitePage | n
   const also = links.also.map(keep).filter((p): p is SitePage => p !== null);
   return { before, next, tool, also };
 }
+
+/** Pages that carry their own case box, so the closing one would repeat it. */
+const OWN_LOOKUP: readonly RegExp[] = [
+  // The hub leads with the one case box.
+  /^\/today$/,
+  /^\/perm-case-status/,
+  /^\/uscis-case-status/,
+  // The bulletin's own pages and the place-in-line page carry the bulletin alert already.
+  /^\/visa-bulletin/,
+  /^\/tools\/i485-queue-position/,
+  /^\/eb-1-green-card$/,
+  // The H-4 page carries its own receipt box.
+  /^\/h-4-visa$/,
+  /^\/perm-case-alerts$/,
+  /^\/case-search/,
+  /^\/perm-employers\/(?!compare$|under-review$|browse$)[^/]+$/,
+  /^\/perm-attorneys\/(?!browse$)[^/]+$/,
+  /^\/perm-queue\/\d{4}-\d{2}/,
+];
+
+/** Whether the data pages' frame (DataShell) ends this page with the box for its step. A page it does this for draws none of its own. */
+export function closesWithShellBox(pathname: string): boolean {
+  return stageForPath(pathname) !== null && !OWN_LOOKUP.some((re) => re.test(pathname));
+}

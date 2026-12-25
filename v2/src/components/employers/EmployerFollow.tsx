@@ -82,7 +82,7 @@ export function EmployerFollow({
   const legend = parts ? ribbonLegend(parts) : [];
   const shown = moves.slice(0, RAIL_SHOWN);
   return (
-    <section id="follow" className={cn("@container scroll-mt-28 border-2 border-border bg-card p-5 shadow-hard sm:p-6", className ?? "mt-10")}>
+    <section id="follow" className={cn("@container scroll-mt-28 border-2 border-border bg-card p-4 shadow-hard sm:p-6", className ?? "mt-10")}>
       <Heading className="font-heading text-xl font-bold">Follow {name}</Heading>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
         An email when DOL moves its cases as a group: five or more on or off hold in a day, or a batch decided well above its usual pace.
@@ -90,10 +90,10 @@ export function EmployerFollow({
       {/* Wide: what has happened on the left, the form on the right, each as tall as its own content. Narrow: the
           form under the record, as it always was. By the box's own width, never the screen's: beside the data rail
           a 1024px screen leaves this box under 600px, and the form a 220px column. */}
-      <div className="mt-6 grid grid-cols-1 gap-x-10 gap-y-6 [&>*]:min-w-0 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="mt-3 grid grid-cols-1 gap-x-10 gap-y-4 sm:mt-6 sm:gap-y-6 [&>*]:min-w-0 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
           {showPending && parts && parts.pending > 0 ? (
-            <div className="mb-6">
+            <div className="mb-4 sm:mb-6">
               <p className="text-base font-bold">
                 {`Its ${formatInt(parts.pending)} pending PERM cases${asOf ? `, as of ${longDate(asOf)}` : ""}`}
               </p>{" "}
@@ -158,7 +158,7 @@ export function EmployerFollow({
             </details>
           ) : null}
         </div>{" "}
-        <div className="border-t-2 border-border pt-5 @3xl:border-l-2 @3xl:border-t-0 @3xl:pl-10 @3xl:pt-0">
+        <div className="border-t-2 border-border pt-3 sm:pt-5 @3xl:border-l-2 @3xl:border-t-0 @3xl:pl-10 @3xl:pt-0">
           <EmployerFollowForm
             slug={slug}
             source="employer-page"

@@ -569,6 +569,7 @@ export default async function AttorneyPage({
             papers={facets.newspaper}
             steps={facets.recruit_step}
             lead={facets.recruit_lead}
+            foldOnPhone
             className="mt-4"
           />{" "}
           <EntityWaits waits={waits} className="mt-8" />{" "}

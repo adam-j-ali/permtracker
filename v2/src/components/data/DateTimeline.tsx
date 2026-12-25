@@ -26,7 +26,7 @@ export interface TimelineDates {
  * Stored days on one time line, a row each, with a line at today. Every row shares one scale, from January of the first
  * year to December of the last. It only places days it's given: none is worked out here.
  */
-export function DateTimeline({ rows, today, noun, label }: { rows: readonly TimelineDates[]; today: string; noun: string; label: string }) {
+export function DateTimeline({ rows, today, noun, label, phonePerPage }: { rows: readonly TimelineDates[]; today: string; noun: string; label: string; phonePerPage?: number }) {
   if (rows.length === 0) return null;
   const firstYear = Math.min(...[today, ...rows.map((r) => r.from ?? r.to)].map((d) => Number(d.slice(0, 4))));
   const lastYear = Math.max(...[today, ...rows.map((r) => r.to)].map((d) => Number(d.slice(0, 4))));
@@ -67,6 +67,7 @@ export function DateTimeline({ rows, today, noun, label }: { rows: readonly Time
         items={rows}
         noun={noun}
         label={label}
+        phonePerPage={phonePerPage}
         listClassName="divide-y divide-border border-y-2 border-border"
         render={(r) => (
           <li key={r.key} className="grid grid-cols-1 gap-x-4 gap-y-1 py-3 sm:grid-cols-[18rem_minmax(0,1fr)] sm:items-center [&>*]:min-w-0">

@@ -12,6 +12,7 @@ export function UscisFigurePart({
   title,
   answer,
   chart,
+  tablePages,
   source,
   children,
 }: {
@@ -20,6 +21,8 @@ export function UscisFigurePart({
   /** The answer with its number and date. */
   answer: string;
   chart: UscisFigureChartProps;
+  /** Pages the chart's table on a phone. */
+  tablePages?: UscisFigureChartProps["tablePages"];
   source: { label: string; href: string; quarterEnd: string };
   /** Anything more to say under the chart. */
   children?: ReactNode;
@@ -35,7 +38,7 @@ export function UscisFigurePart({
       </p>{" "}
       {/* The chart reads the time picked from the address, which a page built ahead of time can't know. */}
       <SearchParamsBoundary>
-        <UscisFigureChart {...chart} />
+        <UscisFigureChart {...chart} tablePages={tablePages} />
       </SearchParamsBoundary>{" "}
       {children}{" "}
       <p className="mt-3 text-sm text-muted-foreground">

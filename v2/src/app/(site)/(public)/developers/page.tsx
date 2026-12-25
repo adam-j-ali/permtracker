@@ -716,11 +716,13 @@ export default function DevelopersPage() {
           The API is at version {API_VERSION}. Inside version 1 things are added and never taken away: an endpoint, a
           field or an error code that shipped keeps its name and its meaning.
         </p>{" "}
-        <ol className="mt-4 space-y-4">
+        <ol id="api-releases" className="mt-4 space-y-4">
           {API_CHANGES.slice(0, NEWEST_SHOWN).map((c) => (
             <Change key={c.version} change={c} />
           ))}
         </ol>{" "}
+        {/* A wide screen shows all three; a phone, one release a page. */}
+        <ListPages listId="api-releases" total={Math.min(API_CHANGES.length, NEWEST_SHOWN)} phonePerPage={1} paramKey="releases" noun="releases" />{" "}
         <ChapterFold summary="Earlier versions" hint={`${API_CHANGES.length - NEWEST_SHOWN} of them`} className="mt-4">
           <ol className="space-y-4">
             {API_CHANGES.slice(NEWEST_SHOWN).map((c) => (

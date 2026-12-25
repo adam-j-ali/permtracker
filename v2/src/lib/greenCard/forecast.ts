@@ -184,7 +184,8 @@ function reachedOf(now: CaseRoadStepId | null, known: Partial<Record<Milestone, 
 /** The case's own plan, or why there isn't one. */
 type PlanRun =
   | { kind: "plan"; plan: Plan; known: Partial<Record<Milestone, string>>; category: PlanCategory | null; country: PlanCountry | null; premium: boolean }
-  | { kind: "none"; note: string | null };
+  // `clash`: the two saved dates that can't both be right, for the "To do now" line. It's about the case, never a step.
+  | { kind: "none"; note: string | null; clash?: string };
 
 function runPlan(
   main: HomeCaseInput,
@@ -226,7 +227,7 @@ function runPlan(
     },
     { ...plan.figures, permByQueue: dating.perm, pwdByQueue: dating.pwd },
   );
-  if (built.problems.length > 0) return { kind: "none", note: `Two of the case's dates can't go together: ${built.problems[0]} Fix the one that's wrong, and each step is dated.` };
+  if (built.problems.length > 0) return { kind: "none", note: null, clash: built.problems[0]!.replace(/\.$/, "") };
   return { kind: "plan", plan: built, known, category, country, premium };
 }
 
@@ -345,6 +346,8 @@ export interface Forecast {
   places: HomePlace[];
   /** The case is at the bulletin's step and its priority date is current in the newest bulletin. */
   lineCurrent: boolean;
+  /** Two saved dates that can't both be right, named; the steps get their dates once one is fixed. */
+  datesClash: string | null;
 }
 
 export function homeForecast(input: ForecastInput): Forecast {
@@ -425,7 +428,7 @@ export function homeForecast(input: ForecastInput): Forecast {
       return { label: stationName(s), window: asWindow(d, today), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 
-  return { nowLine, nowWindow, nvc, next, places: placesFor(input, dol, run, nowId), lineCurrent };
+  return { nowLine, nowWindow, nvc, next, places: placesFor(input, dol, run, nowId), lineCurrent, datesClash: run.kind === "none" ? (run.clash ?? null) : null };
 }
 
 /** The person's place in DOL's line for the step they're at, and in the green card line once a priority date can be. */
@@ -525,7 +528,7 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
   }
   if (bl.set === "family") return familyLinePlace(place, input.plan?.family, pd.date, bl, input.today);
   if (run.kind !== "plan") {
-    place.lines = [run.note ?? "No estimate for this line here yet."];
+    place.lines = [run.note ?? (run.clash ? "Dated once the case's dates agree." : "No estimate for this line here yet.")];
     return place;
   }
   if (run.category === null) {

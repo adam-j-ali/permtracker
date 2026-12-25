@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { closesWithShellBox } from "@/lib/stageLinks";
+
 /**
  * The order of /soc-codes and a job title's page. The finder page opens on its search, then the titles, then the
  * groups folded. A title's page opens on the answer beside what to do with the code, then three figures, every
- * code, what each covers, the spellings folded, and it ends on the case box. Nothing a reader used was removed: the
+ * code, what each covers, and the spellings folded; the frame around it draws the one closing case box. Nothing a reader used was removed: the
  * Job Zone figure is the answer's note, and "With the code" moved up beside the answer.
  */
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
@@ -34,10 +36,12 @@ describe("a job title's SOC page", () => {
     expect(row).toContain("O*NET Job Zone ${zoneLabelOf(top.zone)} of 5.");
   });
 
-  it("lists every code, then what each covers, folds the spellings, and ends on the case box", () => {
+  it("lists every code, then what each covers, folds the spellings, and leaves the closing box to the frame", () => {
     expect(
-      increasing(positions(page, ['id="codes"', "<CodeCards", '<ChapterFold summary="How employers wrote it"', "FAQs", "<SocSources", "<CaseNextStep"])),
+      increasing(positions(page, ['id="codes"', "<CodeCards", '<ChapterFold summary="How employers wrote it"', "FAQs", "<SocSources"])),
     ).toBe(true);
+    expect(page).not.toContain("<CaseNextStep");
+    expect(closesWithShellBox("/soc-codes/software-engineer")).toBe(true);
     expect(page.match(/With the code/g)).toHaveLength(1);
   });
 });

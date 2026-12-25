@@ -176,3 +176,15 @@ describe("live day pages", () => {
     }
   });
 });
+
+describe("a template under a page of live figures", () => {
+  // The wage request months listed that day's requests under "Updated Dec 22" on Dec 25 2026: their list had a source and
+  // they didn't, so only the hand-set day moved them.
+  it("names its figures' source too, or works out its own day", () => {
+    const missing = Object.keys(TEMPLATE_DAY).filter((route) => {
+      const source = DATE_SOURCE[route.slice(0, route.lastIndexOf("/"))];
+      return source && source !== "posts" && !DATE_SOURCE[route] && !OWN_DATE.has(route);
+    });
+    expect(missing).toEqual([]);
+  });
+});

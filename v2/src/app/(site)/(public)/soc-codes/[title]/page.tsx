@@ -21,7 +21,6 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { CodeCards } from "@/components/soc/CodeCards";
 import { SocSources } from "@/components/soc/SocSources";
-import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import { FaqList } from "@/components/tools/FaqList";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { codeSummaries, marketPayNational, onetReference } from "@/lib/db/reference";
@@ -292,9 +291,7 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
         <h2 className={SECTION_TITLE}>FAQs</h2>
         <FaqList items={faqs} />
       </section>{" "}
-      <SocSources codes={codes} />{" "}
-      {/* The page ends on the reader's own next step. */}
-      <CaseNextStep question={`Waiting on a case for a ${a.title} job?`} source="soc-title" numberKind="DOL" className="mt-12 max-w-2xl" />
+      <SocSources codes={codes} />
     </div>
   );
 }

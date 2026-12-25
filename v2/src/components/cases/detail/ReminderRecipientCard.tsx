@@ -34,7 +34,7 @@ const BADGE = { waiting: "Waiting to confirm", confirmed: "On", stopped: "Stoppe
  * in the invitation, leaves the row stopped with no address, and that address can't be invited again. The
  * card shows the address and where it stands, and removes it after a confirm.
  */
-export function ReminderRecipientCard({ caseId, closed = false }: { caseId: Id<"cases">; closed?: boolean }) {
+export function ReminderRecipientCard({ caseId, closed = false, employer = true }: { caseId: Id<"cases">; closed?: boolean; employer?: boolean }) {
   const id = useId();
   const recipient = useQuery(api.reminderRecipients.forCase, { caseId });
   const invite = useMutation(api.reminderRecipients.invite);
@@ -106,11 +106,12 @@ export function ReminderRecipientCard({ caseId, closed = false }: { caseId: Id<"
       </div>
       <div className="detail-card-body space-y-4">
         <p className="text-base text-muted-foreground">
-          Send this case&apos;s deadline reminders to one more person, like a paralegal or the employer&apos;s HR
-          contact.
+          {employer
+            ? "Send this case's deadline reminders to one more person, like a paralegal or the employer's HR contact."
+            : "Send this case's deadline reminders to one more person, like a paralegal or a family member."}
           {recipient === null && !adding
             ? null
-            : " They get the reminders your email switches in Settings send you, for this case only. Each email names the employer, the job title and the deadlines."}
+            : ` They get the reminders your email switches in Settings send you, for this case only. ${employer ? "Each email names the employer, the job title and the deadlines." : "Each email lists this case's deadlines."}`}
         </p>{" "}
         {closed ? (
           <p className="text-base text-muted-foreground">This case is closed, so it has no reminders to send.</p>

@@ -90,7 +90,7 @@ export function DenialReach({
   const chart = (
     <div>
       <ChartTips label={label}>
-      <ul className="space-y-5">
+      <ul className="space-y-3 sm:space-y-5">
         {/* Array items render with nothing between them, so the last line of
             one row reaches an extractor glued to the next row's label. A
             whitespace-only text node is not laid out as a list item. */}

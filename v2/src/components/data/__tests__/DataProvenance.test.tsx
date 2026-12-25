@@ -47,6 +47,14 @@ describe("DataProvenance", () => {
     expect(screen.queryByText(/hasn't refreshed/)).not.toBeInTheDocument();
   });
 
+  it("names three of many sources in the open, and every one keeps its stamp for the morning's check", async () => {
+    const many = ["perm-cases", "pwd-status", "lca-disclosure", "visa-bulletin", "warn-notices", "perm-month-stats"];
+    await renderProvenance(Object.fromEntries(many.map((d) => [d, row({ dataset: d })])));
+    expect(screen.getByText(/and 3 more sources, each with its date below/)).toBeInTheDocument();
+    const stamps = [...document.querySelectorAll("[data-dataset]")].map((e) => e.getAttribute("data-dataset"));
+    expect(stamps).toEqual(many);
+  });
+
   it("dates a news feed by when we checked it, with its newest item beside it", async () => {
     // BALCA's newest decision was Aug 24 while its reader ran on Nov 2: "through Aug 24" read as a feed nobody
     // had looked at since (date audit, Nov 2 2026).

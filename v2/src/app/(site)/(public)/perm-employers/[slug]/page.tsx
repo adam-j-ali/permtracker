@@ -173,6 +173,7 @@ import { phase } from "@/lib/db/debarments";
 import { comparables, fieldDistribution } from "@/lib/db/entities";
 import { fiscalYearOf, monthDay, monthYear, shortDate } from "@convex/lib/months";
 import { FilingRows } from "@/components/entities/FilingRows";
+import { ListPages } from "@/components/ui/list-pages";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { softFail } from "@/lib/softRead";
@@ -1232,6 +1233,8 @@ export default async function EmployerPage({
             </div>{" "}
             <FilingRows
               className="mt-4"
+              id="newest-filings"
+              statusByJob
               rows={recentLive.slice(0, RECENT_LIVE_SHOWN).map((c) => ({
                 caseNumber: c.caseNumber,
                 job: c.jobTitle,
@@ -1239,6 +1242,8 @@ export default async function EmployerPage({
                 status: c.status,
               }))}
             />{" "}
+            {/* A wide screen shows them all; a phone, five a page. */}
+            <ListPages listId="newest-filings" total={Math.min(recentLive.length, RECENT_LIVE_SHOWN)} phonePerPage={5} paramKey="newest" noun="filings" />{" "}
             <FromDolLive />
           </section>
         ) : null}{" "}
