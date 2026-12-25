@@ -35,7 +35,6 @@ import { dataFetch } from "@/lib/net/dataFetch";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { parseCutoff, type CountryKey } from "@/lib/perm";
 import { cn } from "@/lib/utils";
-import { formatInt } from "@convex/lib/format";
 import { MONTH_NAMES, shiftMonth } from "@convex/lib/months";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
@@ -222,11 +221,11 @@ export function dateTicks(lo: number, hi: number): { at: number; label: string }
 
 /** How often the line went back and how often it shut, said apart. */
 function backWords({ back, shut }: { back: number; shut: number }): string {
-  const times = (n: number) => (n === 1 ? "once" : `${formatInt(n)} times`);
-  if (back && shut) return `Went back ${times(back)} and shut ${times(shut)}.`;
+  const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+  if (back && shut) return `Went back ${times(back)} and was unavailable ${times(shut)}.`;
   if (back) return `Went back ${times(back)}.`;
-  if (shut) return `Shut ${times(shut)}.`;
-  return "Never went back or shut.";
+  if (shut) return `Was unavailable ${times(shut)}.`;
+  return "Never went back and was never unavailable.";
 }
 
 function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<string, LineCells>; newest: string }) {
