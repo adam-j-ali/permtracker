@@ -22,8 +22,8 @@ import { cn } from "@/lib/utils";
  * rows its table gets, so the page carries them once) and the list of every other employer with a case on hold:
  * `holdAnswer` writes the line, so it dates a hold exactly as the rest of the page does.
  *
- * HOLDS ARE PERM ONLY. DOL's records for wage requests and LCAs carry no hold status (every status in our copy of both was read
- * on December 22 2026: about 584,000 wage requests and 543,000 LCAs), so the answer says it's PERM's alone.
+ * HOLDS ARE PERM ONLY. No other program's record has a status for a stopped employer (HOLD_PERM_ONLY says what was
+ * tested), so the answer says it's PERM's alone.
  * What can stop an employer in every program is a debarment, so the lines under it answer from DOL's four lists, one
  * for each program that names a match, with each list's own day.
  *

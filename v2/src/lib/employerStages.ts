@@ -437,8 +437,13 @@ export function behindLine(slug: string | null, behind: BehindMonths | null): st
   return `Its cases are also moving slower than others filed when they were: ${formatInt(row.waiting)} of the ${formatInt(row.filed)} it filed in the year before ${monthYear(behind.front) ?? behind.front}, the month DOL is deciding, are still in analyst review, where ${usual} would be at the usual pace. DOL doesn't say why.`;
 }
 
-/** What the check can't see: DOL prints an on-hold status for PERM cases alone. */
-export const HOLD_PERM_ONLY = "This covers PERM only: DOL shows no hold status for wage requests or LCAs.";
+/**
+ * What the check can't see: DOL prints an on-hold status for PERM cases alone. The other programs' records can't stand in
+ * for one (Dec 25 2026). None of their statuses says an employer is stopped. Two of the seven barred H-2A employers with
+ * filings to compare had applications certified during the bar. An employer gone quiet with overdue cases was decided
+ * again within 30 days in 84 to 100 flags of 100. DOL's debarment lists, the lines below this one, are the sign there is.
+ */
+export const HOLD_PERM_ONLY = "This covers PERM only: DOL's records for wage requests, LCAs, H-2A, H-2B and CW-1 have no status that says an employer is stopped.";
 
 /** The day an answer stands on, in the words the check, its line and its picture all print. */
 export function holdRecordLine(asOf: string): string {

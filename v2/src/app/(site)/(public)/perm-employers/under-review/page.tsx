@@ -84,8 +84,8 @@ import { PagePicture } from "@/components/ui/page-picture";
  *
  * THE FIRST SCREEN ANSWERS ONE EMPLOYER. The question people bring is "is my
  * company suspended?", so a name box comes first (`HoldCheck`): a picked
- * employer answers in one line from the same doc, PERM only, because DOL's
- * wage-request and LCA records carry no hold status. The rule people point to
+ * employer answers in one line from the same doc, PERM only, because no other
+ * program's record has a status for a stopped employer. The rule people point to
  * and its 180-day mark sit in their own section, with no reason for any hold.
  */
 

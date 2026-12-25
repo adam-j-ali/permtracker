@@ -1170,8 +1170,17 @@ def data_section_reads_the_scorecard_alarms() -> None:
           "the alarm is printed in the site's own words")
     check("Scorecard, wage-request months: 234 recorded, 12 graded, too early to read" in lines,
           "the wage-request estimate gets its own line")
-    check("Scorecard, H-2A, H-2B and CW-1 dates: 30 recorded, 0 graded" in lines,
+    check("Scorecard, H-2A, H-2B and CW-1 dates: 30 recorded, none old enough to grade" in lines,
           "a seasonal record with no grade yet says so without a miss")
+    early = {"recorded": 90, "graded": 60, "typicalMissDays": 19}
+    done = {"through": "2026-10-20", "recorded": 40, "graded": 38, "typicalMissDays": 6}
+    got = dm.seasonal_line({"all": early, "byModel": {"H-2A-start": {**early, "complete": {"graded": 0, "typicalMissDays": None}},
+                                                      "H-2A-start-first-rule": {**early, "complete": done},
+                                                      "H-2B-filed-season": {**early, "complete": done}}})
+    check(got == "Scorecard, H-2A, H-2B and CW-1 dates: 90 recorded; H-2B-filed-season, 38 graded, typical miss 6 days",
+          "seasonal grades are the finished recordings' alone, the retired rule left out", str(got))
+    check(dm.seasonal_line({"all": early, "byModel": {"H-2A-start": early}}).endswith("90 recorded, none old enough to grade"),
+          "a summary from before the finished grades prints no early miss")
 
     # A bulletin State hasn't published is a plain line, never an alarm (Nov 23 2026: it counted among the morning's
     # things to look at, though nobody here can act on State being late).

@@ -2091,9 +2091,25 @@ def miss_words(graded: int | None, miss: float) -> str:
     return ", too early to read" if (graded or 0) < MIN_GRADED else f", typical miss {miss} days"
 
 
+def seasonal_line(ours: dict) -> str | None:
+    """The H-2A, H-2B and CW-1 dates: how many are recorded, then each method's grades over the recordings nearly all
+    decided (completeGrades in src/lib/scorecard/score.ts). Their total grades are DOL's fastest cases, so they're
+    never printed. The first H-2A rule, last recorded Oct 15 2026, is left out."""
+    recorded = (ours.get("all") or {}).get("recorded")
+    if not recorded:
+        return None
+    said = []
+    for model, cell in sorted((ours.get("byModel") or {}).items()):
+        done = cell.get("complete") or {}
+        if done.get("graded") and model != "H-2A-start-first-rule":
+            said.append(f"{model}, {done['graded']} graded{miss_words(done['graded'], done.get('typicalMissDays'))}")
+    return (f"Scorecard, H-2A, H-2B and CW-1 dates: {recorded} recorded"
+            + ("; " + "; ".join(said) if said else ", none old enough to grade"))
+
+
 def estimate_lines(priv: dict) -> list[str]:
     """One line per estimate besides PERM's: each wage-request method in use,
-    then the seasonal dates and the bulletin release days as wholes."""
+    then the seasonal dates, and the bulletin release days as a whole."""
     def line(label: str, cell: dict) -> str | None:
         if not cell.get("recorded"):
             return None
@@ -2106,7 +2122,7 @@ def estimate_lines(priv: dict) -> list[str]:
 
     out = [line(label, (ours("pwd").get("byModel") or {}).get(model) or {})
            for model, label in WAGE_METHODS if model not in RETIRED_METHODS]
-    out += [line("H-2A, H-2B and CW-1 dates", ours("seasonal").get("all") or {}),
+    out += [seasonal_line(ours("seasonal")),
             line("visa bulletin release days", ours("bulletin").get("all") or {})]
     return [x for x in out if x]
 
