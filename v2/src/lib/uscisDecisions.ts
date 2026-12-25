@@ -12,6 +12,7 @@ import { MONTH_NAMES, shiftMonth, weekdayName } from "@convex/lib/months";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
 import { receiptBlock } from "@convex/lib/receiptBlocks";
 import { dayFromNumber, dayNumber, daysBetween } from "@convex/lib/time";
+import { toCsv } from "@/lib/lists/csv";
 import { compareNullsLast } from "@/lib/tableSort";
 import { SAMPLE_GROUP_WORD, sampleFormParam } from "@/lib/uscisSample";
 
@@ -169,6 +170,36 @@ function ordered(picked: readonly DecisionRow[], ask: Pick<DecisionsAsk, "sort" 
   return keyed.map((x) => x.r);
 }
 
+/** One row as the page and its download print it: the receipt number masked. */
+function toShown(r: DecisionRow, spans: Spans): ShownDecision {
+  const block = receiptBlock(r.receipt);
+  const span = spanOf(spans, block);
+  return { shown: maskReceipt(r.receipt), block, grp: r.grp, status: r.status, form: r.form, receivedFrom: span?.[0] ?? null, receivedTo: span?.[1] ?? null };
+}
+
+/** The most rows a download holds, as every Download CSV on the site does. */
+export const DECISIONS_CSV_MAX = 1000;
+
+/**
+ * The list the address picks as a file, under its filters and order: the first DECISIONS_CSV_MAX rows, each as the page
+ * prints it, so no whole receipt number leaves.
+ */
+export function decisionsCsv(rows: readonly DecisionRow[], ask: DecisionsAsk, spans: Spans): { csv: string; filename: string } {
+  const picked = ordered(rows.filter((r) => keeps(r, ask, spans)), ask, spans);
+  const first = picked.slice(0, DECISIONS_CSV_MAX).map((r) => toShown(r, spans));
+  const spec = {
+    filename: `uscis-decisions-${ask.day}${picked.length > first.length ? `-first-${DECISIONS_CSV_MAX}` : ""}.csv`,
+    header: ["receipt_number", "form", "decision", "uscis_status", "received_from", "received_to"],
+    row: (r: ShownDecision) => [r.shown, r.form, SAMPLE_GROUP_WORD[r.grp] ?? r.grp, r.status, r.receivedFrom, r.receivedTo],
+  };
+  return { csv: toCsv(spec, first), filename: spec.filename };
+}
+
+/** The download's address: the page's own choices, always naming the day, and never a page number. */
+export function decisionsCsvHref(ask: DecisionsAsk, days: readonly string[]): string {
+  return `${DECISIONS_PATH}/csv?${decisionsHref(ask, { day: ask.day, page: 1, per: DECISIONS_PER[0] }, days).split("?")[1] ?? ""}`;
+}
+
 /**
  * The day's rows the address picks, a page of them as shown, and each filter's choices counted with the other filters
  * applied (so a choice's count is what picking it lists). Every kept row is ordered before the page is cut, so an
@@ -178,11 +209,7 @@ export function pickDecisions(rows: readonly DecisionRow[], ask: DecisionsAsk, s
   const picked = ordered(rows.filter((r) => keeps(r, ask, spans)), ask, spans);
   const pages = Math.max(1, Math.ceil(picked.length / ask.per));
   const page = Math.min(ask.page, pages);
-  const shown: ShownDecision[] = picked.slice((page - 1) * ask.per, page * ask.per).map((r) => {
-    const block = receiptBlock(r.receipt);
-    const span = spanOf(spans, block);
-    return { shown: maskReceipt(r.receipt), block, grp: r.grp, status: r.status, form: r.form, receivedFrom: span?.[0] ?? null, receivedTo: span?.[1] ?? null };
-  });
+  const shown: ShownDecision[] = picked.slice((page - 1) * ask.per, page * ask.per).map((r) => toShown(r, spans));
   const without = (skip: Filter) => rows.filter((r) => keeps(r, ask, spans, skip));
   // Every month the block's received days touch, as the month filter (inMonth) lists the case under each.
   const monthsOf = (r: DecisionRow): string[] => {

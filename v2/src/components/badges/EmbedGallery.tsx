@@ -52,7 +52,7 @@ export function EmbedGallery({ origin }: { origin: string }) {
         </div>
       </div>
 
-      {GROUPS.filter((g) => g !== "lookup").map((g) => (
+      {GROUPS.map((g) => (
         <Fragment key={g}>
           {" "}
           <PhoneFold
@@ -60,7 +60,7 @@ export function EmbedGallery({ origin }: { origin: string }) {
             title={<h3 className="font-heading text-xl font-bold">{EMBED_GROUP_LABEL[g]}</h3>}
           >
           <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-            {EMBEDS.filter((e) => e.group === g).map((e) => (
+            {EMBEDS.filter((e) => e.group === g && e.slug !== lookup.slug).map((e) => (
               <Fragment key={e.slug}>
                 {" "}
                 {/* Its own address (/badges#embed-<slug>), so a page that offers one box can point straight at its code. */}
