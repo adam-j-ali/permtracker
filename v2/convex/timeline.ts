@@ -23,6 +23,7 @@ import { timeRangeValidator, type TimeRange } from "./lib/timelineRange";
 import { givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
 import { unnamedRowName } from "./lib/caseWhose";
 import { laterDecisionsShown, type LaterDecisionField } from "./lib/laterDecisions";
+import { dolRequestsLeft, requestsLeft } from "./lib/perm/openRequests";
 import { ownDatesOf, type OwnDate } from "./lib/ownDates";
 import type { RoadCase } from "./lib/road/caseRoadView";
 import { easternDay } from "./lib/time";
@@ -255,9 +256,9 @@ export const getCasesForTimeline = query({
       ...caseI130Interview(caseDoc),
       ...laterDecisionsShown(caseDoc),
       ...ownDatesField(caseDoc, today),
-      // RFI/RFE entries - default to empty arrays
-      rfiEntries: (caseDoc.rfiEntries ?? []) as TimelineRfiRfeEntry[],
-      rfeEntries: (caseDoc.rfeEntries ?? []) as TimelineRfiRfeEntry[],
+      // Without a request its form's decision ended (lib/perm/openRequests.ts)
+      rfiEntries: dolRequestsLeft(caseDoc, caseDoc.rfiEntries ?? []) as TimelineRfiRfeEntry[],
+      rfeEntries: requestsLeft(caseDoc, caseDoc.rfeEntries ?? []) as TimelineRfiRfeEntry[],
     }));
   },
 });

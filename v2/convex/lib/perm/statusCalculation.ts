@@ -24,7 +24,8 @@ import { auditAsOne, openAudit, type AuditFacts } from './deadlines/auditAnswer'
 import { daysBetweenOrNull } from '../time';
 import { PERMIT_RFE_FORMS, requestNoticeOf, rfeEntriesOn, withoutOwnFilingRequests, type RfeEntryForm } from './rfeForms';
 import { isDerivative } from '../derivative';
-import { petitionRevokedOn, requestsLeft } from '../laterDecisions';
+import { petitionRevokedOn } from '../laterDecisions';
+import { dolRequestsLeft, requestsLeft } from './openRequests';
 import { holdsPermNumber, holdsWageRequest } from '../dolCaseNumber';
 
 // ============================================================================
@@ -210,6 +211,13 @@ function filingOpensOn(input: StatusCalculationInput): string | null {
   return isRecruitmentComplete(input) ? (getReadyToFileDate(input) ?? null) : null;
 }
 
+/** Whether a decision ended a request the case never marked answered, and none is left waiting. */
+function requestsEnded(c: StatusCalculationInput): boolean {
+  const [rfe, rfi] = [c.rfeEntries ?? [], c.rfiEntries ?? []];
+  const [rfeLeft, rfiLeft] = [requestsLeft(c, rfe), dolRequestsLeft(c, rfi)];
+  return (rfeLeft !== rfe || rfiLeft !== rfi) && !hasActiveEntry(rfeLeft) && !hasActiveEntry(rfiLeft);
+}
+
 /** The 30-day quiet period after recruitment: the day the ETA 9089 may first be filed, and the days left until then. */
 export interface WaitingPeriod {
   opensOn: string;
@@ -250,11 +258,12 @@ function isEta9089WindowOpen(input: StatusCalculationInput): boolean {
  * A case's progress as the app shows it today. A recruitment-stage case in its waiting period reads "Waiting period"
  * with the days left, whether it stored that or the "filed" every such case stored before Dec 1 2026; anything else
  * shows what it stored, except that an ETA 9089 with an audit letter still to answer is under audit, whatever stage was
- * set by hand: it's kept with the requests (RFI/RFE), and its chip says "Under audit". The case card, its row, the
- * calendar and the case page all read this.
+ * set by hand: it's kept with the requests (RFI/RFE), and its chip says "Under audit". One stored as answering a request
+ * its form's decision has ended since (openRequests.ts) shows where its dates put it, unless the stage was set by hand.
+ * The case card, its row, the calendar and the case page all read this.
  */
 export function shownProgress(
-  c: StatusCalculationInput & { caseStatus: CaseStatus; progressStatus: ProgressStatus },
+  c: StatusCalculationInput & { caseStatus: CaseStatus; progressStatus: ProgressStatus; progressStatusOverride?: boolean },
   todayISO?: string,
 ): { progressStatus: ProgressStatus; waitingDaysLeft?: number; underAudit?: true } {
   if (c.caseStatus === 'recruitment' && (c.progressStatus === 'waiting_period' || c.progressStatus === 'filed')) {
@@ -263,6 +272,11 @@ export function shownProgress(
   }
   if (c.caseStatus === 'eta9089' && openAudit(c, todayISO ?? getTodayInTimezone(DEFAULT_USER_TIMEZONE))) {
     return { progressStatus: 'rfi_rfe', underAudit: true };
+  }
+  if (c.progressStatus === 'rfi_rfe' && !c.progressStatusOverride && requestsEnded(c)) {
+    // A decision that moves the stage on shows as filed at the stage it stores, until its next save moves it.
+    const now = calculateAutoStatus(c);
+    return { progressStatus: now.caseStatus === c.caseStatus ? now.progressStatus : 'filed' };
   }
   return { progressStatus: c.progressStatus };
 }
@@ -472,8 +486,8 @@ export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'
  * // => { caseStatus: 'pwd', progressStatus: 'filed' }
  */
 export function calculateAutoStatus(c: StatusCalculationInput): AutoStatusResult {
-  // A request on a filing already denied, or a notice about an approval already revoked, waits for no answer.
-  const input = c.rfeEntries ? { ...c, rfeEntries: requestsLeft(c, c.rfeEntries) } : c;
+  // A request its form's decision ended waits for no answer (openRequests.ts).
+  const input = { ...c, ...(c.rfeEntries ? { rfeEntries: requestsLeft(c, c.rfeEntries) } : {}), ...(c.rfiEntries ? { rfiEntries: dolRequestsLeft(c, c.rfiEntries) } : {}) };
   // A family-based case has its own road: the I-130, never the PWD. A case whose category needs no labor
   // certification starts at the I-140 (greenCard.ts, caseRoadOf).
   // A derivative is at its own green card step whatever its main case holds (convex/lib/derivative.ts).

@@ -16,7 +16,7 @@ import { ToneBadge } from "@/components/ui/badge";
 import { getRfiRfeUrgency, type UrgencyLevelWithCompletion } from "@/lib/status/urgency";
 import { calculateRFIDueDate, RFI_DUE_DAYS, rfiDueAfterReceivedChange } from "@/lib/perm";
 import type { ISODateString, RfeEntryForm } from "@/lib/perm";
-import type { RequestKind } from "@/components/forms/CaseFormContext";
+import { useRequestFacts, type RequestKind } from "@/components/forms/CaseFormContext";
 import type { CaseFormData, RFIEntry, RFEEntry } from "@/lib/forms/case-form-schema";
 import { formatDateForDisplay, type DateConstraint } from "@/lib/forms/date-constraints";
 import { addDaysToISOSafe } from "@convex/lib/dateValidation";
@@ -25,6 +25,7 @@ import { easternDay } from "@convex/lib/time";
 import { CharLimit } from "@/components/ui/char-limit";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { LATER_DECISIONS_OPEN } from "@convex/lib/laterDecisions";
+import { rfeEnded, rfiEnded } from "@convex/lib/perm/openRequests";
 import { REQUEST_NOTICE_NAMES, REVOCABLE_FORMS, type RequestNotice } from "@convex/lib/perm/rfeForms";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -224,6 +225,7 @@ function RequestEntryComponent({
 }: RequestEntryProps) {
   // What USCIS sent, asked on its own entries while a notice can be kept (convex/lib/laterDecisions.ts), or on one that holds one.
   const notice = useWatch<CaseFormData, `rfeEntries.${number}.notice`>({ name: `rfeEntries.${index}.notice`, disabled: kind !== "rfe" });
+  const namedForm = useWatch<CaseFormData, `rfeEntries.${number}.form`>({ name: `rfeEntries.${index}.form`, disabled: kind !== "rfe" });
   const own = kind === "rfe" ? notice : undefined;
   const copy = requestCopy(kind, form, own);
   const { setValue, formState: { errors } } = useFormContext<CaseFormData>();
@@ -339,16 +341,21 @@ function RequestEntryComponent({
     onRemove(index);
   }, [onRemove, index]);
 
+  // Its form's decision ended it, answered or not (convex/lib/perm/openRequests.ts).
+  const facts = useRequestFacts();
+  const request = { form: namedForm, notice: own, receivedDate };
+  const ended = kind === "rfi" ? rfiEnded(facts, request) : rfeEnded(facts, request);
+
   // Memoized urgency calculation - uses centralized module
   const urgency = useMemo(
-    () => getRfiRfeUrgency(responseDueDate, responseSubmittedDate),
-    [responseDueDate, responseSubmittedDate]
+    () => getRfiRfeUrgency(responseDueDate, responseSubmittedDate || (ended ? receivedDate : undefined)),
+    [responseDueDate, responseSubmittedDate, ended, receivedDate]
   );
 
   // Memoized derived states
   const isActive = useMemo(
-    () => !responseSubmittedDate && !!receivedDate,
-    [responseSubmittedDate, receivedDate]
+    () => !responseSubmittedDate && !!receivedDate && !ended,
+    [responseSubmittedDate, receivedDate, ended]
   );
   const isCompleted = !!responseSubmittedDate;
   // Filled in and not replaced by the letter's own day.

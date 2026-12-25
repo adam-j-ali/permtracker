@@ -93,10 +93,10 @@ describe("the case's stage", () => {
     });
   });
 
-  it('still lets an open RFI lead', () => {
-    expect(
-      calculateAutoStatus({ ...denied, rfiEntries: [{ receivedDate: '2026-01-05' }] }).progressStatus,
-    ).toBe('rfi_rfe');
+  it('still lets an RFI that came after the denial lead, and not one the denial ended', () => {
+    const asked = (receivedDate: string) => calculateAutoStatus({ ...denied, rfiEntries: [{ receivedDate }] }).progressStatus;
+    expect(asked('2026-03-20')).toBe('rfi_rfe');
+    expect(asked('2026-01-05')).not.toBe('rfi_rfe');
   });
 });
 

@@ -196,6 +196,9 @@ describe("the answer", () => {
     const two = requestWords({ ...mine, rfeEntries: [{ responseDueDate: "2026-06-01", responseSubmittedDate: "2026-05-20" }, { form: "I-485", responseDueDate: "2027-01-11" }] } as Case, "2026-12-23");
     expect(two).toMatch(/your I-485, answer by January 11, 2027/);
     for (const e of [{ responseDueDate: "2026-12-01" }, { receivedDate: "2026-12-01" }]) expect(say(e)).not.toMatch(/^No request/);
+    // Its form's decision ended it, answered or not (convex/lib/perm/openRequests.ts).
+    const ended = say({ form: "I-140", receivedDate: "2025-04-01", responseDueDate: "2027-01-11" });
+    expect(ended).toBe("This case holds a request with no answer saved, and nothing is due on it: USCIS has decided that form since.");
     // The person's own I-539 keeps its request apart from the case's.
     const i539 = (e: object[]) => requestWords({ ...mine, rfeEntries: e, i539RfeDueDate: "2027-01-20" } as Case, "2026-12-23");
     expect(i539([])).toMatch(/^Request for evidence on file: your I-539, answer by January 20, 2027/);

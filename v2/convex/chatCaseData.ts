@@ -26,6 +26,7 @@ import { isWorkVisaDetailDeadline } from "./lib/workVisaDetails";
 import { LATER_DECISION_FIELDS } from "./lib/laterDecisions";
 import { isCaseBasis, PERSONAL_ONLY_BASES, PERSONAL_ONLY_COPIES, PERSONAL_ONLY_FIELDS, requestsInDates, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 import { withoutOwnFilingRequests } from "./lib/perm/rfeForms";
+import { dolRequestsLeft, requestsLeft } from "./lib/perm/openRequests";
 import { withoutPersonalDocDates } from "./lib/personalDocDates";
 import { CASE_TYPES, caseTypeOf } from "./lib/perm/workVisa";
 import { matchesStage } from "./lib/road/caseRoadView";
@@ -107,24 +108,23 @@ function hasDeadlineWithinDays(
 }
 
 /**
- * Check if a case has any active (unresponded) RFI entries
+ * Check if a case has any RFI still waiting for an answer (lib/perm/openRequests.ts)
  *
  * @param caseData - The case document to check
  * @returns True if case has at least one unresponded RFI
  */
 function hasActiveRfi(caseData: CaseDoc): boolean {
-  const rfiEntries = caseData.rfiEntries ?? [];
-  return rfiEntries.some((entry) => !entry.responseSubmittedDate);
+  return dolRequestsLeft(caseData, caseData.rfiEntries ?? []).some((entry) => !entry.responseSubmittedDate);
 }
 
 /**
- * Check if a case has any active (unresponded) RFE entries
+ * Check if a case has any RFE still waiting for an answer (lib/perm/openRequests.ts)
  *
  * @param caseData - The case document to check
  * @returns True if case has at least one unresponded RFE
  */
 function hasActiveRfe(caseData: CaseDoc): boolean {
-  return assistantRequests(caseData).some((entry) => !entry.responseSubmittedDate);
+  return requestsLeft(caseData, assistantRequests(caseData)).some((entry) => !entry.responseSubmittedDate);
 }
 
 /** Lower case, every run of punctuation or space as one space. */

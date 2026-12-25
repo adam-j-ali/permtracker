@@ -20,7 +20,8 @@ import { outsideNamesOf } from "./calendarNames";
 import { filingNumbersOf, type FilingNumberField } from "./perm/filed";
 import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
 import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
-import { laterDecisionsShown, requestsLeft } from "./laterDecisions";
+import { laterDecisionsShown } from "./laterDecisions";
+import { dolRequestsLeft, requestsLeft } from "./perm/openRequests";
 import { dolReviewDaysOf, dolReviewStepsOpen, type DolReviewDayField } from "./dolReviewSteps";
 import { stepDetailsOpen } from "./stepDetails";
 import { I539_DATE_FIELDS, i539Open, type I539DateField } from "./i539";
@@ -248,8 +249,8 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     // An H-1B or H-2 case's dates are its own fields (perm/workVisa.ts)
     ...workVisaFieldsOf(caseDoc),
     // RFI/RFE entries - default to empty arrays
-    rfiEntries: caseDoc.rfiEntries ?? [],
-    // Without one whose filing was denied or revoked since (laterDecisions.ts)
+    // Without a request its form's decision ended (perm/openRequests.ts)
+    rfiEntries: dolRequestsLeft(caseDoc, caseDoc.rfiEntries ?? []),
     rfeEntries: requestsLeft(caseDoc, caseDoc.rfeEntries ?? []),
   };
 }
@@ -320,7 +321,7 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     // An immigration court case's hearings (lib/courtHearings.ts): the calendar is one of their two uses.
     // Never what a hearing's adjournment did (lib/asylumCourt.ts): that's for the case's own page.
     courtHearings: caseDoc.courtHearings?.map(({ id, date, kind }) => ({ id, date, kind })),
-    rfiEntries: caseDoc.rfiEntries?.map((entry) => ({
+    rfiEntries: caseDoc.rfiEntries && dolRequestsLeft(caseDoc, caseDoc.rfiEntries).map((entry) => ({
       id: entry.id,
       receivedDate: entry.receivedDate,
       responseDueDate: entry.responseDueDate,

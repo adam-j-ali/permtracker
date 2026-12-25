@@ -41,6 +41,7 @@ import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
 import type { Id } from '@convex/_generated/dataModel';
 import { calculateRFIDueDate, RFI_DUE_DAYS, firstStageOf, petitionFormOf } from '@/lib/perm';
+import { dolRequestsLeft, requestsLeft } from '@convex/lib/perm/openRequests';
 import { GREEN_CARD_RFE_FORMS, rfeEntriesOn, rfeFormsFor, rfeFormWords, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
 import { LATER_DECISION_DAYS_CLOSED, LATER_DECISION_FIELDS, LATER_DECISION_LABELS, LATER_DECISIONS_OPEN, laterDecisionsRefused, type LaterDecisionKind } from '@convex/lib/laterDecisions';
 import { isValidISODate } from '@convex/lib/dateValidation';
@@ -557,7 +558,8 @@ export function buildCaseUpdate(
       changes.push(`RFI received ${day(open.receivedDate)}: answered ${day(params.rfiResponseSubmittedDate)}`);
     }
     if (params.addRfi) {
-      const stillOpen = list.find((e) => !e.responseSubmittedDate);
+      // One its form's decision ended doesn't stand in the way (openRequests.ts).
+      const stillOpen = dolRequestsLeft(current, list).find((e) => !e.responseSubmittedDate);
       if (stillOpen) {
         return ask(`This case already has an open RFI, received ${day(stillOpen.receivedDate)}. Ask whether it was answered (rfiResponseSubmittedDate) before adding another.`);
       }
@@ -599,7 +601,7 @@ export function buildCaseUpdate(
     }
     if (params.addRfe) {
       const form: RfeEntryForm = params.rfeForm ?? own[0]!;
-      const stillOpen = openOn(form)[0];
+      const stillOpen = requestsLeft(current, openOn(form))[0];
       if (stillOpen) {
         return ask(`This case already has an open ${form} RFE, received ${day(stillOpen.receivedDate)}. Ask whether it was answered (rfeResponseSubmittedDate) before adding another.`);
       }

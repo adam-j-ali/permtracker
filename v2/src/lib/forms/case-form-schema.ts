@@ -41,6 +41,7 @@ import { premiumCheckOf } from '@convex/lib/perm/calculators/casePremium';
 import { PREMIUM_START_LABELS } from '@convex/lib/premiumForms';
 import { LATER_DECISION_LABELS } from '@convex/lib/laterDecisions';
 import { STEP_DETAIL_LABELS } from '@convex/lib/stepDetails';
+import { dolRequestsLeft, requestsLeft } from '@convex/lib/perm/openRequests';
 import { namedRfeForm, REQUEST_NOTICES, requestNoun, RFE_ENTRY_FORMS, RFE_FIELD_PREFIX, rfeFormOf, rfeValidatorDates } from '@convex/lib/perm/rfeForms';
 import {
   validateCase,
@@ -1032,8 +1033,10 @@ function requestIssuePath(field: string, data: CaseFormData): string | null {
   const list = which === 'rfi' ? 'rfiEntries' : 'rfeEntries';
   const form = RFE_ENTRY_FORMS.find((f) => `${RFE_FIELD_PREFIX[f]}rfe` === which) ?? null;
   const entries: Array<{ responseSubmittedDate?: string; form?: string }> = data[list] ?? [];
-  const at = entries.findIndex((e) => !e.responseSubmittedDate && (form === null || rfeFormOf(e) === form));
-  return `${list}.${Math.max(at, 0)}.${REQUEST_ISSUE_FIELDS[part!]}`;
+  const own = entries.filter((e) => form === null || rfeFormOf(e) === form);
+  const judged = getActiveEntry(own, which === 'rfi' ? dolRequestsLeft(data, own) : requestsLeft(data, own));
+  const at = judged ? entries.indexOf(judged) : 0;
+  return `${list}.${at}.${REQUEST_ISSUE_FIELDS[part!]}`;
 }
 
 /**
@@ -1048,9 +1051,12 @@ function permValidationToFieldErrors(issues: readonly PermValidationIssue[], dat
   }));
 }
 
-/** Get the active entry (one without responseSubmittedDate) from RFI or RFE entries */
-function getActiveEntry<T extends { responseSubmittedDate?: string }>(entries: T[]): T | null {
-  return entries.find((e) => !e.responseSubmittedDate) ?? null;
+/**
+ * The active entry (one without responseSubmittedDate) of a list: one still waiting (`left`, openRequests.ts) before one a
+ * decision ended.
+ */
+function getActiveEntry<T extends { responseSubmittedDate?: string }>(entries: T[], left: T[]): T | null {
+  return [...left, ...entries].find((e) => !e.responseSubmittedDate) ?? null;
 }
 
 /**
@@ -1059,7 +1065,7 @@ function getActiveEntry<T extends { responseSubmittedDate?: string }>(entries: T
  * For RFI/RFE arrays, extracts the active entry (if any) for validation.
  */
 function formDataToValidationData(data: CaseFormData) {
-  const activeRfi = getActiveEntry(data.rfiEntries);
+  const activeRfi = getActiveEntry(data.rfiEntries, dolRequestsLeft(data, data.rfiEntries));
 
   return {
     // An H-1B or H-2 case's dates, checked by the form's own field names (validators/workVisa.ts).
@@ -1088,7 +1094,7 @@ function formDataToValidationData(data: CaseFormData) {
     rfi_due_date: activeRfi?.responseDueDate || null,
     rfi_submitted_date: activeRfi?.responseSubmittedDate || null,
     // Each form's one active request, judged against its own form's filing (rfeForms.ts)
-    ...rfeValidatorDates(data.rfeEntries, getActiveEntry),
+    ...rfeValidatorDates(data.rfeEntries, (own) => getActiveEntry(own, requestsLeft(data, own))),
     is_professional_occupation: data.isProfessionalOccupation,
     sunday_ad_second_in_journal: data.sundayAdSecondInJournal ?? false,
     // The basis and a family case's I-130

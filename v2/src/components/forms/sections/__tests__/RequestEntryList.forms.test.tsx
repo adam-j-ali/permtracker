@@ -76,4 +76,18 @@ describe("an RFE list for one form", () => {
     expect(read()[0]).toEqual(adjustment);
     expect(read()[1]).not.toHaveProperty("form");
   });
+
+  it("one its form's decision ended isn't active, and doesn't hold up the next", () => {
+    const { unmount } = renderList("I-485", [adjustment]);
+    expect(screen.getByTestId("rfe-entry")).toHaveTextContent("Active I-485 RFE");
+    expect(screen.getByRole("button", { name: "Add I-485 RFE" })).toBeDisabled();
+    unmount();
+    render(
+      <CaseFormProvider mode="edit" initialData={{ i485FilingDate: "2024-08-01", i485ApprovalDate: "2024-10-01", rfeEntries: [adjustment] }}>
+        <RequestEntryList kind="rfe" form="I-485" />
+      </CaseFormProvider>,
+    );
+    expect(screen.getByTestId("rfe-entry")).not.toHaveTextContent("Active");
+    expect(screen.getByRole("button", { name: "Add I-485 RFE" })).toBeEnabled();
+  });
 });

@@ -16,6 +16,7 @@ import { getFirstRecruitmentStepForPwd } from '../dates/pwdValidity';
 import { WORK_VISA_DATE_FIELDS } from '../workVisa';
 import { premiumCheckOf, type CasePremiumFacts } from '../calculators/casePremium';
 import { rfeValidatorDates } from '../rfeForms';
+import { dolRequestsLeft, requestsLeft } from '../openRequests';
 
 /**
  * RFI/RFE entry structure from the database
@@ -186,16 +187,20 @@ export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' |
  * Extract the first active (non-submitted) RFI/RFE entry from an array.
  * Validators expect single-entry format for RFI/RFE fields.
  *
+ * One a decision ended (../openRequests.ts) gives way to one that still waits.
+ *
  * @param entries - Array of RFI or RFE entries
+ * @param left - The same entries without those a decision ended
  * @returns The first active entry or undefined if none found
  */
 function getActiveEntry(
-  entries?: RfiRfeEntry[]
+  entries: RfiRfeEntry[] | undefined,
+  left: RfiRfeEntry[] | undefined,
 ): RfiRfeEntry | undefined {
   if (!entries || entries.length === 0) return undefined;
 
   // Find first entry without a submitted date (active)
-  const active = entries.find((e) => !e.responseSubmittedDate);
+  const active = [...(left ?? []), ...entries].find((e) => !e.responseSubmittedDate);
 
   // If no active entry, return the most recent one (for validation context)
   return active ?? entries[entries.length - 1];
@@ -233,7 +238,7 @@ export function workVisaDatesOf(fields: object): Record<string, string | null | 
 export function mapToValidatorFormat(
   fields: CamelCaseFields,
 ): CaseData & { work_visa: Record<string, string | null | undefined>; premium: CasePremiumFacts | null } {
-  const activeRfi = getActiveEntry(fields.rfiEntries);
+  const activeRfi = getActiveEntry(fields.rfiEntries, fields.rfiEntries && dolRequestsLeft(fields, fields.rfiEntries));
 
   return {
     // PWD dates (|| null so empty strings are treated as "no value")
@@ -281,7 +286,7 @@ export function mapToValidatorFormat(
     rfi_submitted_date: activeRfi?.responseSubmittedDate || null,
 
     // Each form's RFE (from its own first active entry), judged against that form's filing (rfeForms.ts)
-    ...rfeValidatorDates(fields.rfeEntries, getActiveEntry),
+    ...rfeValidatorDates(fields.rfeEntries, (own) => getActiveEntry(own, requestsLeft(fields, own))),
 
     // The basis and a family case's I-130
     case_basis: fields.caseBasis || null,

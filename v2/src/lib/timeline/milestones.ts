@@ -11,6 +11,7 @@ import { addDays, parseISO } from "date-fns";
 import { format } from "date-fns";
 import { eta9089Filed, filingNumbersOf, i140Filed } from "@convex/lib/perm/filed";
 import { caseBasisOf, petitionFormOf } from "@convex/lib/perm/greenCard";
+import { dolRequestsLeft, requestsLeft } from "@convex/lib/perm/openRequests";
 import { daysBetween } from "@convex/lib/time";
 import {
   MILESTONE_CONFIG,
@@ -106,7 +107,7 @@ function ownMilestones(caseData: CaseWithDates): Milestone[] {
   const own = (caseData.ownDates ?? []).map(
     ({ label, date }, i): Milestone => ({ field: `own_${i}`, label, date, stage: "other", color: STAGE_COLORS.other, isCalculated: false }),
   );
-  return [...own, ...extractRfeDeadlines(caseData.rfeEntries ?? [], "")].sort((a, b) => a.date.localeCompare(b.date));
+  return [...own, ...extractRfeDeadlines(requestsLeft(caseData, caseData.rfeEntries ?? []), "")].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function extractMilestones(caseData: CaseWithDates): Milestone[] {
@@ -181,11 +182,11 @@ export function extractMilestones(caseData: CaseWithDates): Milestone[] {
   }
 
   // Extract active RFI deadlines
-  const rfiDeadlines = extractRfiDeadlines(caseData.rfiEntries ?? []);
+  const rfiDeadlines = extractRfiDeadlines(dolRequestsLeft(caseData, caseData.rfiEntries ?? []));
   milestones.push(...rfiDeadlines);
 
   // Extract active RFE deadlines
-  const rfeDeadlines = extractRfeDeadlines(caseData.rfeEntries ?? [], petitionFormOf(caseData));
+  const rfeDeadlines = extractRfeDeadlines(requestsLeft(caseData, caseData.rfeEntries ?? []), petitionFormOf(caseData));
   milestones.push(...rfeDeadlines);
 
   // Sort by date ascending

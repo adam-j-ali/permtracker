@@ -27,6 +27,7 @@
  *
  * Pure: the road (convex/lib/road/caseRoadView.ts), the case page and the Monday email read the same rules.
  */
+import { requestsLeft, rfeEnded } from "./perm/openRequests";
 import { rfeEntriesOn } from "./perm/rfeForms";
 import { format, isValid, parseISO } from "date-fns";
 
@@ -90,20 +91,20 @@ export function o1ExtensionInTime(c: O1Facts): string | null {
 
 interface Request {
   form?: string | null;
-  receivedDate?: unknown;
-  responseSubmittedDate?: unknown;
+  receivedDate?: string | null;
+  responseSubmittedDate?: string | null;
 }
 
 /**
- * A request for evidence after the filing with no answer sent yet: its day. Null otherwise. Read from the case's request
+ * A request for evidence after the filing with no answer sent and no decision since (perm/openRequests.ts): its day. Null otherwise. Read from the case's request
  * entries, then from the two days kept from before a request on an O-1 was an entry.
  */
 export function o1RfeWaiting(c: O1Facts): string | null {
   const entries = get(c, "rfeEntries");
-  const open = Array.isArray(entries) ? rfeEntriesOn(entries as Request[], "I-129").find((e) => dayOf(e.receivedDate) && !e.responseSubmittedDate) : undefined;
+  const open = Array.isArray(entries) ? requestsLeft(c, rfeEntriesOn(entries as Request[], "I-129")).find((e) => dayOf(e.receivedDate) && !e.responseSubmittedDate) : undefined;
   if (open) return dayOf(open.receivedDate);
   const asked = dayOf(get(c, "o1RfeIssuedDate"));
-  if (!asked) return null;
+  if (!asked || rfeEnded(c, { form: "I-129", receivedDate: asked })) return null;
   const answered = dayOf(get(c, "o1RfeResponseDate"));
   return answered && answered >= asked ? null : asked;
 }

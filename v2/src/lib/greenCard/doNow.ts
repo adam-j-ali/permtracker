@@ -8,7 +8,7 @@
  * directly.
  */
 import { i539AnswerDue } from "@convex/lib/i539";
-import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, greenCardPathOf, REQUEST_NOTICE_NAMES, requestNoticeOf, RFE_FORM_WORDS, rfeFormOf } from "@convex/lib/perm";
+import { calculateI140FilingDeadline, daysBetween, denialReviewDeadline, dolRequestsLeft, greenCardPathOf, REQUEST_NOTICE_NAMES, requestNoticeOf, requestsLeft, RFE_FORM_WORDS, rfeFormOf } from "@convex/lib/perm";
 import { i140Filed, i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { auditAsOne, openAudit } from "@convex/lib/perm/deadlines/auditAnswer";
 import { longDate } from "@convex/lib/months";
@@ -74,8 +74,9 @@ export function roadDeadlines(c: Omit<DoNowCase, "_id">, today: string): RoadDea
   // DOL's audit, by the one rule (openAudit): a letter also logged as a request is said once, as the audit.
   const audit = openAudit(c as Parameters<typeof openAudit>[0], today);
   if (audit && audit.due >= today) deadlines.push({ due: audit.due, what: "Your employer has to answer DOL's audit" });
-  open(auditAsOne(c as Parameters<typeof auditAsOne>[0]).rfiEntries as readonly Entry[] | undefined, () => "Answer DOL's request for information");
-  open(c.rfeEntries, (e) => {
+  // Without a request its form's decision ended (openRequests.ts), answered or not.
+  open(dolRequestsLeft(c, [...((auditAsOne(c as Parameters<typeof auditAsOne>[0]).rfiEntries ?? []) as readonly Entry[])]), () => "Answer DOL's request for information");
+  open(requestsLeft(c, [...(c.rfeEntries ?? [])]), (e) => {
     const form = rfeFormOf(e);
     const notice = requestNoticeOf(e);
     const sent = notice ? REQUEST_NOTICE_NAMES[notice] : "request for evidence";
