@@ -4,6 +4,7 @@ import { WarningIcon } from "@phosphor-icons/react/ssr";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { ListPages } from "@/components/ui/list-pages";
+import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatMonth, formatMonthShort } from "@/lib/dolFormat";
 import type { VolumeAnomaly } from "@/lib/queueAhead";
 import { cn } from "@/lib/utils";
@@ -32,9 +33,9 @@ import { FoldCaret } from "@/components/data/Fold";
  * because a label placed anywhere other than the line it names ends up
  * describing a different row.
  *
- * THE PASSED MONTHS COLLAPSE. Twenty-odd months behind the work front hold
- * well under one percent of the backlog between them. Leaving them expanded
- * buries the nine months that hold the rest. They are inside a `<details>`,
+ * THE PASSED MONTHS COLLAPSE into one line and a table. Twenty-odd months
+ * behind the work front hold well under one percent of the backlog between
+ * them, too little for a bar to show. They are inside a `<details>`,
  * which is keyboard operable, needs no JavaScript, and keeps every month link
  * in the document for anything that walks it.
  *
@@ -102,6 +103,9 @@ export function BacklogWall({
   const passed = frontMonth ? months.filter((m) => m.month < frontMonth) : [];
   const scale = Math.max(1, ...wall.map((m) => Math.max(m.pending, outline?.pending.get(m.month) ?? 0)));
   const passedPending = passed.reduce((n, m) => n + m.pending, 0);
+  const offLine = (m: BacklogMonth) =>
+    groupByStage(m.statuses).stages.reduce((n, s) => (s.stage === "analyst" ? n : n + s.count), 0);
+  const passedOffLine = passed.reduce((n, m) => n + offLine(m), 0);
 
   return (
     <div>
@@ -114,31 +118,54 @@ export function BacklogWall({
 
       {passed.length > 0 ? (
         <details className="group/fold mt-4 bg-sage">
-          <summary className="cursor-pointer px-4 py-3 text-base font-bold marker:text-primary hover:text-primary flex items-center gap-1.5">
-            {passed.length} earlier {passed.length === 1 ? "month" : "months"} DOL
-            has worked past. {formatInt(passedPending)}{" "}
-            {passedPending === 1 ? "case" : "cases"} across them{" "}
-            {passedPending === 1 ? "is" : "are"} still open
-            {" "}
+          <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 px-4 py-3 text-base font-bold marker:text-primary hover:text-primary">
+            {`${passed.length} older ${passed.length === 1 ? "month" : "months"}: ${formatInt(passedPending)} ${passedPending === 1 ? "case" : "cases"}${
+              passedPending > 0 ? `, mostly ${passedOffLine * 2 > passedPending ? "on hold or on appeal" : "still in line for review"}` : ""
+            }`}{" "}
             <FoldCaret />
           </summary>
-          <ChartTips label="Earlier filing months, cases still pending by stage">
-          <ol id="earlier-months" className="space-y-1 border-t-2 border-border px-4 py-3">
-            {passed.map((m) => (
-              <Fragment key={m.month}>
-                {" "}
-                <MonthRow
-                  month={m}
-                  scale={scale}
-                  outline={outline ? { n: outline.pending.get(m.month) ?? 0, label: outline.label } : undefined}
-                  isFront={false}
-                  anomaly={anomalyByMonth.get(m.month)}
-                  noteId={noteAnchors?.[m.month]}
-                />
-              </Fragment>
-            ))}
-          </ol>
-          </ChartTips>{" "}
+          {/* A table, not bars: beside the months DOL is working, a few dozen cases draw as nothing. */}
+          <ScrollBox label="Older filing months and the cases still pending" className="border-t-2 border-border px-4">
+            <table className="w-full text-left text-sm tabular-nums">
+              <thead className="border-b-2 border-border">
+                <tr>
+                  <th scope="col" className="py-2 pr-2 font-bold">Filed{" "}</th>
+                  <th scope="col" className="py-2 pr-2 text-right font-bold">Still pending{" "}</th>
+                  <th scope="col" className="py-2 pr-2 text-right font-bold">Held or appealed{" "}</th>
+                  {outline ? <th scope="col" className="py-2 pr-2 text-right font-bold">{keepWhole(outline.label)}{" "}</th> : null}
+                  <th scope="col" className="py-2 text-right font-bold">Decided{" "}</th>
+                </tr>
+              </thead>
+              <tbody id="earlier-months">
+                {passed.map((m) => {
+                  const label = formatMonth(m.month) ?? m.month;
+                  const anomaly = anomalyByMonth.get(m.month);
+                  return (
+                    <tr key={m.month} className="border-b border-border/40">
+                      <th scope="row" className="py-0 pr-2 font-normal">
+                        <span className="flex min-h-11 items-center gap-1">
+                          {anomaly ? (
+                            <AnomalyMark label={label} anomaly={anomaly} noteId={noteAnchors?.[m.month]} />
+                          ) : null}{" "}
+                          <Link href={`/perm-queue/${m.month}`} className="wall-month inline-flex min-h-11 items-center text-soft hover:text-primary">
+                            {formatMonthShort(m.month) ?? m.month}
+                          </Link>
+                        </span>{" "}
+                      </th>
+                      <td className="pr-2 text-right font-bold">{formatInt(m.pending)}{" "}</td>
+                      <td className="pr-2 text-right">{formatInt(offLine(m))}{" "}</td>
+                      {outline ? <td className="pr-2 text-right">{formatInt(outline.pending.get(m.month) ?? 0)}{" "}</td> : null}
+                      <td className="text-right text-muted-foreground">
+                        {/* The short mark is drawn; a screen reader gets the words. */}
+                        <span aria-hidden="true">{m.total > 0 ? shareMark(m.decided, m.total) : "0%"}</span>{" "}
+                        <span className="sr-only">{m.total > 0 ? formatShareOf(m.decided, m.total) : "0%"}</span>{" "}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </ScrollBox>{" "}
           <div className="px-4 pb-4">
             <ListPages listId="earlier-months" total={passed.length} perPage={12} phonePerPage={12} paramKey="earlier" noun="months" />
           </div>
