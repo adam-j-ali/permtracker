@@ -12,21 +12,18 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
 /** The source of a page's default export, from its signature to the end of the file. */
 function pageOf(rel: string): string {
   const src = read(rel);
-  // A page whose body is a shared component (the PERM board's PermBoard, which its embed renders too) is read there.
-  const at = src.search(/export (default|async function PermBoard)/);
+  const at = src.search(/export default/);
   expect(at, rel).toBeGreaterThan(-1);
   return src.slice(at);
 }
 
 describe.each([
-  ["/perm-queue", "src/components/board/perm/PermBoard.tsx", "perm-queue-end"],
   ["/perm-by-the-numbers", "src/app/(site)/(public)/perm-by-the-numbers/page.tsx", "by-the-numbers-end"],
 ])("%s", (_path, rel, source) => {
   it("ends on the case box, after its sources", () => {
     const page = pageOf(rel);
     // The default export's own JSX ends where its first top-level helper starts.
     const body = page.slice(0, page.search(/\n}\n/));
-    // The board ends on the next-step box: the page passes the one box, and the framed board keeps the plain one.
     const box = Math.max(body.lastIndexOf("<CaseNextStep"), body.lastIndexOf("<PlainCaseNextStep"));
     expect(box).toBeGreaterThan(body.lastIndexOf("<DataProvenance"));
     expect(body.slice(box)).toContain(`source="${source}"`);

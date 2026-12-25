@@ -1,0 +1,35 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { closesWithShellBox } from "@/lib/stageLinks";
+
+/**
+ * A page ends on one box that asks for the reader's case. The data pages' frame (DataShell) draws it, so a page of theirs
+ * that draws a closing box too shows the same box twice in a row, as the PERM backlog and every city, country, industry
+ * and job title page did until Dec 25 2026.
+ */
+const ROOT = join(process.cwd(), "src/app/(site)/(public)");
+const files = readdirSync(ROOT, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith("page.tsx"));
+
+/** A page file's address, with a value of each kind where the address holds a name. */
+const SAMPLE: Record<string, string> = { "[slug]": "microsoft-corporation", "[month]": "2026-08", "[title]": "software-engineer", "[status]": "case-was-approved" };
+const addressOf = (file: string) =>
+  `/${relative(".", file).split("/").slice(0, -1).filter((s) => !/^\(.*\)$/.test(s)).map((s) => SAMPLE[s] ?? s.replace(/[[\]]/g, "")).join("/")}`;
+
+describe("one closing box a page", () => {
+  it("finds the pages that draw their own", () => {
+    expect(files.filter((f) => /<StageClosingBox|<CaseNextStep/.test(readFileSync(join(ROOT, f), "utf8"))).length).toBeGreaterThan(5);
+  });
+
+  it.each(files.filter((f) => /<StageClosingBox|<CaseNextStep[^>]*?-end"/s.test(readFileSync(join(ROOT, f), "utf8"))))("%s isn't closed by the frame as well", (file) => {
+    expect(closesWithShellBox(addressOf(file)), addressOf(file)).toBe(false);
+  });
+
+  it("leaves a group's page to the frame's box", () => {
+    expect(readFileSync(join(process.cwd(), "src/components/groups/GroupPages.tsx"), "utf8").match(/<CaseNextStep/g)).toHaveLength(1);
+    for (const path of ["/perm-cities/new-york-ny", "/perm-countries/india", "/perm-industries/541511", "/soc-codes/software-engineer", "/perm-queue"]) {
+      expect(closesWithShellBox(path), path).toBe(true);
+    }
+  });
+});
