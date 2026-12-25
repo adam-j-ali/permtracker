@@ -248,7 +248,12 @@ A small picture is one of the site's own colour drawings: `BoldPicture` (`src/co
 object seen from above one corner, a dark ink edge, three flat tones a face, one lime part, on a soft tint the page sets
 for each theme. All are drawn by `scripts/bold-pictures/build.mjs` into `public/images/bold/` and `src/lib/boldPictures.ts`,
 one shape for all, readable at 112 pixels, a few KB each. Use one where a page or a tile needs to say what it is at a
-glance and there's no chart or capture of the real thing; never two for one idea, never as filler. With a mouse, one part
+glance and there's no chart or capture of the real thing; never two for one idea, never as filler. **3D or flat:** the 3D
+one is the normal picture: the home page, a page's opening, a topic's card, an empty screen. `flat` takes the straight-on
+drawing of the same object (`flat.mjs`, `public/images/flat/`) for a step in a sequence, a state (done, now, not yet) or a
+picture about 64 pixels wide beside a choice in a form, where the 3D one gets busy and hides which is which. A receipt's
+steps are the pattern (`RoadTimeline`, `StopArt`): one line, done ticked, now ringed, ahead in dashed grey, the days between
+written on it. No picture in a list's rows, a result, a figure, a notice or a settings row. With a mouse, one part
 of each answers the pointer (`PictureMotion`, `src/components/ui/picture-motion.tsx`): the root's `data-spot-act` says how
 (`show-near`, `lift`, `aim`, `slide`, `follow`) and the build marks the part.
 Never the whole picture moving; the still file on a phone, a pen or reduced motion. A moving one
