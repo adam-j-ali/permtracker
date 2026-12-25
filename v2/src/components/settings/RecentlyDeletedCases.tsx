@@ -88,7 +88,6 @@ export default function RecentlyDeletedCases() {
   return (
     <SettingsCard
       title="Recently deleted"
-     
       description={`Cases you deleted in the last ${DELETED_CASE_DAYS} days. Restore one to put it back in your cases.`}
     >
       {cases.length === 0 ? (
