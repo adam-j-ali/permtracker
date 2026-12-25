@@ -1,9 +1,13 @@
 import Link from "next/link";
 
+import { FoldCaret } from "@/components/data/Fold";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { ReceiptStages } from "@/components/uscis/ReceiptStages";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatDays } from "@/lib/format";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
+import { receiptLine } from "@/lib/receiptStages";
+import { USCIS_STATUS_GROUPS, statusAnchor, uscisStatusTitle, whatToDo } from "@/lib/uscis/statusGroups";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import { daysBetween } from "@convex/lib/time";
 import {
@@ -15,6 +19,14 @@ import {
   type RoadStep,
   type StepTimesDoc,
 } from "@/lib/uscisSteps";
+
+/** What a status means and what to do about it, from the site's own list; null for wording it doesn't hold. */
+function meaningOf(status: string): { means: string; next: string; href: string } | null {
+  const title = uscisStatusTitle(status);
+  const group = title ? USCIS_STATUS_GROUPS.find((g) => g.titles.includes(title)) : undefined;
+  if (!title || !group) return null;
+  return { means: group.means, next: whatToDo(title) ?? group.next, href: `/uscis-case-statuses#${statusAnchor(title)}` };
+}
 
 /** When a step began, in words: USCIS's own day, the stretch between our two looks, or the days we saw it. */
 function whenLine(s: RoadStep, before: RoadStep | undefined): string {
@@ -32,7 +44,8 @@ function whenLine(s: RoadStep, before: RoadStep | undefined): string {
 
 /**
  * A receipt's road on its lookup (plan N27 E, G's "your road"): each status our sample saw it hold, in order, as a
- * line of dots in the status colours, each with its day and how long after USCIS received the case; then, dimmed, how
+ * line of dots in the status colours, each with its day, how long after USCIS received the case and what the status
+ * means, folded, under one line that says where the case stands between received and decided (ReceiptStages); then, dimmed, how
  * long the next step usually takes for this form, from the receipts the sample watched move, with its count and range.
  * One part for every place a receipt is shown; nothing here says more than the sample saw.
  */
@@ -53,6 +66,7 @@ export function ReceiptRoad({
   headingAs?: "h2" | "h3" | "h4";
 }) {
   const last = road.steps[road.steps.length - 1];
+  const line = receiptLine(road, form);
   const open = last && !FINAL_STEPS.has(last.step);
   const at = open ? (road.steps.some((s) => s.step !== "received" && s.step !== "processing" && s.step !== "other") ? last.step : "received") : null;
   const coming = at ? nextSteps(steps, form, at).slice(0, 2) : [];
@@ -66,8 +80,10 @@ export function ReceiptRoad({
           ? "Every status our sample saw this receipt hold, in order."
           : "Each change our sample saw, in order. We look again every week, so a change shows within a week."}
       </p>{" "}
+      {line ? <ReceiptStages line={line} className="mt-4" /> : null}{" "}
       <ol className="mt-5 grid grid-cols-1">
         {road.steps.map((s, i) => {
+          const meaning = meaningOf(s.status);
           const tint = SAMPLE_GROUP_TINT[s.grp] ?? "flat";
           const more = i < road.steps.length - 1 || coming.length > 0;
           return (
@@ -90,6 +106,20 @@ export function ReceiptRoad({
                   <p className="mt-1 text-sm font-semibold">
                     {`At this step for ${s.exact ? "" : "about "}${formatDays(lasted)} by our last check`}
                   </p>
+                ) : null}{" "}
+                {meaning ? (
+                  <details className="group/fold max-w-2xl">
+                    <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold underline underline-offset-4">
+                      {"What it means "}
+                      <FoldCaret />
+                    </summary>
+                    <p className="pb-2 text-base leading-relaxed">
+                      {`${meaning.means} ${meaning.next} `}
+                      <Link href={meaning.href} className="font-bold underline underline-offset-2 hover:text-primary">
+                        More on this status
+                      </Link>
+                    </p>
+                  </details>
                 ) : null}
               </div>
             </li>
