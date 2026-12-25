@@ -160,7 +160,8 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Posted moves, I-130s by office and the week (1.15.0).** `/v1/uscis/processing-times` answers `previousMonths` from
 > the posting before (`getPostedBefore`). `/v1/uscis/i130` reads `uscis_i130_offices` (`getI130Where`,
 > `getI130Offices`, the pace by `officePace`). `/v1/uscis/month-so-far` answers `weekAgainstLast` from
-> `perm_docs['uscis_sample_two_weeks']` by the page's rule (`weekPair`).
+> `perm_docs['uscis_sample_two_weeks']` by the page's rule (`weekPair`): the last seven days our checks have finished with
+> (`settled_day` in `scripts/ingest_uscis_sample.py`) against the seven before.
 > `/v1/uscis/decisions` reads one `perm_docs['uscis_decision_days:<form>']` and USCIS's monthly report through the
 > page's own rule (`src/lib/decisionsOverTime.ts`): two counts, never added.
 > `/v1/consulates` answers `nationalVisaCenter` from the newest reading in `perm_docs['nvc_timeframes']`. `visaStatuses` there is the list in `convex/lib/visaStatus.ts`, the one the site's page and the extension read.
