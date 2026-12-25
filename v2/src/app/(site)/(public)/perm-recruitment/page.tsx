@@ -24,7 +24,7 @@ import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
-import { ShareLine } from "@/components/updates/ShareLine";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
@@ -187,17 +187,11 @@ export default async function PermRecruitmentPage() {
             {`Half of PERM cases started recruiting at least ${doc.lead.firstStep.p50} days before filing.`}
           </p>
         ) : null}{" "}
-        {/* The answer as one line for a chat, its day and this page typed out. */}
         {doc?.lead.firstStep && doc.asOf ? (
-          <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">Share this line</span>}>
-          <ShareLine
-            className="mt-2"
-            quiet
-            line={`Half of PERM cases started recruiting at least ${doc.lead.firstStep.p50} days before filing, on DOL's record through ${longDate(doc.asOf)}. permtracker.app/perm-recruitment`}
-            day={doc.asOf}
-            event="answer_line_shared"
+          <AnswerShare
+            line={`Half of PERM cases started recruiting at least ${doc.lead.firstStep.p50} days before filing, on DOL's record through ${longDate(doc.asOf)}.`}
+            path="/perm-recruitment"
           />
-          </PhoneFold>
         ) : null}{" "}
         {/* A phone keeps what the figures cover one tap away, so they're on the first screen. */}
         <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">What these figures cover</span>}>
