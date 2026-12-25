@@ -105,6 +105,9 @@ describe("the rows of a list pre-load on intent", () => {
     "src/components/activity/DecidedTable.tsx",
     "src/components/activity/ChangeTable.tsx",
     "src/components/queue/DayCaseRow.tsx",
+    // A month's calendar links each of its days, and a day's page reads every case filed on it.
+    "src/components/queue/MonthDays.tsx",
+    "src/app/(site)/(public)/perm-queue/[month]/[day]/page.tsx",
     "src/components/queue/MonthEmployers.tsx",
     "src/components/rfi/StageCaseBrowser.tsx",
     "src/components/entities/FilingRows.tsx",
