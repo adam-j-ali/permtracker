@@ -202,7 +202,9 @@ describe("the day's count", () => {
     const held = await (await ask({ receipt: NUMBER })).json();
     lastStatus.mockResolvedValue(null);
     const not = await (await ask({ receipt: "LIN3523412345" })).json();
-    expect({ ...held, retryAfter: 0, error: { ...held.error, retryAfter: 0 } }).toEqual({ ...not, retryAfter: 0, error: { ...not.error, retryAfter: 0 } });
+    // Each request has an id of its own, and the seconds to the reset tick between the two.
+    const same = (b: typeof held) => ({ ...b, requestId: "", retryAfter: 0, error: { ...b.error, requestId: "", retryAfter: 0 } });
+    expect(same(held)).toEqual(same(not));
     expect(held.code).toBe("receipt_daily_limit");
     expect(held.detail).toMatch(/^This account has used its 25 receipt lookups for today on the Free plan\. It resets at .+ Eastern \(midnight UTC\)\.$/);
     const said = await tool({ receipt: NUMBER });
