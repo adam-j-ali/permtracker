@@ -661,7 +661,7 @@ const OWN_CASE_ROADS: Record<NoGreenCardBasis, OwnCaseRoad> = {
         // A request for evidence is an entry with its due date (stepRfe.ts); the two days kept from before show while held.
         dates: [["o1RfeIssuedDate", "Evidence requested"], ["o1RfeResponseDate", "Answer sent"], ["o1ApprovalDate", "Approved"], ["o1DenialDate", "Denied"], ["petitionRevokedDate", LATER_DECISION_LABELS.petitionRevokedDate]],
       },
-      o1Visa: { numbers: [["o1StatusPath", "choice", "How you take it up"]], dates: [["o1VisaIssuedDate", "Visa stamped"]] },
+      o1Visa: { numbers: [["o1StatusPath", "choice", "How it's taken up"]], dates: [["o1VisaIssuedDate", "Visa stamped"]] },
       // The period as the approval notice prints it (8 CFR 214.2(o)(6)(i)), and the extension that keeps it.
       o1Period: { numbers: [], dates: [["o1ValidFromDate", "Valid from"], ["o1ValidUntilDate", "Valid until"], ["o1ExtensionFilingDate", "Extension filed"]] },
     },

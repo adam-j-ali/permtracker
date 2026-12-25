@@ -4,14 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { QuestionIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { CaseRoad } from "@/lib/perm";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
 /**
  * The case form's help: a panel with its own scroll, open beside the form on a computer while it's filled in, and over
  * it on a phone. Closed, it's out of the keyboard's and a screen reader's reach. Escape or Close shuts it and hands the
  * focus back to the button that opened it.
+ *
+ * The PERM steps are explained only to a case that has them. `road` is the case's (null for an H-1B or H-2 case): one
+ * that starts at its I-140 gets that section alone, and any other kind gets how the form works and what its marks mean.
  */
-export function FormHelpPanel() {
+export function FormHelpPanel({ road }: { road: CaseRoad | null }) {
+  const perm = road === "perm";
   const [isOpen, setIsOpen] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   const closer = useRef<HTMLButtonElement>(null);
@@ -74,16 +79,24 @@ export function FormHelpPanel() {
           <section>
             <SectionHeading>How this form works</SectionHeading>
             <p className="text-muted-foreground">
-              This form tracks dates through the four stages of the PERM labor certification process. Fill in dates as you get them and leave the rest for later.
+              {perm
+                ? "This form tracks dates through the four stages of the PERM labor certification process. Fill in dates as you get them and leave the rest for later."
+                : "Fill in what you have and leave the rest for later. The steps at the top are this case's own."}
             </p>
             <ul className="mt-2 space-y-1 text-muted-foreground list-disc pl-4">
-              <li>Each section opens once you enter the dates it depends on</li>{" "}
-              <li>Some dates fill themselves in (marked with an &ldquo;auto&rdquo; badge)</li>{" "}
+              {perm ? (
+                <>
+                  <li>Each section opens once you enter the dates it depends on</li>{" "}
+                  <li>Some dates fill themselves in (marked with an &ldquo;auto&rdquo; badge)</li>
+                </>
+              ) : null}{" "}
               <li>Save anytime and come back later</li>{" "}
               <li>A green checkmark appears when a section is complete</li>
             </ul>
           </section>
 
+          {perm ? (
+          <>
           {/* PWD Section */}
           <section>
             <SectionHeading>1. PWD (Prevailing Wage)</SectionHeading>
@@ -136,11 +149,17 @@ export function FormHelpPanel() {
             </p>
           </section>
 
+          </>
+          ) : null}
+
           {/* I-140 Section */}
+          {perm || road === "petition" ? (
           <section>
-            <SectionHeading><KeepWhole>{"4. I-140 (Immigrant Petition)"}</KeepWhole></SectionHeading>
+            <SectionHeading><KeepWhole>{perm ? "4. I-140 (Immigrant Petition)" : "I-140 (Immigrant Petition)"}</KeepWhole></SectionHeading>
             <p className="text-muted-foreground mb-2">
-              The immigrant petition, filed with USCIS on or before the ETA 9089 expiration date (certification + 179 days, the date DOL prints).
+              {perm
+                ? "The immigrant petition, filed with USCIS on or before the ETA 9089 expiration date (certification + 179 days, the date DOL prints)."
+                : "The immigrant petition, filed with USCIS. This category needs no labor certification first."}
             </p>
             <FieldList items={[
               { field: "Filing date", desc: "When the I-140 was filed with USCIS" },
@@ -152,6 +171,7 @@ export function FormHelpPanel() {
               If USCIS asks for evidence, enter the day it arrived and the due date printed on the letter. USCIS sets that day case by case, usually up to about 87 days, so it doesn&rsquo;t fill itself in.
             </p>
           </section>
+          ) : null}
 
           {/* Validation */}
           <section>
@@ -164,6 +184,8 @@ export function FormHelpPanel() {
             </ul>
           </section>
 
+          {perm ? (
+          <>
           {/* Dates that fill themselves in */}
           <section>
             <SectionHeading>Dates that fill themselves in</SectionHeading>
@@ -202,6 +224,8 @@ export function FormHelpPanel() {
               <li><strong className="text-foreground">20 CFR § 656.40</strong>: PWD validity: 90 days, or the next June 30, depending on the determination date. Recruitment has to begin inside it</li>
             </ul>
           </section>
+          </>
+          ) : null}
         </div>
       </div>
     </>
