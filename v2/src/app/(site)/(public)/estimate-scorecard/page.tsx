@@ -44,6 +44,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -119,7 +120,7 @@ const HORIZON_LABEL: Record<(typeof HORIZONS)[number], string> = {
 
 function SampleCells({ cell, since }: { cell: Cell; since: string | null }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 [&>*]:min-w-0">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 [&>*]:min-w-0">
       <Figure kind="measured"
         label="Recorded"
         icon={<NotePencilIcon weight="bold" className="text-primary-text" />}
@@ -419,7 +420,7 @@ export default async function EstimateScorecardPage() {
                       <th scope="col" className="py-2 pr-3 font-bold">{"Decided "}</th>
                     </tr>
                   </thead>
-                  <tbody translate="no">
+                  <tbody id="newest-graded" translate="no">
                     {sample.recent.map((r) => (
                       <tr key={`${r.caseNumber}-${r.recordedOn}`} className="border-b border-border/40">
                         <td className="py-2 pr-3 font-mono text-sm">
@@ -438,6 +439,9 @@ export default async function EstimateScorecardPage() {
                   </tbody>
                 </table>
               </ScrollBox>
+            ) : null}{" "}
+            {sample && sample.recent.length > 0 ? (
+              <ListPages listId="newest-graded" total={sample.recent.length} phonePerPage={4} paramKey="graded" noun="graded estimates" />
             ) : null}
             {permNow.graded > 0 ? null : (
               <p className="mt-4 text-base text-soft">
@@ -555,7 +559,7 @@ export default async function EstimateScorecardPage() {
           These show on the site but aren&apos;t scored case by case, because the outcome that would grade them
           hasn&apos;t happened yet or isn&apos;t published.
         </p>{" "}
-        <ul className="mt-4 grid max-w-3xl grid-cols-1 gap-3 [&>*]:min-w-0">
+        <ul id="ungraded-list" className="mt-4 grid max-w-3xl grid-cols-1 gap-3 [&>*]:min-w-0">
           {UNGRADED.map((u) => (
             <li key={u.href} className="border-2 border-border bg-card p-4">
               <Link href={u.href} className="link font-bold inline-flex min-h-11 items-center sm:min-h-0">
@@ -564,7 +568,8 @@ export default async function EstimateScorecardPage() {
               <p className="mt-1 text-base text-soft">{keepWhole(u.why)}</p>
             </li>
           ))}
-        </ul>
+        </ul>{" "}
+        <ListPages listId="ungraded-list" total={UNGRADED.length} phonePerPage={2} paramKey="ungraded" noun="estimates" />
       </section>
 
       {/* What the case page no longer does, kept on the record and out of the
