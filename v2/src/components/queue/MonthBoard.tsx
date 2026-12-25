@@ -36,7 +36,7 @@ export function MonthBoard({
   return (
     <div className={className}>
       <ol
-        className="grid grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-[repeat(var(--months),minmax(0,1fr))] xl:gap-x-1.5"
+        className="grid grid-cols-3 gap-x-2 gap-y-3 max-[359px]:grid-cols-2 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-[repeat(var(--months),minmax(0,1fr))] xl:gap-x-1.5"
         style={{ "--months": months.length } as React.CSSProperties}
       >
         {months.map((m) => (

@@ -2147,7 +2147,7 @@ html.privacy-mask [data-private] ::placeholder {
   .bar-slot { @apply relative flex h-full items-end; }
   .bar-stack { @apply relative flex w-full flex-col-reverse border-t-2 border-foreground; }
   .bar-name { @apply block overflow-visible whitespace-nowrap text-center; }
-  .month-box { @apply relative grid h-full min-h-14 grid-cols-[1fr_auto] content-between gap-x-1 gap-y-2 border-2 p-2 xl:flex xl:flex-col xl:justify-end xl:gap-0 xl:px-0 xl:py-1; }
+  .month-box { @apply relative grid h-full min-h-14 grid-cols-[1fr_auto] content-between gap-x-1 gap-y-2 border-2 p-2 lg:max-xl:gap-x-0 lg:max-xl:px-1 xl:flex xl:flex-col xl:justify-end xl:gap-0 xl:px-0 xl:py-1; }
   .tick-row { @apply flex min-h-11 items-center gap-3 text-base; }
   :where(.tick-row > input) { @apply size-5 shrink-0 accent-primary-text; }
   .cell-r { @apply px-3 py-2.5 text-right tabular-nums; }
@@ -2158,7 +2158,7 @@ html.privacy-mask [data-private] ::placeholder {
   :where(.step-rows > tr) { @apply border-b border-border max-sm:align-top; }
   :where(.step-rows > tr > th) { @apply py-1.5 pr-3 font-normal max-sm:w-full; }
   :where(.step-rows > tr > td) { @apply py-1.5 text-right; }
-  .month-name { @apply whitespace-nowrap font-heading text-base font-bold leading-tight lg:text-sm xl:order-4 xl:mt-1.5 xl:text-center xl:text-sm xl:leading-tight; }
+  .month-name { @apply whitespace-nowrap font-heading text-base font-bold leading-tight sm:text-sm xl:order-4 xl:mt-1.5 xl:text-center xl:text-sm xl:leading-tight; }
   .month-share { @apply whitespace-nowrap text-right font-mono text-sm font-semibold leading-tight tabular-nums xl:order-2 xl:self-center xl:mb-1 xl:text-center; }
   .month-bar { @apply col-span-2 flex h-3 w-full border-2 border-foreground xl:order-3 xl:h-[calc(var(--tall)*9rem)] xl:min-h-1 xl:flex-col-reverse; }
   .wall-month { @apply flex min-h-11 items-center truncate text-sm underline underline-offset-2; }
