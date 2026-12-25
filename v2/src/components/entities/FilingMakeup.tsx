@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type CSSProperties } from "react";
 import type { ReactNode } from "react";
 import { IntentLink } from "@/components/ui/intent-link";
 
@@ -667,32 +667,38 @@ function LeadColumns({ byBand, recorded }: { byBand: Map<string | null, number>;
   const inWindow = (b: (typeof LEAD_BANDS)[number]) => b.from >= 30 && b.to != null && b.to <= 180;
   return (
     <ChartTips label="Cases by days from first step to filing">
-      <div className="grid h-40 grid-cols-7 items-end gap-1" aria-hidden="true">
-        {LEAD_BANDS.map((b, i) => {
-          const n = counts[i]!;
-          return (
-            <span
-              key={b.id}
-              data-tip={`${b.label}\n${n === 0 ? "none" : `${formatInt(n)} ${n === 1 ? "case" : "cases"}, ${formatShareOf(n, recorded)}`}`}
-              className={cn("flex h-full flex-col justify-end px-0.5", inWindow(b) ? "bg-sage" : "")}
-            >
-              <span className="mb-1 text-center font-mono text-sm font-bold tabular-nums">
-                {n === 0 ? "0" : formatShareOf(n, recorded).replace("under ", "<").replace("over ", ">")}
-              </span>{" "}
+      {/* One drawing, two layouts by the box's own width: a row a band where seven columns would break a figure or a
+          range mid-way, columns from 28rem. */}
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-1 @min-[28rem]:h-48 @min-[28rem]:grid-cols-7" aria-hidden="true">
+          {LEAD_BANDS.map((b, i) => {
+            const n = counts[i]!;
+            return (
               <span
-                className={cn("block w-full", n > 0 ? "bg-primary" : "")}
-                style={{ height: `calc((100% - 1.75rem) * ${n / top})`, minHeight: n > 0 ? "2px" : 0 }}
-              />
-            </span>
-          );
-        })}
-      </div>
-      <div className="mt-1 grid grid-cols-7 gap-1 border-t-2 border-border pt-1" aria-hidden="true">
-        {LEAD_BANDS.map((b) => (
-          <span key={b.id} className="text-center font-mono text-sm tabular-nums text-muted-foreground">
-            {`${bandTick(b)} `}
-          </span>
-        ))}
+                key={b.id}
+                data-tip={`${b.label}\n${n === 0 ? "none" : `${formatInt(n)} ${n === 1 ? "case" : "cases"}, ${formatShareOf(n, recorded)}`}`}
+                style={{ "--share": n / top } as CSSProperties}
+                className={cn(
+                  "grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2 px-1 py-0.5 font-mono text-sm tabular-nums @min-[28rem]:flex @min-[28rem]:h-full @min-[28rem]:flex-col @min-[28rem]:items-stretch @min-[28rem]:justify-end @min-[28rem]:gap-1 @min-[28rem]:px-0.5 @min-[28rem]:text-center",
+                  inWindow(b) ? "bg-sage" : "",
+                )}
+              >
+                <span className="order-3 whitespace-nowrap text-right font-bold @min-[28rem]:order-1 @min-[28rem]:text-center">
+                  {n === 0 ? "0" : formatShareOf(n, recorded).replace("under ", "<").replace("over ", ">")}
+                </span>{" "}
+                <span
+                  className={cn(
+                    "order-2 block h-4 w-[calc(100%*var(--share))] @min-[28rem]:h-[calc((100%-3.5rem)*var(--share))] @min-[28rem]:w-full",
+                    n > 0 ? "min-h-0.5 min-w-0.5 bg-primary" : "",
+                  )}
+                />{" "}
+                <span className="order-1 whitespace-nowrap text-muted-foreground @min-[28rem]:order-3 @min-[28rem]:border-t-2 @min-[28rem]:border-border @min-[28rem]:pt-1">
+                  {bandTick(b)}
+                </span>
+              </span>
+            );
+          })}
+        </div>
       </div>
       <p className="mt-1.5 text-sm text-muted-foreground" aria-hidden="true">
         Days before filing. <span className="inline-block size-3 border border-input bg-sage align-middle" /> The 30 to 180 days the rule allows.
