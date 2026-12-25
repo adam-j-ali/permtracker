@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneFold } from "@/components/ui/phone-fold";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
@@ -265,12 +266,17 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
             800-375-5283. Keep the reference number USCIS sends: the Ombudsman asks for it later. USCIS aims to answer within 15 business days.
           </Step>{" "}
           <Step n={2} title="Ask your representative or senators">
-            A congressional office can ask USCIS on your behalf, usually once your case is outside normal processing. You&apos;ll sign the
-            office&apos;s privacy release, because USCIS answers an office only with one. Find yours at{" "}
+            <p>
+              A congressional office can ask USCIS on your behalf, usually once your case is outside normal processing. You&apos;ll sign the
+              office&apos;s privacy release, because USCIS answers an office only with one.
+            </p>{" "}
+            <p>
+              Find yours at{" "}
             <a href={HOUSE} className="link" target="_blank" rel="noopener noreferrer">house.gov</a> or{" "}
             <a href={SENATE} className="link" target="_blank" rel="noopener noreferrer">senate.gov</a>. The release form is on the office&apos;s own
             site. Many House offices take it online instead of on paper, through the House&apos;s Digital Privacy Release Form
             (digitalprf.house.gov), which you open from your representative&apos;s casework page. The note below drafts the message.
+            </p>
           </Step>{" "}
           <Step n={3} title="Ask the CIS Ombudsman">
             The{" "}
@@ -296,7 +302,8 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
       </section>{" "}
 
       <section aria-labelledby={`${ids.form}-note`} className="object p-5 sm:p-8">
-        <h2 id={`${ids.form}-note`} className="font-heading text-2xl font-bold">A note for a congressional office</h2>{" "}
+        {/* A phone keeps the drafting form closed until the reader wants it. */}
+        <PhoneFold title={<h2 id={`${ids.form}-note`} className="font-heading text-2xl font-bold">A note for a congressional office</h2>}>
         <p className="mt-2 max-w-3xl text-base text-muted-foreground">
           Fill in what you have, then copy the note into the office&apos;s form or email. It stays in this browser, and nothing is sent anywhere.
           Never put a Social Security number in it.
@@ -334,6 +341,7 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
           {copied ? <CheckIcon size={18} weight="bold" aria-hidden="true" /> : <CopyIcon size={18} weight="bold" aria-hidden="true" />}
           {copied ? "Copied" : "Copy the note"}
         </button>
+        </PhoneFold>
       </section>
     </div>
   );
@@ -361,7 +369,7 @@ function Step({ n, title, now = false, children }: { n: number; title: string; n
           {title}
           {now ? <span className="ml-2 text-base font-normal text-soft">Open to you now</span> : null}
         </p>{" "}
-        <p className="mt-1 text-base leading-relaxed">{children}</p>
+        <div className="mt-1 space-y-2 text-base leading-relaxed">{children}</div>
       </div>
     </li>
   );

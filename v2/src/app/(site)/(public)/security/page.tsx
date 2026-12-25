@@ -23,7 +23,13 @@ import {
   KeyIcon,
   LockKeyIcon,
   CaretDownIcon,
+  CameraSlashIcon,
+  FrameCornersIcon,
+  ListChecksIcon,
+  LockSimpleIcon,
 } from "@phosphor-icons/react/ssr";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { buttonVariants } from "@/components/ui/button";
 import { ToneBadge } from "@/components/ui/badge";
 import { CodeWindow } from "@/components/marketing/CodeWindow";
@@ -77,6 +83,14 @@ const POSTURE = [
 const HEADERS_ASKED = "November 11, 2026";
 const HEADERS = "HTTP/2 200 \ncontent-security-policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://browser.sentry-cdn.com https://challenges.cloudflare.com https://analytics.ahrefs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.convex.cloud https://*.convex.site wss://*.convex.cloud https://*.sentry.io https://browser.sentry-cdn.com https://fonts.googleapis.com https://fonts.gstatic.com https://us.i.posthog.com https://us-assets.i.posthog.com https://challenges.cloudflare.com https://analytics.ahrefs.com; media-src 'self' blob: data:; frame-src 'self' https://*.convex.cloud https://challenges.cloudflare.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'\ncross-origin-opener-policy: same-origin-allow-popups\npermissions-policy: camera=(), microphone=(self), geolocation=()\nreferrer-policy: strict-origin-when-cross-origin\nstrict-transport-security: max-age=63072000; includeSubDomains; preload\nx-content-type-options: nosniff\nx-frame-options: DENY";
 
+/** What every page is sent with, one tile a protection; the reply below shows the headers behind them. */
+const SENT_WITH = [
+  { Icon: LockSimpleIcon, text: "HTTPS only, for two years, on every subdomain." },
+  { Icon: FrameCornersIcon, text: "No other site may show a page in a frame, apart from the embeddable tools, which are made to be framed." },
+  { Icon: CameraSlashIcon, text: "No camera or location." },
+  { Icon: ListChecksIcon, text: "A content policy lists where scripts, styles and connections may come from." },
+] as const;
+
 /** The April 2026 incident's figures, each from its own account below. */
 const INCIDENT_FACTS = [
   { value: "139", label: "Addresses that got a message" },
@@ -100,18 +114,29 @@ export default function SecurityPage() {
         <h2 id="headers" className="font-heading text-2xl font-bold">
           What every page is sent with
         </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-          HTTPS only, for two years, on every subdomain. No other site may show a page in a frame, apart from the
-          embeddable tools, which are made to be framed. No camera or
-          location. And a content policy that lists where scripts, styles and connections may come from.
-        </p>{" "}
-        <CodeWindow
-          className="mt-6"
-          command="curl -sI https://permtracker.app"
-          output={HEADERS}
-          label="The security headers permtracker.app sends: a content security policy, strict transport security for two years with subdomains, no framing, no content sniffing, a referrer policy and a permissions policy with camera and location off."
-          caption={`Asked ${HEADERS_ASKED}, with the security headers from the reply.`}
-        />{" "}
+        <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
+          {SENT_WITH.map(({ Icon, text }) => (
+            <Fragment key={text}>
+              {" "}
+              <li className="object p-4">
+                <Icon size={28} weight="duotone" className="text-primary-text" aria-hidden="true" />{" "}
+                <p className="mt-2 text-base leading-snug text-soft">{keepWhole(text)}</p>
+              </li>
+            </Fragment>
+          ))}
+        </ul>{" "}
+        <PhoneFold
+          className="mt-4"
+          title={<span className="font-heading text-base font-bold">The reply itself</span>}
+        >
+          <CodeWindow
+            className="mt-3"
+            command="curl -sI https://permtracker.app"
+            output={HEADERS}
+            label="The security headers permtracker.app sends: a content security policy, strict transport security for two years with subdomains, no framing, no content sniffing, a referrer policy and a permissions policy with camera and location off."
+            caption={`Asked ${HEADERS_ASKED}, with the security headers from the reply.`}
+          />
+        </PhoneFold>{" "}
         {/* An outside grade, dated: Qualys's own test of the site's HTTPS. */}
         <p className="mt-4 max-w-2xl text-base text-soft">
           Qualys SSL Labs graded the site&apos;s HTTPS{" "}

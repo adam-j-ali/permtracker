@@ -6,6 +6,7 @@ import { HourglassMediumIcon } from "@phosphor-icons/react/ssr";
 import { BarRows } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { PageSection } from "@/components/data/PageSection";
 import { Sparkline } from "@/components/data/Sparkline";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -194,10 +195,15 @@ export default async function Eb1Page() {
           {EB1_KINDS.map((k, i) => (
             <Fragment key={k.code}>
               <li className="object p-5">
-                <h3 className="font-heading text-lg font-bold leading-tight">
-                  <KeepWhole>{k.short}</KeepWhole>{" "}
-                  <span className="block text-sm font-normal text-soft">{k.name}</span>
-                </h3>{" "}
+                {/* A phone shows the three kinds as three closed rows, so the reader opens the one that's theirs. */}
+                <PhoneFold
+                  title={
+                    <h3 className="font-heading text-lg font-bold leading-tight">
+                      <KeepWhole>{k.short}</KeepWhole>{" "}
+                      <span className="block text-sm font-normal text-soft">{k.name}</span>
+                    </h3>
+                  }
+                >
                 <dl className="mt-3 space-y-3 text-base leading-relaxed">
                   {EB1_FACTS.map((f) => (
                     <Fragment key={f.label}>
@@ -211,6 +217,7 @@ export default async function Eb1Page() {
                 <a href={EB1_SECTIONS[i]!.href} {...outside} className="link mt-2 inline-flex min-h-[44px] items-center">
                   {EB1_SECTIONS[i]!.text}
                 </a>
+                </PhoneFold>
               </li>{" "}
             </Fragment>
           ))}
