@@ -19,6 +19,7 @@
  * and the number they land on cannot disagree.
  */
 
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -75,9 +76,6 @@ export const dynamicParams = false;
 const MAX_ROWS = 250;
 /** The answered list seeds less: it opens on the second tab, and its rows arrive with the first search or page. */
 const ANSWERED_SEED = 100;
-
-/** The appeal stages a case is still waiting at: an email when DOL moves it is the next step. */
-const OPEN_APPEALS = new Set(["RECONSIDERATION APPEALS", "REQUEST FOR REVIEW", "BALCA APPEALS"]);
 
 /** The guide that explains each stage, for the one next step at the foot of the page. */
 const GUIDE: Record<string, { href: string; label: string }> = {
@@ -345,11 +343,6 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                     ))}
                   </p>
                 </div>
-              ) : null}{" "}
-              {OPEN_APPEALS.has(status) ? (
-                <Link href="/perm-case-status" className={`${buttonVariants()} mt-3`}>
-                  Email me when DOL moves my case
-                </Link>
               ) : null}
             </>
           }
@@ -366,6 +359,9 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
             event="answer_line_shared"
           />
         ) : null}
+
+        {/* The reader's own case, under the answer and before the list. */}
+        <StageClosingBox stage="perm" source="perm-rfi-audit-stage" className="mt-8 max-w-5xl" />
 
         {listing === "list" ? (
           <section aria-label={`The cases at ${stageInSentence(status)}`} className="mt-10">

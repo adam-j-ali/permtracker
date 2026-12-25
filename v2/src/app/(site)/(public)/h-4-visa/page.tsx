@@ -156,9 +156,9 @@ export default async function H4VisaPage() {
 
       <PageSection id="track" title="Check your H-4 EAD status" lede="Type the receipt number from your I-765 or I-539 notice to see where USCIS has it, and ask for an email when it moves.">
         <div className="max-w-3xl border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
-          <UscisReceiptForm compact />
-        </div>{" "}
-        <PostedFollowForm form="I-765" source="h-4-visa" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />
+          <UscisReceiptForm compact />{" "}
+          <PostedFollowForm form="I-765" source="h-4-visa" className="mt-6 border-t-2 border-border pt-5" />
+        </div>
       </PageSection>{" "}
 
       {valid && rule ? (

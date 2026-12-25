@@ -26,6 +26,22 @@ describe("one closing box a page", () => {
     expect(closesWithShellBox(addressOf(file)), addressOf(file)).toBe(false);
   });
 
+  /** The pages that draw their box beside the answer: what comes before it, and the long part that comes after. */
+  it.each([
+    ["perm-queue/[month]/page.tsx", "<CaseNextStep", "<MonthHeadline", "<MonthDays"],
+    ["uscis-decisions/page.tsx", "<StageClosingBox", 'id="day-totals"', 'id="filters-title"'],
+    ["i485-by-field-office/page.tsx", "<StageClosingBox", "<OfficeTable", 'id="busiest"'],
+    ["perm-rfi-audit/page.tsx", "<StageClosingBox", "<AnswerPanel", 'id="census"'],
+    ["perm-rfi-audit/[stage]/page.tsx", "<StageClosingBox", "<IndexHeader", "<StageCaseBrowser"],
+    ["visa-bulletin/[month]/page.tsx", "<BulletinAlertForm", 'title="Final action dates"', "{noFilingChart ? ("],
+    ["visa-bulletin/categories/[line]/page.tsx", "<BulletinAlertForm", 'aria-labelledby="now"', 'aria-labelledby="once-current"'],
+  ])("%s keeps its box between its answer and the rest", (file, box, answer, rest) => {
+    const src = readFileSync(join(ROOT, file), "utf8");
+    const at = [answer, box, rest].map((m) => src.lastIndexOf(m));
+    expect(Math.min(...at)).toBeGreaterThan(-1);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+
   it("leaves a group's page to the frame's box", () => {
     expect(readFileSync(join(process.cwd(), "src/components/groups/GroupPages.tsx"), "utf8").match(/<CaseNextStep/g)).toHaveLength(1);
     for (const path of ["/perm-cities/new-york-ny", "/perm-countries/india", "/perm-industries/541511", "/soc-codes/software-engineer", "/perm-queue"]) {

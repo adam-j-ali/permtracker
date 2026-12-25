@@ -50,6 +50,7 @@ import { EMPTY_COURT, type NameDim } from "@/lib/search/courts";
 import { pageRecords, recordSet } from "@/lib/search/records";
 import { dolAsked, keepSortFitting, PAGE_MAX, type SearchQuery, type Sort, type StatusGroup } from "@/lib/search/query";
 import type { Period } from "@/lib/search/periods";
+import { tooBroadWords } from "@/lib/search/tooBroad";
 import { dayFromNumber, dayNumber, easternDay } from "@/lib/time";
 import { FoldCaret } from "@/components/data/Fold";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -518,7 +519,8 @@ export function MasterSearch({
             <div className="mt-2">
               {list.failed && !answer ? (
                 <div role="alert" className="bg-tint p-4 text-base">
-                  <p>{list.failure?.message ?? "The search couldn't be answered just now."}</p>{" "}
+                  {/* The page stops waiting before the server does, so a search too broad to finish mostly ends here. */}
+                  <p>{list.failure?.kind === "timeout" ? tooBroadWords(query) : (list.failure?.message ?? "The search couldn't be answered just now.")}</p>{" "}
                   <button type="button" onClick={list.retry} className="link mt-2 min-h-11">
                     Try again
                   </button>

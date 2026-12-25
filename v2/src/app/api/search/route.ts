@@ -14,6 +14,7 @@ import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } fro
 import { receiptsBuilt } from "@/lib/search/sortIndexes";
 import { builtFor } from "@/lib/search/builtIndexes";
 import { indexUpdatedAt } from "@/lib/search/freshness";
+import { ranPastDeadline, tooBroadWords } from "@/lib/search/tooBroad";
 import { withPermsUsing } from "@/lib/search/usedOn";
 import { readCovers, type Cover } from "@/lib/search/covers";
 import { searchOn } from "@/lib/search/switch";
@@ -91,6 +92,8 @@ function sourced<T>(source: string, promise: Promise<T>): Promise<T> {
 }
 
 const CACHE = { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" };
+/** Seconds a read has run by its deadline for the search itself to be what was slow (the deadline is 20 s). */
+const SLOW_READ_S = 10;
 const SHORT_CACHE = { "Cache-Control": "public, s-maxage=60" };
 /** A search that reads the receipts is kept out of search engines; any other answers as before. */
 const robotsFor = (query: Parameters<typeof tablesFor>[0]): Record<string, string> =>
@@ -345,8 +348,10 @@ export async function GET(request: Request): Promise<NextResponse> {
     // Named, so a failure here reads apart from a miss in the logs.
     console.error("[search] failed", err);
     const source = (err as { source?: string } | null)?.source;
+    // A read that ran for most of its time was a search too broad to finish; one that waited behind others wasn't.
+    const slow = view === "list" && (ranPastDeadline(err) ?? 0) >= SLOW_READ_S;
     return NextResponse.json(
-      { error: source ? `${source} couldn't be read just now, so this search has no answer. Try again in a minute.` : "search unavailable" },
+      { error: slow ? tooBroadWords(parseSearch(p).query) : source ? `${source} couldn't be read just now, so this search has no answer. Try again in a minute.` : "search unavailable" },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }

@@ -23,6 +23,7 @@
  *     transition, so there is no honest series to draw.
  */
 
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
@@ -232,6 +233,9 @@ export default async function PermRfiAuditPage() {
             <ShareButtons title="PERM RFIs, audits and appeals" url="/perm-rfi-audit" />
           )}
         </div>
+
+        {/* The reader's own case, under the answer. */}
+        <StageClosingBox stage="perm" source="perm-rfi-audit" className="mt-8 max-w-5xl" />
 
         {/* 1. THE CENSUS ------------------------------------------------- */}
         <Section

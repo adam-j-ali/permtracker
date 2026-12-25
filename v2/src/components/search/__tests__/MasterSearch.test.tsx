@@ -72,6 +72,18 @@ const asked = (view: string | null = null) =>
     .filter((u) => u !== "skip" && (view === null ? !u.includes("view=") : u.includes(`view=${view}`)));
 
 describe("MasterSearch", () => {
+  it("says a search the page stopped waiting for was too broad and what finishes, never that nothing matches", () => {
+    usePublicQuery.mockImplementation((url: string) =>
+      url !== "skip" && !url.includes("view=")
+        ? { data: undefined, previous: undefined, failed: true, failure: { kind: "timeout", status: null, retryAfterSec: null, message: "Try again." }, retry: vi.fn() }
+        : { data: answerFor(url), previous: undefined, failed: false, failure: null, retry: vi.fn() },
+    );
+    setAddress("?programs=lca&q=senior+data+engineer");
+    render(<MasterSearch />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/too broad to finish.*Take the words out of the search box and pick an employer or a year/);
+    expect(screen.queryByText("No case matches this search.")).toBeNull();
+  });
+
   it("answers certified PERM cases filed from April 2026 from the address, with no employer needed", () => {
     setAddress("?programs=perm&groups=approved&filed_from=2026-04");
     render(<MasterSearch />);

@@ -8,7 +8,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
  * route's loading.tsx renders the same two, so a tap on any link to the page, its loading state and the page's first
  * paint are one picture, and the only change a reader sees is the numbers arriving, never a blank wait.
  *
- * The skeleton holds the page's own sizes: a row of day chips, the three tiles, the "Every decision" button, the
+ * The skeleton holds the page's own sizes: a row of day chips, the three tiles, the "Every decision" button, the receipt box, the
  * filters' heading and chips, and the list's first rows, so nothing below moves when the data comes.
  */
 export const DECISIONS_FRAME = "mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16";
@@ -42,6 +42,7 @@ export function DecisionsSkeleton() {
         ))}
       </div>
       <Skeleton className="mt-3 h-11 w-56" />
+      <Skeleton className="mt-8 h-72 max-w-5xl border-2" />
       <Skeleton variant="line" className="mt-10 h-7 w-48" />
       <div className="mt-5 flex flex-wrap gap-2">
         {[6.5, 6.5, 6, 5.5, 5.5, 5.5].map((w, i) => (

@@ -14,6 +14,7 @@
  * printed as D) stays withheld, not zero.
  */
 
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PhonePart } from "@/components/ui/phone-part";
 import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
@@ -264,7 +265,10 @@ export default async function I485ByFieldOfficePage() {
       </header>
 
       {!data || !total ? (
-        <QuarterlyEmpty file="i485_performance_data" />
+        <>
+          <QuarterlyEmpty file="i485_performance_data" />{" "}
+          <StageClosingBox stage="i485" source="i485-by-field-office" className="mt-12 max-w-5xl" />
+        </>
       ) : (
         <>
           <RecordStrip record={ledger} label="The quarter at USCIS's offices" />
@@ -311,6 +315,8 @@ export default async function I485ByFieldOfficePage() {
               </SearchParamsBoundary>
             ) : null}
           </section>{" "}
+          {/* Their own case, once they've found the office: before the charts, and the page's one box. */}
+          <StageClosingBox stage="i485" source="i485-by-field-office" className="mt-12 max-w-5xl" />{" "}
           {posted && fieldRows.length > 0 ? (
             <PhonePart title="All field offices together" className="max-sm:mt-3">
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">

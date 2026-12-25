@@ -45,16 +45,17 @@ main.exec(
 main.exec("CREATE TABLE perm_cases (case_number TEXT PRIMARY KEY, pwd_number TEXT)");
 main.exec("CREATE INDEX idx_pc_pwd_number ON perm_cases (pwd_number)");
 main.exec("INSERT INTO perm_cases VALUES ('G-100-26045-000001', 'P-100-26050-000004'), ('G-100-26101-000003', 'P-100-26050-009999')");
-const failing = { current: false };
+const failing: { current: boolean; how?: string } = { current: false };
 
 vi.mock("@/lib/db/client", () => ({
   rows: vi.fn(async (sql: string, args: unknown[] = []) => {
-    if (failing.current) throw new Error("db down");
+    if (failing.current) throw new Error(failing.how ?? "db down");
     // Each half where the site's own rule sends it while the index has no database of its own.
     return (searchFallback(sql) === "lca" ? lca : main).prepare(sql).all(...(args as never[]));
   }),
 }));
 
+const { tooBroadWords } = await import("@/lib/search/tooBroad");
 const { GET } = await import("../route");
 const { clearSearchAnswers } = await import("@/lib/search/answerCache");
 const { resetListPagingForTests, LIST_ROWS } = await import("@/lib/net/deepPaging");
@@ -74,6 +75,7 @@ describe("GET /api/search", () => {
   beforeEach(() => {
     vi.stubEnv("SEARCH_API", "on");
     failing.current = false;
+    failing.how = undefined;
     resetListPagingForTests();
     clearSearchAnswers();
   });
@@ -224,6 +226,22 @@ describe("GET /api/search", () => {
     const { error } = (await r.json()) as { error: string };
     expect(error).toMatch(/^DOL's case records couldn't be read just now/);
     expect(error).not.toMatch(/case_search/);
+  });
+
+  it("a search that ran out of time says it was too broad and what finishes, never that nothing matches; one that only waited doesn't", async () => {
+    failing.current = true;
+    const said = async (how: string, search: string) => {
+      failing.how = how;
+      const r = await GET(get(search));
+      expect(r.status).toBe(503);
+      return ((await r.json()) as { error: string }).error;
+    };
+    const ran = "database query deadline (20000ms, local read ran 20.0 s after waiting 0.0 s): SELECT 1";
+    expect(await said(ran, "programs=lca&q=senior+data+engineer")).toBe(tooBroadWords({ text: "senior data engineer" }));
+    expect(await said(ran, "programs=lca&sort=wage-desc")).toBe(tooBroadWords({ text: null }));
+    const waited = "database query deadline (20000ms, local read never started, waited 20.0 s, 9 more waiting): SELECT 1";
+    expect(await said(waited, "programs=lca&q=senior+data+engineer")).toMatch(/couldn't be read just now/);
+    for (const text of ["words", null]) expect(tooBroadWords({ text })).not.toMatch(/no case|nothing/i);
   });
 
   // Dec 9 2026: the receipts our sample checked are in the search, and the Privacy Policy keeps those pages out of

@@ -367,7 +367,10 @@ export default async function BulletinMonthPage({
           {noFilingChart || !prevHasFiling ? null : <TallyBar name="Dates for filing" t={dffTally} />}
         </section>
       ) : null}{" "}
-      <p className="mt-4 text-base">
+      <p className="mt-4 flex flex-wrap gap-x-6 text-base">
+        <a href="#bulletin-alert" className="link inline-flex min-h-11 items-center font-bold">
+          Email me when my cutoff moves
+        </a>{" "}
         {isNewest ? (
           <Link href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
             What the next bulletin usually does
@@ -384,6 +387,10 @@ export default async function BulletinMonthPage({
       <StateNotes month={month} className="mt-8" />{" "}
 
       <ChartTable title="Final action dates" rows={fa} since={sinceLabel} />{" "}
+      {/* The next step for the reader's own line, right under the chart it watches. */}
+      <div id="bulletin-alert" className="mt-8 max-w-3xl scroll-mt-24">
+        <BulletinAlertForm source={`visa-bulletin/${month}`} />
+      </div>{" "}
       {noFilingChart ? (
         <p className="mt-6 border-2 border-dashed border-border p-4 text-base leading-relaxed text-soft">
           The dates for filing chart began with the October 2015 bulletin. This one printed final
@@ -434,10 +441,6 @@ export default async function BulletinMonthPage({
           Is my priority date current?
         </Link>
       </nav>{" "}
-
-      <div className="mt-10">
-        <BulletinAlertForm source={`visa-bulletin/${month}`} />
-      </div>{" "}
 
       {sourceUrl ? (
         <p className="mt-6 text-sm text-muted-foreground">

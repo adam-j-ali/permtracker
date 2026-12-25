@@ -290,7 +290,12 @@ const OWN_LOOKUP: readonly RegExp[] = [
   /^\/case-search/,
   /^\/perm-employers\/(?!compare$|under-review$|browse$)[^/]+$/,
   /^\/perm-attorneys\/(?!browse$)[^/]+$/,
-  /^\/perm-queue\/\d{4}-\d{2}/,
+  // A filing month draws it under its answer. A filing day has only its list, so the frame closes it.
+  /^\/perm-queue\/\d{4}-\d{2}$/,
+  // These draw their step's box beside their answer, where the reader is, and end without a second one.
+  /^\/uscis-decisions$/,
+  /^\/i485-by-field-office$/,
+  /^\/perm-rfi-audit(\/|$)/,
 ];
 
 /** Whether the data pages' frame (DataShell) ends this page with the box for its step. A page it does this for draws none of its own. */

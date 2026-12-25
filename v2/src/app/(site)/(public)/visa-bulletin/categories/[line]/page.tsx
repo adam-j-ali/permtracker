@@ -254,6 +254,18 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           </Link>
         </p>
       </section>{" "}
+      {/* The next step for this line, right under where it stands. */}
+      <section id="bulletin-alert" className="mt-8 max-w-3xl scroll-mt-24">
+        <BulletinAlertForm
+          source={`visa-bulletin/categories/${slug}`}
+          initialCategory={isAlertCategory(category) ? category : undefined}
+          initialCountry={country}
+        />{" "}
+        {/* The same news as a browser notification, for this line only (convex/bulletinPushAlerts.ts). */}
+        <BulletinPushAlert category={category} country={country} className="mt-4" />{" "}
+        {/* And as a Telegram message, once that channel is on (convex/telegramAlerts.ts). */}
+        <BulletinTelegramAlert category={category} country={country} />
+      </section>{" "}
       {/* The step after the line (N27 B.3): once a date is current, the I-485 inside the U.S. or the consulate abroad. */}
       <section aria-labelledby="once-current" className="mt-8 border-l-4 border-primary bg-tint px-4 py-4 sm:px-5">
         <h2 id="once-current" className={CARD_TITLE}>
@@ -488,18 +500,6 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           ))}
         </ul>
       </nav>
-
-      <section className="mt-12">
-        <BulletinAlertForm
-          source={`visa-bulletin/categories/${slug}`}
-          initialCategory={isAlertCategory(category) ? category : undefined}
-          initialCountry={country}
-        />{" "}
-        {/* The same news as a browser notification, for this line only (convex/bulletinPushAlerts.ts). */}
-        <BulletinPushAlert category={category} country={country} className="mt-4" />{" "}
-        {/* And as a Telegram message, once that channel is on (convex/telegramAlerts.ts). */}
-        <BulletinTelegramAlert category={category} country={country} />
-      </section>
 
       <GuidesFor page={`/visa-bulletin/categories/${slug}`} />{" "}
       <DataProvenance
