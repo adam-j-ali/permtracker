@@ -16,6 +16,7 @@ import { IndexFigures, IndexSearch, type IndexFigure } from "@/components/data/I
 import { AppWindow } from "@/components/marketing/AppWindow";
 import { EMPLOYER_EMAIL_SUBJECT } from "@/components/marketing/employerEmailSample";
 import { EMPLOYER_SHOTS } from "@/components/marketing/employerShots";
+import { StartPlan } from "@/components/employers/StartPlan";
 import { EmployersTour } from "@/components/marketing/EmployersTour";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -23,6 +24,7 @@ import { FaqList } from "@/components/tools/FaqList";
 import { SITE_URL } from "@/lib/constants/site";
 import { getActivitySeries } from "@/lib/db/activity";
 import { getEmployerStages } from "@/lib/db/employerStages";
+import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { dolDayOf } from "@/lib/dolDay";
 import { EMPLOYER_FAQS, EMPLOYER_STEPS } from "@/lib/forEmployers";
 import { formatInt } from "@/lib/format";
@@ -64,9 +66,10 @@ async function lastWorkingDay() {
 }
 
 export default async function ForEmployersPage() {
-  const [stages, day] = await Promise.all([
+  const [stages, day, times] = await Promise.all([
     getEmployerStages().catch(softFail("for-employers/stages", null)),
     lastWorkingDay(),
+    getProcessingTimes().catch(softFail("for-employers/processing-times", null)),
   ]);
   const figures: IndexFigure[] = [
     ...(stages
@@ -153,7 +156,7 @@ export default async function ForEmployersPage() {
         </header>{" "}
         <IndexFigures figures={figures} className="mt-12" />
       </div>{" "}
-      <EmployersTour />{" "}
+      <EmployersTour afterCase={<StartPlan times={times} />} />{" "}
       <div className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6">
         <section className="mt-14" aria-labelledby="questions">
           <h2 id="questions" className={SECTION_TITLE}>

@@ -366,7 +366,7 @@ export default async function I485ByFieldOfficePage() {
                 <>
                   Applications awaiting a decision at each office on the quarter&apos;s
                   last day, with the change since the previous quarter where this site
-                  holds it. Field offices only. The service centers are in Fig 03.
+                  holds it. Field offices only. The service centers have their own chart below.
                 </>
               }
               source={<>USCIS, {data.sourceFile}, employment-based, pending as of {longDate(data.quarterEnd) ?? data.quarterEnd}.</>}

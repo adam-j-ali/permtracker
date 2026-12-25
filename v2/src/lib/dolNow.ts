@@ -165,8 +165,8 @@ export interface DolPwdNow {
   otherFrontier: string | null;
 }
 
-/** From the first and the last day of the filing month to DOL's date. */
-function waitPhrase(month: string | null | undefined, asOf: string | null | undefined): string | null {
+/** The whole months from the last and from the first day of a filing month to DOL's date: the shortest and the longest wait. */
+function waitMonths(month: string | null | undefined, asOf: string | null | undefined): [number, number] | null {
   if (!month || !ISO_MONTH_RE.test(month)) return null;
   const sinceFirst = daysBetweenOrNull(`${month}-01`, asOf);
   if (sinceFirst === null) return null;
@@ -175,8 +175,20 @@ function waitPhrase(month: string | null | undefined, asOf: string | null | unde
   const longest = Math.round(sinceFirst / DAYS_PER_MONTH_2DP);
   const shortest = Math.round(sinceLast / DAYS_PER_MONTH_2DP);
   if (longest < 1) return null;
-  if (shortest < 1 || shortest === longest) return `about ${longest} month${longest === 1 ? "" : "s"}`;
-  return `${shortest} to ${longest} months`;
+  return [shortest < 1 ? longest : shortest, longest];
+}
+
+function waitPhrase(month: string | null | undefined, asOf: string | null | undefined): string | null {
+  const months = waitMonths(month, asOf);
+  if (!months) return null;
+  const [shortest, longest] = months;
+  return shortest === longest ? `about ${longest} month${longest === 1 ? "" : "s"}` : `${shortest} to ${longest} months`;
+}
+
+/** DOL's PERM wage-request wait as [shortest, longest] whole months, for adding up; null where DOL prints no month. */
+export function dolPwdMonths(t: ProcessingTimesSnapshot | null): [number, number] | null {
+  const row = (t?.pwdQueues ?? []).find((q) => q.program.toUpperCase() === "PERM");
+  return waitMonths(row?.oewsReceiptDate, t?.pwdAsOf);
 }
 
 /**
