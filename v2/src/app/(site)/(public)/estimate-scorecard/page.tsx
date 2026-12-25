@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MoreText } from "@/components/data/MoreText";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { Figure } from "@/components/data/FigureRow";
 import { SplitBar } from "@/components/data/FigureVisual";
@@ -262,11 +263,13 @@ export default async function EstimateScorecardPage() {
           <p className="mt-2 font-heading text-6xl font-bold leading-none tabular-nums sm:text-7xl">
             {days(cur.typicalMissDays)}
           </p>{" "}
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
+          <MoreText gist={`Tested on ${formatInt(cur.decided)} cases DOL decided ${longNoYear(backtest.t0)} to ${long(backtest.end)}.`} className="mt-3">
+          <p className="text-base leading-relaxed text-soft">
             Across {formatInt(cur.decided)} cases DOL decided between {longNoYear(backtest.t0)} and {long(backtest.end)},
             each dated from the queue as it stood on the first of those days, at DOL&apos;s measured pace. This scores
             decided cases only. The daily sample below also counts the ones still waiting past their date.
-          </p>{" "}
+          </p>
+          </MoreText>{" "}
           <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
             <Figure kind="measured"
               label="Within a week"
