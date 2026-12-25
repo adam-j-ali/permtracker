@@ -397,6 +397,15 @@ describe("what people reported, on the pages of the forms they report", () => {
     expect(text).not.toContain("I-140 filed to decided, premium");
   });
 
+  it("keeps the quarters in one section that both old addresses land in, the newest figures at its top", async () => {
+    const { container } = render(await UscisFormPage({ params: Promise.resolve({ form: "i-140" }) }));
+    const section = container.querySelector("section#median")!;
+    expect(section.querySelector("#workload")).not.toBeNull();
+    const line = section.querySelector("summary")!.textContent ?? "";
+    expect(line).toContain("Median");
+    expect(line).toContain("waiting at the end of");
+  });
+
   it("draws the papers beside a case on their form's page, a thin one named with its count", async () => {
     const side = [
       step("opt-regular", "OPT work permit without premium, filed to approved", "side", 91),
@@ -451,7 +460,7 @@ describe("what people reported, on the pages of the forms they report", () => {
     getReportedSummary.mockRejectedValue(new Error("connection reset"));
     const text = await page("i-140");
     expect(text).not.toContain("What people reported about their own I-140s");
-    expect(text).toContain("Median months, quarter by quarter");
+    expect(text).toContain("Median months");
   });
 });
 
