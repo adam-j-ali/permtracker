@@ -39,7 +39,7 @@ function dayLabel(iso: string, opts: Intl.DateTimeFormatOptions): string {
 /** "Monday, Oct 12 was Columbus Day, a federal holiday: DOL was closed." */
 function closedSentence(closed: readonly ClosedDay[]): string {
   return closed
-    .map((c) => `${dayLabel(c.date, { weekday: "long", month: "short", day: "numeric" })} was ${c.name}, a federal holiday: DOL was closed.`)
+    .map((c) => `${dayLabel(c.date, { weekday: "long", month: "short", day: "numeric" })} was ${c.name}: DOL was closed.`)
     .join(" ");
 }
 

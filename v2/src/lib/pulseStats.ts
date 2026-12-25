@@ -22,7 +22,7 @@
  * before when it saw them before 7 AM Eastern).
  */
 import { certifiedShareOfOutcomes } from "@convex/lib/approval";
-import { federalHolidayName, isFederalHoliday } from "@/lib/perm";
+import { dolClosedName, dolClosedWords, federalOfficesOpen } from "@/lib/perm";
 import { daysBetween } from "@/lib/time";
 
 import {
@@ -34,7 +34,7 @@ import {
 
 export interface ClosedDay {
   date: string;
-  /** The holiday, as a person reads it ("Columbus Day"). */
+  /** What it was, as a person reads it: "Columbus Day, a federal holiday", "a day off by executive order". */
   name: string;
   /** What our sweep still saw decided that day (employers withdraw on holidays too). */
   total: number;
@@ -49,7 +49,7 @@ export interface PulseHeadline {
   changePct: number | null;
   /** How many earlier same weekdays `typical` is the mean of. */
   compared: number;
-  /** Federal holidays on record after `day`, oldest first: DOL was closed. */
+  /** The days on record after `day` that DOL was closed, oldest first. */
   closedAfter: ClosedDay[];
 }
 
@@ -57,23 +57,23 @@ function byDate(days: readonly ActivityDay[]): ActivityDay[] {
   return [...days].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Monday to Friday and not a federal holiday: a day DOL decides cases. */
+/** A day DOL decides cases: Monday to Friday, not a federal holiday nor a day closed by executive order. */
 export function isDolWorkday(iso: string): boolean {
-  return weekdayIndex(iso) < 5 && !isFederalHoliday(iso);
+  return federalOfficesOpen(iso);
 }
 
-/** The same weekday in the `weeks` before `date`, oldest first, federal holidays left out. */
+/** The same weekday in the `weeks` before `date`, oldest first, the days DOL was closed left out. */
 export function sameWeekdaysBefore(days: readonly string[], date: string, weeks = 4): string[] {
   const wd = weekdayIndex(date);
   return days
-    .filter((d) => d < date && weekdayIndex(d) === wd && !isFederalHoliday(d))
+    .filter((d) => d < date && weekdayIndex(d) === wd && dolClosedName(d) === null)
     .sort((a, b) => a.localeCompare(b))
     .slice(-weeks);
 }
 
 /**
- * What this weekday usually brings: the mean of `key` over the same weekday in the `weeks` before `date`, federal
- * holidays left out (DOL is closed, and a zero would drag the mean). Null with no earlier day to compare with.
+ * What this weekday usually brings: the mean of `key` over the same weekday in the `weeks` before `date`, the days DOL
+ * was closed left out (a zero would drag the mean). Null with no earlier day to compare with.
  * One rule for the homepage's board and the daily page's chips.
  */
 export function usualFor(
@@ -97,7 +97,7 @@ export function pulseHeadline(days: readonly ActivityDay[], weeks = 4): PulseHea
   const closedAfter: ClosedDay[] = [];
   for (const d of sorted) {
     if (d.date <= day.date) continue;
-    const name = federalHolidayName(d.date);
+    const name = dolClosedWords(d.date);
     if (name) closedAfter.push({ date: d.date, name, total: d.total });
   }
   const against = usualFor(sorted, day.date, "total", weeks);
@@ -109,14 +109,14 @@ export function pulseHeadline(days: readonly ActivityDay[], weeks = 4): PulseHea
 
 /**
  * Mean decisions by weekday over the last `weeks` weeks, Monday first.
- * Federal holidays are left out: Columbus Day's 11 isn't a typical Monday.
+ * The days DOL was closed are left out: Columbus Day's 11 isn't a typical Monday.
  *
  * A weekday with no day in the window has `days: 0` and is drawn as absent,
  * never as a zero: no Saturday on record is not "DOL decided nothing on
  * Saturdays".
  */
 export function recentWeekdays(days: readonly ActivityDay[], weeks = 4): WeekdayProfile[] {
-  return weekdayProfile(byDate(days).slice(-weeks * 7).filter((d) => !isFederalHoliday(d.date)));
+  return weekdayProfile(byDate(days).slice(-weeks * 7).filter((d) => dolClosedName(d.date) === null));
 }
 
 /** Share of a day's decisions that were certifications, whole percent, or null on an empty day. */

@@ -8,7 +8,7 @@ import { getChangeCalendar, getChangeDay, getPermDayMoves } from "@/lib/db/chang
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { getWageDeterminations } from "@/lib/db/wageDeterminations";
 import { dolDayOf } from "@/lib/dolDay";
-import { federalHolidayName } from "@/lib/perm";
+import { dolClosedWords } from "@/lib/perm";
 import { isDolWorkday, sameWeekdaysBefore, usualFor } from "@/lib/pulseStats";
 import { softFail } from "@/lib/softRead";
 import { wageDayWhole } from "@/lib/sweepSchedule";
@@ -59,7 +59,7 @@ export async function loadDailyUpdate(asked: string | null): Promise<DailyLoad |
     day = lead;
     // Every closed day between the lead and today, today included: a holiday is said even before a check has run.
     for (let d = nextOf(lead); d <= today; d = nextOf(d)) {
-      const name = federalHolidayName(d);
+      const name = dolClosedWords(d);
       if (name) closedAfter.push({ date: d, name });
     }
   } else {

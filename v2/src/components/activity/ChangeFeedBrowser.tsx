@@ -12,7 +12,7 @@ import { CHANGE_PROGRAMS, PROGRAM_LABEL, isChangeProgram, type ChangeProgram } f
 import { formatInt } from "@/lib/format";
 import { easternDay } from "@/lib/time";
 import { longDate as monthsLongDate, shortDate, weekdayName } from "@convex/lib/months";
-import { federalHolidayName } from "@/lib/perm";
+import { dolClosedWords } from "@/lib/perm";
 import { CHANGE_COLUMNS, CHANGE_COLUMNS_WITH_DAY, ChangeTable } from "./ChangeTable";
 import { DECIDED_COLUMNS, DECIDED_PAGE, DecidedTable } from "./DecidedTable";
 import { DecidedFilters } from "./DecidedFilters";
@@ -126,8 +126,8 @@ function nothingRecorded(when: string, oneDay: string | null, today: string): st
   const head = `Our checks recorded no change ${when}.`;
   if (!oneDay) return head;
   if (oneDay === today) return `${head} Today's changes are added through the day as our checks see them.`;
-  const holiday = federalHolidayName(oneDay);
-  if (holiday) return `${head} It was ${holiday}, a federal holiday.`;
+  const closed = dolClosedWords(oneDay);
+  if (closed) return `${head} It was ${closed}.`;
   const name = weekdayName(oneDay);
   return name === "Saturday" || name === "Sunday" ? `${head} DOL moves fewer cases on a weekend.` : head;
 }

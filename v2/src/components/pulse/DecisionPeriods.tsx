@@ -13,7 +13,7 @@ import type { WeekdayProfile } from "@/lib/activityStats";
 import type { DecisionViews, PeriodAgainst, PeriodCount, PeriodUnit, WeekStanding } from "@/lib/decisionPeriods";
 import { unpackViews, type PackedViews } from "@/lib/decisionPeriodsPack";
 import { formatInt } from "@/lib/format";
-import { federalHolidayName } from "@/lib/perm";
+import { dolClosedName } from "@/lib/perm";
 import { SHUTDOWN_SOURCE_URL } from "@/lib/permShutdown2025";
 import { cn } from "@/lib/utils";
 import { MONTH_ABBR, MONTH_NAMES, WEEKDAY_NAMES, longDate, monthDay, monthYear } from "@convex/lib/months";
@@ -49,7 +49,7 @@ function longLabel(p: PeriodAgainst): string {
 
 const GAP_WORDS: Record<NonNullable<PeriodAgainst["gap"]>, string> = {
   shutdown: "DOL was shut",
-  holiday: "a federal holiday on one of the two days",
+  holiday: "DOL was closed on one of the two days",
   weekend: "a weekend day",
   part: "too few days to compare",
   "not-counted": "not compared",
@@ -76,7 +76,7 @@ function tipFor(p: PeriodAgainst, compare: boolean): string {
     `${formatInt(p.now.denied)} denied`,
     `${formatInt(p.now.withdrawn)} withdrawn`,
   );
-  const holiday = p.unit === "day" ? federalHolidayName(p.key) : null;
+  const holiday = p.unit === "day" ? dolClosedName(p.key) : null;
   if (holiday) lines.push(`${holiday}: DOL closed`);
   if (p.missingWorkdays > 0) lines.push(`${formatInt(p.missingWorkdays)} working days not in our record`);
   if (compare) lines.push(yearEarlierLine(p));
@@ -450,7 +450,7 @@ function PeriodTable({ periods, unit, views }: { periods: readonly PeriodAgainst
         <p>
           Periods through DOL&apos;s last published quarter are counted from DOL&apos;s own PERM files, by each
           case&apos;s decision date. The days after it are counted from our daily check of DOL&apos;s case status, until
-          DOL publishes them. A workday is Monday to Friday, less federal holidays. A week or a day is set beside the same
+          DOL publishes them. A workday is Monday to Friday, less the days federal offices were closed. A week or a day is set beside the same
           weekdays 52 weeks earlier; a month or a year beside the same dates.
         </p>{" "}
         <p className="mt-3">
@@ -515,7 +515,7 @@ function Change({ period }: { period: PeriodAgainst }) {
   // Short words in the cell; the note under the table says each in full.
   if (period.gap === "shutdown") return <span className="text-sm text-soft">DOL was shut</span>;
   if (period.gap === "holiday") {
-    return <span className="text-sm text-soft">{federalHolidayName(period.key) ? "a holiday" : "a holiday a year earlier"}</span>;
+    return <span className="text-sm text-soft">{dolClosedName(period.key) ? "DOL was closed" : "DOL closed a year earlier"}</span>;
   }
   if (period.gap === "weekend") return <span className="text-sm text-muted-foreground">weekend</span>;
   if (period.gap === "part") return <span className="text-sm text-soft">part {period.unit}</span>;

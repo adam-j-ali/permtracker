@@ -26,7 +26,7 @@ import {
 } from "@/lib/dailyUpdate";
 import type { DayCase } from "@/lib/filingDay";
 import { formatInt } from "@/lib/format";
-import { federalHolidayName } from "@/lib/perm";
+import { dolClosedName, dolClosedWords } from "@/lib/perm";
 import { splitShareLine } from "@/lib/shareWords";
 import { daytimeChecksRunning, nextCheckLabel } from "@/lib/sweepSchedule";
 import { checkedLabel, easternDay } from "@/lib/time";
@@ -182,7 +182,7 @@ export function DailyUpdateView({
   const counts = reading ?? { certified: perm.certified, denied: perm.denied, withdrawn: perm.withdrawn };
   const weekday = weekdayName(day) ?? "";
   const dayLabel = longDate(day) ?? day;
-  const holiday = federalHolidayName(day);
+  const closed = dolClosedName(day);
   const nextCheck = final ? null : nextCheckLabel(now);
   // Today, in the daytime reads' hours: the counts rise every quarter hour, so the next full read isn't the news.
   const daytime = !final && day === easternDay(now) && daytimeChecksRunning(now);
@@ -206,7 +206,7 @@ export function DailyUpdateView({
           </h2>{" "}
           <p className="mt-2 text-base text-soft">
             {`${weekday}, ${dayLabel}`}
-            {holiday ? `. ${holiday}: DOL ${final ? "was" : "is"} closed` : final ? ", DOL's last working day" : ". DOL is still working this day"}
+            {closed ? `. ${closed}: DOL ${final ? "was" : "is"} closed` : final ? ", DOL's last working day" : ". DOL is still working this day"}
           </p>
         </header>
       ) : (
@@ -214,7 +214,7 @@ export function DailyUpdateView({
           <header>
             <p className="text-base text-soft">
               {weekday}
-              {holiday ? `. ${holiday}: DOL ${final ? "was" : "is"} closed` : final ? "" : ". DOL is still working this day"}
+              {closed ? `. ${closed}: DOL ${final ? "was" : "is"} closed` : final ? "" : ". DOL is still working this day"}
             </p>{" "}
             <PagePicture name="news" />{" "}
             {/* The month stays on its day's line. */}
@@ -231,7 +231,7 @@ export function DailyUpdateView({
             const now_ = c.date === today;
             return (
               <span key={c.date}>
-                {now_ ? "Today" : `${weekdayName(c.date)}, ${shortDate(c.date)}`} {now_ ? "is" : "was"} {c.name}, a federal holiday: DOL {now_ ? "is" : "was"} closed.{" "}
+                {now_ ? "Today" : `${weekdayName(c.date)}, ${shortDate(c.date)}`} {now_ ? "is" : "was"} {c.name}: DOL {now_ ? "is" : "was"} closed.{" "}
                 <PendingLink href={dayHref(c.date)} className="link">
                   What our check still saw {now_ ? "today" : "that day"}
                 </PendingLink>
@@ -359,7 +359,7 @@ export function DailyUpdateView({
           </p>
         ) : perm.total === 0 ? (
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-            Our checks saw DOL move no PERM case on {dayLabel}.{holiday ? ` It ${final ? "was" : "is"} ${holiday}, a federal holiday.` : ""} That&apos;s a real
+            Our checks saw DOL move no PERM case on {dayLabel}.{closed ? ` It ${final ? "was" : "is"} ${dolClosedWords(day)}.` : ""} That&apos;s a real
             answer: nothing is missing.
           </p>
         ) : (

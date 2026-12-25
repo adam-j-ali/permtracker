@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ActivityDay } from "../activityStats";
-import { certifiedShare, pulseHeadline, pulseSummary, recentWeekdays } from "../pulseStats";
+import { certifiedShare, pulseHeadline, pulseSummary, recentWeekdays, sameWeekdaysBefore } from "../pulseStats";
 
 const d = (date: string, total: number, certified = total): ActivityDay => ({
   date,
@@ -82,7 +82,16 @@ describe("pulseHeadline", () => {
     const h = pulseHeadline(HOLIDAY_WEEK)!;
     expect(h.day.date).toBe("2026-10-09");
     expect(h.typical).toBe(Math.round((792 + 796 + 629 + 719) / 4));
-    expect(h.closedAfter).toEqual([{ date: "2026-10-12", name: "Columbus Day", total: 11 }]);
+    expect(h.closedAfter).toEqual([{ date: "2026-10-12", name: "Columbus Day, a federal holiday", total: 11 }]);
+  });
+
+  it("never leads with a day closed by executive order, nor sets another day against one", () => {
+    // DOL decided 9 cases on Thursday, Dec 24 2026 and 882 the Thursday before.
+    const day = (date: string, total: number) => ({ ...HOLIDAY_WEEK[0]!, date, total });
+    const h = pulseHeadline([day("2026-12-17", 882), day("2026-12-23", 700), day("2026-12-24", 9)])!;
+    expect(h.day.date).toBe("2026-12-23");
+    expect(h.closedAfter).toEqual([{ date: "2026-12-24", name: "a day off by executive order", total: 9 }]);
+    expect(sameWeekdaysBefore(["2026-12-17", "2026-12-24"], "2026-12-31")).toEqual(["2026-12-17"]);
   });
 
   it("leads with Friday over a weekend, with no holiday to name", () => {

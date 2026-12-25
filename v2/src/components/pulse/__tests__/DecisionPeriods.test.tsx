@@ -49,7 +49,7 @@ describe("the decisions chart", () => {
   it("says when the day a year earlier, not this one, was the holiday", () => {
     render(<DecisionPeriods views={views} table />);
     const tue = rows().find((r) => r.textContent?.includes("Tue, Nov 10, 2026"))!;
-    expect(tue.textContent).toContain("a holiday a year earlier");
+    expect(tue.textContent).toContain("DOL closed a year earlier");
     const wed = rows().find((r) => r.textContent?.includes("Wed, Nov 11, 2026"))!;
     expect(wed.textContent).not.toContain("a year earlier");
   });

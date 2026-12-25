@@ -21,7 +21,7 @@
  * Plain module, so the unit project tests it.
  */
 import { type ActivityDay, type WeekdayProfile, fillZeros, weekdayIndex, weekdayProfile } from "@/lib/activityStats";
-import { isFederalHoliday } from "@/lib/perm";
+import { dolClosedName } from "@/lib/perm";
 import { SHUTDOWN_WINDOW_END, inShutdownWindow } from "@/lib/permShutdown2025";
 import { isDolWorkday, recentWeekdays } from "@/lib/pulseStats";
 import { MS_PER_DAY } from "@/lib/time";
@@ -85,7 +85,7 @@ export function yearBefore(day: string): string {
   return `${y - 1}-${String(m).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
 }
 
-/** A day DOL decides cases: Monday to Friday, not a federal holiday, not a day of the 2025 shutdown. */
+/** A day DOL decides cases: Monday to Friday, not a day federal offices were closed, not a day of the 2025 shutdown. */
 export const isWorkday = (day: string) => isDolWorkday(day) && !inShutdownWindow(day);
 
 function eachDay(from: string, to: string): string[] {
@@ -226,7 +226,7 @@ export function periodsAgainstLastYear(
     else if (unit === "day") {
       const thenDay = back[0]!;
       if (inShutdownWindow(thenDay)) gap = "shutdown";
-      else if (isFederalHoliday(key) || isFederalHoliday(thenDay)) gap = "holiday";
+      else if (dolClosedName(key) || dolClosedName(thenDay)) gap = "holiday";
       else if (!isWorkday(key) || !isWorkday(thenDay)) gap = "weekend";
     } else if (then.workdays === 0) gap = "shutdown";
 
@@ -411,7 +411,7 @@ export function decisionViews(fileDays: readonly ActivityDay[], checkDays: reado
   // The file wins where both hold a day, as in every count above.
   const fileTo = file[file.length - 1]?.date ?? null;
   for (const d of file) if (d.date >= spanFrom) byDay.set(d.date, d);
-  const usual = (d: ActivityDay) => !isFederalHoliday(d.date) && !inShutdownWindow(d.date);
+  const usual = (d: ActivityDay) => dolClosedName(d.date) === null && !inShutdownWindow(d.date);
 
   return {
     periods,

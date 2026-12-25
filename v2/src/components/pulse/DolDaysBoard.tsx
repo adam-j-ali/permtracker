@@ -8,7 +8,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { PagedTable } from "@/components/ui/paged-table";
 import { weekTotals, weekTrend, type DolDay, type WeekTotals } from "@/lib/dolDays";
 import { formatInt } from "@/lib/format";
-import { federalHolidayName } from "@/lib/perm";
+import { dolClosedName } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { monthDay, weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -50,7 +50,7 @@ export function DolDaysBoard({
   if (!newest) return null;
   const perm = weekTotals(days, "perm");
   const wage = weekTotals(days, "wage");
-  const holidays = [...new Set(days.slice(0, 7).flatMap((d) => federalHolidayName(d.date) ?? []))];
+  const holidays = [...new Set(days.slice(0, 7).flatMap((d) => dolClosedName(d.date) ?? []))];
   const max = Math.max(1, ...tableDays.flatMap((d) => [d.perm ?? 0, d.wage ?? 0]));
   const Heading = level === 3 ? "h3" : "h2";
 
@@ -92,7 +92,7 @@ export function DolDaysBoard({
               { key: "wage", label: "Wage determinations", className: "py-1.5 font-bold", keys: tableDays.map((d) => d.wage ?? null), descending: true },
             ]}
             rows={tableDays.map((d) => {
-              const holiday = federalHolidayName(d.date);
+              const holiday = dolClosedName(d.date);
               const dayName = weekdayName(d.date) ?? "";
               const weekend = dayName === "Saturday" || dayName === "Sunday";
               return (

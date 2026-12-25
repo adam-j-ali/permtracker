@@ -1,7 +1,7 @@
 import { addDays, format, parseISO } from 'date-fns';
 
 import { PREMIUM_I140_BUSINESS_DAYS, PREMIUM_I140_E13_E21_BUSINESS_DAYS } from '../constants';
-import { isBusinessDay } from '../dates/holidays';
+import { federalOfficesOpen } from '../dates/closings';
 import { validateISODate } from '../dates';
 import { longDate } from '../../months';
 import { petitionFormOf, type EbCategory } from '../greenCard';
@@ -74,11 +74,9 @@ export function i140PremiumClassOf(c: { ebCategory?: string | null; i140Category
   return c.ebCategory === 'EB-1C' || c.ebCategory === 'EB-2-NIW' || c.i140Category === 'EB-2-NIW' ? 'e13OrNiw' : 'standard';
 }
 
-const CLOSED_BY_ORDER: ReadonlySet<string> = new Set(closed.closings.map((c) => c.day));
-
 /** A day the premium clock counts: 8 CFR 106.4(e)(22) leaves out weekends, federal holidays and days the government is closed. */
 export function isPremiumBusinessDay(day: string): boolean {
-  return isBusinessDay(day) && !CLOSED_BY_ORDER.has(day);
+  return federalOfficesOpen(day);
 }
 
 /** The newest closing in a reader's words, for every place that says what a business day is. */

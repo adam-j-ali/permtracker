@@ -24,7 +24,7 @@ import { clockLabel, dayFromNumber, dayNumber } from "@/lib/time";
 import { MONTH_ABBR, shortDate, weekdayName } from "@convex/lib/months";
 
 import { isWorkday } from "@/lib/decisionPeriods";
-import { federalHolidayName } from "@/lib/perm";
+import { dolClosedWords } from "@/lib/perm";
 import { inShutdownWindow } from "@/lib/permShutdown2025";
 
 import { againstOf, type Pick } from "./pick";
@@ -86,9 +86,9 @@ export function viewOf(s: StepSeries, p: Period, today: string): PeriodView {
  */
 export function offWords(day: string): string {
   const name = shortDate(day) ?? day;
-  const holiday = federalHolidayName(day);
+  const closed = dolClosedWords(day);
   if (inShutdownWindow(day)) return `${name} was during the October 2025 shutdown, when DOL's PERM work stopped.`;
-  if (holiday) return `${name} was ${holiday}, a federal holiday.`;
+  if (closed) return `${name} was ${closed}.`;
   return `${name} was a ${weekdayName(day) ?? "weekend day"}, outside DOL's working week.`;
 }
 

@@ -200,6 +200,9 @@ export {
   getFederalHolidays,
   isFederalHoliday,
   federalHolidayName,
+  dolClosedName,
+  dolClosedWords,
+  federalOfficesOpen,
   isBusinessDay,
   type FederalHoliday,
   // Method date utilities
