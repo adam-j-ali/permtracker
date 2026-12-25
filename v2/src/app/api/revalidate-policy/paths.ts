@@ -26,6 +26,7 @@ export const POLICY_PAGES = [
   "/seasonal-cases",
   // Whether the H-4 work permit is still allowed, from DHS's own list of rules.
   "/h-4-visa",
+  "/opt-tracker",
 ] as const;
 
 /**

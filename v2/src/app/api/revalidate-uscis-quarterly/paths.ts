@@ -20,6 +20,7 @@ export const USCIS_QUARTERLY_PAGES = [
   // TPS and DACA print their form's quarter (the I-821 and I-821D medians).
   "/tps",
   "/daca",
+  "/opt-tracker",
   // Every program at a glance: each USCIS form's tile prints its quarter's median.
   "/perm-by-the-numbers",
   "/",

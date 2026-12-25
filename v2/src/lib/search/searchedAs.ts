@@ -18,6 +18,7 @@ export const SEARCHED_AS: Readonly<Record<string, readonly string[]>> = {
   "/methodology": ["how perm tracker calculates"],
   "/nvc-processing-times": ["nvc processing time", "nvc"],
   "/nvc-waiting-list": ["nvc waiting list"],
+  "/opt-tracker": ["opt tracker"],
   "/opt-employers": ["opt employers that sponsor green card"],
   "/perm-attorneys": ["perm attorney"],
   "/perm-attorneys/browse": ["list of perm law firms"],

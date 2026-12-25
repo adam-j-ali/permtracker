@@ -1590,7 +1590,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               <SearchParamsBoundary>
                 <OptWorkPermits quarters={optQuarters} search={searchOn()} />
               </SearchParamsBoundary>{" "}
-              <p className="mt-3 max-w-3xl text-base leading-relaxed">
+              <p className="mt-3 flex max-w-3xl flex-wrap gap-x-6 text-base leading-relaxed">
+                <Link href="/opt-tracker" className="link font-bold inline-flex min-h-11 items-center">
+                  <span>The OPT tracker</span>
+                </Link>{" "}
                 <Link href="/premium-processing" className="link font-bold inline-flex min-h-11 items-center">
                   <span>Premium processing for OPT and STEM OPT</span>
                 </Link>

@@ -1831,6 +1831,14 @@
   "mask": "figures"
  },
  {
+  "slug": "opt-tracker",
+  "path": "/opt-tracker",
+  "title": "OPT tracker",
+  "label": "USCIS's posted time for OPT and STEM OPT work permits, and how many are filed, approved and waiting each quarter.",
+  "shot": "opt-tracker.png",
+  "mask": "figures"
+ },
+ {
   "slug": "niw-processing-time",
   "path": "/niw-processing-time",
   "title": "NIW processing time",

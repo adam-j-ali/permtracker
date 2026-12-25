@@ -245,6 +245,13 @@ export default async function OptEmployersPage() {
             </p>
           ) : null}{" "}
           <p>
+            Waiting on a work permit?{" "}
+            <Link href="/opt-tracker" className="link">
+              <KeepWhole>{"The OPT tracker"}</KeepWhole>
+            </Link>
+            .
+          </p>{" "}
+          <p>
             Planning the next step?{" "}
             <Link href="/tools/h1b-lottery-odds-calculator" className="link">
               <KeepWhole>{"The H-1B lottery odds for a job"}</KeepWhole>

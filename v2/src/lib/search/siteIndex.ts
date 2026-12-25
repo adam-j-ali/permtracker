@@ -66,6 +66,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/premium-processing": "premium processing i-907 i907 pp fee cost how much 15 business days 30 45 refund expedite faster forms h-1b o-1 opt",
   "/eb-1-green-card": "eb-1 eb1 eb-1a eb1a eb-1b eb1b eb-1c eb1c extraordinary ability outstanding professor researcher multinational manager executive processing time priority workers i-140 tracker",
   "/h-4-visa": "h-4 h4 h-4 ead h4 ead h-4 visa h4 work permit spouse dependent c26 (c)(26) i-539 i-765 processing time extension renewal status tracker",
+  "/opt-tracker": "opt tracker opt status check stem opt extension f-1 work permit ead (c)(3) c3 i-765 processing time how long pending approved",
   "/niw-processing-time": "niw eb-2 niw eb2 niw eb2niw national interest waiver i-140 i140 self petition how long processing time wait premium processing i-907 45 business days scops service center",
   "/o1-visa-processing-time": "o-1 o1 o-1a o-1b o-2 o1a o1b extraordinary ability visa petition i-129 how long processing time wait premium processing i-907 scops service center",
   "/policy-changes": "policy changes news rule rules proposed rule final rule federal register executive order proclamation bill congress court case ruling lawsuit supreme court scotus docket oral argument granted decided opinion balca",
