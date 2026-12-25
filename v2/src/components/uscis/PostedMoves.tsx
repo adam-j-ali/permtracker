@@ -2,7 +2,7 @@ import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react/ssr";
 
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
-import { movesSentence, moveWords, type PostedMoves as Moves } from "@/lib/postedMoves";
+import { movesLine, movesSentence, moveWords, type PostedMoves as Moves } from "@/lib/postedMoves";
 import { FoldCaret } from "@/components/data/Fold";
 
 export const POSTED_MOVES_ID = "went-up-or-down";
@@ -11,6 +11,8 @@ const day = (iso: string) => formatAsOf(iso) ?? iso;
 
 export const postedMovesQuestion = (form: string) => `Did the ${form} processing time go up or down?`;
 export const postedMovesAnswer = (form: string, moves: Moves) => movesSentence(form, moves, day);
+
+export const postedMovesLine = (moves: Moves) => movesLine(moves, day);
 
 /** What changed in USCIS's newest posting of a form's times, category by category, above the times themselves. */
 export function PostedMoves({ form, moves }: { form: string; moves: Moves }) {

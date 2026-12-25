@@ -94,6 +94,22 @@ export function moveWords(m: PostedMove): string {
   return `${parts.join(", ")} of ${m.offices} offices`;
 }
 
+/** The change itself in one short line, for the closed heading over it. */
+export function movesLine(m: PostedMoves, day: (iso: string) => string): string {
+  const since = `since ${day(m.was)}`;
+  if (m.moved.length === 0) return `No time changed ${since}.`;
+  const only = m.total === 1 ? m.moved[0]! : null;
+  if (only?.one) {
+    const by = Math.round(Math.abs(only.one.now - only.one.before) * 10) / 10;
+    return `${only.one.now > only.one.before ? "Up" : "Down"} ${months(by)} ${since}, to ${months(only.one.now)}.`;
+  }
+  const parts = only
+    ? [only.up > 0 ? `up at ${only.up}` : null, only.down > 0 ? `down at ${only.down}` : null]
+    : [m.longer > 0 ? `${m.longer} up` : null, m.shorter > 0 ? `${m.shorter} down` : null, m.mixed > 0 ? `${m.mixed} both ways` : null];
+  const said = parts.filter(Boolean).join(", ");
+  return `${said.charAt(0).toUpperCase()}${said.slice(1)} of ${only ? `${only.offices} offices` : `${m.total} categories`} ${since}.`;
+}
+
 /** The answer in one sentence, for the page's text, its FAQ data and anyone quoting it. */
 export function movesSentence(form: string, m: PostedMoves, day: (iso: string) => string): string {
   const head = `In its ${day(m.on)} posting, USCIS `;
