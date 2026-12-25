@@ -24,7 +24,7 @@ export function TimelinePicturePanel({ form, labor }: { form: TimelineInput; /**
   return (
     <div>
       <p className="max-w-prose text-base leading-relaxed text-soft">
-        {result.cards.length + before.length > 1 ? "Your whole road in one picture, then one for each form" : "One for each form"}, from your dates. It shows no case number and no name.
+        {result.cards.length + before.length > 1 ? "Your whole road in one picture, then one for each form, from your dates." : "Drawn from your dates."} It shows no case number and no name.
       </p>{" "}
       <TimelinePictures cards={result.cards} before={before} event="timeline_picture_shared" className="mt-4" />
     </div>
