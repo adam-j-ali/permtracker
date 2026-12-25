@@ -51,6 +51,7 @@ import { getCoverageWindows, type CoverageWindows } from "@/lib/db/decidedDays";
 import { getLiveMirrorSize } from "@/lib/db/publicData";
 import {
   fillZeros,
+  checksAfterFile,
   outcomeByQuarter,
   pace,
   weekdayExtremes,
@@ -151,8 +152,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
   // The decisions chart's every view (day, week, month, year, each against a year earlier), from both records.
   const views = decisionViews(disclosure?.days ?? [], live?.days ?? [], today);
   // The live scan is the current instrument, so it sets the headline pace. The
-  // disclosure series is the fallback, never a splice of the two: the 43 days
-  // between them hold no measurement at all.
+  // disclosure series is the fallback, never a splice of the two.
   const current = live?.days.length ? live : disclosure;
   // Days with no record between the two series, read off the series.
   const lastDisclosed = disclosure?.days.at(-1)?.date;
@@ -167,8 +167,10 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
   // corpus, so a day with no row is a day DOL decided nothing. The live scan
   // is contiguous and needs no fill.
   const record: ActivityDay[] = fillZeros(disclosure?.days ?? []);
+  // The days only our check holds: DOL's newest file covers the check's first weeks too.
+  const liveOnly = checksAfterFile(record, live?.days ?? []);
   const profile = weekdayProfile(record);
-  const quarters = outcomeByQuarter([...record, ...(live?.days ?? [])]);
+  const quarters = outcomeByQuarter([...record, ...liveOnly]);
   const extremes = weekdayExtremes(record, 5);
   const idleWeekdays = zeroWeekdays(record);
   const recordTotal = record.reduce((a, b) => a + b.total, 0);
@@ -196,14 +198,16 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
       {series.length > 0 ? (
         <FigurePlate
           title="Decisions per week"
-          subject="Every week in the record, with its holes left open"
+          subject={gapDays && gapDays > 0 ? "Every week in the record, with its holes left open" : "Every week in the record"}
           caption={
             <>
-              A week at the floor and a break in the line mean opposite things.
+              {gapDays && gapDays > 0 ? "A week at the floor and a break in the line mean opposite things. " : null}
               At the floor DOL decided nothing: October 2025 is three straight
-              weeks there, two determinations in thirty days. The one break is
-              a gap in our own record. This page doesn{"\u2019"}t establish why
-              October stopped.
+              weeks there, two determinations in thirty days.{" "}
+              {gapDays && gapDays > 0
+                ? "The one break is a gap in our own record."
+                : "Where the two lines run side by side, both records count the same days."}{" "}
+              This page doesn{"\u2019"}t establish why October stopped.
             </>
           }
           source="DOL PERM disclosure files and flag.dol.gov"
@@ -352,15 +356,12 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
       ) : null}
 
       {series.length > 0 ? (
-        <FinePrint summary="The break, and October 2025" className="mt-4">
-          <p>
-            The quarterly disclosure file ends{" "}
-            {fileEnds ?? "with its last quarter"} and our
-            daily check of DOL&apos;s case status begins{" "}
-            {dateWords(live?.days[0]?.date) ?? "later"}
-            {gapDays !== null ? `. Drawing those ${gapDays} days as zero` : ". Drawing that gap as zero"}{" "}
-            would invent a second national stoppage that never happened.
-          </p>{" "}
+        <FinePrint summary={gapDays && gapDays > 0 ? "The break, and October 2025" : "October 2025"} className="mt-4">
+          {gapDays && gapDays > 0 ? (
+            <p>
+              {`The quarterly disclosure file ends ${fileEnds ?? "with its last quarter"} and our daily check of DOL's case status begins ${dateWords(firstObserved) ?? "later"}. The ${gapDays} days between them were counted by neither, so they're left out.`}
+            </p>
+          ) : null}{" "}
           <p>
             October 2025 ended when DOL announced on the 31st that it had{" "}
             <a

@@ -316,6 +316,15 @@ export interface OutcomeQuarter {
 }
 
 /**
+ * Our daily check's days after DOL's file ends. The two records overlap once a new quarterly file lands, and the file
+ * wins every day it holds, so a count over both adds these alone.
+ */
+export function checksAfterFile<T extends { date: string }>(file: readonly { date: string }[], checks: readonly T[]): T[] {
+  const fileTo = file.at(-1)?.date ?? "";
+  return checks.filter((d) => d.date > fileTo);
+}
+
+/**
  * The outcome mix per federal quarter.
  *
  * A share rather than a count, because a count moves with how many cases DOL

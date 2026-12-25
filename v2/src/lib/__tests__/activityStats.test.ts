@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   MIN_DAYS_FOR_WEEK,
+  checksAfterFile,
   fillZeros,
   isWeekend,
   outcomeByQuarter,
@@ -290,6 +291,14 @@ describe("weekdayExtremes", () => {
 
   it("handles an empty series without throwing", () => {
     expect(weekdayExtremes([], 5)).toEqual({ busiest: [], quietest: [] });
+  });
+});
+
+describe("checksAfterFile", () => {
+  it("adds only the days DOL's file doesn't hold", () => {
+    const checks = [day("2026-08-26", 5), day("2026-09-30", 6), day("2026-10-01", 7)];
+    expect(checksAfterFile([day("2026-06-30", 1), day("2026-09-30", 9)], checks).map((d) => d.date)).toEqual(["2026-10-01"]);
+    expect(checksAfterFile([], checks)).toHaveLength(3);
   });
 });
 
