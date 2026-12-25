@@ -9,8 +9,10 @@
  * (`currentToolCall`), so an assistant or a script that learned an older list keeps working.
  */
 import { RECORD_SETS } from "@/lib/search/recordSets";
+import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
 import { QUARTERLY_FAMILIES } from "./quarterlyFamilies";
+import { receiptLookupOpen } from "./receiptLookupOpen";
 import { READ_WORDS as W } from "./readWords";
 import type { EndpointDoc, ParamDoc } from "./openapi";
 
@@ -58,12 +60,25 @@ const LOOK_UP = { employer: "lookupEmployer", soc_code: "lookupSoc", answer: "lo
 const byValue = (selector: string, values: Readonly<Record<string, string>>) =>
   Object.fromEntries(Object.entries(values).map(([value, id]) => [id, { [selector]: value }]));
 
+const RECEIPTS = receiptLookupOpen();
+
+/** One receipt number's last status, for a caller with a key. Offered only while the lookup is open. */
+const RECEIPT_STATUS: AssistantTool = {
+  name: "get_receipt_status",
+  title: "Get one receipt number's last status",
+  description:
+    "The last status we saw for one USCIS receipt number, and the day. Needs a free API key. Only the person's own case, or one whose owner asked, never a range. Say it's the last status seen and link USCIS's page, the authority. checked: false means we haven't checked it, not that there's no such case.",
+  ops: { getReceiptStatus: {} },
+  words: { receipt: "Three letters and ten digits, one number." },
+  example: { receipt: EXAMPLE_RECEIPT },
+};
+
 export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   {
     name: "get_case",
     title: "Get a case by its number",
     description:
-      `${W.getCase} A pending PERM case adds its place in the queue. Not for USCIS receipt numbers.`,
+      `${W.getCase} A pending PERM case adds its place in the queue. Not for USCIS receipt numbers${RECEIPTS ? ": those are get_receipt_status" : ""}.`,
     ops: { getCase: {} },
     example: { caseNumber: "G-100-26045-123456" },
   },
@@ -176,6 +191,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     },
     example: { form: "I-485" },
   },
+  ...(RECEIPTS ? [RECEIPT_STATUS] : []),
   {
     name: "get_uscis_figures",
     title: "Get USCIS processing times and form figures",

@@ -99,6 +99,7 @@ const planValidator = v.object({
   exportRows: v.number(),
   exportRowsPerDay: v.number(),
   liveLookupsPerDay: v.number(),
+  receiptLookupsPerDay: v.number(),
   webhookEndpoints: v.number(),
   webhookWatches: v.number(),
 });

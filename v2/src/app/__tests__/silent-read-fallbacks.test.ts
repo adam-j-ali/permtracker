@@ -68,7 +68,7 @@ const LIB_ALLOWED: Record<string, number> = {
   "src/lib/ai/providers.ts": 1,
   "src/lib/api/employerLookup.ts": 1,
   "src/lib/lists/listCache.ts": 1,
-  "src/lib/api/webhooksApi.ts": 1,
+  "src/lib/api/route.ts": 1,
   "src/lib/auth/authGate.ts": 1,
   "src/lib/uscis/torchClient.ts": 2,
 };

@@ -97,6 +97,16 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > table `uscis_chart_months`, read from USCIS's notice once a day since October 2026
 > (`scripts/ingest_uscis_charts.py`). Older months are pictures on USCIS's page and aren't held.
 >
+> **One receipt number's last status (built, not offered yet).** `POST /v1/uscis/receipt-status` with
+> `{"receipt": "..."}` answers through `getReceiptLastStatus` (`src/lib/api/receiptStatus.ts`), and so does the
+> assistants' `get_receipt_status`, with a key. The number is never in an address, a log line, an error, the answer or a
+> count, and `receiptStatus.test.ts` holds that. `statusSince` is USCIS's own day from the receipt's history, and
+> `firstSeenOn` is ours. The day's count is `perm_docs` `api_receipt_<date>`, charged before the read
+> (`receiptLookupsPerDay` in `convex/lib/apiPlans.ts`). `RECEIPT_LOOKUP_API_OPEN=on` in the site's environment opens the
+> endpoint, the tool and their docs together; the docs are built with the site, so it takes a build. Until then the
+> address answers `unknown_endpoint`. Its Privacy Policy and API terms text ships first, and the version, its entry in
+> `src/lib/api/changes.ts` and the SDKs' release go with the switch.
+>
 > **The last day to file the I-140 (1.23.0).** `/v1/cases` and `/v1/cases/{caseNumber}` give `i140FileBy` on a
 > certified PERM, and the cases export ends with `i140_file_by`, from
 > the decision day in DOL's file alone (`src/lib/i140LastDay.ts`, over `calculateI140FilingDeadline`). A certification

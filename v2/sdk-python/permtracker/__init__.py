@@ -29,7 +29,7 @@ from typing import Any, Callable, Optional
 
 __all__ = ["PermTracker", "PermTrackerError", "Answer", "CsvExport", "Usage", "verify_webhook", "WEBHOOK_EVENTS",
            "EXPORT_KINDS", "DEFAULT_BASE_URL", "__version__"]
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 WEBHOOK_EVENTS = ("case.status_changed", "employer.moved", "bulletin.published", "queue.moved", "processing_times.updated",
                   "receipt.status_changed", "receipt_block.updated")
 EXPORT_KINDS = ("cases", "employers", "law-firms", "occupations")
@@ -319,6 +319,12 @@ class PermTracker:
         """USCIS's quarterly figures, one family: daca_active, daca_requests, tps, u_visa, t_visa, vawa, sij, sij_timing,
         waivers, eb5_i526 or eb5_i526e."""
         return self.get("/uscis/figures", {"family": family})
+
+    def receipt_status(self, receipt: str) -> Answer:
+        """The last status PERM Tracker saw for one USCIS receipt number, for your own case or one whose owner asked
+        you to check it. The number goes in the request's body, never the address. Counts against its own daily limit
+        too. checked is False when the number hasn't been checked, which says nothing about whether the case exists."""
+        return self.request("/uscis/receipt-status", method="POST", payload={"receipt": receipt})
 
     def receipt_months(self, form: Optional[str] = None) -> Answer:
         """One USCIS form's approval shares by the month USCIS received the cases, newest first. I-485 unless form says."""

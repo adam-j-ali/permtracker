@@ -42,7 +42,7 @@ describe("every /v1 route follows the same rules", () => {
   });
 
   it("lets a call in through one of the shared doors, never a check written in the route", () => {
-    const doors = /apiGet(?:<[^>]*>)?\(|entitySearchRoute\(|entityBySlugRoute\(|keylessGet\(|admitKeyed\(|authenticate\(|from "@\/lib\/api\/webhooksApi"/;
+    const doors = /api(?:Get|Post)(?:<[^>]*>)?\(|entitySearchRoute\(|entityBySlugRoute\(|keylessGet\(|admitKeyed\(|authenticate\(|from "@\/lib\/api\/webhooksApi"/;
     for (const r of ROUTES) {
       if (DESCRIBING.has(r.path) || r.path === CATCH_ALL) continue;
       expect(doors.test(r.src), `${r.path} admits calls its own way`).toBe(true);

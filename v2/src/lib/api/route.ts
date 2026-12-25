@@ -22,6 +22,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 
 import { SITE_URL } from "@/lib/constants/site";
+import { API_BASE } from "./addresses";
 import { SCOPE_LABELS, hasScope, type ApiScope } from "@convex/lib/apiPlans";
 import { authenticate, type ApiCaller } from "./auth";
 import { errorAnchor, errorTitle } from "./errors";
@@ -65,6 +66,25 @@ export function apiError(
     },
     { status, headers },
   );
+}
+
+/** What an address under /v1 that isn't an endpoint answers, one that isn't open yet included. */
+export function unknownEndpoint(): NextResponse {
+  return apiError(404, "unknown_endpoint", `There's no endpoint at this address. The list is at ${API_BASE}.`, { url: API_BASE });
+}
+
+const BODY_MAX = 4096;
+
+/** A request's JSON object, or null for anything else or more than 4 KB. */
+export async function readJsonBody(request: Request): Promise<Record<string, unknown> | null> {
+  const text = await request.text().catch(() => "");
+  if (text.length === 0 || text.length > BODY_MAX) return null;
+  try {
+    const v: unknown = JSON.parse(text);
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 
 export type KeyCaller = Extract<ApiCaller, { kind: "key" }>;
@@ -199,6 +219,37 @@ export function apiGet<P extends Record<string, string>>(
     } catch (err) {
       console.error("[api] read failed", url.pathname, err instanceof Error ? err.message : err);
       return apiError(500, "internal_error", "Something went wrong on our side. Nothing was counted. Try again shortly.");
+    }
+    return readResponse(result, settle(admitted, result.ok || result.status === 404, !result.ok));
+  };
+}
+
+/**
+ * Wrap a read whose question comes in the body as a POST handler, for a question an address mustn't carry. Nothing
+ * the caller sent is logged or repeated: a failure is logged by the endpoint's documented path and its kind alone.
+ */
+export function apiPost(
+  path: string,
+  fields: readonly string[],
+  shape: string,
+  run: (caller: KeyCaller, body: Record<string, unknown>) => Promise<ReadResult<unknown>>,
+) {
+  return async function POST(request: Request): Promise<NextResponse> {
+    const admitted = await admitKeyed(request);
+    if (admitted instanceof NextResponse) return admitted;
+    if (new URL(request.url).search) {
+      return apiError(400, "bad_request", `${shape} Nothing goes in the address.`, { headers: settle(admitted, false) });
+    }
+    const body = await readJsonBody(request);
+    if (!body || Object.keys(body).length !== fields.length || !fields.every((f) => typeof body[f] === "string")) {
+      return apiError(400, "bad_request", shape, { headers: settle(admitted, false) });
+    }
+    let result: ReadResult<unknown>;
+    try {
+      result = await run(admitted.caller, body);
+    } catch (err) {
+      console.error("[api] read failed", path, err instanceof Error ? err.name : typeof err);
+      return apiError(500, "internal_error", "Something went wrong on our side. Try again shortly.");
     }
     return readResponse(result, settle(admitted, result.ok || result.status === 404, !result.ok));
   };

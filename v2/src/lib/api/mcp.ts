@@ -50,6 +50,7 @@ import { logShapeMiss } from "./mcpLog";
 import { ASSISTANT_TOOLS, operationOf, toolParams, type ToolArgs } from "./mcpTools";
 import { API_VERSION, TOOL_ENDPOINTS, toolName, type EndpointDoc, type ParamDoc } from "./openapi";
 import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue, searchEntities, type ReadResult } from "./reads";
+import { lookUpReceipt } from "./receiptStatus";
 import { readRecordLists, searchRecordList } from "./recordReads";
 import { lookupSoc } from "./socLookup";
 import { lookupAnswer } from "./answerLookup";
@@ -91,8 +92,13 @@ async function admit(caller: ApiCaller): Promise<string | null> {
   return null;
 }
 
+/** What a tool that answers nobody without a key says. */
+const NEEDS_KEY =
+  "This needs a free key. Make one in Settings, under API keys, and connect with it in the Authorization header: https://permtracker.app/settings";
+
 /** Run a read under the caller's limits and turn its answer into tool output. */
 async function answer(caller: ApiCaller, tool: string, e: EndpointDoc, read: () => Promise<ReadResult<unknown>>): Promise<ToolResult> {
+  if (e.keyOnly && caller.kind === "anonymous") return text(NEEDS_KEY, true);
   const refused = await admit(caller);
   if (refused) return text(refused, true);
   let r: ReadResult<unknown>;
@@ -197,6 +203,9 @@ const RUNNERS: Record<string, (a: ToolArgs, caller: ApiCaller) => Promise<ReadRe
       new URLSearchParams(["filters", "by", "sort", "q", "page"].flatMap((k) => (str(a[k]) === null ? [] : [[k, str(a[k])!]]))),
       caller.kind === "key" ? caller.account : null,
     ),
+  // `answer` has already refused a caller with no key, or a sandbox one.
+  getReceiptStatus: async (a, caller) =>
+    caller.kind === "key" ? lookUpReceipt(caller, a.receipt) : { ok: false, status: 403, code: "missing_scope", message: NEEDS_KEY },
   getTimelines: (a) => readTimelines({ office: str(a.office), consulate: str(a.consulate), center: str(a.center), view: str(a.view), basis: str(a.basis), step: str(a.step), time: str(a.time), countedBy: str(a.countedBy) }),
   getAccuracy: () => readAccuracy(),
 };

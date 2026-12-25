@@ -46,6 +46,9 @@ check(nokey.lookup_employer("Acme").data == {"match": "exact"} and "Authorizatio
 check(nokey.lookup_soc("15-1252").data == {"match": "exact"} and "/lookup/soc?q=15-1252" in calls[-1][0]
       and "Authorization" not in calls[-1][1], "the SOC lookup needs no key and sends q")
 figures = PermTracker(api_key=KEY, transport=transport(200, {"data": {"form": "I-485"}, "meta": {}}))
+figures.receipt_status("SRC3512312345")
+check(calls[-1][0] == "https://permtracker.app/v1/uscis/receipt-status" and sent[-1] == ("POST", b'{"receipt": "SRC3512312345"}'),
+      "a receipt number to look up goes in the body, never the address")
 for call, want in [
     (lambda: figures.receipt_blocks(), "/v1/uscis/receipt-blocks"),
     (lambda: figures.receipt_blocks("I-765", near="IOE09366"), "/v1/uscis/receipt-blocks?form=I-765&near=IOE09366"),

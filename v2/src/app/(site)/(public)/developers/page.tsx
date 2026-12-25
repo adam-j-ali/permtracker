@@ -43,6 +43,7 @@ import { RETRY_DELAYS_MS, WEBHOOK_EVENTS, WEBHOOK_EVENT_LABELS } from "@convex/l
 import { API_CHANGES } from "@/lib/api/changes";
 import { API_ERRORS, errorAnchor } from "@/lib/api/errors";
 import { API_BASE, API_VERSION, ENDPOINTS, MCP_TOOLS, MCP_URL, TAGS } from "@/lib/api/openapi";
+import { receiptLookupOpen } from "@/lib/api/receiptLookupOpen";
 import { RETIRED_TOOLS } from "@/lib/api/mcpTools";
 import { longDate } from "@convex/lib/months";
 import { SANDBOX_CASE_NUMBERS } from "@/lib/api/sandbox";
@@ -342,6 +343,7 @@ export default function DevelopersPage() {
                   ["Rows in one export", free.exportRows, plus.exportRows],
                   ["Export rows a day", free.exportRowsPerDay, plus.exportRowsPerDay],
                   ["Live DOL lookups a day", free.liveLookupsPerDay, plus.liveLookupsPerDay],
+                  ...(receiptLookupOpen() ? ([["USCIS receipt lookups a day", free.receiptLookupsPerDay, plus.receiptLookupsPerDay]] as const) : []),
                   ["Webhook endpoints", free.webhookEndpoints, plus.webhookEndpoints],
                   ["Watched cases and employers", free.webhookWatches, plus.webhookWatches],
                 ] as const
@@ -682,13 +684,13 @@ export default function DevelopersPage() {
           <div>
             <h3 className="font-heading text-lg font-bold">Claude</h3>{" "}
             <p className="mt-1 text-sm leading-relaxed text-soft">
-              Add a custom connector with this address. No key needed.
+              Add a custom connector with this address. No key needed{receiptLookupOpen() ? ", except to look up a receipt number" : ""}.
             </p>
             <Code>{MCP_URL}</Code>
           </div>{" "}
           <div>
             <h3 className="font-heading text-lg font-bold">Claude Code</h3>{" "}
-            <p className="mt-1 text-sm leading-relaxed text-soft">The header is optional.</p>
+            <p className="mt-1 text-sm leading-relaxed text-soft">The header is optional{receiptLookupOpen() ? ", except to look up a receipt number" : ""}.</p>
             <Code>{`claude mcp add --transport http permtracker \\\n${MCP_URL} \\\n--header "Authorization: Bearer YOUR_KEY"`}</Code>
           </div>{" "}
           <div>

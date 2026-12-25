@@ -1569,3 +1569,19 @@ export const AccuracySchema = z
     unreadable,
   })
   .describe("How close PERM Tracker's estimates land, graded against what DOL and the State Department did.");
+
+export const ReceiptStatusSchema = z
+  .looseObject({
+    checked: z.boolean().describe("False when we haven't checked this number, which says nothing about whether the case exists."),
+    form: z.string().nullable().describe("The form USCIS names for it, like I-485, when we have it."),
+    status: z.string().nullable().describe("The last status we saw, in USCIS's own words."),
+    group: z.string().nullable().describe("What the status amounts to: waiting, rfe, approved, denied, revoked, rejected, withdrawn, closed, decided or other."),
+    checkedOn: z.string().nullable().describe("The day we last checked it, YYYY-MM-DD."),
+    statusSince: z.string().nullable().describe("The day USCIS gives for that status, YYYY-MM-DD, when we have it."),
+    firstSeenOn: z.string().nullable().describe("The day we first saw that status, YYYY-MM-DD. It can be later than USCIS's own day."),
+    receivedMonth: z.string().nullable().describe("The month USCIS received the case, YYYY-MM, when known."),
+    note: z.string().describe("What the answer is, in a sentence. Show it with the status."),
+    uscisUrl: z.string().describe("USCIS's own case status page, the authority. The number is typed there."),
+    unreadable: z.array(z.string()).describe("The fields that couldn't be read this time. A null not named here means we don't have it."),
+  })
+  .describe("The last status we saw for one USCIS receipt number.");

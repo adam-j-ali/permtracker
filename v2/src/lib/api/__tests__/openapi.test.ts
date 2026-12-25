@@ -3,9 +3,9 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { API_ERRORS, errorAnchor } from "../errors";
+import { ALL_API_ERRORS, API_ERRORS, errorAnchor } from "../errors";
 import { ASSISTANT_TOOLS, toolFor } from "../mcpTools";
-import { ENDPOINTS, MCP_TOOLS, TAGS, TOOL_ENDPOINTS, openApiDocument, toolName } from "../openapi";
+import { ALL_ENDPOINTS, ENDPOINTS, MCP_TOOLS, TAGS, TOOL_ENDPOINTS, openApiDocument, toolName } from "../openapi";
 import { sandboxAnswer } from "../sandbox";
 import { MetaSchema, ProblemSchema } from "../schemas";
 import { WEBHOOK_EVENTS, WEBHOOK_PAYLOAD_VERSION } from "@convex/lib/webhookSign";
@@ -39,7 +39,7 @@ describe("the API description matches the API", () => {
   it("describes every route, and every described path has a route", () => {
     // The spec itself and the index describe the API rather than being part of it.
     const routes = routePaths().filter((p) => p !== "/openapi.json");
-    expect([...new Set(ENDPOINTS.map((e) => e.path))].sort()).toEqual(routes);
+    expect([...new Set(ALL_ENDPOINTS.map((e) => e.path))].sort()).toEqual(routes);
   });
 
   it("puts every endpoint in the OpenAPI document", () => {
@@ -55,7 +55,7 @@ describe("the API description matches the API", () => {
       const file = join(V1, ...path.split("/").filter(Boolean).map((seg) => seg.replace(/^\{(.+)\}$/, "[$1]")), "route.ts");
       const src = readFileSync(file, "utf8");
       const exported = [...src.matchAll(/export (?:const|async function|function) (GET|POST|DELETE|PUT|PATCH)\b/g)].map((m) => m[1]).sort();
-      const described = ENDPOINTS.filter((e) => e.path === path).map((e) => e.method ?? "GET").sort();
+      const described = ALL_ENDPOINTS.filter((e) => e.path === path).map((e) => e.method ?? "GET").sort();
       expect(exported, path).toEqual(described);
     }
   });
@@ -271,7 +271,7 @@ describe("the error catalogue is the errors", () => {
       for (const m of src.matchAll(/code: "([a-z_]+)" as const/g)) sent.add(m[1]!);
     }
     expect(sent.size).toBeGreaterThan(12);
-    const known = new Set(API_ERRORS.map((e) => e.code));
+    const known = new Set(ALL_API_ERRORS.map((e) => e.code));
     expect([...sent].filter((c) => !known.has(c)).sort(), "a code the catalogue doesn't list").toEqual([]);
   });
 

@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { authenticate } from "@/lib/api/auth";
 import { exportRowsUsed } from "@/lib/api/exportQuota";
 import { liveLookupsUsed } from "@/lib/api/live";
+import { receiptLookupOpen } from "@/lib/api/receiptLookupOpen";
+import { receiptLookupsUsed } from "@/lib/api/receiptStatus";
 import { apiError } from "@/lib/api/route";
 import { resetsIn, takeMinute, usageFor } from "@/lib/api/usage";
 import { API_PLANS } from "@convex/lib/apiPlans";
@@ -32,9 +34,10 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
   const now = new Date();
   // A sandbox key's calls are never counted, so its usage is zero by design.
-  const [used, live, exported] = sandbox
-    ? [{ today: 0, month: 0 }, { account: 0, all: 0 }, 0]
-    : await Promise.all([usageFor(account, now), liveLookupsUsed(account, now), exportRowsUsed(account, now)]);
+  const receipts = receiptLookupOpen();
+  const [used, live, exported, looked] = sandbox
+    ? [{ today: 0, month: 0 }, { account: 0, all: 0 }, 0, 0]
+    : await Promise.all([usageFor(account, now), liveLookupsUsed(account, now), exportRowsUsed(account, now), receipts ? receiptLookupsUsed(account, now) : 0]);
   const resets = resetsIn(now);
   return NextResponse.json(
     {
@@ -56,6 +59,7 @@ export async function GET(request: Request): Promise<NextResponse> {
           exportRows: plan.exportRows,
           exportRowsPerDay: plan.exportRowsPerDay,
           liveLookupsPerDay: plan.liveLookupsPerDay,
+          ...(receipts ? { receiptLookupsPerDay: plan.receiptLookupsPerDay } : {}),
           webhookEndpoints: plan.webhookEndpoints,
           webhookWatches: plan.webhookWatches,
         },
@@ -76,6 +80,13 @@ export async function GET(request: Request): Promise<NextResponse> {
           // null when today's export count couldn't be read.
           exportRowsToday: exported,
           exportRowsRemainingToday: exported === null ? null : Math.max(0, plan.exportRowsPerDay - exported),
+          // null when today's count couldn't be read. A refused lookup counts, so what's used stops at the plan's number.
+          ...(receipts
+            ? {
+                receiptLookupsToday: looked === null ? null : Math.min(looked, plan.receiptLookupsPerDay),
+                receiptLookupsRemainingToday: looked === null ? null : Math.max(0, plan.receiptLookupsPerDay - looked),
+              }
+            : {}),
           dayResetsInSeconds: resets.day,
           monthResetsInSeconds: resets.month,
           ...(sandbox ? { note: "Sandbox keys aren't counted." } : {}),
