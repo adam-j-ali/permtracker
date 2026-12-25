@@ -8,7 +8,7 @@ import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/pe
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { hasNoGreenCard, travelDocumentOnAsylum, workPermitOnAsylum, type CaseBasis, type NoGreenCardBasis } from "@convex/lib/perm/greenCard";
 import { eta9089Filed, i140Filed, type FiledInput } from "@convex/lib/perm/filed";
-import { greenCardStepStatesOf, isH4StatusOnly, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { greenCardStepStatesOf, isH4StatusOnly, ownRoadNameOf, ownRoadStepStates, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
 import {
   DACA_ROAD,
   H4_ROAD,
@@ -837,7 +837,7 @@ function ownCaseRoad(
   const states = ownRoadStepStates(c as RoadCase) ?? {};
   // A K-2 child rides on the parent's case: its kind is the main case's, and it has only its own steps.
   const child = isDerivative(c as { derivative?: unknown; householdOf?: unknown });
-  const about: MyCaseField[] = [...(child ? [] : [one("caseBasis", "basis", "Kind of case")]), ...spec.about(val).map(([field, kind, name]) => one(field, kind, name))];
+  const about: MyCaseField[] = [...(child ? [] : [{ ...one("caseBasis", "basis", "Kind of case"), ...(isH4StatusOnly(c) ? { reads: ownRoadNameOf(c)! } : {}) }]), ...spec.about(val).map(([field, kind, name]) => one(field, kind, name))];
   const steps: MyRoadStep[] = spec.road.filter(({ id }) => !child || id in states).map(({ id, name }) => {
     const state = states[id as keyof typeof states] ?? "ahead";
     const f = spec.fields[id] ?? { numbers: [], dates: [] };
