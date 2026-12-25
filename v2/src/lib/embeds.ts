@@ -67,6 +67,7 @@ export const EMBEDS: readonly EmbedDef[] = [
   { slug: "reported-timelines", title: "How long each green card step took", blurb: "The typical days for each step, from people who reported their own cases, each person counted once.", href: "/green-card-timelines", height: 1000, group: "chart" },
   { slug: "estimate-checks", title: "How close the estimates land", blurb: "Each kind of date PERM Tracker gives, checked against what DOL and the State Department then did.", href: "/estimate-scorecard", height: 760, group: "chart" },
   { slug: "visa-bulletin", title: "Visa bulletin cutoffs", blurb: "Final action and filing dates by category and country, with the month's movement.", href: "/visa-bulletin", height: 820, group: "chart" },
+  { slug: "nvc-times", title: "NVC processing times", blurb: "The day the National Visa Center has reached on new cases, documents and questions, from the State Department's weekly page.", href: "/nvc-processing-times", height: 690, narrow: { at0: 1440, perVw: 72 }, group: "chart" },
 ];
 
 export const EMBED_GROUP_LABEL: Record<EmbedGroup, string> = {
