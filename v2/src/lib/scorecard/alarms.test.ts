@@ -90,6 +90,32 @@ describe("scorecardAlarms", () => {
     expect(scorecardAlarms(rows, TODAY)[0]).toMatch(/^H-2A, H-2B and CW-1 dates: no case graded yet/);
   });
 
+  const h2a = (recordedOn: string, missDays: number, decided = true, model = "H-2A-filed") =>
+    row({
+      program: "seasonal", model, recordedOn, predicted: "2026-09-10",
+      decidedOn: decided ? `2026-09-${10 + missDays}` : null, outcome: decided ? "CERTIFICATION" : null,
+    });
+  const many = (n: number, of: () => PredictionRow) => Array.from({ length: n }, of);
+  const later = many(1, () => h2a("2026-10-06", 0, false));
+
+  it("doesn't judge H-2A on DOL's fastest cases while the rest are undecided", () => {
+    const early = [...many(40, () => h2a("2026-08-01", 1)), ...many(12, () => h2a("2026-09-28", 20)), ...many(30, () => h2a("2026-09-28", 0, false))];
+    expect(scorecardAlarms([...early, ...later], TODAY)).toEqual([]);
+  });
+
+  it("waits when the whole is nearly decided but its newest fortnight isn't", () => {
+    const rows = [...many(200, () => h2a("2026-08-01", 1)), ...many(12, () => h2a("2026-09-28", 20)), ...many(5, () => h2a("2026-09-28", 0, false))];
+    expect(scorecardAlarms([...rows, ...later], TODAY)).toEqual([]);
+  });
+
+  it("says when a method's newest finished recordings missed by far more, and never of the retired rule", () => {
+    const rows = (model?: string) => [...many(40, () => h2a("2026-08-01", 1, true, model)), ...many(12, () => h2a("2026-09-28", 20, true, model))];
+    expect(scorecardAlarms([...rows(), h2a("2026-10-06", 20)], TODAY)).toEqual([
+      "H-2A-filed dates: those recorded in the 14 days to 2026-10-06 missed by 20 days on 13 cases, against 1 over every finished recording.",
+    ]);
+    expect(scorecardAlarms([...rows("H-2A-start-first-rule"), h2a("2026-10-06", 20)], TODAY)).toEqual([]);
+  });
+
   it("says when a weekly backtest went stale, and not before", () => {
     const at = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
     expect(

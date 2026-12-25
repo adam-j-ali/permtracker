@@ -232,7 +232,7 @@ export interface CompleteGrades {
  * application is recorded in its first week, so graded as decisions arrive a method is judged on DOL's fastest ones:
  * the page's H-2A dates for December 1 to 23, 2025 held 30% on what DOL had decided by the 23rd and 58% in the end.
  */
-export function completeGrades(rows: readonly PredictionRow[]): CompleteGrades {
+export function completeRows(rows: readonly PredictionRow[]): PredictionRow[] {
   const sorted = [...rows].sort((a, b) => a.recordedOn.localeCompare(b.recordedOn));
   let open = 0;
   let take = 0;
@@ -240,12 +240,17 @@ export function completeGrades(rows: readonly PredictionRow[]): CompleteGrades {
     if (r.outcome === null) open += 1;
     if (sorted[i + 1]?.recordedOn !== r.recordedOn && open <= MAX_OPEN_SHARE * (i + 1)) take = i + 1;
   });
-  const graded = sorted.slice(0, take).filter((r) => r.decidedOn && isGradedOutcome(r.outcome, r.program));
+  return sorted.slice(0, take);
+}
+
+export function completeGrades(rows: readonly PredictionRow[]): CompleteGrades {
+  const done = completeRows(rows);
+  const graded = done.filter((r) => r.decidedOn && isGradedOutcome(r.outcome, r.program));
   const grades = graded.map((r) => grade(r, r.decidedOn!));
   const banded = grades.filter((g) => g.inBand !== null);
   return {
-    through: take ? sorted[take - 1]!.recordedOn : null,
-    recorded: take,
+    through: done.at(-1)?.recordedOn ?? null,
+    recorded: done.length,
     graded: graded.length,
     typicalMissDays: median(grades.map((g) => Math.abs(g.errorDays))),
     inBandShare: banded.length ? banded.filter((g) => g.inBand).length / banded.length : null,

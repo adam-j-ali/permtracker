@@ -16,7 +16,11 @@
  *                       the visa bulletin: State being late is nobody's to fix)
  *   the miss worsened   the last RECENT_DAYS' typical miss, on at least
  *                       RECENT_FLOOR cases, is over twice the whole record's
- *                       and more than a week worse
+ *                       and more than a week worse. H-2A, H-2B and CW-1 are
+ *                       read a method at a time over the recordings nearly
+ *                       all decided (completeRows), its newest RECENT_DAYS of
+ *                       recordings against all of them: read by decision day,
+ *                       the newest grades are DOL's fastest cases
  *   a weekly test stale a standing backtest older than BACKTEST_DAYS
  *
  * Plain module, pure functions.
@@ -24,7 +28,7 @@
 
 import { daysBetween } from "@/lib/time";
 
-import { isGradedOutcome, type PredictionRow, type Program } from "./score";
+import { completeRows, H2A_START_FIRST_RULE, isGradedOutcome, MAX_OPEN_SHARE, type PredictionRow, type Program } from "./score";
 
 export const RECORD_GAP_DAYS = 2;
 /**
@@ -56,6 +60,40 @@ const median = (xs: number[]): number => {
 const latest = (xs: (string | null)[]): string | null =>
   xs.reduce<string | null>((a, x) => (x && (a === null || x > a) ? x : a), null);
 
+const missOf = (r: PredictionRow): number => Math.abs(daysBetween(r.predicted, r.decidedOn!));
+const isGraded = (r: PredictionRow): boolean => r.decidedOn !== null && isGradedOutcome(r.outcome, r.program);
+
+/** The recent typical miss against the whole's, when it's over twice it and more than a week worse; null otherwise. */
+function worse(recent: readonly PredictionRow[], whole: readonly PredictionRow[]): { now: number; all: number } | null {
+  if (whole.length < RECENT_FLOOR * 2 || recent.length < RECENT_FLOOR) return null;
+  const now = median(recent.map(missOf));
+  const all = median(whole.map(missOf));
+  return now > 2 * all && now > all + 7 ? { now, all } : null;
+}
+
+/** H-2A, H-2B and CW-1: each method's newest finished recordings against all its finished ones. */
+function seasonalWorse(mine: readonly PredictionRow[]): string[] {
+  const out: string[] = [];
+  for (const [model, rows] of [...Map.groupBy(mine, (r) => r.model)].sort(([a], [b]) => a.localeCompare(b))) {
+    // Its last date was recorded October 15 2026: nothing about it can be fixed any more.
+    if (model === H2A_START_FIRST_RULE) continue;
+    const done = completeRows(rows);
+    const through = done.at(-1)?.recordedOn;
+    if (!through) continue;
+    const newest = done.filter((r) => daysBetween(r.recordedOn, through) < RECENT_DAYS);
+    // The whole can be nearly all decided while its newest fortnight isn't.
+    if (newest.filter((r) => r.outcome === null).length > MAX_OPEN_SHARE * newest.length) continue;
+    const graded = newest.filter(isGraded);
+    const got = worse(graded, done.filter(isGraded));
+    if (got) {
+      out.push(
+        `${model} dates: those recorded in the ${RECENT_DAYS} days to ${through} missed by ${Math.round(got.now)} days on ${graded.length} cases, against ${Math.round(got.all)} over every finished recording.`,
+      );
+    }
+  }
+  return out;
+}
+
 export interface BacktestAge {
   /** What the test is, in words: "The weekly PERM backtest". */
   label: string;
@@ -83,7 +121,7 @@ export function scorecardAlarms(
       out.push(`${label}: nothing recorded since ${lastRecorded}. The daily scorecard run may be failing.`);
     }
 
-    const graded = mine.filter((r) => r.decidedOn && isGradedOutcome(r.outcome, r.program));
+    const graded = mine.filter(isGraded);
     // A release day is graded when the bulletin appears, so one ungraded past its day is State being late, which
     // nobody here can act on: no alarm. A stopped bulletin read is the browser timer's heartbeat alarm
     // (check_ingest_health.py), and the morning report's data section says a late bulletin in a plain line (Nov 23
@@ -96,18 +134,16 @@ export function scorecardAlarms(
       );
     }
 
-    if (graded.length >= RECENT_FLOOR * 2) {
-      const miss = (r: PredictionRow) => Math.abs(daysBetween(r.predicted, r.decidedOn!));
-      const recent = graded.filter((r) => daysBetween(r.decidedOn!, today) <= RECENT_DAYS);
-      if (recent.length >= RECENT_FLOOR) {
-        const now = median(recent.map(miss));
-        const all = median(graded.map(miss));
-        if (now > 2 * all && now > all + 7) {
-          out.push(
-            `${label}: the last ${RECENT_DAYS} days' typical miss is ${Math.round(now)} days on ${recent.length} cases, against ${Math.round(all)} over the whole record.`,
-          );
-        }
-      }
+    if (program === "seasonal") {
+      out.push(...seasonalWorse(mine));
+      continue;
+    }
+    const recent = graded.filter((r) => daysBetween(r.decidedOn!, today) <= RECENT_DAYS);
+    const got = worse(recent, graded);
+    if (got) {
+      out.push(
+        `${label}: the last ${RECENT_DAYS} days' typical miss is ${Math.round(got.now)} days on ${recent.length} cases, against ${Math.round(got.all)} over the whole record.`,
+      );
     }
   }
   const now = Date.parse(`${today}T12:00:00Z`);
