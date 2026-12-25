@@ -163,8 +163,8 @@ export default async function PermAttorneysPage() {
                         aria-hidden="true"
                         className="h-6 shrink-0 border-input bg-primary border"
                         style={{
-                          width: `${Math.max(4, (a.total / maxTotal) * 100)}%`,
-                          maxWidth: "calc(100% - 72px)",
+                          // The number beside it takes 72px, so every bar is its share of what is left: a cap on the longest alone drew 6,914 beside 3,079 as equals.
+                          width: `calc((100% - 72px) * ${Math.max(0.04, a.total / maxTotal)})`,
                         }}
                       />
                       <span className="whitespace-nowrap font-mono text-sm font-bold tabular-nums">
