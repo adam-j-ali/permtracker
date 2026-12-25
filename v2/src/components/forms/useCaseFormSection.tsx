@@ -286,6 +286,8 @@ export interface BasicInfoValues {
    */
   ebCategory?: CaseFormData["ebCategory"];
   i140Category?: CaseFormData["i140Category"];
+  /** Green card, H-1B, H-2A or H-2B: a work visa case has no preference category. */
+  caseType?: CaseFormData["caseType"];
 }
 
 interface BasicInfoSectionHookReturn {
@@ -330,6 +332,7 @@ export function useBasicInfoSection(props?: {
     caseBasis: context?.formData.caseBasis,
     ebCategory: context?.formData.ebCategory,
     i140Category: context?.formData.i140Category,
+    caseType: context?.formData.caseType,
   };
 
   const errors = props?.errors || context?.errors || {};

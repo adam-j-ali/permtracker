@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
+import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { caseRoadOf, isSelfPetition, type CaseBasis, type CaseRoad, type CaseStatus } from "@/lib/perm";
 import { PreferenceCategoryField } from "@/components/forms/sections/PreferenceCategoryField";
 import { caseStageVisual } from "@/components/status/stage-visuals";
@@ -191,6 +192,8 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
   // Nor does an asylum, TPS, DACA, naturalization, I-751 or H-4 case; an O-1 and an OPT keep the employer alone.
   const personOnly = road === "family" || PERSONAL_ONLY_BASES.has(road as CaseBasis);
   const selfPetition = isSelfPetition(values);
+  // An H-1B or H-2 case is no green card: it has no preference category, and DOL's number isn't a 9089 or wage one.
+  const workVisa = caseTypeOf(values) !== "green-card";
   const CASE_STATUS_OPTIONS = caseStatusOptions(road, values);
 
   // Get color for current case status
@@ -204,7 +207,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
         {/* ========== PRIMARY FIELDS ========== */}
         <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
           {/* The preference category first: it decides whether a PERM comes before the petition. */}
-          {personOnly ? null : (
+          {personOnly || workVisa ? null : (
             <PreferenceCategoryField
               values={values}
               errors={errors}
@@ -267,7 +270,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
           <FormField
             label="DOL case number"
             name="caseNumber"
-            hint="From DOL, on the ETA 9089 or PWD confirmation"
+            hint={workVisa ? "From DOL, on its confirmation of the filing" : "From DOL, on the ETA 9089 or PWD confirmation"}
             error={errors?.caseNumber}
           >
             <CharLimit max={50}>
