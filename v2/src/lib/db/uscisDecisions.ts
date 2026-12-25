@@ -11,6 +11,7 @@ import type { DecisionLettersDoc } from "@/lib/decisionLetters";
 import type { FiledMonthsDoc } from "@/lib/filedMonths";
 import type { FormPaceDoc } from "@/lib/formPace";
 import type { WeekdaysDoc } from "@/lib/uscisWeekdays";
+import type { MonthLinesDoc } from "@/lib/monthLines";
 import type { OpenOddsDoc } from "@/lib/openOdds";
 import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
 import type { DailyMovesDoc } from "@/lib/uscisMoves";
@@ -165,6 +166,18 @@ export async function getFiledMonths(): Promise<FiledMonthsDoc | null> {
     return row ? (JSON.parse(String(row.json)) as FiledMonthsDoc) : null;
   });
   if (!got) FILED_MONTHS.delete("filed");
+  return got;
+}
+
+const MONTH_LINES = kept<MonthLinesDoc | null>(30 * 60_000, 1);
+
+/** How each filing month empties out week by week, by the nightly history load; null before the first. */
+export async function getMonthLines(): Promise<MonthLinesDoc | null> {
+  const got = await MONTH_LINES.get("lines", async () => {
+    const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'uscis_month_lines'");
+    return row ? (JSON.parse(String(row.json)) as MonthLinesDoc) : null;
+  });
+  if (!got) MONTH_LINES.delete("lines");
   return got;
 }
 

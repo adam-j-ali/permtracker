@@ -30,6 +30,7 @@ only through that number's own lookup.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import datetime as dt
 import gzip
@@ -1833,6 +1834,56 @@ def load_filed_months(folder: str, dry_run: bool = False) -> int:
     return 0
 
 
+LINES_KEY = "uscis_month_lines"
+
+
+def month_line_figures(db, lines) -> dict | None:
+    """How each filing month empties out (scripts/lib_month_lines.py), for the months that stand where the pages' own
+    figures say they do."""
+    from lib_db import read_doc
+
+    return lines.figures((read_doc(db, "uscis_sample_months") or {}).get("by_month") or {})
+
+
+def write_month_lines(db, doc: dict | None) -> str:
+    from lib_db import write_doc
+
+    if not doc or not doc["forms"]:
+        return "month lines kept as they were: " + ("no month agrees with the pages' figures" if doc else "no finished week could be read")
+    write_doc(db, LINES_KEY, doc)
+    return f"month lines of {len(doc['forms'])} forms to {doc['weeks'][-1]}"
+
+
+@contextlib.contextmanager
+def month_lines(folder: str, settled: dt.date | None):
+    """A MonthLines beside the last loaded cases file, closed after the read."""
+    from lib_month_lines import MonthLines
+
+    path = kept_copy(folder, "sample-cases.csv")
+    with open_csv(path) if path else contextlib.nullcontext() as cases:
+        yield MonthLines(cases, settled, decided_day)
+
+
+def load_month_lines(folder: str, dry_run: bool = False) -> int:
+    """How each filing month empties out, from the last loaded files, by hand; the nightly history load writes it from
+    then on."""
+    from lib_db import Database
+
+    path, db = kept_copy(folder, "sample-history.csv"), Database()
+    if not path:
+        print("no loaded sample-history.csv to read")
+        return 1
+    with month_lines(folder, settled_day(kept_copy(folder, "sample-cases.csv"))) as lines:
+        for _ in lines.watch(row for _, row in iter_history(path)):
+            pass
+    doc = month_line_figures(db, lines)
+    for form, rows in (doc or {"forms": {}})["forms"].items():
+        print(form, len(rows), "months, the newest", rows[-1])
+    if not dry_run:
+        print(write_month_lines(db, doc))
+    return 0 if doc else 1
+
+
 def load_form_pace(folder: str, dry_run: bool = False) -> int:
     """The pace notes from the last loaded history file, by hand; the nightly history load writes them from then on."""
     from lib_db import Database
@@ -1941,7 +1992,8 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     into 'uscis_sample_rfe', and each block's I-140 decisions by day (scripts/lib_petition_days.py) into its own row
     (kind 'petitions'), and how long each week's approvals had waited (scripts/lib_weekly_waits.py) into
     'uscis_weekly_waits', and the forms that stopped or slowed (scripts/lib_form_pace.py) into 'uscis_form_pace', and what became of
-    each month's I-130s and I-129Fs (scripts/lib_filed_months.py) into 'uscis_filed_months', all from
+    each month's I-130s and I-129Fs (scripts/lib_filed_months.py) into 'uscis_filed_months', and how each filing month
+    empties out week by week (scripts/lib_month_lines.py) into 'uscis_month_lines', all from
     the same read of the file. The whole file is checked
     first; a file under 95% of the last load's rows, or figures holding a receipt number, are refused. No file yet (none
     arrives before its export is built) is nothing to do, and neither is the file the last whole load already loaded
@@ -1982,10 +2034,10 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             except ValueError:
                 saved = None
         # A saved file from before one of these was counted is read again rather than taken without it.
-        if saved and saved.get("signature") == signature and all(k in saved for k in ("next", "premium", "rfe", "petitions", "waits", "pace", "filed")):
+        if saved and saved.get("signature") == signature and all(k in saved for k in ("next", "premium", "rfe", "petitions", "waits", "pace", "filed", "lines")):
             figs, nxt, count, as_of = saved["figs"], saved["next"], int(saved["count"]), str(saved["as_of"])
             premium, rfe, petitions, waits = saved["premium"], saved["rfe"], saved["petitions"], saved["waits"]
-            pace, by_filing = saved["pace"], saved["filed"]
+            pace, by_filing, emptying = saved["pace"], saved["filed"], saved["lines"]
         else:
             seen = {"count": 0, "as_of": ""}
 
@@ -2003,9 +2055,10 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             waited = lib_weekly_waits.WeeklyWaits()
             paced = lib_form_pace.FormPace(decided_day)
             by_month = lib_filed_months.FiledMonths(settled)
-            read = rfes.watch(filed.watch(waited.watch(paced.watch(by_month.watch(counted())))))
-            histories = clocks.watch(nexts.watch(lib_step_times.history_from_rows(read)))
-            figs = lib_step_times.step_figures(histories, as_of=lambda: seen["as_of"], since=HISTORY_FROM)
+            with month_lines(folder, settled) as lines:
+                read = rfes.watch(filed.watch(waited.watch(paced.watch(by_month.watch(lines.watch(counted()))))))
+                histories = clocks.watch(nexts.watch(lib_step_times.history_from_rows(read)))
+                figs = lib_step_times.step_figures(histories, as_of=lambda: seen["as_of"], since=HISTORY_FROM)
             count, as_of = seen["count"], seen["as_of"]
             nxt = nexts.figures(as_of)
             premium = clocks.figures(as_of)
@@ -2014,6 +2067,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             waits = weekly_waits(db, folder, waited, as_of, settled)
             pace = paced.figures(as_of, settled) if settled else None
             by_filing = filed_months(folder, by_month, as_of)
+            emptying = month_line_figures(db, lines)
             saved = None
         last = read_doc(db, "uscis_sample_history_load")
         if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
@@ -2034,12 +2088,14 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             raise SampleError("the pace notes hold a receipt number")
         if ANY_RECEIPT.search(json.dumps(by_filing)):
             raise SampleError("the filing months hold a receipt number")
+        if ANY_RECEIPT.search(json.dumps(emptying)):
+            raise SampleError("the month lines hold a receipt number")
         if saved is None:
             os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
             with open(figures_path + ".tmp", "w") as f:
                 json.dump({"signature": signature, "count": count, "as_of": as_of, "figs": figs, "next": nxt,
                            "premium": premium, "rfe": rfe, "petitions": petitions, "waits": waits, "pace": pace,
-                           "filed": by_filing}, f)
+                           "filed": by_filing, "lines": emptying}, f)
             os.replace(figures_path + ".tmp", figures_path)
     except SampleError as exc:
         record_run(db, f"{SCRIPT}:history", status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
@@ -2071,7 +2127,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     write_doc(db, "uscis_sample_premium", premium)
     write_doc(db, "uscis_sample_rfe", rfe)
     write_block_rows(db, as_of, {PETITION_ROWS: petitions})
-    waits_note = f"{write_weekly_waits(db, waits)}, {write_form_pace(db, pace)}, {write_filed_months(db, by_filing)}"
+    waits_note = f"{write_weekly_waits(db, waits)}, {write_form_pace(db, pace)}, {write_filed_months(db, by_filing)}, {write_month_lines(db, emptying)}"
     if stopped:
         done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
                 f"deleted")
@@ -2157,6 +2213,9 @@ def main() -> int:
     w = sub.add_parser("filed-months", help="what became of each month's I-130s and I-129Fs, from the last loaded files")
     w.add_argument("folder")
     w.add_argument("--dry-run", action="store_true", help="print the newest months; write nothing")
+    w = sub.add_parser("month-lines", help="how each filing month empties out week by week, from the last loaded files")
+    w.add_argument("folder")
+    w.add_argument("--dry-run", action="store_true", help="print each form's newest month; write nothing")
     w = sub.add_parser("decision-letters", help="the decisions of the last finished days by the letters on the receipt")
     w.add_argument("folder")
     w.add_argument("--dry-run", action="store_true", help="print each form's counts; write nothing")
@@ -2194,6 +2253,8 @@ def main() -> int:
         return load_decision_letters(args.folder, args.dry_run)
     if args.cmd == "filed-months":
         return load_filed_months(args.folder, args.dry_run)
+    if args.cmd == "month-lines":
+        return load_month_lines(args.folder, args.dry_run)
     if args.cmd == "form-pace":
         return load_form_pace(args.folder, args.dry_run)
     if args.cmd == "weekly-waits":

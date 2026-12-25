@@ -46,8 +46,9 @@ vi.mock("@/components/consular/K1ReportedWaits", () => ({ K1ReportedWaits: () =>
 const getUscisMonthly = vi.fn(async () => null as unknown);
 const getWeeklyWaits = vi.hoisted(() => vi.fn(async () => null as unknown));
 const getFiledMonths = vi.hoisted(() => vi.fn(async () => null as unknown));
+const getMonthLines = vi.hoisted(() => vi.fn(async () => null as unknown));
 const getFormPace = vi.hoisted(() => vi.fn(async () => null as unknown));
-vi.mock("@/lib/db/uscisDecisions", () => ({ getWeeklyWaits, getFormPace, getFiledMonths, getTwoWeeks: async () => null, getFormDecisions: async () => null, getOpenOdds: async () => null }));
+vi.mock("@/lib/db/uscisDecisions", () => ({ getWeeklyWaits, getFormPace, getFiledMonths, getMonthLines, getOpenOdds: async () => null, getTwoWeeks: async () => null, getFormDecisions: async () => null }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getCenterSummaries: async () => null, getStepPlaces: async () => null, getReportedSummary, getFamilySummary: getReportedSummary }));
@@ -136,6 +137,29 @@ describe("what happened to a filing month", () => {
     expect(said).toContain("No single month is being decided. In the 4 weeks to November 14, 2026, the 820 I-130s we saw approved came from 8 filing months, and the largest, August 2026, was 15% of them.");
     expect(said).toContain("We don't predict your approval date");
     getFiledMonths.mockResolvedValue(null);
+  });
+});
+
+describe("how a filing month empties out", () => {
+  const g = (share: number) => ({ count: 1_000 * share, estimated: 1_000 * share, share, low: share, high: share });
+  const figure = { counted: 1_000, walked_cases: 1_000, drawn_cases: 0, rest_unknown: false, rest_share: null, groups: { approved: g(0.39), denied: g(0), withdrawn: g(0), closed: g(0), revoked: g(0), rfe: g(0.01), waiting: g(0.6) } };
+  const sample = { as_of: "2027-01-12", groups: Object.keys(figure.groups), by_month: { "2026-03": { _whole: 1, _walked_share: 1, "I-485": figure, "I-130": figure } } };
+  const rows = [["2025-03", 1_000, [360, 350]], ["2026-03", 1_000, [630, 610]]];
+
+  it("has its own month picker on a form's page, and follows the I-130's", async () => {
+    getSampleMonths.mockResolvedValue(sample);
+    getMonthLines.mockResolvedValue({ weeks: ["2027-01-03", "2027-01-10"], forms: { "I-485": rows, "I-130": rows } });
+    const i485 = render(await UscisFormPage({ params: Promise.resolve({ form: "i-485" }) })).container;
+    expect(i485.querySelector("#still-waiting")!.textContent).toContain("61 of 100 filed in March 2026 are still waiting, 2 fewer than a week ago.");
+    expect(i485.querySelectorAll("#still-waiting select")).toHaveLength(1);
+    getFiledMonths.mockResolvedValue({ as_of: "2027-01-12", to: "2027-01-10", recent_days: 28, forms: { "I-130": { recent: { "2026-03": [100, 0] } }, "I-129F": { months: [], recent: {}, dated_within: 2, waits: [] } } });
+    const i130 = render(await UscisFormPage({ params: Promise.resolve({ form: "i-130", month: "2026-03" }) })).container;
+    expect(i130.querySelector("#still-waiting")).toBeNull();
+    expect(i130.querySelector("#your-month")!.textContent).toContain("61 of 100 filed in March 2026 are still waiting");
+    expect(i130.querySelectorAll("#your-month select")).toHaveLength(1);
+    getFiledMonths.mockResolvedValue(null);
+    getMonthLines.mockResolvedValue(null);
+    expect(render(await UscisFormPage({ params: Promise.resolve({ form: "i-485" }) })).container.querySelector("#still-waiting")).toBeNull();
   });
 });
 

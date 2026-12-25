@@ -125,7 +125,7 @@ import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { decisionsReach } from "@/lib/decisionsOverTime";
-import { getFiledMonths, getFormDecisions, getFormPace, getOpenOdds, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getFiledMonths, getFormDecisions, getFormPace, getMonthLines, getOpenOdds, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { bestLine, formOdds, OPEN_ODDS_PATH } from "@/lib/openOdds";
 import { officeByCode, placeHref } from "@/lib/uscisOffices";
 import { getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
@@ -143,6 +143,8 @@ import { waitsOf } from "@/lib/weeklyWaits";
 import { paceOf } from "@/lib/formPace";
 import { PaceNote } from "@/components/uscis/PaceNote";
 import { FiledMonthRecord } from "@/components/uscis/FiledMonthRecord";
+import { MonthEmpties } from "@/components/uscis/MonthEmpties";
+import { monthLinesOf } from "@/lib/monthLines";
 import { decidingLine, filedRecord, isFiledForm, NO_MONTH_FORECAST, paperMonths, waitMonth, WAITS_FROM_LINE } from "@/lib/filedMonths";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
@@ -552,6 +554,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // What became of each filing month, for the two forms asked about by it. A failed read loses only that part.
   const filedDoc = isFiledForm(page.form) ? await getFiledMonths().catch(softFail("uscis-processing-times/[form]/page.filed", null)) : null;
   const filed = filedRecord(filedDoc, sample, page.form);
+  // How each filing month empties out, week by week. A failed read loses only that part.
+  const monthEmpties = sample ? monthLinesOf(await getMonthLines().catch(softFail("uscis-processing-times/[form]/page.monthLines", null)), page.form) : null;
   // The same decisions over any time a reader picks, beside the week's comparison.
   const overTime = sample ? await getFormDecisions(page.form).catch(softFail("uscis-processing-times/[form]/page.overTime", null)) : null;
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
@@ -696,6 +700,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const leadNow = lead ? [...lead.points].reverse().find((p) => p.row?.medianMonths != null) ?? null : null;
   const counted = countedNote(page.form);
   const deciding = filed && decidingLine(filed);
+  // The I-130's own month picker drives this one too; every other form's has its own.
+  const empties = monthEmpties ? (
+    <SearchParamsBoundary>
+      <MonthEmpties lines={monthEmpties} opened={marked ?? null} picker={!filed} />
+    </SearchParamsBoundary>
+  ) : null;
   const yourMonth = filed ? (
     <section id="your-month" aria-labelledby="your-month-title" className="mt-10 scroll-mt-24">
       <h3 id="your-month-title" className="font-heading text-xl font-bold">
@@ -718,6 +728,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           posted={posted?.published ? { on: posted.published, cutoffs: posted.newest.flatMap((r) => (r.form === page.form && r.requestDate ? [r.requestDate] : [])) } : null}
         />
       </SearchParamsBoundary>{" "}
+      {empties}{" "}
       <p className="mt-4 max-w-3xl text-base leading-relaxed">
         <KeepWhole>{NO_MONTH_FORECAST[filed.form]}</KeepWhole>
       </p>{" "}
@@ -776,6 +787,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           mix={sampleMix({ page, rows, posted, today: easternDay() })}
         />{" "}
         {yourMonth}{" "}
+        {empties && !yourMonth ? (
+          <section id="still-waiting" aria-labelledby="still-waiting-title" className="mt-10 scroll-mt-24">
+            <h3 id="still-waiting-title" className="font-heading text-xl font-bold">
+              How many who filed when you did are still waiting?
+            </h3>{" "}
+            {empties}
+          </section>
+        ) : null}{" "}
         <FinePrint summary="Where this comes from" className="mt-3">
           <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
         </FinePrint>{" "}
