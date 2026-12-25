@@ -173,7 +173,8 @@ export default async function Page() {
           <section className="mt-10" aria-label="The year in figures">
             <p className="mb-3 text-base text-soft">
               {yearComplete(y) ? `Fiscal year ${y.fy}` : `Fiscal year ${y.fy} so far`}: applications DOL decided from {span(doc)}, its
-              newest published file. DOL publishes each answer once the case is decided.
+              newest published file. DOL publishes each answer once the case is decided. A yes is the employer&apos;s own
+              answer, so the counts also reflect how each employer answers the question.
             </p>{" "}
             <FigureRow>
               <Figure kind="measured"
