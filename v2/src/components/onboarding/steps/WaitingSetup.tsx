@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { stationName } from "@/lib/greenCard/stationName";
 import { useMutation, useQuery } from "convex/react";
 import {
   ArrowLeftIcon,
@@ -383,8 +384,8 @@ function NumberScreen({
 function roadOf(road: Row | null, visa: Row | null, today: string) {
   // `named`: the person's own name for the road, theirs, so the screen-sharing mask blurs it.
   if (road) {
-    const steps = caseRoadView(road as never).map((s) => ({ key: s.id, name: s.name, state: s.state as LaneState, started: s.started }));
-    return { title: roadNameOf(road, "Your green card"), named: roadNameOf(road, "") !== "", steps };
+    const steps = caseRoadView(road as never).map((s) => ({ key: s.id, name: stationName(s), state: s.state as LaneState, started: s.started }));
+    return { title: roadNameOf(road, "Your case"), named: roadNameOf(road, "") !== "", steps };
   }
   if (visa) {
     const steps = h1bSteps(visa as never, today).map((s) => ({ key: s.key, name: s.name, state: s.state as LaneState, started: s.started }));

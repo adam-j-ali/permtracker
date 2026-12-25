@@ -86,7 +86,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     expect(h.next.map((s) => [s.label, s.window])).toEqual([
       ["Visa availability", "December 2028"],
       ["I-485 or consulate", "June to November 2029"],
-      ["Green card", "June to November 2029"],
+      ["The card", "June to November 2029"],
     ]);
     expect(h.next[0]!.note).toBe("The cutoff's measured pace");
     expect(h.next[1]!.note).toBe("USCIS's employment-based medians, the last four quarters");
@@ -119,7 +119,7 @@ describe("a window for the step the person is at and every step ahead", () => {
   });
 
   it("says the card follows the decision it comes after", () => {
-    expect(home({ plan: PLAN }).next[2]).toMatchObject({ label: "Green card", note: "When the I-485 is approved; the card follows by mail" });
+    expect(home({ plan: PLAN }).next[2]).toMatchObject({ label: "The card", note: "When the I-485 is approved; the card follows by mail" });
   });
 
   it("says so when the figures couldn't be read", () => {
@@ -163,7 +163,7 @@ describe("a window for the step the person is at and every step ahead", () => {
     const h = home({ cases: [pending], plan: PLAN, stepFigures: STEP_FIGURES });
     expect(h.nowLine).toBe("By USCIS's posted time (as of Nov 20, 2026), a decision is likely any day now, and by Apr 1, 2027.");
     // Started on Dec 1, read on Dec 9: said by its end, never as a window still ahead.
-    expect(h.next[0]).toMatchObject({ label: "Green card", window: "by April 2027" });
+    expect(h.next[0]).toMatchObject({ label: "The card", window: "by April 2027" });
   });
 
   it("dates a consular case's interview from its consulate's scheduling", () => {
@@ -248,7 +248,7 @@ describe("the person's place in line", () => {
     const line = { peopleAhead: { low: 41211, mid: 48000, high: 57893 }, perYear: 2800, fy: 2024 };
     const h = home({ plan: PLAN, line });
     const place = h.places!.find((p) => p.key === "line")!;
-    expect(place.title).toBe("The green card line, EB-2 India");
+    expect(place.title).toBe("Visa availability, EB-2 India");
     expect(place.ahead).toEqual({ figure: "41,000 to 58,000", words: "people ahead of your priority date, families counted" });
     expect(place.lines).toEqual([
       "At the cutoff's pace in the bulletins to December 2026, the Final Action date should reach your priority date in December 2028.",
@@ -261,11 +261,11 @@ describe("the person's place in line", () => {
     const noCountry = home({ cases: [{ ...I140_CASE, countryOfBirth: undefined }], plan: PLAN });
     expect(noCountry.places!.find((p) => p.key === "line")).toMatchObject({
       ahead: null,
-      lines: ["Add your country of birth to the case, and this shows your place in the green card line."],
+      lines: ["Add your country of birth to the case, and this shows whether your date is current."],
     });
     const recruiting = home({ cases: [{ _id: "r", caseStatus: "recruitment", caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdFilingDate: "2026-05-01", pwdDeterminationDate: "2026-10-01" }], plan: PLAN });
     expect(recruiting.places!.find((p) => p.key === "line")!.lines).toEqual([
-      "Your priority date is the day your PERM is filed. Once that date is on your case, this shows your place in the green card line.",
+      "Your priority date is the day your PERM is filed. Once that date is on your case, this shows whether your date is current.",
     ]);
     expect(lineAsk({ ...I140_CASE, countryOfBirth: undefined })).toBeNull();
   });
@@ -290,7 +290,7 @@ describe("the person's place in line", () => {
 
   it("places a family case in its own family line: its category, its I-130's date, the family chart's pace", () => {
     const place = familyPlace(F2A_CASE)!;
-    expect(place.title).toBe("The green card line, F2A Mexico");
+    expect(place.title).toBe("Visa availability, F2A Mexico");
     expect(place.href).toBe("/visa-bulletin/categories/f2a-mexico");
     // A year past the cutoff at 10 days a month, from the December bulletin; never widened by the employment backtest.
     expect(place.lines).toEqual([
@@ -318,14 +318,14 @@ describe("the person's place in line", () => {
 
   it("says what a family case is missing to be placed, never an employment line or a guessed category", () => {
     expect(familyPlace({ ...F2A_CASE, familyCategory: undefined })).toMatchObject({
-      title: "The green card line",
+      title: "Visa availability",
       ahead: null,
-      lines: ["Add your family category to the case, and this shows your place in the green card line."],
+      lines: ["Add your family category to the case, and this shows whether your date is current."],
     });
     expect(familyPlace({ ...F2A_CASE, i130FilingDate: undefined })!.lines).toEqual([
-      "Your priority date is the day your I-130 is filed. Once that date is on your case, this shows your place in the green card line.",
+      "Your priority date is the day your I-130 is filed. Once that date is on your case, this shows whether your date is current.",
     ]);
-    expect(familyPlace(F2A_CASE, null)!.lines).toEqual(["The green card line couldn't be read just now."]);
+    expect(familyPlace(F2A_CASE, null)!.lines).toEqual(["Visa availability couldn't be read just now."]);
     // An immediate relative never waits on the bulletin: no line to place them in.
     expect(familyPlace({ ...F2A_CASE, familyCategory: "IR" })).toBeUndefined();
   });

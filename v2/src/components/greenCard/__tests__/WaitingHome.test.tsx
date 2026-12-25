@@ -54,7 +54,7 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
     unmount();
     state.cases = [{ _id: "a1", ownRoad: true, caseBasis: "asylum", caseStatus: "i485", i589FilingDate: "2023-01-10", asylumDecisionDate: "2025-02-01", asylumOfficeOutcome: "granted" }];
     render(<WaitingHome />);
-    expect(screen.getByText("Next: Green card")).toBeInTheDocument();
+    expect(screen.getByText("Next: The card")).toBeInTheDocument();
   });
 
   it("shows what the person follows when they follow receipts but have no road (Dec 10 2026: two follows were invisible)", () => {

@@ -21,7 +21,8 @@ import { usePaginatedQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@convex/_generated/api";
 import { between, sourceWords } from "./elapsed";
-import { formatDay } from "@/lib/dolFormat";
+import { likelySoon, type TrackedCase } from "@/lib/likelySoon";
+import { formatDay, formatMonth } from "@/lib/dolFormat";
 import { EASTERN_TIMEZONE } from "@/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
 import { PagedList } from "@/components/ui/paged-list";
@@ -41,6 +42,18 @@ const STATUS_CLASS: Record<string, string> = {
 
 /** Rows adminSignals reads per list (`take(500)`), newest first. */
 const SUB_READ_CAP = 500;
+
+/** Cases read per page. Each page is its own query, so no one read grows with the table. */
+const CASE_PAGE = 100;
+
+/** Every case added in the app: the pages load one after another until there are no more. */
+function useAllCases() {
+  const { results, status, loadMore } = usePaginatedQuery(api.adminSignals.getCaseAdditions, {}, { initialNumItems: CASE_PAGE });
+  useEffect(() => {
+    if (status === "CanLoadMore") loadMore(CASE_PAGE);
+  }, [status, loadMore]);
+  return { results, status };
+}
 
 /**
  * A subscription's own clock, labelled: when the person signed up, when they
@@ -99,7 +112,58 @@ function SubList({ title, rows, open, capped }: { title: string; rows: Sub[]; op
   );
 }
 
-export function SubscriptionsPanel({ signals }: { signals: Signals }) {
+/**
+ * The tracked PERM cases DOL is likely to reach soon (lib/likelySoon.ts), from the confirmed case alerts and the cases
+ * saved in the app.
+ */
+function LikelySoon({ alerts, dolMonth, capped }: { alerts: Sub[]; dolMonth: string | null; capped: boolean }) {
+  const { results, status } = useAllCases();
+  const rows = useMemo(() => {
+    if (!dolMonth) return [];
+    const tracked: TrackedCase[] = [
+      ...alerts.filter((a) => a.status === "confirmed").map((a) => ({ email: a.email, caseNumber: a.subject, status: a.lastSeen, source: "alert" as const })),
+      ...results.map((c) => ({ email: c.email, caseNumber: c.caseNumber, status: c.liveStatus, source: "saved case" as const })),
+    ];
+    return likelySoon(tracked, dolMonth);
+  }, [alerts, results, dolMonth]);
+  const month = formatMonth(dolMonth) ?? dolMonth;
+  return (
+    <details open className="group/fold border-border bg-card border">
+      <summary className="flex min-h-[48px] cursor-pointer flex-wrap items-center gap-x-3 px-4 py-2">
+        <span className="font-bold">Likely to hear soon</span>{" "}
+        <FoldCaret />
+      </summary>
+      <p className="border-t-2 border-border px-4 py-2 text-sm tabular-nums text-muted-foreground" aria-live="polite">
+        {!dolMonth
+          ? "The month DOL is deciding couldn't be read."
+          : `${rows.length.toLocaleString("en-US")} waiting, filed in ${month} or earlier; DOL is deciding ${month}.${status === "Exhausted" ? "" : " Still reading saved cases."}${capped ? ` Alerts from the newest ${SUB_READ_CAP} only.` : ""}`}
+      </p>
+      {rows.length > 0 ? (
+        <PagedList
+          className="pb-4"
+          listClassName="divide-y divide-border border-t-2 border-border"
+          items={rows}
+          noun="cases"
+          label="Likely to hear soon"
+          render={(r) => (
+            <li key={`${r.email}-${r.caseNumber}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2 text-sm">
+              <span className="min-w-0 font-medium [overflow-wrap:anywhere]" data-private>
+                {r.email}
+              </span>{" "}
+              <span className="font-mono text-sm" data-private>
+                {r.caseNumber}
+              </span>{" "}
+              <span className="text-muted-foreground">{`Filed ${formatDay(r.filed)}`}</span>{" "}
+              <span className="ml-auto text-muted-foreground">{r.source}</span>
+            </li>
+          )}
+        />
+      ) : null}
+    </details>
+  );
+}
+
+export function SubscriptionsPanel({ signals, dolMonth = null }: { signals: Signals; dolMonth?: string | null }) {
   const [q, setQ] = useState("");
   const lists = useMemo(() => {
     const f = (rows: Sub[]) => (q.trim() ? rows.filter((r) => hasEveryWord(q, [r.email, r.subject])) : rows);
@@ -130,6 +194,11 @@ export function SubscriptionsPanel({ signals }: { signals: Signals }) {
           />
         </label>
       </div>
+      <LikelySoon
+        alerts={signals.subscriptions.caseAlerts}
+        dolMonth={dolMonth}
+        capped={signals.subscriptions.caseAlerts.length >= SUB_READ_CAP}
+      />{" "}
       {lists.map((l) => (
         <SubList key={l.title} title={l.title} rows={l.rows} capped={l.capped} open={q.trim().length > 0 && l.rows.length > 0} />
       ))}
@@ -137,15 +206,9 @@ export function SubscriptionsPanel({ signals }: { signals: Signals }) {
   );
 }
 
-/** Cases read per page. Each page is its own query, so no one read grows with the table. */
-const CASE_PAGE = 100;
-
 /** Every case added in the app: the pages load one after another, then the pager's total is the whole count. */
 function CaseAdditions() {
-  const { results, status, loadMore } = usePaginatedQuery(api.adminSignals.getCaseAdditions, {}, { initialNumItems: CASE_PAGE });
-  useEffect(() => {
-    if (status === "CanLoadMore") loadMore(CASE_PAGE);
-  }, [status, loadMore]);
+  const { results, status } = useAllCases();
   const done = status === "Exhausted";
   return (
     <div>

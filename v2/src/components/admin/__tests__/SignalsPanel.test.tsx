@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { SubscriptionsPanel, type Signals } from "../SignalsPanel";
+
+vi.mock("convex/react", () => ({ usePaginatedQuery: () => ({ results: [], status: "Exhausted", loadMore: () => {} }) }));
 
 /**
  * Every subscription row says when its person signed up, when they

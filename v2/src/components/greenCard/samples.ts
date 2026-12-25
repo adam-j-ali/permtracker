@@ -68,7 +68,7 @@ export const PERM_WAITING: GreenCardHomeData = {
     },
     {
       key: "line",
-      title: "The green card line, EB-2 India",
+      title: "Visa availability, EB-2 India",
       ahead: { figure: "41,000 to 58,000", words: "people ahead of your priority date, families counted" },
       lines: [
         "At the cutoff's pace in the bulletins to December 2026, the Final Action date should reach your priority date from March 2038 to June 2041.",
@@ -171,9 +171,9 @@ export const I140_REGULAR: GreenCardHomeData = {
   places: [
     {
       key: "line",
-      title: "The green card line",
+      title: "Visa availability",
       ahead: null,
-      lines: ["Add your country of birth to the case, and this shows your place in the green card line."],
+      lines: ["Add your country of birth to the case, and this shows whether your date is current."],
       href: "/tools/i485-queue-position",
     },
   ],
@@ -257,7 +257,7 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
   nowLine: "USCIS's posted time puts the decision between Nov 10, 2026 and Mar 12, 2027.",
   next: [
     { label: "Your interview or approval", window: "February to May 2027", href: "/uscis-processing-times/i-485" },
-    { label: "Your green card in the mail", window: "about two weeks after approval" },
+    { label: "Your card in the mail", window: "about two weeks after approval" },
   ],
   doNow: null,
   alerts: [

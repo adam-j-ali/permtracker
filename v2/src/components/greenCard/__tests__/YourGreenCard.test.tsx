@@ -185,15 +185,15 @@ describe("Your green card, dated", () => {
     expect(within(dol).getByText("cases ahead of yours in line", { exact: false })).toBeInTheDocument();
     expect(whole("Counted from our check of DOL's case records on Dec 8, 2026. DOL decides about 620 cases a day.", dol)).toBeInTheDocument();
     expect(within(dol).getByRole("link", { name: "Your case's estimate, in full" })).toHaveAttribute("href", "/cases/sample-perm");
-    const line = within(place).getByRole("heading", { name: "The green card line, EB-2 India" }).closest("article")!;
+    const line = within(place).getByRole("heading", { name: "Visa availability, EB-2 India" }).closest("article")!;
     expect(within(line).getByText("41,000 to 58,000")).toBeInTheDocument();
-    expect(within(line).getByRole("link", { name: "The green card line, in full" })).toHaveAttribute("href", "/tools/i485-queue-position");
+    expect(within(line).getByRole("link", { name: "Visa availability, in full" })).toHaveAttribute("href", "/tools/i485-queue-position");
   });
 
   it("says what to add when a line can't place the person, with no figure", () => {
     render(<RegularI140 />);
-    const line = within(screen.getByRole("region", { name: "Your place in line" })).getByRole("heading", { name: "The green card line" }).closest("article")!;
-    expect(whole("Add your country of birth to the case, and this shows your place in the green card line.", line)).toBeInTheDocument();
+    const line = within(screen.getByRole("region", { name: "Your place in line" })).getByRole("heading", { name: "Visa availability" }).closest("article")!;
+    expect(whole("Add your country of birth to the case, and this shows whether your date is current.", line)).toBeInTheDocument();
   });
 
   it("says what each step ahead's window rests on, or why there's none", () => {

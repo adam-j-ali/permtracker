@@ -32,7 +32,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { easternDay, MS_PER_DAY } from "@/lib/time";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
-export default function AdminDashboardClient() {
+export default function AdminDashboardClient({ dolMonth = null }: { dolMonth?: string | null }) {
   const { isAdmin, isLoading: authLoading, isSigningOut } = useAdminAuth();
 
   // Server-side pagination state
@@ -210,7 +210,7 @@ export default function AdminDashboardClient() {
               <div className="space-y-8">
                 <InboxFilterPanel data={inboxFilter} />
                 {delivery ? <DeliveryPanel data={delivery} /> : <Skeleton className="h-96" />}
-                {signals ? <SubscriptionsPanel signals={signals} /> : <Skeleton className="h-64" />}
+                {signals ? <SubscriptionsPanel signals={signals} dolMonth={dolMonth} /> : <Skeleton className="h-64" />}
                 <TelegramPanel data={telegram} />
               </div>
             ),

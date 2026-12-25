@@ -515,7 +515,10 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // Whether DOL still has the case (the wage request, recruitment or PERM under way, or a PERM denial under review).
   const atDol = caseRoadView(caseData as never).some((s) => (s.id === "pwd" || s.id === "recruitment" || s.id === "perm") && s.state !== "done" && s.state !== "ahead");
   // A person's own case is named as its card names it, by whose it is and its kind.
-  const caseTitleText = mine ? caseNameAlone(caseData).title : caseTitle(caseData);
+  const ownName = mine ? caseNameAlone(caseData) : null;
+  const caseTitleText = ownName ? ownName.title : caseTitle(caseData);
+  // The heading names a person's own case, so the trail above it doesn't say the kind again.
+  const crumb = ownName && !ownName.named ? "This case" : caseTitleText;
   const caseName = caseData.positionTitle ? `${caseTitleText} - ${caseData.positionTitle}` : caseTitleText;
   const isProfessionalOccupation = caseData.isProfessionalOccupation;
   const isSample = caseData.isSample;
@@ -538,7 +541,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
       />
 
       <header className="space-y-4">
-        <AppBreadcrumb steps={[{ href: casesHref, label: onboardingSide === "waiting" ? "Your cases" : "Cases" }]} current={caseTitleText} currentIsPrivate />
+        <AppBreadcrumb steps={[{ href: casesHref, label: onboardingSide === "waiting" ? "Your cases" : "Cases" }]} current={crumb} currentIsPrivate />
 
         {/* The name starts at 16rem, so on a phone the buttons wrap below it; at a
             basis of 0 the name squeezed to a letter a line beside them. */}
