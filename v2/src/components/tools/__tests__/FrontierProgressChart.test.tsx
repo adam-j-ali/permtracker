@@ -38,7 +38,17 @@ describe("FrontierProgressChart", () => {
   it("states how much queue moved in how much calendar, both measured", () => {
     render(<FrontierProgressChart history={HISTORY} filingMonth="2025-08" />);
     // Jun 2024 to May 2025 is 11 months of queue, across 9 months of calendar.
-    expect(screen.getByText(/11 months of queue in 9 months of calendar/)).toBeInTheDocument();
+    expect(screen.getByText("DOL moved through 11 months of filings in 9 months. In June 2026 it was 3 months short of yours.")).toBeInTheDocument();
+    // Both lines carry their name on the drawing.
+    expect(screen.getAllByText("You filed Aug 2025")).toHaveLength(2);
+    expect(screen.getAllByText("DOL was deciding")).toHaveLength(2);
+  });
+
+  it("says when the line has reached or passed the reader's month", () => {
+    const { rerender } = render(<FrontierProgressChart history={HISTORY} filingMonth="2025-05" />);
+    expect(screen.getByText(/In June 2026 it was on yours\./)).toBeInTheDocument();
+    rerender(<FrontierProgressChart history={HISTORY} filingMonth="2024-10" />);
+    expect(screen.getByText(/By June 2026 it was past yours\./)).toBeInTheDocument();
   });
 
   it("re-scopes to a window and recomputes the span with it", () => {
@@ -47,7 +57,7 @@ describe("FrontierProgressChart", () => {
       target: { value: "6" },
     });
     expect(screen.getByText(/January 2026 to June 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/9 months of queue in 5 months of calendar/)).toBeInTheDocument();
+    expect(screen.getByText(/DOL moved through 9 months of filings in 5 months\./)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Table" }));
     expect(table().queryByText("September 2025")).not.toBeInTheDocument();

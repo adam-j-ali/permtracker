@@ -53,11 +53,14 @@ export interface FrontierProgressChartProps {
 // Plot geometry. Gutters exist so no label ever sits on the artwork.
 // The computer's drawing and the phone's: each to its own width, so the whole record shows without a sideways scroll.
 const WIDE = { W: 720, PAD_L: 96, font: 13, ticks: 5 } as const;
-const NARROW = { W: 300, PAD_L: 72, font: 14, ticks: 3 } as const;
+const NARROW = { W: 320, PAD_L: 84, font: 14, ticks: 3 } as const;
 const H = 320;
 const PAD_R = 16;
 const PAD_T = 20;
 const PAD_B = 44; // x labels
+
+/** An edge of the paper round a label, so a line under it never crosses its letters. */
+const HALO = { stroke: "var(--card)", strokeWidth: 4, strokeLinejoin: "round", paintOrder: "stroke" } as const;
 
 function FrontierSvg({
   points,
@@ -93,6 +96,9 @@ function FrontierSvg({
     .map((_, i) => `${i === 0 ? "M" : "L"}${px(xs[i]!)},${py(ys[i]!)}`)
     .join(" ");
   const area = `${line} L${px(xs[xs.length - 1]!)},${H - PAD_B} L${px(xs[0]!)},${H - PAD_B} Z`;
+
+  const third = Math.floor(points.length / 3);
+  const targetLeft = target >= (ys[0]! + ys[ys.length - 1]!) / 2;
 
   // Evenly spaced x labels including both ends. Shared with the priority-date
   // chart, because writing it out twice is how the collision came back.
@@ -209,6 +215,30 @@ function FrontierSvg({
           strokeWidth="2.5"
           strokeDasharray="7 5"
         />
+
+        {/* Both lines are named on the drawing: theirs over the dashed line on the side the queue's line leaves free,
+            DOL's under its own line, a third of the way along. */}
+        <text
+          x={targetLeft ? PAD_L + 4 : W - PAD_R}
+          y={py(target) - 8}
+          textAnchor={targetLeft ? "start" : "end"}
+          fontSize={font}
+          fontWeight="700"
+          fill="var(--data-warn-ink)"
+          {...HALO}
+        >
+          {`You filed ${formatMonthShort(filingMonth)} `}
+        </text>
+        <text
+          x={px(xs[third]!) + 10}
+          y={Math.min(py(ys[third]!) + 22, H - PAD_B - 6)}
+          fontSize={font}
+          fontWeight="700"
+          fill="var(--data-good-ink)"
+          {...HALO}
+        >
+          {"DOL was deciding "}
+        </text>
 
         {yTicks.map((v) => (
           <text
@@ -384,6 +414,16 @@ export function FrontierProgressChart({
     monthIndex(last.medianFilingMonth) - monthIndex(first.medianFilingMonth);
   const elapsed = monthIndex(last.decisionMonth) - monthIndex(first.decisionMonth);
 
+  const months = (k: number) => `${k} month${k === 1 ? "" : "s"}`;
+  const short = monthIndex(filingMonth) - monthIndex(last.medianFilingMonth);
+  const place =
+    short > 0
+      ? `In ${formatMonth(last.decisionMonth)} it was ${months(short)} short of yours.`
+      : short === 0
+        ? `In ${formatMonth(last.decisionMonth)} it was on yours.`
+        : `By ${formatMonth(last.decisionMonth)} it was past yours.`;
+  const says = movedAcross > 0 && elapsed > 0 ? `DOL moved through ${months(movedAcross)} of filings in ${months(elapsed)}. ${place}` : place;
+
   const controls =
     options.length > 1 ? (
       <Fragment>
@@ -396,22 +436,15 @@ export function FrontierProgressChart({
         />{" "}
         <p className="text-sm text-muted-foreground">
           {formatMonth(first.decisionMonth)} to {formatMonth(last.decisionMonth)}
-          {elapsed > 0 ? (
-            <>
-              {" "}
-              <span className="text-muted-foreground">
-                ({movedAcross} month{movedAcross === 1 ? "" : "s"} of queue in {elapsed}{" "}
-                month{elapsed === 1 ? "" : "s"} of calendar)
-              </span>
-            </>
-          ) : null}
         </p>
       </Fragment>
     ) : undefined;
 
   return (
     <figure className={cn("m-0", className)}>
+      <p className="text-lg font-bold" data-answer="" aria-live="polite">{says}</p>{" "}
       <DataView
+        className="mt-4"
         label="Queue advance"
         controls={controls}
         chart={
@@ -425,17 +458,8 @@ export function FrontierProgressChart({
         }
       />
 
-      {/* A legend and a provenance line. What each mark MEANS cannot be read
-          off the drawing, so it stays; what the reader is looking AT is now
-          answered by pointing at it, and "the queue has already passed your
-          month" is the overdue hero's own heading two sections up. */}
+      {/* The lines are named on the drawing; what's left to say is where the series comes from. */}
       <figcaption className="mt-4 space-y-2 text-sm leading-relaxed text-muted-foreground">
-        <p>
-          <span className="font-bold text-data-good-ink">Solid green line</span>: the
-          filing month DOL was deciding.{" "}
-          <span className="font-bold text-data-warn-ink">Dashed amber</span>: yours,{" "}
-          <span className="font-bold text-foreground">{formatMonth(filingMonth)}</span>.
-        </p>{" "}
         <p>
           Reconstructed from determination dates in DOL&apos;s disclosure files.
           DOL publishes today&apos;s position but keeps no history, so this
