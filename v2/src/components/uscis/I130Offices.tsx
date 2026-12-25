@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
@@ -6,6 +8,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
 import type { I130Offices as OfficeCounts } from "@/lib/db/uscisQuarterly";
 import { formatInt } from "@/lib/format";
+import { searchRows } from "@/lib/search/rowsHref";
+import { searchOn } from "@/lib/search/switch";
 
 const WORDS = {
   "I-130": { title: "The I-130 at each USCIS office", noun: "I-130s", thing: "a petition", dataset: "uscis-i130-offices" },
@@ -33,6 +37,13 @@ export function I130Offices({ data, form = "I-130" }: { data: OfficeCounts; form
       <div className="mt-5">
         <I130OfficeTable rows={offices} form={form} />
       </div>{" "}
+      {searchOn() ? (
+        <p className="mt-3">
+          <Link href={searchRows(dataset)} prefetch={false} className="link inline-flex min-h-11 items-center font-bold">
+            <KeepWhole>{`Every office, quarter by quarter, in the search`}</KeepWhole>
+          </Link>
+        </p>
+      ) : null}{" "}
       <FinePrint summary="What these counts mean, and their source" className="mt-4">
         <p>
           <KeepWhole>
