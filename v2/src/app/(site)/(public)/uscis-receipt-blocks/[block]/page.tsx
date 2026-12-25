@@ -49,7 +49,10 @@ import {
   getPetitionDays,
   getSampleBlocks,
   getSampleMeta,
+  getSampleNext,
 } from "@/lib/db/uscisSample";
+import { statusHref } from "@/lib/uscisStatusPages";
+import { STEP_TITLES } from "@/components/uscis/BlockStatusKey";
 import { blockPremium } from "@/lib/blockPremium";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { SITE_URL } from "@/lib/constants/site";
@@ -166,7 +169,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const orderNote = numberOrderNote(block);
   const around = blockRange(block, 2);
   const slice = parseSlice(block);
-  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvalDays, reported, petitions] = await Promise.all([
+  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvalDays, reported, petitions, nextDoc] = await Promise.all([
     getSampleMeta(),
     getSampleBlocks(),
     getBlockMoves(block).catch(softFail("getBlockMoves", [])),
@@ -181,7 +184,15 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
     getBlockApprovalDays(block).catch(softFail("getBlockApprovalDays", [])),
     getReportedSummary().catch(softFail<ReportedSummary | null>("getReportedSummary", null)),
     getPetitionDays(block).catch(softFail("getPetitionDays", null)),
+    getSampleNext().catch(softFail("uscis-receipt-blocks/[block]/page.getSampleNext", null)),
   ]);
+  // The key's waiting steps link to their status's page, where it has one.
+  const stepLinks = Object.fromEntries(
+    Object.entries(STEP_TITLES).flatMap(([step, title]) => {
+      const href = statusHref(nextDoc, title);
+      return href ? [[step, href]] : [];
+    }),
+  );
   const choices = mixRows ? blockFormChoices(mixRows.byForm) : [];
   const mix = choices[0]?.mix ?? null;
   const figs = online ? doc?.by_block[block] : (paperFigs ?? undefined);
@@ -275,6 +286,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             blockCases={coverage.every ? mix.total : undefined}
             blockNumbers={parsed.size}
             estimated={forms.length > 0}
+            stepLinks={stepLinks}
           />{" "}
           {online ? (
             <p className="mt-3 text-base">

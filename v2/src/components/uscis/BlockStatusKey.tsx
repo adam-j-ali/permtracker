@@ -24,11 +24,19 @@ const STEP_MEANS: Record<string, string> = {
   "Other waiting steps": "Fingerprints taken, a move to another office and other steps on the way.",
 };
 
+/** The status each waiting step is chiefly, in USCIS's own title: what its name in the key can link to. */
+export const STEP_TITLES: Readonly<Record<string, string>> = {
+  Received: "Case Was Received and A Receipt Notice Was Sent",
+  "Being processed": "USCIS Is currently Processing the Case",
+  "Interview scheduled": "Interview Was Scheduled",
+  "Evidence sent back": "Response To USCIS' Request For Evidence Was Received",
+};
+
 /**
  * How to read the block's chart, folded under it: each group and waiting step the chart shows, with what it holds.
  * A form whose page USCIS never moves has no waiting steps to explain, so its waiting group is left out.
  */
-export function BlockStatusKey({ mixes }: { mixes: readonly BlockMix[] }) {
+export function BlockStatusKey({ mixes, links }: { mixes: readonly BlockMix[]; links?: Readonly<Record<string, string>> }) {
   const waiting = mixes.flatMap((m) => m.groups.filter((g) => g.key === "waiting"));
   const stuck = waiting.length > 0 && waiting.every((g) => g.label === NOT_UPDATED_LABEL);
   const groups = BLOCK_MIX_GROUPS.filter(
@@ -60,7 +68,14 @@ export function BlockStatusKey({ mixes }: { mixes: readonly BlockMix[] }) {
             {steps.map((s) => (
               <Fragment key={s}>
                 <li className="py-1.5 text-base leading-snug">
-                  <b>{s}.</b> {keepWhole(STEP_MEANS[s]!)}
+                  {links?.[s] ? (
+                    <Link href={links[s]} className="link inline-flex min-h-11 items-center font-bold">
+                      {s}
+                    </Link>
+                  ) : (
+                    <b>{s}.</b>
+                  )}{" "}
+                  {keepWhole(STEP_MEANS[s]!)}
                 </li>{" "}
               </Fragment>
             ))}

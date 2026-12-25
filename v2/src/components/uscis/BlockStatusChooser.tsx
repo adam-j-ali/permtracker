@@ -49,6 +49,7 @@ export function BlockStatusChooser({
   blockNumbers,
   estimated,
   noun,
+  stepLinks,
 }: {
   block: string;
   asOf: string;
@@ -65,6 +66,8 @@ export function BlockStatusChooser({
   estimated?: boolean;
   /** What the numbers are called in the card's caption: a block (the default), or a range that isn't one. */
   noun?: "block" | "range";
+  /** The status pages the key's waiting steps link to, by the step's name. */
+  stepLinks?: Readonly<Record<string, string>>;
 }) {
   const [picks, setPicks] = useState<string[]>(["all"]);
   const [missing, setMissing] = useState<string[]>([]);
@@ -181,7 +184,7 @@ export function BlockStatusChooser({
           note={noteFor(first.key)}
         />
       )}{" "}
-      <BlockStatusKey mixes={(shown.length ? shown : [first]).map((c) => c.mix)} />{" "}
+      <BlockStatusKey mixes={(shown.length ? shown : [first]).map((c) => c.mix)} links={stepLinks} />{" "}
       <ShareLine
         className="mt-5"
         line={line}

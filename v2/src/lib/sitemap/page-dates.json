@@ -195,6 +195,7 @@
   "/uscis-account-reader": "2026-12-24",
   "/uscis-case-status": "2026-12-24",
   "/uscis-case-statuses": "2026-12-24",
+  "/uscis-case-statuses/[status]": "2026-12-24",
   "/uscis-decisions": "2026-12-24",
   "/uscis-decisions/[form]": "2026-12-24",
   "/uscis-filing-fees": "2026-12-23",

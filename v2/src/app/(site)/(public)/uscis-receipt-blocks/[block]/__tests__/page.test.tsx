@@ -26,6 +26,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getSampleMeta: async () => ({ as_of: "2026-11-29", cases: 52_000 }),
   getSampleBlocks,
   getBlockMoves: async () => [],
+  getSampleNext: async () => null,
   getBlockApprovalDays: async () => [],
   getBlockMix,
   getBlockMixes: async () => ({}),

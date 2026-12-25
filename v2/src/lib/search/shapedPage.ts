@@ -5,6 +5,7 @@
  */
 import { normalizeText } from "@/lib/fuzzy";
 import { lineName, lineSlug } from "@/lib/bulletinLines";
+import { statusAnchor, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { MONTH_PAGES_FROM, readQuery } from "@/lib/universalQuery";
 import { POST_COUNTRY } from "@/lib/consular/postCountries";
 import { WORK_POST_COUNTRY } from "@/lib/consular/waitPosts";
@@ -62,6 +63,11 @@ export function shapedPage(
   const text = normalizeText(line);
   if (!text) return null;
   const today = easternDay(now);
+
+  // A status typed in USCIS's own words, with or without "uscis" or "meaning" around it: its place on the statuses
+  // page, which holds every title and links the ones with a page of their own.
+  const status = uscisStatusTitle(line.replace(/\b(uscis|meaning|means)\b/gi, " "));
+  if (status) return { href: `/uscis-case-statuses#${statusAnchor(status)}`, label: `${status}: what it means` };
 
   if (/\bvisa bulletin\b/.test(text)) {
     const m = monthIn(text);

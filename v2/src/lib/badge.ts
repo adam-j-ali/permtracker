@@ -18,7 +18,7 @@ import { ISO_MONTH_RE } from "@convex/lib/months";
  * re-pointed. `badge.test.ts` says so.
  */
 
-export type BadgeGroup = "DOL queues" | "The record" | "Where cases sit" | "Visa bulletin" | "USCIS and consulates";
+export type BadgeGroup = "DOL queues" | "The record" | "Where cases sit" | "Visa bulletin" | "USCIS" | "State Department";
 
 /** The shapes a badge can be drawn in. Not every figure supports every one. */
 export const BADGE_STYLES = ["shield", "card", "bar"] as const;
@@ -156,7 +156,7 @@ function recordCount(id: string, label: string, href: string, meaning: string, w
 /** A count USCIS or the State Department printed, dated by the publisher's own quarter or month. */
 function publishedCount(id: string, label: string, href: string, meaning: string, what: string, source: string): BadgeDef {
   return {
-    id, group: "USCIS and consulates", label, href, meaning,
+    id, group: source === STATE ? "State Department" : "USCIS", label, href, meaning,
     styles: ["card", "shield"],
     alt: (v) => `${v} ${what}`,
     resolve: (d) => {
@@ -166,10 +166,10 @@ function publishedCount(id: string, label: string, href: string, meaning: string
   };
 }
 
-/** A count of records this site holds, in the USCIS and consulates group. Never without its date. */
-function heldCount(id: string, label: string, href: string, meaning: string, what: string, source: string): BadgeDef {
+/** A count of records this site holds, beside a publisher's own. Never without its date. */
+function heldCount(id: string, label: string, href: string, meaning: string, what: string, source: string, group: BadgeGroup): BadgeDef {
   return {
-    id, group: "USCIS and consulates", label, href, meaning,
+    id, group, label, href, meaning,
     styles: ["card", "shield"],
     alt: (v) => `${v} ${what}`,
     resolve: (d) => {
@@ -310,7 +310,7 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
     BULLETIN_COUNTRIES.map(([country, label]) => cutoff(cat, country, label)),
   ),
 
-  // ---- USCIS and consulates ---------------------------------------------
+  // ---- USCIS and State --------------------------------------------------
   // Counts the agencies printed, each dated by its own quarter or month. The receipt-number sample's approval shares
   // are estimates with a margin, and the estimates' record is a rate this site works out, so neither is a badge: their
   // pages carry the margin and the basis beside the figure.
@@ -328,10 +328,10 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
     "employment-based immigrant visas issued in 12 months", STATE),
   heldCount("timelines-reported", "Reported timelines", "/green-card-timelines",
     "People's own green card timelines PERM Tracker has merged from every place it reads, each person counted once. Self-reported.",
-    "people's reported timelines, each person once", "PERM Tracker, from people's own reports"),
+    "people's reported timelines, each person once", "PERM Tracker, from people's own reports", "The record"),
   heldCount("uscis-sample-cases", "USCIS sample", "/uscis-receipt-blocks",
     "USCIS cases in PERM Tracker's sample of receipt numbers, each checked on USCIS's Case Status page.",
-    "USCIS cases in the receipt-number sample", "PERM Tracker, from USCIS's Case Status page"),
+    "USCIS cases in the receipt-number sample", "PERM Tracker, from USCIS's Case Status page", "USCIS"),
 ];
 
 export const BADGE_KINDS = BADGE_DEFS.map((d) => d.id);

@@ -16,6 +16,7 @@ import {
   type NextEntry,
   type NextStatusesDoc,
 } from "@/lib/uscisNext";
+import { statusHref } from "@/lib/uscisStatusPages";
 import { FoldCaret } from "@/components/data/Fold";
 
 /**
@@ -29,7 +30,7 @@ import { FoldCaret } from "@/components/data/Fold";
  * Which moves the figures count, in words: the window, a one-line credit under the figures. What the window means for
  * a long status is in the method fold.
  */
-function windowLine(doc: NextStatusesDoc): string {
+export function windowLine(doc: NextStatusesDoc): string {
   const from = formatAsOf(doc.from) ?? doc.from;
   const to = formatAsOf(doc.as_of) ?? doc.as_of;
   return `From the moves our sample saw in the ${formatDays(doc.days)} from ${from} to ${to}.`;
@@ -62,7 +63,7 @@ export function NextStatusMethod({ doc, className }: { doc: NextStatusesDoc; cla
 }
 
 /** Each next status: its words, a bar for its share in its status colour, the share and margin, the median, the count. */
-function NextList({ entry }: { entry: NextEntry }) {
+export function NextList({ entry }: { entry: NextEntry }) {
   return (
     <ol className="mt-4 grid grid-cols-1 gap-4">
       {entry.next.map((s) => {
@@ -121,7 +122,7 @@ export function NextStatusCard({ doc, form, status }: { doc: NextStatusesDoc | n
       {kind ? (
         <p className="mt-1 text-sm">
           <Link
-            href={`/uscis-case-statuses#${kind}`}
+            href={statusHref(doc, entry.status) ?? `/uscis-case-statuses#${kind}`}
             className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
           >
             {keepWhole(`What “${entry.status}” means`)}
