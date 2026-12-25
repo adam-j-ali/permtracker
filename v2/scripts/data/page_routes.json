@@ -191,6 +191,10 @@
     "/~offline"
   ],
   "added": {
+    "/embed/uscis-receipt": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts a USCIS receipt box in: it opens the lookup on this site in a new tab, kept out of search."
+    },
     "/embed/cap-gap": {
       "day": "2026-12-24",
       "reason": "The frame another site puts the cap-gap calculator in: the same answer as its page, with a link back, kept out of search."

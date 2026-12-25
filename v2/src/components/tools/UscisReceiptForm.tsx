@@ -39,6 +39,11 @@ export interface UscisReceiptFormProps {
    * always show.
    */
   compact?: boolean;
+  /**
+   * For a frame on another site: the answer opens in a new tab, so the number never reaches the frame's own address,
+   * and no saved receipts are offered there.
+   */
+  newTab?: boolean;
 }
 
 /** A DOL FLAG number: letter, dash, digits. Never a USCIS receipt. */
@@ -54,7 +59,7 @@ function segments(r: PartialReceipt): { chars: string; size: number; label: stri
   return [...start, part(5, 3, "Day"), part(8, 5, "Sequence")];
 }
 
-export function UscisReceiptForm({ defaultValue = "", className, live = false, compact = false }: UscisReceiptFormProps) {
+export function UscisReceiptForm({ defaultValue = "", className, live = false, compact = false, newTab = false }: UscisReceiptFormProps) {
   const inputId = useId();
   const helpId = useId();
   const consentId = useId();
@@ -72,8 +77,35 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
   const problem = showReading && !aNumber ? receiptProblemLine(reading) : null;
   const malformed = problem !== null || aNumber;
 
+  const input = (
+    <input
+      id={inputId}
+      name="receipt"
+      type="text"
+      value={value}
+      onChange={(e) => {
+        setValue(e.target.value);
+        setEdited(true);
+      }}
+      placeholder="EAC3512345678"
+      autoComplete="off"
+      autoCapitalize="characters"
+      spellCheck={false}
+      enterKeyHint="search"
+      maxLength={20}
+      aria-invalid={malformed || undefined}
+      aria-describedby={`${helpId} ${consentId}`}
+      className={cn(BOX_INPUT, "font-mono tracking-tight")}
+    />
+  );
+
   return (
-    <form method="get" action="/uscis-case-status" className={cn("group/form", className)}>
+    <form
+      method="get"
+      action="/uscis-case-status"
+      {...(newTab ? { target: "_blank", rel: "noopener" } : {})}
+      className={cn("group/form", className)}
+    >
       <label
         htmlFor={inputId}
         className="block text-base font-semibold"
@@ -81,39 +113,25 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
         Your USCIS receipt number
       </label>{" "}
       <div className={cn(BOX_ROW, "mt-2")}>
-        {/* Signed in, the box offers the receipts on the person's own saved cases; a tap looks one up. Receipts are
-            never kept as recent searches, so it offers none of those. */}
-        <RecentSearchesField
-          recent={false}
-          own="receipts"
-          ownHref={(n) => `/uscis-case-status?receipt=${encodeURIComponent(n)}`}
-          className={BOX_FIELD}
-        >
-          <input
-            id={inputId}
-            name="receipt"
-            type="text"
-            value={value}
-            onChange={(e) => {
-              setValue(e.target.value);
-              setEdited(true);
-            }}
-            placeholder="EAC3512345678"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            enterKeyHint="search"
-            maxLength={20}
-            aria-invalid={malformed || undefined}
-            aria-describedby={`${helpId} ${consentId}`}
-            className={cn(BOX_INPUT, "font-mono tracking-tight")}
-          />
-        </RecentSearchesField>{" "}
+        {newTab ? (
+          <div className={BOX_FIELD}>{input}</div>
+        ) : (
+          /* Signed in, the box offers the receipts on the person's own saved cases; a tap looks one up. Receipts are
+             never kept as recent searches, so it offers none of those. */
+          <RecentSearchesField
+            recent={false}
+            own="receipts"
+            ownHref={(n) => `/uscis-case-status?receipt=${encodeURIComponent(n)}`}
+            className={BOX_FIELD}
+          >
+            {input}
+          </RecentSearchesField>
+        )}{" "}
         <button
           type="submit"
           className={BOX_BUTTON}
         >
-          <SubmitSpinner />{" "}
+          {newTab ? null : <SubmitSpinner />}{" "}
           <span>Look it up</span>
         </button>
       </div>{" "}
