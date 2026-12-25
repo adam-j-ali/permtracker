@@ -29,6 +29,7 @@ Read-only unless `--write`, which stores the summary in
     python3 scripts/backtest_seasonal.py
     python3 scripts/backtest_seasonal.py --write
     python3 scripts/backtest_seasonal.py --by-month   # H-2A by filing month, printed only
+    python3 scripts/backtest_seasonal.py --by-week   # the same by filing week (Monday to Sunday)
     python3 scripts/backtest_seasonal.py --filing-days   # the page counting from DOL's UTC day or its Eastern day
 """
 
@@ -245,21 +246,22 @@ def backtest_visa(rows: list[dict], visa: str, pending_in) -> dict:
     return {"pageMethod": page, "page": totals.get(page), "quarters": quarters, "totals": totals}
 
 
-def h2a_by_month(rows: list[dict], pending_in) -> list[dict]:
-    """The H-2A page method for each filing month, from the certifications decided before that month began.
-    Printed only (--by-month): it shows which months the pooled figure hides."""
+def h2a_by_month(rows: list[dict], pending_in, by_week: bool = False) -> list[dict]:
+    """The H-2A page method for each filing month (or week), from the certifications decided before it began.
+    Printed only (--by-month, --by-week): it shows which months the pooled figure hides."""
     newest = max(r["decided"] for r in rows)
     first = min(r["decided"] for r in rows)
     out = []
     month = add_months(date(first.year, first.month, 1), 1)
-    while add_months(month, 1) + timedelta(days=MIN_DAYS) <= newest:
-        end = add_months(month, 1)
+    if by_week:
+        month += timedelta(days=-month.weekday() % 7)
+    while (end := month + timedelta(days=7) if by_week else add_months(month, 1)) + timedelta(days=MIN_DAYS) <= newest:
         test = [r for r in rows if month <= r["received"] < end and r["lead"] is not None]
         start_fit, filed_fit = (fit(training(rows, month, "pooled", c)) for c in CLOCKS)
         if len(test) >= MIN_N and start_fit and filed_fit:
             waiting = pending_in(month, end)
             if waiting <= MAX_PENDING_SHARE * (len(test) + waiting):
-                out.append({"month": month.isoformat()[:7], "stillPending": waiting, **score_page(test, start_fit, filed_fit)})
+                out.append({**({"week": month.isoformat()} if by_week else {"month": month.isoformat()[:7]}), "stillPending": waiting, **score_page(test, start_fit, filed_fit)})
         month = end
     return out
 
@@ -424,14 +426,15 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--by-month", action="store_true", help="print H-2A by filing month and stop; writes nothing")
+    ap.add_argument("--by-week", action="store_true", help="print H-2A by filing week and stop; writes nothing")
     ap.add_argument("--filing-days", action="store_true", help="print the page's miss counted from each day and stop; writes nothing")
     a = ap.parse_args()
     db = Database()
     if a.filing_days:
         print(json.dumps(filing_day_test(db), indent=2))
         return 0
-    if a.by_month:
-        for m in h2a_by_month(load(db, "H-2A"), lambda lo, hi: still_pending(db, "H-2A", lo, hi)):
+    if a.by_month or a.by_week:
+        for m in h2a_by_month(load(db, "H-2A"), lambda lo, hi: still_pending(db, "H-2A", lo, hi), a.by_week):
             print(json.dumps(m))
         return 0
     out: dict = {"method": "DOL's past certifications at each quarter's start, tested on the quarter's applications",

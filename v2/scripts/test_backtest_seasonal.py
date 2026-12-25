@@ -97,6 +97,8 @@ def main() -> int:
 
     months = bt.h2a_by_month(h2a, lambda lo, hi: 0)
     check("the monthly split scores each month on what was decided before it", [m["month"] for m in months], ["2024-07", "2025-01"])
+    weeks = bt.h2a_by_month(h2a, lambda lo, hi: 0, by_week=True)
+    check("the weekly split runs Monday to Sunday", [w["week"] for w in weeks], ["2024-07-01", "2024-12-30"])
 
     print(f"\n{len(FAILED)} failed")
     return 1 if FAILED else 0

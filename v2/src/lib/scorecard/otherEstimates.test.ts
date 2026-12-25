@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { otherEstimateRows } from "./otherEstimates";
-import type { Cell, Summary } from "./score";
+import { H2A_START_FIRST_RULE, type Cell, type Summary } from "./score";
 
 const cell = (over: Partial<Cell>): Cell => ({
   recorded: 0, graded: 0, typicalMissDays: null, biasDays: null, inBandShare: null, within14Share: null,
@@ -36,6 +36,21 @@ describe("otherEstimateRows", () => {
     });
     expect(rows).toHaveLength(1);
     expect(rows[0]?.tested).toBeNull();
+  });
+
+  it("reads an H-2A, H-2B or CW-1 method on its finished applications, never the quick ones alone", () => {
+    const [row] = otherEstimateRows(null, summary({ "CW-1-filed": cell({
+      recorded: 414, graded: 143, typicalMissDays: 18, inBandShare: 0.2,
+      complete: { through: null, recorded: 0, graded: 0, typicalMissDays: null, inBandShare: null },
+    }) }));
+    expect(row).toMatchObject({ recorded: 414, graded: 0, typicalMissDays: null, inRangeShare: null });
+  });
+
+  it("lists the H-2A rule the page dropped on its own row, with no backtest beside it", () => {
+    const rows = otherEstimateRows(null, summary({ "H-2A-start": cell({ recorded: 9 }), [H2A_START_FIRST_RULE]: cell({ recorded: 42 }) }), {
+      "H-2A": { share: 0.52, cases: 35959, quarters: 6 },
+    });
+    expect(rows.map((r) => [r.model, r.tested?.share ?? null])).toEqual([["H-2A-start", 0.52], [H2A_START_FIRST_RULE, null]]);
   });
 
   it("is empty before anything is recorded", () => {

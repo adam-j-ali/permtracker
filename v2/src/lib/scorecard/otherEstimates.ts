@@ -9,13 +9,14 @@
 import type { SeasonalCheck } from "@/lib/seasonalTiming";
 import type { SeasonalVisa } from "@/lib/seasonalForms";
 
-import { PWD_DAY_MODEL, PWD_MODEL, type Summary } from "./score";
+import { H2A_START_FIRST_RULE, PWD_DAY_MODEL, PWD_MODEL, type Summary } from "./score";
 
 export interface OtherEstimateRow {
   /** The method's id as recorded (`estimate_predictions.model`). */
   model: string;
   label: string;
   recorded: number;
+  /** Graded so far; for H-2A, H-2B and CW-1, only in a group whose slow cases are decided too (completeGrades). */
   graded: number;
   typicalMissDays: number | null;
   /** Share of graded cases decided inside the printed range. */
@@ -30,7 +31,8 @@ const SEASONAL_LABEL: Record<string, { label: string; visa: SeasonalVisa; tested
   // `tested` marks the method the weekly backtest grades for that visa
   // (PAGE_METHOD in scripts/backtest_seasonal.py).
   "H-2A-start": { label: "H-2A, counted back from the first day of work", visa: "H-2A", tested: true },
-  "H-2A-filed": { label: "H-2A with no first day known, counted from filing", visa: "H-2A", tested: false },
+  [H2A_START_FIRST_RULE]: { label: "H-2A, counted back from the first day of work, however far off, until October 15, 2026", visa: "H-2A", tested: false },
+  "H-2A-filed": { label: "H-2A, counted from filing: no first day known, or one too far off or too close", visa: "H-2A", tested: false },
   "H-2B-filed-season": { label: "H-2B, from the same season a year earlier", visa: "H-2B", tested: true },
   "H-2B-filed": { label: "H-2B, every season pooled (no season a year earlier)", visa: "H-2B", tested: false },
   "CW-1-filed": { label: "CW-1, counted from filing", visa: "CW-1", tested: true },
@@ -76,13 +78,14 @@ export function otherEstimateRows(
     if (!cell || cell.recorded === 0) continue;
     // The group method has its own test: the newest season DOL finished.
     const check = model === "H-2B-group" ? checks?.groups : meta.tested ? checks?.[meta.visa] : undefined;
+    const { graded, typicalMissDays, inBandShare } = cell.complete ?? cell;
     out.push({
       model,
       label: meta.label,
       recorded: cell.recorded,
-      graded: cell.graded,
-      typicalMissDays: cell.typicalMissDays,
-      inRangeShare: cell.inBandShare,
+      graded,
+      typicalMissDays,
+      inRangeShare: inBandShare,
       range: "the middle half",
       tested: check ? { share: check.share, cases: check.cases } : null,
     });
