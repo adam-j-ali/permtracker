@@ -4,6 +4,7 @@ import { readApprovalsAsk } from "@convex/lib/telegramApprovals";
 import { readLookupAnswer } from "@convex/lib/telegramLookup";
 import type { FormDecisions } from "@/lib/decisionsOverTime";
 import { approvalsAnswer } from "@/lib/telegramApprovals";
+import type { FormPaceDoc } from "@/lib/formPace";
 import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
 import type { WeeklyWaitsDoc } from "@/lib/weeklyWaits";
 
@@ -18,11 +19,13 @@ const held = (form: string, official: boolean): FormDecisions => ({
   days: { from: "2026-12-01", to: "2026-12-21", days: Array.from({ length: 21 }, () => [50, 5] as const) },
   official: official ? { months: [{ month: "2026-09", decided: [900, 90] }, { month: "2026-10", decided: [1000, 100] }] } : null,
 });
-const answer = async (words: string, over: { doc?: MonthSoFarDoc | null; official?: boolean; waits?: WeeklyWaitsDoc } = {}) => {
+const answer = async (words: string, over: { doc?: MonthSoFarDoc | null; official?: boolean; waits?: WeeklyWaitsDoc; pace?: FormPaceDoc } = {}) => {
   const got = await approvalsAnswer(readApprovalsAsk(words, "2026-12-22")!, {
     month: async () => (over.doc === undefined ? DOC : over.doc),
     decisions: async (form) => held(form, over.official ?? true),
     waits: async () => over.waits ?? null,
+    pace: async () => over.pace ?? null,
+    today: "2026-12-22",
   });
   // Every answer passes the check Convex makes before it sends.
   expect(readLookupAnswer({ answer: got })).toEqual(got);
@@ -46,6 +49,13 @@ describe("what the bot says USCIS is approving", () => {
     const said = "I-485s approved in the week of December 14, 2026 had waited a median of 210 days, give or take 10, since USCIS received them. The week before, it was 230 days, give or take 10.";
     expect((await answer("I-485", { waits })).lines).toContain(said);
     expect((await answer("I-485 October", { waits })).lines).not.toContain(said);
+  });
+
+  it("opens on the note when USCIS has stopped on the form, for now alone", async () => {
+    const pace: FormPaceDoc = { as_of: "2026-12-21", judged_to: "2026-12-18", forms: { "I-485": { kind: "stopped", since: "2026-12-15", through: "2026-12-18", days: 4, approved: 12, usual: 3_812, again: null } } };
+    const said = "I-485 approvals have almost stopped since December 15, 2026. In the 4 working days from December 15, 2026 to December 18, 2026, our sample saw 12 online I-485s approved. Those days usually bring about 3,800. The days since are still being counted.";
+    expect((await answer("I-485", { pace })).lines[0]).toBe(said);
+    expect((await answer("I-485 October", { pace })).lines).not.toContain(said);
   });
 
   it("counts the filing month asked about, and says when none were", async () => {

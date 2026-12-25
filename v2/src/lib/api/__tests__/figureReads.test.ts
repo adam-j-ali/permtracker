@@ -35,7 +35,8 @@ const getMonthSoFar = vi.fn(async () => null as unknown);
 const getFormDecisions = vi.fn(async (_form: string) => ({}) as unknown);
 const getTwoWeeks = vi.fn(async () => null as unknown);
 const getWeeklyWaits = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks(), getWeeklyWaits: () => getWeeklyWaits() }));
+const getFormPace = vi.fn(async () => null as unknown);
+vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks(), getWeeklyWaits: () => getWeeklyWaits(), getFormPace: () => getFormPace() }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/visaIssuances", () => ({ issuedByPauseGroup: async () => [{ month: "2026-02", eb75: 3, all75: 20, ebOther: 90, allOther: 400 }] }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly: () => getUscisMonthly() }));
@@ -755,6 +756,18 @@ describe("the receipt-number sample", () => {
     getWeeklyWaits.mockRejectedValue(new Error("down"));
     expect(await readUscisDecisions("I-140", "2026-12-02..2026-12-20")).toMatchObject({ ok: true, data: { approvalWaits: null, unreadable: ["approvalWaits"] } });
     getWeeklyWaits.mockResolvedValue(null);
+  });
+
+  it("carries the note while USCIS has stopped on the form", async () => {
+    getFormDecisions.mockResolvedValue({ ...DECISIONS, form: "I-765" });
+    getFormPace.mockResolvedValue({
+      as_of: new Date().toISOString().slice(0, 10), judged_to: "2026-12-18",
+      forms: { "I-765": { kind: "stopped", since: "2026-12-10", through: "2026-12-15", days: 4, approved: 90, usual: 10_412, again: "2026-12-16" } },
+    });
+    const r = await readUscisDecisions("I-765", "2026-12-01..2026-12-19");
+    fits("getUscisDecisions", r);
+    expect(r).toMatchObject({ ok: true, data: { paceNote: { kind: "started_again", since: "2026-12-16", slowFrom: "2026-12-10", slowTo: "2026-12-15", workingDays: 4 } } });
+    getFormPace.mockResolvedValue(null);
   });
 
   it("sets the newest seven days' approvals beside the seven before", async () => {

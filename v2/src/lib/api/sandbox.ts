@@ -467,6 +467,7 @@ const SAMPLE_DECISIONS = {
   dailyCount: { from: "2026-08-01", to: "2026-09-03", approved: 40_000, denied: 4_000, stillBeingCounted: true },
   uscisReport: { from: "2026-07", to: "2026-07", approved: 30_000, denied: 3_000, monthsMissing: [] },
   dailyCountStarts: "2026-08-01",
+  paceNote: null,
   approvalWaits: {
     weeks: [{ weekOf: "2026-08-24", approved: 3_000, medianDays: 200, lowDays: 190, highDays: 210, shareWithin21Days: 0.02 }],
     receivedDayWithinDays: 1,

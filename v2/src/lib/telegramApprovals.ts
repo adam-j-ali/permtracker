@@ -15,6 +15,7 @@ import type { ApprovalsAsk } from "@convex/lib/telegramApprovals";
 import type { LookupFound } from "@convex/lib/telegramLookup";
 import { daySpan, decisionsOver, EVERY_FORM, monthlyWords, startsLaterSentence, type FormDecisions } from "@/lib/decisionsOverTime";
 import { monthSpanWords, parseTimeFrame, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
+import { paceOf, paceSentence as stopSentence, paceTitle, type FormPaceDoc } from "@/lib/formPace";
 import { newestWithheld, waitSentence, waitsOf, weekBeforeSentence, weekWait, type WeeklyWaitsDoc } from "@/lib/weeklyWaits";
 import { monthPace, paceSentence, turnSentence, whoseTurn, WHOSE_TURN_ID, type MonthSoFarDoc, type WhoseTurn } from "@/lib/uscisMonthPace";
 
@@ -27,6 +28,15 @@ export interface ApprovalsRead {
   decisions: (form: string) => Promise<FormDecisions>;
   /** How long each week's approvals had waited; null when it can't be read, and the answer goes without it. */
   waits: () => Promise<WeeklyWaitsDoc | null>;
+  /** The forms USCIS has stopped, slowed or started on again; null when it can't be read, and the answer goes without it. */
+  pace: () => Promise<FormPaceDoc | null>;
+  today: string;
+}
+
+/** The note at the top of the form's page, first in an answer about now. */
+async function paceLines(read: ApprovalsRead, form: string): Promise<string[]> {
+  const pace = paceOf(await read.pace(), form, read.today);
+  return pace ? [`${paceTitle(form, pace)}. ${stopSentence(form, pace)}`] : [];
 }
 
 /** The newest week's wait beside the week before's, for the forms that have one. */
@@ -106,7 +116,7 @@ export async function approvalsAnswer(ask: ApprovalsAsk, read: ApprovalsRead): P
   if (ours && !pick && !doc) throw new Error("the month so far isn't there to read");
   if (ours && !pick) {
     const now = monthAnswer(form, doc!, ask.filed, waitLines(await read.waits(), form));
-    if (now) return now;
+    if (now) return { ...now, lines: [...(await paceLines(read, form)), ...now.lines] };
   }
 
   const held = await read.decisions(form);
@@ -119,6 +129,7 @@ export async function approvalsAnswer(ask: ApprovalsAsk, read: ApprovalsRead): P
   }
   const lines = overLines(held, over);
   if (!pick) lines.push(...waitLines(await read.waits(), form));
+  if (!pick) lines.unshift(...(await paceLines(read, form)));
   if (ours && !pick) lines.unshift("The month has just begun, so there are too few approvals to count yet.");
   if (ask.byFiling) {
     const turn = pick ? whoseTurn(doc, form) : null;

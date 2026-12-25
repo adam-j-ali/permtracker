@@ -125,7 +125,7 @@ import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { decisionsReach } from "@/lib/decisionsOverTime";
-import { getFormDecisions, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getFormDecisions, getFormPace, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { officeByCode, placeHref } from "@/lib/uscisOffices";
 import { getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
 import { ServiceCenters } from "@/components/uscis/ServiceCenters";
@@ -139,6 +139,8 @@ import { LongWaitsBySpan } from "@/components/uscis/LongWaitsBySpan";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer, weekQuestion } from "@/components/uscis/WeekAgainstLast";
 import { WEEKLY_WAITS_ID, WeeklyWaits } from "@/components/uscis/WeeklyWaits";
 import { waitsOf } from "@/lib/weeklyWaits";
+import { paceOf } from "@/lib/formPace";
+import { PaceNote } from "@/components/uscis/PaceNote";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
 import { monthRowId } from "@/lib/uscisMonthShare";
@@ -542,6 +544,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const weekSaid = weekAnswer(weeks, page.form);
   // How long each week's approvals had waited: for the forms whose sample matches USCIS's own quarters.
   const weeklyWaits = waitsOf(await getWeeklyWaits().catch(softFail("uscis-processing-times/[form]/page.waits", null)), page.form);
+  // Whether USCIS has stopped or slowed on this form, or just started again.
+  const pace = paceOf(await getFormPace().catch(softFail("uscis-processing-times/[form]/page.pace", null)), page.form, easternDay());
   // The same decisions over any time a reader picks, beside the week's comparison.
   const overTime = sample ? await getFormDecisions(page.form).catch(softFail("uscis-processing-times/[form]/page.overTime", null)) : null;
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
@@ -1152,8 +1156,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   return (
     <StepPage
       answer={
-        formAnswer || answerStep || RECEIPT_JUMP.has(page.form) || byMonth || waitingNow || markedLine ? (
+        formAnswer || answerStep || RECEIPT_JUMP.has(page.form) || byMonth || waitingNow || markedLine || pace ? (
           <>
+            {pace ? <PaceNote form={page.form} pace={pace} className="lg:col-span-2" /> : null}{" "}
             {markedLine && marked ? (
               <div className="border-l-4 border-primary bg-tint pl-3 pr-4 pt-2 text-lg leading-relaxed lg:col-span-2">
                 <p>

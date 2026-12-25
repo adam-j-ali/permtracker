@@ -45,7 +45,8 @@ vi.mock("@/components/uscis/I140Queue", () => ({ I140Queue: () => <section id="q
 vi.mock("@/components/consular/K1ReportedWaits", () => ({ K1ReportedWaits: () => null }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 const getWeeklyWaits = vi.hoisted(() => vi.fn(async () => null as unknown));
-vi.mock("@/lib/db/uscisDecisions", () => ({ getWeeklyWaits, getTwoWeeks: async () => null, getFormDecisions: async () => null }));
+const getFormPace = vi.hoisted(() => vi.fn(async () => null as unknown));
+vi.mock("@/lib/db/uscisDecisions", () => ({ getWeeklyWaits, getFormPace, getTwoWeeks: async () => null, getFormDecisions: async () => null }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getCenterSummaries: async () => null, getStepPlaces: async () => null, getReportedSummary, getFamilySummary: getReportedSummary }));
@@ -87,6 +88,18 @@ beforeEach(() => {
   getPostedHistory.mockResolvedValue([]);
   getSampleMonths.mockReset();
   getSampleMonths.mockResolvedValue(null);
+});
+
+describe("the note when USCIS stops on a form", () => {
+  it("tops that form's page alone, and goes when the load stops", async () => {
+    const forms = { "I-130": { kind: "stopped", since: "2026-12-15", through: "2026-12-18", days: 4, approved: 12, usual: 3_812, again: null } };
+    getFormPace.mockResolvedValue({ as_of: new Date().toISOString().slice(0, 10), judged_to: "2026-12-18", forms });
+    expect(await page("i-130")).toContain("I-130 approvals have almost stopped since December 15, 2026");
+    expect(await page("i-129")).not.toContain("almost stopped");
+    getFormPace.mockResolvedValue({ as_of: "2026-11-01", judged_to: "2026-10-28", forms });
+    expect(await page("i-130")).not.toContain("almost stopped");
+    getFormPace.mockResolvedValue(null);
+  });
 });
 
 describe("how long approvals had waited, week by week", () => {

@@ -528,6 +528,19 @@ export const UscisDecisionsSchema = z
       .nullable()
       .describe("USCIS's own monthly report, whole months only, for the months before our daily count starts or for the one month asked for. Null where it covers none of the time or not the form."),
     dailyCountStarts: day("The first day our daily count holds").nullable(),
+    paceNote: z
+      .looseObject({
+        says: z.string().describe("The note as the form's page prints it: what, since when, for how many working days and against what's usual. It gives no cause."),
+        kind: z.enum(["stopped", "slowed", "started_again"]).describe("stopped: three or more working days in a row under 15% of their usual. slowed: eight or more that together brought half their usual or less. started_again: approvals are back over half."),
+        since: day("The day it stopped, slowed or started again"),
+        slowFrom: day("The first working day of the stop or slowdown"),
+        slowTo: day("The last working day counted in it"),
+        workingDays: count("The working days in it: federal holidays and days every form was near nothing are left out."),
+        approved: count("Online cases our sample saw approved on those days."),
+        usual: count("What those days usually bring: the median of the same weekday over the 20 working days before."),
+      })
+      .nullable()
+      .describe("Set while USCIS has stopped or slowed approving this form, and for ten working days after it starts again. Null the rest of the time, for forms with fewer than 40 approvals on a usual day, and until our counts cover 20 working days. Null isn't a statement that nothing changed. It's about now, whatever the time frame."),
     approvalWaits: z
       .looseObject({
         weeks: z

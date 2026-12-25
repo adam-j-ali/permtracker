@@ -7,6 +7,7 @@ import { EVERY_FORM, formDaysOf, formMonthsOf, type FormDays, type FormDecisions
 import { ListCache } from "@/lib/lists/listCache";
 import { DECISION_GROUPS, isDecisionMove, type DecisionRow } from "@/lib/uscisDecisions";
 import type { BlockFigures } from "@/lib/uscisSample";
+import type { FormPaceDoc } from "@/lib/formPace";
 import type { WeekdaysDoc } from "@/lib/uscisWeekdays";
 import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
 import type { TwoWeeksDoc } from "@/lib/uscisWeeks";
@@ -114,6 +115,18 @@ export async function getWeeklyWaits(): Promise<WeeklyWaitsDoc | null> {
   return got;
 }
 
+const FORM_PACE = new ListCache<FormPaceDoc | null>(30 * 60_000, 1);
+
+/** The forms USCIS has stopped, slowed or started approving again, by the nightly history load; null before the first. */
+export async function getFormPace(): Promise<FormPaceDoc | null> {
+  const got = await FORM_PACE.get("pace", async () => {
+    const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'uscis_form_pace'");
+    return row ? (JSON.parse(String(row.json)) as FormPaceDoc) : null;
+  });
+  if (!got) FORM_PACE.delete("pace");
+  return got;
+}
+
 const MONTH_SO_FAR = new ListCache<MonthSoFarDoc | null>(30 * 60_000, 1);
 
 /** The month's approvals by day and by filing month, counted by the nightly history load; null before the first. */
@@ -161,6 +174,7 @@ export function resetDecisionReadsForTests(): void {
   DAY_LIST.clear();
   TWO_WEEKS.clear();
   WEEKLY_WAITS.clear();
+  FORM_PACE.clear();
   FORM_DAYS.clear();
   FORM_NAMES.clear();
   MONTH_SO_FAR.clear();

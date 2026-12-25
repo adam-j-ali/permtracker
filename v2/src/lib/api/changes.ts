@@ -16,6 +16,7 @@ export const API_CHANGES: readonly ApiChange[] = [
     changes: [
       "/uscis/decisions gains approvalWaits: the median days each week's approvals had waited since USCIS received them, with its 95% range, for the few forms where our sample matches USCIS's own quarterly counts. Null for every other form. unreadable names a part that couldn't be read. Assistants have the same in get_uscis_figures.",
       "/uscis/decisions?form=I-821D gains filingWeeks: how many of the DACA requests USCIS received each week are approved or still waiting, how many were approved within 30, 60 and 90 days, and which filing months each week's approvals came from. Null for every other form.",
+      "/uscis/decisions gains paceNote: set while USCIS has stopped or slowed approving a form, and for ten working days after it starts again, with the working days it lasted and what they usually bring. Assistants have the same in get_uscis_figures.",
     ],
   },
   {
