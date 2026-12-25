@@ -1,5 +1,6 @@
 "use client";
 
+import { MoreText } from "@/components/data/MoreText";
 import { approvedShareOfDecisions, deniedShareOfDecisions } from "@convex/lib/approval";
 import { Fragment, useMemo, useState } from "react";
 
@@ -559,13 +560,15 @@ export function USStateMap({
         ) : (
           <div>
             <h2 className="font-heading text-xl font-bold">The whole country</h2>{" "}
-            <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+            <MoreText gist={`${formatInt(national.total)} PERM ${picked ? "cases" : "filings"}, ${formatInt(national.certified)} certified.`} className="mt-2">
+            <p className="text-base leading-relaxed text-muted-foreground">
               {picked
                 ? `${formatInt(national.total)} PERM cases DOL closed ${picked.closed} across ${states.length} states and territories, `
                 : `${formatInt(national.total)} PERM filings across ${states.length} states and territories in the current disclosure window, `}
               {formatInt(national.certified)}{" "}
               certified. Hovering or tapping a state shows its own numbers.
             </p>
+            </MoreText>
           </div>
         )}
       </div>
@@ -812,11 +815,13 @@ export function StateExplorer({ states, picked }: { states: StateStat[]; picked?
       </section>{" "}
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">Every state, ranked</h2>{" "}
-        <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-          Every column sorts, every region filters, and the whole set downloads
-          as a CSV. Approval rate never appears without the decided count
-          behind it, because a rate is only worth what its denominator is.
-        </p>
+        <MoreText gist={`Sort, filter by region or download all ${states.length}.`} className="mt-2">
+          <p className="text-base text-muted-foreground">
+            Every column sorts, every region filters, and the whole set downloads
+            as a CSV. Approval rate never appears without the decided count
+            behind it, because a rate is only worth what its denominator is.
+          </p>
+        </MoreText>
         <div className="mt-6">
           <StateStatTable states={states} picked={picked} floor={floor} />
         </div>
