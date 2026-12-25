@@ -153,7 +153,7 @@ import { receiptsCoverage } from "@/lib/uscisCoverage";
 import { decidingLine, filedRecord, isFiledForm, NO_MONTH_FORECAST, paperMonths, waitMonth, WAITS_FROM_LINE } from "@/lib/filedMonths";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
-import { monthRowId } from "@/lib/uscisMonthShare";
+import { formMonthTitle, monthRowId } from "@/lib/uscisMonthShare";
 import { monthRowLine, SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
@@ -1417,7 +1417,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {premiumDataset ? <JsonLdScript schema={premiumDataset} /> : null}
         </>
       }
-      title={keepWhole(OWN_TITLES[page.form]?.h1 ?? `${page.form} processing time`)}
+      // A shared month's page is headed by its month, as its title and its trail name it.
+      title={keepWhole(marked ? formMonthTitle(page.form, marked) : OWN_TITLES[page.form]?.h1 ?? `${page.form} processing time`)}
       lead={
         lead && leadNow?.row?.medianMonths != null
           ? answerThenDate(medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter))
