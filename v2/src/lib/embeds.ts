@@ -68,6 +68,7 @@ export const EMBEDS: readonly EmbedDef[] = [
   { slug: "estimate-checks", title: "How close the estimates land", blurb: "Each kind of date PERM Tracker gives, checked against what DOL and the State Department then did.", href: "/estimate-scorecard", height: 760, group: "chart" },
   { slug: "visa-bulletin", title: "Visa bulletin cutoffs", blurb: "Final action and filing dates by category and country, with the month's movement.", href: "/visa-bulletin", height: 820, group: "chart" },
   { slug: "nvc-times", title: "NVC processing times", blurb: "The day the National Visa Center has reached on new cases, documents and questions, from the State Department's weekly page.", href: "/nvc-processing-times", height: 690, narrow: { at0: 1440, perVw: 72 }, group: "chart" },
+  { slug: "i751-window", title: "When to file Form I-751", blurb: "The 90-day window to remove the conditions on a two-year green card.", href: "/tools/i751-filing-window", height: 600, narrow: { at0: 700, perVw: 11 }, group: "calculator" },
 ];
 
 export const EMBED_GROUP_LABEL: Record<EmbedGroup, string> = {
