@@ -1439,7 +1439,8 @@ def the_nine_figures_are_always_nine() -> None:
     score = {"perm": {"bySource": {"ours": {"all": {"graded": 120, "typicalMissDays": 9}}}}}
     ai = {"cited": 5, "asked": 12, "day": "2026-12-21"}
     funnel = ({"alerts": 231}, {"alerts": 210})
-    got = dm.kpi_lines(gsc, ga, score, ai, funnel)
+    links = {"reads": [{"day": "2026-12-14", "sites": 63, "links": 322}, {"day": "2026-12-24", "sites": 83, "links": 363}]}
+    got = dm.kpi_lines(gsc, ga, score, ai, funnel, links)
     week = "2026-12-15 to 2026-12-21"
     check(got == [
         f"Google impressions and clicks, {week}: 1,500 impressions (week before 1,000), 120 clicks (week before 90)",
@@ -1447,11 +1448,12 @@ def the_nine_figures_are_always_nine() -> None:
         f"Searches for our name, {week}: 70 impressions (week before 80)",
         f"Searches we rank in the top 3 for, {week}: 6 (week before 4)",
         "Cited by AI: 5 of 12 fixed questions, checked 2026-12-21",
-        "Sites linking to us (referring domains): nothing measures this yet",
+        "Sites linking to us (referring domains): 83 sites, 363 links, read 2026-12-24 (63 sites on 2026-12-14)",
         "Alert sign-ups, last 7 days: 231 (week before 210)",
         "Returning people, 2026-12-23: 250 of 900",
         "PERM estimates: 120 graded, typical miss 9 days",
     ], "kpi: the nine figures, each with its days", str(got))
+    check("no count kept yet" in dm.kpi_lines(gsc, ga, score, ai, funnel)[5], "kpi: no link count kept yet says so")
     none = dm.kpi_lines(None, None, None, None, None)
     check(len(none) == 9 and sum("couldn't be read" in x for x in none) == 8 and " 0" not in "".join(none),
           "kpi: a figure that couldn't be read says so, never a zero", str(none))
