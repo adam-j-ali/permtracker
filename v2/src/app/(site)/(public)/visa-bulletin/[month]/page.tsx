@@ -351,32 +351,12 @@ export default async function BulletinMonthPage({
         The {label} visa bulletin
       </h1>{" "}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">
-        Every employment-based cutoff the State Department published for {label},
-        on both charts, for the five countries the bulletin lists separately.
-        {sinceLabel ? ` Beside each cutoff is what it did since the ${sinceLabel} bulletin.` : ""}{" "}
-        {isNewest ? (
-          <>
-            This is the newest bulletin in the archive.{" "}
-            <Link href="/visa-bulletin" className="link">
-              What the next one usually does
-            </Link>{" "}
-            is computed from the months before it.
-          </>
-        ) : (
-          <>
-            The newest bulletin held here is{" "}
-            <Link href={`/visa-bulletin/${newestMonth}`} className="link">
-              {bulletinMonthLabel(newestMonth)}
-            </Link>
-            .
-          </>
-        )}
+        {prev && sinceLabel
+          ? `${faTally.advanced === 0 ? "None" : faTally.advanced} of the ${categories.length * BOARD_COUNTRIES.length} employment-based final action dates moved forward from ${sinceLabel}${faTally.back ? `, and ${faTally.back} went backwards` : ""}.`
+          : `Every employment-based cutoff the State Department published for ${label}.`}
       </p>{" "}
-      <UscisChartNote charts={uscisCharts} month={month} only="employment" className="mt-6" />{" "}
-      <ConsularPauseNote className="mt-6" />{" "}
-
       {prev ? (
-        <section aria-labelledby="moved" className="mt-8 border-2 shadow-hard-sm p-5 sm:p-6 bg-card border-border">
+        <section aria-labelledby="moved" data-answer="" className="mt-6 border-2 shadow-hard-sm p-5 sm:p-6 bg-card border-border">
           <h2 id="moved" className="font-heading text-xl font-bold">
             {`What moved since ${sinceLabel ?? "the bulletin before"}`}
           </h2>{" "}
@@ -387,6 +367,20 @@ export default async function BulletinMonthPage({
           {noFilingChart || !prevHasFiling ? null : <TallyBar name="Dates for filing" t={dffTally} />}
         </section>
       ) : null}{" "}
+      <p className="mt-4 text-base">
+        {isNewest ? (
+          <Link href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
+            What the next bulletin usually does
+          </Link>
+        ) : (
+          <Link href={`/visa-bulletin/${newestMonth}`} className="link inline-flex min-h-11 items-center">
+            The newest bulletin, {bulletinMonthLabel(newestMonth)}
+          </Link>
+        )}
+      </p>{" "}
+      <UscisChartNote charts={uscisCharts} month={month} only="employment" className="mt-6" />{" "}
+      <ConsularPauseNote className="mt-6" />{" "}
+
       <StateNotes month={month} className="mt-8" />{" "}
 
       <ChartTable title="Final action dates" rows={fa} since={sinceLabel} />{" "}

@@ -260,34 +260,6 @@ export default async function UscisRfeRatesPage() {
           {keepWhole(answer)}
         </p>{" "}
         <AnswerShare line={answer} path="/uscis-rfe-rates" />{" "}
-        {/* A phone keeps what's counted here one tap away, so the figures are on the first screen. */}
-        <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">What&apos;s counted here</span>}>
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          <KeepWhole>
-            {"How often USCIS asked for more evidence before deciding an I-129 work visa petition, every month " +
-              "since"}
-          </KeepWhole>{" "}
-          {monthLabel(firstMonth.fy, firstMonth.month)}, from the counts USCIS publishes each quarter.
-        </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed">
-          <KeepWhole>{"USCIS publishes no RFE counts for the I-140 or the I-485."}</KeepWhole>{" "}
-          {sampleRfe?.forms.length ? (
-            <>
-              <a href="#our-sample" className="link">
-                Our own sample
-              </a>{" "}
-              shows how often those cases got one. The
-            </>
-          ) : (
-            "For those, the"
-          )}{" "}
-          <Link href="/green-card-timelines" className="link">
-            green card timelines
-          </Link>{" "}
-          people share count their RFEs by reason, and show how long the answer and the decision after it took once five
-          timelines report one.
-        </p>
-        </PhoneFold>
       </header>
 
       <section id="h1b-now" className="mt-10 scroll-mt-24" aria-labelledby="h1b-now-title" data-answer="">
@@ -322,7 +294,36 @@ export default async function UscisRfeRatesPage() {
           </p>
           </MoreText>
         ) : null}
-      </section>
+      </section>{" "}
+
+      {/* What's counted, under the figures it explains: a phone keeps it one tap away. */}
+      <PhoneFold phoneOnly plain className="mt-6" title={<span className="font-bold">What&apos;s counted here</span>}>
+        <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          <KeepWhole>
+            {"How often USCIS asked for more evidence before deciding an I-129 work visa petition, every month " +
+              "since"}
+          </KeepWhole>{" "}
+          {monthLabel(firstMonth.fy, firstMonth.month)}, from the counts USCIS publishes each quarter.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed">
+          <KeepWhole>{"USCIS publishes no RFE counts for the I-140 or the I-485."}</KeepWhole>{" "}
+          {sampleRfe?.forms.length ? (
+            <>
+              <a href="#our-sample" className="link">
+                Our own sample
+              </a>{" "}
+              shows how often those cases got one. The
+            </>
+          ) : (
+            "For those, the"
+          )}{" "}
+          <Link href="/green-card-timelines" className="link">
+            green card timelines
+          </Link>{" "}
+          people share count their RFEs by reason, and show how long the answer and the decision after it took once five
+          timelines report one.
+        </p>
+      </PhoneFold>{" "}
 
       <section id="h1b-by-month" className="mt-12 scroll-mt-24">
         <FigurePlate

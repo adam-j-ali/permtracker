@@ -104,7 +104,7 @@ export default function Footer({ audience = "public" }: { audience?: "public" | 
                 <ul className="pb-2 sm:mt-2 sm:pb-0">
                   {col.pages.map((p) => (
                     <li key={p.href}>
-                      <IntentLink href={p.href} className={`flex min-h-11 items-center text-base ${LINK}`}>
+                      <IntentLink href={p.href} className={`flex min-h-11 items-center py-2.5 text-base ${LINK}`}>
                         <span className="hover-underline">{p.name}</span>
                       </IntentLink>{" "}
                     </li>

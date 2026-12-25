@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { PROGRAM_LABEL, isActive, phase, type Debarment } from "@/lib/db/debarments";
-import { debarredDays } from "@/lib/debarred";
+import { debarredDays, debarredFrom } from "@/lib/debarred";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@convex/lib/months";
 
@@ -16,7 +16,7 @@ import { shortDate } from "@convex/lib/months";
  * the page is a record.
  *
  * THREE STATES, NOT TWO. Treating anything not in force today as finished
- * would tell the reader that the sponsor "was barred from filing in the past;
+ * would tell the reader that the sponsor "was barred in the past;
  * the period has ended", and for a debarment that has not STARTED yet every
  * clause of that sentence is false, on the page of a sponsor somebody may be
  * about to sign with. See `phase()`.
@@ -44,10 +44,10 @@ export function DebarmentNotice({
   // from a known future date, and both beat a period that has run out.
   const lede =
     active.length > 0
-      ? `A name matching ${pageName} is barred from filing today.`
+      ? `A name matching ${pageName} is barred today from ${debarredFrom(active.map((d) => d.program))}.`
       : upcoming.length > 0
-        ? `A name matching ${pageName} is barred from filing from ${day(upcoming[0]!.startDate)}. The period hasn't started yet.`
-        : `A name matching ${pageName} was barred from filing in the past. The period has ended.`;
+        ? `A name matching ${pageName} is barred from ${debarredFrom([upcoming[0]!.program])} from ${day(upcoming[0]!.startDate)}. The period hasn't started yet.`
+        : `A name matching ${pageName} was barred from ${debarredFrom(rows.map((d) => d.program))} in the past. The period has ended.`;
   return (
     <aside id="debarment" className={cn(className, "border-2 border-foreground bg-card p-5 sm:p-6 shadow-hard")} aria-label="Debarment notice">
       <p className="text-sm font-bold text-muted-foreground">

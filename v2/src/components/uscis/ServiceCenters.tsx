@@ -20,8 +20,8 @@ export interface CenterSummaries {
 }
 
 /** People's reported times sit behind the same ask as elsewhere, except on a center's own page, where they're the answer. */
-function Ask({ on, children }: { on: boolean; children: ReactNode }) {
-  return on ? <ShareFirstGate shareHref={shareTimelineHref()}>{children}</ShareFirstGate> : children;
+function Ask({ on, first, children }: { on: boolean; first: boolean; children: ReactNode }) {
+  return on ? <ShareFirstGate shareHref={shareTimelineHref()} ask={first}>{children}</ShareFirstGate> : children;
 }
 
 /**
@@ -32,6 +32,8 @@ export function ServiceCenters({ reports, checks, only }: { reports: CenterSumma
   // `only` is one center under the sources' own code ("TSC" for Texas), on that center's page.
   const codes = (only ? [only] : Object.keys(NAMES)).filter((c) => reports?.centers[c] || checks?.centers[c]?.["I-140"]);
   if (codes.length === 0) return null;
+  // The ask stands once, over the first center with reports; it opens both.
+  const firstAsk = codes.find((c) => (reports?.centers[c]?.steps ?? []).some((step) => step.n > 0));
   return (
     <PageSection
       id="service-centers"
@@ -53,7 +55,7 @@ export function ServiceCenters({ reports, checks, only }: { reports: CenterSumma
             {only ? null : <h3 className="font-heading text-xl font-bold">{place.name}</h3>}{" "}
             {said && rows.length > 0 ? (
               <div className="mt-3">
-                <Ask on={!only}>
+                <Ask on={!only} first={code === firstAsk}>
                     <PlaceSteps
                       shareHref={shareTimelineHref()}
                       place={`center:${code}`}

@@ -41,6 +41,17 @@ describe("debarredAnswer", () => {
     expect(debarredDays("", "9999-12-31")).toBe("permanent, no start day given");
   });
 
+  it("says an H-2B bar in force stops PERM and LCA filings too, and one still to start doesn't yet", () => {
+    // 20 CFR 655.73(i): barred "from filing any labor certification applications or labor condition applications".
+    const l: DebarredLists = { ...lists, rows: [{ program: "h2b", entity: "Everlast Labor", slug: "everlast-labor", from: "2026-08-01", to: "2028-07-31" }] };
+    expect(answer("Everlast Labor", "everlast-labor", l).lines).toEqual([
+      "H-2B: DOL's debarment list names Everlast Labor, barred Aug 1, 2026 to Jul 31, 2028. Check that it's the same company.",
+      "While an H-2B debarment lasts, the employer can't file any labor certification application or LCA with DOL, PERM included.",
+      "PERM, H-1B and H-2A: DOL's debarment lists don't name it.",
+    ]);
+    expect(answer("Northwind Labor", "northwind-labor").lines).toHaveLength(2);
+  });
+
   it("doesn't call an ended bar a bar", () => {
     expect(answer("Old Harbor Foods", "old-harbor-foods")).toMatchObject({ listed: false, lines: ["PERM, H-1B, H-2A and H-2B: DOL's debarment lists don't name it."] });
   });

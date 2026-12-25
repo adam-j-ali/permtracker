@@ -597,7 +597,7 @@ export const RIVALS: readonly Tracker[] = [
     },
     bestFor: "Researching H-1B sponsors while job hunting",
     dataFrom: "DOL's case-status service for PERM, and DOL's and USCIS's H-1B files",
-    beatsUs: ["A free Chrome extension on LinkedIn, Indeed, Glassdoor, Dice and Google Jobs. Ours is on the Chrome Web Store soon"],
+    beatsUs: ["A free Chrome extension on LinkedIn, Indeed, Glassdoor, Dice and Google Jobs. Ours isn't on the Chrome Web Store yet"],
     strengths: [
       "Free emails for a PERM case, weekly or on a status change, with no account",
       "A page for every H-1B sponsor since FY2011, with ten years of LCA and USCIS decisions",
@@ -1279,7 +1279,7 @@ export const RIVALS: readonly Tracker[] = [
     dataFrom: "People's own USCIS account data, pasted or fetched, and the copies its users share",
     beatsUs: [
       "What usually came next for cases at the same step, from its users' account data. Ours says what each code is known to mean",
-      "A Chrome extension and an iPhone Shortcut that fetch your account data in one tap. Ours has no Shortcut, and its extension is on the Chrome Web Store soon",
+      "A Chrome extension and an iPhone Shortcut that fetch your account data in one tap. Ours has no Shortcut, and its extension isn't on the Chrome Web Store yet",
     ],
     strengths: [
       "Turns the data in your own USCIS account into dated steps, quiet updates and the office holding your case",

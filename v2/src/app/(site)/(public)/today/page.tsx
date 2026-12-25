@@ -13,7 +13,6 @@ import {
   Track,
   WaitBar,
 } from "@/components/board/BoardParts";
-import { LiveTag } from "@/components/data/LiveTag";
 import { BulletinPair } from "@/components/board/BulletinPair";
 import { packBulletins } from "@/lib/bulletinPair";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -373,7 +372,6 @@ export default async function TodayPage() {
         ) : null}{" "}
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
           <p className="text-sm text-soft">
-            {checks ? <LiveTag at={checks.newest} className="mr-2" /> : null}
             From DOL, USCIS and the State Department{checks ? <>, PERM cases {checkedPhrase(checks)}</> : null}
           </p>{" "}
           <ShareButtons title="Where every green card step stands today" url="/today" />

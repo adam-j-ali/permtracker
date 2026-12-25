@@ -169,7 +169,7 @@ export const PERM_TRACKER: Tracker = {
     uscis: {
       mark: "yes",
       note: `Free, no account: an email when USCIS changes a receipt's status (beta, read within hours, not instantly), and the last status our sample saw for the number, with the decisions our sample saw each day${
-        USCIS_READING_ENABLED ? ". Our Chrome extension, on the Chrome Web Store soon, reads your own USCIS account, updates USCIS makes without a notice included" : ""
+        USCIS_READING_ENABLED ? ". Our Chrome extension, not on the Chrome Web Store yet, reads your own USCIS account, updates USCIS makes without a notice included" : ""
       }`,
       evidence: { url: `${OURS}/uscis-case-status` },
     },

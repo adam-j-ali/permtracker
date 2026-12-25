@@ -36,7 +36,7 @@ export function MonthBoard({
   return (
     <div className={className}>
       <ol
-        className="grid grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-5 lg:grid-cols-[repeat(var(--months),minmax(0,1fr))] lg:gap-x-1.5"
+        className="grid grid-cols-3 gap-x-2 gap-y-3 max-[359px]:grid-cols-2 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-[repeat(var(--months),minmax(0,1fr))] xl:gap-x-1.5"
         style={{ "--months": months.length } as React.CSSProperties}
       >
         {months.map((m) => (
@@ -45,7 +45,7 @@ export function MonthBoard({
           </li>
         ))}
         {earlierHref && first ? (
-          <li className="col-span-2 min-w-0 lg:hidden">
+          <li className="col-span-2 min-w-0 xl:hidden">
             <Link
               href={earlierHref}
               className="flex h-full min-h-14 items-center justify-between gap-2 border-2 border-input bg-background px-3 py-2 text-sm font-semibold leading-snug hover:bg-tint"
@@ -82,12 +82,12 @@ function MonthTile({ month: m, tall, base }: { month: HomeMonth; tall: number; b
   const words = (
     <>
       {m.isFront ? (
-        <span className="absolute -top-3 left-1.5 z-10 whitespace-nowrap bg-foreground px-1.5 text-sm font-semibold leading-5 text-background lg:static lg:order-1 lg:mb-1 lg:self-center">
+        <span className="absolute -top-3 left-1.5 z-10 whitespace-nowrap bg-foreground px-1.5 text-sm font-semibold leading-5 text-background xl:static xl:order-1 xl:mb-1 xl:self-center">
           DOL is here
         </span>
       ) : null}{" "}
       <span className="month-name">
-        {name} <span className="lg:block lg:font-normal">{year}</span>
+        {name} <span className="xl:block xl:font-normal">{year}</span>
       </span>{" "}
       <span className="month-share">{shareTick(m)}</span>{" "}
       <span
@@ -99,7 +99,7 @@ function MonthTile({ month: m, tall, base }: { month: HomeMonth; tall: number; b
       </span>{" "}
     </>
   );
-  const box = "month-box lg:border-transparent";
+  const box = "month-box xl:border-transparent";
   const height = { "--tall": Math.round(tall * 1000) / 1000 } as React.CSSProperties;
   if (m.total === 0) {
     return (
@@ -116,7 +116,7 @@ function MonthTile({ month: m, tall, base }: { month: HomeMonth; tall: number; b
         box,
         "border-foreground",
         // DOL's own month is the one lime tile; standing as a column it keeps the page's ground and its flag.
-        m.isFront ? "bg-primary text-black hover:bg-primary-hover lg:bg-transparent lg:text-foreground lg:hover:bg-tint" : "bg-card hover:bg-tint lg:bg-transparent",
+        m.isFront ? "bg-primary text-black hover:bg-primary-hover xl:bg-transparent xl:text-foreground xl:hover:bg-tint" : "bg-card hover:bg-tint xl:bg-transparent",
       )}
     >
       {words}

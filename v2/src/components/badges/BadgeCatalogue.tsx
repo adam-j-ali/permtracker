@@ -205,11 +205,11 @@ function MatrixGroup({
       </p>{" "}
       <div className="relative overflow-x-auto overscroll-x-none">
         {/* Fixed columns, and each badge scales down to its cell (the SVGs
-            carry a viewBox), so five places fit a desktop column; a phone
-            scrolls the table inside its own box. */}
-        <table className="w-full min-w-[44rem] table-fixed border-collapse text-sm">
+            carry a viewBox), so five places fit a desktop column; on a phone
+            each category's badges stack, one to a row, at the width's size. */}
+        <table className="w-full table-fixed border-collapse text-sm max-sm:block sm:min-w-[44rem]">
           <caption className="sr-only">{`Visa bulletin badges by category and country. Pick one to copy its line.`}</caption>
-          <thead>
+          <thead className="max-sm:hidden">
             <tr className="border-b-2 border-border">
               <th scope="col" className="w-24 p-3 text-left font-heading font-bold">Category{" "}</th>
               {grid.places.map((place) => (
@@ -219,12 +219,12 @@ function MatrixGroup({
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-sm:block">
             {(folds ? [...work, ...family] : grid.cats).map((cat) => (
               <Fragment key={cat}>
               {folds && cat === family[0] ? (
-                <tr className="border-b-2 border-border">
-                  <th scope="row" colSpan={grid.places.length + 1} className="p-2 text-left">
+                <tr className="border-b-2 border-border max-sm:block">
+                  <th scope="row" colSpan={grid.places.length + 1} className="p-2 text-left max-sm:block">
                     <button
                       type="button"
                       aria-expanded={familyOpen}
@@ -236,8 +236,8 @@ function MatrixGroup({
                   </th>
                 </tr>
               ) : null}
-              <tr className="border-b-2 border-border last:border-b-0" hidden={folds && !familyOpen && cat.startsWith("F")}>
-                <th scope="row" className="p-3 text-left font-heading text-base font-bold">
+              <tr className="border-b-2 border-border last:border-b-0 max-sm:block" hidden={folds && !familyOpen && cat.startsWith("F")}>
+                <th scope="row" className="p-3 text-left font-heading text-base font-bold max-sm:block max-sm:pb-1">
                   {cat}{" "}
                 </th>
                 {grid.places.map((place) => {
@@ -245,20 +245,21 @@ function MatrixGroup({
                   const cv = cell ? variantFor(cell) : null;
                   if (!cell || !cv) {
                     return (
-                      <td key={place} className="p-3 text-muted-foreground">
+                      <td key={place} className="p-3 text-muted-foreground max-sm:block max-sm:py-2">
+                        <span className="sm:hidden">{`${place.charAt(0).toUpperCase()}${place.slice(1)}: `}</span>
                         {"Not published "}
                       </td>
                     );
                   }
                   const on = cell.kind === row.kind;
                   return (
-                    <td key={place} className="p-2">
+                    <td key={place} className="p-2 max-sm:block max-sm:py-1">
                       <button
                         type="button"
                         aria-pressed={on}
                         onClick={() => setPicked(cell.kind)}
                         className={
-                          `flex min-h-11 w-full items-center justify-center border-2 px-1.5 py-2 [&_svg]:h-auto [&_svg]:max-w-full border-border ${ground} ` +
+                          `flex min-h-11 w-full items-center justify-center border-2 px-1.5 py-2 [&_svg]:h-auto [&_svg]:max-w-full max-sm:[&_svg]:w-full border-border ${ground} ` +
                           (on ? "border-primary outline outline-2 outline-offset-2 outline-primary" : "border-border")
                         }
                       >

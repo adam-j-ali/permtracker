@@ -108,7 +108,7 @@ export function PlanTimeline({ steps, sideSteps, today }: { steps: PlanStep[]; s
             Math.abs(pct(t.iso) - pct(today)) > TODAY_CLEARANCE_PCT ? (
               <Fragment key={t.iso}>
                 <span
-                  className={cn("absolute -translate-x-1/2 whitespace-nowrap", t.year && "font-semibold text-foreground", thin && i % 2 === 1 && !t.year && "max-md:hidden")}
+                  className={cn("absolute whitespace-nowrap", pct(t.iso) > 92 ? "-translate-x-full" : "-translate-x-1/2", t.year && "font-semibold text-foreground", thin && i % 2 === 1 && !t.year && "max-md:hidden")}
                   style={{ left: `${pct(t.iso)}%` }}
                 >
                   {keepWhole(t.label)}

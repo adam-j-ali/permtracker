@@ -103,6 +103,14 @@ describe("buildFeed", () => {
     expect(feed.register.map((d) => d.documentNumber)).not.toContain("2026-2");
   });
 
+  it("keeps a document with its final number under coming next until the day the Register prints it", () => {
+    const notice = n({ documentNumber: "2026-26241", publicationDate: "2026-12-28", status: "published", piFiled: "2026-12-23" });
+    const before = buildFeed([notice], "2026-12-27");
+    expect([before.filed.length, before.register.length]).toEqual([1, 0]);
+    const onTheDay = buildFeed([notice], "2026-12-28");
+    expect([onTheDay.filed.length, onTheDay.register.length]).toEqual([0, 1]);
+  });
+
   it("lists a White House action until the Register publishes it, then only the Register's", () => {
     expect(feed.signed.map((d) => d.documentNumber)).toEqual(["wh-a"]);
     expect(feed.register.map((d) => d.documentNumber)).toEqual(["2026-3", "2026-1", "2026-9"]);
@@ -273,12 +281,12 @@ describe("refugee and asylum rulings", () => {
     const work = n({ documentNumber: "cl-1", publicationDate: "2026-12-06", type: COURT_TYPE, topics: ["H-1B"] });
     const rule = n({ documentNumber: "2026-9", publicationDate: "2026-12-01", topics: [REFUGEE_TOPIC] });
     // Act
-    const feed = buildFeed([ruling, work, rule, filing], TODAY);
+    const feed = buildFeed([ruling, work, rule, filing], "2026-12-07");
     // Assert
     expect(feed.refugee.map((d) => d.documentNumber)).toEqual(["dk-9", "cl-9"]);
     expect(feed.decisions.map((d) => d.documentNumber)).toEqual(["cl-1"]);
     expect(feed.register.map((d) => d.documentNumber)).toEqual(["2026-9"]);
-    expect(feedLedger(feed, TODAY).refugee).toBe(2);
+    expect(feedLedger(feed, "2026-12-07").refugee).toBe(2);
   });
 
   it("go by one topic name, the same as the court reader writes", () => {
