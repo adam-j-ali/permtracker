@@ -975,6 +975,7 @@
   "uscis_sample_block_mix": "dataset:uscis-sample",
   "uscis_sample_blocks": "dataset:uscis-sample",
   "uscis_sample_centers": "dataset:uscis-sample",
+  "uscis_sample_daily_moves": "run:ingest_uscis_sample.py:history:4",
   "uscis_sample_day_moves": "dataset:uscis-sample",
   "uscis_sample_eb_split": "dataset:uscis-sample",
   "uscis_sample_issued": "dataset:uscis-sample",

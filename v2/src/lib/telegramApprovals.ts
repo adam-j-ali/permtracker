@@ -67,7 +67,7 @@ function monthAnswer(form: string, doc: MonthSoFarDoc, filed: ApprovalsAsk["file
       paceSentence(pace, longDate(pace.to) ?? pace.to),
       ...(turn ? [...(filed ? [filedSentence(doc, form, filed, turn.counted)] : []), busiestSentence(turn), turnSentence(turn)] : []),
       ...waited,
-      "Online cases only, from USCIS's Case Status page. The newest two days are still filling.",
+      "Online cases only, from USCIS's Case Status page. The newest days are still filling.",
     ],
     link: turn
       ? { label: `Every filing month of the ${form}`, path: `/uscis-decisions/${form.toLowerCase()}#${WHOSE_TURN_ID}` }
@@ -82,7 +82,7 @@ function overLines(held: FormDecisions, pick: TimeFrame): string[] {
   if (got?.daily) {
     const { approved, denied, filling } = got.daily;
     lines.push(
-      `We counted ${formatInt(approved)} approved and ${formatInt(denied)} denied ${daySpan(got.daily)}: online cases on USCIS's Case Status page.${filling ? " The newest two days are still filling." : ""}`,
+      `We counted ${formatInt(approved)} approved and ${formatInt(denied)} denied ${daySpan(got.daily)}: online cases on USCIS's Case Status page.${filling ? " The newest days are still filling." : ""}`,
     );
   }
   if (got?.monthly) {

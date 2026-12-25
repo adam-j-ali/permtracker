@@ -21,10 +21,11 @@ import { ServerPager } from "@/components/ui/server-pager";
 import { DecisionsByDay } from "@/components/uscis/DecisionsByDay";
 import { DecisionTable } from "@/components/uscis/DecisionTable";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
+import { MovesByDay } from "@/components/uscis/MovesByDay";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer } from "@/components/uscis/WeekAgainstLast";
 import { WeekdayDecisions } from "@/components/uscis/WeekdayDecisions";
 import { EVERY_FORM, decisionsReach } from "@/lib/decisionsOverTime";
-import { getDayDecisions, getDecisionDays, getDecisionForms, getDecisionSpans, getFormDecisions, getTwoWeeks, getWeekdays } from "@/lib/db/uscisDecisions";
+import { getDayDecisions, getDailyMoves, getDecisionDays, getDecisionForms, getDecisionSpans, getFormDecisions, getTwoWeeks, getWeekdays } from "@/lib/db/uscisDecisions";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -110,13 +111,14 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const days = await getDecisionDays();
   const ask = readDecisionsAsk(q, days);
   const gone = goneDay(q, days);
-  const [rows, spans, weekdays, weeks, overTime, countedForms] = await Promise.all([
+  const [rows, spans, weekdays, weeks, overTime, countedForms, moves] = await Promise.all([
     ask.day ? getDayDecisions(ask.day) : Promise.resolve([]),
     getDecisionSpans().catch(softFail("uscisDecisions.spans", {})),
     getWeekdays().catch(softFail("uscisDecisions.weekdays", null)),
     getTwoWeeks().catch(softFail("uscisDecisions.weeks", null)),
     getFormDecisions(EVERY_FORM).catch(softFail("uscisDecisions.overTime", null)),
     getDecisionForms().catch(softFail("uscisDecisions.countedForms", [])),
+    getDailyMoves().catch(softFail("uscisDecisions.moves", null)),
   ]);
   const got = pickDecisions(rows, ask, spans);
   const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days);
@@ -345,6 +347,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
             ) : null}
           </section>{" "}
           {overTime?.days ? <DecisionsByDay days={overTime.days} picked={ask.day} hrefFor={(d) => (days.includes(d) ? href({ day: d }) : null)} /> : null}{" "}
+          <MovesByDay doc={moves} form={ask.form} className="mt-12" />{" "}
           <section aria-labelledby="list-title" className="mt-10">
             <h2 id="list-title" className="font-heading text-2xl font-bold">
               {`${formatInt(got.total)} ${got.total === 1 ? "case" : "cases"} ${groupWord}, ${dayName(ask.day)}`}
@@ -417,8 +420,8 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
             <p className="mt-2 text-base leading-relaxed">
               A decision&apos;s day is the one USCIS&apos;s own notice gives, such
               as &ldquo;On December 4, 2026, we approved&rdquo;, or the day the sample saw the change when the notice
-              gives none. The sample checks each case about every two days, so the newest two days keep growing as it
-              reaches more cases.
+              gives none. A decision turns up when the sample next checks its case, so the newest days keep growing until it has
+              checked nearly every open case again.
             </p>{" "}
             <p className="mt-2 text-base leading-relaxed">
               A receipt number shows as its block: the block&apos;s page lists the numbers it checked

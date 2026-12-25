@@ -2,7 +2,7 @@ import { ColumnChart } from "@/components/numbers/ColumnChart";
 import type { FormDays } from "@/lib/decisionsOverTime";
 import { formatInt } from "@/lib/format";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
-import { SETTLING_DAYS } from "@/lib/uscisMonthPace";
+import { settledThrough } from "@/lib/uscisMonthPace";
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 /** The most days the chart holds: more are thinner than a finger on a phone. */
@@ -17,6 +17,7 @@ const words = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("
 export function DecisionsByDay({ days, picked, hrefFor }: { days: FormDays; picked: string; hrefFor: (day: string) => string | null }) {
   const start = dayNumber(days.from);
   const newest = dayNumber(days.to);
+  const settled = settledThrough(days);
   const columns = days.days.slice(-DAYS_SHOWN).map(([approved, denied], i, shown) => {
     const n = newest - (shown.length - 1 - i);
     const iso = dayFromNumber(Math.max(start, n));
@@ -27,7 +28,7 @@ export function DecisionsByDay({ days, picked, hrefFor }: { days: FormDays; pick
       label: words(iso),
       tip: `${words(iso)}\n${formatInt(approved)} approved\n${formatInt(denied)} denied`,
       now: iso === picked,
-      partial: n > newest - SETTLING_DAYS,
+      partial: iso > settled,
       ...(href ? { href } : {}),
       parts: [
         { value: approved, fill: CASE_STATUS_MARK.good, label: "Approved" },

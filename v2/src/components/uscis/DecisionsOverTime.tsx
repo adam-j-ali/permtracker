@@ -79,7 +79,7 @@ function Answer({ held, pick, name }: { held: FormDecisions; pick: TimeFrame; na
         <div className="mt-3 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
           {got.daily ? (
             <Count when={daySpan(got.daily)} approved={got.daily.approved} denied={got.daily.denied} title="Our daily count">
-              {`Online cases our sample saw decided${got.daily.filling ? ". The newest two days are still filling" : ""}.`}
+              {`Online cases our sample saw decided${got.daily.filling ? ". The newest days are still filling" : ""}.`}
             </Count>
           ) : null}{" "}
           {got.monthly && monthly ? (

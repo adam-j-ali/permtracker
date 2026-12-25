@@ -20,7 +20,7 @@ export function weekAnswer(doc: TwoWeeksDoc | null, form: string | null): string
   return doc && pair ? weekSentence(pair, words(doc.to)) : null;
 }
 
-/** Approvals each day of the newest seven beside the same weekday a week earlier, both counted at the same age. */
+/** Approvals each day of the newest seven beside the same weekday a week earlier, both weeks whole. */
 export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDoc | null; form: string | null; className?: string }) {
   const pair = weekPair(doc, form);
   if (!doc || !pair) return null;
@@ -69,7 +69,7 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
         </div>
       </ChartTips>{" "}
       <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-        {`Denied: ${formatInt(pair.denied.now)}, against ${formatInt(pair.denied.before)} the week before. These are the cases our sample checks, by the day on USCIS's own notice. Decisions keep turning up for about two days, so the week before is counted only as far as we had seen it a week ago.`}
+        {`Denied: ${formatInt(pair.denied.now)}, against ${formatInt(pair.denied.before)} the week before. These are the cases our sample checks, by the day on USCIS's own notice. The newest days wait until we've looked at nearly every open case again, so both weeks are whole.`}
       </p>{" "}
       <div className="sr-only">
         <table>

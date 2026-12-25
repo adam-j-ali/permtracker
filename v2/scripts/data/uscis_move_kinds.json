@@ -1,0 +1,98 @@
+{
+  "about": "What a USCIS status change amounts to, for the day-by-day chart on /uscis-decisions. scripts/lib_move_kinds.py sorts each change the sample saw; src/lib/uscisMoves.ts reads the names and the order. A change into another group is that group's kind. Inside a group the new status decides: a title listed here, else the group's own default. 'paper' is a change that isn't a step: USCIS moved the file to another of its systems, or wrote the same outcome in other words.",
+  "kinds": [
+    {
+      "key": "approved",
+      "name": "Approved"
+    },
+    {
+      "key": "ended",
+      "name": "Denied, closed or ended"
+    },
+    {
+      "key": "evidence",
+      "name": "Evidence asked or answered"
+    },
+    {
+      "key": "appointment",
+      "name": "Interview or fingerprints"
+    },
+    {
+      "key": "card",
+      "name": "Card or papers on the way"
+    },
+    {
+      "key": "moved",
+      "name": "Moved on, still open"
+    },
+    {
+      "key": "paper",
+      "name": "Paperwork only"
+    }
+  ],
+  "into": {
+    "approved": "approved",
+    "denied": "ended",
+    "withdrawn": "ended",
+    "closed": "ended",
+    "revoked": "ended",
+    "rejected": "ended",
+    "decided": "ended",
+    "rfe": "evidence",
+    "waiting": "moved",
+    "other": "moved"
+  },
+  "within": {
+    "waiting": "moved",
+    "rfe": "evidence",
+    "other": "moved"
+  },
+  "titles": {
+    "Advance Parole Document Was Produced": "card",
+    "Card Destroyed": "card",
+    "Card Is Being Produced": "card",
+    "Card Is Being Returned to USCIS by Post Office": "card",
+    "Card Was Delivered To Me By The Post Office": "card",
+    "Card Was Destroyed": "card",
+    "Card Was Determined As Undeliverable By The Post Office": "card",
+    "Card Was Mailed To Me": "card",
+    "Card Was Picked Up By The United States Postal Service": "card",
+    "Card Was Produced": "card",
+    "Card Was Returned To USCIS": "card",
+    "Certificate Of Naturalization Was Issued": "card",
+    "Document Destroyed": "card",
+    "Document Was Mailed": "card",
+    "Document Was Mailed To Me": "card",
+    "Document Was Returned As Undeliverable": "card",
+    "Document Was Returned To USCIS": "card",
+    "New Card Is Being Produced": "card",
+    "Oath Ceremony Notice Was Mailed": "card",
+    "Oath Ceremony Was Scheduled": "card",
+    "Oath Ceremony Will Be Scheduled": "card",
+    "Reentry Permit Was Produced": "card",
+    "Refugee Travel Document Was Produced": "card",
+    "Replacement Certificate Was Issued": "card",
+    "Travel Document Was Destroyed": "card",
+    "Travel Document Was Destroyed After USCIS Held It For 60 Days": "card",
+    "Travel Document Was Mailed": "card",
+    "Case Was Sent To The Department of State": "card",
+    "Case Was Approved And USCIS Notified The U.S. Consulate or Port of Entry": "card",
+    "Response To USCIS' Request For Evidence Was Received": "evidence",
+    "Response To USCIS' Notice of Intent Was Received": "evidence",
+    "Response Was Received And My Premium Processing Clock Was Restarted": "evidence",
+    "Correspondence Was Received And USCIS Is Reviewing It": "evidence",
+    "Cancellation Notice for Request for Additional Evidence": "evidence",
+    "Biometrics Appointment Was Scheduled": "appointment",
+    "Case Was Updated To Show Fingerprints Were Taken": "appointment",
+    "Case Was Updated To Show That No One Appeared for In-Person Processing": "appointment",
+    "Case is Ready to Be Scheduled for An Interview": "appointment",
+    "Interview Cancelled": "appointment",
+    "Interview Cancelled And Notice Ordered": "appointment",
+    "Interview Was Completed And My Case Must Be Reviewed": "appointment",
+    "Interview Was Scheduled": "appointment",
+    "Case Migrated To ELIS": "paper",
+    "Case Remains Pending": "paper",
+    "Case Was Received": "paper",
+    "Case Was Received and A Receipt Notice Was Sent": "paper"
+  }
+}
