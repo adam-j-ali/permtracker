@@ -87,6 +87,7 @@ export function SampleMonthProgress({
   mix = null,
   markedNote,
   paper,
+  coverage = null,
 }: {
   doc: SampleMonthsDoc;
   form: string;
@@ -101,6 +102,8 @@ export function SampleMonthProgress({
   markedNote?: ReactNode;
   /** For a form filed on paper: what its months are counted from, in place of the online sample's words. */
   paper?: { source: string; how: string };
+  /** How much of USCIS's own total these months hold, and why the decisions have no such figure yet (uscisCoverage). */
+  coverage?: { line: string; decisions: string | null } | null;
 }) {
   const rows = monthProgress(doc, form);
   if (rows.length === 0) return null;
@@ -214,6 +217,7 @@ export function SampleMonthProgress({
           </details>
         ) : null}
       </ChartTips>{" "}
+      {coverage ? <p className="mt-4 max-w-3xl text-base leading-relaxed">{keepWhole(coverage.line)}</p> : null}{" "}
       {/* What is counted and when stays open under the bars; how a month is counted is folded. */}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {keepWhole(
@@ -224,7 +228,8 @@ export function SampleMonthProgress({
         </Link>
       </p>{" "}
       <FinePrint summary="How these are counted" className="mt-1">
-        <p>{keepWhole(paper?.how ?? "A month our check read number by number is a full count. The rest come from a random daily draw, with the range the draw allows.")}</p>
+        <p>{keepWhole(paper?.how ?? "A month our check read number by number is a full count. The rest come from a random daily draw, with the range the draw allows.")}</p>{" "}
+        {coverage?.decisions ? <p className="mt-2">{keepWhole(coverage.decisions)}</p> : null}
       </FinePrint>
     </div>
   );
