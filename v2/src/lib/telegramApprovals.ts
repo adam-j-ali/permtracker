@@ -15,6 +15,7 @@ import type { ApprovalsAsk } from "@convex/lib/telegramApprovals";
 import type { LookupFound } from "@convex/lib/telegramLookup";
 import { daySpan, decisionsOver, EVERY_FORM, monthlyWords, startsLaterSentence, type FormDecisions } from "@/lib/decisionsOverTime";
 import { monthSpanWords, parseTimeFrame, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
+import { newestWithheld, waitSentence, waitsOf, weekBeforeSentence, weekWait, type WeeklyWaitsDoc } from "@/lib/weeklyWaits";
 import { monthPace, paceSentence, turnSentence, whoseTurn, WHOSE_TURN_ID, type MonthSoFarDoc, type WhoseTurn } from "@/lib/uscisMonthPace";
 
 /** How many of the busiest filing months a message names; the page draws them all. */
@@ -24,6 +25,16 @@ export interface ApprovalsRead {
   /** Throws when it can't be read; null before the first load. */
   month: () => Promise<MonthSoFarDoc | null>;
   decisions: (form: string) => Promise<FormDecisions>;
+  /** How long each week's approvals had waited; null when it can't be read, and the answer goes without it. */
+  waits: () => Promise<WeeklyWaitsDoc | null>;
+}
+
+/** The newest week's wait beside the week before's, for the forms that have one. */
+function waitLines(doc: WeeklyWaitsDoc | null, form: string): string[] {
+  const w = waitsOf(doc, form);
+  if (!w) return [];
+  const got = weekWait(w, null);
+  return [[waitSentence(w, got.week), weekBeforeSentence(w, got), newestWithheld(w)].filter(Boolean).join(" ")];
 }
 
 const nameOf = (form: string) => (form === EVERY_FORM ? "USCIS" : form);
@@ -45,7 +56,7 @@ function filedSentence(doc: MonthSoFarDoc, form: string, filed: NonNullable<Appr
   return `At least ${formatInt(n)} of ${them} (${formatShareOf(n, counted)}) ${n === 1 ? "was" : "were"} filed ${when}.`;
 }
 
-function monthAnswer(form: string, doc: MonthSoFarDoc, filed: ApprovalsAsk["filed"]): LookupFound | null {
+function monthAnswer(form: string, doc: MonthSoFarDoc, filed: ApprovalsAsk["filed"], waited: string[]): LookupFound | null {
   const pace = monthPace(doc, form);
   if (!pace) return null;
   const turn = whoseTurn(doc, form);
@@ -55,6 +66,7 @@ function monthAnswer(form: string, doc: MonthSoFarDoc, filed: ApprovalsAsk["file
     lines: [
       paceSentence(pace, longDate(pace.to) ?? pace.to),
       ...(turn ? [...(filed ? [filedSentence(doc, form, filed, turn.counted)] : []), busiestSentence(turn), turnSentence(turn)] : []),
+      ...waited,
       "Online cases only, from USCIS's Case Status page. The newest two days are still filling.",
     ],
     link: turn
@@ -93,7 +105,7 @@ export async function approvalsAnswer(ask: ApprovalsAsk, read: ApprovalsRead): P
   // The month's document is written every night: none at all is a failed read, never an empty month.
   if (ours && !pick && !doc) throw new Error("the month so far isn't there to read");
   if (ours && !pick) {
-    const now = monthAnswer(form, doc!, ask.filed);
+    const now = monthAnswer(form, doc!, ask.filed, waitLines(await read.waits(), form));
     if (now) return now;
   }
 
@@ -106,6 +118,7 @@ export async function approvalsAnswer(ask: ApprovalsAsk, read: ApprovalsRead): P
     return { found: true, title: `${nameOf(form)} approvals`, lines: [`We don't have a count of ${nameOf(form)} decisions${pick ? " for that time" : ""} yet.`], link: { ...link, path: link.path.replace("#any-time", "") } };
   }
   const lines = overLines(held, over);
+  if (!pick) lines.push(...waitLines(await read.waits(), form));
   if (ours && !pick) lines.unshift("The month has just begun, so there are too few approvals to count yet.");
   if (ask.byFiling) {
     const turn = pick ? whoseTurn(doc, form) : null;

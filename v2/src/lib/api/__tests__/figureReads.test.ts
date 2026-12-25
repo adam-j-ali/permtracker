@@ -34,7 +34,8 @@ const getI140Snapshot = vi.fn();
 const getMonthSoFar = vi.fn(async () => null as unknown);
 const getFormDecisions = vi.fn(async (_form: string) => ({}) as unknown);
 const getTwoWeeks = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks() }));
+const getWeeklyWaits = vi.fn(async () => null as unknown);
+vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks(), getWeeklyWaits: () => getWeeklyWaits() }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/visaIssuances", () => ({ issuedByPauseGroup: async () => [{ month: "2026-02", eb75: 3, all75: 20, ebOther: 90, allOther: 400 }] }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly: () => getUscisMonthly() }));
@@ -741,6 +742,19 @@ describe("the receipt-number sample", () => {
     expect(await readUscisDecisions("nonsense", "3")).toMatchObject({ ok: false, status: 400 });
     getFormDecisions.mockResolvedValue({ form: "I-600", days: null, official: null });
     expect(await readUscisDecisions("I-600", "3")).toMatchObject({ ok: false, status: 404 });
+  });
+
+  it("gives each week's median wait inside the time asked for, null for a form that isn't shown, and names a failed read", async () => {
+    const waits = { from: "2026-10-05", newest: "2026-12-14", dated_within: 1, quarters: [], weeks: [["2026-10-05", 3_000, 23, 22, 38, 0.48], ["2026-12-14", 3_688, 46, 41, 50, 0.43]] };
+    getFormDecisions.mockResolvedValue({ ...DECISIONS, form: "I-140" });
+    getWeeklyWaits.mockResolvedValue({ as_of: "2026-12-24", min_week: 100, soon_days: 21, forms: { "I-140": waits } });
+    const r = await readUscisDecisions("I-140", "2026-12-01..2026-12-20");
+    fits("getUscisDecisions", r);
+    expect(r).toMatchObject({ ok: true, data: { approvalWaits: { weeks: [{ weekOf: "2026-12-14", approved: 3_688, medianDays: 46, lowDays: 41, highDays: 50, shareWithin21Days: 0.43 }], newestWholeWeek: "2026-12-14" }, unreadable: [] } });
+    expect(await readUscisDecisions("I-129", "2026-12-01..2026-12-20")).toMatchObject({ ok: true, data: { approvalWaits: null } });
+    getWeeklyWaits.mockRejectedValue(new Error("down"));
+    expect(await readUscisDecisions("I-140", "2026-12-02..2026-12-20")).toMatchObject({ ok: true, data: { approvalWaits: null, unreadable: ["approvalWaits"] } });
+    getWeeklyWaits.mockResolvedValue(null);
   });
 
   it("sets the newest seven days' approvals beside the seven before", async () => {

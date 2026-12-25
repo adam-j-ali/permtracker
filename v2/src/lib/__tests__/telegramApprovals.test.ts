@@ -5,6 +5,7 @@ import { readLookupAnswer } from "@convex/lib/telegramLookup";
 import type { FormDecisions } from "@/lib/decisionsOverTime";
 import { approvalsAnswer } from "@/lib/telegramApprovals";
 import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
+import type { WeeklyWaitsDoc } from "@/lib/weeklyWaits";
 
 const DOC: MonthSoFarDoc = {
   month: "2026-12",
@@ -17,10 +18,11 @@ const held = (form: string, official: boolean): FormDecisions => ({
   days: { from: "2026-12-01", to: "2026-12-21", days: Array.from({ length: 21 }, () => [50, 5] as const) },
   official: official ? { months: [{ month: "2026-09", decided: [900, 90] }, { month: "2026-10", decided: [1000, 100] }] } : null,
 });
-const answer = async (words: string, over: { doc?: MonthSoFarDoc | null; official?: boolean } = {}) => {
+const answer = async (words: string, over: { doc?: MonthSoFarDoc | null; official?: boolean; waits?: WeeklyWaitsDoc } = {}) => {
   const got = await approvalsAnswer(readApprovalsAsk(words, "2026-12-22")!, {
     month: async () => (over.doc === undefined ? DOC : over.doc),
     decisions: async (form) => held(form, over.official ?? true),
+    waits: async () => over.waits ?? null,
   });
   // Every answer passes the check Convex makes before it sends.
   expect(readLookupAnswer({ answer: got })).toEqual(got);
@@ -37,6 +39,13 @@ describe("what the bot says USCIS is approving", () => {
       expect.stringMatching(/^Half of them were filed in November 2025 or later\. /),
     ]);
     expect(got.link.path).toBe("/uscis-decisions/i-485#whose-turn");
+  });
+
+  it("says how long the newest week's approvals had waited, for the current month alone", async () => {
+    const waits: WeeklyWaitsDoc = { as_of: "2026-12-21", min_week: 100, soon_days: 21, forms: { "I-485": { from: "2026-12-07", newest: "2026-12-14", dated_within: 1, quarters: [], weeks: [["2026-12-07", 200, 230, 220, 240, 0], ["2026-12-14", 200, 210, 200, 220, 0]] } } };
+    const said = "I-485s approved in the week of December 14, 2026 had waited a median of 210 days, give or take 10, since USCIS received them. The week before, it was 230 days, give or take 10.";
+    expect((await answer("I-485", { waits })).lines).toContain(said);
+    expect((await answer("I-485 October", { waits })).lines).not.toContain(said);
   });
 
   it("counts the filing month asked about, and says when none were", async () => {
@@ -65,7 +74,7 @@ describe("what the bot says USCIS is approving", () => {
   });
 
   it("says a form has no count yet, with the page itself", async () => {
-    const got = await approvalsAnswer(readApprovalsAsk("I-140 October", "2026-12-22")!, { month: async () => DOC, decisions: async (form) => ({ form, days: null, official: null }) });
+    const got = await approvalsAnswer(readApprovalsAsk("I-140 October", "2026-12-22")!, { month: async () => DOC, decisions: async (form) => ({ form, days: null, official: null }), waits: async () => null });
     expect(got.lines).toEqual(["We don't have a count of I-140 decisions for that time yet."]);
     expect(got.link.path).toBe("/uscis-decisions/i-140");
   });

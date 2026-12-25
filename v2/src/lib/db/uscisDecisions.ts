@@ -10,6 +10,7 @@ import type { BlockFigures } from "@/lib/uscisSample";
 import type { WeekdaysDoc } from "@/lib/uscisWeekdays";
 import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
 import type { TwoWeeksDoc } from "@/lib/uscisWeeks";
+import type { WeeklyWaitsDoc } from "@/lib/weeklyWaits";
 
 import { one, rows } from "./client";
 import { getUscisMonthly } from "./uscisMonthly";
@@ -101,6 +102,18 @@ export async function getTwoWeeks(): Promise<TwoWeeksDoc | null> {
   return got;
 }
 
+const WEEKLY_WAITS = new ListCache<WeeklyWaitsDoc | null>(30 * 60_000, 1);
+
+/** How long each week's approvals had waited, by form, counted by the nightly history load; null before the first. */
+export async function getWeeklyWaits(): Promise<WeeklyWaitsDoc | null> {
+  const got = await WEEKLY_WAITS.get("waits", async () => {
+    const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'uscis_weekly_waits'");
+    return row ? (JSON.parse(String(row.json)) as WeeklyWaitsDoc) : null;
+  });
+  if (!got) WEEKLY_WAITS.delete("waits");
+  return got;
+}
+
 const MONTH_SO_FAR = new ListCache<MonthSoFarDoc | null>(30 * 60_000, 1);
 
 /** The month's approvals by day and by filing month, counted by the nightly history load; null before the first. */
@@ -147,6 +160,7 @@ export async function getDecisionForms(): Promise<string[]> {
 export function resetDecisionReadsForTests(): void {
   DAY_LIST.clear();
   TWO_WEEKS.clear();
+  WEEKLY_WAITS.clear();
   FORM_DAYS.clear();
   FORM_NAMES.clear();
   MONTH_SO_FAR.clear();
