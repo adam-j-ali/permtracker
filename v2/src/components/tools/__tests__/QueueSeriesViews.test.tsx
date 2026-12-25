@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { DecisionsByMonth } from "../DecisionsByMonth";
 import { PwdBacklogChart } from "../PwdBacklogChart";
+import { printedMonths, type DolUpdateRow } from "@/lib/dolUpdates";
 import { QueueMonthsTable, QueueReadings, namedReadings, queueCleared } from "../QueueReadings";
 
 /**
@@ -41,11 +42,26 @@ const table = () => within(screen.getByRole("table"));
 describe("QueueReadings", () => {
   it("opens on how many months of filings DOL cleared, and how long that took", () => {
     const { container } = render(<QueueReadings points={[...READINGS].reverse()} />);
-    expect(container.querySelector("[data-answer]")?.textContent).toBe("DOL cleared 9 months of filings in 7 months.");
-    expect(container.textContent).toContain("On January 5, 2026 it was deciding August 2024 filings. By August 3, 2026 it was on May 2025.");
+    expect(container.querySelector("[data-answer]")?.textContent).toBe(
+      "DOL cleared 9 months of filings in 7 months, from January 5, 2026 to August 3, 2026.",
+    );
+    expect(container.textContent).toContain("It went from deciding August 2024 filings to May 2025 ones.");
     expect(queueCleared({ asOf: "2025-08-14", frontierMonth: "2024-05" }, { asOf: "2026-10-21", frontierMonth: "2026-01" })).toBe(
       "DOL cleared 20 months of filings in 14 months.",
     );
+  });
+
+  it("draws and says the same span when the newest 24 updates print no month", () => {
+    const update = (asOf: string, analystMonth: string | null): DolUpdateRow =>
+      ({ asOf, analystMonth, auditMonth: null, averageDays: null, averageMonth: null, averageWindow: null, archivedFrom: null });
+    const silent = Array.from({ length: 24 }, (_, i) => update(`2027-${String(Math.floor(i / 2) + 1).padStart(2, "0")}-${i % 2 ? "20" : "05"}`, null));
+    const { points, stoppedOn } = printedMonths([...silent, ...READINGS.map((r) => update(r.asOf, r.frontierMonth))].sort((a, b) => b.asOf.localeCompare(a.asOf)));
+    expect(stoppedOn).toBe("2027-01-05");
+    const { container } = render(<QueueReadings points={points} />);
+    const marks = [...container.querySelectorAll("[data-tip]")].map((m) => m.getAttribute("data-tip")!.split("\n")[0]);
+    expect(marks).toHaveLength(READINGS.length);
+    expect(container.querySelector("[data-answer]")?.textContent).toContain(`from ${marks[0]} to ${marks.at(-1)}.`);
+    expect(printedMonths(silent)).toEqual({ points: [], stoppedOn: null });
   });
 
   it("claims no pace when the line held or the readings are days apart", () => {
