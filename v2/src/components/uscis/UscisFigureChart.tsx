@@ -8,6 +8,7 @@ import { LineChart } from "@/components/numbers/LineChart";
 import { QuarterTable } from "@/components/uscis/QuarterLoadParts";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
+import { ListPages } from "@/components/ui/list-pages";
 import { formatInt } from "@/lib/format";
 
 /**
@@ -54,6 +55,8 @@ export interface UscisFigureChartProps {
   points: readonly FigurePoint[];
   /** Bars made of the series, for series that are parts of one whole (first requests and renewals). */
   stacked?: boolean;
+  /** A phone's page for the table under the chart; a wide screen shows it whole. */
+  tablePages?: { id: string; noun: string; phonePerPage: number };
 }
 
 /** A period under the axis: short month names, a quarter's months over its year so two fit a 320px screen. */
@@ -64,7 +67,7 @@ function axisLabel(label: string): string {
 
 const FILLS = ["bg-chart-blue", "bg-chart-yellow", "bg-chart-green"] as const;
 
-export function UscisFigureChart({ kind, label, periodName, noun, series, points, stacked }: UscisFigureChartProps) {
+export function UscisFigureChart({ kind, label, periodName, noun, series, points, stacked, tablePages }: UscisFigureChartProps) {
   const months = points.map((p) => p.month).filter((m): m is string => Boolean(m)).sort();
   const first = months[0] ?? "";
   const newest = months.at(-1) ?? "";
@@ -143,7 +146,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
           {kind === "line" && dropped > 0 ? (
             <p className="mt-2 text-sm text-soft">{`${formatInt(dropped)} ${dropped === 1 ? "period isn't" : "periods aren't"} on the line: the table says why.`}</p>
           ) : null}{" "}
-          <QuarterTable label={label} head={[periodName, ...series.map((s) => s.label)]}>
+          <QuarterTable label={label} head={[periodName, ...series.map((s) => s.label)]} bodyId={tablePages?.id}>
             {(timed ? [...picked].reverse() : picked).map((p) => (
               <tr key={p.key} className="border-t border-border">
                 <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">{keepWhole(p.label)}{" "}</th>
@@ -153,6 +156,9 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
               </tr>
             ))}
           </QuarterTable>{" "}
+          {tablePages ? (
+            <ListPages listId={tablePages.id} total={picked.length} phonePerPage={tablePages.phonePerPage} paramKey={tablePages.id} noun={tablePages.noun} />
+          ) : null}{" "}
           {picked.some((p) => series.some((s) => p.cells[s.key]?.early)) ? (
             <p className="mt-2 text-sm text-soft">{`Counts marked "may rise" have been printed once: USCIS often prints them too low at first and raises them in a later report.`}</p>
           ) : null}

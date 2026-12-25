@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { PAROLE_TRAVEL_ANSWER, PAROLE_TRAVEL_QUESTION } from "@/lib/paroleTravel";
 import Link from "next/link";
-import { Fragment } from "react";
-import { ArrowRightIcon, ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
+import { Fragment, type ReactNode } from "react";
+import { ArrowRightIcon, ArrowSquareOutIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 
 import { DateTimeline, type TimelineDates } from "@/components/data/DateTimeline";
 import { Fold, FoldList } from "@/components/data/Fold";
@@ -36,6 +36,7 @@ import { longDate } from "@convex/lib/months";
 import { workPermitLine } from "@convex/lib/tps";
 import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /**
@@ -95,6 +96,37 @@ function NewerNotice({ notice }: { notice: PolicyNotice | undefined }) {
         Read the newer notice
       </a>
     </p>
+  );
+}
+
+/**
+ * A country's card: on a phone it closes to its name and date, and opens to the dates, the notice and the links; from
+ * 640px the name sits beside them as a column. A card with something to act on now (an open or coming re-registration
+ * window, a newer notice) stays open. The name is printed once, so the header is the fold's title at both widths.
+ */
+function CountryCard({ header, act, children }: { header: ReactNode; act: boolean; children: ReactNode }) {
+  if (act) {
+    return (
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[13rem_1fr] sm:gap-6 [&>*]:min-w-0">
+        <div>{header}</div> <div>{children}</div>
+      </div>
+    );
+  }
+  return (
+    <PhoneFold anchored title={header} className="sm:relative sm:pl-[14.5rem] [&>summary]:sm:absolute [&>summary]:sm:left-0 [&>summary]:sm:top-0 [&>summary]:sm:w-[13rem] [&>summary]:sm:items-start">
+      <div className="max-sm:pt-2">{children}</div>
+    </PhoneFold>
+  );
+}
+
+/** The one thing more a closed card says, where the record has a court order for the country. */
+function CourtMark({ row }: { row: TpsRow }) {
+  if (!row.d.courts?.length) return null;
+  return (
+    <span className="flex items-center gap-1.5 text-sm font-semibold sm:hidden">
+      <ScalesIcon aria-hidden="true" weight="bold" className="size-4" />
+      Court order
+    </span>
   );
 }
 
@@ -210,7 +242,7 @@ export default async function TpsPage() {
             <KeepWhole>When each TPS ends</KeepWhole>
           </h2>{" "}
           <div className="mt-4">
-            <DateTimeline rows={dated} today={today} noun="countries" label="Countries by the day TPS ends" />
+            <DateTimeline rows={dated} today={today} noun="countries" label="Countries by the day TPS ends" phonePerPage={5} />
           </div>{" "}
           {undated.length > 0 ? <p className="mt-2 text-base text-soft">{`No end day, so not drawn: ${listed(undated)}.`}</p> : null}
         </section>
@@ -226,47 +258,51 @@ export default async function TpsPage() {
             return (
               <Fragment key={r.d.country}>
                 {" "}
-                <li
-                  id={`tps-${r.d.country.toLowerCase()}`}
-                  className="grid scroll-mt-24 grid-cols-1 gap-2 p-4 sm:grid-cols-[13rem_1fr] sm:gap-6 sm:p-5 [&>*]:min-w-0"
-                >
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-col sm:items-start">
-                    <h3 className="font-heading text-xl font-bold">{r.d.name}</h3>{" "}
-                    {r.state === "ending" ? (
-                      <ToneBadge tone="warn">{`Ends ${day(r.until!)}`}</ToneBadge>
-                    ) : (
-                      <ToneBadge tone="good">In force</ToneBadge>
-                    )}
-                  </div>{" "}
-                  <div className="space-y-1 text-base leading-relaxed">
-                    <NewerNotice notice={newer.get(r.d.country)} />{" "}
-                    <p>
-                      <KeepWhole>{untilLine(r)}</KeepWhole>
-                    </p>{" "}
-                    <p>
-                      <KeepWhole>{windowLine(r)}</KeepWhole>
-                    </p>{" "}
-                    {permits ? (
+                <li id={`tps-${r.d.country.toLowerCase()}`} className="scroll-mt-24 p-4 sm:p-5">
+                  <CountryCard
+                    act={newer.has(r.d.country) || (r.window !== null && r.window.state !== "closed")}
+                    header={
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:flex-col sm:items-start">
+                        <h3 className="font-heading text-xl font-bold">{r.d.name}</h3>{" "}
+                        {r.state === "ending" ? (
+                          <ToneBadge tone="warn">{`Ends ${day(r.until!)}`}</ToneBadge>
+                        ) : (
+                          <ToneBadge tone="good">In force</ToneBadge>
+                        )}{" "}
+                        <CourtMark row={r} />
+                      </div>
+                    }
+                  >
+                    <div className="space-y-1 text-base leading-relaxed">
+                      <NewerNotice notice={newer.get(r.d.country)} />{" "}
                       <p>
-                        <KeepWhole>{permits}</KeepWhole>
-                      </p>
-                    ) : null}{" "}
-                    {time ? (
+                        <KeepWhole>{untilLine(r)}</KeepWhole>
+                      </p>{" "}
                       <p>
-                        <KeepWhole>{`USCIS's posted time for an I-821 from ${r.d.name}: ${monthsPhrase(time.min)}, at ${time.where} (posted ${day(time.postedOn)}).`}</KeepWhole>
+                        <KeepWhole>{windowLine(r)}</KeepWhole>
+                      </p>{" "}
+                      {permits ? (
+                        <p>
+                          <KeepWhole>{permits}</KeepWhole>
+                        </p>
+                      ) : null}{" "}
+                      {time ? (
+                        <p>
+                          <KeepWhole>{`USCIS's posted time for an I-821 from ${r.d.name}: ${monthsPhrase(time.min)}, at ${time.where} (posted ${day(time.postedOn)}).`}</KeepWhole>
+                        </p>
+                      ) : null}{" "}
+                      <p className="flex flex-wrap gap-x-5 text-sm">
+                        <a href={r.d.notice.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
+                          {`${r.d.notice.citation}, ${day(r.d.notice.published)}`}
+                        </a>{" "}
+                        {r.d.uscis ? (
+                          <a href={r.d.uscis.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
+                            {`USCIS's ${r.d.name} page, updated ${day(r.d.uscis.updated)}`}
+                          </a>
+                        ) : null}
                       </p>
-                    ) : null}{" "}
-                    <p className="flex flex-wrap gap-x-5 text-sm">
-                      <a href={r.d.notice.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
-                        {`${r.d.notice.citation}, ${day(r.d.notice.published)}`}
-                      </a>{" "}
-                      {r.d.uscis ? (
-                        <a href={r.d.uscis.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
-                          {`USCIS's ${r.d.name} page, updated ${day(r.d.uscis.updated)}`}
-                        </a>
-                      ) : null}
-                    </p>
-                  </div>
+                    </div>
+                  </CountryCard>
                 </li>
               </Fragment>
             );
@@ -297,35 +333,48 @@ export default async function TpsPage() {
           {ended.map((r) => {
             const moved = r.d.noticeEndsOn && r.d.noticeEndsOn !== r.until;
             const cited = r.d.courts?.[r.d.courts.length - 1]?.cites;
+            const ended = r.until ? `Ended ${day(r.until)}` : "Terminated";
             return (
               <Fragment key={r.d.country}>
                 {" "}
-                <li id={`tps-${r.d.country.toLowerCase()}`} className="grid scroll-mt-24 grid-cols-1 gap-1 py-3 sm:grid-cols-[13rem_1fr] sm:gap-4 [&>*]:min-w-0">
-                  <h3 className="font-heading text-lg font-bold">{r.d.name}</h3>{" "}
-                  <div className="text-base leading-relaxed">
-                    <NewerNotice notice={newer.get(r.d.country)} />{" "}
-                    <p className="font-bold">{r.until ? `Ended ${day(r.until)}` : "Terminated"}</p>{" "}
-                    {moved ? (
-                      <p>
-                        <KeepWhole>{`The Federal Register notice set ${day(r.d.noticeEndsOn!)}.`}</KeepWhole>{" "}
-                        {r.until ? (
-                          <KeepWhole>{`USCIS's page gives ${day(r.until)}${cited ? `, citing ${cited}` : ""}.`}</KeepWhole>
-                        ) : r.d.uscis ? (
-                          <KeepWhole>{`USCIS's page says: “${r.d.uscis.words}”`}</KeepWhole>
+                <li id={`tps-${r.d.country.toLowerCase()}`} className="scroll-mt-24 py-3">
+                  <CountryCard
+                    act={newer.has(r.d.country)}
+                    header={
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+                        <h3 className="font-heading text-lg font-bold">{r.d.name}</h3>{" "}
+                        <ToneBadge tone="flat" className="sm:hidden">
+                          {ended}
+                        </ToneBadge>{" "}
+                        <CourtMark row={r} />
+                      </div>
+                    }
+                  >
+                    <div className="text-base leading-relaxed">
+                      <NewerNotice notice={newer.get(r.d.country)} />{" "}
+                      <p className="font-bold max-sm:hidden">{ended}</p>{" "}
+                      {moved ? (
+                        <p>
+                          <KeepWhole>{`The Federal Register notice set ${day(r.d.noticeEndsOn!)}.`}</KeepWhole>{" "}
+                          {r.until ? (
+                            <KeepWhole>{`USCIS's page gives ${day(r.until)}${cited ? `, citing ${cited}` : ""}.`}</KeepWhole>
+                          ) : r.d.uscis ? (
+                            <KeepWhole>{`USCIS's page says: “${r.d.uscis.words}”`}</KeepWhole>
+                          ) : null}
+                        </p>
+                      ) : null}{" "}
+                      <p className="flex flex-wrap gap-x-5 text-sm">
+                        <a href={r.d.notice.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
+                          {`${r.d.notice.citation}, ${day(r.d.notice.published)}`}
+                        </a>{" "}
+                        {r.d.uscis ? (
+                          <a href={r.d.uscis.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
+                            {`USCIS's ${r.d.name} page`}
+                          </a>
                         ) : null}
                       </p>
-                    ) : null}{" "}
-                    <p className="flex flex-wrap gap-x-5 text-sm">
-                      <a href={r.d.notice.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
-                        {`${r.d.notice.citation}, ${day(r.d.notice.published)}`}
-                      </a>{" "}
-                      {r.d.uscis ? (
-                        <a href={r.d.uscis.url} {...EXTERNAL} className="link inline-flex min-h-11 items-center">
-                          {`USCIS's ${r.d.name} page`}
-                        </a>
-                      ) : null}
-                    </p>
-                  </div>
+                    </div>
+                  </CountryCard>
                 </li>
               </Fragment>
             );
