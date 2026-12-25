@@ -1224,7 +1224,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         ) : null}{" "}
         <div className="object p-4 sm:p-5">
           {categories.length > 1 ? (
-            <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />
+            <>
+              <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />{" "}
+              {categories.some((c) => typeof c.sub === "string" && c.sub.startsWith("The quickest and the slowest")) ? (
+                <p className="mt-3 text-sm text-muted-foreground">Where offices differ, the bar reaches the slowest one.</p>
+              ) : null}
+            </>
           ) : (
             <>
               <p className="text-lg leading-relaxed">

@@ -59,7 +59,10 @@ export function DecisionsByDay({ days, picked, hrefFor }: { days: FormDays; pick
         last={columns.at(-1)!.label}
         unit="cases"
         partialKey="Still filling"
-      />
+      />{" "}
+      <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
+        The dates are the ones on USCIS&apos;s notices, so a quiet weekend is USCIS&apos;s, not a gap in our checks.
+      </p>
     </section>
   );
 }

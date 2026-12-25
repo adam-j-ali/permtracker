@@ -11,6 +11,7 @@ import { GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@pho
 
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { SeriesLines } from "@/components/data/SeriesLines";
+import { throughFy } from "@/lib/eoirYears";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -77,6 +78,7 @@ export default async function ImmigrationCourtsPage() {
   const decidedBefore = n.completed_by_fy[prev] ?? 0;
   const outcomes = outcomeRows(n.outcomes);
   const years = fiscalYears(n);
+  const drawn = throughFy(years, Number, doc.fy);
   // The decided figure's history: the fiscal years up to the one shown (a year still running would draw a false fall).
   const decidedLine = years.filter((y) => Number(y) <= doc.fy).slice(-6).map((y) => ({ fy: y, n: n.completed_by_fy[y] ?? 0 }));
   // A name EOIR files under two codes: its list counts hearing locations.
@@ -219,14 +221,17 @@ export default async function ImmigrationCourtsPage() {
             { key: "received", label: "Received", look: "yellow" },
             { key: "decided", label: "Decided", look: "green" },
           ]}
-          points={years.map((y) => ({
+          points={drawn.whole.map((y) => ({
             key: y,
             label: `Fiscal year ${y}`,
             tick: `FY${y.slice(2)}`,
             href: courtYearHref(y),
             values: { received: n.received_by_fy[y] ?? 0, decided: n.completed_by_fy[y] ?? 0 },
           }))}
-        />
+        />{" "}
+        {drawn.later.map((y) => (
+          <p key={y} className="mt-3 text-base">{`FY${y} so far: ${formatInt(n.received_by_fy[y] ?? 0)} received and ${formatInt(n.completed_by_fy[y] ?? 0)} decided.`}</p>
+        ))}
       </FigurePlate>{" "}
       {n.asylum && n.asylum.decided > 0 ? (
         <section aria-labelledby="asylum-title" className="mt-12 max-w-3xl">

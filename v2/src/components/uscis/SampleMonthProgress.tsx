@@ -182,7 +182,7 @@ export function SampleMonthProgress({
       {reached ? (
         <p className="max-w-3xl text-lg leading-relaxed">
           {keepWhole(
-            `USCIS has decided at least half the ${which} filed through ${monthWords(reached.reached.month)}: ${shareOf(reached.reached.decided, reached.reached.counted)} of that month's ${formatInt(reached.reached.counted)} cases.${reached.next ? ` For ${monthWords(reached.next.month)}, it's ${shareOf(reached.next.decided, reached.next.counted)}.` : ""}`,
+            `That's the newest month with at least half its cases decided, out of ${formatInt(reached.reached.counted)} in our sample.${reached.next ? ` For ${monthWords(reached.next.month)}, ${shareOf(reached.next.decided, reached.next.counted)} are decided.` : ""}`,
           )}
         </p>
       ) : (

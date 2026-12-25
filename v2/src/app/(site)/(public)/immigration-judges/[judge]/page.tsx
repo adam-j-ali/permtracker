@@ -205,6 +205,8 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
               key: y,
               label: `FY${y}`,
               value: j.decisions_by_fy[y] ?? 0,
+              // A year still running is hatched, so it never reads as a fall.
+              partial: Number(y) > Number(fy),
               top: formatInt(j.decisions_by_fy[y] ?? 0),
               tip: `FY${y}\n${formatInt(j.decisions_by_fy[y] ?? 0)} decisions`,
               href: courtYearHref(y, { judge: j.code }),
