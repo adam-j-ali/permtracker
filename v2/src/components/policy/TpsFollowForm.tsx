@@ -5,6 +5,7 @@
  * the same follow, confirmation and stop links as /policy-changes). Drawn only while the Convex setting
  * TPS_FOLLOW_OPEN is on.
  */
+import Link from "next/link";
 import { useId, useState } from "react";
 
 import { tpsFollow } from "@convex/lib/policyGroups";
@@ -72,6 +73,13 @@ export function TpsFollowForm({ countries, className }: { countries: readonly { 
     <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={`${id}-note`} className={box}>
       <h2 className="font-heading text-xl font-bold">Email me about one country&apos;s TPS</h2>{" "}
       <p className="mt-2 text-base">When a new notice names it: a re-registration window, an extension or an end. At most one email a day.</p>{" "}
+      <p className="mt-2 text-sm text-muted-foreground">
+        A court case can change TPS after its end day, and its title seldom names a country. To hear about those too,{" "}
+        <Link href="/policy-changes" className="link">
+          follow court decisions
+        </Link>
+        .
+      </p>{" "}
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[14rem_minmax(0,1fr)_auto] sm:items-end [&>*]:min-w-0">
         <div>
           <Label htmlFor={`${id}-country`}>Country</Label>{" "}
