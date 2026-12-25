@@ -91,13 +91,20 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
   // petition has been with USCIS, and the case counted from its filing.
   const road = caseRoadOf(caseData);
   const petition = road === "family" ? "I-130" : petitionFormOf(caseData);
-  const petitionFiledOn = road === "family" ? caseData.i130FilingDate : road === "petition" ? caseData.i140FilingDate : undefined;
+  const petitionFiledOn = road === "family" ? caseData.i130FilingDate : caseData.i140FilingDate;
   const petitionFiledDays =
     road === "family" ? waited(petitionFiledOn, caseData.i130ApprovalDate, caseData.i130DenialDate) : waited(petitionFiledOn, caseData.i140ApprovalDate, caseData.i140DenialDate);
 
-  // Time in process, counted from the PWD filing (the start of the PERM path), or the petition's filing on a road
-  // without a PERM, or from when the case was added here while neither is recorded.
-  const startDate = road === "perm" ? caseData.pwdFilingDate : petitionFiledOn;
+  // Time in process, counted from the earliest filing the case has: the wage request's on a PERM's road, then the ETA
+  // 9089's, then the petition's; or from when the case was added here while none is recorded.
+  const [startDate, startWords] =
+    road === "perm" && caseData.pwdFilingDate
+      ? [caseData.pwdFilingDate, "days since PWD filed"]
+      : road === "perm" && caseData.eta9089FilingDate
+        ? [caseData.eta9089FilingDate, "days since the ETA 9089 was filed"]
+        : [petitionFiledOn, `days since the ${petition} was filed`];
+  // A PERM's road brought here at its petition, with no wage request or ETA 9089 day saved: the petition is its clock.
+  const petitionLeads = road !== "perm" || (!caseData.pwdExpirationDate && etaFiledDays === null && petitionFiledDays !== null);
   const daysInProcess = Math.max(0, daysBetween(startDate ?? easternDay(new Date(caseData.createdAt)), todayStr));
 
   // Milestones completed vs total
@@ -119,7 +126,7 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
         </h2>
       </div>
       <div className="stats-grid">
-        {road !== "perm" ? (
+        {petitionLeads ? (
           <CountUpStat
             target={petitionFiledDays}
             color={road === "family" ? "var(--stage-i130-ink)" : "var(--stage-i140-ink)"}
@@ -139,7 +146,7 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
         <CountUpStat
           target={daysInProcess}
           label="In process"
-          sub={startDate ? (road === "perm" ? "days since PWD filed" : `days since the ${petition} was filed`) : "days since added"}
+          sub={startDate ? startWords : "days since added"}
         />
         <CountUpStat target={completedMilestones} color="var(--primary-text)" label="Milestones" sub={`of ${allMilestones.length} done`} />
         <CountUpStat

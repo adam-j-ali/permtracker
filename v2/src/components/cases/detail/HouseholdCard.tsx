@@ -98,7 +98,7 @@ function AddFamilyCase({ own, mainCaseId, follows }: { own: boolean; mainCaseId:
   const [asking, setAsking] = useState<HouseholdRole | null>(null);
   if (!own) {
     return (
-      <p className="text-base">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-base">
         <Link href="/cases/new" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>
           <PlusIcon className="size-4" weight="bold" aria-hidden="true" /> Add a spouse&apos;s or child&apos;s case
         </Link>{" "}
@@ -239,7 +239,7 @@ export function HouseholdCard({ caseId, own = false, h1b = false, k1 = false, fo
       <div className="detail-card-head">
         <h2 id={`${id}-h`} data-rows-heading="" tabIndex={-1} className="flex items-center gap-1.5">
           <UsersThreeIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          {h1b && !own ? "This worker's family" : "Your family's cases"}
+          {own ? "Your family's cases" : h1b ? "This worker's family" : "The family's cases"}
         </h2>
       </div>
       <div className="detail-card-body space-y-4">

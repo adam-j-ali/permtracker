@@ -4,6 +4,7 @@ import { URGENCY_FILL } from "@/components/cases/DeadlineCountdown";
 import { getUrgencyLevel } from "@/lib/status/urgency";
 import { useState, type ReactNode } from "react";
 import { offeredWageWarning } from "@convex/lib/offeredWage";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowCircleRightIcon, ArrowRightIcon, CaretDownIcon, FlagIcon } from "@phosphor-icons/react";
 import type { Id } from "@convex/_generated/dataModel";
@@ -30,6 +31,7 @@ import { ReminderRecipientCard } from "./ReminderRecipientCard";
 import { ClientAccountsBesideFirm } from "@/components/cases/shared/AccountBesideFirm";
 import { ClientLinkCard, ShareYourCaseCard } from "./ClientLinkCard";
 import { isOwnCaseMarked } from "@convex/lib/clientCaseLinks";
+import { i140Filed } from "@convex/lib/perm/filed";
 import { JobDescriptionCard, type JobDescEditProps } from "./JobDescriptionCard";
 import { PERSONAL_ONLY_BASES } from "@convex/lib/perm/greenCard";
 import { caseRoadOf, isRecruitmentComplete, petitionFormOf, type CaseBasis } from "@/lib/perm";
@@ -71,6 +73,14 @@ export function OverviewTab({
   const [isNextUpExpanded, setIsNextUpExpanded] = useState(false);
   // A PERM, the petition alone (a category that needs no labor certification), or a relative's I-130.
   const road = caseRoadOf(caseData);
+  // A PERM's road past its petition with nothing saved of its wage request: the petition leads, and the wage request is
+  // one link instead of a box of dashes.
+  const wageUnsaved =
+    road === "perm" &&
+    i140Filed(caseData) &&
+    ![caseData.pwdCaseNumber, caseData.pwdFilingDate, caseData.pwdDeterminationDate, caseData.pwdExpirationDate, caseData.pwdWageLevel, caseData.pwdRfiReceivedDate].some(Boolean) &&
+    caseData.pwdWageAmount === undefined &&
+    caseData.offeredWageAmount === undefined;
   // The estimate under the step the case is on, from the same read as the DOL decision card below.
   const dayOf = (iso: string) => shortDate(iso) ?? iso;
   // And under a pending I-140 or I-485, its best window (the same figures as the green card tab's card).
@@ -208,6 +218,13 @@ export function OverviewTab({
                 <I130Card caseData={caseData} />
               ) : road === "petition" ? (
                 <I140PetitionCard caseData={caseData} />
+              ) : wageUnsaved ? (
+                <>
+                  <I140PetitionCard caseData={caseData} />{" "}
+                  <Link href={buildEditUrl(caseData._id, "pwdFilingDate")} className="link mt-2 inline-flex min-h-11 items-center text-base">
+                    Add the wage request
+                  </Link>
+                </>
               ) : (
               <CardEditLink href={buildEditUrl(caseData._id, "pwdFilingDate")} label="Edit the wage request">
                 <div className="detail-card">

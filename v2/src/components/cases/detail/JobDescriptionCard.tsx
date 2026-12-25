@@ -1,5 +1,6 @@
 "use client";
 
+import { eta9089Filed, i140Filed } from "@convex/lib/perm/filed";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { BriefcaseIcon, CheckIcon, CopyIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react";
@@ -226,7 +227,8 @@ export function JobDescriptionCard({ caseData, jobDescProps }: { caseData: CaseD
           </div>
           </ShowAll>
         </div>
-      ) : (
+      ) : eta9089Filed(caseData) || i140Filed(caseData) ? null : (
+        // Past the ETA 9089 there's no posting left to write one for; the pencil above still adds it.
         <div className="detail-card-body border-t-2 border-border">
           <div className="detail-empty-state">
             <div className="detail-empty-state-title">No job description yet</div>

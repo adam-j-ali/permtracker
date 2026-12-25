@@ -29,7 +29,7 @@ describe("HouseholdCard", () => {
   it("lists the main case and its linked cases with their receipts, and offers another case to link", () => {
     view.value = { isMain: true, main, members: [spouse], candidates: [{ caseId: "c3", name: "Child" }] };
     render(<HouseholdCard caseId={"c1" as never} />);
-    expect(screen.getByRole("heading", { name: "Your family's cases" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "The family's cases" })).toBeInTheDocument();
     expect(screen.getByText("IOE0000000012")).toBeInTheDocument();
     expect(screen.getByText("(Spouse)")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unlink" })).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe("HouseholdCard", () => {
     press(unlinks()[0]!, [child]);
     await waitFor(() => expect(document.activeElement).toBe(childButton));
     press(childButton, []);
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Your family's cases" })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "The family's cases" })));
   });
 
   it("points a linked case to the main applicant's case", () => {

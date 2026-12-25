@@ -329,7 +329,7 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
 export function withNvcDay(action: NextAction | null, own: NvcOwnDay | null): NextAction | null {
   if (!action || !own) return action;
   if (own.key === "documents" && action.action === "Wait for documentarily complete") {
-    return { ...action, description: own.reach.reached ? `${own.line} ${own.more}` : `${own.line} Then it says by email that the case is documentarily complete, or what's missing` };
+    return { ...action, description: own.reach.reached ? `${own.line} ${own.more}` : `${own.line} Then it says by email that the case is documentarily complete, or what's missing.` };
   }
   if (own.key === "cases" && !own.reach.reached && action.action === "Submit DS-260") {
     return {

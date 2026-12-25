@@ -77,7 +77,7 @@ export function TimelineLegend({ className = "", sticky = false, stages = PERM_S
               data-legend-swatch
             />
             {/* Stage label */}
-            <span className="text-sm font-semibold text-foreground whitespace-nowrap">
+            <span className="min-w-0 text-sm font-semibold leading-tight text-foreground sm:whitespace-nowrap">
               {stage.name}
             </span>
           </div>

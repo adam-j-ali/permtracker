@@ -35,6 +35,15 @@ describe("QuickStatsPanel", () => {
     expect(screen.getByText("days since PWD filed")).toBeInTheDocument();
   });
 
+  it("counts a PERM case brought here at its I-140 from the petition, never a dash for a wage request it never had", () => {
+    const caseData = { _id: "c", createdAt: Date.now(), caseStatus: "consular", i140FilingDate: "2025-12-01", i140ApprovalDate: "2026-09-18" } as unknown as CaseDetailData;
+    const { container } = renderWithProviders(<QuickStatsPanel caseData={caseData} />);
+    expect(Number(container.querySelector(".stat-val")!.textContent)).toBe(291);
+    expect(screen.getByText("I-140 filed")).toBeInTheDocument();
+    expect(screen.getByText("days since the I-140 was filed")).toBeInTheDocument();
+    expect(screen.queryByText("PWD expires")).toBeNull();
+  });
+
   it("stops a filing's count at its decision", () => {
     const at = (extra: object) => {
       const { container, unmount } = renderWithProviders(
