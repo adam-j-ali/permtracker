@@ -1,10 +1,12 @@
 [Unit]
 Description=Schedule for permtracker-uscis@search-receipts
-# The USCIS sample's receipts compared with their table in the case index once a night (Dec 9 2026), at 12:05 AM
-# Eastern: after the day's sample loads (1:50 AM, 3:40 AM and 7:00 AM the day before) and before the 1:35 AM database
-# refresh. Persistent: a night the server was down runs when it comes back.
+# The USCIS sample's receipts compared with their table in the case index once a night (Dec 9 2026), at 10:35 PM
+# Eastern. The sample's cases are loaded only from 1 to 5 AM, so the evening reads what midnight would. The 8:10 PM
+# sweep and its page refresh are done by then, and the 150-minute limit ends this at 1:05 AM, before the 1:35 AM database
+# refresh and the 1:50 AM sample load. From 12:05 AM it took up to 118 minutes and ran beside that load (Dec 23 and 25
+# 2026). Persistent: a night the server was down runs when it comes back.
 [Timer]
-OnCalendar=*-*-* 00:05:00 America/New_York
+OnCalendar=*-*-* 22:35:00 America/New_York
 Persistent=true
 Unit=permtracker-uscis@search-receipts.service
 
