@@ -122,6 +122,7 @@ function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
                     {...(info.tooltip ? { "data-tooltip": info.tooltip } : {})}
                   >
                     {i + 1}
+                    {info.tooltip ? <span className="sr-only">, {info.tooltip}</span> : null}
                   </div>
                 );
               })}
