@@ -14,7 +14,7 @@ import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
 /**
  * The I-140s people reported themselves, beside USCIS's own figures on the I-140 page: each step's days (the shared
- * step cards), then the median days to a decision by category and premium processing as bars, then every row with its
+ * step cards), then the median days to a decision as bars grouped by premium processing, then every row with its
  * counts. Every figure is the hourly build's (scripts/lib_reported_summary.py), over the decisions of the last 6
  * months, or 12 when 6 hold too few, from every source. Unchecked and self-selected, so the section says so first.
  */
@@ -23,7 +23,9 @@ const TH = "py-1.5 pr-3 text-left font-bold";
 const TD = "whitespace-nowrap py-1.5 pr-3 tabular-nums";
 const VISASTATS = "https://trackers.visastats.org";
 
-const rowLabel = (category: string, premium: keyof typeof PREMIUM_LABELS) => `${category === "EB-3 EW" ? "EB-3 other workers" : category}, ${PREMIUM_LABELS[premium].toLowerCase()}`;
+const GROUPS = ["with filing", "after filing", "none"] as const;
+const categoryWords = (category: string) => (category === "EB-3 EW" ? "EB-3 other workers" : category);
+const rowLabel = (category: string, premium: keyof typeof PREMIUM_LABELS) => `${categoryWords(category)}, ${PREMIUM_LABELS[premium].toLowerCase()}`;
 const pct = (v: number | null) => (v === null ? "Too few" : formatShare(v));
 
 export function ReportedI140({
@@ -57,23 +59,37 @@ export function ReportedI140({
   const reported = figures.reduce((n, f) => n + f.reported, 0);
   const decided = figures.reduce((n, f) => n + f.decided, 0);
   const wide = figures.some((f) => f.decided > 0 && f.windowDays > 200);
-  const bars: BarRow[] = figures
-    .filter((f) => f.medianDays !== null)
-    .map((f) => ({
-      key: `${f.category}-${f.premium}`,
-      label: rowLabel(f.category, f.premium),
-      // A share too thin to print is left out: "too few got an RFE" reads as a claim that few did.
-      sub: [
-        `${formatInt(f.decided)} decided`,
-        f.approvedShare === null ? null : `${formatShare(f.approvedShare)} approved`,
-        f.rfeShare === null ? null : `${formatShare(f.rfeShare)} got an RFE or a NOID`,
-      ]
-        .filter(Boolean)
-        .join(", "),
-      value: f.medianDays,
-      text: `${formatInt(f.medianDays!)} days`,
-      tone: f.premium === "with filing" ? "primary" : "ink",
-    }));
+  const timed = figures.filter((f) => f.medianDays !== null);
+  const longest = Math.max(1, ...GROUPS.flatMap((g) => timed.filter((f) => f.premium === g).map((f) => f.medianDays!)));
+  // The three kinds a reader can act on, each with its categories; the two where premium wasn't fully said stay in the table.
+  const groups = GROUPS.flatMap((premium) => {
+    const bars: BarRow[] = timed
+      .filter((f) => f.premium === premium)
+      .map((f) => ({
+        key: `${f.category}-${f.premium}`,
+        label: categoryWords(f.category),
+        // A share too thin to print is left out: "too few got an RFE" reads as a claim that few did.
+        sub: [
+          `${formatInt(f.decided)} decided`,
+          f.approvedShare === null ? null : `${formatShare(f.approvedShare)} approved`,
+          f.rfeShare === null ? null : `${formatShare(f.rfeShare)} got an RFE or a NOID`,
+        ]
+          .filter(Boolean)
+          .join(", "),
+        value: f.medianDays,
+        text: `${formatInt(f.medianDays!)} days`,
+        tone: premium === "with filing" ? "primary" : premium === "after filing" ? "blue" : "ink",
+      }));
+    return bars.length ? [{ premium, bars }] : [];
+  });
+  // The category with the most decisions among those timed both ways, so the sentence compares like with like.
+  const pair = timed
+    .filter((f) => f.premium === "with filing")
+    .flatMap((w) => {
+      const none = timed.find((f) => f.premium === "none" && f.category === w.category);
+      return none ? [{ with: w, none }] : [];
+    })
+    .sort((x, y) => y.with.decided + y.none.decided - (x.with.decided + x.none.decided))[0];
 
   return (
     <PageSection
@@ -99,9 +115,19 @@ export function ReportedI140({
       <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">
         Nothing here is checked, and people with a fast approval or a denial are likelier to report one.
       </p>{" "}
-      {bars.length > 0 ? (
-        <div className="object mt-4 p-4 sm:p-5">
-          <BarRows rows={bars} label="I-140s people reported: median days from filing to a decision, by category and premium processing" />
+      {pair ? (
+        <p className="mt-4 max-w-3xl text-lg font-semibold leading-relaxed">
+          {`For ${categoryWords(pair.with.category)}, half were decided within ${formatInt(pair.with.medianDays!)} days with premium from filing, and within ${formatInt(pair.none.medianDays!)} days without it.`}
+        </p>
+      ) : null}{" "}
+      {groups.length > 0 ? (
+        <div className="object mt-4 space-y-6 p-4 sm:p-5">
+          {groups.map((g) => (
+            <div key={g.premium}>
+              <h3 className="mb-3 font-heading text-lg font-bold">{PREMIUM_LABELS[g.premium]}</h3>{" "}
+              <BarRows rows={g.bars} max={longest} label={`${PREMIUM_LABELS[g.premium]}: median days from filing to a decision, by category`} />
+            </div>
+          ))}
         </div>
       ) : null}{" "}
       <ScrollBox cue label="Every category and kind of premium processing people reported" className="mt-6">
