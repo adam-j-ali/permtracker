@@ -562,6 +562,62 @@ export const UscisDecisionsSchema = z
       })
       .nullable()
       .describe("How long each week's approvals had waited. Null for most forms: it's given only where our sample matches USCIS's own quarterly counts."),
+    byReceiptLetters: z
+      .looseObject({
+        from: day("The first day counted"),
+        to: day("The last one, the newest day our checks have finished with"),
+        caution: z.string().describe("What the counts can't say. Give it with them."),
+        letters: z
+          .array(
+            z
+              .looseObject({
+                letters: z.string().describe("The receipt's first three letters, like IOE or SRC."),
+                names: z.string().describe("What the letters name. IOE is USCIS's online system, which is no office."),
+                approved: count("Decisions that were approvals."),
+                denied: count("Decisions that were denials."),
+                approvedPercent: z.number().nullable().describe("The approved share of the two, in percent. Null under 100 decisions, and for every form together."),
+                marginPoints: z.number().nullable().describe("Its 95% margin, in percentage points; null as above."),
+                evidence: z
+                  .looseObject({
+                    cases: count("Cases first read while still open."),
+                    asked: count("How many of them have shown a request for evidence."),
+                    percent: z.number().describe("Their share, in percent."),
+                    marginPoints: z.number().describe("Its 95% margin, in percentage points."),
+                  })
+                  .nullable()
+                  .describe("How often these cases were asked for evidence since we began checking, whatever the days above. The I-140, I-485, I-765 and I-130 only, and null where too few were read."),
+              })
+              .describe("One set of letters."),
+          )
+          .describe("The most decided first. It isn't a ranking of offices."),
+      })
+      .nullable()
+      .describe("The form's decisions in the last 28 finished days by the letters on the receipt, whatever the time frame. The letters show how a case came in, never which office has it. Null when the form has under 100 decisions or only one set of letters."),
+    dailyMoves: z
+      .looseObject({
+        from: day("The first finished day counted"),
+        to: day("The last one, the newest day our checks have finished with"),
+        says: z.string().describe("The days together in words, the paperwork apart."),
+        days: z
+          .array(
+            z
+              .looseObject({
+                day: day("USCIS's own day for the change"),
+                steps: count("Changes that were a step in a case: the six kinds below together."),
+                approved: count("Approved."),
+                ended: count("Denied, closed or ended."),
+                evidence: count("Evidence asked for or answered."),
+                appointment: count("An interview or fingerprints."),
+                card: count("A card or papers on the way."),
+                moved: count("Moved on, still open."),
+                paperworkOnly: count("Not steps, so not in `steps`: USCIS moved a file or reworded a status, and nothing happened in the case."),
+              })
+              .describe("One day."),
+          )
+          .describe("Each finished day in the time asked for, oldest first. We keep the last 62 days."),
+      })
+      .nullable()
+      .describe("Every status change our sample saw USCIS make on each finished day, by kind. Changes, not cases: one case can change twice. A day still filling is left out. Null when the days hold under 200 changes."),
     filedMonths: z
       .looseObject({
         standingAsOf: day("The day each month's cases were counted at their newest status"),

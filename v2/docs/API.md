@@ -172,7 +172,10 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > I-821D's `records` entry in the same document, there only while the form is. `paceNote` is the form's entry in
 > `perm_docs['uscis_form_pace']` (`scripts/lib_form_pace.py`), null once the document is five days old.
 > `filedMonths` (the I-130 and the I-129F) is `perm_docs['uscis_filed_months']` (`scripts/lib_filed_months.py`) with the
-> I-130's months from the sample's own.
+> I-130's months from the sample's own. `dailyMoves` is `perm_docs['uscis_sample_daily_moves']` through
+> `finishedMoves` (`src/lib/uscisMoves.ts`): only days our checks have finished with.
+> `byReceiptLetters` is `perm_docs['uscis_decision_letters']` through `decisionLetters` (`src/lib/decisionLetters.ts`), with
+> the evidence shares from `uscis_sample_rfe`'s `letters`.
 >
 > **Time frames (1.16.0).** `/v1/employers/{slug}?time=` adds `period` from the employer's row in
 > `perm_employer_months` (`getEmployerMonths`); `/v1/uscis/rfe-rates?time=` adds `period` from the months the RFE

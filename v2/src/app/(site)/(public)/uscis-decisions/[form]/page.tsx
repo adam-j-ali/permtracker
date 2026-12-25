@@ -20,6 +20,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
+import { DecisionLetters } from "@/components/uscis/DecisionLetters";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { MonthAnswer, MonthDays, WhoseTurnNow } from "@/components/uscis/MonthSoFar";
 import { PaceNote } from "@/components/uscis/PaceNote";
@@ -31,7 +32,7 @@ import { queryStatic } from "@/lib/convexStatic";
 import { offersPremium } from "@/lib/uscisPremium";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { decisionsReach } from "@/lib/decisionsOverTime";
-import { getDailyMoves, getDecisionForms, getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getDailyMoves, getDecisionForms, getDecisionLetters, getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { getSampleMonths, getSampleRfe } from "@/lib/db/uscisSample";
 import { evidenceShares } from "@/lib/rfeSample";
@@ -77,7 +78,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
   const page = formPage((await params).form);
   if (!page || !isMonthForm(page.form)) notFound();
   const { form, slug } = page;
-  const [doc, monthly, weeks, sample, followOpen, overTime, allWaits, paces, moves, countedForms, rfe] = await Promise.all([
+  const [doc, monthly, weeks, sample, followOpen, overTime, allWaits, paces, moves, countedForms, rfe, letters] = await Promise.all([
     // Throws on a failed read, so the page keeps its last good render.
     getMonthSoFar(),
     getUscisMonthly().catch(softFail("uscis-decisions/[form].monthly", null)),
@@ -90,6 +91,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
     getDailyMoves().catch(softFail("uscis-decisions/[form].moves", null)),
     getDecisionForms().catch(softFail("uscis-decisions/[form].forms", [])),
     getSampleRfe().catch(softFail("uscis-decisions/[form].rfe", null)),
+    getDecisionLetters().catch(softFail("uscis-decisions/[form].letters", null)),
   ]);
   const waits = waitsOf(allWaits, form);
   const stopped = paceOf(paces, form, easternDay());
@@ -168,6 +170,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
       </section>{" "}
       {pace ? <MonthDays pace={pace} official={official} /> : null}{" "}
       <MovesByDay doc={moves} form={form} className="mt-12" />{" "}
+      <DecisionLetters doc={letters} rfe={rfe} form={form} className="mt-12" />{" "}
       <WeekAgainstLast doc={weeks} form={form} className="mt-12" />{" "}
       {waits ? (
         <section id={WEEKLY_WAITS_ID} aria-labelledby={`${WEEKLY_WAITS_ID}-title`} className="mt-12 scroll-mt-24">
