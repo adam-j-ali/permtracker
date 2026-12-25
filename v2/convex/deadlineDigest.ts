@@ -185,6 +185,8 @@ export const runDeadlineReminders = internalAction({
       }
       // Its one telling is taken before anything goes out, so a second run never tells it again.
       if (nvcNews && !(await ctx.runMutation(internal.nvcDayNotices.claim, { caseId: reminder.caseId, step: nvcStepOfType(nvcNews) }))) continue;
+      const noticeKey = reminder.noticeKey;
+      if (noticeKey && !(await ctx.runMutation(internal.caseNotices.claim, { caseId: reminder.caseId, key: noticeKey, today: reminder.deadlineDate }))) continue;
       const notificationType = reminderNotificationType(reminder.deadlineType);
 
       const caseLabel = caseInSentence(reminder, "your case");
@@ -208,7 +210,7 @@ export const runDeadlineReminders = internalAction({
         employerName: reminder.employerName,
         beneficiaryIdentifier: reminder.beneficiaryIdentifier,
       });
-      const priority = nvcNews ? "normal" : calculatePriority(reminder.daysUntilDeadline, notificationType, urgentDays(reminder.userPrefs));
+      const priority = nvcNews || noticeKey ? "normal" : calculatePriority(reminder.daysUntilDeadline, notificationType, urgentDays(reminder.userPrefs));
 
       // In-app notification stays per (case, deadline) — only the email consolidates.
       await ctx.runMutation(internal.notifications.createNotification, {

@@ -111,6 +111,7 @@ import { WindowBar } from "@/components/data/WindowBar";
 import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import type { RoadWindow } from "@/lib/caseRoadView";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
+import { afterVisa } from "@/lib/afterVisa";
 import { asylumClock } from "@/lib/asylumClock";
 import { AsylumReceiptAlert } from "./AsylumReceiptAlert";
 import { AnnualFeeNote } from "./AnnualFeeNote";
@@ -1543,6 +1544,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
       <>
         {step.state === "now" && caseData.i485ApprovalDate ? <CardMailNote caseData={caseData} className="mt-3" /> : null}{" "}
         {step.state === "now" && !caseData.i485ApprovalDate ? <AfterVisaNote caseData={caseData} className="mt-3" /> : null}{" "}
+        {step.state === "now" && !caseData.householdRole && afterVisa(caseData)?.stage === "enter" ? <SavedFactAsk uses={["visaIssued"]} className="mt-3" /> : null}{" "}
         <InvestorConditionsNote caseData={caseData} className="mt-3" />
       </>
     );
