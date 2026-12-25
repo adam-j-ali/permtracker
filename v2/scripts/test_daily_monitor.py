@@ -104,6 +104,7 @@ def ga_section_reads_the_day() -> None:
     names = [k for k, _ in keys]
     check(("ga", dm.ga_section) in keys and names.index("ga") == names.index("gscfeeds") + 1,
           "ga: the report carries the section, after Google's index and sitemaps", str(names))
+    check(("kpi", dm.kpi_section) in keys, "kpi: the report carries the nine figures", str(names))
     now = 1_798_160_000_000
     held = lambda **page: {"checkedAt": now - 3_600_000, "lists": 116, "stale": [], "feeds": [  # noqa: E731
         {"url": "https://permtracker.app/sitemaps/pages.xml", "readDaysAgo": 1, "addresses": 7604, "handedBack": False, **page}]}
@@ -883,6 +884,7 @@ def main() -> int:
     github_judges_each_workflow_by_its_newest_run()
     mac_section_reads_the_macs_own_check()
     funnel_reads_the_week()
+    the_nine_figures_are_always_nine()
 
     # The API and the assistants: keyed calls by account, keyless ones by bucket.
     rows = [("2026-10-07", "acct_a", "k1", 30), ("2026-10-07", "acct_b", "k2", 5), ("2026-10-07", "anonymous", "mcp", 12),
@@ -1423,6 +1425,38 @@ def funnel_reads_the_week() -> None:
           "a case saved on the road counts as a saved case, beside the add page's", f"{this} {last}")
     check(bool(seen) and all(f"'{e}'" in seen[0] for e in ("case_created", "road_number_added", "road_started_from_dates")),
           "the funnel's query asks for every way a case is saved", seen[0] if seen else "no query")
+
+
+def the_nine_figures_are_always_nine() -> None:
+    """One section holds the nine figures, each on its own line whether or not it could be read."""
+    gsc = {"week": ["2026-12-15", "2026-12-21"], "impressions": [1000, 1500], "clicks": [90, 120], "topThree": [4, 6],
+           "intents": [{"intent": "something else", "impressions": [300, 500]}, {"intent": "our name", "impressions": [80, 70]},
+                       {"intent": "how to", "impressions": [100, 200]}]}
+    ga = {"day": "2026-12-23", "yesterday": {"activeUsers": 900, "newUsers": 650}}
+    score = {"perm": {"bySource": {"ours": {"all": {"graded": 120, "typicalMissDays": 9}}}}}
+    ai = {"cited": 5, "asked": 12, "day": "2026-12-21"}
+    funnel = ({"alerts": 231}, {"alerts": 210})
+    got = dm.kpi_lines(gsc, ga, score, ai, funnel)
+    week = "2026-12-15 to 2026-12-21"
+    check(got == [
+        f"Google impressions and clicks, {week}: 1,500 impressions (week before 1,000), 120 clicks (week before 90)",
+        f"Impressions without our name, of the searches Google names, {week}: 700 (week before 400)",
+        f"Searches for our name, {week}: 70 impressions (week before 80)",
+        f"Searches we rank in the top 3 for, {week}: 6 (week before 4)",
+        "Cited by AI: 5 of 12 fixed questions, checked 2026-12-21",
+        "Sites linking to us (referring domains): nothing measures this yet",
+        "Alert sign-ups, last 7 days: 231 (week before 210)",
+        "Returning people, 2026-12-23: 250 of 900",
+        "PERM estimates: 120 graded, typical miss 9 days",
+    ], "kpi: the nine figures, each with its days", str(got))
+    none = dm.kpi_lines(None, None, None, None, None)
+    check(len(none) == 9 and sum("couldn't be read" in x for x in none) == 8 and " 0" not in "".join(none),
+          "kpi: a figure that couldn't be read says so, never a zero", str(none))
+    old = dm.kpi_lines({k: v for k, v in gsc.items() if k != "topThree"}, ga, score, ai, funnel)
+    check("not counted until the next Search Console pull" in old[3] and len(old) == 9,
+          "kpi: a read from before the top-3 count says so", old[3])
+    few = dm.kpi_lines(gsc, ga, {"perm": {"bySource": {"ours": {"all": {"graded": 3, "typicalMissDays": 1}}}}}, ai, funnel)
+    check(few[8] == "PERM estimates: 3 graded, too early to read", "kpi: too few grades give no typical miss", few[8])
 
 
 def mac_section_reads_the_macs_own_check() -> None:

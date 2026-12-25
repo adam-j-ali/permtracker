@@ -122,6 +122,12 @@ def intents() -> None:
     check(got == ["i140 tracker", "cspa calculator"],
           f"names searches ready to use the site ranked 4th to 15th, leaving out the top, our name, thin ones and lookups: {got}")
 
+    ranked = [row("2026-12-08", "perm tracker", 5, 100, 1.0), row("2026-12-18", "perm tracker", 5, 100, 3.0),
+              row("2026-12-18", "perm status check", 9, 500, 2.1), row("2026-12-18", "perm times", 9, 500, 3.1),
+              row("2026-12-18", "seen too little", 9, 99, 1.0)]
+    got = g.weekly([], "2026-12-18", ranked)["topThree"]
+    check(got == [1, 2], f"counts the searches ranked third or better, each seen enough to say: {got}")
+
 
 def main() -> int:
     check(g.settled_days(dt.date(2026, 12, 21), 2) == ["2026-12-17", "2026-12-18"], "reads the newest settled days, oldest first")

@@ -2904,6 +2904,68 @@ def ga_section(now_ms: int) -> dict:
     return ga_verdict(doc, now_ms, last_failure)
 
 
+# ── the nine figures (one place for what the other sections hold apart) ────
+
+KPI_TITLE = "The nine figures"
+
+
+def kpi_lines(gsc: dict | None, ga: dict | None, score: dict | None, ai: dict | None,
+              funnel: tuple[dict, dict] | None) -> list[str]:
+    """Pure: the nine figures the site is judged by, always nine lines in one order, each with its days and the figure
+    before it. One that couldn't be read, or that nothing measures, says so on its own line."""
+    def moved(pair: list | tuple, what: str = "") -> str:
+        return f"{int(pair[1]):,}{what and ' ' + what} (week before {int(pair[0]):,})"
+
+    unread = "couldn't be read"
+    gsc = gsc or {}
+    week = " to ".join(gsc.get("week") or [])
+    groups = gsc.get("intents") or []
+    # The searches Google names: it keeps rare ones back, so these add up to less than all impressions.
+    ours = next((g["impressions"] for g in groups if g["intent"] == "our name"), [0, 0])
+    named = [sum(g["impressions"][i] for g in groups) for i in (0, 1)]
+    other = [named[i] - ours[i] for i in (0, 1)]
+    top = gsc.get("topThree")
+    y = (ga or {}).get("yesterday") or {}
+    people, new = int(y.get("activeUsers") or 0), int(y.get("newUsers") or 0)
+    perm = ((((score or {}).get("perm") or {}).get("bySource") or {}).get("ours") or {}).get("all") or {}
+    graded, miss = perm.get("graded") or 0, perm.get("typicalMissDays")
+    return [
+        f"Google impressions and clicks, {week}: {moved(gsc['impressions'], 'impressions')}, {moved(gsc['clicks'], 'clicks')}"
+        if gsc.get("impressions") and gsc.get("clicks") else f"Google impressions and clicks: {unread}",
+        f"Impressions without our name, of the searches Google names, {week}: {moved(other)}"
+        if groups else f"Impressions without our name: {unread}",
+        f"Searches for our name, {week}: {moved(ours, 'impressions')}" if groups else f"Searches for our name: {unread}",
+        f"Searches we rank in the top 3 for, {week}: {moved(top)}" if top else "Searches we rank in the top 3 for: "
+        + ("not counted until the next Search Console pull" if gsc else unread),
+        f"Cited by AI: {ai.get('cited', 0)} of {ai['asked']} fixed questions, checked {ai.get('day')}"
+        if ai and ai.get("asked") else f"Cited by AI: {unread}",
+        "Sites linking to us (referring domains): nothing measures this yet",
+        f"Alert sign-ups, last 7 days: {moved((funnel[1]['alerts'], funnel[0]['alerts']))}"
+        if funnel else f"Alert sign-ups: {unread}",
+        f"Returning people, {ga['day']}: {max(people - new, 0):,} of {people:,}"
+        if ga and people else f"Returning people: {unread}",
+        f"PERM estimates: {graded:,} graded{miss_words(graded, miss)}"
+        if graded and miss is not None else "PERM estimates: " + ("none graded yet" if perm else unread),
+    ]
+
+
+def kpi_section() -> dict:
+    from lib_db import Database, read_doc  # noqa: PLC0415 - only needed here
+
+    db = Database()
+
+    def soft(fn, *args):
+        try:
+            return fn(*args)
+        except Exception:  # noqa: BLE001 - its own line says it couldn't be read; the other figures stand
+            return None
+
+    docs = [soft(read_doc, db, k) for k in ("gsc_weekly", "ga4_daily", "scorecard_summary", "ai_answer_checks")]
+    key = os.environ.get("POSTHOG_PERSONAL_API_KEY")
+    lines = kpi_lines(*docs, soft(funnel_counts, key) if key else None)
+    return section("kpi", KPI_TITLE, "ok", lines[0], lines)
+
+
 def site_audit_section(now_ms: int) -> dict:
     from lib_db import Database, read_doc  # noqa: PLC0415 - only needed here
 
@@ -2998,6 +3060,7 @@ def build(now: dt.datetime) -> dict:
         guarded("gscindex", "Google's index (URL Inspection)", gsc_index_section, now_ms),
         guarded("gscfeeds", "Google's reading of our sitemaps", gsc_feeds_section, now_ms),
         guarded("ga", "Google Analytics (GA4)", ga_section, now_ms),
+        guarded("kpi", KPI_TITLE, kpi_section),
         guarded("data", "The data", data_section, now_ms),
         guarded("traffic", "Traffic", traffic_section),
         guarded("api", "The API and assistants", api_section),
