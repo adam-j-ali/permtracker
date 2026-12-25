@@ -331,8 +331,8 @@ export default async function TpsPage() {
             );
           })}
         </ul>{" "}
-        {/* A phone takes them six at a time; every country stays in the page. */}
-        <ListPages listId="ended-list" total={ended.length} perPage={Math.max(1, ended.length)} phonePerPage={6} paramKey="ended" noun="countries" />{" "}
+        {/* Paged at every width; every country stays in the page. */}
+        <ListPages listId="ended-list" total={ended.length} perPage={12} phonePerPage={6} paramKey="ended" noun="countries" />{" "}
         <CsvLink className="mt-4" csv={tpsCsv()} filename="tps-countries.csv" />
       </section>{" "}
       {orders.length > 0 ? (
@@ -381,7 +381,7 @@ export default async function TpsPage() {
               </Fragment>
             ))}
           </ol>{" "}
-          <ListPages listId="court-list" total={orders.length} perPage={Math.max(1, orders.length)} phonePerPage={3} paramKey="orders" noun="orders" />
+          <ListPages listId="court-list" total={orders.length} perPage={10} phonePerPage={3} paramKey="orders" noun="orders" />
         </section>
       ) : null}{" "}
       {news.length > 0 ? (
