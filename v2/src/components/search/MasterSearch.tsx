@@ -488,14 +488,14 @@ export function MasterSearch({
               value={view.mode}
               onChange={(mode) => show(query, { ...view, mode })}
             />{" "}
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="flex min-w-0 max-w-full flex-wrap items-end gap-3">
               {view.mode === "list" ? (
-                <label className="block text-sm font-semibold">
+                <label className="block min-w-0 max-w-full text-sm font-semibold">
                   Sort{" "}
                   <select
                     value={query.sort}
                     onChange={(e) => show({ ...query, sort: e.target.value as Sort, page: 1 })}
-                    className={`mt-1 block ${FIELD_BOX}`}
+                    className={`mt-1 block max-w-full ${FIELD_BOX}`}
                   >
                     {sortsFor(query).map((s) => (
                       <option key={s} value={s}>
