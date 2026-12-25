@@ -55,7 +55,7 @@ import type { BoldPictureName } from "@/lib/boldPictures";
 
 const TITLE = "Open Data: Visa Bulletin and DOL History";
 const DESCRIPTION =
-  "Visa bulletin cutoffs and DOL processing times as CSV and JSON, free for non-commercial reuse with credit, plus USCIS figures and reports to quote.";
+  "Visa bulletin cutoffs and DOL processing times as CSV and JSON, free for non-commercial reuse with credit, plus agency figures and reports to quote.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -272,7 +272,7 @@ export default async function OpenDataPage() {
 
       <section id="figures" aria-labelledby="figures-title" className="mt-12 scroll-mt-24">
         <h2 id="figures-title" className="font-heading text-2xl font-bold">
-          USCIS figures and people&rsquo;s reports
+          Agency figures and people&rsquo;s reports
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           These aren&rsquo;t files. Each is a set of totals on its own page, with the date it runs to, and you can quote
