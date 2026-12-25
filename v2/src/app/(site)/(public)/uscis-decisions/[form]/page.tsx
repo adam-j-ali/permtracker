@@ -25,7 +25,7 @@ import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { MonthAnswer, MonthDays, WhoseTurnNow } from "@/components/uscis/MonthSoFar";
 import { PaceNote } from "@/components/uscis/PaceNote";
 import { MovesByDay } from "@/components/uscis/MovesByDay";
-import { WeekAgainstLast } from "@/components/uscis/WeekAgainstLast";
+import { WeekAgainstLast, WeekLine } from "@/components/uscis/WeekAgainstLast";
 import { WEEKLY_WAITS_ID, WeeklyWaits } from "@/components/uscis/WeeklyWaits";
 import { SITE_URL } from "@/lib/constants/site";
 import { queryStatic } from "@/lib/convexStatic";
@@ -129,7 +129,9 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
       {stopped ? <PaceNote form={form} pace={stopped} className="mt-6" /> : null}{" "}
       {form === "I-130" ? <I130CategoryNote className="mt-4" /> : null}{" "}
       {pace ? (
-        <MonthAnswer pace={pace} official={official} />
+        <MonthAnswer pace={pace} official={official}>
+          <WeekLine doc={weeks} form={form} />
+        </MonthAnswer>
       ) : (
         <p className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base">
           The month has just begun, so there are too few approvals to count.{" "}

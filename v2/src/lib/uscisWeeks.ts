@@ -48,12 +48,19 @@ export function weekPair(doc: TwoWeeksDoc | null, form: string | null): WeekPair
 /** Our own checking varies by about this much from week to week, so a smaller change isn't called one. */
 export const LEVEL_PCT = 10;
 
+/** Which way the week's approvals went: level inside LEVEL_PCT, or with nothing before to set them against. */
+export function weekDirection(p: Pick<WeekPair, "approved">): "up" | "down" | "level" {
+  const { now, before } = p.approved;
+  if (before === 0 || Math.abs(Math.round(((now - before) / before) * 100)) < LEVEL_PCT) return "level";
+  return now > before ? "up" : "down";
+}
+
 /** "20% fewer than the 7 days before (8,849)", or about the same inside LEVEL_PCT. */
 export function weekChange(p: Pick<WeekPair, "approved">): string {
   const { now, before } = p.approved;
   if (before === 0) return "none were seen in the 7 days before";
   const pct = Math.round(((now - before) / before) * 100);
-  if (Math.abs(pct) < LEVEL_PCT) return `about the same as the 7 days before (${formatInt(before)})`;
+  if (weekDirection(p) === "level") return `about the same as the 7 days before (${formatInt(before)})`;
   return `${Math.abs(pct)}% ${pct > 0 ? "more" : "fewer"} than the 7 days before (${formatInt(before)})`;
 }
 

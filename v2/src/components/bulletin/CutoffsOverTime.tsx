@@ -37,6 +37,7 @@ import { parseCutoff, type CountryKey } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@convex/lib/format";
 import { MONTH_NAMES, shiftMonth } from "@convex/lib/months";
+import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 type Chart = "finalAction" | "datesForFiling";
 
@@ -66,6 +67,7 @@ function Mark({ country, className }: { country: CountryKey; className?: string 
   return <span aria-hidden="true" className={cn("block size-3 border border-current bg-current", LOOK[country].ink, LOOK[country].mark, className)} />;
 }
 
+const AND = new Intl.ListFormat("en-US");
 const keyOf = (category: string, country: CountryKey) => `${category}:${country}`;
 
 interface View {
@@ -174,7 +176,7 @@ export function CutoffsOverTime({
               className={cn(choiceVariants({ on }), "inline-flex items-center gap-2")}
             >
               {/* The mark keeps its own ground, so its colour reads on the lime. */}
-              <span className="grid size-5 shrink-0 place-items-center bg-card">
+              <span className="inline-flex size-5 shrink-0 items-center justify-center bg-card">
                 <Mark country={c} />
               </span>{" "}
               {COUNTRY_LABEL[c]}
@@ -203,18 +205,17 @@ export function CutoffsOverTime({
   );
 }
 
-const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
 const shortMonthName = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]!.slice(0, 3)} ${ym.slice(0, 4)}`;
 
 /** Round dates inside the range for the scale: years, or quarters when the range is under two years. */
 export function dateTicks(lo: number, hi: number): { at: number; label: string }[] {
-  const ym = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 7);
+  const ym = (n: number) => dayFromNumber(n).slice(0, 7);
   const years = (hi - lo) / 365;
   const every = years > 2 ? 12 * Math.ceil(years / 5) : years > 1 ? 6 : years > 0.4 ? 3 : 1;
   const out: { at: number; label: string }[] = [];
-  for (let month = shiftMonth(ym(lo), 1); day(`${month}-01`) <= hi; month = shiftMonth(month, 1)) {
+  for (let month = shiftMonth(ym(lo), 1); dayNumber(`${month}-01`) <= hi; month = shiftMonth(month, 1)) {
     const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
-    if (index % every === 0) out.push({ at: day(`${month}-01`), label: every >= 12 ? month.slice(0, 4) : shortMonthName(month) });
+    if (index % every === 0) out.push({ at: dayNumber(`${month}-01`), label: every >= 12 ? month.slice(0, 4) : shortMonthName(month) });
   }
   return out;
 }
@@ -246,7 +247,7 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
 
   const dates = rows.flatMap((r) => r.cells.flatMap((c) => {
     const p = parseCutoff(c);
-    return p?.kind === "date" ? [day(p.iso)] : [];
+    return p?.kind === "date" ? [dayNumber(p.iso)] : [];
   }));
   const anyCurrent = rows.some((r) => r.cells.includes("C"));
   const low = dates.length > 0 ? Math.min(...dates) : 0;
@@ -257,17 +258,22 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
   const CURRENT_AT = 6;
   const top = anyCurrent ? 18 : 2;
   const x = (i: number) => Math.round((i / n) * 10_000) / 100;
-  const y = (iso: string | null) => (iso === null ? CURRENT_AT : Math.round((top + (1 - (day(iso) - lo) / (hi - lo)) * (98 - top)) * 100) / 100);
+  const y = (iso: string | null) => (iso === null ? CURRENT_AT : Math.round((top + (1 - (dayNumber(iso) - lo) / (hi - lo)) * (98 - top)) * 100) / 100);
   const yTicks = dates.length > 0 ? dateTicks(lo, hi) : [];
   const xTicks = [...new Set([0, Math.round((n - 1) / 3), Math.round(((n - 1) * 2) / 3), n - 1])];
   const word = (cell: string) => cutoffLabel(parseCutoff(cell));
+  // Countries whose line is the same in every month drawn: only the last one painted can be seen.
+  // Not Map.groupBy: older Chrome has none.
+  const same = new Map<string, typeof rows>();
+  for (const r of rows) same.set(r.cells.join(), [...(same.get(r.cells.join()) ?? []), r]);
+  const stacked = [...same.values()].filter((g) => g.length > 1);
   const chartName = CHARTS.find((c) => c.key === view.chart)!.label;
   const label = `${CATEGORY_LABEL[view.category] ?? view.category}, ${chartName.toLowerCase()} cutoffs by country, ${bulletinMonthLabel(from)} to ${bulletinMonthLabel(newest)}`;
 
   return (
     <div className="mt-6">
       <p className="text-sm text-soft">{`${chartName} cutoff date, by bulletin month`}</p>{" "}
-      <div className="mt-2 grid grid-cols-[4.75rem_minmax(0,1fr)]">
+      <div className="mt-2 grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-2 [&>*]:min-w-0">
         <div aria-hidden="true" className="relative h-64 text-sm tabular-nums text-soft">
           {anyCurrent ? (
             <span className="absolute right-2 -translate-y-1/2 font-semibold text-foreground" style={{ top: `${CURRENT_AT}%` }}>
@@ -302,11 +308,21 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
                 />
               ))}
             </svg>
-            {/* A mark where a run of the line starts and on the newest bulletin: between them the steps speak. */}
-            {rows.flatMap((r) => {
+            {/* A mark where a run of the line starts and on the newest bulletin: between them the steps speak. Over a
+                long view those starts pile up, so each line gets a few, set apart from the other countries'. */}
+            {rows.flatMap((r, k) => {
               const runs = stepRuns(r.cells);
               const newestDrawn = runs.at(-1)?.at(-1);
-              const at = runs.map((run) => ({ i: run[0]!.start, iso: run[0]!.iso }));
+              const every = Math.ceil(n / 4);
+              const at =
+                n <= 40
+                  ? runs.map((run) => ({ i: run[0]!.start, iso: run[0]!.iso }))
+                  : runs.flat().flatMap((s) => {
+                      const first = Math.round((every * (k + 1)) / (rows.length + 1));
+                      const out: { i: number; iso: string | null }[] = [];
+                      for (let i = first; i < n - 1; i += every) if (i >= s.start && i < s.end) out.push({ i, iso: s.iso });
+                      return out;
+                    });
               if (newestDrawn?.end === n && !at.some((m) => m.i === n - 1)) at.push({ i: n - 1, iso: newestDrawn.iso });
               return at.map(({ i, iso }) => (
                 <span key={`${r.country}-${months[i]}`} data-mark={r.country} className="absolute -ml-1.5 -mt-1.5" style={{ left: `${x(i)}%`, top: `${y(iso)}%` }}>
@@ -340,6 +356,11 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
           </div>
         </ChartTips>
       </div>{" "}
+      {stacked.map((g) => (
+        <p key={g[0]!.country} className="mt-2 text-base text-soft">
+          {`${AND.format(g.map((r) => COUNTRY_LABEL[r.country]))} had the same dates in every month shown, so their lines lie on each other.`}
+        </p>
+      ))}{" "}
       <ul className="mt-6 border-t-2 border-border">
         {rows.map((r) => {
           const moved = periodMove(r.span);
