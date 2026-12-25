@@ -7,20 +7,27 @@ import { Fold, FoldList } from "@/components/data/Fold";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DacaRenewalCalculator } from "@/components/tools/DacaRenewalCalculator";
 import { DacaHolders, DacaRequestsByYear } from "@/components/uscis/DacaFigures";
+import { DacaApprovedMonths, DacaFiledWeek } from "@/components/uscis/DacaRecord";
+import { WEEKLY_WAITS_ID, WeeklyWaits } from "@/components/uscis/WeeklyWaits";
 import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { dacaPostedTimes } from "@/lib/caseStepFigures";
 import { getDacaActive, getDacaRequests } from "@/lib/db/uscisFigures";
+import { getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { FIRST_REQUESTS, NO_FORECAST, approvedWithin, withinLine } from "@/lib/dacaRecord";
 import { formatInt } from "@/lib/format";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { getFAQPageSchema } from "@/lib/structuredData";
+import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
 import { monthsPhrase, pickFormRow } from "@/lib/uscisQuarterlyShape";
+import { waitsOf } from "@/lib/weeklyWaits";
 import { DACA_PAGE, INITIAL_REQUESTS_WORDS, RENEWAL_EARLIEST_DAYS, RENEWAL_LATEST_DAYS } from "@convex/lib/daca";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -59,16 +66,25 @@ const COURT_WORDS =
   "On Jan. 17, 2025, the U.S. Court of Appeals for the Fifth Circuit issued a decision regarding the DACA Final Rule. Pursuant to the court's order, USCIS will continue to accept and process DACA renewal requests and accompanying applications for employment authorization under the DACA regulations at 8 CFR 236.22 and 236.23.";
 const STILL_VALID_WORDS = "Current grants of DACA and related Employment Authorization Documents remain valid until they expire, unless individually terminated.";
 
+/** USCIS's own words on when to renew, from its DACA page, read again on the day below. */
+const WHEN_WORDS =
+  "As USCIS has long recommended, we strongly encourage DACA recipients to submit your DACA renewal request to us between 120 and 150 days (4 to 5 months) before the expiration date located on your current Form I-797 DACA approval notice. Filing during this window reduces the risk that your current period of DACA and employment authorization will expire before you receive a decision on your renewal request. Please note that filing earlier than 150 days before your current DACA expiration date will not result in a faster decision.";
+const WHEN_READ = "December 24, 2026";
+
 export default async function DacaPage() {
   const today = easternDay();
-  // Every read throws on a failure, so the page keeps its last good render.
-  const [posted, quarter, byCountry, byState, requests] = await Promise.all([
+  // Every read but the weekly record throws on a failure, so the page keeps its last good render.
+  const [posted, quarter, byCountry, byState, requests, allWaits] = await Promise.all([
     getUscisPosted(),
     getUscisFormQuarter(),
     getDacaActive("country"),
     getDacaActive("state"),
     getDacaRequests(),
+    getWeeklyWaits().catch(softFail("daca.waits", null)),
   ]);
+  const waits = waitsOf(allWaits, "I-821D");
+  const record = (waits && allWaits?.records?.["I-821D"]) || null;
+  const within = record ? [RENEWAL_LATEST_DAYS, RENEWAL_EARLIEST_DAYS].map((n) => approvedWithin(record, n)).filter((w) => w !== null) : [];
   const renewal = dacaPostedTimes(posted, today)?.i821d.renewal ?? null;
   const i821d = quarter ? pickFormRow(quarter.forms, { form: "I-821D" }) : null;
 
@@ -105,6 +121,11 @@ export default async function DacaPage() {
     { q: "Is my current DACA still valid?", a: `USCIS says: "${STILL_VALID_WORDS}"` },
     { q: PAROLE_TRAVEL_QUESTION, a: PAROLE_TRAVEL_ANSWER },
   ];
+  const dacaPage = (
+    <a href={DACA_PAGE.url} {...EXTERNAL} className="link">
+      {`USCIS's DACA page, read ${WHEN_READ}`}
+    </a>
+  );
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -118,8 +139,56 @@ export default async function DacaPage() {
         </p>
       </header>{" "}
       <section className="mt-10" aria-label="Your renewal window">
-        <DacaRenewalCalculator />
+        <DacaRenewalCalculator record={record} />
       </section>{" "}
+      {record && waits ? (
+        <>
+          <section id="approvals" className="mt-12 scroll-mt-24" aria-labelledby="approvals-title">
+            <h2 id="approvals-title" className="font-heading text-2xl font-bold">
+              Which filing months USCIS is approving now
+            </h2>{" "}
+            <SearchParamsBoundary>
+              <DacaApprovedMonths record={record} note={<><KeepWhole>{FIRST_REQUESTS}</KeepWhole> {dacaPage}.</>} />
+            </SearchParamsBoundary>
+          </section>{" "}
+          <section id="filed" className="mt-12 scroll-mt-24" aria-labelledby="filed-title">
+            <h2 id="filed-title" className="font-heading text-2xl font-bold">
+              How people who filed when you did are doing
+            </h2>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed">
+              <KeepWhole>{`${NO_FORECAST} Here is what has happened to the requests received the same week as yours.`}</KeepWhole>
+            </p>{" "}
+            <DacaFiledWeek record={record} />{" "}
+            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+              <KeepWhole>{"These are the online I-821Ds in our own sample of USCIS's Case Status page."}</KeepWhole>
+            </p>
+          </section>{" "}
+          <section id="not-filed" className="mt-12 scroll-mt-24" aria-labelledby="not-filed-title">
+            <h2 id="not-filed-title" className="font-heading text-2xl font-bold">
+              If you haven&apos;t filed yet
+            </h2>{" "}
+            <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed">
+              <p>
+                <KeepWhole>{`USCIS says: “${WHEN_WORDS}”`}</KeepWhole>{" "}
+                {dacaPage}.
+              </p>{" "}
+              {within.map((w) => (
+                <p key={w.days}>
+                  <KeepWhole>{withinLine(w)}</KeepWhole>
+                </p>
+              ))}{" "}
+              <p>
+                <KeepWhole>{"Enter the day your DACA ends at the top of this page to see the same count for the days you have left."}</KeepWhole>
+              </p>
+            </div>
+          </section>{" "}
+          <section id={WEEKLY_WAITS_ID} className="mt-12 scroll-mt-24" aria-labelledby={`${WEEKLY_WAITS_ID}-title`}>
+            <SearchParamsBoundary>
+              <WeeklyWaits waits={waits} />
+            </SearchParamsBoundary>
+          </section>{" "}
+        </>
+      ) : null}
       <section id="time" className="mt-12 scroll-mt-24" aria-labelledby="time-title">
         <h2 id="time-title" className="font-heading text-2xl font-bold">
           How long a renewal takes
@@ -195,6 +264,9 @@ export default async function DacaPage() {
             . The times are USCIS&apos;s, from its processing times page and its quarterly report. The calculator counts
             calendar days back from the end date you enter, both ends of the window included. For advice on your own
             case, ask an immigration attorney.
+            {record
+              ? " The approvals by filing month, the week you filed and the weekly waits are counted by us, from the online receipts we check on USCIS's Case Status page. Most take the day USCIS received them from the receipt numbers around them, which can be a day or two off."
+              : ""}
           </p>
         </Fold>
       </FoldList>{" "}

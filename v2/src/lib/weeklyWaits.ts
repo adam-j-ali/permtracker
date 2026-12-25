@@ -3,11 +3,12 @@
  * scripts/ingest_uscis_sample.py from scripts/lib_weekly_waits.py, which decides the forms and weeks that can be shown).
  * One place for the words and the comparison, so a page, the API and the bot say the same.
  */
-import { marginOf } from "@/lib/floors";
 import { formatInt, formatShare } from "@convex/lib/format";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { longDate } from "@convex/lib/months";
 
+import type { FilingRecord } from "@/lib/dacaRecord";
+import { marginOf } from "@/lib/floors";
 import { I140_PREMIUM_SPLIT, I140_SPLIT_READ_ON } from "@/lib/processing-times/i140PremiumSplit";
 
 /** [the week's Monday, approvals, median days, the 95% range's low and high days, share approved within soon_days] */
@@ -29,6 +30,8 @@ export interface WeeklyWaitsDoc {
   min_week: number;
   soon_days: number;
   forms: Record<string, FormWaits>;
+  /** The filings of a form followed whole (the I-821D), while it's shown. */
+  records?: Record<string, FilingRecord>;
 }
 
 /** What a page hands its picker: one form's weeks, with the two limits its words name. */

@@ -1080,12 +1080,13 @@ def write_month_so_far(db, cases_path: str | None, today: dt.date, settled: dt.d
     return sum(d[0] for d in now["forms"][""]["days"])
 
 
-def write_day_figures(db, cases_path: str | None) -> str:
+def write_day_figures(db, cases_path: str | None, settled: dt.date | None) -> str:
     """Every figure counted by the day of USCIS's own notice, from the stored changes and the last loaded cases file:
-    the weekdays, this week against last, the month so far, what USCIS did each day. Returns a line for the run's note."""
+    the weekdays, this week against last, the month so far, what USCIS did each day. `settled` is that file's
+    settled_day, read once a run. Returns a line for the run's note."""
     from lib_days import today_et
 
-    today, settled = today_et(), settled_day(cases_path)
+    today = today_et()
     return (f"counted whole to {settled}, {write_weekdays(db, settled)} days by weekday, "
             f"{write_two_weeks(db, settled, today):,} decisions this week, "
             f"{write_month_so_far(db, cases_path, today, settled):,} approvals this month, "
@@ -1679,9 +1680,9 @@ def checked_numbers(folder: str) -> dict[str, int]:
         return {}
 
 
-def weekly_waits(db, folder: str, waits, as_of: str) -> dict:
-    """The weekly waits' document. Without USCIS's quarters or the blocks' counts no form can be tested, so none is
-    listed and the reason is said."""
+def weekly_waits(db, folder: str, waits, as_of: str, settled: dt.date | None) -> dict:
+    """The weekly waits' document. Without USCIS's quarters or the blocks' counts no form can be tested, and without the
+    cases file no day is known to be finished, so none is listed and the reason is said."""
     from lib_db import query_rows
     from lib_weekly_waits import official_quarters
 
@@ -1691,10 +1692,10 @@ def weekly_waits(db, folder: str, waits, as_of: str) -> dict:
         print(f"weekly waits: USCIS's quarters: {exc}", file=sys.stderr)
         official = {}
     checked = checked_numbers(folder)
-    if not official or not checked:
-        lacks = "USCIS's quarterly counts" if not official else "the blocks' checked numbers"
+    if not official or not checked or not settled:
+        lacks = "USCIS's quarterly counts" if not official else "the blocks' checked numbers" if not checked else "the last finished day"
         return {"as_of": as_of, "forms": {}, "reason": f"{lacks} couldn't be read"}
-    return waits.figures(as_of, official, checked)
+    return waits.figures(as_of, official, checked, settled)
 
 
 def write_weekly_waits(db, doc: dict) -> str:
@@ -1716,6 +1717,50 @@ def write_weekly_waits(db, doc: dict) -> str:
     return f"weekly waits of {', '.join(doc['forms']) or 'no form'}" + (f", {', '.join(gone)} dropped out" if gone else "")
 
 
+PACE_KEY = "uscis_form_pace"
+
+
+def write_form_pace(db, doc: dict | None) -> str:
+    """Store the forms USCIS has stopped, slowed or started approving again (scripts/lib_form_pace.py). Returns the run's
+    words: each note, and each one held back with why. With no finished day known the last document stays, and the pages
+    stop showing it within days."""
+    from lib_db import write_doc
+
+    if not doc:
+        return "pace kept as it was: the last finished day couldn't be read"
+    write_doc(db, PACE_KEY, {k: v for k, v in doc.items() if k != "past"})
+    said = [f"{form} {'started again' if n['again'] else n['kind']} {n['again'] or n['since']}" for form, n in doc["forms"].items()]
+    said += [f"{form} held back, {why}" for form, why in doc["held"].items()]
+    if not doc["judged_to"]:
+        return "pace: too few watched days yet"
+    return f"pace to {doc['judged_to']}: {'; '.join(said) or 'every form near its usual'}"
+
+
+def load_form_pace(folder: str, dry_run: bool = False) -> int:
+    """The pace notes from the last loaded history file, by hand; the nightly history load writes them from then on."""
+    from lib_db import Database
+    from lib_form_pace import FormPace
+
+    path = kept_copy(folder, "sample-history.csv")
+    if not path:
+        print("no loaded sample-history.csv to read")
+        return 1
+    newest, pace = "", FormPace(decided_day)
+    for row in pace.watch(row for _, row in iter_history(path)):
+        newest = max(newest, row[6])
+    settled = settled_day(kept_copy(folder, "sample-cases.csv"))
+    if not settled:
+        print("no loaded sample-cases.csv to read the last finished day from")
+        return 1
+    doc = pace.figures(newest, settled)
+    for form, runs in doc["past"].items():
+        for run in runs:
+            print(form, run)
+    if not dry_run:
+        print(write_form_pace(Database(), doc))
+    return 0
+
+
 def load_weekly_waits(folder: str, dry_run: bool = False) -> int:
     """The weekly waits from the last loaded history file, written by hand once: the nightly history load writes them
     from then on."""
@@ -1729,7 +1774,7 @@ def load_weekly_waits(folder: str, dry_run: bool = False) -> int:
     newest, waits, db = "", WeeklyWaits(), Database()
     for row in waits.watch(row for _, row in iter_history(path)):
         newest = max(newest, row[6])
-    doc = weekly_waits(db, folder, waits, newest)
+    doc = weekly_waits(db, folder, waits, newest, settled_day(kept_copy(folder, "sample-cases.csv")))
     for form, f in doc["forms"].items():
         print(form, f["from"], f["weeks"][-1])
     if not dry_run:
@@ -1798,7 +1843,8 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     'uscis_sample_premium', and the share of open cases that showed a request for evidence (scripts/lib_rfe_share.py)
     into 'uscis_sample_rfe', and each block's I-140 decisions by day (scripts/lib_petition_days.py) into its own row
     (kind 'petitions'), and how long each week's approvals had waited (scripts/lib_weekly_waits.py) into
-    'uscis_weekly_waits', all from the same read of the file. The whole file is checked
+    'uscis_weekly_waits', and the forms that stopped or slowed (scripts/lib_form_pace.py) into 'uscis_form_pace', all from
+    the same read of the file. The whole file is checked
     first; a file under 95% of the last load's rows, or figures holding a receipt number, are refused. No file yet (none
     arrives before its export is built) is nothing to do, and neither is the file the last whole load already loaded
     (compared byte for byte with its copy, before any read of the rows). `budget_s` (the command's --budget-min) stops
@@ -1807,6 +1853,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     import lib_next_statuses
     import lib_petition_days
     import lib_premium_clock
+    import lib_form_pace
     import lib_rfe_share
     import lib_step_times
     import lib_weekly_waits
@@ -1826,6 +1873,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
         # One read of the file for its checks, its count, its newest day and the step times (Dec 7 2026: three reads
         # of a 2 GB file were most of the step's time), or none when a stopped run on this same file saved them; the
         # shrink is refused before anything is written all the same.
+        settled = settled_day(kept_copy(folder, "sample-cases.csv"))
         figures_path = os.path.join(folder, LOADED, HISTORY_FIGURES)
         signature = f"{os.path.getsize(path)}:{int(os.path.getmtime(path))}"
         saved = None
@@ -1835,9 +1883,10 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             except ValueError:
                 saved = None
         # A saved file from before one of these was counted is read again rather than taken without it.
-        if saved and saved.get("signature") == signature and all(k in saved for k in ("next", "premium", "rfe", "petitions", "waits")):
+        if saved and saved.get("signature") == signature and all(k in saved for k in ("next", "premium", "rfe", "petitions", "waits", "pace")):
             figs, nxt, count, as_of = saved["figs"], saved["next"], int(saved["count"]), str(saved["as_of"])
             premium, rfe, petitions, waits = saved["premium"], saved["rfe"], saved["petitions"], saved["waits"]
+            pace = saved["pace"]
         else:
             seen = {"count": 0, "as_of": ""}
 
@@ -1853,7 +1902,8 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             rfes = lib_rfe_share.RfeShares()
             filed = lib_petition_days.PetitionDays()
             waited = lib_weekly_waits.WeeklyWaits()
-            read = rfes.watch(filed.watch(waited.watch(counted())))
+            paced = lib_form_pace.FormPace(decided_day)
+            read = rfes.watch(filed.watch(waited.watch(paced.watch(counted()))))
             histories = clocks.watch(nexts.watch(lib_step_times.history_from_rows(read)))
             figs = lib_step_times.step_figures(histories, as_of=lambda: seen["as_of"], since=HISTORY_FROM)
             count, as_of = seen["count"], seen["as_of"]
@@ -1861,7 +1911,8 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             premium = clocks.figures(as_of)
             rfe = rfes.figures(as_of)
             petitions = filed.figures()
-            waits = weekly_waits(db, folder, waited, as_of)
+            waits = weekly_waits(db, folder, waited, as_of, settled)
+            pace = paced.figures(as_of, settled) if settled else None
             saved = None
         last = read_doc(db, "uscis_sample_history_load")
         if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
@@ -1878,11 +1929,13 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             raise SampleError("the petitions' days hold a receipt number")
         if ANY_RECEIPT.search(json.dumps(waits)):
             raise SampleError("the weekly waits hold a receipt number")
+        if ANY_RECEIPT.search(json.dumps(pace)):
+            raise SampleError("the pace notes hold a receipt number")
         if saved is None:
             os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
             with open(figures_path + ".tmp", "w") as f:
                 json.dump({"signature": signature, "count": count, "as_of": as_of, "figs": figs, "next": nxt,
-                           "premium": premium, "rfe": rfe, "petitions": petitions, "waits": waits}, f)
+                           "premium": premium, "rfe": rfe, "petitions": petitions, "waits": waits, "pace": pace}, f)
             os.replace(figures_path + ".tmp", figures_path)
     except SampleError as exc:
         record_run(db, f"{SCRIPT}:history", status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
@@ -1914,7 +1967,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     write_doc(db, "uscis_sample_premium", premium)
     write_doc(db, "uscis_sample_rfe", rfe)
     write_block_rows(db, as_of, {PETITION_ROWS: petitions})
-    waits_note = write_weekly_waits(db, waits)
+    waits_note = f"{write_weekly_waits(db, waits)}, {write_form_pace(db, pace)}"
     if stopped:
         done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
                 f"deleted")
@@ -1942,7 +1995,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
 
     dated, all_dated = redate(db, kept, (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat())
     note += dated
-    note += f", {write_day_figures(db, kept_copy(folder, 'sample-cases.csv'))}"
+    note += f", {write_day_figures(db, kept_copy(folder, 'sample-cases.csv'), settled)}"
     print(note)
     recorded = record_run(db, f"{SCRIPT}:history", status="ok" if all_dated else "failed",
                           rows_written=sum(counts.values()), note=note, started_at=started)
@@ -1994,6 +2047,9 @@ def main() -> int:
     w = sub.add_parser("weekly-waits", help="how long each week's approvals had waited, from the last loaded history file")
     w.add_argument("folder")
     w.add_argument("--dry-run", action="store_true", help="print each form's newest week; write nothing")
+    w = sub.add_parser("form-pace", help="the forms USCIS has stopped, slowed or started on again, from the last loaded history file")
+    w.add_argument("folder")
+    w.add_argument("--dry-run", action="store_true", help="print every note the days hold; write nothing")
     r = sub.add_parser("redate", help="date the decisions since a day by USCIS's own notices (the column, its index, the days)")
     r.add_argument("folder", help="the sample's folder (its loaded copy of sample-history.csv is read)")
     r.add_argument("--since", required=True, help="the first sighting day to re-date, YYYY-MM-DD")
@@ -2008,13 +2064,15 @@ def main() -> int:
         fill_decided(db, args.since)
         path = kept_copy(args.folder, "sample-history.csv") or os.path.join(args.folder, LOADED, "sample-history.csv.gz")
         note, done = redate(db, path, args.since, budget_s=40 * 60)
-        note += f"; {write_day_figures(db, kept_copy(args.folder, 'sample-cases.csv'))}"
+        cases = kept_copy(args.folder, "sample-cases.csv")
+        note += f"; {write_day_figures(db, cases, settled_day(cases))}"
         print(f"since {args.since}{note}")
         return 0 if done else 1
     if args.cmd == "day-figures":
         from lib_db import Database
 
-        print(write_day_figures(Database(), kept_copy(args.folder, "sample-cases.csv")))
+        cases = kept_copy(args.folder, "sample-cases.csv")
+        print(write_day_figures(Database(), cases, settled_day(cases)))
         return 0
     if args.cmd == "typed":
         return load_typed(args.folder)
@@ -2022,6 +2080,8 @@ def main() -> int:
         return load_blocks(args.folder, args.after_load)
     if args.cmd == "petition-days":
         return load_petition_days(args.folder)
+    if args.cmd == "form-pace":
+        return load_form_pace(args.folder, args.dry_run)
     if args.cmd == "weekly-waits":
         return load_weekly_waits(args.folder, args.dry_run)
     if args.cmd == "history" and args.dry_run:

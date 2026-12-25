@@ -21,7 +21,9 @@ from array import array
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 
-APPROVAL = frozenset({"Case Approved", "Case Was Approved", "Approval Case Decision Rendered"})
+APPROVAL = frozenset({"Case Approved", "Case Was Approved", "Approval Case Decision Rendered",
+                      # A juvenile's I-360 opens on this and reads "Case Was Approved" weeks later.
+                      "Special Immigrant Juvenile Form I-360 Approved Without Deferred Action"})
 RECEIVED = "Case Was Received"
 RANGE = 9  # "IOE093741": the 10,000 numbers sharing these characters
 RANGE_FLOOR = 5  # received days a range needs before its median stands for a case
@@ -37,9 +39,15 @@ WEIGHT_MOVES = 0.05
 MIN_WEEK = 100
 MIN_WEEKS = 8  # fewer weeks than this is no line to read
 SOON_DAYS = 21  # about the 15 business days of the shorter premium clock
-SETTLE_DAYS = 3
 MONTH_DAYS = 365.25 / 12
 SINCE = "2023-10-01"
+
+# The forms whose filings are followed whole, for /daca: each week's filings with what became of them (`_record`).
+RECORDS = frozenset({"I-821D"})
+STEP_DAYS = 15  # a filing week's approvals are counted within 15, 30, 45 days of being received
+STEPS = 28  # as far as 420 days
+MONTH_FLOOR = 10  # a filing month with fewer of a week's approvals is counted with the others
+WAITING, APPROVED, ENDED = 0, 1, 2
 
 Pair = tuple[int, float]  # a wait in days, and the case's weight
 
@@ -56,6 +64,12 @@ def quarter_of(day: int) -> tuple[int, int]:
 
 def quarter_start(fy: int, quarter: int) -> dt.date:
     return dt.date(fy - 1, 10, 1) if quarter == 1 else dt.date(fy, 3 * quarter - 5, 1)
+
+
+def _month_of(day: int) -> tuple[int, int]:
+    """The first and last day of a day's month."""
+    first = dt.date.fromordinal(day).replace(day=1)
+    return first.toordinal(), (first + dt.timedelta(days=32)).replace(day=1).toordinal() - 1
 
 
 def before(q: tuple[int, int]) -> tuple[int, int]:
@@ -143,6 +157,8 @@ class WeeklyWaits:
         # {form: {approval day, range and own received day packed in one number: cases}}
         self._approved: dict[str, Counter] = defaultdict(Counter)
         self._days: dict[str, int] = {}
+        # {form in RECORDS: {what became of it, approval day, range and own received day in one number: cases}}
+        self._filed: dict[str, Counter] = defaultdict(Counter)
 
     def _on(self, iso: str) -> int:
         got = self._days.get(iso)
@@ -150,8 +166,8 @@ class WeeklyWaits:
             got = self._days[iso] = _day(iso)
         return got
 
-    def _close(self, receipt: str | None, form: str, received: str, approved: tuple[str, str]) -> None:
-        if not receipt or not (received or approved[0]):
+    def _close(self, receipt: str | None, form: str, received: str, approved: tuple[str, str], last: str) -> None:
+        if not receipt or not (received or approved[0] or form in RECORDS):
             return
         at = self._ranges.setdefault(receipt[:RANGE], len(self._ranges))
         if received:
@@ -160,16 +176,21 @@ class WeeklyWaits:
         if form and status in APPROVAL and self._on(day) >= self._since:
             own = self._on(received) if received and received <= day else 0
             self._approved[form][self._on(day) << 44 | at << 20 | own] += 1
+        if form in RECORDS and last != "rejected" and (not approved[0] or status in APPROVAL):
+            end = APPROVED if approved[0] else ENDED if last in ("denied", "withdrawn", "closed") else WAITING
+            on = self._on(day) if approved[0] else 0
+            own = self._on(received) if received and (not on or received <= day) else 0
+            self._filed[form][end << 64 | on << 44 | at << 20 | own] += 1
 
     def watch(self, rows: Iterable[tuple]) -> Iterator[tuple]:
         """Pass the history's rows through (receipt, form, status, grp, usc_on, ...), counting each receipt as it ends.
         The first approved status decides: one that opens on a card or a transfer was approved before we looked."""
-        cur, form, received, first = None, "", "", ("", "")
+        cur, form, received, first, last = None, "", "", ("", ""), ""
         for row in rows:
             if row[0] != cur:
-                self._close(cur, form, received, first)
+                self._close(cur, form, received, first, last)
                 cur, form, received, first = row[0], "", "", ("", "")
-            form, day = row[1] or form, row[4]
+            form, day, last = row[1] or form, row[4], row[3]
             if row[3] == "approved":
                 # With no day of its own it keeps the place it was seen in, and never counts as an approval's day.
                 if not first[0] or (day or row[5]) < first[0]:
@@ -177,7 +198,7 @@ class WeeklyWaits:
             elif day and row[3] == "waiting" and row[2].startswith(RECEIVED) and (not received or day < received):
                 received = day
             yield row
-        self._close(cur, form, received, first)
+        self._close(cur, form, received, first, last)
 
     def _spans(self) -> dict[int, tuple[int, int]]:
         """{range: (median received day, how many days its middle half covers)}."""
@@ -188,15 +209,16 @@ class WeeklyWaits:
                 out[at] = (quantile(got, 0.5), quantile(got, 0.75) - quantile(got, 0.25))
         return out
 
-    def figures(self, as_of: str, official: dict, checked: dict[str, int]) -> dict:
-        """The doc the pages read ('uscis_weekly_waits'); "forms" is empty when nothing passes, and `withheld` says why. A read with no approval in it says so in `reason`."""
+    def figures(self, as_of: str, official: dict, checked: dict[str, int], settled: dt.date) -> dict:
+        """The doc the pages read ('uscis_weekly_waits'), its days counted to `settled`, the newest our checks have
+        finished with (settled_day in ingest_uscis_sample.py): the newest week is the last whose Sunday has. "forms" is empty when nothing passes, and `withheld` says why. A read with no approval in it says so in `reason`."""
         if not self._approved:
             return {"as_of": as_of, "forms": {}, "reason": "the history held no approvals"}
         spans, by_million = self._spans(), weights(checked)
         names = array("d", [0.0]) * len(self._ranges)
         for name, at in self._ranges.items():
             names[at] = by_million.get(name[:MILLION], 1.0)
-        last = _day(as_of) - SETTLE_DAYS
+        last = settled.toordinal()
         forms: dict[str, dict] = {}
         withheld: dict[str, str] = {}
         for form, published in sorted(official.items()):
@@ -205,7 +227,53 @@ class WeeklyWaits:
                 withheld[form] = got
             else:
                 forms[form] = got
-        return {"as_of": as_of, "min_week": MIN_WEEK, "soon_days": SOON_DAYS, "forms": forms, "withheld": withheld}
+        # Only while the form is shown, so a form that drops out takes its record with it.
+        records = {form: self._record(form, spans, last, forms[form]) for form in sorted(RECORDS & forms.keys())}
+        return {"as_of": as_of, "min_week": MIN_WEEK, "soon_days": SOON_DAYS, "forms": forms, "withheld": withheld, "records": records}
+
+    def _record(self, form: str, spans: dict, last: int, shown: dict) -> dict:
+        """What became of each week's filings, and each listed week's approvals by the month they were filed: counts of the
+        cases we checked, never weighted. `filed` is [[Monday, filed, approved, ended without approval, median days of the
+        approved, [approved within 15 days, 30, ...]]], for the filing weeks since the form's own weeks begin;
+        `filed_months` is the same by whole month, for a day whose week has too few."""
+        # {(first day, last day) of a filing week or month: [filed, ended without approval], and the approved ones' waits}
+        groups: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])
+        waits: dict[tuple[int, int], Counter] = defaultdict(Counter)
+        months: dict[int, dict[str, Counter]] = defaultdict(lambda: defaultdict(Counter))
+        since = _day(shown["from"])
+        listed = {_day(w[0]) for w in shown["weeks"]}
+        for packed, n in self._filed[form].items():
+            end, on, at, own = packed >> 64, packed >> 44 & 0xFFFFF, packed >> 20 & 0xFFFFFF, packed & 0xFFFFF
+            span = spans.get(at)
+            if not own and not span:
+                continue
+            filed = own or span[0]
+            if filed > last or (on and on < filed):
+                continue
+            week = filed - (filed - 1) % 7
+            if on and on - (on - 1) % 7 in listed:
+                months[on - (on - 1) % 7][dt.date.fromordinal(filed).isoformat()[:7]][on - filed] += n
+            for span in ((week, week + 6), _month_of(filed)):
+                if span[0] < since or span[1] > last:
+                    continue
+                groups[span][0] += n
+                if end == ENDED:
+                    groups[span][1] += n
+                elif on and on <= last:
+                    waits[span][on - filed] += n
+        rows_of: dict[bool, list] = {True: [], False: []}
+        for (first, final), (n, ended) in sorted(groups.items()):
+            if n < MIN_WEEK:
+                continue
+            got = waits[first, final]
+            within = [sum(k for w, k in got.items() if w <= STEP_DAYS * s) for s in range(1, STEPS + 1) if final + STEP_DAYS * s <= last]
+            mid = quantile([(w, float(k)) for w, k in sorted(got.items())], 0.5) if sum(got.values()) >= RANGE_FLOOR else None
+            rows_of[final - first == 6].append([dt.date.fromordinal(first).isoformat(), n, sum(got.values()), ended, mid, within])
+        by_month = {}
+        for week, held in sorted(months.items()):
+            rows = [[m, sum(c.values()), quantile([(w, float(k)) for w, k in sorted(c.items())], 0.5)] for m, c in sorted(held.items())]
+            by_month[dt.date.fromordinal(week).isoformat()] = [sum(r[1] for r in rows), [r for r in rows if r[1] >= MONTH_FLOOR]]
+        return {"to": dt.date.fromordinal(last).isoformat(), "step": STEP_DAYS, "filed": rows_of[True], "filed_months": rows_of[False], "months": by_month}
 
     def _form(self, cases: Counter, published: dict, spans: dict, names: array, last: int) -> dict | str:
         weeks: dict[int, list[Pair]] = defaultdict(list)

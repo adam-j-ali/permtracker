@@ -14,6 +14,7 @@ import { notFound } from "next/navigation";
 import { api } from "@convex/_generated/api";
 import { followableMonths, isMonthForm, MONTH_FORMS } from "@convex/lib/monthAlerts";
 import { longDate, monthYear } from "@convex/lib/months";
+import { easternDay } from "@convex/lib/time";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -21,6 +22,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { MonthAnswer, MonthDays, WhoseTurnNow } from "@/components/uscis/MonthSoFar";
+import { PaceNote } from "@/components/uscis/PaceNote";
 import { MovesByDay } from "@/components/uscis/MovesByDay";
 import { WeekAgainstLast } from "@/components/uscis/WeekAgainstLast";
 import { WEEKLY_WAITS_ID, WeeklyWaits } from "@/components/uscis/WeeklyWaits";
@@ -29,9 +31,10 @@ import { queryStatic } from "@/lib/convexStatic";
 import { offersPremium } from "@/lib/uscisPremium";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { decisionsReach } from "@/lib/decisionsOverTime";
-import { getDailyMoves, getFormDecisions, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getDailyMoves, getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { getSampleMonths } from "@/lib/db/uscisSample";
+import { paceOf } from "@/lib/formPace";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -73,7 +76,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
   const page = formPage((await params).form);
   if (!page || !isMonthForm(page.form)) notFound();
   const { form, slug } = page;
-  const [doc, monthly, weeks, sample, followOpen, overTime, allWaits, moves] = await Promise.all([
+  const [doc, monthly, weeks, sample, followOpen, overTime, allWaits, paces, moves] = await Promise.all([
     // Throws on a failed read, so the page keeps its last good render.
     getMonthSoFar(),
     getUscisMonthly().catch(softFail("uscis-decisions/[form].monthly", null)),
@@ -82,9 +85,11 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
     queryStatic(api.monthAlerts.isOpen, {}, revalidate).catch(softFail("uscis-decisions/[form].followOpen", false)),
     getFormDecisions(form).catch(softFail("uscis-decisions/[form].overTime", null)),
     getWeeklyWaits().catch(softFail("uscis-decisions/[form].waits", null)),
+    getFormPace().catch(softFail("uscis-decisions/[form].pace", null)),
     getDailyMoves().catch(softFail("uscis-decisions/[form].moves", null)),
   ]);
   const waits = waitsOf(allWaits, form);
+  const stopped = paceOf(paces, form, easternDay());
   const pace = monthPace(doc, form);
   const turn = whoseTurn(doc, form);
   const official = officialMonth(monthly, form);
@@ -115,6 +120,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           <KeepWhole>{pace ? `${monthYear(pace.month)}, by the day on USCIS's own notice.` : "By the day on USCIS's own notice."}</KeepWhole>
         </p>
       </header>{" "}
+      {stopped ? <PaceNote form={form} pace={stopped} className="mt-6" /> : null}{" "}
       {form === "I-130" ? <I130CategoryNote className="mt-4" /> : null}{" "}
       {pace ? (
         <MonthAnswer pace={pace} official={official} />

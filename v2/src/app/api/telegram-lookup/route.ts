@@ -15,7 +15,7 @@ import { readApprovalsAsk } from "@convex/lib/telegramApprovals";
 import { readRecordsAsk } from "@convex/lib/telegramRecords";
 import { LOOKUP_KINDS, lookupWordsMax, readMonthWords, takesNoWords, type LookupKind } from "@convex/lib/telegramLookup";
 import { doc } from "@/lib/db/publicData";
-import { getFormDecisions, getMonthSoFar, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getFormDecisions, getFormPace, getMonthSoFar, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { h1bAnswer } from "@/lib/h1bSixYear";
 import { answerNamed, court, filingMonth, records, refusals, tps } from "@/lib/namedLookups";
 import { secretMatches } from "@/lib/secretMatch";
@@ -58,7 +58,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (ask.kind === "records" && !list) return NextResponse.json({ error: "A record list is its name and a month." }, { status: 400 });
   try {
     const answer = approvals
-      ? await approvalsAnswer(approvals, { month: getMonthSoFar, decisions: getFormDecisions, waits: () => getWeeklyWaits().catch(softFail("telegram-lookup.waits", null)) })
+      ? await approvalsAnswer(approvals, { month: getMonthSoFar, decisions: getFormDecisions, waits: () => getWeeklyWaits().catch(softFail("telegram-lookup.waits", null)), pace: () => getFormPace().catch(softFail("telegram-lookup.pace", null)), today: easternDay() })
       : ask.kind === "h1b"
         ? h1bAnswer(ask.q, easternDay())
         : month

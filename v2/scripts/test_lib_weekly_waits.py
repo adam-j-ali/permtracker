@@ -54,10 +54,10 @@ def quarter_days(n):
             for y, mo in ((2025, 11), (2026, 2), (2026, 5), (2026, 8)) for w in range(n)]
 
 
-def read(cases, official, checked=None, as_of="2026-12-24"):
+def read(cases, official, checked=None, as_of="2026-12-24", settled=None):
     w = WeeklyWaits()
     seen = sum(1 for _ in w.watch(r for c in sorted(cases) for r in c))
-    doc = w.figures(as_of, official, checked or {})
+    doc = w.figures(as_of, official, checked or {}, settled or dt.date.fromisoformat(as_of) - dt.timedelta(days=3))
     check(seen == sum(len(c) for c in cases), "every row is passed on")
     return doc
 
@@ -73,7 +73,7 @@ official = {"I-140": {(2026, q): (3, 4.0) for q in (1, 2, 3, 4)}}
 doc = read(cases, official)
 form = doc["forms"]["I-140"]
 check([w[:3] for w in form["weeks"]] == [[d.isoformat(), 3, 61] for d in mondays], f"each week's count and median: {form['weeks']}")
-check("reason" in m.WeeklyWaits().figures("2026-12-24", official, {}), "nothing read: a reason, so the last document stays")
+check("reason" in m.WeeklyWaits().figures("2026-12-24", official, {}, dt.date(2026, 12, 21)), "nothing read: a reason, so the last document stays")
 m.MIN_WEEKS = 5
 check("only 4 weeks" in read(cases, official)["withheld"]["I-140"], "too few weeks: withheld, with why")
 m.MIN_WEEKS = 4
@@ -93,6 +93,9 @@ check(m.with_dropped({**now, "forms": {"I-140": {}, "I-360": {}}}, left)["droppe
 fresh = [approved(dt.date(2026, 12, 14) + dt.timedelta(days=i), 30) for i in range(3)]
 check(read(cases + fresh, official)["forms"]["I-140"]["weeks"][-1][0] == "2026-12-14", "a week three days past is listed")
 check(read(cases + fresh, official, as_of="2026-12-22")["forms"]["I-140"]["weeks"][-1][0] != "2026-12-14", "a week still filling isn't")
+check(read(cases + fresh, official, settled=dt.date(2026, 12, 19))["forms"]["I-140"]["weeks"][-1][0] != "2026-12-14"
+      and read(cases + fresh, official, settled=dt.date(2026, 12, 20))["forms"]["I-140"]["weeks"][-1][0] == "2026-12-14",
+      "a week is the newest only once our checks have finished with its Sunday")
 check(read(cases + fresh[:2], official)["forms"]["I-140"]["weeks"][-1][0] != "2026-12-14", "a week with too few approvals is withheld")
 
 three = {"I-140": {(2026, 1): (300, 4.0), **{(2026, q): (3, 4.0) for q in (2, 3, 4)}}}
@@ -112,6 +115,10 @@ weeks = read(near + undated, official)["forms"]["I-140"]["weeks"]
 check(weeks[0][2] == 92, f"a case with no received day takes the middle one of the numbers around it: {weeks[0]}")
 check(read(near[:4] + undated, official)["forms"] == {}, "too few received days around it: not dated, not counted")
 
+juvenile = [case(("Case Was Received", WAIT, (d - dt.timedelta(days=60)).isoformat()),
+                 ("Special Immigrant Juvenile Form I-360 Approved Without Deferred Action", APPROVED, d.isoformat())) for d in mondays for _ in range(3)]
+check([w[1] for w in read(juvenile, official)["forms"]["I-140"]["weeks"]] == [3] * 4, "a juvenile's approval counts on the words it opens with")
+
 # The weights reach the median, and a form they'd move isn't shown.
 mixed = [approved(d, w, prefix=p) for d in mondays for w, p in ((10, "IOE092000"), (10, "IOE092000"), (300, "IOE091000"))]
 checked = {**whole, "IOE09100": 100_000, "IOE09210": 100_000}
@@ -119,6 +126,29 @@ check(read(mixed, official, whole | {"IOE09210": 100_000})["forms"] != {}, "bloc
 check(read(mixed, official, checked)["forms"] == {}, "a median the weights move from 10 to 300 days: withheld")
 
 check(not any(p in json.dumps(read(cases, official)) for p in ("IOE", "EAC")), "no receipt number is kept")
+
+# What became of each week's filings: only for a form in RECORDS, and only while it's shown.
+daca = [approved(d + dt.timedelta(days=i), 60, form="I-821D") for d in mondays for i in range(3)]
+sept = dt.date(2026, 9, 7)
+got = lambda day: ("Case Was Received", WAIT, day.isoformat())
+daca += [case(got(sept), form="I-821D"), case(got(sept), ("Case Was Denied", "denied", "2026-10-01"), form="I-821D"),
+         case(got(sept), ("Case Was Rejected", "rejected", "2026-09-09"), form="I-821D"),
+         case(got(sept), ("Case Approved", APPROVED, (sept + dt.timedelta(days=30)).isoformat()), form="I-821D"),
+         case(got(sept), ("Case Approved", APPROVED, (sept + dt.timedelta(days=31)).isoformat()), form="I-821D")]
+m.MONTH_FLOOR = 1
+doc = read(daca, {"I-821D": official["I-140"]})
+rec = doc["records"]["I-821D"]
+week = next(w for w in rec["filed"] if w[0] == "2026-09-07")
+check(week[1:5] == [4, 2, 1, None], f"four accepted: two approved (too few for a median), one denied, one waiting; the rejected one never filed: {week}")
+check(week[5] == [0, 1, 2, 2, 2, 2], f"approved within 15, 30, 45 days, only as far as the whole week has had: {week[5]}")
+sep = next(r for r in rec["filed_months"] if r[0] == "2026-09-01")
+check(sep[1:4] == [4, 2, 1] and sep[5] == [0, 1, 2, 2, 2], f"the same by whole month, as far as its last day has had: {sep}")
+thin = read(daca + [case(got(dt.date(2026, 9, 21)), form="I-821D")], {"I-821D": official["I-140"]})["records"]["I-821D"]
+check("2026-09-21" not in {w[0] for w in thin["filed"]} and next(r for r in thin["filed_months"] if r[0] == "2026-09-01")[1] == 5,
+      f"a filing week with too few is left out, and its month still counts it: {thin['filed_months']}")
+check(rec["months"][mondays[0].isoformat()] == [3, [["2025-09", 3, 60]]], f"an approval week's filing months: {rec['months']}")
+check(read(cases, official)["records"] == {}, "no record for a form that isn't followed whole")
+check("records" in (gone := read(daca, {"I-821D": {(2026, q): (300, 4.0) for q in (1, 2, 3, 4)}})) and gone["records"] == {}, "a form that isn't shown has no record")
 
 # What the load stores: a form that left is in the run's words, and a read that failed changes nothing.
 import ingest_uscis_sample  # noqa: E402

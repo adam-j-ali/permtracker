@@ -582,6 +582,7 @@ PRECOMPUTED_DOCS = {
     "seasonal_timing": (45, "the seasonal case page's decision-timing panel"),
     # Written by each nightly history load that has a new file; kept as it was when no form passes its checks.
     "uscis_weekly_waits": (5, "how long each week's approvals had waited, on /uscis-decisions/[form]"),
+    "uscis_form_pace": (5, "the notes on USCIS stopping or slowing on a form, on /uscis-decisions/[form]"),
     # Rebuilt twice a day by ingest_uscis_posted_times.py; the pages fall back to the typed I-140 figures without it.
     "uscis_posted_times": (3, "USCIS's posted processing times and their history on /uscis-processing-times"),
     # Written by the monthly PERM disclosure run with the entities, or by a builder of that run that keeps no run row
@@ -615,13 +616,14 @@ PRECOMPUTED_DOCS = {
 
 # Docs a load writes for the first time after the release that added them. Until then a missing one is a warning that
 # names it, never a failure; once stored, it's held to its age like the rest.
-FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros", "uscis_weekly_waits"})
+FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros", "uscis_weekly_waits", "uscis_form_pace"})
 
 # A doc under this many bytes carries nothing ("{}", "null", a bare stamp).
 MIN_DOC_BYTES = 100
 # Docs small by design say their own floor, still above "{}". The EB split is five
 # counts and two dates (93 bytes); the quarter report is a pointer (47 bytes).
-DOC_FLOORS = {"eb_split": 40, "quarter_report": 30, "filing_months": 40, "entity_facets": 20, "flag_notice": 40}
+DOC_FLOORS = {"eb_split": 40, "quarter_report": 30, "filing_months": 40, "entity_facets": 20, "flag_notice": 40,
+              "uscis_form_pace": 40}
 # A pointer doc names, in this field, the doc that holds its figures. A pointer to a
 # missing or empty doc is the same slow page as a missing doc.
 POINTER_DOCS = {"quarter_report": "key", "filing_months": "key"}

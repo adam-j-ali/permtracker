@@ -355,6 +355,8 @@
     { "id": "court-wait", "step": "court", "question": "How long is the wait at my immigration court?", "page": "/immigration-courts", "asks": ["immigration court|eoir$ + how long|wait|backlog|hearing|when", "court date|court hearing + immigration|asylum|when|check|find", "backed up|backlog + immigration court"] },
     { "id": "tps", "step": "asylum", "question": "Does my country have TPS, and until when?", "page": "/tps", "asks": ["tps$|temporary protected"] },
     { "id": "daca", "step": "asylum", "question": "When should I file my DACA renewal?", "page": "/daca", "asks": ["daca$|dreamer + renew|when|how long|file|new|work"] },
+    {"id": "daca-filing-months", "step": "asylum", "question": "Which DACA filing months is USCIS approving now?", "page": "/daca#approvals", "asks": ["daca$|i821d + which|what + month|months|dates|filed + approving|approved|working|processing", "daca$|i821d + this week|last week|weekly + approv"]},
+    {"id": "daca-filed-week", "step": "asylum", "question": "I filed my DACA renewal. How are others who filed that week doing?", "page": "/daca#filed", "asks": ["daca$|i821d + filed|submitted|sent + others|still|waiting|pending|approved|anyone|same week|that week"]},
     {"id": "daca-count", "step": "asylum", "question": "How many people have DACA?", "page": "/daca#holders", "asks": ["daca$|dreamer + how many|number of"]},
     {"id": "daca-approved", "step": "asylum", "question": "Are DACA renewals being approved?", "page": "/daca#requests", "asks": ["daca$|dreamer + renew|request + approv|denied|denial"]},
     {"id": "tps-approved", "step": "asylum", "question": "How many TPS applications are approved?", "page": "/tps#decisions", "asks": ["tps$|temporary protected + how many|approv|denied|pending"]},

@@ -42,7 +42,7 @@ import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSumm
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameDays, timeFrameKey } from "@/lib/timeFrame";
-import { getFormDecisions, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { decisionsOver, EVERY_FORM } from "@/lib/decisionsOverTime";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
@@ -67,7 +67,9 @@ import { USCIS_CHARTS_URL } from "@/lib/uscisCharts";
 import { getUscisChartMonths } from "@/lib/uscisChartsFetch";
 import { officePace } from "@/lib/i130Moved";
 import { weekPair, type TwoWeeksDoc } from "@/lib/uscisWeeks";
+import type { FilingRecord } from "@/lib/dacaRecord";
 import { waitsOf, type WaitsShown } from "@/lib/weeklyWaits";
+import { paceOf, paceSentence, paceTitle } from "@/lib/formPace";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
 import { daysBetween, easternDay } from "@convex/lib/time";
 import { MONTH_FORMS, isMonthForm } from "@convex/lib/monthAlerts";
@@ -518,6 +520,31 @@ function waitsOut(waits: WaitsShown | null, from: string, to: string) {
   );
 }
 
+/** What became of the filings USCIS received in each week of the time asked for, newest first; null for every form but the I-821D. */
+function filingWeeksOut(record: FilingRecord | null, from: string, to: string) {
+  return (
+    record && {
+      countedTo: record.to,
+      weeks: record.filed
+        .filter((w) => w[0] >= from && w[0] <= to)
+        .reverse()
+        .map(([weekOf, filed, approved, ended, median, within]) => ({
+          weekOf,
+          filed,
+          approved,
+          endedAnotherWay: ended,
+          stillWaiting: filed - approved - ended,
+          medianDaysOfApproved: median,
+          approvedWithin: within.flatMap((n, i) => (((i + 1) * record.step) % 30 === 0 ? [{ days: (i + 1) * record.step, approved: n }] : [])),
+        })),
+      approvedByFilingMonth: Object.entries(record.months)
+        .filter(([w]) => w >= from && w <= to)
+        .sort(([a], [b]) => (a < b ? 1 : -1))
+        .map(([weekOf, [approved, months]]) => ({ weekOf, approved, months: months.map(([month, n, medianDays]) => ({ month, approved: n, medianDays })) })),
+    }
+  );
+}
+
 /** The month so far for one form, from the reads and rules /uscis-decisions/<form> uses. */
 export async function readUscisMonthSoFar(formInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
   const form = formInput ? formName(formInput) : "I-485";
@@ -577,8 +604,12 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
   if (!time) return bad(TIME_WORDS);
   return keep(`decisions:${form}:${timeFrameKey(time)}`, async () => {
     const unreadable: string[] = [];
-    const [held, waits] = await Promise.all([
+    const [held, paces, waits] = await Promise.all([
       getFormDecisions(form),
+      getFormPace().catch((err) => {
+        unreadable.push("paceNote");
+        return softFail("api/figureReads.readUscisDecisions.pace", null)(err);
+      }),
       getWeeklyWaits().catch((err) => {
         unreadable.push("approvalWaits");
         return softFail("api/figureReads.readUscisDecisions.waits", null)(err);
@@ -586,6 +617,7 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
     ]);
     const got = decisionsOver(held, time);
     const shown = waitsOf(waits, form);
+    const pace = paceOf(paces, form, easternDay());
     const asked = shown && timeFrameDays(time, easternDay(), shown.from);
     if (!got) {
       return { ok: false, status: 404, code: "not_found", message: `There's no count of ${form} decisions yet.`, url: `${SITE_URL}/uscis-decisions` };
@@ -598,7 +630,18 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
         dailyCount: got.daily && { from: got.daily.from, to: got.daily.to, approved: got.daily.approved, denied: got.daily.denied, stillBeingCounted: got.daily.filling },
         uscisReport: got.monthly && { from: got.monthly.from, to: got.monthly.to, approved: got.monthly.approved, denied: got.monthly.denied, monthsMissing: got.monthly.missing },
         dailyCountStarts: held.days?.from ?? null,
+        paceNote: pace && {
+          says: `${paceTitle(form, pace)}. ${paceSentence(form, pace)}`,
+          kind: pace.again ? "started_again" : pace.kind,
+          since: pace.again ?? pace.since,
+          slowFrom: pace.since,
+          slowTo: pace.through,
+          workingDays: pace.days,
+          approved: pace.approved,
+          usual: pace.usual,
+        },
         approvalWaits: asked ? waitsOut(shown, asked.from, asked.to) : null,
+        filingWeeks: asked ? filingWeeksOut(waits?.records?.[form] ?? null, asked.from, asked.to) : null,
         unreadable,
       },
       meta: { source: SAMPLE_SOURCE, asOf: held.days?.to ?? null, url: `${SITE_URL}/uscis-decisions${isMonthForm(form) ? `/${form.toLowerCase()}` : ""}#any-time` },

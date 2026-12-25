@@ -6,9 +6,12 @@ import { DateInput } from "@/components/forms/DateInput";
 import { DateRuler } from "@/components/tools/DateRuler";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
+import { approvedWithin, withinLine, type FilingRecord } from "@/lib/dacaRecord";
+import { formatInt } from "@/lib/format";
 import { readerToday } from "@/lib/readerToday";
 import { dacaRenewalLines, dacaRenewalWindow } from "@convex/lib/daca";
 import { longDate, weekdayName } from "@convex/lib/months";
+import { daysBetween } from "@convex/lib/time";
 
 /**
  * When to file a DACA renewal, from the day the reader's DACA ends: the window USCIS recommends (convex/lib/daca.ts,
@@ -19,13 +22,24 @@ import { longDate, weekdayName } from "@convex/lib/months";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const dated = (iso: string) => `${weekdayName(iso)}, ${longDate(iso)}`;
 
-export function DacaRenewalCalculator() {
+/** Between today, or the window's first day when it hasn't opened, and the day the DACA ends: how recent filings did in as many days. */
+function daysLeftLine(record: FilingRecord, w: { state: string; opens: string; ends: string }, today: string): string | null {
+  const from = w.state === "upcoming" ? w.opens : today;
+  const days = daysBetween(from, w.ends);
+  const got = approvedWithin(record, days);
+  if (!got) return null;
+  const when = w.state === "upcoming" ? `From the day the window opens, you'd have ${formatInt(days)} days.` : `From today, you have ${formatInt(days)} days.`;
+  return `${when} ${withinLine(got)} That's what happened to recent filers. It doesn't say when yours will be decided.`;
+}
+
+export function DacaRenewalCalculator({ record = null }: { record?: FilingRecord | null }) {
   const ids = { ends: useId(), hint: useId() };
   const [ends, setEnds] = useState("");
   const today = useMemo(() => readerToday(), []);
   const facts = DATE_RE.test(ends) ? { dacaExpirationDate: ends } : null;
   const w = facts ? dacaRenewalWindow(facts, today) : null;
-  const lines = facts ? dacaRenewalLines(facts, today, dated) : [];
+  const left = record && w && w.state !== "ended" ? daysLeftLine(record, w, today) : null;
+  const lines = [...(facts ? dacaRenewalLines(facts, today, dated) : []), ...(left ? [left] : [])];
 
   return (
     <div className="object p-5 sm:p-8">

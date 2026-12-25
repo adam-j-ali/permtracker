@@ -167,7 +167,9 @@ webhook modules send are, under [Webhook events](#webhook-events).
 >
 > **How long a week's approvals had waited (1.24.0).** `/v1/uscis/decisions` gives `approvalWaits` from
 > `perm_docs['uscis_weekly_waits']` (`scripts/lib_weekly_waits.py`), for the weeks inside `time`. A form is in it only
-> while its approvals and median match USCIS's last four published quarters; the rest get null.
+> while its approvals and median match USCIS's last four published quarters; the rest get null. `filingWeeks` is the
+> I-821D's `records` entry in the same document, there only while the form is. `paceNote` is the form's entry in
+> `perm_docs['uscis_form_pace']` (`scripts/lib_form_pace.py`), null once the document is five days old.
 >
 > **Time frames (1.16.0).** `/v1/employers/{slug}?time=` adds `period` from the employer's row in
 > `perm_employer_months` (`getEmployerMonths`); `/v1/uscis/rfe-rates?time=` adds `period` from the months the RFE

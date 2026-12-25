@@ -528,6 +528,19 @@ export const UscisDecisionsSchema = z
       .nullable()
       .describe("USCIS's own monthly report, whole months only, for the months before our daily count starts or for the one month asked for. Null where it covers none of the time or not the form."),
     dailyCountStarts: day("The first day our daily count holds").nullable(),
+    paceNote: z
+      .looseObject({
+        says: z.string().describe("The note as the form's page prints it: what, since when, for how many working days and against what's usual. It gives no cause."),
+        kind: z.enum(["stopped", "slowed", "started_again"]).describe("stopped: three or more working days in a row under 15% of their usual. slowed: eight or more that together brought half their usual or less. started_again: approvals are back over half."),
+        since: day("The day it stopped, slowed or started again"),
+        slowFrom: day("The first working day of the stop or slowdown"),
+        slowTo: day("The last working day counted in it"),
+        workingDays: count("The working days in it: federal holidays and days every form was near nothing are left out."),
+        approved: count("Online cases our sample saw approved on those days."),
+        usual: count("What those days usually bring: the median of the same weekday over the 20 working days before."),
+      })
+      .nullable()
+      .describe("Set while USCIS has stopped or slowed approving this form, and for ten working days after it starts again. Null the rest of the time, for forms with fewer than 40 approvals on a usual day, and until our counts cover 20 working days. Null isn't a statement that nothing changed. It's about now, whatever the time frame."),
     approvalWaits: z
       .looseObject({
         weeks: z
@@ -549,6 +562,40 @@ export const UscisDecisionsSchema = z
       })
       .nullable()
       .describe("How long each week's approvals had waited. Null for most forms: it's given only where our sample matches USCIS's own quarterly counts."),
+    filingWeeks: z
+      .looseObject({
+        countedTo: day("The last day an approval is counted to"),
+        weeks: z
+          .array(
+            z
+              .looseObject({
+                weekOf: day("The Monday of the week USCIS received them"),
+                filed: count("Requests our sample checked that USCIS received that week."),
+                approved: count("How many of them are approved."),
+                endedAnotherWay: count("How many were denied, withdrawn or closed."),
+                stillWaiting: count("How many are undecided. A first request counts here: the status page doesn't tell it from a renewal, and USCIS isn't processing them."),
+                medianDaysOfApproved: count("The median days the approved ones took. The ones still waiting aren't in it.").nullable(),
+                approvedWithin: z
+                  .array(z.looseObject({ days: count("Days since USCIS received them."), approved: count("Approved within that many days.") }))
+                  .describe("How many were approved within 30, 60, 90 days, as far as the week has had."),
+              })
+              .describe("One week's filings."),
+          )
+          .describe("Whole filing weeks that start inside the time frame, newest first."),
+        approvedByFilingMonth: z
+          .array(
+            z
+              .looseObject({
+                weekOf: day("The Monday of the week they were approved"),
+                approved: count("Approvals that week with a filing month."),
+                months: z.array(z.looseObject({ month: month("The month they were filed"), approved: count("Approvals filed that month."), medianDays: count("The median days they had waited.") })).describe("The filing months with 10 or more of that week's approvals, oldest first."),
+              })
+              .describe("One approval week."),
+          )
+          .describe("Which filing months each week's approvals came from. USCIS works recent and old filings in the same week."),
+      })
+      .nullable()
+      .describe("For the I-821D (DACA) only: what became of each week's filings. A record of what happened, never a forecast. Null for every other form."),
     unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, so a null there doesn't mean none."),
   })
   .describe("One form's approvals and denials over a time frame, from two counts kept apart.");
