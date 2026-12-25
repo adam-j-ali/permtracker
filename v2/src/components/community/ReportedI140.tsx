@@ -80,7 +80,7 @@ export function ReportedI140({
       id="reported"
       title="What people reported about their own I-140s"
       foldOnPhone={foldOnPhone}
-      foldLine={`${formatInt(decided)} decided lately: how soon, each step and the newest reports.`}
+      foldLine={`${formatInt(decided)} of the ${formatInt(reported)} I-140s people reported were decided lately.`}
       lede={`${formatInt(reported)} I-140s people reported themselves, ${formatInt(decided)} of them decided in the last ${wide ? "6 to 12" : "6"} months. Older decisions are left out of every figure, so past years don't outvote this one.`}
     >
       {soon ? (
