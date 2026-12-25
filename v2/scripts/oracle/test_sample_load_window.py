@@ -42,6 +42,11 @@ check("a kill is told apart from a refused file", "124" in step and "ran past" i
 before_load = step[: step.index("ingest_uscis_sample.py load")]
 check("the load waits for the night's backup, which reads the whole database",
       "is-active permtracker-backup.service" in before_load)
+backup = (HERE / "bin" / "permtracker-backup").read_text()
+dump = backup.index('dump_db /srv/permtracker/db/data.sqld')
+check("and only while the backup reads this database, never for the compressing and the upload after it",
+      "backups/DUMPING ]" in before_load
+      and backup.index('touch "$B/DUMPING"') < dump < backup.index('rm -f "$B/DUMPING"') < backup.index('harder "$f"'))
 
 timer = (HERE / "systemd" / "permtracker-uscis@uscis-sample.timer").read_text()
 slots = [(int(h), int(m)) for h, m in re.findall(r"OnCalendar=\*-\*-\* (\d\d):(\d\d):00 America/New_York", timer)]

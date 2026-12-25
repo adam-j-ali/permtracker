@@ -10,6 +10,10 @@ there and stand-ins for curl, zstd, openssl, rclone and systemctl, and checks th
 - the LCA dump works: both copies land, LCA_OK records the signature, and the run ends green;
 - the LCA database hasn't changed: nothing is dumped for it, and the run ends green.
 
+And the harder compression of what leaves the server (Dec 25 2026): the harder file goes off-site and is the local one
+too, so the restore test loads what left; when it fails, runs past its limit or doesn't read back the same, the level 6
+file goes off-site the same night.
+
 The script uses GNU stat and sha256sum, as the server does, so this runs on Linux (CI) and says it skipped
 elsewhere.
 Run: python3 scripts/oracle/test_backup_order.py
@@ -42,9 +46,12 @@ for a in "$@"; do case "$a" in *8082*) [ -n "$LCA_FAIL" ] && { echo "curl: (28) 
 exit 2
 """,
     "zstd": """#!/bin/bash
-out=""; dc=0; file=""
-while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2;; -dc) dc=1; shift;; -*) shift;; *) file="$1"; shift;; esac; done
-if [ "$dc" = 1 ]; then cat "$file"; else cat > "$out"; fi
+# A compressed file here is a first line naming its level, then the content as it was.
+out=""; dc=0; file=""; level=""
+while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift 2;; -dc) dc=1; shift;; -6) level="level 6, a longer line"; shift;; -12) level="level 12"; shift;; -*) shift;; *) file="$1"; shift;; esac; done
+if [ "$dc" = 1 ]; then tail -n +2 "$file"; exit; fi
+if [ "$level" = "level 12" ]; then case "$HARDER" in fail) exit 1;; slow) sleep 30;; wrong) cat > /dev/null; printf 'level 12\n' > "$out"; exit 0;; esac; fi
+{ echo "$level"; cat; } > "$out"
 """,
     "openssl": """#!/bin/bash
 in=""; out=""
@@ -59,11 +66,12 @@ case "$1" in
 esac
 """,
     "systemctl": "#!/bin/bash\nexit 0\n",
+    "ionice": '#!/bin/bash\nshift 2\nexec "$@"\n',
     "prune": "#!/bin/bash\nexit 0\n",
 }
 
 
-def night(lca_fail: bool, lca_ok_sig: str | None = None) -> tuple[int, pathlib.Path, str]:
+def night(lca_fail: bool, lca_ok_sig: str | None = None, harder: str = "") -> tuple[int, pathlib.Path, str]:
     root = pathlib.Path(tempfile.mkdtemp(prefix="backup-order-"))
     bin_dir = root / "bin"
     bin_dir.mkdir()
@@ -93,9 +101,10 @@ def night(lca_fail: bool, lca_ok_sig: str | None = None) -> tuple[int, pathlib.P
         .replace("/etc/permtracker", str(etc))
         .replace("/usr/local/lib/permtracker/r2-env", str(root / "r2-env"))
         .replace("/usr/local/bin/permtracker-r2-prune", str(bin_dir / "prune"))
+        .replace("HARDER_LIMIT=45m", "HARDER_LIMIT=1s" if harder == "slow" else "HARDER_LIMIT=45m")
     )
     (root / "backup.sh").write_text(script)
-    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "BUCKET": str(root / "bucket")}
+    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "BUCKET": str(root / "bucket"), "HARDER": harder}
     if lca_fail:
         env["LCA_FAIL"] = "1"
     run = subprocess.run(["bash", str(root / "backup.sh")], env=env, capture_output=True, text=True, timeout=60)
@@ -122,6 +131,20 @@ def main() -> int:
 
     code, backups, out = night(lca_fail=True, lca_ok_sig="same")
     check(code == 0 and "unchanged since" in out, "an unchanged LCA database isn't dumped, and the night is green")
+
+    for harder, want in (("", "level 12"), ("fail", "level 6"), ("slow", "level 6"), ("wrong", "level 6")):
+        code, backups, out = night(lca_fail=False, harder=harder)
+        label = harder or "a good night"
+        sent = [p for p in (backups.parent.parent / "bucket").rglob("*") if p.is_file()]
+        check(code == 0 and len(sent) == 2, f"{label}: both copies went off-site, and the run is green (exit {code})")
+        check(all(p.read_text().startswith(want) and "COMMIT;" in p.read_text() for p in sent),
+              f"{label}: what went off-site is whole, at {want}")
+        local = {p.name: p.read_text() for p in backups.glob("*.sql.zst")}
+        check(all(local.get(p.name.removesuffix(".cms")) == p.read_text() for p in sent),
+              f"{label}: the local copy of the same name is the one that left")
+        check(not list(backups.glob("*.harder")) and not (backups / "DUMPING").exists(), f"{label}: nothing is left behind")
+        size = str((backups / (backups / "LAST_OK").read_text().split()[2]).stat().st_size)
+        check((backups / "LAST_OK").read_text().split()[1] == size, f"{label}: LAST_OK has the kept file's size")
 
     print(f"\n{len(failures)} failure(s)")
     return 1 if failures else 0

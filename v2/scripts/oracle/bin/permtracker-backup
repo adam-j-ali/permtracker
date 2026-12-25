@@ -30,7 +30,32 @@ dump_db() {
   curl -sS --fail --max-time 3600 -H "Authorization: Bearer $(cat /srv/permtracker/secrets/db_ro.jwt)" \
     "http://127.0.0.1:$2/dump" | zstd -q -T2 -6 -f -o "$3"
 }
+# The copy that leaves this server is compressed again, harder, from the finished file (Dec 25 2026): the dump is a long
+# read page loads wait beside, so it's written fast (level 6), and this runs once that read is over, at the lowest
+# priority. On the Dec 2 2026 dump: 510 MB against 594. A window of 27 is the largest zstd opens without a flag, so
+# every restore command stays as it was; one thread keeps the memory small. The harder file replaces the local one
+# under the same name, only once it reads back the same byte for byte, so the restore test loads what left here. Past
+# the time limit, or on any failure, the level 6 file stays and goes off-site as before.
+# harder <file.sql.zst>
+harder() {
+  local from="$1" to="$1.harder" t0=$SECONDS
+  if nice -n 19 ionice -c 3 timeout -k 30 "$HARDER_LIMIT" bash -c 'set -o pipefail
+       zstd -dc "$1" | zstd -q --single-thread -12 --long=27 -f -o "$2" && cmp -s <(zstd -dc "$1") <(zstd -dc "$2")' _ "$from" "$to" \
+     && [ "$(stat -c %s "$to")" -lt "$(stat -c %s "$from")" ]; then
+    echo "compressed harder: $(basename "$from") $(stat -c %s "$from") to $(stat -c %s "$to") bytes in $((SECONDS - t0)) s"
+    mv -f "$to" "$from"
+  else
+    rm -f "$to"
+    echo "not compressed harder (stopped, failed or no smaller after $((SECONDS - t0)) s); the level 6 file goes off-site"
+  fi
+}
+HARDER_LIMIT=45m
+rm -f "$B"/*.harder  # one a killed run left
+# DUMPING stands while the main database is being read: the sample's load waits for it (bin/permtracker-uscis), and no
+# longer for the compressing and the upload after it.
+touch "$B/DUMPING"
 dump_db /srv/permtracker/db/data.sqld/dbs/default/data 8080 "$tmp"
+rm -f "$B/DUMPING"
 zstd -dc "$tmp" | tail -c 200 | grep -q "COMMIT;" || { echo "dump incomplete; kept nothing"; rm -f "$tmp"; exit 1; }
 mv "$tmp" "$f"
 # The newest 4 days stay here (Dec 13 2026: 7 held 4.5 GB on a disk at 89%); R2 keeps its own copies.
@@ -52,6 +77,8 @@ else
 # local copies above stay plain: they sit beside the live database on the same disk. OFFSITE_SHA records the sealed
 # file's checksum, which the monthly restore test compares with what R2 hands back.
 R=/etc/permtracker/backup-recipient.pem
+harder "$f"
+printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$(stat -c %s "$f")" "$(basename "$f")" > "$B/LAST_OK"
 [ -r "$R" ] || { echo "off-site: no backup key at $R; nothing sealed or uploaded"; exit 1; }
 sealed="$f.cms"
 openssl cms -encrypt -binary -aes-256-gcm -stream -outform DER -in "$f" -out "$sealed.part" "$R"
@@ -98,6 +125,7 @@ if systemctl is-enabled --quiet permtracker-db-lca 2>/dev/null && [ -f "$L/data"
     ls -1t "$B"/lca-*.sql.zst | tail -n +3 | xargs -r rm -f
     echo "lca backup ok: $(basename "$lca_file") $(du -h "$lca_file" | cut -f1)"
     [ "$offsite" = yes ] || exit 0
+    harder "$lca_file"
     lname=$(basename "$lca_file"); lsize=$(stat -c %s "$lca_file")
     rclone copyto "$lca_file" "r2:permtracker-backups/lca/$lname" --s3-no-head --s3-chunk-size 16M --retries 3 --low-level-retries 10 -q
     lremote=$(rclone lsjson "r2:permtracker-backups/lca/$lname" | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r[0]["Size"] if r else -1)')

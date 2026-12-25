@@ -647,7 +647,8 @@ case "$job" in
     # the database's log until it ends; on Dec 21 and 23 2026 the database was then locked, for two minutes the second
     # time, which ended this load and the 4:10 AM sweep. The backup alone takes about 30 minutes, 59 beside this load.
     for _ in $(seq 1 60); do
-      [ "$(systemctl is-active permtracker-backup.service 2>/dev/null)" = activating ] || break
+      # Only while it reads this database: DUMPING goes once the dump is written, before the copy is compressed and sent.
+      [ "$(systemctl is-active permtracker-backup.service 2>/dev/null)" = activating ] && [ -e /srv/permtracker/backups/DUMPING ] || break
       sleep 30
     done
     lrc=0
