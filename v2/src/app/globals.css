@@ -725,11 +725,37 @@ html:has(.chapter-ground) {
   }
 }
 
-/* The arrow of the site's one dropdown (SelectInput.tsx). Named here because a class that spells the picture out is
-   written into the stylesheet twice, once as its own name. */
-@layer components {
-  .select-caret { background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23141414%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); }
-  .dark .select-caret { background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23FAFAFA%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); }
+/* Every dropdown looks like the site's one dropdown (SelectInput.tsx), set here once. Safari ignores a height on a
+   select it draws itself and leaves it 27px tall, so the drawing is taken over (`appearance: none`) and the arrow is a
+   background picture, one per theme (currentColor doesn't reach inside it). The arrow's room is outside every layer so a
+   call site's `px-3` can't run a long choice under it. Forced colours keep the browser's own control and its arrow. A
+   list box (`multiple`, `size` above 1) is left alone. */
+@layer base {
+  select:not([multiple], [size]:not([size="1"])) {
+    min-height: 2.75rem;
+    border: 2px solid var(--input);
+    background-color: var(--card);
+  }
+
+  select:disabled {
+    color: var(--muted-foreground);
+    cursor: not-allowed;
+  }
+}
+
+@media not (forced-colors: active) {
+  select:not([multiple], [size]:not([size="1"])) {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23141414%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E');
+    background-repeat: no-repeat;
+    background-size: 1.25rem;
+    background-position: right 0.5rem center;
+  }
+
+  .dark select:not([multiple], [size]:not([size="1"])) {
+    background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23FAFAFA%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E');
+  }
 }
 
 /* ---------------------------------------------------------------------------
