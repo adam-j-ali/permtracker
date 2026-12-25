@@ -5,7 +5,7 @@
 import type { StopArtName } from "@/components/uscis/StopArt";
 import { FINAL_STEPS, STEP_LABEL, type Road, type RoadStep, type StepKey } from "@/lib/uscisSteps";
 import { formatDays } from "@/lib/format";
-import { USCIS_STATUS_GROUPS, statusAnchor, uscisStatusTitle, whatToDo } from "@/lib/uscis/statusGroups";
+import { USCIS_STATUS_GROUPS, statusAnchor, uscisStatusTitle } from "@/lib/uscis/statusGroups";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import { longDate, monthDay, monthYear, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
