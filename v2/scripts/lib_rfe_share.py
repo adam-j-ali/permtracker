@@ -9,6 +9,11 @@ The sample reads whole blocks of neighbouring numbers, and neighbours were filed
 independent draws. The 95% margin is the ratio estimator's over blocks (a receipt's first BLOCK characters), which is
 wider than one that takes every case as its own draw. No share from under FLOOR cases or fewer than MIN_BLOCKS blocks.
 
+What became of each month's I-140 requests (`months`) counts only the requests we saw arrive: first seen within
+ENTRY_SLACK_DAYS of their own day. One already waiting at our first look was found because it was still waiting, and those
+decided sooner had left our sight, so counting it would make an older month look mostly refused (Dec 24 2026: 74% of
+November's decided ones approved, 11% of July's, from that alone). A month under MONTH_FLOOR requests is left out.
+
 `RfeShares.watch` sits in the history load's one read of the file (rows sorted by receipt, then day). Counts only: no
 receipt number is kept.
 """
@@ -17,11 +22,13 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Iterable, Iterator
 
-from lib_step_times import FINAL, step_of
+from lib_step_times import ENTRY_SLACK_DAYS, FINAL, Visit, dated, step_of
 
 FORMS = ("I-140", "I-485", "I-765", "I-130")
 FLOOR = 30
 MIN_BLOCKS = 10
+MONTH_FORM = "I-140"
+MONTH_FLOOR = 100
 BLOCK = 8  # "IOE09366"
 ASKED = frozenset({"evidence", "evidence-answered"})
 
@@ -40,6 +47,22 @@ def ratio_margin(pairs: Iterable[tuple[int, int]]) -> tuple[float, float] | None
 class RfeShares:
     def __init__(self) -> None:
         self.blocks: dict[str, dict[str, list[int]]] = {f: defaultdict(lambda: [0, 0]) for f in FORMS}
+        self.months: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])  # month asked: requests, approved, ended
+
+    def _month(self, form: str, rows: list[tuple]) -> None:
+        """One I-140's first request, in the month it was sent, if we saw it arrive."""
+        if form != MONTH_FORM or not any(step_of(str(r[2]), str(r[3])) == "evidence" for r in rows):
+            return
+        steps = dated(Visit(str(r[2]), str(r[3]), r[5], r[6], r[4] or None) for r in rows)
+        at = next(i for i, d in enumerate(steps) if d.step == "evidence")
+        ask = steps[at]
+        if ask.start is None or ask.since is None or ask.since > ENTRY_SLACK_DAYS:
+            return
+        end = next((d for d in steps[at + 1:] if d.step in FINAL), None)
+        cell = self.months[ask.start[:7]]
+        cell[0] += 1
+        if end:
+            cell[1 if end.visit.grp == "approved" else 2] += 1
 
     def _close(self, receipt: str | None, form: str, open_first: bool, asked: bool) -> None:
         if receipt and open_first and form in self.blocks:
@@ -49,16 +72,19 @@ class RfeShares:
 
     def watch(self, rows: Iterable[tuple]) -> Iterator[tuple]:
         """Pass the history's rows through (receipt, form, status, grp, ...), counting each receipt as it ends."""
-        cur, form, open_first, asked = None, "", False, False
+        cur, form, open_first, asked, held = None, "", False, False, []
         for row in rows:
             receipt, step = row[0], step_of(str(row[2]), str(row[3]))
             if receipt != cur:
                 self._close(cur, form, open_first, asked)
-                cur, form, open_first, asked = receipt, "", step not in FINAL, False
+                self._month(form, held)
+                cur, form, open_first, asked, held = receipt, "", step not in FINAL, False, []
             form = row[1] or form
             asked = asked or step in ASKED
+            held.append(row)
             yield row
         self._close(cur, form, open_first, asked)
+        self._month(form, held)
 
     def figures(self, as_of: str) -> dict:
         """The doc the page reads ('uscis_sample_rfe')."""
@@ -71,4 +97,5 @@ class RfeShares:
                 p, m = got
                 out.append({"form": form, "cases": cases, "asked": asked, "blocks": len(cells), "share": round(100 * p, 2),
                             "low": round(100 * max(0.0, p - m), 2), "high": round(100 * min(1.0, p + m), 2)})
-        return {"as_of": as_of, "forms": out}
+        months = [[m, *c] for m, c in sorted(self.months.items(), reverse=True) if c[0] >= MONTH_FLOOR]
+        return {"as_of": as_of, "forms": out, "months": months}

@@ -2,13 +2,42 @@
  * Requests for evidence as our own USCIS sample saw them ('uscis_sample_rfe', scripts/lib_rfe_share.py) and the days
  * from a request to a decision (the step figure "evidence-decided" in 'uscis_sample_steps'). Never USCIS's own count.
  */
-import { sampleShare } from "@/lib/floors";
+import { formatInt, formatShareOf } from "@convex/lib/format";
+import { longDate, monthYear } from "@convex/lib/months";
+import { meetsFloor, sampleShare } from "@/lib/floors";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
 
 export interface SampleRfeDoc {
   as_of: string;
   /** Shares in percent, over the cases first read while still open. */
   forms: { form: string; cases: number; asked: number; blocks: number; share: number; low: number; high: number }[];
+  /** I-140 requests we saw arrive: [the month sent, requests, approved since, ended another way], newest first. */
+  months?: [string, number, number, number][];
+}
+
+export interface RfeMonth {
+  month: string;
+  requests: number;
+  approved: number;
+  ended: number;
+  open: number;
+  /** "We saw 1,522 requests arrive ...", then the approval share or why it isn't given yet. */
+  line: string;
+}
+
+/** The approval share waits until this part of a month's requests are decided: the quickest decisions come first. */
+const DECIDED_FOR_SHARE = 0.5;
+
+/** What became of each month's I-140 requests, newest first. */
+export function rfeMonths(doc: SampleRfeDoc | null): RfeMonth[] {
+  return (doc?.months ?? []).map(([month, requests, approved, ended]) => {
+    const decided = approved + ended;
+    const open = requests - decided;
+    const part = (n: number) => `${formatInt(n)} (${formatShareOf(n, requests)})`;
+    const sent = `We saw ${formatInt(requests)} requests arrive that were sent in ${monthYear(month) ?? month}${doc!.as_of.startsWith(month) ? " so far" : ""}. Of those, ${part(approved)} ended in an approval, ${part(ended)} ended another way and ${part(open)} were still open on ${longDate(doc!.as_of) ?? doc!.as_of}.`;
+    const share = decided >= requests * DECIDED_FOR_SHARE && meetsFloor("share", decided) ? ` Of the ${formatInt(decided)} decided, ${formatShareOf(approved, decided)} were approved.` : "";
+    return { month, requests, approved, ended, open, line: sent + share };
+  });
 }
 
 export type RfeWait =
