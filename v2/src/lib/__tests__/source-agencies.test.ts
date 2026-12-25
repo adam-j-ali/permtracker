@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { FINDER_PROGRAMS } from "../caseFinder";
 import { DATASET_COVERAGE } from "../datasetCoverage";
-import { agencyNames, agencyOfDataset, PROGRAM_NAMES, SOURCE_AGENCIES } from "../sourceAgencies";
+import { agencyNames, agencyOfDataset, PROGRAM_NAMES, SOURCE_AGENCIES, STEP_AGENCIES } from "../sourceAgencies";
+import { STEP_PAGES } from "../stepSources";
 
 /**
  * A new source or program has to reach the pages that describe the site: every dataset belongs to a named agency (or
@@ -29,11 +30,22 @@ const DESCRIBING = [
   "src/components/layout/Footer.tsx",
 ];
 
-/** How many agencies a source types as list entries: an object's name or agency, or a string alone in an array. */
-function typedAgencies(source: string): number {
-  const names = SOURCE_AGENCIES.map((a) => a.name.replace(/[()]/g, "\\$&")).join("|");
-  const entry = new RegExp(`(?:(?:name|agency):\\s*|[\\[,]\\s*)["'](?:${names})["'](?=\\s*[,}\\]])`, "g");
-  return source.match(entry)?.length ?? 0;
+/** One agency by any of the names the pages use for it. */
+const AGENCY =
+  "(?:the )?(?:U\\.S\\. )?(?:Department of Labor|Labor Department|DOL(?:&apos;s|'s)?|USCIS|State Department|Department of State|Justice Department|EOIR|ICE|CBP|Customs and Border Protection)";
+
+/** Whether a source writes out three or more agencies, as a run in prose or as entries of its own list. */
+function typesAgencyList(source: string): boolean {
+  const text = source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "").replace(/\s+/g, " ");
+  const run = new RegExp(`${AGENCY}(?:(?:\\s*,\\s*(?:and |or )?|\\s+and\\s+|\\s+or\\s+)${AGENCY}){2,}`);
+  const entry = new RegExp(`(?:name|agency):\\s*["']${AGENCY}["']`, "g");
+  return run.test(text) || (text.match(entry)?.length ?? 0) >= 3;
+}
+
+/** The step groups with no agency on the list. */
+function stepsWithoutAgency(groups: readonly string[]): string[] {
+  const keys = new Set<string>(SOURCE_AGENCIES.map((a) => a.key));
+  return groups.filter((g) => !keys.has((STEP_AGENCIES as Record<string, string>)[g] ?? ""));
 }
 
 /** Pages that render the shared list: the marker each must hold. */
@@ -59,12 +71,17 @@ describe("the pages that describe the site name every source and program", () =>
     expect(lacking).toEqual([]);
   });
 
-  it("types no list of agencies on a page that describes the site", () => {
-    expect(DESCRIBING.filter((path) => typedAgencies(read(path)) > 1)).toEqual([]);
-    // Control: a page with its own list is seen.
-    expect(typedAgencies('const S = [{ name: "Department of Labor" }, { agency: "State Department" }];')).toBe(2);
-    expect(typedAgencies('const NAMES = ["USCIS", "State Department"];')).toBe(2);
-    expect(typedAgencies('<p>USCIS decides this.</p>')).toBe(0);
+  it("puts every step page's agency on the list", () => {
+    expect(stepsWithoutAgency(Object.values(STEP_PAGES).flatMap((p) => ("groups" in p ? p.groups : [])))).toEqual([]);
+    expect(stepsWithoutAgency(["perm", "zzz-step"])).toEqual(["zzz-step"]);
+  });
+
+  it("types no list of three or more agencies on a page that describes the site", () => {
+    expect(DESCRIBING.filter((path) => typesAgencyList(read(path)))).toEqual([]);
+    // Controls: a list in prose and one of entries are seen; a sentence naming two agencies isn't.
+    expect(typesAgencyList("It reads what DOL, USCIS and the State Department publish.")).toBe(true);
+    expect(typesAgencyList('[{ name: "USCIS" }, { agency: "State Department" }, { name: "DOL" }]')).toBe(true);
+    expect(typesAgencyList("From U.S. Department of State and Department of Labor records.")).toBe(false);
   });
 
   it("flags a made-up dataset and program", () => {

@@ -6,6 +6,7 @@
  * (source-agencies.test.ts), so a new source can't ship without a page saying who it is.
  */
 import type { FinderProgram } from "./caseFinder";
+import type { StepGroup } from "./reportedSummary";
 
 export type AgencyKey =
   | "dol"
@@ -64,6 +65,17 @@ export function agencyNames(): string {
   const names = SOURCE_AGENCIES.map((a) => a.inline);
   return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
+
+/** The agency behind each green card step's own figure (the step pages in stepSources.ts). */
+export const STEP_AGENCIES: Record<StepGroup, AgencyKey> = {
+  i130: "uscis",
+  h1b: "uscis",
+  pwd: "dol",
+  perm: "dol",
+  i140: "uscis",
+  i485: "uscis",
+  consular: "state",
+};
 
 /** Each program the case search takes, by the name these pages use for it. */
 export const PROGRAM_NAMES: Record<FinderProgram, string> = {
