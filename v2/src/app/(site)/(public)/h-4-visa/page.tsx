@@ -125,7 +125,8 @@ export default async function H4VisaPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {keepWhole(answer)}
         </p>{" "}
-        <AnswerShare line={answer} path="/h-4-visa" />
+        {/* Only the sentence with both posted times travels. */}
+        {["with-i539", "alone"].every((key) => ead?.rows.some((r) => r.key === key)) ? <AnswerShare line={answer} path="/h-4-visa" /> : null}
       </header>
 
       {published ? (

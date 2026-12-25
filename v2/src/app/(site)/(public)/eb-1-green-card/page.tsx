@@ -140,7 +140,8 @@ export default async function Eb1Page() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           {keepWhole(lead)}
         </p>{" "}
-        <AnswerShare line={lead} path="/eb-1-green-card" />
+        {/* Only the sentence with all three posted times travels. */}
+        {EB1_KINDS.every((_, i) => now[i]) ? <AnswerShare line={lead} path="/eb-1-green-card" /> : null}
       </header>
 
       <FigureRow className="mt-6">
