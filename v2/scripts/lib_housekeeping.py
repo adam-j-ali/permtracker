@@ -44,6 +44,7 @@ DAILY_COUNTER_PREFIXES = (
     "seasonal_discovery_budget_",
     "embed_live_",
     "uscis_budget_",
+    "uscis_sandbox_budget_",
 )
 COUNTER_KEEP_DAYS = 90
 RUN_LOG_KEEP_DAYS = 400

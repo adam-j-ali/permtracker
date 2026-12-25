@@ -42,6 +42,11 @@ export const PER_IP_PER_MINUTE = 60;
 export interface HandlerDeps {
   lookup: (receipt: string, now: Date) => Promise<UscisLookupResult>;
   enabled: (req: Request) => boolean | Promise<boolean>;
+  /** The admin's demo: whether this request goes to USCIS's sandbox, and the lookup that asks it (sandboxSession.ts). */
+  sandbox?: {
+    asked: (req: Request) => boolean | Promise<boolean>;
+    lookup: (receipt: string, now: Date) => Promise<UscisLookupResult>;
+  };
   now?: () => Date;
 }
 
@@ -96,8 +101,9 @@ export function makeUscisCaseStatusHandler(deps: HandlerDeps) {
     const receipt = normaliseReceipt(raw);
     if (!receipt) return refuse(400, RECEIPT_SHAPE_MESSAGE, "shape");
 
-    // 3. May the keys answer this caller.
-    if (!(await deps.enabled(req))) {
+    // 3. May the keys answer this caller. The admin's sandbox session has its own lookup and never the public one.
+    const test = deps.sandbox && (await deps.sandbox.asked(req)) ? deps.sandbox : null;
+    if (!test && !(await deps.enabled(req))) {
       return refuse(503, "USCIS access is pending. This page will check live once USCIS issues API keys.", "disabled");
     }
 
@@ -108,11 +114,12 @@ export function makeUscisCaseStatusHandler(deps: HandlerDeps) {
     }
 
     // 5. The lookup, with the global budget inside it.
-    const r = await deps.lookup(receipt, now);
+    const r = await (test ?? deps).lookup(receipt, now);
+    const sandbox = test ? { sandbox: true } : {};
     switch (r.kind) {
       case "ok":
         return NextResponse.json(
-          { receipt, status: r.status, source: r.source, stale: false },
+          { receipt, status: r.status, source: r.source, stale: false, ...sandbox },
           { headers: NO_STORE },
         );
       case "stale":
@@ -126,6 +133,8 @@ export function makeUscisCaseStatusHandler(deps: HandlerDeps) {
           "USCIS has no case under that receipt number. USCIS also answers this way for cases it keeps confidential.",
           "not_found",
         );
+      case "not_staging":
+        return refuse(400, "The lookup is on USCIS's test system, which takes only USCIS's own test numbers. This number wasn't sent.", "not_staging");
       case "invalid":
         return refuse(400, RECEIPT_SHAPE_MESSAGE, "shape");
       case "budget":

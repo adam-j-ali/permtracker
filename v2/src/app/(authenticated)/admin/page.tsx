@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getPermLine } from "@/lib/db/permLine";
 import { softFail } from "@/lib/softRead";
+import { sandboxDemoOpen } from "@/lib/uscis/demoOpen";
 import AdminDashboardClient from "./AdminDashboardClient";
 
 export const metadata: Metadata = {
@@ -14,5 +15,5 @@ export const revalidate = 3600;
 
 export default async function AdminPage() {
   const line = await getPermLine().catch(softFail("admin.permLine", null));
-  return <AdminDashboardClient dolMonth={line?.month ?? null} />;
+  return <AdminDashboardClient dolMonth={line?.month ?? null} uscisCalls={sandboxDemoOpen()} />;
 }

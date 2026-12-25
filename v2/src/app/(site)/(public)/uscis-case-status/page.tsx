@@ -59,12 +59,14 @@ import {
   receiptOfficeLine,
 } from "@/lib/uscis/receipt";
 import { formatInt } from "@/lib/format";
+import { inSandboxSession } from "@/lib/uscis/sandboxSession";
 import { uscisPublic } from "@/lib/uscis/torchClient";
 import { MoreText } from "@/components/data/MoreText";
 import { FinePrint } from "@/components/data/FinePrint";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { SandboxLookup } from "./SandboxLookup";
 import { USCIS_STATUS_FRAME, UscisStatusAlso, UscisStatusHeading, UscisStatusIntro } from "./UscisStatusShell";
 import { GuidesFor } from "@/components/content/GuidesFor";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -193,6 +195,9 @@ export default async function UscisCaseStatusPage({
   const { receipt: raw } = await searchParams;
   const typed = typeof raw === "string" ? raw.slice(0, 60) : "";
   const trimmed = typed.trim();
+  // USCIS's demo, in the admin's own browser: the same form and the same answer, asked of USCIS's test system, with
+  // none of the parts below that keep, follow or count a number.
+  if (await inSandboxSession()) return <SandboxLookup typed={trimmed} />;
   const enabled = uscisPublic();
 
   // A DOL number belongs on the other page. Checked FIRST, so a G-100 typed

@@ -21,6 +21,9 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getSampleNext: vi.fn(async () => null),
 }));
 vi.mock("@/lib/uscis/torchClient", () => ({ uscisPublic: () => false }));
+const sandbox = vi.hoisted(() => ({ on: false }));
+vi.mock("@/lib/uscis/sandboxSession", () => ({ inSandboxSession: async () => sandbox.on }));
+vi.mock("@/components/tools/UscisStatusResult", () => ({ UscisStatusResult: ({ receipt }: { receipt: string }) => <p>the live answer for {receipt}</p> }));
 vi.mock("@/components/tools/UscisWatchForm", () => ({
   UscisWatchForm: ({ receipt, source }: { receipt?: string; source: string }) => (
     <p>
@@ -47,6 +50,24 @@ const visit = async (receipt: string) => render(await Page({ searchParams: Promi
 beforeEach(() => {
   seen.form = "I-485";
   seen.sampled = true;
+  sandbox.on = false;
+});
+
+describe("the admin's browser on USCIS's test system", () => {
+  it("shows the live answer, says which system it is, and offers no alert, road or saved copy", async () => {
+    sandbox.on = true;
+    const { container } = await visit("ioe0000000011");
+    expect(container).toHaveTextContent("the live answer for IOE0000000011");
+    expect(container).toHaveTextContent("This browser is on USCIS's test system.");
+    expect(container.querySelector("[data-lookup-follow]")).toBeNull();
+    expect(container).not.toHaveTextContent("the receipt alert for");
+  });
+
+  it("never shows for anyone else", async () => {
+    const { container } = await visit("ioe0000000011");
+    expect(container).not.toHaveTextContent("test system");
+    expect(container).not.toHaveTextContent("the live answer for");
+  });
 });
 
 describe("a typed receipt's result", () => {

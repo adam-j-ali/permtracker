@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// The admin's sandbox session reads the sign-in, which this file has none of (its own test: sandboxSession.test.ts).
+vi.mock("@/lib/uscis/sandboxSession", () => ({ inSandboxSession: async () => false }));
+
 import {
   MAX_INPUT_LENGTH,
   PER_IP_PER_MINUTE,

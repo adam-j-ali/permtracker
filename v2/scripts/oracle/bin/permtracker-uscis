@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history-count|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|supreme-court|ice-detention|cbp-encounters|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history-count|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|supreme-court|ice-detention|cbp-encounters|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|uscis-receipt-check|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -307,6 +307,13 @@ case "$job" in
       *unavailable*\|*) ok uscis-sandbox "$note (USCIS's sandbox answered nothing; it opens weekdays 7 AM to 8 PM ET)" ;;
       *) rc=1; fail uscis-sandbox "$note" ;;
     esac ;;
+  # The receipt-alert check by hand, on USCIS's sandbox, for its demo (Dec 25 2026): prints a success and an error,
+  # sends nothing and records no run. Needs USCIS_DEMO_OPEN=on in the site's env. An optional status is what the person
+  # was last told:
+  #   sudo -u permtracker permtracker-uscis uscis-receipt-check ["Case Was Received"]
+  uscis-receipt-check)
+    site_refresh_env
+    python3 scripts/uscis_receipt_check.py "${2:-}"; exit $? ;;
   # A browser timer's heartbeat (Nov 3 2026): the jobs that read their pages in a browser (the bulletin,
   # State's IV table, NVC and wait times, USCIS's times, the Search Console round) record one
   # every time they fire, due or not, so check_browser_timers in the health check can say when one stopped.

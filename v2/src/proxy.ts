@@ -148,6 +148,11 @@ export const config = {
     "/api/my-numbers",
     // An H-1B or H-2 case page reads its employer's record here with the signed-in session.
     "/api/case-employer",
+    // The admin's sandbox session for USCIS's demo (src/lib/uscis/sandboxSession.ts): the button that starts it, and the
+    // lookup only for a browser carrying its cookie, so the session is fresh there and no visitor's lookup runs here.
+    "/api/uscis-sandbox",
+    { source: "/uscis-case-status", has: [{ type: "cookie", key: "pt_uscis_sandbox" }] },
+    { source: "/api/uscis-case-status", has: [{ type: "cookie", key: "pt_uscis_sandbox" }] },
     { source: "/:path*", has: [{ type: "query", key: "code" }] },
   ],
 };

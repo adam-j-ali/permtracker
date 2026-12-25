@@ -73,7 +73,8 @@ describe("the route handlers", () => {
     // 22 the same day: the pages a moved case appears on (/api/revalidate-changes).
     // 23 since Dec 22 2026: USCIS's chart choice for the bulletin alert (/api/uscis-charts).
     // 25 since Dec 25 2026: the form pages whose edition line changed (/api/revalidate-form-pages).
-    expect(checking.length).toBe(25);
+    // 26 the same day: the receipt check run by hand (/api/uscis-receipt-check).
+    expect(checking.length).toBe(26);
     for (const [path, src] of checking) {
       expect(src, path).toMatch(/\b(?:secretMatches|bearerMatches)\(/);
     }

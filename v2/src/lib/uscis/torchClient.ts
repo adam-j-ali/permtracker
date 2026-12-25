@@ -5,6 +5,9 @@ import { secretMatches } from "@/lib/secretMatch";
 import { easternDay } from "@/lib/time";
 import { captureError } from "@/lib/sentry";
 
+import { describeCall, logSandboxCall, type CallSource } from "./callLog";
+import { isStagingReceipt } from "./sandboxReceipts";
+
 /**
  * The USCIS Torch API client: OAuth client-credentials, one endpoint that is
  * documented and one that is not, and the budget that stands in front of
@@ -101,6 +104,22 @@ export function uscisEnv(): UscisEnv | null {
 }
 
 /**
+ * The app's id and secret for one environment. The sandbox may have its own pair (USCIS_SANDBOX_CLIENT_ID and
+ * USCIS_SANDBOX_CLIENT_SECRET), for a demo given once USCIS_ENV is "production"; without one it uses the main pair, and
+ * only while that pair is the sandbox's. Production's pair is never sent to the sandbox.
+ */
+function credentials(env: UscisEnv): { id: string; secret: string } | null {
+  const main = uscisEnv();
+  if (env === "sandbox") {
+    const id = process.env.USCIS_SANDBOX_CLIENT_ID;
+    const secret = process.env.USCIS_SANDBOX_CLIENT_SECRET;
+    if (id && secret) return { id, secret };
+  }
+  if (main !== env) return null;
+  return { id: process.env.USCIS_CLIENT_ID ?? "", secret: process.env.USCIS_CLIENT_SECRET ?? "" };
+}
+
+/**
  * The header a server job sends to use SANDBOX keys; its value is the site's REVALIDATE_SECRET.
  * USCIS's sandbox knows only its staging receipts, so a visitor's real receipt would read "not
  * found": sandbox keys answer the five days of test traffic USCIS asks for
@@ -134,8 +153,9 @@ export function uscisBudgetDay(now: Date): string {
  * Increment THEN check, so a refused attempt is counted: a flood exhausts the
  * counter without ever reaching USCIS.
  */
-export async function underUscisDailyBudget(now: Date, cap: number): Promise<boolean> {
-  const key = `uscis_budget_${uscisBudgetDay(now)}`;
+export async function underUscisDailyBudget(now: Date, cap: number, env: UscisEnv = "production"): Promise<boolean> {
+  // The two environments have separate quotas at USCIS, so the sandbox's calls never spend the public lookup's.
+  const key = `${env === "sandbox" ? "uscis_sandbox_budget_" : "uscis_budget_"}${uscisBudgetDay(now)}`;
   await exec(
     `INSERT INTO perm_docs (key, json, computed_at) VALUES (?, '1', ?)
      ON CONFLICT(key) DO UPDATE SET
@@ -156,14 +176,14 @@ interface CachedToken {
   token: string;
   /** Epoch ms after which the token is not offered again. */
   expiresAt: number;
-  env: UscisEnv;
 }
 
-let cached: CachedToken | null = null;
+/** One token an environment: the sandbox's never stands in for production's, nor the other way. */
+const cached = new Map<UscisEnv, CachedToken>();
 
 /** Test hook: forget the cached token. */
 export function resetTokenCache(): void {
-  cached = null;
+  cached.clear();
 }
 
 /**
@@ -207,11 +227,13 @@ function apiHeaders(token: string): Record<string, string> {
 }
 
 async function accessToken(env: UscisEnv, now: Date, f: typeof fetch): Promise<string> {
-  if (cached && cached.env === env && cached.expiresAt > now.getTime()) return cached.token;
+  const held = cached.get(env);
+  if (held && held.expiresAt > now.getTime()) return held.token;
+  const app = credentials(env);
   const body = new URLSearchParams({
     grant_type: "client_credentials",
-    client_id: process.env.USCIS_CLIENT_ID ?? "",
-    client_secret: process.env.USCIS_CLIENT_SECRET ?? "",
+    client_id: app?.id ?? "",
+    client_secret: app?.secret ?? "",
   });
   const res = await f(ENVS[env].tokenUrl, {
     method: "POST",
@@ -223,12 +245,11 @@ async function accessToken(env: UscisEnv, now: Date, f: typeof fetch): Promise<s
   const json = (await res.json()) as { access_token?: string; expires_in?: number | string };
   if (!json.access_token) throw new UscisAuthError(res.status);
   const ttl = Number(json.expires_in ?? 0);
-  cached = {
+  cached.set(env, {
     token: json.access_token,
-    env,
     expiresAt: now.getTime() + Math.max(0, (Number.isFinite(ttl) ? ttl : 0) - 60) * 1000,
-  };
-  return cached.token;
+  });
+  return json.access_token;
 }
 
 export class UscisAuthError extends Error {
@@ -239,7 +260,7 @@ export class UscisAuthError extends Error {
 
 /* ------------------------------------------------------------ TPS spacing */
 
-let nextSlotAt = 0;
+const nextSlotAt: Record<UscisEnv, number> = { sandbox: 0, production: 0 };
 
 /** The longest a call waits for its slot before it's refused locally. */
 const MAX_TPS_WAIT_MS = 1000;
@@ -252,15 +273,16 @@ const MAX_TPS_WAIT_MS = 1000;
 export function reserveTpsSlot(env: UscisEnv, now: Date): number | null {
   const gap = 1000 / ENVS[env].tps;
   const t = now.getTime();
-  const at = Math.max(t, nextSlotAt);
+  const at = Math.max(t, nextSlotAt[env]);
   if (at - t > MAX_TPS_WAIT_MS) return null;
-  nextSlotAt = at + gap;
+  nextSlotAt[env] = at + gap;
   return at - t;
 }
 
 /** Test hook. */
 export function resetTpsBucket(): void {
-  nextSlotAt = 0;
+  nextSlotAt.sandbox = 0;
+  nextSlotAt.production = 0;
 }
 
 /* --------------------------------------------------------------- shapes */
@@ -333,6 +355,8 @@ export type CaseStatusResult =
   | { kind: "rate_limited"; where: "uscis" | "local" }
   | { kind: "budget" }
   | { kind: "unavailable"; httpStatus: number | null }
+  /** The sandbox was asked about a number that could be somebody's: refused here, never sent. */
+  | { kind: "not_staging" }
   | { kind: "disabled" };
 
 export interface ClientDeps {
@@ -340,6 +364,25 @@ export interface ClientDeps {
   fetchImpl?: typeof fetch;
   /** Waits for a call's slot; a test passes its own. */
   sleep?: (ms: number) => Promise<void>;
+  /** Which of USCIS's systems to ask. The server's own (USCIS_ENV) unless the caller names one. */
+  env?: UscisEnv;
+  /** Who asks, for the admin's list of sandbox calls. */
+  source?: CallSource;
+}
+
+/** The sandbox's calls are kept for the admin's list (callLog.ts); production's are passed through and never are. */
+function watched(env: UscisEnv, f: typeof fetch, source: CallSource): typeof fetch {
+  if (env !== "sandbox") return f;
+  return async (input, init) => {
+    const at = Date.now();
+    let response: Response | null = null;
+    try {
+      response = await f(input, init);
+      return response;
+    } finally {
+      await logSandboxCall(describeCall({ at, source, url: String(input), init: init ?? {}, response, ms: Date.now() - at }));
+    }
+  };
 }
 
 const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -358,13 +401,14 @@ async function awaitTpsSlot(env: UscisEnv, now: Date, deps: ClientDeps): Promise
  * token; then USCIS.
  */
 export async function fetchCaseStatus(receipt: string, deps: ClientDeps = {}): Promise<CaseStatusResult> {
-  const env = uscisEnv();
-  if (!env) return { kind: "disabled" };
+  const env = deps.env ?? uscisEnv();
+  if (!env || !credentials(env)) return { kind: "disabled" };
+  if (env === "sandbox" && !isStagingReceipt(receipt)) return { kind: "not_staging" };
   const now = deps.now ? deps.now() : new Date();
-  const f = deps.fetchImpl ?? fetch;
+  const f = watched(env, deps.fetchImpl ?? fetch, deps.source ?? "server");
 
   if (!(await awaitTpsSlot(env, now, deps))) return { kind: "rate_limited", where: "local" };
-  if (!(await underUscisDailyBudget(now, ENVS[env].dailyCap))) return { kind: "budget" };
+  if (!(await underUscisDailyBudget(now, ENVS[env].dailyCap, env))) return { kind: "budget" };
 
   let token: string;
   try {
@@ -401,7 +445,7 @@ export async function fetchCaseStatus(receipt: string, deps: ClientDeps = {}): P
   if (res.status === 422) return { kind: "invalid" };
   if (res.status === 401 || res.status === 403) {
     // A stale token is the common cause; drop it so the next call refreshes.
-    cached = null;
+    cached.delete(env);
     reportOnce("unauthorized", `case status answered ${res.status} (${env})`);
     return { kind: "unauthorized" };
   }
@@ -418,12 +462,12 @@ export async function fetchProcessingTimesRaw(
   path = "/",
   deps: ClientDeps = {},
 ): Promise<{ kind: "ok"; raw: unknown } | Exclude<CaseStatusResult, { kind: "ok" }>> {
-  const env = uscisEnv();
-  if (!env) return { kind: "disabled" };
+  const env = deps.env ?? uscisEnv();
+  if (!env || !credentials(env)) return { kind: "disabled" };
   const now = deps.now ? deps.now() : new Date();
-  const f = deps.fetchImpl ?? fetch;
+  const f = watched(env, deps.fetchImpl ?? fetch, deps.source ?? "server");
   if (!(await awaitTpsSlot(env, now, deps))) return { kind: "rate_limited", where: "local" };
-  if (!(await underUscisDailyBudget(now, ENVS[env].dailyCap))) return { kind: "budget" };
+  if (!(await underUscisDailyBudget(now, ENVS[env].dailyCap, env))) return { kind: "budget" };
   let token: string;
   try {
     token = await accessToken(env, now, f);
@@ -446,7 +490,7 @@ export async function fetchProcessingTimesRaw(
   if (res.status === 200) return { kind: "ok", raw: await res.json().catch(() => null) };
   if (res.status === 404) return { kind: "not_found" };
   if (res.status === 401 || res.status === 403) {
-    cached = null;
+    cached.delete(env);
     return { kind: "unauthorized" };
   }
   if (res.status === 429) return { kind: "rate_limited", where: "uscis" };

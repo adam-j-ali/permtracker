@@ -191,6 +191,10 @@
     "/~offline"
   ],
   "added": {
+    "/admin/uscis-calls": {
+      "day": "2026-12-25",
+      "reason": "For the admin alone, while USCIS's demo is open: which calls did the site just make to USCIS's test system, with each one's status and headers, and the button that points the admin's own lookup there."
+    },
     "/embed/uscis-receipt": {
       "day": "2026-12-24",
       "reason": "The frame another site puts a USCIS receipt box in: it opens the lookup on this site in a new tab, kept out of search."

@@ -46,6 +46,10 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // USCIS's sandbox for the admin's demo, the session, Convex and the database mocked (Dec 25 2026).
+  "src/lib/uscis/__tests__/sandboxSession.test.ts",
+  "src/lib/uscis/__tests__/receiptCheck.test.ts",
+  "src/lib/uscis/__tests__/callLog.test.ts",
   // A failed redraw's report, Sentry mocked (Dec 25 2026).
   "src/lib/__tests__/failed-redraw-is-reported.test.ts",
   // The assistant and the days decided later, their switch and Convex mocked (Dec 24 2026).
