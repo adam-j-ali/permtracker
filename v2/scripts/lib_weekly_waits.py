@@ -19,7 +19,7 @@ import datetime as dt
 import math
 from array import array
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 
 APPROVAL = frozenset({"Case Approved", "Case Was Approved", "Approval Case Decision Rendered",
                       # A juvenile's I-360 opens on this and reads "Case Was Approved" weeks later.
@@ -150,7 +150,9 @@ def with_dropped(doc: dict, last: dict | None) -> dict:
 
 
 class WeeklyWaits:
-    def __init__(self) -> None:
+    def __init__(self, also: Callable[[str, str, str, str], None] | None = None) -> None:
+        """`also` is handed each receipt as it ends: (receipt, form, received day, approval's own day), "" for none."""
+        self._also = also
         self._since = _day(SINCE)
         self._ranges: dict[str, int] = {}
         self._received: dict[int, Counter] = defaultdict(Counter)
@@ -173,6 +175,8 @@ class WeeklyWaits:
         if received:
             self._received[at][self._on(received)] += 1
         day, status = approved
+        if self._also:
+            self._also(receipt, form, received, day if status in APPROVAL else "")
         if form and status in APPROVAL and self._on(day) >= self._since:
             own = self._on(received) if received and received <= day else 0
             self._approved[form][self._on(day) << 44 | at << 20 | own] += 1

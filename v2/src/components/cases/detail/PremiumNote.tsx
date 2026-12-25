@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { useStepFigures } from "@/hooks/useStepFigures";
+import { premiumUsualFor } from "@/lib/premiumSpeed";
 import { readerToday } from "@/lib/readerToday";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
@@ -82,6 +84,21 @@ export function premiumWords(caseData: Record<string, unknown>, today: string, s
   return { lead, owed, counted: countedLine(kind === "i140" ? "i140" : "other", from, startOpen), sample: kind === "i140" };
 }
 
+/** When premium I-140s are usually approved, as days for this case: beside the clock, which it never changes. */
+function PremiumUsual({ caseData }: { caseData: Record<string, unknown> }) {
+  const { figures } = useStepFigures(true, null, null);
+  const usual = premiumUsualFor(caseData as CasePremiumFacts, figures?.premiumI140, readerToday());
+  if (!usual) return null;
+  return (
+    <p>
+      <KeepWhole>{usual}</KeepWhole>{" "}
+      <Link href="/premium-processing#i140-speed" className="link">
+        How we know
+      </Link>
+    </p>
+  );
+}
+
 export function PremiumNote({
   caseData,
   startOpen = false,
@@ -98,6 +115,7 @@ export function PremiumNote({
       <p className={words.owed ? "font-semibold" : undefined}>
         <KeepWhole>{words.lead}</KeepWhole>
       </p>{" "}
+      {words.sample ? <PremiumUsual caseData={caseData} /> : null}{" "}
       {words.owed ? (
         <p>
           <KeepWhole>{PREMIUM_REFUND_ASK}</KeepWhole>

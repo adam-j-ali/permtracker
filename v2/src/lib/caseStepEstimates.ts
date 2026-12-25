@@ -137,6 +137,8 @@ export interface StepFiguresPayload {
   thisMonth?: Partial<Record<EstimateStep, CaseMonth | null>>;
   /** The I-140's reported lanes; the case's own lane is chosen by bestWindow. */
   i140?: I140Lanes | null;
+  /** The usual business days to a premium I-140's approval, first and last (premiumSpeed.ts); null before the count's first run. */
+  premiumI140?: [number, number] | null;
   /** People's reported days from answering an I-140's request for evidence to its approval (the "rfe-decision" side figure). */
   rfeDecision?: ReportedStep | null;
   /** The I-485's own, "i485-rfe-decision": an answered I-485 request is never dated by the I-140's. */

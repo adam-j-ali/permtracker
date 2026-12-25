@@ -1993,7 +1993,8 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     (kind 'petitions'), and how long each week's approvals had waited (scripts/lib_weekly_waits.py) into
     'uscis_weekly_waits', and the forms that stopped or slowed (scripts/lib_form_pace.py) into 'uscis_form_pace', and what became of
     each month's I-130s and I-129Fs (scripts/lib_filed_months.py) into 'uscis_filed_months', and how each filing month
-    empties out week by week (scripts/lib_month_lines.py) into 'uscis_month_lines', all from
+    empties out week by week (scripts/lib_month_lines.py) into 'uscis_month_lines', and how many business days premium
+    I-140s take (scripts/lib_premium_speed.py) into 'uscis_premium_speed', all from
     the same read of the file. The whole file is checked
     first; a file under 95% of the last load's rows, or figures holding a receipt number, are refused. No file yet (none
     arrives before its export is built) is nothing to do, and neither is the file the last whole load already loaded
@@ -2003,6 +2004,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     import lib_next_statuses
     import lib_petition_days
     import lib_premium_clock
+    import lib_premium_speed
     import lib_filed_months
     import lib_form_pace
     import lib_rfe_share
@@ -2034,10 +2036,10 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             except ValueError:
                 saved = None
         # A saved file from before one of these was counted is read again rather than taken without it.
-        if saved and saved.get("signature") == signature and all(k in saved for k in ("next", "premium", "rfe", "petitions", "waits", "pace", "filed", "lines")):
+        if saved and saved.get("signature") == signature and all(k in saved for k in ("next", "premium", "rfe", "petitions", "waits", "pace", "filed", "lines", "speed")):
             figs, nxt, count, as_of = saved["figs"], saved["next"], int(saved["count"]), str(saved["as_of"])
             premium, rfe, petitions, waits = saved["premium"], saved["rfe"], saved["petitions"], saved["waits"]
-            pace, by_filing, emptying = saved["pace"], saved["filed"], saved["lines"]
+            pace, by_filing, emptying, speed = saved["pace"], saved["filed"], saved["lines"], saved["speed"]
         else:
             seen = {"count": 0, "as_of": ""}
 
@@ -2052,7 +2054,8 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             clocks = lib_premium_clock.PremiumClocks(HISTORY_FROM)
             rfes = lib_rfe_share.RfeShares()
             filed = lib_petition_days.PetitionDays()
-            waited = lib_weekly_waits.WeeklyWaits()
+            quick = lib_premium_speed.PremiumSpeed(settled)
+            waited = lib_weekly_waits.WeeklyWaits(also=quick.add)
             paced = lib_form_pace.FormPace(decided_day)
             by_month = lib_filed_months.FiledMonths(settled)
             with month_lines(folder, settled) as lines:
@@ -2068,6 +2071,8 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             pace = paced.figures(as_of, settled) if settled else None
             by_filing = filed_months(folder, by_month, as_of)
             emptying = month_line_figures(db, lines)
+            speed = quick.figures(as_of)
+            print(lib_premium_speed.summary_line(speed))
             saved = None
         last = read_doc(db, "uscis_sample_history_load")
         if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
@@ -2090,12 +2095,14 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
             raise SampleError("the filing months hold a receipt number")
         if ANY_RECEIPT.search(json.dumps(emptying)):
             raise SampleError("the month lines hold a receipt number")
+        if ANY_RECEIPT.search(json.dumps(speed)):
+            raise SampleError("the premium days hold a receipt number")
         if saved is None:
             os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
             with open(figures_path + ".tmp", "w") as f:
                 json.dump({"signature": signature, "count": count, "as_of": as_of, "figs": figs, "next": nxt,
                            "premium": premium, "rfe": rfe, "petitions": petitions, "waits": waits, "pace": pace,
-                           "filed": by_filing, "lines": emptying}, f)
+                           "filed": by_filing, "lines": emptying, "speed": speed}, f)
             os.replace(figures_path + ".tmp", figures_path)
     except SampleError as exc:
         record_run(db, f"{SCRIPT}:history", status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
@@ -2126,6 +2133,9 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     write_doc(db, "uscis_sample_next", nxt)
     write_doc(db, "uscis_sample_premium", premium)
     write_doc(db, "uscis_sample_rfe", rfe)
+    # With no finished day nothing was counted: the last good document stays, and check_ingest_health.py ages it.
+    if speed["weeks"]:
+        write_doc(db, "uscis_premium_speed", speed)
     write_block_rows(db, as_of, {PETITION_ROWS: petitions})
     waits_note = f"{write_weekly_waits(db, waits)}, {write_form_pace(db, pace)}, {write_filed_months(db, by_filing)}, {write_month_lines(db, emptying)}"
     if stopped:

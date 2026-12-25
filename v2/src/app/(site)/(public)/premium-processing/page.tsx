@@ -15,10 +15,11 @@ import { LinePicture } from "@/components/tools/LinePicture";
 import { PremiumClock } from "@/components/tools/PremiumClock";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { PremiumRequests } from "@/components/uscis/PremiumRequests";
+import { PremiumSpeed } from "@/components/uscis/PremiumSpeed";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { getPremiumRequests } from "@/lib/db/uscisQuarterly";
-import { getSamplePremium } from "@/lib/db/uscisSample";
+import { getPremiumSpeed, getSamplePremium } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -78,6 +79,7 @@ export default async function PremiumProcessingPage() {
   const newest = requests.at(-1);
   // What our sample measured, on the form's first card: USCIS's page never says which kind an I-129 or I-140 is.
   const sample = await getSamplePremium().catch(softFail("premium-processing.getSamplePremium", null));
+  const speed = await getPremiumSpeed().catch(softFail("premium-processing.getPremiumSpeed", null));
   const firstOf = new Set(PREMIUM_ROWS.filter((r, i, all) => all.findIndex((x) => x.form === r.form) === i).map((r) => r.key));
   const measuredOf = (r: (typeof PREMIUM_ROWS)[number]) => (firstOf.has(r.key) ? premiumMeasured(sample, r.form) : null);
   const anyMeasured = PREMIUM_ROWS.some((r) => measuredOf(r) !== null);
@@ -106,6 +108,7 @@ export default async function PremiumProcessingPage() {
           )}
         </p>
       </header>{" "}
+      <PremiumSpeed doc={speed} className="mt-6" />{" "}
       <SectionNext label="Follow by email" steps={[{ href: "/uscis-case-status", label: "Email me when my receipt's status changes" }]} />{" "}
       <ul aria-label="Premium processing by form" className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {PREMIUM_ROWS.map((r) => ({ r, measured: measuredOf(r) })).map(({ r, measured }) => (
@@ -256,7 +259,7 @@ export default async function PremiumProcessingPage() {
         </h2>{" "}
         <FaqList items={faqs} />
       </section>{" "}
-      <DataProvenance datasets={["uscis-posted-times", ...(newest ? (["uscis-i907-premium"] as const) : [])]} />
+      <DataProvenance datasets={["uscis-posted-times", ...(speed?.weeks.length ? (["uscis-sample"] as const) : []), ...(newest ? (["uscis-i907-premium"] as const) : [])]} />
     </div>
   );
 }

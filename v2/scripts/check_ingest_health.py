@@ -585,6 +585,7 @@ PRECOMPUTED_DOCS = {
     "uscis_form_pace": (5, "the notes on USCIS stopping or slowing on a form, on /uscis-decisions/[form]"),
     "uscis_filed_months": (5, "what became of each month's I-130s and I-129Fs, on /uscis-processing-times/[form]"),
     "uscis_month_lines": (5, "how each filing month empties out, on /uscis-processing-times/[form]"),
+    "uscis_premium_speed": (5, "how many business days premium I-140s take, on /premium-processing"),
     "uscis_form_editions": (4, "each form's edition, and the day USCIS takes only that one, on /uscis-processing-times/[form]"),
     "uscis_decision_letters": (5, "decisions by the letters on the receipt, on /uscis-decisions"),
     "uscis_open_odds": (5, "who was approved out of the cases still waiting, on /uscis-first-in-first-out"),
@@ -623,7 +624,7 @@ PRECOMPUTED_DOCS = {
 # names it, never a failure; once stored, it's held to its age like the rest.
 FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros", "uscis_weekly_waits", "uscis_form_pace",
                              "uscis_filed_months", "uscis_decision_letters", "uscis_open_odds",
-                             "uscis_month_lines", "uscis_form_editions"})
+                             "uscis_month_lines", "uscis_form_editions", "uscis_premium_speed"})
 
 # A doc under this many bytes carries nothing ("{}", "null", a bare stamp).
 MIN_DOC_BYTES = 100

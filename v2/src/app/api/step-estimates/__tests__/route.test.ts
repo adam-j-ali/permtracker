@@ -8,12 +8,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getUscisPosted = vi.fn();
 const getSampleMonths = vi.fn();
+const getPremiumSpeed = vi.fn();
 const getReportedSummary = vi.fn();
 const getOfficeSummary = vi.fn();
 const getFamilySummary = vi.fn();
 const getOfficeFamilySummary = vi.fn();
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted }));
-vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths }));
+vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths, getPremiumSpeed }));
 vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary, getOfficeSummary, getFamilySummary, getOfficeFamilySummary }));
 const getN400OfficeQuarters = vi.fn();
 const getUscisFormQuarter = vi.fn();
@@ -33,6 +34,7 @@ describe("GET /api/step-estimates", () => {
   beforeEach(() => {
     getUscisPosted.mockReset().mockResolvedValue(null);
     getSampleMonths.mockReset().mockResolvedValue(null);
+    getPremiumSpeed.mockReset().mockResolvedValue(null);
     getReportedSummary.mockReset().mockResolvedValue(SUMMARY);
     getFamilySummary.mockReset().mockResolvedValue({ steps: [{ ...SUMMARY.steps[0], n: 21, median: 300, p25: 250, p75: 340 }] });
     getOfficeFamilySummary.mockReset().mockResolvedValue({ today: "2026-12-13", cases: 9, steps: [{ ...SUMMARY.steps[0], n: 9, median: 200, p25: 150, p75: 260 }] });
@@ -70,6 +72,14 @@ describe("GET /api/step-estimates", () => {
     expect(getN400OfficeQuarters).not.toHaveBeenCalled();
     expect(getUscisFormQuarter).not.toHaveBeenCalled();
     expect(employment).not.toHaveProperty("n400Quarter");
+  });
+
+  it("sends the usual premium I-140 days, and answers without them when that read fails", async () => {
+    getPremiumSpeed.mockResolvedValue({ as_of: "2026-12-20", through: "2026-12-20", cap: 16, min_week: 1, dated: [0, 4], undated: 0, rule: [0, 0, 0], weeks: [["2026-12-14", [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0, 1, 0, 0, 0]]] });
+    expect((await (await GET(ask())).json()).premiumI140).toEqual([9, 11]);
+    getPremiumSpeed.mockRejectedValue(new Error("down"));
+    const res = await GET(ask());
+    expect([res.status, (await res.json()).premiumI140]).toEqual([200, null]);
   });
 
   it("brings a known field office's own figures when the page names it, and reads no office for an unknown code", async () => {
