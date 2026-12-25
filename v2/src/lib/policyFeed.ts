@@ -144,12 +144,14 @@ export function buildFeed(all: readonly PolicyNotice[], today?: string): PolicyF
   const rows = all.filter((n) => n.type !== BILL_TYPE && !DECISION_TYPES.includes(n.type));
   const isAnnouncement = (n: PolicyNotice) =>
     ANNOUNCEMENT_TYPES.includes(n.type) || (n.type === WH_TYPE && !n.supersededBy && !awaitsRegister(n, today));
+  // A document can reach the feed under its final number days before the Register prints it: still coming until its day.
+  const notYet = (n: PolicyNotice) => n.status === "public-inspection" || (today !== undefined && n.publicationDate > today);
   const filed = rows
-    .filter((n) => n.status === "public-inspection" && !isAnnouncement(n) && n.type !== WH_TYPE)
+    .filter((n) => notYet(n) && !isAnnouncement(n) && n.type !== WH_TYPE)
     .sort((a, b) => (b.piFiled ?? "").localeCompare(a.piFiled ?? "") || byDateDesc(a, b));
   const signed = rows.filter((n) => awaitsRegister(n, today)).sort(byDateDesc);
   const register = foldCorrections(
-    rows.filter((n) => !isAnnouncement(n) && n.type !== WH_TYPE && n.status !== "public-inspection"),
+    rows.filter((n) => !isAnnouncement(n) && n.type !== WH_TYPE && !notYet(n)),
   );
   const announcements = rows.filter(isAnnouncement).sort(byDateDesc);
   return { register, filed, signed, announcements, bills, decisions, refugee };

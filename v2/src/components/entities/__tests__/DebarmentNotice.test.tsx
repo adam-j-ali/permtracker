@@ -45,16 +45,28 @@ describe("DebarmentNotice", () => {
     const body = document.body.textContent ?? "";
     expect(body).not.toMatch(/has ended/);
     expect(body).not.toMatch(/in the past/);
-    expect(body).toMatch(/barred from filing from Nov 1, 2026/);
+    expect(body).toMatch(/is barred from filing PERM applications from Nov 1, 2026/);
     expect(body).toMatch(/not started/);
   });
 
   it("says barred today when the period contains today", () => {
     render(<DebarmentNotice rows={[d()]} pageName="Hercules Staffing" today={TODAY} />);
     const body = document.body.textContent ?? "";
-    expect(body).toMatch(/is barred from filing today/);
+    expect(body).toMatch(/is barred today from filing PERM applications\./);
     expect(body).not.toMatch(/\(ended\)/);
     expect(body).not.toMatch(/not started/);
+  });
+
+  it("says what the bar stops, which differs by program", () => {
+    // 20 CFR 655.73(i): an H-2B bar stops every labor certification and LCA. 655.182(a): an H-2A one, that program.
+    const { rerender } = render(<DebarmentNotice rows={[d({ program: "h2b" })]} pageName="Hercules Staffing" today={TODAY} />);
+    expect(document.body.textContent ?? "").toMatch(/barred today from filing any labor certification application or LCA, PERM included\./);
+    rerender(<DebarmentNotice rows={[d({ program: "h2a" })]} pageName="Hercules Staffing" today={TODAY} />);
+    expect(document.body.textContent ?? "").toMatch(/barred today from the H-2A program\./);
+    rerender(<DebarmentNotice rows={[d(), d({ program: "h1b" })]} pageName="Hercules Staffing" today={TODAY} />);
+    expect(document.body.textContent ?? "").toMatch(
+      /barred today from filing PERM applications and having work visa and green card petitions approved\./,
+    );
   });
 
   it("still says ended for a period that has run out", () => {
@@ -84,7 +96,7 @@ describe("DebarmentNotice", () => {
         today={TODAY}
       />,
     );
-    expect(document.body.textContent ?? "").toMatch(/is barred from filing today/);
+    expect(document.body.textContent ?? "").toMatch(/is barred today from filing PERM applications\./);
   });
 
   it("renders nothing when there are no rows", () => {

@@ -20,6 +20,27 @@ export function debarredDays(from: string, to: string): string {
 export type DebarredProgram = "perm" | "h1b" | "h2a" | "h2b";
 const PROGRAM_SHORT: Record<DebarredProgram, string> = { perm: "PERM", h1b: "H-1B", h2a: "H-2A", h2b: "H-2B" };
 
+const PROGRAM_ORDER: readonly DebarredProgram[] = ["perm", "h1b", "h2a", "h2b"];
+
+/**
+ * What a debarment under each program stops, in the words after "barred from". They differ: a PERM one covers PERM
+ * alone (20 CFR 656.31(f)), an H-1B one stops USCIS approving the employer's work visa and green card petitions
+ * (20 CFR 655.810(d)), an H-2A one covers that program (20 CFR 655.182(a)), and an H-2B one stops every labor
+ * certification application and every LCA (20 CFR 655.73(i)).
+ */
+const DEBARRED_FROM: Record<DebarredProgram, string> = {
+  perm: "filing PERM applications",
+  h1b: "having work visa and green card petitions approved",
+  h2a: "the H-2A program",
+  h2b: "filing any labor certification application or LCA, PERM included",
+};
+
+/** What debarments under these programs stop, joined; a PERM one adds nothing beside an H-2B one. */
+export function debarredFrom(programs: readonly DebarredProgram[]): string {
+  const each = PROGRAM_ORDER.filter((p) => programs.includes(p) && !(p === "perm" && programs.includes("h2b"))).map((p) => DEBARRED_FROM[p]);
+  return each.length > 1 ? `${each.slice(0, -1).join(", ")} and ${each.at(-1)}` : (each[0] ?? "");
+}
+
 /** One row in force or still to start; a period that has ended isn't sent to the page. */
 export interface DebarredRow {
   program: DebarredProgram;
@@ -52,8 +73,6 @@ export interface DebarredAnswer {
   source: string | null;
 }
 
-const PROGRAM_ORDER: readonly DebarredProgram[] = ["perm", "h1b", "h2a", "h2b"];
-
 /**
  * What DOL's four debarment lists say about one employer, program by program. A name that isn't on them is "not named",
  * never "not suspended": a bar under another name, or a suspension DOL announces another way, isn't on these lists. A
@@ -75,6 +94,10 @@ export function debarredAnswer(picked: { slug: string; name: string }, lists: De
     );
     return [`${PROGRAM_SHORT[program]}: DOL's debarment list names ${each.join("; and ")}. Check that it's the same company.`];
   });
+  // An H-2B bar reaches the other lists' programs, so "the PERM list doesn't name it" can't stand alone beside one.
+  if (found.some((r) => r.program === "h2b" && r.from <= today)) {
+    lines.push("While an H-2B debarment lasts, the employer can't file any labor certification application or LCA with DOL, PERM included.");
+  }
   const quiet = PROGRAM_ORDER.filter((program) => !found.some((r) => r.program === program)).map((program) => PROGRAM_SHORT[program]);
   if (quiet.length) {
     const names = quiet.length > 1 ? `${quiet.slice(0, -1).join(", ")} and ${quiet.at(-1)}` : quiet[0];
