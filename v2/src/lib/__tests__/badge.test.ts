@@ -69,7 +69,7 @@ describe("badges", () => {
   it("offers a lot of badges across every group", () => {
     expect(BADGE_KINDS.length).toBeGreaterThanOrEqual(30);
     const groups = new Set(BADGE_DEFS.map((d) => d.group));
-    expect([...groups].sort()).toEqual(["DOL queues", "The record", "USCIS and consulates", "Visa bulletin", "Where cases sit"]);
+    expect([...groups].sort()).toEqual(["DOL queues", "State Department", "The record", "USCIS", "Visa bulletin", "Where cases sit"]);
     // Ids are addressable URLs, so they must be unique and URL-clean.
     expect(new Set(BADGE_KINDS).size).toBe(BADGE_KINDS.length);
     for (const id of BADGE_KINDS) expect(id, `${id} is not URL-safe`).toMatch(/^[a-z0-9-]+$/);
