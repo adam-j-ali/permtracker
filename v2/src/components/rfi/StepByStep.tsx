@@ -290,6 +290,8 @@ export function StageMoves({
     .filter((s) => s.moves !== null);
   if (rows.length === 0) return null;
   const recon = reconsiderationOutcome(exits);
+  // The sentence is about decided motions; the bar under it draws every move away from the step.
+  const motions = rows.find((r) => r.status === "RECONSIDERATION APPEALS")?.moves ?? null;
 
   return (
     <div>
@@ -300,6 +302,9 @@ export function StageMoves({
           </b>{" "}
           ({formatInt(recon.certified)} of {formatInt(recon.decided)}). Another {formatInt(recon.reopened)} were sent back for review or put
           on hold, and {formatInt(recon.refused)} were refused with a NORD or a denial.
+          {motions && motions.total > recon.decided
+            ? ` The bar below counts all ${formatInt(motions.total)}, with the ${formatInt(motions.total - recon.decided)} that went another way, such as on to an appeal.`
+            : ""}
         </p>
       ) : null}{" "}
       <ol className="mt-5 divide-y-2 divide-border border-2 border-border bg-card">
