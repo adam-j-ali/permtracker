@@ -1,6 +1,7 @@
 import { monthDay, monthYear } from "@convex/lib/months";
 import type { OutcomeDays } from "@/lib/db/outcomeDays";
-import { SpreadBar } from "@/components/data/FigureVisual";
+import { WaitBars } from "@/components/data/WaitBars";
+import { formatInt } from "@/lib/format";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
 const NAMES = { denied: "Denied", withdrawn: "Withdrawn" } as const;
@@ -10,33 +11,39 @@ function day(iso: string): string {
   return `${monthDay(iso) ?? iso}, ${iso.slice(0, 4)}`;
 }
 
+/**
+ * How long a denial or a withdrawal took from filing: the answer in one sentence, a bar for each on one scale in its
+ * status colour, then each one's middle half, count and dates in words.
+ */
 export function OutcomeDaysSection({ rows }: { rows: OutcomeDays[] }) {
   if (rows.length === 0) return null;
+  const says = rows.map((r) => `${NAMES[r.status].toLowerCase()} cases had their answer within ${formatInt(r.p50)} days`);
   return (
     <section id="how-long" className="mt-12">
       <h2 className={SECTION_TITLE}>How long those answers took</h2>{" "}
-      <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
-        Days from filing to the answer, for the cases in DOL&rsquo;s files. Half took the median or less. It isn&rsquo;t a
-        prediction for any one case.
-      </p>
-      <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+      <p className="mt-2 max-w-3xl text-base leading-relaxed">{`Half of the ${says.join(", and half of the ")}.`}</p>{" "}
+      <WaitBars
+        className="mt-5 max-w-3xl"
+        label="Days from filing to the answer"
+        rows={rows.map((r) => ({
+          key: r.status,
+          label: NAMES[r.status],
+          days: r.p50,
+          tone: r.status,
+          tip: `${NAMES[r.status]}\nHalf within ${formatInt(r.p50)} days\nMiddle half ${formatInt(r.p25)} to ${formatInt(r.p75)} days\n${formatInt(r.cases)} cases`,
+        }))}
+      />{" "}
+      <ul className="mt-4 max-w-3xl space-y-2 text-base text-soft">
         {rows.map((r) => (
-          <li key={r.status} className="border-2 border-border bg-card p-5">
+          <li key={r.status}>
             {" "}
-            <h3 className="font-heading text-lg font-bold">{NAMES[r.status]}</h3>{" "}
-            <p className="mt-2 font-heading text-4xl font-bold tabular-nums">{`${r.p50.toLocaleString("en-US")} days`}</p>{" "}
-            <div className="mt-3">
-              <SpreadBar p25={r.p25} median={r.p50} p75={r.p75} max={Math.max(...rows.map((x) => x.p75))} />
-            </div>{" "}
-            <p className="mt-1 text-base text-soft">
-              {`Median. The middle half took ${r.p25.toLocaleString("en-US")} to ${r.p75.toLocaleString("en-US")} days.`}
-            </p>{" "}
-            <p className="mt-3 text-base text-soft">
-              {`${r.cases.toLocaleString("en-US")} cases filed ${monthYear(r.filedFrom)} to ${monthYear(r.filedTo)}, answered ${day(r.decidedFrom)} to ${day(r.decidedTo)}.`}
-            </p>
+            {`${NAMES[r.status]}: the middle half took ${formatInt(r.p25)} to ${formatInt(r.p75)} days, over ${formatInt(r.cases)} cases filed ${monthYear(r.filedFrom)} to ${monthYear(r.filedTo)} and answered ${day(r.decidedFrom)} to ${day(r.decidedTo)}.`}
           </li>
         ))}
-      </ul>
+      </ul>{" "}
+      <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">
+        These are the cases in DOL&rsquo;s files. It isn&rsquo;t a prediction for any one case.
+      </p>
     </section>
   );
 }

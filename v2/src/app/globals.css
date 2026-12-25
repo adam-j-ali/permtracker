@@ -2182,6 +2182,9 @@ html.privacy-mask [data-private] ::placeholder {
   .report-rows > tr > td { @apply whitespace-nowrap; }
   .report-rows > tr > td:nth-child(n + 4) { @apply hidden sm:table-cell; }
   .report-rows > tr > td:last-child { @apply whitespace-normal pr-0; }
+  .day-col { @apply relative flex h-full flex-1 items-end; }
+  .day-bar { @apply block w-full border-t-2 border-data-info-ink bg-chart-blue; }
+  .day-bar.day-bar-most { @apply bg-data-info; }
   .bar-slot { @apply relative flex h-full items-end; }
   .bar-stack { @apply relative flex w-full flex-col-reverse border-t-2 border-foreground; }
   .bar-name { @apply block overflow-visible whitespace-nowrap text-center; }

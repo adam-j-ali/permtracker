@@ -1,0 +1,70 @@
+import { Fragment } from "react";
+
+import { ChartTips } from "@/components/data/ChartTips";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { formatDays } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+/**
+ * How long a wait takes, as one filled bar from day zero to the day half were done. The length is the wait, the figure
+ * is printed on the row, and what the bar can't carry (the middle half, nine in ten) is in words beside it.
+ * Money and counts have their own charts: this bar is for days only.
+ */
+
+/** Whose wait it is: the subject or the reader in lime, people or everyone in blue, another source's figure in orange, an outcome in its status colour. */
+export type WaitTone = "own" | "everyone" | "source" | "denied" | "withdrawn";
+
+// The soft fills are under 3:1 on the paper, so each bar ends in an ink cap that passes.
+const FILL: Record<WaitTone, string> = {
+  own: "bg-primary border-foreground",
+  everyone: "bg-chart-blue border-data-info-ink",
+  source: "bg-chart-orange border-data-warn-ink",
+  denied: "bg-chart-red border-data-bad-ink",
+  withdrawn: "bg-chart-purple border-data-purple-ink",
+};
+
+/** One bar on a scale that ends at `top` days. The tip shows inside a ChartTips; the caller prints the figure. */
+export function WaitTrack({ days, top, tone = "everyone", tip, thin = false, onTint = false }: { days: number; top: number; tone?: WaitTone; tip: string; thin?: boolean; /** On the tint, where the sage track disappears. */ onTint?: boolean }) {
+  const width = top > 0 ? Math.min(100, Math.max(1, (days / top) * 100)) : 0;
+  return (
+    <span aria-hidden="true" data-tip={tip} className={cn("block", onTint ? "bg-card" : "bg-sage", thin ? "h-2.5" : "h-4")}>
+      <span className={cn("block h-full border-r-[3px]", FILL[tone])} style={{ width: `${Math.round(width * 10) / 10}%` }} />
+    </span>
+  );
+}
+
+export interface WaitBar {
+  key: string;
+  /** Whose wait: printed on the row. Left out where the card around the bar already says it. */
+  label?: string;
+  days: number;
+  tone?: WaitTone;
+  /** The readout, lines split by "\n"; by default the name and the days by which half were done. */
+  tip?: string;
+}
+
+/** One bar a row on one scale, each row's name and days printed over its bar. */
+export function WaitBars({ rows, label, max, className }: { rows: readonly WaitBar[]; label: string; /** Cards read side by side share one scale. */ max?: number; className?: string }) {
+  const top = Math.max(max ?? 0, ...rows.map((r) => r.days));
+  if (top <= 0) return null;
+  return (
+    <ChartTips label={label} className={className}>
+      <ul className="grid grid-cols-1 gap-2">
+        {rows.map((r) => (
+          <Fragment key={r.key}>
+            {" "}
+            <li>
+              {r.label ? (
+                <span className="flex items-baseline justify-between gap-x-3 text-sm leading-snug">
+                  <span className="min-w-0">{keepWhole(r.label)}</span>{" "}
+                  <span className="shrink-0 font-bold tabular-nums">{formatDays(r.days)}</span>
+                </span>
+              ) : null}{" "}
+              <WaitTrack days={r.days} top={top} tone={r.tone} tip={r.tip ?? `${r.label ?? label}\nHalf done within ${formatDays(r.days)}`} />
+            </li>
+          </Fragment>
+        ))}
+      </ul>
+    </ChartTips>
+  );
+}

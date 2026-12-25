@@ -7,7 +7,7 @@ import { lowerFirst } from "@convex/lib/format";
 
 /**
  * The two pictures on the waiting side's home, worked out here so the scale and where "You" sits are one tested rule:
- * the person's days among people like them (the middle half, the median, their own day), and their priority date
+ * the person's days among people like them, and their priority date
  * against this month's Final Action cutoff. Each answer is in percent of the bar's width, 0 at the left.
  */
 
@@ -74,41 +74,9 @@ export function peerHistogram(bins: ReportedBins | null | undefined, days: numbe
   return { bars, total, before, beforeDay, words };
 }
 
-export interface SpreadPicture {
-  /** The scale's right end, in days. */
-  top: number;
-  /** Any day on the scale, in percent: the bar's own marks are drawn with it. */
-  at: (days: number) => number;
-  /** The middle half's two ends, the median and the person's own day, in percent. */
-  from: number;
-  to: number;
-  median: number;
-  you: number;
-  youAnchor: Anchor;
-  /** Where the person's day falls against the middle half. */
-  where: "before" | "within" | "past";
-}
-
 const clampPct = (n: number) => Math.min(100, Math.max(0, n));
 
-/** The middle half as a band, the median as a mark and the person's own day, on a scale that holds all of them. */
-export function spreadPicture(s: PeerSpread): SpreadPicture {
-  const top = daysScaleTop([s.p75, s.median, s.days]);
-  const at = (d: number) => clampPct((Math.max(0, d) / top) * 100);
-  const you = at(s.days);
-  return {
-    top,
-    at,
-    from: at(s.p25),
-    to: at(s.p75),
-    median: at(s.median),
-    you,
-    youAnchor: you < 12 ? "start" : you > 88 ? "end" : "middle",
-    where: s.days < s.p25 ? "before" : s.days <= s.p75 ? "within" : "past",
-  };
-}
-
-/** The picture in one sentence, for a screen reader. */
+/** Where the person's day falls among everyone's, in one sentence. */
 export function spreadWords(s: PeerSpread): string {
   const where = s.days < s.p25 ? "before the middle half" : s.days <= s.p75 ? "inside the middle half" : "past the middle half";
   return `The middle half of these cases were decided between days ${formatInt(s.p25)} and ${formatInt(s.p75)}, half by day ${formatInt(s.median)}, and yours, at day ${formatInt(s.days)}, is ${where}.`;

@@ -2,7 +2,10 @@ import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
+import { ChartTips } from "@/components/data/ChartTips";
 import { TrendChip } from "@/components/data/FigureRow";
+import { DaysColumns } from "@/components/data/DaysColumns";
+import { WaitTrack } from "@/components/data/WaitBars";
 import { ListPages } from "@/components/ui/list-pages";
 import { postNameFromSlug } from "@/lib/consular/postName";
 import { formatInt, formatDays } from "@/lib/format";
@@ -11,7 +14,6 @@ import type { SourceKind } from "@/lib/sourceKind";
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { daysScaleTop } from "@/lib/greenCard/pictures";
-import { MiddleHalfBar } from "./MiddleHalfBar";
 
 /** A list's page on a phone, where `pages` asks for one. */
 const PHONE_STEPS = 5;
@@ -27,10 +29,10 @@ function keepNote(note: string): ReactNode {
 /**
  * How long each step took, from every case people reported (src/lib/reportedSummary.ts), drawn first and said
  * second (the owner's rule: pictures before words). One row per step on one scale of days, so the steps compare by
- * eye down the list: the middle half of the cases as a bar, the median as a solid tick, and a small chart of the
+ * eye down the list: a bar filled to the day half the cases were done, and a small chart of the
  * median by the month each case finished. The row's own lines hold the step, its count, the median and which way
- * it moved. Everything else about the step (its window, whose record, the middle half and the 6 months before in
- * numbers, each month's median and count) sits in the row's fold, a native `<details>`, so it stays in the page for
+ * it moved. Everything else about the step (its window, whose record, how many took how long, the middle half and the
+ * 6 months before in numbers, each month's median and count) sits in the row's fold, a native `<details>`, so it stays in the page for
  * search and screen readers, open or shut. A step with too few cases shows a hatched bar (the site's mark for "not
  * known yet") and says how many it has, never a figure. Server-rendered, no client code.
  *
@@ -39,13 +41,13 @@ function keepNote(note: string): ReactNode {
  */
 
 /**
- * Another source's figure for a span people's steps also measure, drawn on those steps' bars so every source sits on
- * one scale (src/lib/db/stepMarks.ts): the agency's own as a dashed line (USCIS's median for the I-140), and what we
- * measured ourselves as a ring (our count of DOL's decisions, the receipt sample). The row says each in words.
+ * Another source's figure for a span people's steps also measure, drawn as its own named bar under those steps' bars,
+ * so every source sits on one scale (src/lib/db/stepMarks.ts): USCIS's median for the I-140, our count of DOL's
+ * decisions, the receipt sample.
  */
 export interface AgencyMark {
   days: number;
-  /** Whose figure it is, which picks how it's drawn; the agency's when left out. */
+  /** Whose figure it is; the agency's when left out. */
   kind?: SourceKind;
   /** What it covers, as a sentence for the row's fold. */
   note?: string;
@@ -61,13 +63,20 @@ const cases = (n: number) => `${formatInt(n)} ${n === 1 ? "case" : "cases"}`;
 const monthName = (ym: string) =>
   new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", timeZone: "UTC" });
 
+const monthLine = (m: StepMonth) =>
+  m.median !== null
+    ? `${monthName(m.month)}: ${formatDays(m.median)}, ${cases(m.n)}`
+    : m.n === 0
+      ? `${monthName(m.month)}: none finished`
+      : `${monthName(m.month)}: ${cases(m.n)}, too few for a median`;
+
 /** A row's last line: the bar, then its months. The key's scale uses the same columns, so every bar meets it. */
 const BAR_LINE = "grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-4 sm:grid-cols-[minmax(0,1fr)_6rem]";
 
 /** One scale for a set of steps and the agency's marks on them: up to a whole 60 days past the widest, so the axis reads as chosen. */
 function scaleOf(steps: readonly Figure[], marks: readonly AgencyMark[]): number {
   const ids = new Set(steps.map((s) => s.id));
-  return daysScaleTop([...steps.map((s) => s.p75 ?? 0), ...marks.filter((m) => m.steps.some((id) => ids.has(id))).map((m) => m.days)]);
+  return daysScaleTop([...steps.map((s) => s.median ?? 0), ...marks.filter((m) => m.steps.some((id) => ids.has(id))).map((m) => m.days)]);
 }
 
 /**
@@ -83,21 +92,15 @@ function MonthBars({ months }: { months: readonly StepMonth[] }) {
       {months.map((m) => (
         <span
           key={m.month}
+          data-tip={monthLine(m)}
           // The info blue, 4.5:1 on the tint in light and 6.4:1 in dark, past a chart mark's 3:1. The pale chart blue was 1.6:1.
-          className={cn("flex-1", m.median === null ? null : "bg-data-info")}
+          className={cn("flex-1", m.median === null ? "h-full" : "bg-data-info")}
           style={m.median === null ? undefined : { height: `${Math.max(12, (m.median / top) * 100)}%` }}
         />
       ))}
     </span>
   );
 }
-
-const monthLine = (m: StepMonth) =>
-  m.median !== null
-    ? `${monthName(m.month)}: ${formatDays(m.median)}, ${cases(m.n)}`
-    : m.n === 0
-      ? `${monthName(m.month)}: none finished`
-      : `${monthName(m.month)}: ${cases(m.n)}, too few for a median`;
 
 /**
  * A row's head: the step, its count under it, and its figure on the right. On a phone the step takes the whole
@@ -124,23 +127,41 @@ function Head({ s, count, figure, countInFold }: { s: Figure; count: string; fig
   );
 }
 
+/** Another source's figure as its own named bar on the steps' scale. */
+function MarkBar({ m, top }: { m: AgencyMark; top: number }) {
+  const words = `${m.name}: ${m.value === formatDays(m.days) ? "" : "about "}${formatDays(m.days)}`;
+  return (
+    <span data-mark="" className={cn(BAR_LINE, "mt-1.5")}>
+      {" "}
+      <span className="block">
+        <span className="mb-0.5 block text-sm tabular-nums text-soft">{keepWhole(words)}</span>{" "}
+        <WaitTrack days={m.days} top={top} tone="source" tip={`${m.name}\n${m.value}`} thin onTint />
+      </span>
+    </span>
+  );
+}
+
 const SUMMARY =
   "step-row";
 const FOLD = "px-3 pb-4 pl-8 text-sm leading-relaxed text-soft [&>*+*]:mt-1.5";
 
 function StepRow({
   s,
-  pct,
+  top,
   marks,
+  shared,
   placeName,
 }: {
   s: Figure;
-  pct: (d: number) => string;
+  top: number;
   marks: readonly AgencyMark[];
+  /** The marks drawn once over the list, because they cover more than one of its steps. */
+  shared: readonly AgencyMark[];
   placeName: (slug: string) => string;
 }) {
   const trend = stepTrend(s);
   const own = marks.filter((m) => m.steps.includes(s.id));
+  const under = own.filter((m) => !shared.includes(m));
   // A figure over every consulate that is mostly one consulate's cases says which, in the open: that consulate's
   // wait isn't everyone's (lib_reported_summary.most_at).
   const most = s.mostAt ? { ...s.mostAt, name: placeName(s.mostAt.post) } : null;
@@ -157,7 +178,7 @@ function StepRow({
             figure={
               <>
                 <span className="whitespace-nowrap">
-                  <span className="text-sm text-muted-foreground">median</span>{" "}
+                  <span className="text-sm text-muted-foreground">half done within</span>{" "}
                   <span className="font-heading text-lg font-bold tabular-nums">{formatDays(s.median!)}</span>
                 </span>{" "}
                 {trend ? <TrendChip trend={trend} className="whitespace-nowrap" /> : null}
@@ -165,15 +186,11 @@ function StepRow({
             }
           />{" "}
           <span className={cn(BAR_LINE, "mt-2")}>
-            <MiddleHalfBar s={s} pct={pct} marks={own} />{" "}
+            <WaitTrack days={s.median!} top={top} tip={`${s.label}\nHalf done within ${formatDays(s.median!)}\nMiddle half ${formatInt(s.p25!)} to ${formatDays(s.p75!)}\n${cases(s.n)}`} onTint />{" "}
             <MonthBars months={s.months} />
           </span>{" "}
-          {own.map((m) => (
-            <Fragment key={m.name}>
-              <span className="mt-1.5 block pl-5 text-sm tabular-nums text-soft max-sm:hidden">
-                {keepWhole(`${m.name}: ${m.value === formatDays(m.days) ? "" : "about "}${formatDays(m.days)}`)}
-              </span>{" "}
-            </Fragment>
+          {under.map((m) => (
+            <MarkBar key={m.name} m={m} top={top} />
           ))}
           {average ? <span className="mt-1.5 block pl-5 text-sm tabular-nums text-soft max-sm:hidden sm:text-right">{average}</span> : null}{" "}
           {most ? (
@@ -184,14 +201,7 @@ function StepRow({
         </summary>{" "}
         <div className={FOLD}>
           <p>{`${cases(s.n)} finished in ${windowText(s.windowDays)}, ${s.verified ? "DOL's record" : "self-reported"}.`}</p>{" "}
-          {/* A phone's closed row leaves these out, so they're said here. */}
-          {own.map((m) => (
-            <Fragment key={m.name}>
-              <p className="tabular-nums sm:hidden">
-                {keepWhole(`${m.name}: ${m.value === formatDays(m.days) ? "" : "about "}${formatDays(m.days)}`)}
-              </p>{" "}
-            </Fragment>
-          ))}
+          {/* A phone's closed row leaves the average out, so it's said here. */}
           {average ? <p className="tabular-nums sm:hidden">{average}</p> : null}{" "}
           {"note" in s && s.note ? <p>{keepNote(s.note)}</p> : null}{" "}
           {most ? (
@@ -208,9 +218,10 @@ function StepRow({
           {trend ? <p>{`${trend.text} ${trend.dir === "level" ? "from" : "than"} the 6 months before (${formatDays(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
           {own.map((m) => (
             <Fragment key={m.name}>
-              <p>{keepWhole(`The ${m.kind === "measured" ? "ring" : "dashed line"} is ${m.name.replace(/^Our/, "our")}: ${m.value}.${m.note ? ` ${m.note}` : ""}`)}</p>{" "}
+              <p>{keepWhole(`${m.name}: ${m.value}.${m.note ? ` ${m.note}` : ""}`)}</p>{" "}
             </Fragment>
           ))}{" "}
+          <DaysColumns bins={s.bins} />{" "}
           {s.months.length ? (
             <>
               <p className="font-bold text-foreground">By the month each case finished</p>{" "}
@@ -267,43 +278,17 @@ function WaitingRow({ s, agency, shareHref }: { s: Figure; agency?: string; shar
   );
 }
 
-/** The key and the scale over the rows: what the tick, the bar and any dashed mark mean, and the days they sit on. */
-function Key({ span, marks, months, legend }: { span: number; marks: readonly AgencyMark[]; months: boolean; legend: boolean }) {
+/** The scale over the rows: the days every bar sits on. */
+function Scale({ span, months }: { span: number; months: boolean }) {
   return (
-    <div aria-hidden="true" className="bg-tint px-3 pb-2 pt-3 text-sm text-muted-foreground">
-      {legend || marks.length ? (
-        <span className="mb-2 flex flex-wrap items-center gap-x-5 gap-y-1">
-          {legend ? (
-            <>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-4 w-[3px] bg-foreground" /> median
-              </span>{" "}
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-3 w-6 border-x-2 border-data-info-ink bg-chart-blue" /> middle half
-              </span>{" "}
-            </>
-          ) : null}
-          {marks.some((m) => m.kind !== "measured") ? (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-4 w-0 border-l-2 border-dashed border-foreground" /> the agency&apos;s own figure
-            </span>
-          ) : null}{" "}
-          {marks.some((m) => m.kind === "measured") ? (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block size-3 rounded-full border-2 border-foreground bg-card" /> our own count
-            </span>
-          ) : null}
-        </span>
-      ) : null}{" "}
-      <span className={BAR_LINE}>
-        {/* The site's own rule sets the figures in ticks in mono (docs/DESIGN_SYSTEM.md, Type). */}
-        <span className="relative block h-5 font-mono tabular-nums" /* taste-skill-ignore */>
-          <span className="absolute left-0">0</span>{" "}
-          <span className="absolute left-1/2 -translate-x-1/2">{formatInt(span / 2)}</span>{" "}
-          <span className="absolute right-0">{`${formatInt(span)} days`}</span>
-        </span>{" "}
-        <span className="text-right">{months ? "by month" : null}</span>
-      </span>
+    <div aria-hidden="true" className={cn(BAR_LINE, "bg-tint px-3 pb-2 pt-3 text-sm text-muted-foreground")}>
+      {/* The site's own rule sets the figures in ticks in mono (docs/DESIGN_SYSTEM.md, Type). */}
+      <span className="relative block h-5 font-mono tabular-nums" /* taste-skill-ignore */>
+        <span className="absolute left-0">0</span>{" "}
+        <span className="absolute left-1/2 -translate-x-1/2">{formatInt(span / 2)}</span>{" "}
+        <span className="absolute right-0">{`${formatInt(span)} days`}</span>
+      </span>{" "}
+      <span className="text-right">{months ? "by month" : null}</span>
     </div>
   );
 }
@@ -313,7 +298,7 @@ export function StepFigures({
   scaleFrom,
   marks = [],
   legend = true,
-  label = "Days each step took, the median and the middle half",
+  label = "Days by which half of the cases were done, step by step",
   allHref,
   placeNames,
   pages,
@@ -324,7 +309,7 @@ export function StepFigures({
   scaleFrom?: readonly Figure[];
   /** The agency's figures for the same spans, drawn on the steps they measure. */
   marks?: readonly AgencyMark[];
-  /** What the tick and the bar mean, over the scale: said once when several lists share one scale. */
+  /** Why the median comes first, under the list: said once when several lists share one page. */
   legend?: boolean;
   /** What the list shows, for a screen reader. */
   label?: string;
@@ -341,31 +326,40 @@ export function StepFigures({
   const drawn = steps.filter((s) => s.median !== null && s.p25 !== null && s.p75 !== null);
   if (drawn.length === 0) return null;
   const span = scaleOf((scaleFrom ?? drawn).filter((s) => s.median !== null), marks);
-  const pct = (d: number) => `${Math.min(100, (d / span) * 100)}%`;
   const ids = new Set(drawn.map((s) => s.id));
   const shownMarks = marks.filter((m) => m.steps.some((id) => ids.has(id)));
+  // A figure over several of these steps (USCIS's median counts premium and regular I-140s together) is drawn once,
+  // over the rows: under each row it would read as that step's own.
+  const shared = shownMarks.filter((m) => drawn.filter((s) => m.steps.includes(s.id)).length > 1);
   const placeName = (slug: string) => placeNames?.[slug] ?? postNameFromSlug(slug);
   return (
     <div className={className}>
       {/* Each row is its own tint on the page's ground, 2px apart: the ground between them parts the rows, as the
           figure row's frame does, with no rule drawn. */}
       <div className="grid gap-0.5">
-        <Key
+        <Scale
           span={span}
-          marks={shownMarks}
-          legend={legend}
           months={drawn.some((s) => s.months.filter((m) => m.median !== null).length >= 2)}
         />{" "}
-        <ul id={pages?.id} aria-label={label} className="grid gap-0.5 scroll-mt-24">
-          {drawn.map((s) => (
-            <Fragment key={s.id}>
-              {" "}
-              <StepRow s={s} pct={pct} marks={shownMarks} placeName={placeName} />
-            </Fragment>
-          ))}
-        </ul>
+        <ChartTips label={label}>
+          {shared.length ? (
+            <div className="mb-0.5 bg-tint px-3 pb-3 pt-1">
+              {shared.map((m) => (
+                <MarkBar key={m.name} m={m} top={span} />
+              ))}
+            </div>
+          ) : null}{" "}
+          <ul id={pages?.id} aria-label={label} className="grid gap-0.5 scroll-mt-24">
+            {drawn.map((s) => (
+              <Fragment key={s.id}>
+                {" "}
+                <StepRow s={s} top={span} marks={shownMarks} shared={shared} placeName={placeName} />
+              </Fragment>
+            ))}
+          </ul>
+        </ChartTips>
       </div>{" "}
-      {/* Said once for every row, on the list that carries the key. */}
+      {/* Said once for every row, on the first list. */}
       {legend && drawn.some((s) => averageWords(s)) ? <p className="mt-3 max-w-3xl text-sm leading-relaxed text-soft">{WHY_MEDIAN}</p> : null}{" "}
       {pages ? <ListPages listId={pages.id} total={drawn.length} phonePerPage={PHONE_STEPS} paramKey={pages.id} noun={pages.noun} /> : null}{" "}
       {allHref ? (
@@ -467,7 +461,7 @@ export function StepsByStage({
   const H = headingLevel === 3 ? "h3" : "h4";
   // One scale for the whole page, so a PERM bar and an I-485 bar compare by eye.
   const measured = steps.filter((s) => s.median !== null);
-  // The key says what the tick and the bar mean once, over the first stage that draws any.
+  // Why the median comes first is said once, under the first stage that draws any.
   const keyed = stages.find((st) => stepsIn(measured, ...st.groups).length > 0)?.title;
   return (
     <div className="grid grid-cols-1 gap-8">

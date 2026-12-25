@@ -62,7 +62,7 @@ import { SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { getSampleSteps } from "@/lib/db/uscisSample";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
-import { SpreadBar } from "@/components/data/FigureVisual";
+import { WaitBars } from "@/components/data/WaitBars";
 import { PagePicture } from "@/components/ui/page-picture";
 
 /**
@@ -162,9 +162,8 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
   const i140 = step("i140-premium");
   if (!gc && !perm && !i140) return null;
   // The three bars share one scale from day zero.
-  const max = Math.max(...[gc, perm, i140].map((s) => s?.p75 ?? 0));
-  const spread = (s: NonNullable<typeof gc>) =>
-    s.p25 !== null && s.p75 !== null ? <SpreadBar p25={s.p25} median={s.median!} p75={s.p75} max={max} /> : undefined;
+  const max = Math.max(...[gc, perm, i140].map((s) => s?.median ?? 0));
+  const bar = (s: NonNullable<typeof gc>) => <WaitBars label={s.label} rows={[{ key: s.id, days: s.median! }]} max={max} className="max-w-36" />;
   const half = (s: NonNullable<typeof gc>) => (s.p25 !== null && s.p75 !== null ? `. The middle half took ${formatInt(s.p25)} to ${formatInt(s.p75)} days` : "");
   return (
     <FigureRow className="mt-8">
@@ -174,7 +173,7 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
           value={`${formatInt(gc.median!)} days`}
           more={pick(gc, "I-485 filed to green card")}
           trend={stepTrend(gc) ?? undefined}
-          visual={spread(gc)}
+          visual={bar(gc)}
           note={`median of ${formatInt(gc.n)} decided in ${windowText(gc.windowDays)}${gc.before ? ", against the 6 months before" : ""}${half(gc)}`}
         />
       ) : null}
@@ -184,7 +183,7 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
           value={`${formatInt(perm.median!)} days`}
           more={pick(perm, "PERM filed to decided")}
           trend={stepTrend(perm) ?? undefined}
-          visual={spread(perm)}
+          visual={bar(perm)}
           note={`median of ${formatInt(perm.n)} decided in ${windowText(perm.windowDays)}${perm.before ? ", against the 6 months before" : ""}${half(perm)}`}
         />
       ) : null}
@@ -194,7 +193,7 @@ function Headline({ summary, pickable }: { summary: ReportedSummary; pickable: R
           value={`${formatInt(i140.median!)} days`}
           more={pick(i140, "PERM-based I-140 with premium")}
           trend={stepTrend(i140) ?? undefined}
-          visual={spread(i140)}
+          visual={bar(i140)}
           note={`median of ${formatInt(i140.n)} decided in ${windowText(i140.windowDays)}${i140.before ? ", against the 6 months before" : ""}${half(i140)}`}
         />
       ) : null}

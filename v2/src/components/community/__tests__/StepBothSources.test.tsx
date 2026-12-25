@@ -85,8 +85,8 @@ describe("StepBothSources", () => {
     headlines.mockResolvedValue({ i140: I140, i485: I485 });
     summary.mockResolvedValue(SUMMARY);
     const root = await draw({ groups: ["i140", "i485"], here: "/uscis-processing-times" });
-    // The sources switch is a group too, named by its own label: the step groups carry theirs in aria-label.
-    const groups = [...root.querySelectorAll('[role="group"][aria-label]')];
+    // The sources switch is a group too, named by its own label: the step groups carry theirs in aria-label, and each list's chart is left out.
+    const groups = [...root.querySelectorAll('[role="group"][aria-label]:not(.chart-tips)')];
     expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual(["The I-140", "The I-485"]);
     // Each group holds both sources: the agency's card and people's rows.
     for (const g of groups) {
@@ -116,11 +116,11 @@ describe("StepBothSources", () => {
     expect(text).toContain("Oct 2026: 3 cases, too few for a median");
     expect(text).toContain("Nov 2026: 71 days, 14 cases");
     // The agency's wait on the steps that measure the same span, and only there.
-    expect(text).toContain("The dashed line is USCIS's median: 3.9 months.");
+    expect(text).toContain("USCIS's median: 3.9 months.");
     const premium = [...root.querySelectorAll("li")].find((li) => li.textContent?.includes("premium"))!;
     const bio = [...root.querySelectorAll("li")].find((li) => li.textContent?.includes("biometrics"))!;
-    expect(premium.querySelectorAll(".border-dashed").length).toBe(1);
-    expect(bio.querySelectorAll(".border-dashed").length).toBe(0);
+    expect(premium.querySelectorAll("[data-mark]").length).toBe(1);
+    expect(bio.querySelectorAll("[data-mark]").length).toBe(0);
     // A step people rarely report: its counts, never a figure.
     expect(text).toContain("I-485 filed to travel document");
     expect(text).toContain("12 ever reported");
@@ -142,14 +142,14 @@ describe("StepBothSources", () => {
     // Every fold starts shut, and the picture carries no words of its own to a screen reader.
     expect(root.querySelectorAll("details[open]")).toHaveLength(0);
     for (const bar of root.querySelectorAll(".bg-chart-blue")) expect(bar.closest('[aria-hidden="true"]')).not.toBeNull();
-    // Each step's row says its name and six words more at most ("79 cases median 64 days 7 days slower"), and one more short line where another
+    // Each step's row says its name and seven words more at most ("79 cases half done within 64 days 7 days slower"), and one more short line where another
     // source measures the same step ("USCIS's median: about 119 days"), where a
     // card said about 60: its count line, its median sentence, the 6 months before and each month's median.
     const rows = [...root.querySelectorAll('li[data-source-kind="community"]')];
     expect(rows).toHaveLength(3);
     for (const row of rows) {
       const name = row.querySelector(".font-heading")!.textContent!.replace(/\s+/g, " ");
-      expect(words(facing(row as HTMLElement)) - words(name), name).toBeLessThanOrEqual(row.querySelector(".border-dashed") ? 10 : 6);
+      expect(words(facing(row as HTMLElement)) - words(name), name).toBeLessThanOrEqual(row.querySelector("[data-mark]") ? 11 : 7);
     }
   });
 

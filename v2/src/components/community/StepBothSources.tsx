@@ -35,7 +35,7 @@ const SHOWN_ROWS = 10;
  *
  * Picture first (Dec 1 2026): each step group is one pair, the agency's figure card beside people's steps drawn as
  * bars on one scale of days (StepFigures). Where the agency's figure is itself a wait for the same span (USCIS's
- * median for the I-140), it's a dashed mark on those bars, and what we measured ourselves is a ring (getStepMarks), so
+ * median for the I-140), or we measured it ourselves, it's a named bar under theirs (getStepMarks), so
  * every source compares by eye on one scale. The card shows its figure and its date. The sentence behind that figure sits in the card's fold.
  *
  * Each side reads on its own: a failed read loses only its side and says so. A step people rarely report (the wage
@@ -144,7 +144,7 @@ export async function StepBothSources({
   }
 
   const measuredAll = groups.flatMap((g) => stepsIn(summary.steps, g)).filter((s) => s.median !== null);
-  // The key says what the tick and the bar mean once, over the first group that draws any.
+  // Why the median comes first is said once, under the first group that draws any.
   const keyed = groups.find((g) => measuredAll.some((s) => s.group === g));
   // The cases behind these figures, newest first, and the search's filter for all like them: one form's where the
   // steps share one, else the whole reported list. A failed read loses only the table.

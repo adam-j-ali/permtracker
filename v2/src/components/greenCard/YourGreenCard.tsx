@@ -26,7 +26,7 @@ import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { longDate, monthTick, monthYear, shortDate } from "@convex/lib/months";
-import { MiddleHalfBar } from "@/components/community/MiddleHalfBar";
+import { WaitBars } from "@/components/data/WaitBars";
 import { NvcOwnMore } from "@/components/consular/NvcOwnMore";
 import { WindowBar } from "@/components/data/WindowBar";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
@@ -37,7 +37,6 @@ import {
   linePicture,
   lineWords,
   peerHistogram,
-  spreadPicture,
   spreadWords,
   type Anchor,
   type FinalActionReading,
@@ -866,41 +865,25 @@ function YouChip({ at, anchor, children }: { at: number; anchor: Anchor; childre
 }
 
 /**
- * The person's days among the people who reported the same step: the middle half of everyone's as a band, the median
- * as a tick (the timelines page's own bar, MiddleHalfBar) and their own day as a lime "You", on one scale of days.
+ * The person's days among the people who reported the same step: how many took how long, with the person's own bar
+ * marked. A figure stored before those counts were kept draws two bars instead, the person's days and everyone's.
  */
 function PeerSpreadChart({ s, step = null }: { s: PeerSpread; step?: string | null }) {
   const h = peerHistogram(s.bins, s.days);
   if (h) return <PeerHistogramChart h={h} days={s.days} step={step} />;
-  const p = spreadPicture(s);
-  const pct = (d: number) => `${p.at(d)}%`;
   return (
     <div className="mt-4">
-      <p className="sr-only">{spreadWords(s)}</p>{" "}
-      <div aria-hidden="true">
-        <div className="relative h-8">
-          <YouChip at={p.you} anchor={p.youAnchor} />
-        </div>{" "}
-        <MiddleHalfBar s={s} pct={pct}>
-          <YouPost at={p.you} />
-        </MiddleHalfBar>{" "}
-        <div className="mt-2 flex justify-between font-mono text-sm text-muted-foreground">
-          <span>0</span>{" "}
-          <span>{`${p.top.toLocaleString("en-US")} days`}</span>
-        </div>{" "}
-        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3 w-5 border-x-2 border-data-info-ink bg-chart-blue" /> Middle half
-          </span>{" "}
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-4 w-[3px] bg-foreground" />{" "}
-            <span>
-              {"Half by day "}
-              <span className="font-mono">{s.median.toLocaleString("en-US")}</span>
-            </span>
-          </span>
-        </div>
-      </div>{" "}
+      <p className="text-base font-semibold" data-answer="">
+        {spreadWords(s)}
+      </p>{" "}
+      <WaitBars
+        className="mt-3"
+        label={`Your days so far against everyone's${step ? `, ${step}` : ""}`}
+        rows={[
+          { key: "you", label: "You, so far", days: s.days, tone: "own", tip: `You, so far\nDay ${formatInt(s.days)}` },
+          { key: "everyone", label: "Half of everyone, by", days: s.median },
+        ]}
+      />{" "}
       {/* The same figures to read at a glance: the person's days so far against people's usual and slower days. */}
       <StepDaysTable
         caption={`Days from filing${step ? `, ${step}` : ""}`}
