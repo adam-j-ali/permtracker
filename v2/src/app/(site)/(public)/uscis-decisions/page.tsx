@@ -49,6 +49,7 @@ import {
   type DecisionSort,
   type DecisionsAsk,
 } from "@/lib/uscisDecisions";
+import { settledThrough } from "@/lib/uscisMonthPace";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { MONTH_FORMS } from "@convex/lib/monthAlerts";
@@ -129,6 +130,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days);
   const today = easternDay();
   const weekSaid = weekAnswer(weeks, ask.form);
+  const finished = overTime?.days ? settledThrough(overTime.days) : null;
   const dayName = (d: string) => (d === today ? "Today so far" : dayWords(d));
   const quiet = quietDaysSentence(quietDays(days, today));
   const groupWord = ask.group === "all" ? "decided" : (SAMPLE_GROUP_WORD[ask.group] ?? ask.group).toLowerCase();
@@ -187,6 +189,17 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
             <h2 id="day-totals" className="font-heading text-xl font-bold">
               {ask.day === today ? "Decisions today so far" : `Decisions on ${dayName(ask.day)}`}
             </h2>{" "}
+            {/* A day is whole only once its cases have been looked at again, so a new day's low count reads as low. */}
+            {finished && ask.day > finished ? (
+              <p className="mt-2 max-w-2xl text-base">
+                We&apos;re still counting this day, so its numbers will grow.{" "}
+                {days.includes(finished) ? (
+                  <Link href={href({ day: finished })} className="link inline-flex min-h-11 items-center">
+                    {`See ${dayName(finished)}, the last full day`}
+                  </Link>
+                ) : null}
+              </p>
+            ) : null}{" "}
             <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
               {TILES.map((t) => {
                 const n = got.counts.group[t.group] ?? 0;
