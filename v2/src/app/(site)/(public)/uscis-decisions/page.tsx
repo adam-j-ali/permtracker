@@ -13,9 +13,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { DownloadSimpleIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
 import { DecisionsByDay } from "@/components/uscis/DecisionsByDay";
@@ -38,6 +40,8 @@ import {
   DECISION_GROUPS,
   DECISIONS_PATH,
   DECISIONS_PER,
+  DECISIONS_CSV_MAX,
+  decisionsCsvHref,
   decisionsFormFields,
   decisionsHref,
   goneDay,
@@ -57,6 +61,7 @@ import { easternDay } from "@convex/lib/time";
 
 import { DECISIONS_FRAME, DecisionsHead, DecisionsSkeleton } from "./DecisionsShell";
 import { formatInt } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 // Rendered per request: it reads its filters from the address. A day's rows are read once per half hour per server
 // copy (src/lib/db/uscisDecisions.ts), so a visit costs no database read past the first.
@@ -384,6 +389,12 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                     label: "Order of the day's decisions",
                   }}
                 />{" "}
+                <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <a href={decisionsCsvHref(ask, days)} rel="nofollow" download className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>
+                    <DownloadSimpleIcon aria-hidden="true" weight="bold" className="size-4" /> Download CSV
+                  </a>{" "}
+                  {got.total > DECISIONS_CSV_MAX ? <span className="text-sm text-muted-foreground">{`The first ${formatInt(DECISIONS_CSV_MAX)} of ${formatInt(got.total)} rows, in this order.`}</span> : null}
+                </p>{" "}
                 <ServerPager
                   page={got.page}
                   pageCount={got.pages}
