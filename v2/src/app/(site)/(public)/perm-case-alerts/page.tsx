@@ -205,16 +205,11 @@ export default function Page() {
       <PageSection
         id="block"
         title="A receipt block"
-        lede="A block is the run of receipt numbers yours sits in."
+        lede="A block is the run of receipt numbers yours sits in. Hear when its approved share passes a quarter, a half and three quarters, with a summary each Monday."
       >
         <div className="max-w-2xl">
           <BlockFollowForm source="alerts-page" />
         </div>{" "}
-        <MoreText gist="When we would email you about it." className="mt-3">
-          <p className="text-base leading-relaxed text-soft">
-            Hear when its approved share passes a quarter, a half and three quarters, with a summary each Monday.
-          </p>
-        </MoreText>{" "}
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           Every block&apos;s figures are on{" "}
           <Link href="/uscis-receipt-blocks" className="link">
