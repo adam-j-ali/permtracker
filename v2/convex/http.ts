@@ -1916,7 +1916,7 @@ http.route({
       result.groups.length > 0 ? `we'll write when DOL moves PERM cases at ${at(result.groups)} as a group` : "",
       result.firms.length > 0 ? `we'll write when DOL's quarterly file adds PERM cases filed by ${at(result.firms)}` : "",
       result.h1b.length > 0 ? `we'll write after a week with new H-1B applications from ${at(result.h1b)}` : "",
-      result.courts.length > 0 ? `we'll write in a month when the figures move at the ${at(result.courts)}` : "",
+      result.courts.length > 0 ? `we'll write when the immigration courts' monthly file moves the figures at the ${at(result.courts)}` : "",
     ]
       .filter(Boolean)
       .join(", and ");
