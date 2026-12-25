@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 
 import { RfiJourney } from "../StepByStep";
 import type { StageStats } from "@/lib/db/stageStats";
+import type { RfiClock } from "@/lib/perm";
 
 const path = {
   since: "2026-08-26",
@@ -41,5 +42,21 @@ describe("RfiJourney's comparison", () => {
   it("draws nothing without our record of every case", () => {
     render(<RfiJourney stats={stats} clock={null} />);
     expect(screen.queryByText(/RFI cases against every PERM case/)).toBeNull();
+  });
+});
+
+describe("RfiJourney's waits and endings", () => {
+  const clock = { leaveDays: { p25: 20, p50: 31, p75: 33 }, afterLeaveDays: { p25: 1, p50: 3, p75: 9 }, afterLeaveWatched: 80, watchedFrom: "2026-08-26" } as unknown as RfiClock;
+
+  it("draws the reply and DOL's decision after it end to end, and never adds the two medians up", () => {
+    const { container } = render(<RfiJourney stats={stats} clock={clock} />);
+    const line = screen.getByRole("img", { name: "The reply, 31 days, then DOL's decision, 3 days." });
+    expect([...line.children].map((c) => Math.round(parseFloat((c as HTMLElement).style.width)))).toEqual([91, 9]);
+    expect(container.textContent).not.toContain("34 days");
+  });
+
+  it("says how the decided ones ended in one sentence", () => {
+    render(<RfiJourney stats={stats} clock={null} />);
+    expect(screen.getByText("Of the 60 RFIs we've watched reach a decision, 45 were certified, 5 were denied, and 10 were withdrawn.")).toBeTruthy();
   });
 });

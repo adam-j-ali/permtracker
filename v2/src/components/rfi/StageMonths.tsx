@@ -33,7 +33,20 @@ export function tailEnd(counts: readonly number[], first: number, total: number)
  *
  * It's a count of the cases at the stage today by the month they were filed, never cases entering it that month.
  */
-export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageCohort[]; statuses: string[]; /** The filing month DOL is deciding, "2026-05". */ now?: string | null }) {
+export function StageMonths({
+  cohorts,
+  statuses,
+  now = null,
+  linked = false,
+}: {
+  cohorts: StageCohort[];
+  /** The stages to choose from; one alone has no picker. */
+  statuses: string[];
+  /** The filing month DOL is deciding, "2026-05". */
+  now?: string | null;
+  /** A month opens its own page. */
+  linked?: boolean;
+}) {
   const rows = stageRows(cohorts, statuses);
   const [picked, setPicked] = useState(() => (rows.some((r) => r.status === "RFI ISSUED") ? "RFI ISSUED" : (rows[0]?.status ?? "")));
   const row = rows.find((r) => r.status === picked) ?? rows[0];
@@ -57,7 +70,7 @@ export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageC
   const marked = months.some((m) => m.month === now && m.n >= most * 0.05);
   return (
     <div className="max-w-3xl">
-      <div className="flex">
+      {rows.length > 1 ? <div className="flex">
         <ChoiceBox wide label="Stage" value={row.status} onChange={setPicked}>
           {rows.map((r) => (
             <option key={r.status} value={r.status}>
@@ -65,7 +78,7 @@ export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageC
             </option>
           ))}
         </ChoiceBox>
-      </div>{" "}
+      </div> : null}{" "}
       <p className="mt-4 text-base font-semibold" data-answer="" aria-live="polite">
         {keepWhole(`${formatInt(half.n)} of the ${formatInt(row.total)} ${meta.phrase} were filed ${span}.`)}
       </p>{" "}
@@ -83,6 +96,7 @@ export function StageMonths({ cohorts, statuses, now = null }: { cohorts: StageC
             value: m.n,
             top: i === tallest ? formatInt(m.n) : undefined,
             now: m.month !== null && m.month === now,
+            href: linked && m.month !== null ? `/perm-queue/${m.month}` : undefined,
             tip: [label, `${formatInt(m.n)} ${m.n === 1 ? "case" : "cases"}`, ...(m.month !== null && m.month === now ? ["DOL is deciding this month now"] : [])].join("\n"),
           };
         })}

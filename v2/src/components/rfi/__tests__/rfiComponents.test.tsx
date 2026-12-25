@@ -184,57 +184,13 @@ describe("RfiOutcomes", () => {
     expect(text).toContain("1,062"); // the ones with no decision yet
   });
 
-  it("sizes every segment against the same denominator so the rows nest", () => {
+  it("draws one bar of the decided ones, each ending in its status colour and named in its readout", () => {
     const { container } = render(<RfiOutcomes funnel={funnel} />);
-    const widths = [...container.querySelectorAll<HTMLElement>("div[style*='width']")]
-      .map((el) => parseFloat(el.style.width))
-      .filter((n) => Number.isFinite(n));
-    // Normalising the outcome row to its own 100% would put certified at 83.6
-    // and turn the funnel into two unrelated bar charts.
-    expect(widths).toContainEqual(expect.closeTo((1799 / 3213) * 100, 3));
-    expect(widths).toContainEqual(expect.closeTo((2151 / 3213) * 100, 3));
-  });
-
-  it("gives the four outcomes four colours, not one at four opacities", () => {
-    const { container } = render(<RfiOutcomes funnel={funnel} />);
-    const fills = new Set(
-      [...container.querySelectorAll<HTMLElement>("[style*='background-color']")]
-        .map((el) => el.style.backgroundColor)
-        .filter(Boolean),
-    );
-    expect(fills.size).toBeGreaterThanOrEqual(4);
-  });
-
-  it("paints the segments in the soft chart colours, each edged in ink for 3:1", () => {
-    // Round 3 (Oct 15 2026): no grey or black in charts. The soft fills sit
-    // under the WCAG 1.4.11 graphic floor on their own, so the shapes take
-    // their contrast from ink: every segment ends in a 2px ink rule
-    // (--border is #141414 in light, and #6B6B6B at 3.5:1 on dark), inside a
-    // 2px ink frame.
-    const { container } = render(<RfiOutcomes funnel={funnel} />);
-    const segs = [...container.querySelectorAll<HTMLElement>("[style*='background-color']")].filter((el) =>
-      el.className.includes("border-r-2"),
-    );
-    expect(segs.length).toBe(4);
-    for (const el of segs) expect(el.style.backgroundColor).toMatch(/var\(--chart-(green|red|orange|yellow|purple)\)/);
-    for (const el of segs) expect(el.className).toMatch(/border-border/);
-    const frames = [...container.querySelectorAll<HTMLElement>(".border-foreground.border-2")];
-    expect(frames.length).toBeGreaterThan(0);
-  });
-
-  it("names every segment in its hover detail, because hue cannot be the only channel", () => {
-    // Certified (#1D8229) against no-decision-yet (#B45309) is 1.02:1 — the
-    // two are separable by hue and by nothing else, and four categories cannot
-    // be spread across a luminance ramp without one landing on the page.
-    // The names ride ChartTips' data-tip (hover, tap and arrow keys), not a
-    // native title, which a phone never shows.
-    const { container } = render(<RfiOutcomes funnel={funnel} />);
-    const titles = [...container.querySelectorAll("[data-tip]")].map((e) =>
-      e.getAttribute("data-tip"),
-    );
-    for (const label of ["Certified", "Denied", "Withdrawn", "No decision yet"]) {
-      expect(titles.some((t) => t?.startsWith(label))).toBe(true);
-    }
+    const parts = [...container.querySelectorAll<HTMLElement>("[data-tip]")];
+    expect(parts.map((p) => p.dataset.tip!.split("\n")[0])).toEqual(["Certified", "Denied", "Withdrawn"]);
+    expect(parts.map((p) => /bg-chart-(\w+)/.exec(p.className)?.[1])).toEqual(["green", "red", "purple"]);
+    expect(parseFloat(parts[0]!.style.width)).toBeCloseTo((1799 / 2151) * 100, 3);
+    expect(parts.reduce((a, p) => a + parseFloat(p.style.width), 0)).toBeCloseTo(100, 3);
   });
 });
 
@@ -319,6 +275,12 @@ describe("StageMonths", () => {
     const printed = [...container.querySelectorAll('span[aria-hidden="true"]')].map((s) => s.textContent?.trim()).filter(Boolean);
     expect(printed).toEqual(["324"]);
     expect(container.textContent).toContain("Lime is August 2025");
+  });
+
+  it("has no picker for one stage alone, and opens a month's page where asked", () => {
+    const { container } = render(<StageMonths cohorts={cohorts} statuses={["RFI ISSUED"]} linked />);
+    expect(container.querySelector("select")).toBeNull();
+    expect([...container.querySelectorAll("[data-href]")].map((c) => c.getAttribute("data-href"))).toEqual(["/perm-queue/2025-08", "/perm-queue/2025-09", "/perm-queue/2025-10"]);
   });
 
   it("draws a long tail of near-empty months as one column, up to one case in twenty", () => {

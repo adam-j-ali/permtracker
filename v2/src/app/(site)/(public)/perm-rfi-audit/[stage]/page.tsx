@@ -25,7 +25,6 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ChartTips } from "@/components/data/ChartTips";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { IndexHeader, type IndexFigure } from "@/components/data/IndexHeader";
 import { PageBasics } from "@/components/data/PageBasics";
@@ -39,7 +38,8 @@ import { stageEntry } from "@/components/rfi/StageGlossary";
 import { stageBasics } from "@/components/rfi/stageBasics";
 import { MoveBar, MoveKey } from "@/components/rfi/StepByStep";
 import { StageWaitChart, StageWeekBars } from "@/components/rfi/StageWaitCharts";
-import { GROUP_STYLE, reviewStages, stageFromSlug, stageInSentence, stageMeta, stageTitle, startsAtDenial } from "@/components/rfi/stageMeta";
+import { StageMonths } from "@/components/rfi/StageMonths";
+import { reviewStages, stageFromSlug, stageInSentence, stageMeta, stageTitle, startsAtDenial } from "@/components/rfi/stageMeta";
 import { CARD_TITLE, metadataTitle } from "@/lib/pageTitle";
 import { PanelTabs } from "@/components/ui/panel-tabs";
 import { buttonVariants } from "@/components/ui/button";
@@ -50,7 +50,7 @@ import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
 import { getFreshness } from "@/lib/db/publicData";
 import { getReviewStages, getStageCohorts, getStageHistory, stageListing } from "@/lib/db/rfi";
 import { getStageStats, stageDurationFor } from "@/lib/db/stageStats";
-import { formatAsOf, formatMonth } from "@/lib/dolFormat";
+import { formatAsOf } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatShareOf, formatWholeShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { furthestWatched, reconsiderationPosted } from "@/lib/reconsiderationPosted";
@@ -224,16 +224,11 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
   const stay = stats?.since ? stageDurationFor(stats, status) : null;
   const posted = postedHistory ? reconsiderationPosted(postedHistory) : null;
 
-  // Filing months this stage's open cases come from, biggest first.
-  const months = cohorts
-    .map((c) => ({ month: c.month, n: c.stages[status] ?? 0 }))
-    .filter((m) => m.n > 0)
-    .sort((a, b) => b.n - a.n || a.month.localeCompare(b.month));
-  const oldestMonth = months.length ? months.reduce((a, b) => (a.month <= b.month ? a : b)).month : null;
+  // The cases at this stage by the month they were filed.
+  const monthly = cohorts.reduce((sum, c) => sum + (c.stages[status] ?? 0), 0);
 
   // A final status (a dismissed appeal) holds cases that are over, so none is waiting and its months are of those.
-  const ended = cases === 0 ? months.reduce((sum, m) => sum + m.n, 0) : 0;
-  const held = ended || cases;
+  const ended = cases === 0 ? monthly : 0;
 
   const asOfText = asOf ? formatAsOf(asOf) : null;
   const lede = ended ? (
@@ -564,7 +559,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
           </PageSection>
         ) : null}
 
-        {months.length > 0 ? (
+        {monthly > 0 ? (
           <PageSection
             id="filing-months"
             title="Which filing months these come from"
@@ -574,36 +569,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
                 : "Where the cases waiting here today were filed. A live status shows where a case stands now, not how often DOL issues one."
             }
           >
-            <ChartTips label={`${meta.label} cases by filing month`}>
-              <ol className="space-y-1">
-                {months.slice(0, 18).map((m) => {
-                  const share = held > 0 ? (m.n / held) * 100 : 0;
-                  return (
-                    <Fragment key={m.month}>
-                      {" "}
-                      <li className="grid min-h-11 grid-cols-[8rem_1fr_3.5rem] items-center gap-2 [&>*]:min-w-0 sm:gap-3">
-                        <Link href={`/perm-queue/${m.month}`} className="link inline-flex min-h-11 items-center truncate text-sm">
-                          {formatMonth(m.month) ?? m.month}
-                        </Link>{" "}
-                        <span
-                          className="h-3 border border-input"
-                          style={{ width: `${Math.max(1, share)}%`, backgroundColor: GROUP_STYLE[meta.group].fill }}
-                          aria-hidden="true"
-                          data-tip={`Filed in ${formatMonth(m.month) ?? m.month}\n${formatInt(m.n)} ${m.n === 1 ? "case" : "cases"} at ${meta.label}\n${share.toFixed(1)}% of the ${formatInt(held)}`}
-                        />{" "}
-                        <span className="text-right text-sm tabular-nums text-soft">{formatInt(m.n)}</span>
-                      </li>
-                    </Fragment>
-                  );
-                })}
-              </ol>
-            </ChartTips>{" "}
-            {months.length > 18 ? (
-              <p className="mt-4 text-sm text-muted-foreground">
-                {formatInt(months.length - 18)} further months hold smaller numbers.
-                {oldestMonth ? ` The oldest is ${formatMonth(oldestMonth) ?? oldestMonth}.` : ""}
-              </p>
-            ) : null}
+            <StageMonths cohorts={cohorts.map((c) => ({ month: c.month, filed: 0, stages: { [status]: c.stages[status] ?? 0 } }))} statuses={[status]} linked />
           </PageSection>
         ) : null}
 

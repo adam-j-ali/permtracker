@@ -341,7 +341,8 @@ export default async function GreenCardTimelinesPage() {
                   <p>
                     Each bar runs from day zero to the day half the cases were done. Each step
                     counts the cases that finished it in the last 6 months, or 12 when 6 hold too few, so older years
-                    don&apos;t outvote this one.
+                    don&apos;t outvote this one. The small bars at the right end of a row are the median by the month each
+                    case finished.
                   </p>
                 </FinePrint>{" "}
                 <BesideTheCase side={summary.side?.filter((s) => !CONSULATE_SIDE.has(s.id))} />{" "}
