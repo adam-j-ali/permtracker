@@ -18,10 +18,7 @@ function FormRow({ f, exact }: { f: BlockForm; exact: boolean }) {
     <details className="group/fold">
       <summary className="block cursor-pointer list-none px-4 py-3 hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <span className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0">
-            <span className="font-mono text-lg font-bold">{keepWhole(f.form)}</span>{" "}
-            {called ? <span className="text-sm text-muted-foreground">{keepWhole(called)}</span> : null}
-          </span>{" "}
+          <span className="font-mono text-lg font-bold">{keepWhole(f.form)}</span>{" "}
           <span className="flex shrink-0 items-center gap-2 text-base">
             <span className="tabular-nums">
               <strong>{formatShareOf(counts[0] ?? 0, f.counted)}</strong> approved
@@ -29,6 +26,7 @@ function FormRow({ f, exact }: { f: BlockForm; exact: boolean }) {
             <FoldCaret />
           </span>
         </span>{" "}
+        {called ? <span className="block text-sm text-muted-foreground">{keepWhole(called)}</span> : null}{" "}
         <span className="mt-2 block">
           <BlockMixBar mix={mix} size="sm" label={`${formatInt(f.counted)} ${f.form} cases`} />
         </span>

@@ -4,13 +4,12 @@ import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
-import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { ebSplitShown, pct, type EbSplit } from "@/lib/uscisEbSplit";
 
 const PARTS = [
-  { key: "approved", word: "Approved", tint: "good" },
-  { key: "waiting", word: "Waiting", tint: "wait" },
-  { key: "closed", word: "Denied or closed", tint: "flat" },
+  { key: "approved", word: "Approved", fill: "bg-chart-green" },
+  { key: "waiting", word: "Waiting", fill: "bg-chart-yellow" },
+  { key: "closed", word: "Denied or closed", fill: "bg-chart-red" },
 ] as const;
 
 /**
@@ -64,7 +63,7 @@ export function BlockEbSplit({
                 <span
                   key={p.key}
                   data-tip={`${p.word}\n${pct(split[p.key].share)}\nLikely ${pct(split[p.key].low)} to ${pct(split[p.key].high)}`}
-                  className={`h-full ${CASE_STATUS_FILL[p.tint]} border-r-2 border-foreground last:border-r-0`}
+                  className={`h-full ${p.fill} border-r-2 border-foreground last:border-r-0`}
                   style={{ width: `${split[p.key].share * 100}%` }}
                 />
               ) : null,
@@ -74,7 +73,7 @@ export function BlockEbSplit({
         <ul className="mt-3 grid grid-cols-1 gap-1 text-sm sm:grid-cols-3 [&>*]:min-w-0">
           {PARTS.map((p) => (
             <li key={p.key} className="flex items-center gap-2">
-              <span aria-hidden="true" className={`h-3 w-3 shrink-0 border-2 border-foreground ${CASE_STATUS_FILL[p.tint]}`} />
+              <span aria-hidden="true" className={`h-3 w-3 shrink-0 border-2 border-foreground ${p.fill}`} />
               <span>{`${p.word} ${pct(split[p.key].share)} (likely ${pct(split[p.key].low)} to ${pct(split[p.key].high)})`}</span>
             </li>
           ))}

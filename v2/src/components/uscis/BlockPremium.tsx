@@ -14,7 +14,7 @@ export function BlockPremium({ block, split }: { block: string; split: Split }) 
   const decided = rest.n - rest.open;
   const parts = [
     { n: fast.n, tone: "info", mark: "bg-data-info", word: "Likely premium", note: `of ${formatInt(cases)}` },
-    { n: decided, tone: "none", mark: "bg-data-none", word: "Other decisions", note: "approved, denied or withdrawn" },
+    { n: decided, tone: "mixed", mark: "bg-chart-sage", word: "Other decisions", note: "approved, denied or withdrawn" },
     { n: rest.open, tone: "wait", mark: "bg-data-warn", word: "Still waiting", note: `${formatWholeShare(rest.open / rest.n)} of the rest` },
   ] as const;
   const key = [
