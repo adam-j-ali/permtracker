@@ -148,9 +148,9 @@ function TimingChart({ lead }: { lead: RecruitmentSummary["lead"] }) {
   );
 }
 
-function PaperList({ papers, className }: { papers: Paper[]; className?: string }) {
+function PaperList({ papers, className, id }: { papers: Paper[]; className?: string; id?: string }) {
   return (
-    <ol className={className}>
+    <ol id={id} className={className}>
       {papers.map((p, i) => (
         <Fragment key={p.key}>
           {" "}
@@ -302,7 +302,8 @@ export default async function PermRecruitmentPage() {
             <p className="mt-2 max-w-3xl text-base text-muted-foreground">
               Cases naming each paper for their print ads, one count per paper per case.
             </p>
-            <PaperList papers={doc.papers} className="mt-4 columns-1 gap-10 divide-y divide-border/60 md:columns-2 [&>li]:break-inside-avoid" />{" "}
+            <PaperList id="newspapers" papers={doc.papers} className="mt-4 columns-1 gap-10 divide-y divide-border/60 md:columns-2 [&>li]:break-inside-avoid" />{" "}
+            <ListPages listId="newspapers" total={doc.papers.length} perPage={25} phonePerPage={10} paramKey="papers" noun="newspapers" />{" "}
             <h3 className="mt-10 font-heading text-lg font-bold">By state</h3>{" "}
             <ul id="papers-by-state" className="mt-3 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
               {Object.entries(doc.byState)
