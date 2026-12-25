@@ -57,7 +57,7 @@ export function ReportedStepRows({ rows, name, all }: {
           <tr key={i} className="border-b border-border">
             <th scope="row" className={`${TD} text-left font-semibold max-sm:w-full max-sm:whitespace-normal max-sm:align-top`}>
               {keepWhole(r.step)}{" "}
-              <span className="block font-normal text-soft sm:hidden">{keepWhole(phoneLine(r))}</span>
+              <span className="block font-normal text-soft sm:hidden">{keepWhole(phoneLine(r))}</span>{" "}
             </th>
             <td className={`${TD} max-sm:align-top`}>{formatInt(r.days)}{" "}</td>
             <td className={`${TD} max-sm:align-top`}>{shortDate(r.finished)}{" "}</td>

@@ -196,6 +196,11 @@ export interface StepFiguresPayload {
   dacaQuarter?: { fy: number; quarter: number; medianMonths: number } | null;
   /** The same for DACA's work permits (I-765); sent for a DACA road only. */
   dacaEadQuarter?: { fy: number; quarter: number; medianMonths: number } | null;
+  /**
+   * USCIS's median months for the I-130s it completed in its newest quarter, which it prints on two lines: a citizen's
+   * immediate relatives, and every other relative. Sent for a family road only.
+   */
+  i130Quarter?: { fy: number; quarter: number; immediate: number | null; other: number | null } | null;
   /** The case's own field office, when the page named one and it holds figures. */
   office?: OfficeStepFigures | null;
   /** The sources that couldn't be read just now. */

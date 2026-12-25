@@ -397,6 +397,19 @@ describe("roadStepFacts: USCIS's quarterly counts beside a road's pending step",
     expect(roadStepFacts(figures, { ...renewal, dacaRequestType: "initial" })).toEqual({});
     expect(roadStepFacts(null, renewal)).toEqual({});
   });
+
+  it("gives a waiting I-130 the median USCIS printed for its own kind of relative, and none without the category", () => {
+    const figures = { ...base, i130Quarter: { fy: 2026, quarter: 4, immediate: 9, other: 28.5 } } as StepFiguresPayload;
+    const waiting = { caseBasis: "family", familyCategory: "IR", i130FilingDate: "2026-06-01" };
+    expect(roadStepFacts(figures, waiting)).toEqual({
+      i130: "Half of the I-130s it decided in Jul to Sep 2026 for a citizen's spouse, parent or child under 21 had taken 9 months or less.",
+    });
+    expect(roadStepFacts(figures, { ...waiting, familyCategory: "F2A" }).i130).toBe(
+      "Half of the I-130s it decided in Jul to Sep 2026 for every other relative had taken 28.5 months or less.",
+    );
+    expect(roadStepFacts(figures, { ...waiting, familyCategory: null })).toEqual({});
+    expect(roadStepFacts(figures, { ...waiting, i130ApprovalDate: "2026-12-01" })).toEqual({});
+  });
 });
 
 describe("requests for evidence on the road, each on the step its form belongs to", () => {

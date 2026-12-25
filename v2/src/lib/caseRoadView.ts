@@ -88,13 +88,18 @@ export function roadStepWindow(
 /**
  * USCIS's quarterly counts beside a road's pending step, under the step its estimate goes under: a naturalization road's
  * field office's N-400s in USCIS's newest quarter (what it received, approved and denied, and how many waited at the
- * quarter's end against the quarter before), and a DACA road's medians for the I-821D and its work permit while each waits.
+ * quarter's end against the quarter before), a DACA road's medians for the I-821D and its work permit while each waits, and
+ * a family road's I-130 median for its kind of relative.
  * Nothing without the figures, for another office's counts, or once the step is decided. A cell USCIS withheld is left
  * out, never read as zero.
  */
 export function roadStepFacts(figures: StepFiguresPayload | null, c: EstimateCaseDates): Partial<Record<CaseRoadStepId, string>> {
+  if (!figures) return {};
   const own = ownEstimatesOf(c);
-  if (!figures || !own) return {};
+  if (!own) {
+    const line = estimatePending("i130", c) ? i130QuarterLine(figures.i130Quarter, c.familyCategory) : null;
+    return line ? { i130: line } : {};
+  }
   const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
   const office = typeof c.i485FieldOffice === "string" ? c.i485FieldOffice.trim().toUpperCase() : "";
   const out: Partial<Record<CaseRoadStepId, string>> = {};
@@ -113,6 +118,14 @@ export function roadStepFacts(figures: StepFiguresPayload | null, c: EstimateCas
     if (line) out[step] = line;
   }
   return out;
+}
+
+/** Half of the I-130s USCIS completed in its newest quarter for the same kind of relative; nothing without the category. */
+function i130QuarterLine(q: StepFiguresPayload["i130Quarter"], category: string | null | undefined): string | null {
+  const months = category === "IR" ? q?.immediate : category ? q?.other : null;
+  if (!q || typeof months !== "number") return null;
+  const whose = category === "IR" ? "a citizen's spouse, parent or child under 21" : "every other relative";
+  return `Half of the I-130s it decided in ${quarterMonths(q.fy, q.quarter)} for ${whose} had taken ${monthsPhrase(months)} or less.`;
 }
 
 /** A field office's quarter of N-400s in two sentences: what it did, then how many waited. */
