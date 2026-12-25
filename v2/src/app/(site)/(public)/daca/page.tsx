@@ -121,6 +121,11 @@ export default async function DacaPage() {
     { q: "Is my current DACA still valid?", a: `USCIS says: "${STILL_VALID_WORDS}"` },
     { q: PAROLE_TRAVEL_QUESTION, a: PAROLE_TRAVEL_ANSWER },
   ];
+  const dacaPage = (
+    <a href={DACA_PAGE.url} {...EXTERNAL} className="link">
+      {`USCIS's DACA page, read ${WHEN_READ}`}
+    </a>
+  );
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -143,7 +148,7 @@ export default async function DacaPage() {
               Which filing months USCIS is approving now
             </h2>{" "}
             <SearchParamsBoundary>
-              <DacaApprovedMonths record={record} />
+              <DacaApprovedMonths record={record} note={<><KeepWhole>{FIRST_REQUESTS}</KeepWhole> {dacaPage}.</>} />
             </SearchParamsBoundary>
           </section>{" "}
           <section id="filed" className="mt-12 scroll-mt-24" aria-labelledby="filed-title">
@@ -155,7 +160,7 @@ export default async function DacaPage() {
             </p>{" "}
             <DacaFiledWeek record={record} />{" "}
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              <KeepWhole>{`These are the online I-821Ds in our own sample of USCIS's Case Status page. ${FIRST_REQUESTS}`}</KeepWhole>
+              <KeepWhole>{"These are the online I-821Ds in our own sample of USCIS's Case Status page."}</KeepWhole>
             </p>
           </section>{" "}
           <section id="not-filed" className="mt-12 scroll-mt-24" aria-labelledby="not-filed-title">
@@ -165,10 +170,7 @@ export default async function DacaPage() {
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed">
               <p>
                 <KeepWhole>{`USCIS says: “${WHEN_WORDS}”`}</KeepWhole>{" "}
-                <a href={DACA_PAGE.url} {...EXTERNAL} className="link">
-                  {`USCIS's DACA page, read ${WHEN_READ}`}
-                </a>
-                .
+                {dacaPage}.
               </p>{" "}
               {within.map((w) => (
                 <p key={w.days}>

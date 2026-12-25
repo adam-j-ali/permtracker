@@ -134,6 +134,11 @@ rec = doc["records"]["I-821D"]
 week = next(w for w in rec["filed"] if w[0] == "2026-09-07")
 check(week[1:5] == [4, 2, 1, None], f"four accepted: two approved (too few for a median), one denied, one waiting; the rejected one never filed: {week}")
 check(week[5] == [0, 1, 2, 2, 2, 2], f"approved within 15, 30, 45 days, only as far as the whole week has had: {week[5]}")
+sep = next(r for r in rec["filed_months"] if r[0] == "2026-09-01")
+check(sep[1:4] == [4, 2, 1] and sep[5] == [0, 1, 2, 2, 2], f"the same by whole month, as far as its last day has had: {sep}")
+thin = read(daca + [case(got(dt.date(2026, 9, 21)), form="I-821D")], {"I-821D": official["I-140"]})["records"]["I-821D"]
+check("2026-09-21" not in {w[0] for w in thin["filed"]} and next(r for r in thin["filed_months"] if r[0] == "2026-09-01")[1] == 5,
+      f"a filing week with too few is left out, and its month still counts it: {thin['filed_months']}")
 check(rec["months"][mondays[0].isoformat()] == [3, [["2025-09", 3, 60]]], f"an approval week's filing months: {rec['months']}")
 check(read(cases, official)["records"] == {}, "no record for a form that isn't followed whole")
 check("records" in (gone := read(daca, {"I-821D": {(2026, q): (300, 4.0) for q in (1, 2, 3, 4)}})) and gone["records"] == {}, "a form that isn't shown has no record")

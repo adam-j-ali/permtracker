@@ -65,6 +65,12 @@ def quarter_start(fy: int, quarter: int) -> dt.date:
     return dt.date(fy - 1, 10, 1) if quarter == 1 else dt.date(fy, 3 * quarter - 5, 1)
 
 
+def _month_of(day: int) -> tuple[int, int]:
+    """The first and last day of a day's month."""
+    first = dt.date.fromordinal(day).replace(day=1)
+    return first.toordinal(), (first + dt.timedelta(days=32)).replace(day=1).toordinal() - 1
+
+
 def before(q: tuple[int, int]) -> tuple[int, int]:
     return (q[0] - 1, 4) if q[1] == 1 else (q[0], q[1] - 1)
 
@@ -226,9 +232,11 @@ class WeeklyWaits:
     def _record(self, form: str, spans: dict, last: int, shown: dict) -> dict:
         """What became of each week's filings, and each listed week's approvals by the month they were filed: counts of the
         cases we checked, never weighted. `filed` is [[Monday, filed, approved, ended without approval, median days of the
-        approved, [approved within 15 days, 30, ...]]], for the filing weeks since the form's own weeks begin."""
-        groups: dict[int, list[int]] = defaultdict(lambda: [0, 0])
-        waits: dict[int, Counter] = defaultdict(Counter)
+        approved, [approved within 15 days, 30, ...]]], for the filing weeks since the form's own weeks begin;
+        `filed_months` is the same by whole month, for a day whose week has too few."""
+        # {(first day, last day) of a filing week or month: [filed, ended without approval], and the approved ones' waits}
+        groups: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])
+        waits: dict[tuple[int, int], Counter] = defaultdict(Counter)
         months: dict[int, dict[str, Counter]] = defaultdict(lambda: defaultdict(Counter))
         since = _day(shown["from"])
         listed = {_day(w[0]) for w in shown["weeks"]}
@@ -243,26 +251,27 @@ class WeeklyWaits:
             week = filed - (filed - 1) % 7
             if on and on - (on - 1) % 7 in listed:
                 months[on - (on - 1) % 7][dt.date.fromordinal(filed).isoformat()[:7]][on - filed] += n
-            if week < since or week + 6 > last:
-                continue
-            groups[week][0] += n
-            if end == ENDED:
-                groups[week][1] += n
-            elif on and on <= last:
-                waits[week][on - filed] += n
-        filed_weeks = []
-        for week, (n, ended) in sorted(groups.items()):
+            for span in ((week, week + 6), _month_of(filed)):
+                if span[0] < since or span[1] > last:
+                    continue
+                groups[span][0] += n
+                if end == ENDED:
+                    groups[span][1] += n
+                elif on and on <= last:
+                    waits[span][on - filed] += n
+        rows_of: dict[bool, list] = {True: [], False: []}
+        for (first, final), (n, ended) in sorted(groups.items()):
             if n < MIN_WEEK:
                 continue
-            got = waits[week]
-            within = [sum(k for w, k in got.items() if w <= STEP_DAYS * s) for s in range(1, STEPS + 1) if week + 6 + STEP_DAYS * s <= last]
+            got = waits[first, final]
+            within = [sum(k for w, k in got.items() if w <= STEP_DAYS * s) for s in range(1, STEPS + 1) if final + STEP_DAYS * s <= last]
             mid = quantile([(w, float(k)) for w, k in sorted(got.items())], 0.5) if sum(got.values()) >= RANGE_FLOOR else None
-            filed_weeks.append([dt.date.fromordinal(week).isoformat(), n, sum(got.values()), ended, mid, within])
+            rows_of[final - first == 6].append([dt.date.fromordinal(first).isoformat(), n, sum(got.values()), ended, mid, within])
         by_month = {}
         for week, held in sorted(months.items()):
             rows = [[m, sum(c.values()), quantile([(w, float(k)) for w, k in sorted(c.items())], 0.5)] for m, c in sorted(held.items())]
             by_month[dt.date.fromordinal(week).isoformat()] = [sum(r[1] for r in rows), [r for r in rows if r[1] >= MONTH_FLOOR]]
-        return {"to": dt.date.fromordinal(last).isoformat(), "step": STEP_DAYS, "filed": filed_weeks, "months": by_month}
+        return {"to": dt.date.fromordinal(last).isoformat(), "step": STEP_DAYS, "filed": rows_of[True], "filed_months": rows_of[False], "months": by_month}
 
     def _form(self, cases: Counter, published: dict, spans: dict, names: array, last: int) -> dict | str:
         weeks: dict[int, list[Pair]] = defaultdict(list)

@@ -29,7 +29,7 @@ function daysLeftLine(record: FilingRecord, w: { state: string; opens: string; e
   const got = approvedWithin(record, days);
   if (!got) return null;
   const when = w.state === "upcoming" ? `From the day the window opens, you'd have ${formatInt(days)} days.` : `From today, you have ${formatInt(days)} days.`;
-  return `${when} ${withinLine(got)} That's what happened to them. It doesn't say when yours will be decided.`;
+  return `${when} ${withinLine(got)} That's what happened to recent filers. It doesn't say when yours will be decided.`;
 }
 
 export function DacaRenewalCalculator({ record = null }: { record?: FilingRecord | null }) {

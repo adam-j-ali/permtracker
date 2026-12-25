@@ -18,7 +18,8 @@ const DOC = {
   records: {
     "I-821D": {
       to: "2026-12-21", step: 15,
-      filed: ["2026-07-06", "2026-07-13", "2026-07-20", "2026-07-27"].map((w) => [w, 1_000, 500, 10, 29, within]),
+      filed: ["2026-07-06", "2026-07-13", "2026-07-20", "2026-07-27", "2026-08-10"].map((w) => [w, 1_000, 500, 10, 29, w < "2026-08" ? within : [0]]),
+      filed_months: [["2026-08-01", 1_050, 105, 0, 29, [0, 105]]],
       months: { "2026-12-14": [1_000, [["2026-04", 300, 256], ["2026-11", 400, 28]]] },
     },
   },
@@ -32,12 +33,20 @@ describe("/daca, what recent approvals say", () => {
     getWeeklyWaits.mockResolvedValue(DOC);
     const { container } = await shown();
     expect(container.querySelector("#approvals")?.textContent).toContain("November 2026 (40%, after a median of 28 days) and April 2026 (30%, after a median of 256 days)");
-    expect(container.querySelector("#not-filed")?.textContent).toContain("46% were approved within 150 days.");
+    expect(container.querySelector("#not-filed")?.textContent).toContain("(46%) were approved within 150 days.");
     expect(container.querySelector("#approval-waits")?.textContent).toContain("had waited a median of 170 days, give or take 4");
     expect(container.querySelector("#filed")?.textContent).toContain("We don't predict your approval date.");
 
     fireEvent.change(screen.getByLabelText("The day USCIS received your request"), { target: { value: "2026-07-22" } });
     expect(container.querySelector("#filed")?.textContent).toContain("500 (50%) were approved and 490 (49%) were still waiting.");
+
+    expect(container.querySelector("#approvals")?.textContent).toContain("counts among those still waiting. USCIS's DACA page, read December 24, 2026");
+
+    // A week with too few offers its month.
+    fireEvent.change(screen.getByLabelText("The day USCIS received your request"), { target: { value: "2026-08-05" } });
+    expect(container.querySelector("#filed")?.textContent).toContain("fewer than 100 requests USCIS received that week, too few to say.");
+    fireEvent.click(screen.getByRole("button", { name: "Show everyone who filed in August 2026" }));
+    expect(container.querySelector("#filed")?.textContent).toContain("We checked 1,050 requests USCIS received in August 2026.");
 
     fireEvent.change(screen.getByLabelText("The day your DACA ends"), { target: { value: "2027-05-08" } });
     expect(container.textContent).toContain("From today, you have 135 days. Of the 4,000 requests we checked");

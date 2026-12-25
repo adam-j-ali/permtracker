@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { BarRows } from "@/components/data/BarRows";
 import { SeriesLines } from "@/components/data/SeriesLines";
@@ -9,7 +9,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { approvedMonths, filedLines, filedOn, largestMonths, type FiledWeek, type FilingRecord } from "@/lib/dacaRecord";
+import { approvedMonths, filedLines, filedMonthLines, filedOn, largestMonths, type FiledWeek, type FilingRecord } from "@/lib/dacaRecord";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { longDate, monthYear } from "@convex/lib/months";
 
@@ -17,7 +17,7 @@ import { longDate, monthYear } from "@convex/lib/months";
  * Which filing months a week's approvals came from, drawn month by month: USCIS works recent and old filings in the
  * same week, which one median hides. The week picked is the address's `week`, the one the weekly waits read too.
  */
-export function DacaApprovedMonths({ record }: { record: FilingRecord }) {
+export function DacaApprovedMonths({ record, note }: { record: FilingRecord; note: ReactNode }) {
   const params = useUrlSearchParams();
   const got = approvedMonths(record, params.get("week"));
   if (!got) return null;
@@ -34,6 +34,7 @@ export function DacaApprovedMonths({ record }: { record: FilingRecord }) {
       <p aria-live="polite" className="mt-4 max-w-3xl text-lg font-semibold leading-relaxed">
         <KeepWhole>{largestMonths(got)}</KeepWhole>
       </p>{" "}
+      <p className="mt-2 max-w-3xl text-base leading-relaxed">{note}</p>{" "}
       <BarRows
         inline
         className="mt-5 max-w-3xl"
@@ -57,12 +58,25 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export function DacaFiledWeek({ record }: { record: FilingRecord }) {
   const ids = { filed: useId(), hint: useId() };
   const [filed, setFiled] = useState("");
+  const [wholeMonth, setWholeMonth] = useState(false);
   const got = DATE_RE.test(filed) ? filedOn(record, filed) : null;
+  const month = got?.kind === "few" ? got.month : null;
+  const shownMonth = wholeMonth ? month : null;
+  const drawn = got?.kind === "week" ? got.week : shownMonth;
   return (
     <div className="object mt-4 max-w-3xl p-5 sm:p-8">
       <div className="max-w-sm">
         <Label htmlFor={ids.filed}>The day USCIS received your request</Label>{" "}
-        <DateInput id={ids.filed} value={filed} onChange={(e) => setFiled(e.target.value)} aria-describedby={ids.hint} className="mt-1.5" />{" "}
+        <DateInput
+          id={ids.filed}
+          value={filed}
+          onChange={(e) => {
+            setFiled(e.target.value);
+            setWholeMonth(false);
+          }}
+          aria-describedby={ids.hint}
+          className="mt-1.5"
+        />{" "}
         <p id={ids.hint} className="mt-1 text-sm text-muted-foreground">
           <KeepWhole>{"The received date on your Form I-797C receipt notice. Nothing you type here leaves your browser."}</KeepWhole>
         </p>
@@ -70,7 +84,7 @@ export function DacaFiledWeek({ record }: { record: FilingRecord }) {
       <div aria-live="polite">
         {got ? (
           <div className="mt-5 space-y-2 text-base leading-relaxed">
-            {filedLines(record, got).map((line) => (
+            {[...filedLines(record, got), ...(shownMonth ? filedMonthLines(record, shownMonth) : [])].map((line) => (
               <p key={line}>
                 <KeepWhole>{line}</KeepWhole>
               </p>
@@ -78,17 +92,24 @@ export function DacaFiledWeek({ record }: { record: FilingRecord }) {
           </div>
         ) : null}
       </div>{" "}
-      {got?.kind === "week" && got.week[5].length > 1 ? <ApprovedByAge week={got.week} step={record.step} /> : null}
+      {month ? (
+        <button type="button" aria-expanded={wholeMonth} onClick={() => setWholeMonth(!wholeMonth)} className="mt-3 inline-flex min-h-11 items-center border-2 border-foreground bg-card px-4 text-base font-semibold hover:bg-tint">
+          {`${wholeMonth ? "Hide" : "Show"} everyone who filed in ${monthYear(month[0].slice(0, 7))}`}
+        </button>
+      ) : null}{" "}
+      {drawn && drawn[5].length > 1 ? (
+        <ApprovedByAge row={drawn} when={drawn === shownMonth ? `in ${monthYear(drawn[0].slice(0, 7))}` : `in the week of ${longDate(drawn[0])}`} step={record.step} />
+      ) : null}
     </div>
   );
 }
 
-/** One filing week's approvals as they came: the share approved within 15 days of being received, 30, 45. */
-function ApprovedByAge({ week: [monday, filed, , , , within], step }: { week: FiledWeek; step: number }) {
+/** One filing week's or month's approvals as they came: the share approved within 15 days of being received, 30, 45. */
+function ApprovedByAge({ row: [, filed, , , , within], when, step }: { row: FiledWeek; when: string; step: number }) {
   return (
     <SeriesLines
       className="mt-6"
-      label={`Share of the I-821Ds received in the week of ${longDate(monday)} approved, by days since they were received`}
+      label={`Share of the I-821Ds received ${when} approved, by days since they were received`}
       unit="Share approved, in %, by days since USCIS received them"
       counts={["percent", "percent"]}
       series={[{ key: "approved", label: "Approved", look: "blue" }]}

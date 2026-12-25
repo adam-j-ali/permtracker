@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { approvedMonths, approvedWithin, filedLines, filedOn, largestMonths, withinLine, type FilingRecord } from "./dacaRecord";
+import { approvedMonths, approvedWithin, filedLines, filedMonthLines, filedOn, largestMonths, withinLine, type FilingRecord } from "./dacaRecord";
 
 const RECORD: FilingRecord = {
   to: "2026-12-21",
@@ -12,6 +12,7 @@ const RECORD: FilingRecord = {
     ["2026-07-27", 1_000, 500, 10, 29, [0, 200, 250, 300, 300, 300, 300, 320, 340]],
     ["2026-08-10", 1_000, 100, 0, 29, [0, 100, 100, 100, 100, 100, 100, 100]],
   ],
+  filed_months: [["2026-08-01", 1_050, 105, 0, 29, [0, 105, 105, 105, 105, 105, 105]]],
   months: { "2026-12-07": [200, [["2026-11", 200, 28]]], "2026-12-14": [1_000, [["2026-02", 100, 294], ["2026-04", 300, 256], ["2026-11", 400, 28]]] },
 };
 
@@ -28,16 +29,23 @@ describe("what became of the week the reader filed", () => {
   it("says when a day is before the record, after it, or in a week with too few", () => {
     expect(filedOn(RECORD, "2026-07-05")).toEqual({ kind: "before", first: "2026-07-06" });
     expect(filedOn(RECORD, "2026-08-17")).toEqual({ kind: "after", newest: "2026-08-10" });
-    expect(filedOn(RECORD, "2026-08-05")).toEqual({ kind: "few" });
+    expect(filedOn(RECORD, "2026-08-05")).toEqual({ kind: "few", month: RECORD.filed_months[0] });
+    expect(filedMonthLines(RECORD, RECORD.filed_months[0]!)).toEqual([
+      "We checked 1,050 requests USCIS received in August 2026. By December 21, 2026, 105 (10%) were approved and 945 (90%) were still waiting.",
+      "Half of the approved ones took 29 days or less. The ones still waiting had waited 112 to 142 days.",
+    ]);
     expect(filedOn({ ...RECORD, filed: [] }, "2026-08-05")).toBeNull();
   });
 });
 
 describe("how recent filings did in the days a reader has left", () => {
   it("pools the four newest weeks that have had that long, rounding the days down", () => {
-    expect(approvedWithin(RECORD, 134)).toEqual({ from: "2026-07-13", to: "2026-08-16", days: 120, filed: 4_000, approved: 1_260 });
-    expect(approvedWithin(RECORD, 135)).toEqual({ from: "2026-07-06", to: "2026-08-02", days: 135, filed: 4_000, approved: 1_660 });
-    expect(withinLine(approvedWithin(RECORD, 135)!)).toContain("42% were approved within 135 days.");
+    expect(approvedWithin(RECORD, 149)).toEqual({ from: "2026-07-06", to: "2026-08-02", days: 135, filed: 4_000, approved: 1_660 });
+    expect(withinLine(approvedWithin(RECORD, 135)!)).toContain("(42%) were approved within 135 days.");
+  });
+
+  it("says nothing when a week between them has too few, so the dates it prints are the weeks it counted", () => {
+    expect(approvedWithin(RECORD, 120)).toBeNull();
   });
 
   it("says nothing past what four weeks have had, or under one step", () => {
