@@ -254,6 +254,65 @@ def cell_date(v: str) -> str | None:
     return parse_date(m.group(0)) if m else None
 
 
+# A day typed without its year, or as a spreadsheet's serial number, is read only inside the row's own window: on or
+# after its receipt and not after today. Anything that could be read two ways stays unread.
+YEARLESS_WORDS = re.compile(r"pend|schedul|waiv|spouse|child|derivat", re.I)
+MONTH_DAY = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?![\d/])")
+SERIAL_EPOCH = dt.date(1899, 12, 30)  # day 0 of a spreadsheet's serial numbers
+
+
+def step_date(v: str, receipt: str | None, today: str, interview: bool = False) -> str | None:
+    """A step's day after the receipt: a whole date, a serial number, or a month and day that only one year fits. The
+    interview column is never read without its year (a waived or planned interview is typed there with a day)."""
+    got = cell_date(v)
+    if got or not receipt:
+        return got
+    lo, hi = dt.date.fromisoformat(receipt), dt.date.fromisoformat(today)
+    if re.fullmatch(r"\d{5}", (v or "").strip()):
+        day = SERIAL_EPOCH + dt.timedelta(days=int(v))
+        return day.isoformat() if lo <= day <= hi else None
+    found = MONTH_DAY.findall(v or "")
+    if interview or len(found) != 1 or YEARLESS_WORDS.search(v):
+        return None
+    month, number = int(found[0][0]), int(found[0][1])
+    if 22 <= number <= 27:
+        return None  # "9/26" is April 26 or April 2026 alike
+    fits = []
+    for year in range(lo.year, hi.year + 1):
+        try:
+            day = dt.date(year, month, number)
+        except ValueError:
+            continue
+        if lo <= day <= hi:
+            fits.append(day.isoformat())
+    return fits[0] if len(fits) == 1 else None
+
+
+# A move written without an arrow ("NBC to Washington DC", "NBC/Seattle"), and cells that name no office at all.
+MOVE = re.compile(r"\s+to\s+|(?<=\bnbc)\s*[/,-]\s*", re.I)
+NOT_AN_OFFICE = re.compile(r"(unkn?own|unkown|do ?n[o ]?t know|don t know|not check(ed)?|never asked.*|how to check.*|"
+                           r"yes( approved)?|approved|non ?local( fo)?|local( fo)?|fo)")
+
+
+def sheet_office(written: str) -> tuple[str | None, str]:
+    """A sheet's office cell as (code, kind): "read", "blank" (it names no office), "nonlocal" (blank, and the case
+    isn't at the sheet's own office either) or "unknown"."""
+    from lib_offices import office_code
+    words = re.sub(r"\s+", " ", re.sub(r"\(.*?\)|[^a-z ]", " ", (written or "").lower())).strip()
+    if not words and not (written or "").strip():
+        return None, "blank"
+    if NOT_AN_OFFICE.fullmatch(words):
+        return None, "nonlocal" if words.startswith("non") else "blank"
+    text = re.sub(r"\bnot\s+[a-z]+\b|\brow\b|\binterview waived\b", " ", written, flags=re.I)
+    legs = MOVE.split(text)
+    if len(legs) > 1:
+        codes = [office_code(re.sub(r"^\s*from\s+", "", leg, flags=re.I)) for leg in legs]
+        if all(codes):
+            return codes[-1], "read"
+    code = office_code(text)
+    return code, "read" if code else "unknown"
+
+
 def month_of(v: str) -> str | None:
     """A month and year alone ("2023-Mar", "Mar 2023", "03/2023", "2023-03") as YYYY-MM, or None."""
     v = (v or "").strip().lower()
@@ -354,17 +413,16 @@ def parse_tab(rows: list[list[str]], sheet: dict, today: str, tab: str, counts: 
             counts["priority_words"] += 1
         for f in ("biometrics_date", "transfer_date", "approval_date", "card_date", "interview_date", "ead_date"):
             v = cell(r, f)
-            if v and re.search(r"\d", v) and not cell_date(v):
+            if v and re.search(r"\d", v) and not step_date(v, receipt, today, f == "interview_date"):
                 counts["bad_dates"] += 1  # a day written without its year, or a shape no rule reads
         country = cell(r, "country")
         row_word = norm(cell(r, "row"))
         dep = norm(cell(r, "dependent"))
         office = tab_office or sheet.get("office")
         if "office" in cols:
-            from lib_offices import office_code
-            written = cell(r, "office")
-            office = office_code(written) or (office if not written else None)
-            if written and office is None:
+            code, kind = sheet_office(cell(r, "office"))
+            office = code or (office if kind == "blank" else None)
+            if kind == "unknown":
                 counts["unknown_offices"] = counts.get("unknown_offices", 0) + 1
         post = sheet.get("post")
         if "post" in cols:
@@ -379,8 +437,7 @@ def parse_tab(rows: list[list[str]], sheet: dict, today: str, tab: str, counts: 
         if norm(cell(r, "still_here")).startswith("no"):
             office = None  # the case moved on from the sheet's office, to one the sheet doesn't name
         if cell(r, "moved_to"):
-            from lib_offices import office_code
-            office = office_code(cell(r, "moved_to"))  # moved away: the office it moved to, when that reads
+            office = sheet_office(cell(r, "moved_to"))[0]  # moved away: the office it moved to, when that reads
         if norm(category_raw) in ("row", "nrow", "non row", "non-row"):
             # Some sheets keep ROW/NROW (rest of world or not) under "Category": that's chargeability.
             row_word, category_raw = norm(category_raw), ""
@@ -403,18 +460,18 @@ def parse_tab(rows: list[list[str]], sheet: dict, today: str, tab: str, counts: 
             "country": country or None,
             "priority_date": pd, "priority_note": None if pd else (pd_raw or None),
             "receipt_date": receipt,
-            "biometrics_date": cell_date(cell(r, "biometrics_date")),
-            "transfer_date": cell_date(cell(r, "transfer_date")),
+            "biometrics_date": step_date(cell(r, "biometrics_date"), receipt, today),
+            "transfer_date": step_date(cell(r, "transfer_date"), receipt, today),
             "silent_updates": json.dumps(month_days(cell(r, "silent_updates"), receipt, before)),
             "fta0": yes_with_day(cell(r, "fta0"), receipt, before),
             "fta1": yes_with_day(cell(r, "fta1"), receipt, before),
             "rfe": yes_with_day(cell(r, "rfe"), receipt, before),
             "dependent": 1 if dep.startswith("y") else 0 if dep.startswith("n") else None,
-            "approval_date": cell_date(cell(r, "approval_date")),
-            "card_date": cell_date(cell(r, "card_date")),
+            "approval_date": step_date(cell(r, "approval_date"), receipt, today),
+            "card_date": step_date(cell(r, "card_date"), receipt, today),
             "valid_as_of": valid,
-            "interview_date": cell_date(cell(r, "interview_date")),
-            "ead_date": cell_date(cell(r, "ead_date")),
+            "interview_date": step_date(cell(r, "interview_date"), receipt, today, interview=True),
+            "ead_date": step_date(cell(r, "ead_date"), receipt, today),
             "i140_approval_date": cell_date(cell(r, "i140_approval_date")),
             "i140_receipt_date": cell_date(cell(r, "i140_receipt_date")),
             "post": post,
