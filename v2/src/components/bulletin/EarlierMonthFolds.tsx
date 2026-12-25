@@ -37,7 +37,7 @@ export function moveLabel(m: SameMonthMove): string {
     case "retrogressed": return `${m.movedDays} days`;
     case "held": return "held";
     case "opened": return `opened at ${cutoffLabel(m.to)}`;
-    case "shut": return "shut";
+    case "shut": return "unavailable";
     case "current": return "current";
     case "went-current": return "went current";
     case "retrogressed-from-current": return `left current for ${cutoffLabel(m.to)}`;
