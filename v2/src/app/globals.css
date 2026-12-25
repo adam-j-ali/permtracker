@@ -1834,6 +1834,20 @@ html > body[data-scroll-locked] {
 }
 
 
+/* A table of sentences on a phone: each row a short block, its first cell the heading, every other cell after its
+   column's name (src/lib/content/stackedTable.ts decides which tables). */
+@media (max-width: 639px) {
+  .prose-article tbody td { padding: 0.6em 0.7em; }
+  .prose-article thead th { padding: 0.6em 0.7em; }
+  table[data-stack] { display: block; border: 0; border-top: 2px solid var(--foreground); font-size: 1rem; }
+  table[data-stack] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  table[data-stack] tbody { display: block; }
+  table[data-stack] tbody tr { display: block; border-bottom: 1px solid var(--foreground); padding: 0.75rem 0; }
+  table[data-stack] tbody td { display: block; border: 0; padding: 0.125rem 0; line-height: 1.6; }
+  table[data-stack] tbody td:first-child { font-family: var(--font-heading); font-size: 1.0625rem; font-weight: 700; }
+  table[data-stack] tbody td[data-label]::before { content: attr(data-label); font-weight: 600; color: var(--muted-foreground); }
+}
+
 /* Images. A figure component (ScreenshotFigure, VideoFigure) is `not-prose`
    and draws its own frame, so its picture takes neither the border nor the
    margin: the margin had left an empty band above and below every article

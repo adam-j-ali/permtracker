@@ -48,6 +48,7 @@ import { BulletinReleaseNow } from "@/components/content/BulletinReleaseNow";
 import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
 import { BeliefCheck } from "@/components/content/BeliefCheck";
 import { ComparisonTable } from "@/components/content/ComparisonTable";
+import { MdxTable } from "@/components/content/MdxTable";
 import { I485LineNow } from "@/components/content/I485LineNow";
 import { I485ReleasesNow } from "@/components/content/I485ReleasesNow";
 import { RuleCompare } from "@/components/policy/RuleCompare";
@@ -57,7 +58,6 @@ import { RfiFigure } from "@/components/figures/rfi-path/RfiFigure";
 import { BulletinFigure } from "@/components/figures/bulletin-cutoff/BulletinFigure";
 import { PwdQueueFigure } from "@/components/figures/pwd-queue/PwdQueueFigure";
 import { Lightbox } from "@/components/ui/lightbox";
-import { ScrollBox } from "@/components/ui/scroll-box";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { InfoIcon, LightbulbIcon, WarningIcon, WarningOctagonIcon } from "@phosphor-icons/react/ssr";
 
@@ -470,13 +470,7 @@ export const mdxComponents: MDXComponents = {
   ),
 
   // Table
-  table: ({ children, ...props }) => (
-    <ScrollBox label="Table" className="my-6 overscroll-x-none">
-      <table className="w-full border border-border text-sm" {...props}>
-        {children}
-      </table>
-    </ScrollBox>
-  ),
+  table: MdxTable,
   thead: ({ children, ...props }) => (
     <thead className="bg-muted" {...props}>
       {children}
