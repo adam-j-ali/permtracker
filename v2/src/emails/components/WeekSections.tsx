@@ -82,7 +82,7 @@ export function QueueSection({ d }: { d: DigestData }) {
         />
       ) : null}
       <Text className="em-text-secondary" style={weekStyles.small}>
-        <Link href={`${site}/perm-queue#wait`} style={weekStyles.link}>
+        <Link href={`${site}/perm-queue#wait`} className="em-link" style={weekStyles.link}>
           Processing times
         </Link>
       </Text>
@@ -133,7 +133,7 @@ export function BulletinSection({ d }: { d: DigestData; newOnly?: boolean }) {
       </table>
       <Text className="em-text-secondary" style={weekStyles.small}>
         Final action dates in {d.bulletinMoves.total} category and country cells, compared with the bulletin before it.{" "}
-        <Link href={`${site}/visa-bulletin/${d.bulletinMonth}`} style={weekStyles.link}>
+        <Link href={`${site}/visa-bulletin/${d.bulletinMonth}`} className="em-link" style={weekStyles.link}>
           Every cutoff and what moved
         </Link>
       </Text>
@@ -153,7 +153,7 @@ export function UscisMonthSection({ d }: { d: DigestData }) {
         {uscisMonthSentences(d.uscisMonth).join(" ")}
       </Text>
       <Text className="em-text-secondary" style={weekStyles.small}>
-        <Link href={`${site}${USCIS_MONTH_PATH}`} style={weekStyles.link}>
+        <Link href={`${site}${USCIS_MONTH_PATH}`} className="em-link" style={weekStyles.link}>
           Every month since the report began
         </Link>
       </Text>
@@ -187,7 +187,7 @@ export function UscisSection({ d }: { d: DigestData }) {
       </table>
       <Text className="em-text-secondary" style={weekStyles.small}>
         Median months to a decision in the quarter, from USCIS&apos;s own workbook. The 80% figure on USCIS&apos;s processing-times page is a different measure.{" "}
-        <Link href={`${site}/uscis-processing-times`} style={weekStyles.link}>
+        <Link href={`${site}/uscis-processing-times`} className="em-link" style={weekStyles.link}>
           Every form
         </Link>
       </Text>
@@ -206,7 +206,7 @@ export function EmployerMovesSection({ d }: { d: DigestData }) {
       {(d.employerMoves ?? []).map((m) => (
         <Text key={`${m.name}-${m.date}-${m.sentence}`} className="em-text-body" style={weekStyles.p}>
           {m.url ? (
-            <Link href={m.url} style={weekStyles.link}>
+            <Link href={m.url} className="em-link" style={weekStyles.link}>
               {m.name}
             </Link>
           ) : (
@@ -217,7 +217,7 @@ export function EmployerMovesSection({ d }: { d: DigestData }) {
       ))}
       <Text className="em-text-secondary" style={weekStyles.small}>
         DOL gives no reason for a hold or a batch, and neither do we.{" "}
-        <Link href={`${site}/perm-employers/under-review`} style={weekStyles.link}>
+        <Link href={`${site}/perm-employers/under-review`} className="em-link" style={weekStyles.link}>
           Every employer, and following one
         </Link>
       </Text>
@@ -236,13 +236,13 @@ export function RuleMovesSection({ d }: { d: DigestData }) {
       {(d.ruleMoves ?? []).map((m) => (
         <Text key={`${m.rin}-${m.date}-${m.sentence}`} className="em-text-body" style={weekStyles.p}>
           {`${m.sentence} `}
-          <Link href={m.url} style={weekStyles.link}>
+          <Link href={m.url} className="em-link" style={weekStyles.link}>
             On the record
           </Link>
         </Text>
       ))}
       <Text className="em-text-secondary" style={weekStyles.small}>
-        <Link href={`${site}/policy-changes#pipeline`} style={weekStyles.link}>
+        <Link href={`${site}/policy-changes#pipeline`} className="em-link" style={weekStyles.link}>
           Every rule on its way, step by step
         </Link>
       </Text>
@@ -261,13 +261,13 @@ export function NoticesSection({ d }: { d: DigestData }) {
       {d.notices.map((n) => (
         <Text key={n.url} className="em-text-body" style={weekStyles.p}>
           {dateLabel(n.publicationDate)}, {n.type}:{" "}
-          <Link href={n.url} style={weekStyles.link}>
+          <Link href={n.url} className="em-link" style={weekStyles.link}>
             {n.title}
           </Link>
         </Text>
       ))}
       <Text className="em-text-secondary" style={weekStyles.small}>
-        <Link href={`${site}/policy-changes`} style={weekStyles.link}>
+        <Link href={`${site}/policy-changes`} className="em-link" style={weekStyles.link}>
           All notices
         </Link>
       </Text>
