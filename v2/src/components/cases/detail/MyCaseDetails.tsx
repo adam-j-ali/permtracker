@@ -60,7 +60,7 @@ import type { CaseDetailData } from "./case-detail-types";
 import { useRouter } from "next/navigation";
 import { useFillFromDol } from "@/lib/myCase/fillFromDol";
 import { plainError } from "@/lib/caseWriteErrors";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
@@ -1137,6 +1137,11 @@ function RoadStep({
   const stopped = step.state === "stopped";
   const dates = step.dates.filter((d) => d.field !== asked && !folded.has(d.field) && !(stopped && d.field === endField && !d.value));
   const closing = step.dates.find((d) => d.field === endField);
+  // The dates nobody has filled in wait behind one button, so a step isn't a run of empty boxes. A filled one stays on
+  // the page, as does the day a step is waiting on; a single empty one is already one box.
+  const unfilled = dates.filter((d) => !d.value && !(step.state === "now" && d.field === endField));
+  const emptyDates = unfilled.length > 1 ? unfilled : [];
+  const keptDates = dates.filter((d) => !emptyDates.includes(d));
   // A finished wage request still says how long it's good for, while the PERM isn't filed (road.ts): on the step's own
   // line, since a finished step's dates are folded.
   const validUntil = step.dates.find((d) => d.field === "pwdExpirationDate");
@@ -1159,10 +1164,9 @@ function RoadStep({
         </div>
       ) : null}{" "}
       {nvc ? <CaseNumberPost number={nvc} className="mt-2 text-base" /> : null}{" "}
-      {dates.length > 0 ? (
-        // Two to a row only where a date fits on one line ("Apr 14, 2026" broke after its comma on a phone).
-        <div className="mt-3 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 sm:grid-cols-3 [&>*]:min-w-0">
-          {dates.map((d) =>
+      {keptDates.length > 0 ? (
+        <div className={DATE_GRID}>
+          {keptDates.map((d) =>
             open === d.field ? (
               <FieldEditor key={d.field} caseId={caseId} f={d} onDone={onClose} />
             ) : (
@@ -1171,6 +1175,7 @@ function RoadStep({
           )}
         </div>
       ) : null}{" "}
+      {emptyDates.length > 0 ? <AddDates caseId={caseId} step={step.title} fields={emptyDates} open={open} onToggle={onToggle} onClose={onClose} /> : null}{" "}
       {(step.folds ?? []).map((fold) => {
         const fields = [...step.numbers, ...step.dates].filter((f) => fold.fields.includes(f.field) && f.field !== asked);
         if (fields.length === 0) return null;
@@ -1633,6 +1638,53 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     );
   }
   return null;
+}
+
+// Two to a row only where a date fits on one line ("Apr 14, 2026" broke after its comma on a phone).
+const DATE_GRID = "mt-3 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 sm:grid-cols-3 [&>*]:min-w-0";
+
+/** A step's empty dates behind one button: it lists them, each opening its own input, and takes focus back after. */
+function AddDates({ caseId, step, fields, open, onToggle, onClose }: { caseId: Id<"cases">; step: string; fields: MyRoadStep["dates"]; open: string | null; onToggle: (field: string) => void; onClose: () => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const listId = useId();
+  const shown = expanded || fields.some((f) => f.field === open);
+  // Two frames on: the editor asks for its own tile first (refocus), which is gone from view once the list shuts.
+  const close = () => {
+    onClose();
+    setExpanded(false);
+    requestAnimationFrame(() => requestAnimationFrame(() => button.current?.focus()));
+  };
+  return (
+    <div className="mt-3">
+      <button
+        ref={button}
+        type="button"
+        aria-expanded={shown}
+        aria-controls={listId}
+        onClick={() => {
+          if (shown) onClose();
+          setExpanded(!shown);
+        }}
+        className={buttonVariants({ variant: "outline", size: "sm", className: "min-h-11" })}
+      >
+        <PlusIcon weight="bold" aria-hidden="true" />
+        Add a date<span className="sr-only">{` to ${step}`}</span>
+        <CaretDownIcon className={cn("size-4 transition-transform duration-200 motion-reduce:transition-none", shown && "rotate-180")} weight="bold" aria-hidden="true" />
+      </button>
+      <div id={listId} className={cn(shown ? DATE_GRID : "hidden")}>
+        {shown
+          ? fields.map((d) =>
+              open === d.field ? (
+                <FieldEditor key={d.field} caseId={caseId} f={d} onDone={close} />
+              ) : (
+                <Tile key={d.field} f={d} onOpen={() => onToggle(d.field)} short />
+              ),
+            )
+          : null}
+      </div>
+    </div>
+  );
 }
 
 /** A saved fact as a tile (its label small, its value large), or, missing, a dashed tile that adds it. */
