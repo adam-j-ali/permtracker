@@ -44,12 +44,6 @@
       "reason": "Where the wage figures come from, and what the figures are."
     },
     {
-      "a": "/blog/how-perm-wage-data-is-published",
-      "b": "/guides/explore-perm-wages",
-      "verdict": "distinct",
-      "reason": "Where the wage figures come from, and how to filter them."
-    },
-    {
       "a": "/blog/is-my-company-still-filing-perm",
       "b": "/guides/employer-barred-from-perm",
       "verdict": "distinct",
@@ -69,21 +63,9 @@
     },
     {
       "a": "/blog/perm-processing-times-2026",
-      "b": "/guides/where-your-filing-month-sits",
-      "verdict": "retitle",
-      "reason": "The guide's search title, 'PERM Processing Times', is the post's subject. It should say it's about the reader's filing month."
-    },
-    {
-      "a": "/blog/perm-processing-times-2026",
       "b": "/perm-queue#wait",
       "verdict": "distinct",
       "reason": "The post explains the wait and what adds months; the page shows the month DOL is on today."
-    },
-    {
-      "a": "/blog/perm-salary-data-by-occupation",
-      "b": "/guides/explore-perm-wages",
-      "verdict": "merge",
-      "reason": "Both are titled PERM salary data. One page: the occupation table, then how to filter it."
     },
     {
       "a": "/blog/uscis-monthly-report-2026-10",
@@ -129,12 +111,6 @@
     },
     {
       "a": "/guides/dol-average-vs-your-wait",
-      "b": "/guides/where-your-filing-month-sits",
-      "verdict": "merge",
-      "reason": "Both sort out which of the queue's figures answers one filing month. One guide."
-    },
-    {
-      "a": "/guides/dol-average-vs-your-wait",
       "b": "/perm-queue#wait",
       "verdict": "distinct",
       "reason": "Why the figures differ, and the live month."
@@ -164,10 +140,10 @@
       "reason": "The one deadline and why sources differ on it; the other is every step after certification."
     },
     {
-      "a": "/guides/explore-perm-wages",
+      "a": "/blog/perm-salary-data-by-occupation",
       "b": "/perm-wages",
       "verdict": "distinct",
-      "reason": "The guide walks the page and warns about one median."
+      "reason": "The article walks the page and warns about one median; the page is the live figures."
     },
     {
       "a": "/guides/find-your-dol-case-number",
@@ -264,12 +240,6 @@
       "b": "/visa-wait-times",
       "verdict": "retitle",
       "reason": "The guide is titled with the page's question and sends the reader there for the figure. Its title should say it explains what the wait counts."
-    },
-    {
-      "a": "/guides/where-your-filing-month-sits",
-      "b": "/perm-queue#wait",
-      "verdict": "distinct",
-      "reason": "The guide says which page answers what; the page shows the month."
     }
   ]
 }

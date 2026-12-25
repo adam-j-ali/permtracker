@@ -49,7 +49,6 @@ import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { formatDollars } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
-import { GuideNext } from "@/components/content/GuideNext";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities"] as const;
@@ -357,7 +356,7 @@ export default async function PermWagesPage() {
       <p className="mt-8 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         Filings newer than DOL&apos;s last published file aren&apos;t in this table: DOL reports the occupation and the wage only when it publishes the decided case. Those cases are on the <Link href="/perm-cases#live" className="link">live list</Link>, by employer.
       </p>{" "}
-      <GuideNext slug="explore-perm-wages">{"How to explore PERM wages"}</GuideNext>{" "}
+      <Link href="/blog/perm-salary-data-by-occupation" className="link mt-8 inline-flex min-h-11 items-center">{"How to explore PERM wages"}</Link>{" "}
       <DataProvenance datasets={DATASETS} />
     </div>
   );

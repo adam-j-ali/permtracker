@@ -18,7 +18,6 @@
     "employer-stopped-filing-perms": "/perm-employers",
     "employer-suspended-from-perm": "/perm-employers/under-review",
     "eta-9089-expiration-and-i140-deadline": "/uscis-processing-times/i-140",
-    "explore-perm-wages": "/perm-wages",
     "fastest-field-office-eb-i485": "/i485-by-field-office",
     "file-perm-after-prevailing-wage-expires": "/tools/pwd-validity",
     "find-your-dol-case-number": "/perm-cases",
@@ -115,7 +114,6 @@
     "what-uscis-case-statuses-mean": "/uscis-case-status",
     "when-does-the-visa-bulletin-come-out": "/visa-bulletin",
     "where-to-file-perm-worksite": "/perm-by-state",
-    "where-your-filing-month-sits": "/perm-decision-activity",
     "which-employers-are-h1b-cap-exempt": "/h1b-cap-exempt-employers",
     "which-uscis-office-has-your-case": "/i485-by-field-office",
     "why-prevailing-wage-ends-june-30": "/tools/pwd-validity"

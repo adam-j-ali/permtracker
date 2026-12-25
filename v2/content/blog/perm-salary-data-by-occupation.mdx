@@ -4,13 +4,13 @@ description: "Median offered wages by occupation in DOL's PERM files, read Augus
 seoTitle: "PERM Salary Data by Occupation"
 seoDescription: "Median offered wages on certified PERM filings by occupation, from DOL's disclosure files, and why the figure is a floor rather than a market rate."
 date: "2026-08-24"
-updated: "2026-12-14"
+updated: "2026-12-25"
 author: "PERM Tracker team"
 image: "/images/content/heroes/blog/perm-salary-data-by-occupation.webp"
 imageAlt: "A shrink-wrapped brick of United States two-dollar bills, held in paper bands, on a wooden table"
 imageCredit: "Photo: Edward Betts / Wikimedia Commons, CC BY-SA 3.0"
 imageSource: "https://commons.wikimedia.org/wiki/File:1000_United_States_two-dollar_bills_in_shrink_wrap.jpg"
-tags: ["perm-salary", "prevailing-wage", "wages", "data", "green-card"]
+tags: ["perm-salary", "prevailing-wage", "wages", "data", "green-card", "salary", "occupation", "by-state", "how-to"]
 category: "data-notes"
 published: true
 ---
@@ -65,12 +65,99 @@ wage determination, the same recruitment, the same national queue.
   centre of what a sponsored role commits to on paper.
 </Callout>
 
+## Start with the whole ladder
+
+The ladder on [PERM wages](/perm-wages) cuts every certified case with a
+readable wage at five points. The page opens with every certified case in DOL's disclosure files, sorted. The figures below are the ones it showed on September 3, 2026. The page shows today's.
+
+| Percentile | Offered wage |
+|---|---|
+| 10th | $29,120 |
+| 25th | $45,178 |
+| Median | $103,272 |
+| 75th | $141,357 |
+| 90th | $175,000 |
+
+That's from 343,211 certified cases. A percentile is only a position in a sorted line. The 25th means a quarter of certified cases came in at or below $45,178. Nothing is averaged and nothing is modelled.
+
+The gap between the 25th and the median is the whole character of this dataset. Hourly work sits at one end and salaried knowledge work at the other, and both run through the same federal process at the same time.
+
+<ScreenshotFigure
+  src="/images/content/shots/wages.webp"
+  alt="Wage percentile ranges for the twelve busiest PERM occupations"
+  caption="The twelve busiest occupations, ordered by filing volume rather than pay. That ordering is deliberate: sorted by wage the rows would climb smoothly and hide the split."
+  step={1}
+  aspectRatio={1600 / 2349}
+/>
+
+On the same day, Software Developers sat at a $139,027 median across 73,058 certified cases. Meat, Poultry, and Fish Cutters and Trimmers sat at $26,000 across 9,214. Both are common: they were the first and the third busiest occupations in the file.
+
+## Filtering it down to your own job
+
+[The filters on PERM wages](/perm-wages#explore) are four: occupation, state, fiscal year and outcome. They sit on the same page, under the ladder. Certified only is the default, because a denied case's offered wage was never agreed to by anyone. Every other outcome is one control away.
+
+Two rules are worth knowing before you read a filtered figure.
+
+<Callout type="important" title="Thin selections report nothing rather than something">
+Below 30 matching cases no figure is shown at all, because a median that size moves by thousands when a single case lands. Between 30 and 100 you get the middle and the 5th and 95th are withheld, since each tail would be resting on fewer than five filings.
+</Callout>
+
+<ScreenshotFigure
+  src="/images/content/shots/salary-explorer.webp"
+  alt="The filters on the wages page, What does this job pay on a PERM?: occupation, worksite state, fiscal year and outcome, then city and industry, above the figures for 398,341 certified cases from FY2024 to FY2026, a $25,000 5th percentile, a $105,000 median, a $104,254 average and a $200,000 95th percentile"
+  caption="The default view is rendered on the server, so the common question is answered with no JavaScript at all. The filters go to an API from there."
+  step={2}
+  aspectRatio={1600 / 1025}
+/>
+
+The same section also stacks every state on one axis, which is a different question from the one the filters answer. The filters show one selection at a time, and the axis shows all of them against each other.
+
+## Reading a state
+
+[By state](/perm-by-state), the second page, maps every certified, denied and withdrawn case to its worksite state. You can colour the map by filings, approval rate, denial rate, median days or median wage, and set a minimum case floor so a state with 40 filings isn't shaded with the same confidence as one with 67,000.
+
+<ScreenshotFigure
+  src="/images/content/shots/by-state.webp"
+  alt="A map of PERM filings by state, shaded by volume, with filters for what colours it, the fewest cases shown and the region"
+  caption="Approval rate never appears without the decided count behind it. A rate is only worth what its denominator is."
+  credit="Screenshot of permtracker.app, December 14, 2026"
+  creditHref="/perm-by-state"
+  step={3}
+  aspectRatio={1600 / 1025}
+/>
+
+The table underneath sorts on every column, filters by region, and downloads as a CSV. It carries filings, certified, denied, withdrawn, decided, approval rate, median days and median wage for all 55 states and territories.
+
+For one city, [PERM sponsorship by city](/perm-cities) shows approval rates, median certified wages and who filed there.
+
+## Why one number is the wrong thing to take away
+
+Georgia was the clearest case in the data on September 3, 2026. Its median offered wage was $30,202, while its 75th percentile was $100,000.
+
+| Georgia, certified cases, September 3, 2026 | Offered wage |
+|---|---|
+| 25th percentile | $24,360 |
+| Median | $30,202 |
+| 75th percentile | $100,000 |
+| 90th percentile | $137,000 |
+
+Nobody in Georgia is being offered "about $30,000". Two separate populations file there, a large low-wage one and a smaller high-wage one, and the median lands in the trough between them. Quote that median as the state's PERM salary and you'd be wrong about both groups at once.
+
+The same trap sits under every filter. A median is only a useful summary when the thing it summarises has one hump. Check the range before you quote the middle, and if a percentile spread looks like a canyon rather than a curve, narrow to an occupation before drawing anything from it.
+
+A single median across all occupations is close to meaningless for the same reason, because the
+same process covers software developers and poultry line workers. Always read
+the percentile *within* an occupation, and ideally within a state.
+
+## What the wage on a PERM case actually is
+
+Every certified PERM application carries an offered wage. The employer put it on the ETA-9089 and DOL published it. It has to meet or beat the prevailing wage DOL determines for that occupation, skill level and area, so it's a floor set by the process. It answers what the employer committed to in a federal filing, which isn't the same as what the job pays.
+
+It doesn't survey what people earn. Bonuses, equity, overtime and shift differentials aren't in it, so total compensation is usually higher. A low PERM wage isn't evidence of a low salary: an employer may file at the determined wage and pay well above it. A high one is a real commitment, because the employer signed a federal form saying it'll pay at least that. Hourly and other pay units are annualised before any percentile is taken.
+
 ## What this means for your own offer
 
-A PERM wage is a floor. It isn't a market rate. The employer must offer at least
-the prevailing wage DOL determines for that occupation, level and county.
-
-So compare your offer against your occupation's median here, then remember
+Compare your offer against your occupation's median here, then remember
 the median mixes every experience level and metro. The
 [state map](/perm-by-state) shows how the same occupation's medians move by
 worksite state.
@@ -78,6 +165,18 @@ worksite state.
 On August 24, 2026, California's overall median offered
 wage was $141,958 against Georgia's $30,202. That gap comes from the mix of industries in each
 state. It isn't a pay adjustment for geography.
+
+## Where the wage floor comes from
+
+Before any of this, the employer asks DOL what the job pays. That request is
+Form ETA-9141, and DOL's answer sets the floor. It's based on the
+occupational code, the skill level (1 to 4) and the area. It comes from the
+federal wage survey unless the employer supplies its own.
+
+That determination is public too. On September 3, 2026 the site held about
+634,600 decided ones with the wage DOL set, so a request looked up by its `P-` number shows the
+actual figure rather than a category, with the occupation, the worksite state and how long it stays valid. There's more on the mechanics in
+[how DOL sets a prevailing wage](/guides/how-dol-sets-a-prevailing-wage).
 
 ## What it means for wage strategy
 
@@ -90,59 +189,19 @@ certified), which makes them a better benchmark than any survey. The
 and the [deadline calculator](/tools/perm-deadline-calculator) carries the
 dates side of the same filings.
 
-## How the PERM wage compares to what the job really pays
+## What this can't tell you
 
-The offered wage on a PERM is a floor. It isn't a market rate, and the difference
-matters if you're reading these numbers to judge an offer.
-
-It has to meet or beat the prevailing wage the Department of Labor determines
-for that occupation, at that skill level, in that metropolitan area. So the
-figure answers "what did the employer commit to in a federal filing". It
-doesn't answer "what does this job pay". Total compensation is usually higher,
-because bonuses, equity and shift differentials aren't in it at all.
-
-Two consequences worth holding onto:
-
-- A low PERM wage isn't evidence of a low salary. An employer may
-  legitimately file at the determined wage and pay well above it.
-- A high PERM wage is a real commitment. The employer signed a federal
-  form saying it'll pay at least that.
-
-## Where the wage floor comes from
-
-Before any of this, the employer asks DOL what the job pays. That request is
-Form ETA-9141, and DOL's answer sets the floor. It's based on the
-occupational code, the skill level (1 to 4) and the area. It comes from the
-federal wage survey unless the employer supplies its own.
-
-That determination is public too. On September 3, 2026 the site held about
-634,000 decided ones with the wage DOL set, so a request looked up by its `P-` number shows the
-actual figure rather than a category. There's more on the mechanics in
-[how DOL sets a prevailing wage](/guides/how-dol-sets-a-prevailing-wage).
-
-## Reading a percentile without over-reading it
-
-The ladder on [PERM wages](/perm-wages) cuts every certified case with a
-readable wage at five points: 10th, 25th, median, 75th and 90th. On
-September 3, 2026 the whole distribution ran from $29,120 at the 10th to
-$175,000 at the 90th, with a median of $103,272.
-
-A single median across all occupations is close to meaningless, because the
-same process covers software developers and poultry line workers. Always read
-the percentile *within* an occupation, and ideally within a state.
-
-## What this data can't tell you
-
-This data can't tell you what one offer should pay, what total compensation
-looks like, or anything about pending cases.
-
-- The data can't say what you personally should be paid. It's a floor across a whole
-  occupation, so it can't benchmark one offer.
-- Nor can it show total compensation. Equity and bonuses are excluded by construction.
+- It can't tell you what the job pays. This is the offered wage on a federal form. It's a floor the employer committed to, and it excludes bonuses, equity and overtime. It isn't a market survey.
+- It can't say what you'll be offered, because these are other people's filings at other employers. The distribution describes them and no one else.
+- It can't say why a wage came out where it did. DOL doesn't publish its reasoning, and neither do employers.
+- It can't say where anyone lives, because the state is the worksite on the filing.
+- It won't turn the wage into a single risk number. Denial rates by wage band are published, and they broadly fall as the wage rises. But the pattern is bumpy, and wage, occupation and employer are entangled. Nothing here separates them, so no cause is offered and nothing is blended into one score.
+- It can't show what's happening right now. These figures come from DOL's quarterly disclosure files, so they cover decided cases. For a live status, look up the [case number](/perm-case-status) instead, which asks DOL directly and is refreshed daily.
 - It says nothing about pending cases, because wages appear only once DOL decides.
 
 ## Related
 
-- [Explore PERM wages by occupation and state](/guides/explore-perm-wages)
+- [Wage requests by employer](/pwd-cases), for the determination behind a specific filing
 - [How DOL sets a prevailing wage](/guides/how-dol-sets-a-prevailing-wage)
+- [Denial and audit rates](/perm-denial-risk), measured and left unblended
 - [Where PERM salary data comes from](/blog/how-perm-wage-data-is-published)
