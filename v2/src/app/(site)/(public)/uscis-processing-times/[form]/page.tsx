@@ -145,6 +145,7 @@ import { PaceNote } from "@/components/uscis/PaceNote";
 import { FiledMonthRecord } from "@/components/uscis/FiledMonthRecord";
 import { MonthEmpties } from "@/components/uscis/MonthEmpties";
 import { monthLinesOf } from "@/lib/monthLines";
+import { receiptsCoverage } from "@/lib/uscisCoverage";
 import { decidingLine, filedRecord, isFiledForm, NO_MONTH_FORECAST, paperMonths, waitMonth, WAITS_FROM_LINE } from "@/lib/filedMonths";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
@@ -693,6 +694,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     </>
   ) : null;
   const slots = quarterSlots(rows);
+  const totals = formTotals(rows, slots);
   const lines = page.lines
     .map((line) => ({ line, points: lineSeries(rows, line, slots) }))
     .filter((l) => l.points.length > 0);
@@ -785,6 +787,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           marked={marked ?? null}
           markedNote={markedNote}
           mix={sampleMix({ page, rows, posted, today: easternDay() })}
+          coverage={receiptsCoverage(sample, page.form, totals)}
         />{" "}
         {yourMonth}{" "}
         {empties && !yourMonth ? (
@@ -855,7 +858,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         {yourMonth}
       </PageSection>
     ) : null;
-  const totals = formTotals(rows, slots);
   const newest = [...totals].reverse().find((t) => !t.slot.gap && t.received !== null) ?? null;
   const asylumOffices =
     page.form === "I-589" && newest?.approved != null && newest.denied !== null && newest.completed !== null

@@ -163,6 +163,22 @@ describe("how a filing month empties out", () => {
   });
 });
 
+describe("how much of USCIS's own total the months hold", () => {
+  it("stands under the months' bars, with why the decisions have no such figure yet", async () => {
+    const g = { count: 0, estimated: 0, share: 0, low: 0, high: 0 };
+    const figure = { counted: 230, walked_cases: 230, drawn_cases: 0, rest_unknown: false, rest_share: null, groups: { approved: g, denied: g, withdrawn: g, closed: g, revoked: g, rfe: g, waiting: g } };
+    const month = { _whole: 1, _walked_share: 1, "I-485": figure };
+    getSampleMonths.mockResolvedValue({ as_of: "2026-12-24", groups: Object.keys(figure.groups), by_month: { "2026-07": month, "2026-08": month, "2026-09": month } });
+    getUscisFormRows.mockResolvedValue([
+      { fy: 2026, quarter: 4, quarterEnd: "2026-09-30", title: "Application to Register Permanent Residence (Employment)", received: 1_000, approved: 1, denied: 1, completed: 2, pending: 5, medianMonths: 6 },
+    ] as never);
+    const said = await page("i-485");
+    expect(said).toContain("These months hold 69 of every 100 I-485s USCIS received: 690 of the 1,000 it reports for Jul to Sep 2026.");
+    expect(said).toContain("We don't set our decisions beside USCIS's total yet.");
+    getUscisFormRows.mockResolvedValue([]);
+  });
+});
+
 describe("how long approvals had waited, week by week", () => {
   it("is on the form's page only while the form is in the document", async () => {
     getWeeklyWaits.mockResolvedValue({
