@@ -167,6 +167,17 @@ describe("a failed read", () => {
   });
 });
 
+describe("one case by its number", () => {
+  it("held only among the accepted jobs is unavailable when that table can't be read, never not found, and isn't counted", async () => {
+    expect((await alone(POSTED_ONLY)).data.accepted).toMatchObject({ acceptedDate: "2026-03-01" });
+    resetUsageMemoryForTests();
+    broken = /FROM seasonal_postings/;
+    const body = await alone(POSTED_ONLY);
+    expect([body.status, body.code]).toEqual([503, "unavailable"]);
+    expect(await used()).toBe(0);
+  });
+});
+
 describe("what it costs", () => {
   it("sends no more statements for 25 numbers than for one of each kind", async () => {
     await batch(EVERY_KIND);

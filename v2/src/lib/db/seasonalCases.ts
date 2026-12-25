@@ -126,6 +126,7 @@ const toSeasonalRecord = (r: RecordRow): SeasonalRecord => ({
   sourceFile: str(r.source_file),
 });
 
+/** One published record, or null when the file has none. A failed read throws: it is never "none". */
 export async function lookupSeasonalRecord(caseNumber: string): Promise<SeasonalRecord | null> {
   const cn = normaliseSeasonalCaseNumber(caseNumber);
   if (!cn) return null;
@@ -133,11 +134,8 @@ export async function lookupSeasonalRecord(caseNumber: string): Promise<Seasonal
   const wageRequest = isSeasonalWageRequest(cn);
   if (!application && !wageRequest) return null;
   const r = application
-    ? await one<RecordRow>(
-        `SELECT ${APPLICATION_COLS} FROM seasonal_cases WHERE case_number = ?`,
-        [cn],
-      ).catch(softFail("seasonalCases.one", null))
-    : await one<RecordRow>(`SELECT ${BASE_COLS} FROM pwd_cases WHERE case_number = ?`, [cn]).catch(softFail("seasonalCases.one", null));
+    ? await one<RecordRow>(`SELECT ${APPLICATION_COLS} FROM seasonal_cases WHERE case_number = ?`, [cn])
+    : await one<RecordRow>(`SELECT ${BASE_COLS} FROM pwd_cases WHERE case_number = ?`, [cn]);
   return r ? toSeasonalRecord(r) : null;
 }
 
@@ -146,8 +144,7 @@ export async function lookupSeasonalRecord(caseNumber: string): Promise<Seasonal
  * (`seasonal_postings`, scripts/ingest_seasonal_jobs.py): what the live
  * status never says (the wage, the workers, the period, where), for an H-2A
  * or H-2B application or an H-2A job order DOL has accepted. Null when the
- * case was never in the feed (the feed began Feb 25 2024) or the table is not
- * there.
+ * case was never in the feed (the feed began Feb 25 2024).
  */
 export interface SeasonalPosting {
   caseNumber: string;
@@ -206,13 +203,14 @@ const toSeasonalPosting = (r: RecordRow): SeasonalPosting => ({
   acceptedDate: str(r.accepted_date),
 });
 
+/** One accepted job, or null when the feed never had it. A failed read throws: it is never "none". */
 export async function lookupSeasonalPosting(caseNumber: string): Promise<SeasonalPosting | null> {
   const cn = normaliseSeasonalCaseNumber(caseNumber);
   if (!cn || !POSTED_RE.test(cn)) return null;
   const r = await one<RecordRow>(
     `SELECT ${POSTING_COLS} FROM seasonal_postings WHERE case_number = ?`,
     [cn],
-  ).catch(softFail("seasonalCases.one", null));
+  );
   return r ? toSeasonalPosting(r) : null;
 }
 
