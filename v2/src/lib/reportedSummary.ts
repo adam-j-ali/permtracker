@@ -246,7 +246,7 @@ export interface SincePausePost {
   /** The first and the newest interview day, "2026-12-10"; the month alone ("2026-12") when that day isn't public already. */
   first: string;
   newest: string;
-  /** The day its interviews began again, by the build's rule (interviews_again); absent while that doesn't hold. */
+  /** When its interviews began again, by the build's rule (interviews_again), printed as `first` is; absent while that doesn't hold. */
   again?: string;
 }
 
