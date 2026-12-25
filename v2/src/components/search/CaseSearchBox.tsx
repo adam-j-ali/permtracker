@@ -1,5 +1,6 @@
 "use client";
 
+import { MoreText } from "@/components/data/MoreText";
 import { useEffect, useId, useState } from "react";
 import { useCyclingExample } from "@/hooks/useCyclingExample";
 import { FIND_EXAMPLES } from "@/lib/search/findExamples";
@@ -40,6 +41,7 @@ export function CaseSearchBox({
   className,
   label = BOX_LABEL,
   note = BOX_NOTE,
+  noteMore,
   action = SEARCH_PATH,
   examples = FIND_EXAMPLES,
 }: {
@@ -50,6 +52,8 @@ export function CaseSearchBox({
   /** What the box searches, in the page's own words ("Search wage requests by ..."). */
   label?: string;
   note?: string;
+  /** The rest of the note, one tap away. */
+  noteMore?: string;
   /** The page the form sends to before its code has loaded, and its recent searches open: the page the box is on. */
   action?: string;
   /** The examples the empty box goes through, where the page searches other things than the homepage's box. */
@@ -94,6 +98,11 @@ export function CaseSearchBox({
       <p id={`${id}-note`} className="mt-1 text-sm leading-relaxed text-soft">
         {keepWhole(note)}
       </p>{" "}
+      {noteMore ? (
+        <MoreText gist="Email alerts, and pasting a list." size="sm">
+          <p className="text-sm leading-relaxed text-soft">{keepWhole(noteMore)}</p>
+        </MoreText>
+      ) : null}{" "}
       <div className={cn(BOX_ROW, "mt-3")}>
         <RecentSearchesField
           record="submit"

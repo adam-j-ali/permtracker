@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MoreText } from "@/components/data/MoreText";
 import Link from "next/link";
 import { Fragment } from "react";
 
@@ -120,11 +121,13 @@ export default function UscisFilingFeesPage() {
             `The I-485 costs an adult ${feeWords(i485)}. The I-130 is ${feeWords(i130)}, and the N-400 is ${feeWords(n400)}.`,
           )}
         </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+        <MoreText gist={`From USCIS's fee schedule, edition ${S.edition}. Check its page before you pay.`} className="mt-3">
+<p className="text-base leading-relaxed text-muted-foreground">
           {keepWhole("Every fee below is from USCIS's own ")}
           <NewTabLink inline href={S.source}>fee schedule</NewTabLink>
           {keepWhole(`, Form G-1055, edition ${S.edition}. USCIS can change a fee, so check its page before you pay.`)}
         </p>
+</MoreText>
       </header>{" "}
       <SectionNext label="Follow by email" steps={[{ href: "/uscis-case-status", label: "Email me when my receipt's status changes" }]} />{" "}
       <nav aria-label="Fees by kind of form" className="mt-6">

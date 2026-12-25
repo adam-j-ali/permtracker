@@ -138,6 +138,26 @@ export function blockForms(block: BlockFigures): BlockForm[] {
 }
 
 /**
+ * The forms of a block counted in full, from the same counts its status card adds up, so the page never gives a form
+ * two totals: the estimate leaves out the numbers people typed or saved, which a full count has to hold.
+ */
+export function countedForms(byForm: Record<string, readonly { grp: string; n: number }[]>): BlockForm[] {
+  return Object.entries(byForm)
+    .filter(([form, rows]) => form !== "" && rows.some((r) => r.n > 0))
+    .map(([form, rows]) => {
+      const counted = rows.reduce((n, r) => n + r.n, 0);
+      const of = (grp: string): GroupFigure => {
+        const count = rows.reduce((n, r) => n + (r.grp === grp ? r.n : 0), 0);
+        const share = count / counted;
+        return { count, estimated: count, share, low: share, high: share };
+      };
+      const groups = Object.fromEntries([...new Set(["approved", "rfe", "waiting", ...rows.map((r) => r.grp)])].map((g) => [g, of(g)])) as FormFigure["groups"];
+      return { form, counted, approved: of("approved"), figure: { counted, walked_cases: counted, drawn_cases: 0, rest_unknown: false, rest_share: null, groups } };
+    })
+    .sort((a, b) => b.counted - a.counted || a.form.localeCompare(b.form));
+}
+
+/**
  * Whether a block's share is a count, not an estimate: every number in the block was checked, or the share has no
  * range left. Then it reads "of N checked", with no "likely between" (Nov 27 2026: a block with every number
  * checked read "0 of 15,441 sampled, likely between 0% and 7%").

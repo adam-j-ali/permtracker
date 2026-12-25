@@ -15,6 +15,7 @@
  * never streams a 200 with a not-found body.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { StateNotes } from "@/components/bulletin/StateNotes";
@@ -395,12 +396,17 @@ export default async function BulletinMonthPage({
           action dates only.
         </p>
       ) : (
-        <ChartTable
-          title="Dates for filing"
-          rows={dff}
-          since={prevHasFiling ? sinceLabel : null}
-          first={prev ? "The first bulletin to print this chart, so no move is shown." : undefined}
-        />
+        // The second chart closes on a phone, under how its cells moved.
+        <PhonePart title="Dates for filing" line={prevHasFiling && sinceLabel ? tallySentence(`Since ${sinceLabel}`, dffTally) : undefined} className="max-sm:mt-6">
+          <div className="max-sm:[&>div]:mt-2 max-sm:[&>div>h2]:sr-only">
+            <ChartTable
+              title="Dates for filing"
+              rows={dff}
+              since={prevHasFiling ? sinceLabel : null}
+              first={prev ? "The first bulletin to print this chart, so no move is shown." : undefined}
+            />
+          </div>
+        </PhonePart>
       )}{" "}
 
       {/* How to read a cell, under the tables it explains: a fold, word for word. */}

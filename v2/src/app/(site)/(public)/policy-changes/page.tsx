@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MoreText } from "@/components/data/MoreText";
 import Link from "next/link";
 import { ListPages } from "@/components/ui/list-pages";
 
@@ -133,9 +134,13 @@ export default async function PolicyChangesPage() {
             "asylum, TPS and citizenship."}
         </KeepWhole>
       </p>{" "}
-      <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
-        They come from the White House, the Federal Register, Congress, the courts, USCIS, ICE, DOL, OFLC and the
-        State Department, each read as often as it allows. Follow them in a feed reader:{" "}
+      <MoreText gist="Read from the White House, Congress, the courts and the agencies." className="mt-3">
+        <p className="text-base leading-relaxed text-soft">
+          <KeepWhole>{"They come from the White House, the Federal Register, Congress, the courts, USCIS, ICE, DOL, OFLC and the State Department, each read as often as it allows."}</KeepWhole>
+        </p>
+      </MoreText>{" "}
+      <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">
+        Follow them in a feed reader:{" "}
         <a href={POLICY_RSS} className={LINK}>
           RSS
         </a>{" "}
@@ -163,11 +168,13 @@ export default async function PolicyChangesPage() {
           {/* The year drawn comes first: the picture before the lists. */}
           <section className="mt-12">
             <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">The last twelve months</h2>{" "}
-            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-              The chart shows every rule, proposed rule, notice and presidential document on the day it was
-              published, with the agencies&apos; own announcements below. The bar under a proposed rule is the
-              time to comment on it, lime while it&apos;s open.
-            </p>{" "}
+            <MoreText gist="Each mark is a document, on the day it was published." className="mt-2">
+              <p className="text-base leading-relaxed text-soft">
+                The chart shows every rule, proposed rule, notice and presidential document on the day it was
+                published, with the agencies&apos; own announcements below. The bar under a proposed rule is the
+                time to comment on it, lime while it&apos;s open.
+              </p>
+            </MoreText>{" "}
             <PolicyStrip strip={strip} />{" "}
             <StripLegend />{" "}
             {earlier > 0 ? (

@@ -1,71 +1,101 @@
+import { FoldCaret } from "@/components/data/Fold";
+import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { PhoneFold } from "@/components/ui/phone-fold";
 import { formatInt } from "@/lib/format";
+import { FORM_FACES } from "@/lib/uscisFormFaces";
+import { BLOCK_MIX_GROUPS, mixFromCounts, type BlockForm, type SampleGroup } from "@/lib/uscisSample";
 import { formatShareOf, formatWholeShare } from "@convex/lib/format";
-import { BLOCK_MIX_GROUPS, type BlockForm, type SampleGroup } from "@/lib/uscisSample";
+
+/** The forms shown before the rest fold: the ones most of a block's numbers are. */
+const FIRST = 6;
+
+/** One form: its name, its share approved and its status bar, and every outcome with its count once it's opened. */
+function FormRow({ f, exact }: { f: BlockForm; exact: boolean }) {
+  const counts = BLOCK_MIX_GROUPS.map((g) => g.from.reduce((n, k) => n + (f.figure.groups[k as SampleGroup]?.count ?? 0), 0));
+  const mix = mixFromCounts(f.counted, counts);
+  const called = FORM_FACES[f.form]?.called;
+  return (
+    <details className="group/fold">
+      <summary className="block cursor-pointer list-none px-4 py-3 hover:bg-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="font-mono text-lg font-bold">{keepWhole(f.form)}</span>{" "}
+          <span className="flex shrink-0 items-center gap-2 text-base">
+            <span className="tabular-nums">
+              <strong>{formatShareOf(counts[0] ?? 0, f.counted)}</strong> approved
+            </span>{" "}
+            <FoldCaret />
+          </span>
+        </span>{" "}
+        {called ? <span className="block text-sm text-muted-foreground">{keepWhole(called)}</span> : null}{" "}
+        <span className="mt-2 block">
+          <BlockMixBar mix={mix} size="sm" label={`${formatInt(f.counted)} ${f.form} cases`} />
+        </span>
+      </summary>{" "}
+      <div className="px-4 pb-4">
+        <p className="text-sm text-muted-foreground">{`${formatInt(f.counted)} ${exact ? "cases" : "sampled"}`}</p>{" "}
+        <ul className="mt-2 space-y-1">
+          {mix.groups.map((g) => (
+            <li key={g.key} className="flex items-baseline justify-between gap-3 text-base">
+              {" "}
+              <span className="flex items-center gap-2">
+                <span aria-hidden="true" className={`inline-block size-3 border border-border ${g.fill}`} />
+                {g.label}
+              </span>{" "}
+              <span className="whitespace-nowrap tabular-nums">
+                <strong>{formatShareOf(g.n, f.counted)}</strong> <span className="text-muted-foreground">({formatInt(g.n)})</span>
+              </span>
+            </li>
+          ))}
+        </ul>{" "}
+        {exact ? null : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Approved is likely between {formatWholeShare(f.approved.low)} and {formatWholeShare(f.approved.high)}.
+          </p>
+        )}
+      </div>
+    </details>
+  );
+}
 
 /**
- * A block's forms as pictures: a card a form, a bar an outcome in the one status code, each with its word, its share
- * and how many of the cases checked stand there. The words carry the meaning, so the colour is never alone.
+ * A block's forms in one list, each a status bar in the block card's own colours, so the forms compare at a glance
+ * and a tap gives any one's counts. The smaller forms wait in one fold.
  */
 export function BlockFormBars({ forms, block, exact }: { forms: BlockForm[]; block: string; exact: boolean }) {
-  return (
-    <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
-      {forms.map((f, i) => {
-        const head = (
-          <h3 className="font-heading text-lg font-bold">
-            <span className="font-mono">{keepWhole(f.form)}</span>
-          </h3>
-        );
-        const body = (
-          <>
-          <p className="text-sm text-muted-foreground">
-            {formatInt(f.counted)} {exact ? "cases" : "sampled"} in {block}
-          </p>{" "}
-          <ul className="mt-3 space-y-2">
-            {BLOCK_MIX_GROUPS.map((g) => {
-              // "Other outcomes" gathers the rarer ones the sample keeps apart; a group it doesn't carry adds nothing.
-              const parts = g.from.flatMap((k) => f.figure.groups[k as SampleGroup] ?? []);
-              const count = parts.reduce((n, p) => n + p.count, 0);
-              const share = parts.reduce((n, p) => n + p.share, 0);
-              if (count <= 0) return null;
-              return (
-                <li key={g.key}>
-                  <div className="flex items-baseline justify-between gap-3 text-base">
-                    <span>{g.label}</span>{" "}
-                    <span className="whitespace-nowrap tabular-nums">
-                      <strong>{formatShareOf(count, f.counted)}</strong> <span className="text-muted-foreground">({formatInt(count)})</span>
-                    </span>
-                  </div>{" "}
-                  <div aria-hidden="true" className="mt-1 h-3 border border-input bg-card">
-                    <div className={`h-full min-w-[3px] ${g.fill}`} style={{ width: `${Math.min(100, share * 100)}%` }} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>{" "}
-          {exact ? null : (
-            <p className="mt-3 text-sm text-muted-foreground">
-              Approved is likely between {formatWholeShare(f.approved.low)} and {formatWholeShare(f.approved.high)}.
-            </p>
-          )}
-          </>
-        );
-        return (
-          <li key={f.form} className="border-2 border-border bg-card p-4 sm:p-5">
-            {/* A phone opens on the first form and keeps the others as their names, one tap from their bars. */}
-            {i === 0 ? (
-              <>
-                {head} {body}
-              </>
-            ) : (
-              <PhoneFold plain title={head}>
-                {body}
-              </PhoneFold>
-            )}
-          </li>
-        );
-      })}
+  const rest = forms.slice(FIRST);
+  const list = (shown: BlockForm[], label: string) => (
+    <ul className="grid grid-cols-1 divide-y divide-border [&>*]:min-w-0" aria-label={label}>
+      {shown.map((f) => (
+        <li key={f.form}>
+          {" "}
+          <FormRow f={f} exact={exact} />
+        </li>
+      ))}
     </ul>
+  );
+  return (
+    <div className="mt-4 max-w-3xl">
+      <ul className="flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm" aria-label="What the colours mean">
+        {BLOCK_MIX_GROUPS.map((g) => (
+          <li key={g.key} className="flex items-center gap-2">
+            {" "}
+            <span aria-hidden="true" className={`inline-block size-3 border border-border ${g.fill}`} />
+            {g.label}
+          </li>
+        ))}
+      </ul>{" "}
+      <div className="object mt-3 bg-card">
+        {list(forms.slice(0, FIRST), `The forms in ${block}`)}
+        {rest.length ? (
+          <details className="group/rest border-t-2 border-border">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 bg-tint px-4 py-2 text-base font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <span>{`${formatInt(rest.length)} more ${rest.length === 1 ? "form" : "forms"}`}</span>{" "}
+              <FoldCaret className="group-open/fold:rotate-0 group-open/rest:rotate-180" />
+            </summary>{" "}
+            <div className="border-t border-border">{list(rest, `The smaller forms in ${block}`)}</div>
+          </details>
+        ) : null}
+      </div>
+    </div>
   );
 }

@@ -32,7 +32,7 @@ describe("BlockEbSplit", () => {
     expect(text).toContain("never for one case");
     expect(text).toContain("national interest waiver and EB-1A cases");
     expect(getByRole("img").getAttribute("aria-label")).toBe("Approved 76%, Waiting 22%, Denied or closed 2%");
-    expect(container.querySelector(".bg-soft-good")).not.toBeNull();
+    expect(container.querySelector(".bg-chart-green")).not.toBeNull();
     expect(getByRole("link", { name: /USCIS's own figures by field office/ }).getAttribute("href")).toBe("/i485-by-field-office");
   });
 

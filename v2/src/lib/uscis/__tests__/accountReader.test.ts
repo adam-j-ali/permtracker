@@ -58,6 +58,15 @@ describe("reading a pasted account", () => {
     expect(r.cases).toEqual([{ receipt: null, formLabel: "I-485", form: "i485", center: null, receivedOn: null, updates: [{ on: "2026-03-04", code: "IAF" }, { on: "2026-06-01", code: "FTA0" }] }]);
   });
 
+  it("reads any government code on a line that holds only a form, a day and that code, and never an everyday word", () => {
+    const codes = (t: string) => readAccount(t).cases.map((c) => [c.formLabel, c.updates.map((u) => u.code)]);
+    expect(codes("I-765  DA   07/20/2026")).toEqual([["I-765", ["DA"]]]);
+    expect(codes("N-400 | DA | 2026-07-20 10:15 AM")).toEqual([["N-400", ["DA"]]]);
+    expect(codes("I-485 is it in yet 07/20/2026")).toEqual([]);
+    expect(codes("I-485 DA approved 07/20/2026")).toEqual([]);
+    expect(codes("I-485 da 07/20/2026")).toEqual([]);
+  });
+
   it("says it found nothing rather than guessing", () => {
     expect(readAccount("")).toEqual({ kind: "none", cases: [] });
     expect(readAccount("my case is taking forever")).toEqual({ kind: "none", cases: [] });

@@ -65,6 +65,8 @@ const PART = {
   bad: "bg-data-bad",
   withdrawn: "bg-chart-purple",
   info: "bg-data-info",
+  /** Several outcomes counted together, as a block's status bar draws them. */
+  mixed: "bg-chart-sage",
   none: "bg-data-none",
 } as const;
 

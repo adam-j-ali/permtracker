@@ -146,6 +146,12 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
     <PageSection
       id="premium-sample"
       title="Premium processing, in our sample"
+      foldOnPhone
+      foldLine={
+        lead?.decidedIn
+          ? `A premium ${form} is usually decided in ${formatInt(lead.decidedIn.days)} business ${lead.decidedIn.days === 1 ? "day" : "days"}.`
+          : "How often USCIS meets the premium clock."
+      }
       lede={`Premium clocks our sample watched begin from ${from} to ${asOf}, read again at least every two days.`}
       className={className}
     >

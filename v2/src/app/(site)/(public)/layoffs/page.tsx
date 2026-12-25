@@ -69,11 +69,11 @@ export default async function LayoffsPage() {
             {`PERM sponsors have ${formatInt(newestNotices)} layoff ${newestNotices === 1 ? "notice" : "notices"} dated ${monthYear(newestMonth)}${newestEmployees > 0 ? `, naming ${formatInt(newestEmployees)} employees` : ""}, as of ${formatAsOf(asOf)}.`}
           </p>
         ) : null}{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        <MoreText gist={"WARN asks 60 days' notice. These notices are the only public record of a layoff itself."} className="mt-4">
+          <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
           The WARN Act makes an employer file 60 days&apos; notice of a mass layoff or closing with the state, and some
           states publish the filings.
         </p>{" "}
-        <MoreText gist={"These notices are the only public record of the layoff itself."} className="mt-2">
           <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
             DOL&apos;s PERM files hold only the employer&apos;s yes or no on a layoff in the
             job&apos;s occupation in the six months before it filed (see{" "}

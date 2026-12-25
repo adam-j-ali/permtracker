@@ -2,8 +2,7 @@ import { Fragment } from "react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
-import { coverageOf } from "@/lib/press/coverage";
-import { longDate } from "@convex/lib/months";
+import { coverageOf, publishedWords } from "@/lib/press/coverage";
 import { cn } from "@/lib/utils";
 
 /** The stories that used this page's figures, in one plain line near its source line; nothing when there are none. */
@@ -19,7 +18,7 @@ export function CitedBy({ path, className }: { path: string; className?: string 
           <NewTabLink href={c.href} inline>
             {keepWhole(c.about)}
           </NewTabLink>
-          , published {longDate(c.published)}.
+          , published {c.published.length === 7 ? "in " : ""}{publishedWords(c)}.
         </Fragment>
       ))}
     </p>

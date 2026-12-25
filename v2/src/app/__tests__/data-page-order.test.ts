@@ -75,9 +75,10 @@ describe("a consulate's page", () => {
     expect(src).toMatch(/reportedCases === null \? \(\s*<NoteBanner/);
   });
 
-  it("says what will show where State or the embassy has nothing, never a bare grey line", () => {
+  it("says what will show where State has nothing, never a bare grey line", () => {
     expect(src).toMatch(/\) : \(\s*<EmptyState\s+title="Its scheduling months will show here"/);
-    expect(src).toMatch(/\) : \(\s*<EmptyState title="Its notices will list here" heading="h3"/);
+    // An embassy that posted nothing keeps its link and nothing else.
+    expect(src).toMatch(/\) : null\}\{" "\}\s*<a\s+href=\{own\}/);
     expect(src).not.toMatch(/<p className="mt-\d+[^"]*text-muted-foreground">\s*State&apos;s scheduling table doesn&apos;t list/);
   });
 });

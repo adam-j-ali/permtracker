@@ -91,7 +91,7 @@ export function CaseStatusHead({
       </header>{" "}
       {withBox ? (
         <div className="mt-8">
-          <CaseLookupForm defaultValue={typed} source="case-page" also="Wage request, LCA, H-2A, H-2B and CW-1 numbers work too." />{" "}
+          <CaseLookupForm defaultValue={typed} source="case-page" footnote="Free, and no account needed." also="Wage request, LCA, H-2A, H-2B and CW-1 numbers work too." />{" "}
           <OwnNumberLinks own="cases" className="mt-5" />{" "}
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
             The status comes from DOL&apos;s own case-status search, and we check every undecided PERM case {caseChecksPerDay()}.

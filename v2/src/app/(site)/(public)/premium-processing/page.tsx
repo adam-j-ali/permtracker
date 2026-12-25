@@ -1,4 +1,7 @@
 import { searchOn } from "@/lib/search/switch";
+import { MoreText } from "@/components/data/MoreText";
+import { PhoneFold } from "@/components/ui/phone-fold";
+import { FinePrint } from "@/components/data/FinePrint";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightIcon, ArrowsClockwiseIcon, StampIcon, WarningIcon } from "@phosphor-icons/react/ssr";
@@ -140,22 +143,28 @@ export default async function PremiumProcessingPage() {
         ))}
       </ul>{" "}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
-        {keepWhole("The days are from 8 CFR 106.4(e), on the ")}
-        <a href="https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-106/section-106.4" {...outside} className="link">
-          eCFR
-        </a>
-        {". The fees are on "}
-        <a href={FEE_SCHEDULE.source} {...outside} className="link">
-          USCIS&apos;s fee schedule
-        </a>
-        {`, edition ${FEE_SCHEDULE.edition}, read ${formatAsOf(FEE_SCHEDULE.i907ReadIso)}.`}
+        {"The premium fee comes on top of the form's own fee, and USCIS can pause the service for a form, so check its page before you pay."}
       </p>{" "}
-      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-soft">
-        {`The premium fee comes on top of the form's own fee, and USCIS can pause the service for a form, so check its page before you pay.${anyMeasured && sample ? ` How long a decision usually takes is from our sample of USCIS's case status page, read ${longDate(sample.as_of)}, and counts every premium petition on that form together.` : ""}`}
-      </p>{" "}
+      <FinePrint summary="Where the days and fees come from" className="max-w-3xl">
+        <p>
+          {keepWhole("The days are from 8 CFR 106.4(e), on the ")}
+          <a href="https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-106/section-106.4" {...outside} className="link">
+            eCFR
+          </a>
+          {". The fees are on "}
+          <a href={FEE_SCHEDULE.source} {...outside} className="link">
+            USCIS&apos;s fee schedule
+          </a>
+          {`, edition ${FEE_SCHEDULE.edition}, read ${formatAsOf(FEE_SCHEDULE.i907ReadIso)}.`}
+        </p>{" "}
+        {anyMeasured && sample ? (
+          <p>{`How long a decision usually takes is from our sample of USCIS's case status page, read ${longDate(sample.as_of)}, and counts every premium petition on that form together.`}</p>
+        ) : null}
+      </FinePrint>{" "}
+      <PhoneFold phoneOnly plain className="mt-4" title={<span className="font-bold"><KeepWhole>{"Share the I-140 figure"}</KeepWhole></span>}>
       <ShareLine
         quiet
-        className="mt-6"
+        className="mt-2"
         event="board_line_shared"
         line={`${shareWords} ${SITE_URL}${PATH}`}
         day={DHS_PREMIUM_REFUNDS.asOf}
@@ -175,7 +184,8 @@ export default async function PremiumProcessingPage() {
             day={DHS_PREMIUM_REFUNDS.asOf}
           />
         }
-      />{" "}
+      />
+      </PhoneFold>{" "}
       <PageSection id="refund" title="When you get the fee back" lede="USCIS refunds the premium fee when its last day passes and it hasn't acted. It still decides the case.">
         <div className="max-w-3xl space-y-3 text-base leading-relaxed">
           <ul className="space-y-2">
@@ -193,13 +203,15 @@ export default async function PremiumProcessingPage() {
               </li>
             ))}
           </ul>{" "}
-          <p>
-            {`Refunds are rare. DHS counted ${formatInt(total.refunds)} a year out of ${formatInt(total.requests)} requests, or ${formatShareOf(total.refunds, total.requests)}, over ${DHS_PREMIUM_REFUNDS.years}. The count is in its `}
-            <a href={DHS_PREMIUM_REFUNDS.source} {...outside} className="link">
-              proposed rule
-            </a>
-            {` of ${formatAsOf(DHS_PREMIUM_REFUNDS.asOf)}.`}
-          </p>
+          <MoreText gist={`Refunds are rare: ${formatShareOf(total.refunds, total.requests)} of requests a year.`}>
+            <p>
+              {`DHS counted ${formatInt(total.refunds)} a year out of ${formatInt(total.requests)} requests over ${DHS_PREMIUM_REFUNDS.years}. The count is in its `}
+              <a href={DHS_PREMIUM_REFUNDS.source} {...outside} className="link">
+                proposed rule
+              </a>
+              {` of ${formatAsOf(DHS_PREMIUM_REFUNDS.asOf)}.`}
+            </p>
+          </MoreText>
         </div>{" "}
         <dl className="mt-5 grid max-w-3xl grid-cols-1 gap-x-8 sm:grid-cols-2">
           {Object.entries(DHS_PREMIUM_REFUNDS.forms).map(([form, f]) => (

@@ -72,6 +72,8 @@ export function PickCutoff({ rows, month }: { rows: readonly PickCutoffRow[]; mo
         {row?.move ? <p className="mt-1 text-base">{`Since last month: ${row.move}`}</p> : null}{" "}
         <p className="mt-2 text-base leading-relaxed text-soft">
           {explain(row?.finalAction)}
+        </p>{" "}
+        <p className="mt-1 text-base leading-relaxed text-soft">
           {`Dates for filing: ${row?.datesForFiling ?? "not listed"}. From the State Department's ${month} visa bulletin.`}
         </p>
       </div>

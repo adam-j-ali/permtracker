@@ -1,5 +1,6 @@
 "use client";
 
+import { MoreText } from "@/components/data/MoreText";
 import { Fragment, useEffect, useId, useMemo, useState } from "react";
 import { UsersThreeIcon, WarningIcon } from "@phosphor-icons/react";
 
@@ -225,10 +226,12 @@ export function GreenCardLine({
             <li>Approved, waiting for the bulletin</li>{" "}
             <li><KeepWhole>{"Waiting for I-140 approval"}</KeepWhole></li>
           </ul>{" "}
-          <p className="mt-4 text-base text-muted-foreground">
-            Pick a priority date and this fills in: how many people stand ahead of you in
-            this line, where they sit, and how long the wait runs at the pace the line last moved.
-          </p>
+          <MoreText gist="Your place shows once there is a date." className="mt-4">
+            <p className="text-base text-muted-foreground">
+              Pick a priority date and this fills in: how many people stand ahead of you in
+              this line, where they sit, and how long the wait runs at the pace the line last moved.
+            </p>
+          </MoreText>
         </div>
       ) : result.kind === "no-data" ? (
         <div className="p-6 sm:p-8">

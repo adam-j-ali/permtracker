@@ -183,6 +183,7 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
           <span className="font-bold text-foreground">{receiptReadingLine(reading)}</span>
         ) : compact ? null : live ? (
           <>
+            <span className="font-bold text-foreground">Free, and no account needed.</span>{" "}
             <KeepWhole>
               {"It's at the top of every I-797 notice USCIS mailed. The number goes into this page's address so " +
                 "you can bookmark or share the result. The receipt number and USCIS's answer are kept for twelve " +
@@ -191,6 +192,7 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
           </>
         ) : (
           <>
+            <span className="font-bold text-foreground">Free, and no account needed.</span>{" "}
             <KeepWhole>
               {"It's at the top of every I-797 notice USCIS mailed. The number goes into this page's address so " +
                 "you can bookmark or share what it encodes."}

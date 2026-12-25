@@ -50,12 +50,12 @@ export function whereTheyStand(counts: PendingCounts): string {
  * unknown, or two sources that disagree, the day stands alone. `today` is the
  * Eastern day (YYYY-MM-DD).
  */
-export function profileLine(
+export function profileLines(
   recent12m: number | null,
   newestFiled: string | null,
   counts: PendingCounts | null,
   today?: string,
-): string | null {
+): string[] | null {
   const year =
     recent12m && recent12m > 0 ? `${formatInt(recent12m)} PERM case${recent12m === 1 ? "" : "s"} filed in the last 12 months` : null;
   let queue: string | null = null;
@@ -67,16 +67,16 @@ export function profileLine(
     // an employer's name stays 25 words at most.
     queue = year ? `${formatInt(p)} ${p === 1 ? "is" : "are"} waiting with DOL${held}` : `${formatInt(p)} PERM case${p === 1 ? "" : "s"} waiting with DOL${held}`;
   }
-  if (year && queue) return `Sponsors green cards: ${year}. ${queue}.`;
-  if (year) return `Sponsors green cards: ${year}${newestFiled ? `, the newest on ${longDate(newestFiled)}` : ""}.`;
-  if (queue) return `${queue}.`;
+  if (year && queue) return [`Sponsors green cards: ${year}.`, `${queue}.`];
+  if (year) return [`Sponsors green cards: ${year}${newestFiled ? `, the newest on ${longDate(newestFiled)}` : ""}.`];
+  if (queue) return [`${queue}.`];
   if (!newestFiled) return null;
   const day = longDate(newestFiled);
   if (!day) return null;
   if (recent12m === 0 && today && newestFiled.slice(0, 10) < yearBefore(today)) {
-    return `No PERM filings in the last 12 months. The newest was filed on ${day}, and nothing is waiting with DOL.`;
+    return ["No PERM filings in the last 12 months.", `The newest was filed on ${day}, and nothing is waiting with DOL.`];
   }
-  return `The newest PERM filing on record was on ${day}, and nothing is waiting with DOL.`;
+  return [`The newest PERM filing on record was on ${day}, and nothing is waiting with DOL.`];
 }
 
 /** The day 365 days before an ISO day, as the nightly 12-month count measures its window. */

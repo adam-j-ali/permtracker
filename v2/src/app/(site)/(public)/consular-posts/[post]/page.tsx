@@ -8,6 +8,7 @@
  * Expired with the index by /api/revalidate-consular.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { SectionFold } from "@/components/ui/section-fold";
 import { LinePicture } from "@/components/tools/LinePicture";
@@ -55,7 +56,7 @@ import { behindLabel, IV_CATEGORIES, IV_CATEGORY_LABEL, IV_TOOL_URL, monthsBehin
 import { embassyVisasUrl, shortExcerpt } from "@/lib/consular/embassies";
 import { getConsularIndex, getEmbassyNotices, getPostDetail, getWorkPosts, type EmbassyNotices, type PostDetail } from "@/lib/db/consularPosts";
 import { EMPLOYMENT_CATEGORIES, monthName } from "@/lib/db/visaIssuances";
-import { formatInt } from "@/lib/format";
+import { formatDays, formatInt } from "@/lib/format";
 import { StepFigures, WaitingSteps, waitingLine } from "@/components/community/StepFigures";
 import { getPostReportedCases, getReportedCasesBuiltAt } from "@/lib/db/communityReports";
 import { getEveryPostReports, getPostReports, getPostSummary, getReportedSummary, getSincePause } from "@/lib/db/reportedSummary";
@@ -224,6 +225,13 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
   const issued = issuedMonths(post, index.issuedTo);
   const classMonths = issued.map(([m]) => m);
   const classCounts = issuedClasses(post, classMonths);
+  // A part closed on a phone carries its answer on its line.
+  const lastClassMonth = classMonths.at(-1);
+  const classLine = lastClassMonth
+    ? `${formatInt(classCounts.reduce((n, [, counts]) => n + (counts.at(-1) ?? 0), 0))} issued here in ${monthName(lastClassMonth)}.`
+    : "";
+  const stepSaid = (postMeasured ? summary!.steps : everyConsulate).find((st) => st.median !== null);
+  const stepLine = stepSaid ? `${stepSaid.label}: a median of ${formatDays(stepSaid.median!)}${postMeasured ? "" : ", every consulate together"}.` : undefined;
   const charted = post.history.length > 1;
   // The months a case here can be followed for, by kind: those after the month State's table shows.
   const thisMonth = easternDay().slice(0, 7);
@@ -409,7 +417,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
 
       {classCounts.length ? (
         <section className="mt-12 max-sm:mt-0" aria-labelledby="by-class-h">
-          <SectionFold headingId="by-class-h" title="Immigrant visas by class" line="Which visa classes were issued here, month by month.">
+          <SectionFold headingId="by-class-h" title="Immigrant visas by class" line={classLine}>
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
             <KeepWhole>{"State's visa class codes, each with the category State files it in. A K-1 isn't an immigrant visa, so it isn't here."}</KeepWhole>
           </p>{" "}
@@ -457,57 +465,65 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
       </p>
 
       {summary && postMeasured ? (
-        <section className="mt-12 border-t-2 border-border pt-10" aria-labelledby="reported-steps-h">
-          <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
-            How long each step took here, as people report it
-          </h2>{" "}
-          <ShareFirstGate>
-            <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />
-          </ShareFirstGate>{" "}
-          <ReportedRowsLink set="consulate-reports" filters={{ consulate: post.name }}>
-            {`See each case people reported in ${post.name}, with its dates`}
-          </ReportedRowsLink>{" "}
-          {searchOn() && onlyName(post.name, index.posts.map((q) => q.name)) ? (
-            <ReportedRowsLink set="reported-steps" filters={{ consulate: post.name }}>
-              {`See each step finished in ${post.name}, one row each`}
-            </ReportedRowsLink>
-          ) : null}{" "}
-          {/* A step with too few reports here is listed with its ask: the report form is on this page. */}
-          {thinSteps.length ? (
-            <div className="mt-3">
-              <WaitingSteps steps={thinSteps} shareHref="#share" summary={waitingLine(thinSteps.length, true)} />
-            </div>
-          ) : null}{" "}
-          <FinePrint summary="How these are counted" className="mt-3">
-            <p>
-              {`From the ${formatInt(summary.cases)} cases people reported at ${post.name} in community sheets and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported and unchecked.`}
-            </p>
-          </FinePrint>
-        </section>
+        <PhonePart row title="How long each step took here, as people report it" line={stepLine}>
+          <div className="max-sm:[&>section]:mt-3 max-sm:[&>section]:border-t-0 max-sm:[&>section]:pt-0 max-sm:[&>section>h2]:sr-only">
+            <section className="mt-12 border-t-2 border-border pt-10" aria-labelledby="reported-steps-h">
+              <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
+                How long each step took here, as people report it
+              </h2>{" "}
+              <ShareFirstGate>
+                <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />
+              </ShareFirstGate>{" "}
+              <ReportedRowsLink set="consulate-reports" filters={{ consulate: post.name }}>
+                {`See each case people reported in ${post.name}, with its dates`}
+              </ReportedRowsLink>{" "}
+              {searchOn() && onlyName(post.name, index.posts.map((q) => q.name)) ? (
+                <ReportedRowsLink set="reported-steps" filters={{ consulate: post.name }}>
+                  {`See each step finished in ${post.name}, one row each`}
+                </ReportedRowsLink>
+              ) : null}{" "}
+              {/* A step with too few reports here is listed with its ask: the report form is on this page. */}
+              {thinSteps.length ? (
+                <div className="mt-3">
+                  <WaitingSteps steps={thinSteps} shareHref="#share" summary={waitingLine(thinSteps.length, true)} />
+                </div>
+              ) : null}{" "}
+              <FinePrint summary="How these are counted" className="mt-3">
+                <p>
+                  {`From the ${formatInt(summary.cases)} cases people reported at ${post.name} in community sheets and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported and unchecked.`}
+                </p>
+              </FinePrint>
+            </section>
+          </div>
+        </PhonePart>
       ) : everyConsulate.length > 0 ? (
-        <section className="mt-12 border-t-2 border-border pt-10" aria-labelledby="reported-steps-h">
-          <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
-            How long each step took at every consulate, as people report it
-          </h2>{" "}
-          <ShareFirstGate>
-            <StepFigures
-              steps={everyConsulate}
-              allHref="/green-card-timelines"
-              placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}
-              className="mt-5"
-            />
-          </ShareFirstGate>{" "}
-          <p className="mt-3">
-            <Link href="#share" className="link inline-flex min-h-11 items-center text-base font-semibold">
-              {`Add your dates at ${post.name}`}
-            </Link>
-          </p>{" "}
-          <FinePrint summary="Why every consulate's figures, and how they're counted" className="mt-3">
-            <p>
-              {`Too few people have reported ${post.name} yet for figures of its own. These count every consulate together, each person once, from community sheets and this site, and a step that's mostly one consulate's cases names it. They're self-reported and unchecked, and the figures for ${post.name} alone replace them once enough people report it.`}
-            </p>
-          </FinePrint>
-        </section>
+        <PhonePart row title="How long each step took at every consulate, as people report it" line={stepLine}>
+          <div className="max-sm:[&>section]:mt-3 max-sm:[&>section]:border-t-0 max-sm:[&>section]:pt-0 max-sm:[&>section>h2]:sr-only">
+            <section className="mt-12 border-t-2 border-border pt-10" aria-labelledby="reported-steps-h">
+              <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
+                How long each step took at every consulate, as people report it
+              </h2>{" "}
+              <ShareFirstGate>
+                <StepFigures
+                  steps={everyConsulate}
+                  allHref="/green-card-timelines"
+                  placeNames={Object.fromEntries(index.posts.map((p) => [p.slug, p.name]))}
+                  className="mt-5"
+                />
+              </ShareFirstGate>{" "}
+              <p className="mt-3">
+                <Link href="#share" className="link inline-flex min-h-11 items-center text-base font-semibold">
+                  {`Add your dates at ${post.name}`}
+                </Link>
+              </p>{" "}
+              <FinePrint summary="Why every consulate's figures, and how they're counted" className="mt-3">
+                <p>
+                  {`Too few people have reported ${post.name} yet for figures of its own. These count every consulate together, each person once, from community sheets and this site, and a step that's mostly one consulate's cases names it. They're self-reported and unchecked, and the figures for ${post.name} alone replace them once enough people report it.`}
+                </p>
+              </FinePrint>
+            </section>
+          </div>
+        </PhonePart>
       ) : null}
 
       {reportedCases === null ? (
@@ -597,12 +613,7 @@ function EmbassyNoticeList({ data }: { data: EmbassyNotices }) {
             ))}
           </ol>
         </PhoneFold>
-      ) : (
-        <EmptyState title="Its notices will list here" heading="h3" icon={<MegaphoneSimpleIcon weight="bold" />} className="mt-4">
-          The embassy hasn&apos;t posted a notice on consular operations or immigrant visas in the last year that this site
-          has read. Its own site, linked below, has everything it posts.
-        </EmptyState>
-      )}{" "}
+      ) : null}{" "}
       <a
         href={own}
         target="_blank"

@@ -26,7 +26,7 @@ import { hasOwnPage, MIN_DECIDED_FOR_RATE, ENTITY_BASE, entityHref } from "@/lib
 import { realCities } from "@/lib/facetClean";
 import { notFound, permanentRedirect } from "next/navigation";
 import { firstThatFits, seeCandidates } from "@/lib/describe";
-import { pendingSentence, profileLine, whereTheyStand } from "@/lib/pendingSnippet";
+import { pendingSentence, profileLines, whereTheyStand } from "@/lib/pendingSnippet";
 import { formatApprovalRate, formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { CrumbData } from "@/components/seo/CrumbData";
@@ -1146,7 +1146,7 @@ export default async function EmployerPage({
       <ProfileHeader
         eyebrow="PERM sponsor"
         name={row.name}
-        answer={profileLine(row.recent12m, newestOf(newestFiled(recentLive), starts?.newestPerm ?? null), pending, easternDay())}
+        answer={profileLines(row.recent12m, newestOf(newestFiled(recentLive), starts?.newestPerm ?? null), pending, easternDay())}
         note={<PastFilingsNote />}
         share={<ShareButtons title={`${row.name}: PERM filings`} url={`${BASE}/${canonicalSlug}`} />}
         facts={facts}

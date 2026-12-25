@@ -327,8 +327,8 @@ export const INTERVIEW_FOR_OPEN = false as boolean;
 export const INTERVIEW_COVERED = [{ id: "both", label: "One interview covered both the I-130 and the I-485" }] as const;
 export type InterviewCoveredId = (typeof INTERVIEW_COVERED)[number]["id"];
 
-/** Whether a shared timeline may keep that tick. The Privacy Policy's "Timelines You Share" names it; on once that text is live. */
-export const INTERVIEW_COVERED_OPEN = false as boolean;
+/** Whether a shared timeline may keep that tick. The Privacy Policy's "Timelines You Share" names it (live since Dec 25 2026). */
+export const INTERVIEW_COVERED_OPEN = true as boolean;
 
 /** Where the tick belongs: a family-based timeline finishing in the US whose interview was held. */
 export const takesInterviewCovered = (t: { category?: string | null; route?: string | null; interview?: string | null }): boolean =>
