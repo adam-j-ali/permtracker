@@ -24,6 +24,7 @@ import { monthYear } from "@convex/lib/months";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { SplitBar } from "@/components/data/FigureVisual";
 import { formatWholeShare } from "@convex/lib/format";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /**
  * WARN layoff notices against the sponsor record. Every row is a filing as
@@ -58,17 +59,19 @@ export default async function LayoffsPage() {
   const newestNotices = newest.reduce((n, g) => n + g.notices, 0);
   const newestEmployees = newest.reduce((n, g) => n + g.employees, 0);
 
+  const answer = newestMonth && asOf ? `PERM sponsors have ${formatInt(newestNotices)} layoff ${newestNotices === 1 ? "notice" : "notices"} dated ${monthYear(newestMonth)}${newestEmployees > 0 ? `, naming ${formatInt(newestEmployees)} employees` : ""}, as of ${formatAsOf(asOf)}.` : null;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header>
         <PagePicture name="belongings" />{" "}
         <h1 className={PAGE_TITLE}>Layoff notices against sponsors</h1>{" "}
-        {newestMonth && asOf ? (
+        {answer ? (
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground" data-answer="">
-            {`PERM sponsors have ${formatInt(newestNotices)} layoff ${newestNotices === 1 ? "notice" : "notices"} dated ${monthYear(newestMonth)}${newestEmployees > 0 ? `, naming ${formatInt(newestEmployees)} employees` : ""}, as of ${formatAsOf(asOf)}.`}
+            {answer}
           </p>
         ) : null}{" "}
+        {answer ? <AnswerShare line={answer} path="/layoffs" /> : null}{" "}
         <MoreText gist={"WARN asks 60 days' notice. These notices are the only public record of a layoff itself."} className="mt-4">
           <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
           The WARN Act makes an employer file 60 days&apos; notice of a mass layoff or closing with the state, and some
