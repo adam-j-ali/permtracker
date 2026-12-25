@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import statusGroups from "../../../scripts/data/status_groups.json";
+
 import {
   dayHoldSentence,
   decisionSentence,
   employerMoves,
   heldRanking,
+  HOLD_PERM_ONLY,
   holdAnswer,
   movesByDay,
   holdSentence,
@@ -377,5 +380,17 @@ describe("how long a held employer has gone without a certification", () => {
     const lookup = { employers: [{ ...held, lastCertified: "2026-09-09" }], alsoHeld: [], logFrom: null, asOf: "2026-12-23" };
     expect(holdAnswer({ slug: "big-hold", name: "Big Hold Inc" }, lookup).certified).toContain("105 days");
     expect(holdAnswer({ slug: "other", name: "Other" }, lookup)).not.toHaveProperty("certified");
+  });
+});
+
+describe("which programs can show an employer stopped", () => {
+  const stopped = (words: object) => Object.keys(words).filter((w) => /HOLD|SUSPEN|DEBAR|STOPPED|BARRED/i.test(w));
+  it("is PERM alone, by every status DOL's records use, and the check says so", () => {
+    const { perm, pwd, lca, seasonal } = statusGroups.dol.words;
+    expect(stopped(perm)).toEqual([HOLD_STATUS]);
+    // A new word here means a program can show it now: answer from it, and change the sentence.
+    expect([pwd, lca, seasonal].flatMap(stopped)).toEqual([]);
+    for (const program of ["wage requests", "LCAs", "H-2A", "H-2B", "CW-1"]) expect(HOLD_PERM_ONLY).toContain(program);
+    expect(HOLD_PERM_ONLY).not.toMatch(/not (suspended|on hold|barred)/i);
   });
 });
