@@ -122,7 +122,8 @@ function readable(mdx: string): string {
 let built: { sections: Indexed[]; seenIn: Map<string, number>; meanLength: number } | null = null;
 
 function index() {
-  if (built && process.env.NODE_ENV === "production") return built;
+  // The dev server reads the articles again on each question, so an edited guide shows at once.
+  if (built && process.env.NODE_ENV !== "development") return built;
   const sections: Indexed[] = [];
   for (const { slug, type } of [...getAllPosts("guides"), ...getAllPosts("blog")]) {
     const post = getPostBySlug(type, slug);
