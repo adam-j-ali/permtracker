@@ -1,6 +1,4 @@
-import Link from "next/link";
-
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { LinkRows } from "@/components/data/LinkRows";
 import { getPostBySlug } from "@/lib/content";
 import data from "../../../scripts/data/guide_pages.json";
 
@@ -17,16 +15,9 @@ export function GuidesFor({ page, skip = [] }: { page: string; skip?: readonly s
     });
   if (guides.length === 0) return null;
   return (
-    <nav aria-label="Guides to this page" className="mt-8">
-      <ul>
-        {guides.map((g) => (
-          <li key={g.slug}>
-            <Link href={`/guides/${g.slug}`} className="link inline-flex min-h-11 items-center text-base font-semibold">
-              <KeepWhole>{g.title}</KeepWhole>
-            </Link>{" "}
-          </li>
-        ))}
-      </ul>
+    <nav aria-labelledby="guides-here" className="mt-10 max-w-3xl">
+      <h2 id="guides-here" className="font-heading text-xl font-bold leading-tight">Guides</h2>{" "}
+      <LinkRows className="mt-3" rows={guides.map((g) => ({ href: `/guides/${g.slug}`, title: g.title }))} />
     </nav>
   );
 }
