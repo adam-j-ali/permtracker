@@ -94,6 +94,7 @@ import { NVC_DAY_TYPES, nvcDayNoticeOpen, nvcReadingValidator, nvcReadingsOf, nv
 import { caseNoticesDue, noticeUsesFor, type NoticeUses } from "./lib/caseNotices";
 import { VISA_LOOK_REMINDER_TYPE, lookAgainDue, visaStatusOpen } from "./lib/visaLooks";
 import { asylumFeeReminder, asylumFeeRemindersFor } from "./lib/asylumFee";
+import { SHOWN_NOTICE } from "./lib/policyNoticeMark";
 import { roadDaysDue, roadDaysFor } from "./lib/roadDays";
 import { personalDocDatesOpen, withPersonalDocDatesWhileOpen } from "./lib/personalDocDates";
 import { savedFactSwitches, whileSwitchesOpen, type SavedFactSwitches } from "./lib/switchedDeadlines";
@@ -616,7 +617,7 @@ async function readEmployerMovesBySlug(): Promise<Map<string, EmployerMove[]>> {
 async function readWeekNotices(): Promise<WeekNotice[]> {
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
   const got = await rows(
-    "SELECT title, type, publication_date, html_url FROM policy_notices WHERE publication_date >= ? ORDER BY publication_date DESC LIMIT 60",
+    `SELECT title, type, publication_date, html_url FROM policy_notices WHERE publication_date >= ? AND ${SHOWN_NOTICE} ORDER BY publication_date DESC LIMIT 60`,
     [since],
   );
   return got.flatMap((r) =>

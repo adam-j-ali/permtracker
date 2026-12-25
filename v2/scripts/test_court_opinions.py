@@ -341,6 +341,23 @@ def main() -> int:
     check("a ruling whose matched passage names none of the words is dropped", not co.keep_result(off)[0])
     crim = refugee_item("A. v. Mullin", docket="1:26-cr-00010", snippet="<mark>asylum</mark>")
     check("a criminal docket is dropped here too", not co.keep_result(crim)[0])
+    # The search asks for "asylum" anywhere in the opinion, so the passage often shows the Act alone.
+    act = "in violation of the <mark>Administrative Procedure Act</mark>, 5 U.S.C. § 706(2)"
+    off_subject = (False, co.OFF_SUBJECT)
+    for name in ("National Trust for Historic Preservation v. National Park Service",
+                 "Hennepin County, Minnesota v. U.S. Department of Health and Human Services",
+                 "Heritage Foundation v. DOJ"):
+        got_one = co.keep_result(refugee_item(name, snippet=act))
+        check(f"a ruling on another subject is dropped: {name}", got_one == off_subject, str(got_one))
+    for name in ("Dorcas International Institute of Rhode Island v. United States Citizenship and Immigration Services",
+                 "Mennonite Church USA v. DHS", "Make the Road New York v. Markwayne Mullin",
+                 "Catholic Legal Immigration Network, Inc. v. Executive Office for Immigration Review"):
+        got_one = co.keep_result(refugee_item(name, snippet=act))
+        check(f"a case with an office that makes immigration rules is kept: {name}", got_one[0], str(got_one))
+    check("a passage that names asylum is kept whoever the case is with",
+          co.keep_result(refugee_item("U.T. v. Bondi", snippet=f"noncitizens seeking asylum say it is {act}"))[0])
+    check("a search word marked in a caption isn't printed as markup",
+          parse_one(name="<mark>Refugee</mark> and Immigrant Center v. Mullin")["name"] == "Refugee and Immigrant Center v. Mullin")
     row = co.build(dvd)[0]
     check("a kept refugee or asylum ruling carries its own topic", co.REFUGEE_TOPIC in row["topics"], str(row["topics"]))
     check("a work-visa ruling doesn't", co.REFUGEE_TOPIC not in co.build(parse_one(name="Acme LLC v. Rubio"))[0]["topics"])
@@ -361,6 +378,34 @@ def main() -> int:
           str(got))
     check("the run's note counts the second search", "refugee and asylum" in (runs(db)[-1]["note"] or ""),
           str(runs(db)[-1]["note"]))
+
+    # A ruling the list took before the rule was tightened is hidden when the search reads it again, never deleted.
+    trust = item("National Trust for Historic Preservation v. National Park Service", cid=901, snippet=act)
+    visa = item("Acme Trust v. National Park Service", cid=902, snippet=act)
+    db = SqliteTurso()
+    base = co.build({**parse_one(name="D.V.D. v. DHS"), "refugee": True})[0]
+    co.write_notices(db, [
+        {**base, "document_number": "cl-901", "topics": [co.REFUGEE_TOPIC]},
+        {**base, "document_number": "cl-902", "topics": ["H-1B", co.REFUGEE_TOPIC]},
+        {**base, "document_number": "cl-903", "topics": [co.REFUGEE_TOPIC]},
+    ], source=co.SOURCE)
+
+    def marks_of(d) -> dict:
+        return {r["document_number"]: r["status"] for r in query_dicts(d, "SELECT document_number, status FROM policy_notices")}
+    rc = co.run(db, fetch=by_query(work_answer, answer([trust, visa])), sleep=no_sleep, force=True)
+    got = marks_of(db)
+    check("a stored ruling on another subject is hidden and its row stays", rc == 0 and got.get("cl-901") == co.HIDDEN, str(got))
+    check("one that also names a visa, and one this run didn't read, stay as they were",
+          got.get("cl-902", "x") is None and got.get("cl-903", "x") is None, str(got))
+    check("the run's note says how many were hidden", "1 hidden" in (runs(db)[-1]["note"] or ""), str(runs(db)[-1]["note"]))
+    check("a second read finds nothing left to hide",
+          co.mark_off_subject(db, [{**parse_one(name="National Trust for Historic Preservation v. National Park Service", cid=901, snippet=act),
+                                    "refugee": True}]) == (0, 0) and marks_of(db)["cl-901"] == co.HIDDEN, str(marks_of(db)))
+    co.write_notices(db, [{**base, "document_number": "cl-901", "title": "Another caption"}], source=co.SOURCE)
+    check("writing a hidden row again leaves it hidden", marks_of(db)["cl-901"] == co.HIDDEN, str(marks_of(db)))
+    named = item("National Trust v. Department of Homeland Security", cid=901, snippet=act)
+    co.run(db, fetch=by_query(work_answer, answer([named])), sleep=no_sleep, force=True)
+    check("a hidden ruling the rule keeps after all is shown again", marks_of(db)["cl-901"] is None, str(marks_of(db)))
 
     db = SqliteTurso()
     f = by_query(work_answer, http(503))
@@ -400,6 +445,22 @@ def main() -> int:
     check("one with the Secretary of Labor needs a visa word",
           high("Acme, Inc. v. Keith Sonderling, Acting Secretary of Labor", visa)
           and not high("Acme, Inc. v. Keith Sonderling, Acting Secretary of Labor", ina))
+    # The same mark for the Supreme Court cases stored before the rule asked who the case is with.
+    db = SqliteTurso()
+    filing = {**base, "type": co.SCOTUS_TYPE, "topics": []}
+    co.write_notices(db, [{**filing, "document_number": f"cl-d-{n}"} for n in (6001, 6002, 6003, 6004)]
+                     + [{**filing, "document_number": "cl-d-6005", "topics": ["H-1B"]}], source=co.SOURCE)
+    stray = json.dumps({"results": [
+        docket("Fulano v. United States", 6001, "the count of persons"),
+        docket("A Group v. Donald J. Trump, President of the United States", 6002, ina),
+        docket("Acme, Inc. v. Beta, LLC", 6005, ina)]})
+    co.run(db, fetch=by_query(work_answer, ref_answer, stray), sleep=no_sleep, force=True)
+    got = marks_of(db)
+    check("a stored Supreme Court case with no immigration office is hidden, whatever words matched",
+          got.get("cl-d-6001") == co.HIDDEN, str(got))
+    check("one with the President, one not read and one that names a visa stay",
+          all(got.get(f"cl-d-{n}", "x") is None for n in (6002, 6003, 6005)), str(got))
+    db = SqliteTurso()
     f = by_query(work_answer, ref_answer, dockets)
     rc = co.run(db, fetch=f, sleep=no_sleep, force=True)
     row = {r["document_number"]: r for r in rows(db)}

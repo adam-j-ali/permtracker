@@ -13,6 +13,7 @@ import type { FigureKind } from "@/lib/sourceKind";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import type { BoldPictureName } from "@/lib/boldPictures";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * The top of a list page: what the list is, its headline figures, and the
@@ -110,7 +111,7 @@ export function IndexHeader({
           same line: one of them always stood over empty space, and the figures broke two and one. */}
       <div className="[&>*]:min-w-0">
         {picture ? <PagePicture name={picture} /> : null}{" "}
-        <h1 className="text-balance font-heading text-4xl font-bold leading-tight sm:text-5xl"><KeepWhole>{title}</KeepWhole></h1>{" "}
+        <h1 className={`text-balance ${PAGE_TITLE}`}><KeepWhole>{title}</KeepWhole></h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft" data-answer={ledeAnswers ? "" : undefined}>
           {keepWhole(lede)}
         </p>{" "}

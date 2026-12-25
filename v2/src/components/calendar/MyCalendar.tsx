@@ -14,6 +14,7 @@ import { accountCalendar, type AccountCase, type CalendarCase, type CalendarDay 
 import { dayCount } from "@/lib/myCase/roadGlance";
 import type { CaseName } from "@/lib/myCase/whose";
 import { cn } from "@/lib/utils";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate, shortDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
 import { FoldCaret } from "@/components/data/Fold";
@@ -166,7 +167,7 @@ export function MyCalendar({
       ))}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your calendar</h1>{" "}
+          <h1 className={APP_PAGE_TITLE}>Your calendar</h1>{" "}
           <AddCaseButton />
         </div>{" "}
         <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">

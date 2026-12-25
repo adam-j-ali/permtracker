@@ -23,6 +23,7 @@ import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { SECTOR_GROUPS, sectorRange } from "@/lib/naicsSectors";
 import { APPEAL_CUSTODY, APPEAL_FILERS, APPEAL_KINDS, APPEAL_OUTCOME_WORDS, APPEALS_PATH, APPEALS_SET } from "@/lib/eoirAppeals";
 import { OSHA_TYPE_WORDS } from "@/lib/oshaTypes";
+import { SHOWN_NOTICE } from "@convex/lib/policyNoticeMark";
 import { TAA_OUTCOME_WORDS } from "@/lib/taaOutcomes";
 import { FIRST_QUARTERS_FY, LATE_RECEIPT_FAMILIES } from "@/lib/uscisFigures";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
@@ -2218,6 +2219,7 @@ const POLICY_NOTICES: RecordSet = {
   many: "notices",
   shelf: POLICY,
   table: "policy_notices",
+  from: `(SELECT * FROM policy_notices WHERE ${SHOWN_NOTICE}) AS policy_notices`,
   fields: [
     { key: "published", label: "Published", kind: "date", sql: "publication_date" },
     {

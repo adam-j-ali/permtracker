@@ -35,6 +35,10 @@ def test_a_filed_document_dated_ahead_is_news_and_a_withdrawn_one_is_not():
     assert sent(row("filed", "2026-12-29", status="public-inspection"), row("gone", "2026-12-23", status="withdrawn")) == ["filed"]
 
 
+def test_one_marked_off_subject_is_never_sent():
+    assert sent(row("cl-1", "2026-12-20", kind="Court filing", status="off-subject"), row("cl-2", "2026-12-20", kind="Court filing", status=None)) == ["cl-2"]
+
+
 def test_one_held_for_longer_than_the_window_or_missing_a_field_stays_home():
     assert sent(row("held", "2026-12-14", held=NOW - 6 * pu.DAY_MS), row("", "2026-12-21"), row("noday", "")) == []
 

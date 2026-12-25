@@ -8,6 +8,7 @@
 
 import { useEffect } from "react";
 import { ArrowsClockwiseIcon as RefreshCw, WifiSlashIcon } from "@phosphor-icons/react";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
 export default function OfflinePage() {
   // The page says it loads on reconnection, so it does.
@@ -29,7 +30,7 @@ export default function OfflinePage() {
             </div>
           </div>
 
-          <h1 className="font-heading text-3xl font-bold text-center text-foreground mb-4">
+          <h1 className={`${APP_PAGE_TITLE} text-center text-foreground mb-4`}>
             You&apos;re offline
           </h1>{" "}
           <p className="text-center text-muted-foreground font-body mb-8">

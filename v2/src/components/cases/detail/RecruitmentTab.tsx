@@ -16,6 +16,7 @@ import { ChartBarIcon, CheckIcon, ClockIcon, FileTextIcon, FlagIcon, NewspaperIc
 import Link from "next/link";
 import { getMethodLabel } from "@/lib/recruitment";
 import { countBusinessDays, isBusinessDay, getFederalHolidays, getFirstRecruitmentDate, getLastRecruitmentDate, getReadyToFileDate, getRecruitmentOverDate, isBasicRecruitmentComplete, isProfessionalRecruitmentComplete, calculateRecruitmentWindowFromCase, pwdBearingFromCase, secondAdInJournal } from "@/lib/perm";
+import { andList } from "@/lib/describe";
 import { readerToday } from "@/lib/readerToday";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { BEGAN_INSIDE_RULE, PWD_LIMITED_RULE, QUIET_PERIOD_RULE, recruitmentBeginRule, recruitmentCompleteRule } from "@/lib/cases/dateRules";
@@ -90,7 +91,14 @@ function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
     return { cls: "nof-day" };
   }
 
+  // The weekday holidays inside the posting, said in words: a day's own reason shows only under a pointer.
+  const skipped = [...holidaysByYear.values()]
+    .flatMap((year) => [...year])
+    .filter(([day]) => day >= start && day <= end && ![0, 6].includes(parseISO(day).getDay()) && !isBusinessDay(day))
+    .sort(([a], [b]) => a.localeCompare(b));
+
   return (
+    <>
     <div className="nof-months">
       {months.map((m) => {
         const yr = m.getFullYear();
@@ -121,7 +129,13 @@ function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
           </div>
         );
       })}
-    </div>
+    </div>{" "}
+    {skipped.length > 0 ? (
+      <p className="mt-3 text-center text-sm text-muted-foreground">
+        {`Weekends don't count, and neither ${skipped.length === 1 ? "does" : "do"} ${andList(skipped.map(([day, name]) => `${name} (${fmtISOShort(day)})`))}.`}
+      </p>
+    ) : null}
+    </>
   );
 }
 

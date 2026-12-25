@@ -20,6 +20,7 @@ import { AFTER_PERM_STEPS, UPDATE_PAGES, pageLine, stepPages, type AfterPermStep
 import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -97,7 +98,7 @@ export default async function AfterPermPage() {
         <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-12 [&>*]:min-w-0">
           <div>
             <PagePicture name="after" />{" "}
-            <h1 id="after-perm-h" className="max-w-3xl font-heading text-4xl font-bold leading-tight sm:text-5xl">
+            <h1 id="after-perm-h" className={`max-w-3xl ${PAGE_TITLE}`}>
               USCIS and visas: what your receipt says, and what comes next
             </h1>{" "}
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">

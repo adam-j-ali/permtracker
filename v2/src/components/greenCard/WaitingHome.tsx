@@ -31,6 +31,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { YourGreenCardHome } from "./YourGreenCardHome";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
@@ -108,7 +109,7 @@ export function WaitingHome(): ReactNode {
       <div className="space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div>
-            <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{WAITING_HOME_NAME}</h1>{" "}
+            <h1 className={APP_PAGE_TITLE}>{WAITING_HOME_NAME}</h1>{" "}
             {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
           </div>{" "}
           {lanes.length > 0 ? <AddCaseButton tour="add-receipt" /> : null}

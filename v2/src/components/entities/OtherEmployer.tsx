@@ -10,6 +10,7 @@ import type { OtherEmployerRecord } from "@/lib/db/otherEmployers";
 import type { SeasonalEmployerCase } from "@/lib/db/seasonalEmployers";
 import { longDate } from "@convex/lib/months";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PastFilingsNote } from "@/components/entities/PastFilingsNote";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -164,7 +165,7 @@ export function OtherEmployer({
 
       <header className="max-w-3xl">
         <PagePicture name="employer" />{" "}
-        <h1 translate="no" className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 translate="no" className={PAGE_TITLE}>
           {record.name}
         </h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">

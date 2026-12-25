@@ -1153,6 +1153,16 @@
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-AppendixD-Expires02-28-29.pdf",
     "alt": "Appendix D of Form ETA-9089, special recruitment for college and university teachers"
   },
+  "guides/what-is-form-eta-9089": {
+    "pdf": {
+      "file": "eta9089-approved-section-a.pdf",
+      "page": 0,
+      "top": 0.0
+    },
+    "credit": "Form ETA-9089, section A. U.S. Department of Labor, from the copy the Office of Management and Budget approved in February 2026",
+    "source": "https://www.reginfo.gov/public/do/PRAViewICR?ref_nbr=202509-1205-009",
+    "alt": "Section A of Form ETA-9089, where the employer's name, address and tax number go"
+  },
   "guides/eta-9089-expiration-and-i140-deadline": {
     "pdf": {
       "file": "eta9089-final.pdf",

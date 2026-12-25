@@ -56,6 +56,7 @@ import { readerToday } from "@/lib/readerToday";
 import { easternDay } from "@/lib/time";
 import { sharedRoadView } from "@/lib/sharedRoad";
 import { toast } from "@/lib/toast";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
 type Shared = NonNullable<ReturnType<typeof useQuery<typeof api.clientCaseLinks.sharedCase>>>;
 type SharedCase = Shared["case"];
@@ -294,7 +295,7 @@ function SharedCase({ shared }: { shared: Shared }) {
       <header className="space-y-4">
         <AppBreadcrumb steps={[{ href: "/cases", label: "Cases" }]} current={title} currentIsPrivate />
         <div className="min-w-0">
-          <h1 className="font-heading text-3xl font-bold leading-[1.1] [overflow-wrap:anywhere] sm:text-4xl" data-private>
+          <h1 className={`${APP_PAGE_TITLE} [overflow-wrap:anywhere]`} data-private>
             {keepWhole(title)}
           </h1>{" "}
           {c.positionTitle ? (
@@ -404,7 +405,7 @@ export function SharedCasePageClient({ params }: { params: Promise<{ linkId: str
   if (shared === null) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center space-y-4 text-center">
-        <h1 className="font-heading text-2xl font-bold">This case isn&apos;t shared with you</h1>{" "}
+        <h1 className={APP_PAGE_TITLE}>This case isn&apos;t shared with you</h1>{" "}
         <p className="text-muted-foreground">The link may have ended, or the case was deleted.</p>{" "}
         <Button className="min-h-11" onClick={() => pushWithProgress(router, "/cases")}>
           Back to cases

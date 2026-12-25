@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { PagedTable } from "@/components/ui/paged-table";
 
 type TabId = "events" | "blocked" | "flagged" | "settings";
@@ -78,7 +79,7 @@ export default function SecurityDashboardClient() {
       <header className="flex items-center gap-3">
         <ShieldIcon className="h-8 w-8 text-primary" aria-hidden />
         <div>
-          <h1 className="font-heading text-3xl font-bold">
+          <h1 className={APP_PAGE_TITLE}>
             Security
           </h1>{" "}
           <p className="text-sm text-muted-foreground">

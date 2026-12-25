@@ -41,6 +41,7 @@ import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { actionUrl } from "./lib/links";
 import { billNumber } from "./lib/billNumber";
+import { SHOWN_NOTICE } from "./lib/policyNoticeMark";
 import { oneClickUnsubscribeUrl } from "./lib/prefsLink";
 import { createLogger } from "./lib/logging";
 import {
@@ -310,7 +311,7 @@ export async function readNotices(sinceIso: string): Promise<DigestNotice[]> {
   const sinceMs = Date.parse(`${sinceIso}T04:00:00Z`);
   const decided = await rows(
     "SELECT title, html_url AS url, publication_date, type, document_number FROM policy_notices " +
-      "WHERE type IN ('Court opinion', 'BALCA decision', 'Court filing') AND first_seen_at >= ? " +
+      `WHERE type IN ('Court opinion', 'BALCA decision', 'Court filing') AND ${SHOWN_NOTICE} AND first_seen_at >= ? ` +
       "AND publication_date >= date(?, '-120 days') ORDER BY publication_date DESC, document_number DESC LIMIT 3",
     [sinceMs, sinceIso],
   );

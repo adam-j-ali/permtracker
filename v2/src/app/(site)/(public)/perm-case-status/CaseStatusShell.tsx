@@ -5,6 +5,7 @@ import { normaliseFlagCaseNumber, type FlagProgram } from "@/lib/flagCaseNumber"
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import type { BoldPictureName } from "@/lib/boldPictures";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * The parts of /perm-case-status that its loading state and the page share,
@@ -64,7 +65,6 @@ export function CaseStatusHead({
   /** The lookup box under the title: on when nothing (or nothing usable) was typed. */
   withBox?: boolean;
 }) {
-  const titleClass = "font-heading text-4xl font-bold leading-tight sm:text-5xl";
   const title = headingFor(typed);
   const program = normaliseFlagCaseNumber(typed)?.program ?? "perm";
   return (
@@ -73,11 +73,11 @@ export function CaseStatusHead({
         {/* A typed number's picture is a card's size, so its answer still starts right under the title. */}
         {withBox ? <PagePicture name="find" /> : <PagePicture name={PICTURES[program]} className="sm:w-32 lg:w-32" />}{" "}
         {loading ? (
-          <p role="heading" aria-level={1} className={titleClass}>
+          <p role="heading" aria-level={1} className={PAGE_TITLE}>
             <KeepWhole>{title}</KeepWhole>
           </p>
         ) : (
-          <h1 className={titleClass}>
+          <h1 className={PAGE_TITLE}>
             <KeepWhole>{title}</KeepWhole>
           </h1>
         )}{" "}

@@ -49,6 +49,7 @@ import {
 import { authRateLimitText } from "@/lib/auth/rateLimitText";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
 type ResetStep = "email" | "reset";
 
@@ -273,7 +274,7 @@ export function ResetPasswordPageClient() {
     return (
       <Card >
         <CardHeader>
-          <h1 className="font-heading text-3xl font-bold leading-none tracking-tight sm:text-4xl">
+          <h1 className={APP_PAGE_TITLE}>
             Reset your password
           </h1>
         </CardHeader>
@@ -388,7 +389,7 @@ export function ResetPasswordPageClient() {
   return (
     <Card >
       <CardHeader>
-        <h1 className="font-heading text-3xl font-bold leading-none tracking-tight sm:text-4xl">
+        <h1 className={APP_PAGE_TITLE}>
           Reset your password
         </h1>
       </CardHeader>

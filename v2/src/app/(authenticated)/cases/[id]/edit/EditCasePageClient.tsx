@@ -19,6 +19,7 @@ import type { SectionName } from "@/hooks/useSectionState";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
 import { editOwnCaseHref } from "@/components/cases/CaseActions";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 
 // ============================================================================
@@ -62,7 +63,7 @@ function NotFoundState() {
     <div className="mx-auto max-w-4xl px-4 py-16">
       <div className="text-center space-y-6">
         <div className="space-y-2">
-          <h1 className="font-heading text-3xl font-bold leading-[1.08] sm:text-4xl">Case not found</h1>{" "}
+          <h1 className={APP_PAGE_TITLE}>Case not found</h1>{" "}
           <p className="text-base leading-relaxed text-muted-foreground">
             The case you&apos;re looking for doesn&apos;t exist or you don&apos;t have access.
           </p>

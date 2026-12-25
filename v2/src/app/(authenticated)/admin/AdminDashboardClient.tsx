@@ -30,6 +30,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebounce } from "@/hooks/useDebounce";
 import { easternDay, MS_PER_DAY } from "@/lib/time";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
 export default function AdminDashboardClient() {
   const { isAdmin, isLoading: authLoading, isSigningOut } = useAdminAuth();
@@ -164,7 +165,7 @@ export default function AdminDashboardClient() {
             <ShieldIcon className="size-6 text-primary-text" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="font-heading text-3xl font-bold">
+            <h1 className={APP_PAGE_TITLE}>
               Admin dashboard
             </h1>{" "}
             <p className="text-muted-foreground">

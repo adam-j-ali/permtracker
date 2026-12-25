@@ -11,6 +11,7 @@
 
 import type { ContentType } from "@/lib/content/types";
 import { CONTENT_TYPE_CONFIG } from "@/lib/content/types";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 
@@ -38,7 +39,7 @@ export default function ContentHero({ type, title, description, postCount }: Con
       <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-10 sm:px-6 sm:pb-12 sm:pt-14">
         <PagePicture name={PICTURE[type]} />{" "}
         <span aria-hidden="true" className="block h-1.5 w-16 bg-primary" />
-        <h1 className="mt-5 font-heading text-4xl font-bold leading-tight text-white sm:text-5xl">{keepWhole(title ?? config.plural)}</h1>{" "}
+        <h1 className={`mt-5 ${PAGE_TITLE} text-white`}>{keepWhole(title ?? config.plural)}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">{keepWhole(description ?? config.description)}</p>
         {postCount !== undefined ? (
           <p className="mt-5">

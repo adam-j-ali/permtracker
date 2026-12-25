@@ -28,6 +28,7 @@ import { splitForRows } from "@/lib/reviews/rows";
 import { newestReviewDay } from "@/lib/reviews/senjaParse";
 import { withSocialCard } from "@/lib/socialCard";
 import { cardDay } from "@/lib/reviews/cardDay";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
 
 const TITLE = "PERM Tracker Reviews";
@@ -93,7 +94,7 @@ export default async function ReviewsPage() {
       <SiteBreadcrumbs date={updated} />
       <div className="mx-auto w-full max-w-6xl px-4 pb-24 pt-12 sm:px-6 sm:pt-16">
         <section id="write" aria-labelledby="reviews-heading" className="scroll-mt-24">
-          <h1 id="reviews-heading" className="text-center font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
+          <h1 id="reviews-heading" className={`text-center ${PAGE_TITLE}`}>
             Reviews of PERM Tracker
           </h1>{" "}
           {count > 0 ? (

@@ -127,7 +127,8 @@ def read_figures(query) -> dict[str, str]:
 
 def lines_for(db, since_ms: int, today: str) -> list[str]:
     from lib_db import query_dicts  # noqa: PLC0415
+    from lib_policy_feed import HIDDEN  # noqa: PLC0415
 
     items = query_dicts(db, "SELECT title, publication_date, source FROM policy_notices WHERE first_seen_at >= ? "
-                            "AND superseded_by IS NULL", [since_ms], typed=True)
+                            f"AND superseded_by IS NULL AND status IS NOT '{HIDDEN}'", [since_ms], typed=True)
     return matches(items, read_figures(lambda q, a: query_dicts(db, q, a, typed=True)), today) if items else []

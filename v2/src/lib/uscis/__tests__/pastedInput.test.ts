@@ -169,6 +169,7 @@ describe("what went wrong, and what to do", () => {
     ['{"data":null,"error":"x"}', "no-answer"],
     ['{"data":{},"error":null}', "no-answer"],
     ['{"error":"Case not found"}', "no-answer"],
+    ['{"data":{"display_text":null,"milestone_days_remaining":null,"overall_days_remaining":null,"gpt_call_failed":true},"error":null}', "no-estimate"],
     ["hello there", "unreadable"],
     ['{"foo":{"bar":1}}', "unreadable"],
     [`${"x".repeat(1_000_001)}`, "too-big"],

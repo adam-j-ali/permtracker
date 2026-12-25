@@ -64,6 +64,7 @@ import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { SignupLine } from "@/components/auth/SignupPicture";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, onReturnFromGoogle } from "@/lib/auth/googleAttempt";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { GoogleWindowNote } from "@/components/auth/GoogleWindowNote";
 
@@ -403,7 +404,7 @@ export function SignupPageClient() {
     return (
       <Card >
         <CardHeader>
-          <h1 className="font-heading text-3xl font-bold leading-none tracking-tight sm:text-4xl">
+          <h1 className={APP_PAGE_TITLE}>
             Verify your email
           </h1>
         </CardHeader>
@@ -467,7 +468,7 @@ export function SignupPageClient() {
   return (
     <Card >
       <CardHeader>
-        <h1 className="font-heading text-3xl font-bold leading-none tracking-tight sm:text-4xl">
+        <h1 className={APP_PAGE_TITLE}>
           Make a free account
         </h1>{" "}
         <SignupLine />

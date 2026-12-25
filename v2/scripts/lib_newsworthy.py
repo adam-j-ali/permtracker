@@ -771,6 +771,7 @@ def read_inputs(db, since_ms: int) -> Inputs:
     """Out of the database, bounded by `since_ms`. A missing table reads as empty
     (the rule watch's tables before its first run); any other failure raises."""
     from lib_db import query_dicts  # noqa: PLC0415
+    from lib_policy_feed import HIDDEN  # noqa: PLC0415
 
     def safe(sql: str, args: list) -> list[dict]:
         try:
@@ -810,6 +811,7 @@ def read_inputs(db, since_ms: int) -> Inputs:
             db, "SELECT document_number, publication_date, type, title, agencies, source, status, pi_filed, action, "
                 "comments_close_on, effective_on, first_seen_at, fetched_at, dates, html_url, citation FROM policy_notices "
                 "WHERE (first_seen_at >= ? OR (source = 'congress' AND fetched_at >= ?)) AND superseded_by IS NULL "
+                f"AND status IS NOT '{HIDDEN}' "
                 "ORDER BY first_seen_at", [since_ms, since_ms])
     except Exception as exc:  # noqa: BLE001
         if "no such" not in str(exc).lower():

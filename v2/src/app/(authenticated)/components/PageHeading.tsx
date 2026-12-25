@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 
 import { PagePicture } from "@/components/ui/page-picture";
 import type { BoldPictureName } from "@/lib/boldPictures";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
 export interface PageHeadingProps {
   title: ReactNode;
@@ -26,7 +27,7 @@ export function PageHeading({ title, meta, lede, picture }: PageHeadingProps) {
   return (
     <div className="min-w-0">
       {picture ? <PagePicture name={picture} className="sm:w-32 lg:w-36" /> : null}{" "}
-      <h1 className="font-heading text-3xl font-bold leading-[1.08] sm:text-4xl">{title}</h1>{" "}
+      <h1 className={APP_PAGE_TITLE}>{title}</h1>{" "}
       {meta ? <p className="mt-2 text-base text-muted-foreground">{meta}</p> : null}{" "}
       {lede ? <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-muted-foreground">{lede}</p> : null}
     </div>

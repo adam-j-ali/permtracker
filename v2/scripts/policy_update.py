@@ -23,6 +23,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import block_update as bu  # noqa: E402 - the one poster to Convex's server routes (its address and secret)
 from lib_db import Database, et_date, query_rows  # noqa: E402
+from lib_policy_feed import HIDDEN  # noqa: E402
 
 SEEN_DAYS = 5
 FRESH_DAYS = 14
@@ -35,7 +36,7 @@ def news_items(rows: list[list], now_ms: int) -> list[dict]:
     newest first. A filed document's publication day may be ahead; one published long before we first held it is not."""
     out = []
     for number, kind, title, url, day, status, seen in rows:
-        if not (number and kind and title and url and day) or seen in (None, "") or status == "withdrawn":
+        if not (number and kind and title and url and day) or seen in (None, "") or status in ("withdrawn", HIDDEN):
             continue
         seen_ms = int(seen)
         if seen_ms < now_ms - SEEN_DAYS * DAY_MS:
