@@ -125,19 +125,12 @@ export default async function LayoffsPage() {
 
       {matched.length > 0 ? (
         <section className="mt-10">
-            {matched.length < totals.matched ? (
-              <p className="mb-4 text-base text-muted-foreground">
-                {`The table holds the newest ${formatInt(matched.length)} of ${formatInt(totals.matched)} sponsor notices. Its search and filters read those.`}
-              </p>
-            ) : null}{" "}
+            <p className="mb-4 text-base text-muted-foreground">
+              {matched.length < totals.matched
+                ? `The table holds the newest ${formatInt(matched.length)} of the ${formatInt(totals.matched)} notices matched to a sponsor, out of ${formatInt(totals.notices)} held across ${WARN_STATE_COUNT - 1} states and DC. Its search and filters read those.`
+                : `The table lists every one of the ${formatInt(matched.length)} notices matched to a sponsor, out of ${formatInt(totals.notices)} held across ${WARN_STATE_COUNT - 1} states and DC.`}
+            </p>{" "}
             <PackedWarnTable notices={packNotices(matched)} />
-        <p className="mt-4 text-sm text-muted-foreground">
-          {matched.length < totals.matched
-            ? `The table lists the newest ${matched.length.toLocaleString("en-US")} of the ${totals.matched.toLocaleString("en-US")} notices matched to a sponsor,`
-            : `The table lists every one of the ${matched.length.toLocaleString("en-US")} notices matched to a sponsor,`}{" "}
-          out of {totals.notices.toLocaleString("en-US")} held across {WARN_STATE_COUNT - 1} states and DC. Search by
-          employer, site or county, filter by state, kind, size or year, and sort on any column.
-        </p>
       </section>
       ) : null}
 

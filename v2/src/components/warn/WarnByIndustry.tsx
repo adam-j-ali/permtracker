@@ -1,6 +1,7 @@
 "use client";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
+import { ListPages } from "@/components/ui/list-pages";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatAsOf } from "@/lib/dolFormat";
 import { monthSpanWords } from "@/lib/timeFrame";
@@ -57,7 +58,7 @@ export function WarnByIndustry({
               <th scope="col" className="py-2 pl-3 text-right font-bold">Workers{" "}</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody id="warn-sectors">
             {totals.sectors.map((s) => (
               <tr key={s.name} className="border-b border-border">
                 <th scope="row" className="py-2 pr-3 font-medium">{s.name}{" "}</th>
@@ -67,7 +68,8 @@ export function WarnByIndustry({
             ))}
           </tbody>
         </table>
-      </ScrollBox>
+      </ScrollBox>{" "}
+      <ListPages listId="warn-sectors" total={totals.sectors.length} phonePerPage={8} paramKey="industries" noun="industries" />
     </section>
   );
 }
