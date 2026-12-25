@@ -512,7 +512,7 @@ export default function DevelopersPage() {
             </p>
           </div>{" "}
           {/* A plug at its socket, decorative beside the section that describes keys. */}
-          <BoldPicture name="plug" framed big className="w-28 shrink-0 sm:w-40" />
+          <BoldPicture name="plug" framed className="w-28 shrink-0 sm:w-40" />
         </div>{" "}
         <Pairs label="What each scope lets a key do" heads={["Scope", "It lets a key"]} rows={GRANTABLE_SCOPES.map((sc) => [sc, SCOPE_LABELS[sc]])} />{" "}
         <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">

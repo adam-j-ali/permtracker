@@ -166,7 +166,7 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
                     </span>
                   </span>
                 </span>{" "}
-                <BoldPicture name={kindPicture(b)} framed className="w-16 shrink-0 p-1 sm:w-20" />
+                <BoldPicture name={kindPicture(b)} flat framed className="w-16 shrink-0 p-1 sm:w-20" />
               </span>
             </label>
           );
@@ -191,7 +191,7 @@ export function CaseBasisChoice({ mode, basis, onPick, others = NO_OTHERS }: Cas
                     </span>{" "}
                     <span id={noteId} className="block text-sm text-soft">{keepWhole(BASIS_NOTE[b])}</span>
                   </span>{" "}
-                  <BoldPicture name={kindPicture(b)} framed className="ml-auto w-14 shrink-0 p-1" />
+                  <BoldPicture name={kindPicture(b)} flat framed className="ml-auto w-14 shrink-0 p-1" />
                 </label>
               );
             })}

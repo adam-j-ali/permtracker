@@ -92,7 +92,7 @@ export function CaseKindChoice({ mode, kind, onPick, cw1Open = false }: CaseKind
                   {keepWhole(CASE_KIND_NOTE[k])}
                 </span>
               </span>{" "}
-              <BoldPicture name={kindPicture(k)} framed className="ml-auto w-16 shrink-0 p-1 sm:w-20" />
+              <BoldPicture name={kindPicture(k)} flat framed className="ml-auto w-16 shrink-0 p-1 sm:w-20" />
             </label>
           );
         })}

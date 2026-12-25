@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { bestLine, formOdds, oddsHeadline, oddsLine, oddsOf, oneIn, orderLine, runWords, type OpenOddsDoc } from "../openOdds";
+import { cellRects } from "@/components/uscis/HundredPeople";
+import { bestLine, formOdds, oddsHeadline, oddsLine, oddsOf, oneIn, orderLine, perHundred, runWords, startMonth, yearApart, type OpenOddsDoc } from "../openOdds";
 
 /** Shares are of the cases still waiting when the span began, a small month is never shown, and no line forecasts. */
 const doc: OpenOddsDoc = {
@@ -18,6 +19,7 @@ const doc: OpenOddsDoc = {
     ],
     "I-539": [["2026-01", 300, 3, 0]],
   },
+  statuses: { "I-485": [["Processing", 5000, 90, 1], ["Interview Was Scheduled", 2000, 500, 1], ["Rare", 40, 20, 0]] },
 };
 
 describe("openOdds", () => {
@@ -43,6 +45,16 @@ describe("openOdds", () => {
       "We check 1,000 I-485s filed in May 2025 that were still waiting on November 30, 2026. By December 19, 2026, 10 (1.0%) were approved, and 5 ended another way, such as a denial.",
     );
     expect(oddsHeadline(doc, { month: "2025-05", waiting: 500, approved: 0, ended: 0 })).toBe("None were approved in 20 days");
+  });
+
+  it("opens on a month that's moving, beside the one a year apart, and draws each as a hundred people", () => {
+    const o = formOdds(doc, "I-485")!;
+    const start = startMonth(o);
+    expect([start.month, yearApart(o, start)?.month, yearApart(o, o.months[0]!)?.month]).toEqual(["2026-06", "2025-06", "2026-05"]);
+    expect([perHundred(80, 1000), perHundred(3, 1000), perHundred(0, 9)].map((p) => [p.people, p.words])).toEqual([[8, "8 in 100"], [0, "Under 1 in 100"], [0, "None"]]);
+    const cells = (from: number, to: number) => cellRects(from, to).reduce((n, r) => n + (r.w * r.h) / 100, 0);
+    for (const [from, to] of [[0, 8], [8, 100], [0, 47], [47, 49], [20, 60]] as const) expect(cells(from, to)).toBe(to - from);
+    expect(o.statuses.map((s) => s.status)).toEqual(["Interview Was Scheduled", "Processing"]);
   });
 
   it("rounds one in many only as far as it stays true", () => {

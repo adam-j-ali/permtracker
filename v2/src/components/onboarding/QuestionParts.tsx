@@ -53,7 +53,7 @@ export function ChoiceCard({
     >
       {picture ? (
         <>
-          <BoldPicture name={picture} framed eager className="w-16 shrink-0 p-1" />{" "}
+          <BoldPicture name={picture} flat framed eager className="w-16 shrink-0 p-1" />{" "}
         </>
       ) : null}
       {note ? (

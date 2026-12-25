@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Fragment } from "react";
-import { HourglassMediumIcon, StudentIcon } from "@phosphor-icons/react/ssr";
 
 import { RuleCard } from "@/components/policy/RulePipeline";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { TrendChip } from "@/components/data/FigureRow";
+import { FoldCaret } from "@/components/data/Fold";
+import { LinkRows, type LinkRow } from "@/components/data/LinkRows";
 import { PageSection } from "@/components/data/PageSection";
+import { LineChart } from "@/components/numbers/LineChart";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
@@ -15,7 +15,6 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 import { OptWorkPermits } from "@/components/uscis/OptWorkPermits";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
-import { PostedLineFigure } from "@/components/uscis/PostedLineFigure";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { optPostedTime } from "@/lib/caseStepFigures";
 import { readRules } from "@/lib/db/rulePipeline";
@@ -34,13 +33,14 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { OPT_SUBTYPE, optLede, optPostedLine, packOpt, type OptQuarter } from "@/lib/uscisLoads";
 import { quarterLabel, monthsPhrase } from "@/lib/uscisQuarterlyShape";
 import { countVs, monthsVs } from "@/lib/uscisTrends";
+import { monthTick, shortDate } from "@convex/lib/months";
 import { standing, type RuleRecord } from "@convex/lib/ruleSteps";
 import { easternDay } from "@convex/lib/time";
 
 /**
- * "OPT tracker". The first screen is USCIS's posted time for the OPT and STEM OPT work permit, category (c)(3), and how
- * many were waiting at the end of the newest quarter; then the receipt check, the posted time over the years, the
- * quarterly counts, the dates a student keeps, DHS's planned rule on practical training and who hires students. Every
+ * "OPT tracker". The first screen is USCIS's posted time for the OPT and STEM OPT work permit, category (c)(3), in one
+ * sentence, and the receipt check; then the posted time over the years, how many are waiting and the quarterly counts,
+ * and one list of the pages a student needs next, with DHS's planned rule on practical training folded into it. Every
  * figure and every rule is read from what the site already holds.
  */
 
@@ -66,38 +66,30 @@ export const metadata: Metadata = withSocialCard(
 export const revalidate = 86400;
 
 const day = (iso: string) => formatAsOf(iso) ?? iso;
+const tenths = (v: number) => String(Math.round(v * 10) / 10);
 const outside = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-const DATES = [
-  { href: "/tools/cap-gap-calculator", label: "Cap-gap and OPT days" },
-  { href: "/tools/ead-extension", label: "Was my work permit extended?" },
-  { href: "/h1b-lottery-odds", label: "H-1B lottery odds" },
-] as const;
-
-const CARD = "object flex min-h-[44px] items-center p-4 font-semibold hover:bg-tint";
-
-/** The two main (c)(3) kinds waiting when the newest quarter ended, each against the quarter before it. */
+/** The two main (c)(3) kinds waiting when the newest quarter ended, each against the one before it. */
 function waiting(quarters: OptQuarter[]) {
   const newest = quarters.at(-1);
   if (!newest) return [];
   const before = quarters.at(-2);
   return ([
-    ["C03B", "Waiting for OPT after graduating"],
-    ["C03C", "Waiting for a STEM OPT extension"],
+    ["C03B", "OPT after graduating"],
+    ["C03C", "STEM OPT extension"],
   ] as const).flatMap(([code, label]) => {
     const now = newest.kinds[code]?.pending ?? null;
     if (now === null) return [];
     const was = before?.kinds[code]?.pending ?? null;
-    const trend = before ? countVs(now, was, quarterLabel(before.fy, before.quarter), "fewer") : undefined;
-    return [{ key: code, label, value: formatInt(now), note: `At the end of ${quarterLabel(newest.fy, newest.quarter)}.`, trend }];
+    return [{ key: code, label, value: formatInt(now), trend: before ? countVs(now, was, "the quarter before", "fewer") : undefined }];
   });
 }
 
-/** The busiest employer on ICE's newest OPT list, in one sentence; null with no list. */
+/** The busiest employer on ICE's newest OPT list; null with no list. */
 function busiest(lists: SevpList[]): string | null {
   const list = lists.find((l) => l.list === "opt" && l.year === lists[0]?.year);
   const top = list?.rows[0];
-  return list && top ? `The busiest on ICE's ${list.year} list of OPT and STEM OPT employers: ${top.employer}, ${formatInt(top.total)} students.` : null;
+  return list && top ? `${top.employer} had the most in ICE's ${list.year} list: ${formatInt(top.total)} students.` : null;
 }
 
 export default async function OptTrackerPage() {
@@ -119,19 +111,15 @@ export default async function OptTrackerPage() {
 
   // The posting before the newest, only when the line ends on the posting the figure is read from.
   const previous = time && line?.points.at(-1)?.[0] === time.postedOn ? line.points.at(-2)?.[1] : undefined;
-  const figures = [
-    ...(time
-      ? [
-          {
-            key: "posted",
-            label: "USCIS's posted time for OPT and STEM OPT, category (c)(3)",
-            value: monthsPhrase(time.min),
-            note: `USCIS's ${day(time.postedOn)} posting.`,
-            trend: monthsVs(time.min, previous, "the posting before"),
-          },
-        ]
-      : []),
-    ...waiting(quarters),
+  const trend = time ? monthsVs(time.min, previous, "the posting before") : undefined;
+  const counts = waiting(quarters);
+  const more: LinkRow[] = [
+    { href: "/tools/cap-gap-calculator", title: "Cap-gap and OPT days", note: "How long cap-gap covers you, and your unemployment days left." },
+    { href: "/tools/ead-extension", title: "Was my work permit extended?", note: "If you filed to renew it, whether it still counts and until when." },
+    { href: "/h1b-lottery-odds", title: "H-1B lottery odds" },
+    { href: "/opt-employers", title: "Who hires on OPT", note: hires ?? "ICE's own lists of the employers with the most students." },
+    { href: "/green-card-timelines", title: "Add your OPT dates", note: "They join the timelines other people shared." },
+    { href: "/blog/opt-fee-proposal-2026", title: "DHS's proposal on OPT fees" },
   ];
 
   const faqs = [
@@ -165,92 +153,95 @@ export default async function OptTrackerPage() {
         </p>
       </header>
 
-      {figures.length > 0 ? (
-        <FigureRow className="mt-6">
-          {figures.map((f) => (
-            <Fragment key={f.key}>
-              <Figure
-                kind="official"
-                label={f.label}
-                icon={f.key === "posted" ? <HourglassMediumIcon weight="bold" className="text-primary-text" /> : <StudentIcon weight="bold" className="text-primary-text" />}
-                value={f.value}
-                note={f.note}
-                trend={f.trend}
-              />{" "}
-            </Fragment>
-          ))}
-        </FigureRow>
-      ) : null}{" "}
-      {!time ? (
-        <p className="mt-6 max-w-2xl text-base leading-relaxed">
-          USCIS&apos;s current times are on{" "}
-          <a href={PROCESSING_TIMES_SOURCE_URL} {...outside} className="link">
-            its processing-times page
-          </a>
-          .
-        </p>
-      ) : null}{" "}
+      <section id="track" aria-labelledby="track-title" className="object mt-6 max-w-3xl p-5 sm:p-6">
+        <h2 id="track-title" className="font-heading text-2xl font-bold">
+          Check your OPT status
+        </h2>{" "}
+        <UscisReceiptForm compact className="mt-4" />
+      </section>{" "}
 
-      <PageSection id="track" title="Check your OPT status" lede="Type the receipt number from your I-765 notice to see where USCIS has it, and ask for an email when it moves.">
-        <div className="max-w-3xl border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
-          <UscisReceiptForm compact />
-        </div>{" "}
-        <PostedFollowForm form="I-765" source="opt-tracker" className="mt-5 max-w-3xl border-2 border-border bg-card p-5" />
+      <PageSection id="times" title="How long it takes">
+        {time ? (
+          <>
+            <div className="grid grid-cols-1 items-center gap-x-10 gap-y-5 lg:grid-cols-[auto_minmax(0,1fr)] [&>*]:min-w-0">
+              <div>
+                <p className="font-heading text-5xl font-bold">{monthsPhrase(time.min)}</p>{" "}
+                {trend ? (
+                  <p className="mt-3">
+                    <TrendChip trend={trend} />
+                  </p>
+                ) : null}{" "}
+                <p className="mt-3 max-w-xs text-base leading-relaxed text-soft">{keepWhole("USCIS finished 8 in 10 OPT and STEM OPT cases within this, over the past six months.")}</p>
+              </div>{" "}
+              {line ? (
+                <LineChart
+                  points={line.points.map(([date, value]) => ({ date, value }))}
+                  label={line.label}
+                  noun="months"
+                  valueName="Months"
+                  format={tenths}
+                  dateLabel={(d) => shortDate(d) ?? d}
+                  axisDateLabel={(d) => monthTick(d.slice(0, 7)) ?? d}
+                  xTicks={4}
+                />
+              ) : null}
+            </div>{" "}
+            <details className="group/fold mt-4 max-w-3xl border-y border-border/25">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-base font-bold [&::-webkit-details-marker]:hidden">
+                {"Email me when this changes "}
+                <FoldCaret />
+              </summary>{" "}
+              <PostedFollowForm form="I-765" source="opt-tracker" className="pb-6" />
+            </details>
+          </>
+        ) : (
+          <p className="max-w-2xl text-base leading-relaxed">
+            USCIS&apos;s current times are on{" "}
+            <a href={PROCESSING_TIMES_SOURCE_URL} {...outside} className="link">
+              its processing-times page
+            </a>
+            .
+          </p>
+        )}
       </PageSection>{" "}
 
-      {line ? (
-        <PageSection id="times" title="How long USCIS says it takes">
-          <div className="max-w-3xl">
-            <PostedLineFigure line={line} />
-          </div>
-        </PageSection>
-      ) : null}{" "}
-
       {newest ? (
-        <PageSection id="quarters" title="Filed, approved and waiting, by quarter" lede={optLede(newest)}>
+        <PageSection id="quarters" title="How many are waiting" lede={`At the end of ${quarterLabel(newest.fy, newest.quarter)}.`}>
+          {counts.length > 0 ? (
+            <dl className="mb-8 grid grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:gap-x-16 [&>*]:min-w-0">
+              {counts.map((c) => (
+                <div key={c.key}>
+                  <dt className="text-base text-soft">{`${c.label} `}</dt>{" "}
+                  <dd>
+                    <span className="block font-heading text-4xl font-bold tabular-nums">{c.value}</span>{" "}
+                    {c.trend ? <TrendChip trend={c.trend} className="mt-2" /> : null}
+                  </dd>{" "}
+                </div>
+              ))}
+            </dl>
+          ) : null}{" "}
           <SearchParamsBoundary>
             <OptWorkPermits quarters={quarters} search={searchOn()} />
           </SearchParamsBoundary>
         </PageSection>
       ) : null}{" "}
 
-      <PageSection id="dates" title="Dates to keep">
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {DATES.map((l) => (
-            <Fragment key={l.href}>
-              <li>
-                <Link href={l.href} className={CARD}>
-                  {keepWhole(l.label)}
-                </Link>{" "}
-              </li>
-            </Fragment>
-          ))}
-        </ul>
-      </PageSection>{" "}
-
-      {rule ? (
-        <PageSection id="rule" title="Is DHS changing OPT?" lede={standing(rule, today)}>
-          <div className="max-w-3xl">
-            <RuleCard as="div" rule={rule} today={today} />{" "}
-            <p className="mt-3 text-base">
-              <Link href="/blog/opt-fee-proposal-2026" className="link inline-flex min-h-11 items-center font-bold">
-                <span>DHS&apos;s separate proposal on OPT fees</span>
-              </Link>
-            </p>
-          </div>
-        </PageSection>
-      ) : null}{" "}
-
-      <PageSection id="employers" title="Who hires on OPT">
-        <Link href="/opt-employers" className={`${CARD} max-w-3xl`}>
-          {keepWhole(hires ?? "ICE's own lists of the employers with the most students on practical training")}
-        </Link>
-      </PageSection>{" "}
-
-      <PageSection id="yours" title="Add your OPT dates">
-        <Link href="/green-card-timelines" className={`${CARD} max-w-3xl`}>
-          {keepWhole("Add your OPT or STEM OPT timeline")}
-        </Link>
+      <PageSection id="more" title="More on OPT">
+        <LinkRows rows={more} className="max-w-3xl" />{" "}
+        {rule ? (
+          <details id="rule" className="group/fold max-w-3xl border-b border-border/25">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0">
+                <span className="block text-base font-bold">Is DHS changing OPT?</span>{" "}
+                <span className="block text-base text-soft">{keepWhole(standing(rule, today))}</span>
+              </span>{" "}
+              <FoldCaret />
+            </summary>{" "}
+            <div className="pb-6 pt-2">
+              <RuleCard as="div" rule={rule} today={today} />
+            </div>
+          </details>
+        ) : null}
       </PageSection>{" "}
 
       <section className="mt-12" aria-labelledby="faq-h" id="questions">

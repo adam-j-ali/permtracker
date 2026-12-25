@@ -54,14 +54,11 @@ describe("the small colour pictures", () => {
     }
   });
 
-  it("is flat unless it stands alone, where a wide screen gets the 3D one", () => {
-    const flat = render(<BoldPicture name="queue" />).container;
-    expect(flat.querySelector("img")).toHaveAttribute("src", "/images/flat/queue.svg");
-    expect(flat.querySelector("source, [data-spot]")).toBeNull();
-    const big = render(<BoldPicture name="queue" big />).container;
-    expect(big.querySelector("source")).toHaveAttribute("srcset", "/images/bold/queue.svg");
-    expect(big.querySelector("img")).toHaveAttribute("src", "/images/flat/queue.svg");
-    expect(big.querySelector("[data-spot]")).not.toBeNull();
+  it("is the 3D one unless it's asked for flat, which has nothing for the pointer to move", () => {
+    const src = (flat: boolean) => render(<BoldPicture name="queue" flat={flat} />).container;
+    expect(src(false).querySelector("[data-spot] img")).toHaveAttribute("src", "/images/bold/queue.svg");
+    expect(src(true).querySelector("img")).toHaveAttribute("src", "/images/flat/queue.svg");
+    expect(src(true).querySelector("[data-spot]")).toBeNull();
   });
 
   it("uses every picture somewhere, and gives every topic one", () => {

@@ -1,6 +1,6 @@
 /**
- * The flat drawing of each of the site's small colour pictures, for wherever one is small, in a set, in a sequence or
- * shows a state; the 3D one (build.mjs) is for a single big picture standing alone. `node scripts/bold-pictures/flat.mjs`
+ * The flat drawing of each of the site's small colour pictures, for a step in a sequence, a state (done, now, not yet)
+ * or a picture about 64 pixels wide; everywhere else the 3D one (build.mjs) is the site's picture. `node scripts/bold-pictures/flat.mjs`
  * writes one SVG a picture under public/images/flat/, under the same names as the 3D ones.
  *
  * The rules: the same object as its 3D picture, seen straight on, whole at 64 pixels; an ink edge, two or three colours

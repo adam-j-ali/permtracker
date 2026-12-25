@@ -1,100 +1,140 @@
 "use client";
 
+import Link from "next/link";
+
 import { BarRows } from "@/components/data/BarRows";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
-import { ChoiceRow } from "@/components/ui/choice-row";
-import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { HundredPeople } from "@/components/uscis/HundredPeople";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { ChoiceBox } from "@/components/ui/time-frame";
 import { useUrlPatch, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { bestLine, oddsHeadline, oddsLine, orderLine, runWords, type FormOdds, type OpenOddsDoc } from "@/lib/openOdds";
+import { oddsLine, orderLine, perHundred, spanDays, startMonth, yearApart, type FormOdds, type OddsMonth, type OpenOddsDoc } from "@/lib/openOdds";
 import { formatShareOf } from "@convex/lib/format";
 import { formatInt } from "@/lib/format";
-import { monthYear } from "@convex/lib/months";
+import { longDate, monthYear } from "@convex/lib/months";
 
 const FORM = "form";
 const FILED = "filed";
+const month = (m: string) => monthYear(m) ?? m;
+/** "Sep 2025", for a box that's half a phone wide. */
+const short = (m: string) => `${month(m).slice(0, 3)} ${m.slice(0, 4)}`;
+
+/** One filing month as a hundred people, its number beside its name. */
+function Month({ m, form }: { m: OddsMonth; form: string }) {
+  const got = perHundred(m.approved, m.waiting);
+  const ended = perHundred(m.ended, m.waiting);
+  return (
+    <div>
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="text-base font-semibold">{`Filed ${month(m.month)}`}</span>{" "}
+        <span className="font-heading text-2xl font-bold">{got.words}</span>
+      </p>{" "}
+      <HundredPeople approved={got.people} ended={ended.people} label={`${form}s filed in ${month(m.month)}: ${got.words} approved`} className="mt-2" />
+    </div>
+  );
+}
+
+const KEY = [
+  { name: "Approved", fill: "bg-chart-green" },
+  { name: "Still waiting", fill: "bg-chart-yellow" },
+  { name: "Ended another way", fill: "bg-chart-red" },
+] as const;
 
 /**
  * A person's form and the month they filed, answered with what happened to everyone filed that month who was still
- * waiting: how many were approved in the last weeks. The chart sets that month beside the others, so whether USCIS is
- * going in order shows itself.
+ * waiting, beside the people who filed a year apart from them: whether USCIS is going in order shows itself. It opens
+ * on a month that's moving, so there's an answer before anything is picked.
  */
-export function OpenOdds({ span, forms }: { span: Pick<OpenOddsDoc, "from" | "to">; forms: readonly FormOdds[] }) {
+export function OpenOdds({ span, forms }: { span: Pick<OpenOddsDoc, "from" | "to">; forms: readonly (FormOdds & { page?: string })[] }) {
   const params = useUrlSearchParams();
   const patch = useUrlPatch();
   const now = forms.find((f) => f.form === params.get(FORM)) ?? forms[0];
   if (!now) return null;
-  const mine = now.months.find((m) => m.month === params.get(FILED));
+  const start = startMonth(now);
+  const mine = now.months.find((m) => m.month === params.get(FILED)) ?? start;
+  const other = yearApart(now, mine);
   const order = orderLine(now);
+  const shown = other ? [mine, other] : [mine];
+  const red = shown.some((m) => perHundred(m.ended, m.waiting).people > 0);
   const first = now.months[0]!;
   const last = now.months.at(-1)!;
-  const top = now.months.reduce((a, b) => (b.approved / b.waiting > a.approved / a.waiting ? b : a));
+  const day = (iso: string) => longDate(iso) ?? iso;
   return (
-    <div className="object p-5 sm:p-6">
-      <ChoiceRow
-        label="Your form"
-        options={forms.map((f) => ({ value: f.form, label: f.form }))}
-        value={now.form}
-        onChange={(form) => patch({ [FORM]: form === forms[0]!.form ? null : form })}
-      />{" "}
-      <label htmlFor="odds-filed" className="mt-5 block text-base font-bold">
-        The month USCIS received it
-      </label>{" "}
-      <select
-        id="odds-filed"
-        value={mine?.month ?? ""}
-        onChange={(e) => patch({ [FILED]: e.target.value || null })}
-        className="mt-1 min-h-11 w-full min-w-0 max-w-xs border-2 border-foreground bg-card px-3 text-base"
-      >
-        <option value="">Pick a month</option>
-        {[...now.months].reverse().map((m) => (
-          <option key={m.month} value={m.month}>
-            {monthYear(m.month)}
-          </option>
-        ))}
-      </select>{" "}
-      <div aria-live="polite" className="mt-6">
-        {mine ? (
-          <>
-            <p className="font-heading text-2xl font-bold leading-tight sm:text-3xl">{oddsHeadline(span, mine)}</p>{" "}
-            <p className="mt-2 max-w-2xl text-base leading-relaxed">{keepWhole(oddsLine(span, now.form, mine))}</p>
-          </>
-        ) : (
-          <>
-            <p className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
-              <KeepWhole>{bestLine(now)}</KeepWhole>
-            </p>{" "}
-            <BarRows
-              label={`${now.form}s approved of those waiting, the fastest filing months beside the same months a year earlier`}
-              rows={[now.best, ...(now.yearOlder ? [now.yearOlder] : [])].map((r) => ({
-                key: r.from,
-                label: `Filed ${runWords(r)}`,
-                value: (100 * r.approved) / r.waiting,
-                text: r.approved ? `${formatShareOf(r.approved, r.waiting)} approved` : "none approved",
-                tone: "green" as const,
-              }))}
-              className="mt-4 max-w-2xl"
-            />{" "}
-            {order ? <p className="mt-4 max-w-2xl text-base leading-relaxed">{keepWhole(order)}</p> : null}
-          </>
-        )}
+    <>
+      <div className="object p-5 sm:p-6">
+        <div className="grid grid-cols-2 gap-3 sm:flex [&>*]:min-w-0">
+          <ChoiceBox label="Your form" value={now.form} onChange={(form) => patch({ [FORM]: form === forms[0]!.form ? null : form, [FILED]: null })}>
+            {forms.map((f) => (
+              <option key={f.form} value={f.form}>{`${f.form} `}</option>
+            ))}
+          </ChoiceBox>{" "}
+          <ChoiceBox label="Received in" value={mine.month} onChange={(m) => patch({ [FILED]: m === start.month ? null : m })}>
+            {[...now.months].reverse().map((m) => (
+              <option key={m.month} value={m.month}>{`${short(m.month)} `}</option>
+            ))}
+          </ChoiceBox>
+        </div>{" "}
+        <div aria-live="polite" className="mt-6">
+          <p className="font-heading text-xl font-bold leading-tight sm:text-2xl">{`Approved in ${formatInt(spanDays(span))} days, of those still waiting`}</p>{" "}
+          <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-6 sm:grid-cols-2">
+            {shown.map((m) => (
+              <Month key={m.month} m={m} form={now.form} />
+            ))}
+          </div>{" "}
+          <ul aria-label="Key" className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-soft">
+            {KEY.slice(0, red ? 3 : 2).map((k) => (
+              <li key={k.name} className="flex items-center gap-2">
+                <span aria-hidden="true" className={`inline-block size-3.5 border border-foreground ${k.fill}`} />
+                {`${k.name} `}
+              </li>
+            ))}
+          </ul>{" "}
+          <p className="mt-4 max-w-2xl text-base leading-relaxed">{keepWhole(oddsLine(span, now.form, mine))}</p>
+        </div>
       </div>{" "}
-      <p className="mt-8 text-sm text-muted-foreground">{`Approved, by the month filed. Highest: ${formatShareOf(top.approved, top.waiting)}, ${monthYear(top.month)}.`}</p>{" "}
-      <ColumnChart
-        columns={now.months.map((m) => ({
-          key: m.month,
-          value: Math.round((1000 * m.approved) / m.waiting) / 10,
-          label: monthYear(m.month) ?? m.month,
-          now: m.month === mine?.month,
-          tip: `Filed ${monthYear(m.month)}\n${formatInt(m.approved)} of ${formatInt(m.waiting)} waiting were approved (${formatShareOf(m.approved, m.waiting)})`,
-        }))}
-        tone="green"
-        label={`Share of the ${now.form}s still waiting that were approved, by the month they were filed`}
-        first={`Filed ${monthYear(first.month)}`}
-        last={monthYear(last.month) ?? last.month}
-        unit="% approved"
-        showMax={false}
-        className="mt-1"
-      />
-    </div>
+      <section aria-labelledby="odds-months" className="mt-10">
+        <h2 id="odds-months" className="font-heading text-2xl font-bold">{`${now.form}s approved, by the month filed`}</h2>{" "}
+        {order ? <p className="mt-2 max-w-2xl text-base leading-relaxed">{keepWhole(order)}</p> : null}{" "}
+        <ColumnChart
+          columns={now.months.map((m) => ({
+            key: m.month,
+            value: Math.round((1000 * m.approved) / m.waiting) / 10,
+            label: month(m.month),
+            now: m.month === mine.month,
+            tip: `Filed ${month(m.month)}\n${formatInt(m.approved)} of ${formatInt(m.waiting)} waiting were approved (${formatShareOf(m.approved, m.waiting)})`,
+          }))}
+          tone="green"
+          label={`Share of the ${now.form}s still waiting that were approved, by the month they were filed`}
+          first={`Filed ${month(first.month)}`}
+          last={month(last.month)}
+          unit="% approved"
+          showMax={false}
+          className="mt-4"
+        />{" "}
+        {now.page ? (
+          <p className="mt-2 text-base">
+            <Link href={now.page} className="link inline-flex min-h-11 items-center font-semibold">{`How long the ${now.form} takes`}</Link>
+          </p>
+        ) : null}
+      </section>{" "}
+      {now.statuses.length > 1 ? (
+        <section aria-labelledby="odds-statuses" className="mt-10">
+          <h2 id="odds-statuses" className="font-heading text-2xl font-bold">What their status said first</h2>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed">{keepWhole(`${now.form}s by the status they showed on ${day(span.from)}, and the share approved by ${day(span.to)}.`)}</p>{" "}
+          <BarRows
+            label={`${now.form}s approved, by the status shown first`}
+            rows={now.statuses.map((s) => ({
+              key: s.status,
+              label: s.status,
+              sub: `${formatInt(s.waiting)} cases`,
+              value: (100 * s.approved) / s.waiting,
+              text: formatShareOf(s.approved, s.waiting),
+              tone: "green" as const,
+            }))}
+            className="mt-4 max-w-3xl"
+          />
+        </section>
+      ) : null}
+    </>
   );
 }

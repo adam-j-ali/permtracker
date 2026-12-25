@@ -123,7 +123,7 @@ export function RoleStep({ onNext }: RoleStepProps) {
                 isSelected ? "bg-primary text-primary-foreground shadow-hard-sm" : "bg-card hover:bg-accent",
               )}
             >
-              <BoldPicture name={ROLE_PICTURE[icon] ?? "compass"} framed eager className="w-16 shrink-0 p-1" />{" "}
+              <BoldPicture name={ROLE_PICTURE[icon] ?? "compass"} flat framed eager className="w-16 shrink-0 p-1" />{" "}
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold leading-snug">{isSaving && selectedRole === role ? "Saving" : role}</span>{" "}
                 <span className={cn("block text-sm leading-snug", isSelected ? "text-primary-foreground" : "text-muted-foreground")}>{description}</span>

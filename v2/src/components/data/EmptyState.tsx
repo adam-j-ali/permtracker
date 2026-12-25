@@ -40,7 +40,7 @@ export function EmptyState({
     <section className={cn("border-2 border-border bg-tint p-5 shadow-hard-sm sm:p-6", className)}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
         {picture ? (
-          <BoldPicture name={picture} framed big className="w-28 shrink-0 sm:w-36" />
+          <BoldPicture name={picture} framed className="w-28 shrink-0 sm:w-36" />
         ) : icon ? (
           <span
             aria-hidden="true"

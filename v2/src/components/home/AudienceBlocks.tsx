@@ -43,7 +43,7 @@ export function AudienceBlocks() {
     >
       <div className={`mx-auto grid ${HOME_WIDTH} grid-cols-1 items-center gap-8 px-4 sm:px-8 lg:grid-cols-2 lg:gap-10 [&>*]:min-w-0`}>
         <div>
-          <BoldPicture name="practice" framed big className="w-32 sm:w-40" />{" "}
+          <BoldPicture name="practice" framed className="w-32 sm:w-40" />{" "}
           <h2 id="who-it-is-for-heading" className="mt-4 font-heading text-2xl font-bold sm:text-3xl">
             {keepWhole("For attorneys, paralegals and HR teams")}
           </h2>{" "}

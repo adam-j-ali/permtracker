@@ -78,7 +78,7 @@ export function SessionBox({ secondsLeft, leaving, onStay, onSignOut }: SessionB
           onPointerDownOutside={(e) => leaving && e.preventDefault()}
         >
           <div className="border-b-2 border-black [@media(max-height:500px)]:w-48 [@media(max-height:500px)]:shrink-0 [@media(max-height:500px)]:border-b-0 [@media(max-height:500px)]:border-r-2">
-            <BoldPicture name={leaving && leaving !== "idle" ? "safe" : "wait"} big className="[&_img]:mx-auto [&_img]:w-44 [@media(max-height:500px)]:flex [@media(max-height:500px)]:h-full [@media(max-height:500px)]:items-center" />
+            <BoldPicture name={leaving && leaving !== "idle" ? "safe" : "wait"} className="[&_img]:mx-auto [&_img]:w-44 [@media(max-height:500px)]:flex [@media(max-height:500px)]:h-full [@media(max-height:500px)]:items-center" />
           </div>
           <div className="grow space-y-5 p-6 text-center">
             <div className="space-y-2">

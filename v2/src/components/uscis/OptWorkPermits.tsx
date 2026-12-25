@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { FoldCaret } from "@/components/data/Fold";
 import { MonthFrameBoxes } from "@/components/data/MonthFrame";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { NO_QUARTER, QuarterTable } from "@/components/uscis/QuarterLoadParts";
@@ -91,6 +92,11 @@ export function OptWorkPermits({ quarters, search = false }: { quarters: OptQuar
               </li>
             </ul>
           ) : null}{" "}
+          <details className="group/fold mt-4">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-bold [&::-webkit-details-marker]:hidden">
+              {`FY${last.fy} Q${last.quarter} in numbers `}
+              <FoldCaret />
+            </summary>{" "}
           <QuarterTable label={`OPT work permits in FY${last.fy} Q${last.quarter}`} head={[`FY${last.fy} Q${last.quarter}`, "Filed", "Approved", "Denied", "Waiting"]}>
             {OPT_KINDS.map((k) => {
               const c = last.kinds[k.code];
@@ -106,6 +112,7 @@ export function OptWorkPermits({ quarters, search = false }: { quarters: OptQuar
               );
             })}
           </QuarterTable>
+          </details>
         </>
       )}
     </div>

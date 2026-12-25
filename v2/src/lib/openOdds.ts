@@ -11,13 +11,15 @@ import { formatInt, formatShareOf } from "@convex/lib/format";
 import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
 import { meetsFloor } from "@/lib/floors";
 
-/** [the month filed, waiting when the span began, approved in it, ended another way] */
+/** [the month filed or the status shown, waiting when the span began, approved in it, ended another way] */
 type OddsRow = [string, number, number, number];
 export interface OpenOddsDoc {
   /** The span's first and last day, both counted. */
   from: string;
   to: string;
   forms: Record<string, OddsRow[]>;
+  /** The same cases by the status each showed when the span began. */
+  statuses?: Record<string, OddsRow[]>;
 }
 
 export interface OddsMonth {
@@ -43,6 +45,25 @@ const pooled = (rows: readonly OddsMonth[]) => rows.reduce((s, r) => ({ waiting:
 /** The filing months a chart draws: enough to hold the year-old cases beside the newest. */
 export const ODDS_MONTHS = 30;
 
+/** The statuses a form names, and how many cases one needs to be named. */
+const STATUSES_SHOWN = 6;
+
+export interface OddsStatus {
+  status: string;
+  waiting: number;
+  approved: number;
+}
+
+/** What a form's cases said when the span began, and the share of each approved in it: the most-held ones, best first. */
+function statusOdds(doc: OpenOddsDoc, form: string): OddsStatus[] {
+  return (doc.statuses?.[form] ?? [])
+    .map(([status, waiting, approved]) => ({ status, waiting, approved }))
+    .filter((r) => r.waiting >= RUN_MIN)
+    .sort((a, b) => b.waiting - a.waiting)
+    .slice(0, STATUSES_SHOWN)
+    .sort((a, b) => b.approved / b.waiting - a.approved / a.waiting);
+}
+
 /** A run of three filing months, pooled, so one small month can't lead. */
 export interface OddsRun {
   from: string;
@@ -60,6 +81,7 @@ export interface FormOdds {
   yearOlder: OddsRun | null;
   /** The span's approvals that went to cases filed after `than`, and the cases filed by then still waiting at its start. */
   passed: { than: string; approvedAfter: number; approved: number; stillWaiting: number } | null;
+  statuses: OddsStatus[];
 }
 
 const RUN = 3;
@@ -91,6 +113,7 @@ export function formOdds(doc: OpenOddsDoc | null, form: string): FormOdds | null
     best,
     yearOlder,
     passed: sum.approved && old.waiting ? { than, approvedAfter: sum.approved - old.approved, approved: sum.approved, stillWaiting: old.waiting - old.approved - old.ended } : null,
+    statuses: statusOdds(doc, form),
   };
 }
 
@@ -104,6 +127,21 @@ export function oneIn(approved: number, waiting: number): string | null {
   const n = waiting / approved;
   return n < 2 ? null : `1 in ${formatInt(n < 20 ? Math.round(n) : n < 100 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10)}`;
 }
+
+/** A share as people out of a hundred, for the picture and the words beside it. */
+export function perHundred(part: number, whole: number): { people: number; words: string } {
+  const people = whole > 0 ? Math.round((100 * part) / whole) : 0;
+  return { people, words: part <= 0 ? "None" : people === 0 ? "Under 1 in 100" : `${people} in 100` };
+}
+
+/** The filing month set beside a reader's: the one a year later if it's counted, else the one a year earlier. */
+export function yearApart(o: FormOdds, m: OddsMonth): OddsMonth | null {
+  const at = (n: number) => o.months.find((x) => x.month === shiftMonth(m.month, n));
+  return at(12) ?? at(-12) ?? null;
+}
+
+/** The month a form opens on, before the reader picks: the middle of the three moving fastest. */
+export const startMonth = (o: FormOdds): OddsMonth => o.months.find((m) => m.month === shiftMonth(o.best.from, 1)) ?? o.months.at(-1)!;
 
 /** The headline for one filing month: "About 1 in 12 were approved in 20 days". */
 export function oddsHeadline(doc: Pick<OpenOddsDoc, "from" | "to">, m: OddsMonth): string {

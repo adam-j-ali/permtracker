@@ -7,13 +7,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { FoldCaret } from "@/components/data/Fold";
+import { LinkRows, type LinkRow } from "@/components/data/LinkRows";
 import { PageSection } from "@/components/data/PageSection";
 import { CrumbData } from "@/components/seo/CrumbData";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
-import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { CaveatFold } from "@/components/ui/note";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -52,18 +52,44 @@ export const revalidate = 86400;
 const FIRST = ["I-485", "I-130", "N-400", "I-140", "I-765", "I-131", "I-751"];
 
 /** What can hold one case while newer ones move. A status names none of them, so the page never says which is the reader's. */
-const REASONS = [
-  { what: "No visa number is available for its category and country yet.", href: "/visa-bulletin", label: "Check your priority date" },
-  { what: "USCIS is waiting on evidence it asked for, or still reading the answer.", href: "/uscis-rfe-rates", label: "Requests for evidence" },
-  { what: "It needs an interview that hasn't been scheduled yet.", href: "/uscis-field-offices", label: "Field office times" },
-  { what: "USCIS has paused decisions for people from some countries.", href: "/guides/immigrant-visa-interview-pause", label: "The countries listed" },
-] as const;
+const REASONS: readonly LinkRow[] = [
+  { href: "/visa-bulletin", title: "No visa number yet", note: "Its category and country are still behind the cutoff." },
+  { href: "/uscis-rfe-rates", title: "Evidence", note: "USCIS asked for more, or is still reading the answer." },
+  { href: "/uscis-field-offices", title: "An interview", note: "It needs one that isn't scheduled yet." },
+  { href: "/guides/immigrant-visa-interview-pause", title: "A pause for some countries", note: "USCIS has paused decisions for people from the countries listed." },
+];
 
-const NEXT = [
-  { href: "/tools/uscis-case-inquiry", label: "When you can ask USCIS about it" },
-  { href: "/guides/waited-over-a-year-for-uscis", label: "What to do after a long wait, step by step" },
-  { href: "/guides/uscis-congressional-inquiry", label: "Ask your member of Congress" },
-] as const;
+const NEXT: readonly LinkRow[] = [
+  { href: "/tools/uscis-case-inquiry", title: "See when you can ask USCIS about it" },
+  { href: "/guides/waited-over-a-year-for-uscis", title: "After a long wait, step by step" },
+  { href: "/guides/uscis-congressional-inquiry", title: "Ask your member of Congress" },
+];
+
+/** The forms' list shows this many before the rest fold. */
+const FORMS_OPEN = 6;
+
+/** One form's two bars: its fastest three filing months over the same months a year earlier, on one scale. */
+function FormBars({ f, top }: { f: FormOdds; top: number }) {
+  const bars = [
+    { run: f.best, fill: "bg-chart-green" },
+    ...(f.yearOlder ? [{ run: f.yearOlder, fill: "bg-chart-blue" }] : []),
+  ];
+  return (
+    <li className="border-b border-border/25">
+      <Link href={`${OPEN_ODDS_PATH}?form=${f.form}`} aria-label={`${f.form}: ${bars.map((b) => `filed ${runWords(b.run)}, ${formatShareOf(b.run.approved, b.run.waiting)} approved`).join("; ")}`} className="group/row grid min-h-14 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[6rem_minmax(0,1fr)]">
+        <span className="text-base font-bold group-hover/row:underline">{f.form}</span>{" "}
+        <span className="grid gap-1">
+          {bars.map((b) => (
+            <span key={b.run.from} className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-center gap-2">
+              <span aria-hidden="true" className={`block h-3 ${b.fill}`} style={{ width: `${Math.max(0.5, (100 * b.run.approved) / b.run.waiting / top * 100).toFixed(1)}%` }} />{" "}
+              <span className="text-right font-mono text-sm font-bold tabular-nums">{b.run.approved ? formatShareOf(b.run.approved, b.run.waiting) : "None"}</span>{" "}
+            </span>
+          ))}
+        </span>
+      </Link>{" "}
+    </li>
+  );
+}
 
 export default async function FirstInFirstOutPage() {
   const doc = await getOpenOdds().catch(softFail("uscis-first-in-first-out.getOpenOdds", null));
@@ -71,16 +97,10 @@ export default async function FirstInFirstOutPage() {
   const forms: FormOdds[] = [...FIRST.flatMap((f) => got.find((g) => g.form === f) ?? []), ...got.filter((g) => !FIRST.includes(g.form))];
   const lead = forms[0];
   const day = (iso: string) => longDate(iso) ?? iso;
-  const pageOf = new Map(FORM_PAGES.map((p) => [p.form as string, p.slug]));
-  const bars: BarRow[] = [...forms].sort((a, b) => b.best.approved / b.best.waiting - a.best.approved / a.best.waiting).map((f) => ({
-    key: f.form,
-    label: f.form,
-    sub: `Filed ${runWords(f.best)}`,
-    value: (100 * f.best.approved) / f.best.waiting,
-    text: formatShareOf(f.best.approved, f.best.waiting),
-    tone: "green",
-    ...(pageOf.has(f.form) ? { href: `/uscis-processing-times/${pageOf.get(f.form)}` } : {}),
-  }));
+  const pageOf = new Map(FORM_PAGES.map((p) => [p.form as string, `/uscis-processing-times/${p.slug}`]));
+  const share = (r: { approved: number; waiting: number }) => r.approved / r.waiting;
+  const ranked = [...forms].sort((a, b) => share(b.best) - share(a.best));
+  const top = ranked[0] ? 100 * share(ranked[0].best) : 0;
   const order = lead && orderLine(lead);
   const faqs = [
     {
@@ -103,22 +123,44 @@ export default async function FirstInFirstOutPage() {
       <header className="pt-10 sm:pt-12">
         <PagePicture name="queue" />{" "}
         <h1 className={PAGE_TITLE}>Is USCIS first in, first out?</h1>{" "}
-        <p className="mt-3 max-w-2xl text-lg leading-relaxed">
-          Not strictly. Pick your form and the month you filed to see how many people like you were just approved.
-        </p>
+        <p className="mt-3 max-w-2xl text-lg leading-relaxed">Not strictly. Many people who filed later are approved first. Pick your form and month to see it.</p>
       </header>{" "}
       {doc && lead ? (
         <>
           <section aria-label="Your form and month" className="mt-6">
             <SearchParamsBoundary>
-              <OpenOdds span={{ from: doc.from, to: doc.to }} forms={forms} />
+              <OpenOdds span={{ from: doc.from, to: doc.to }} forms={forms.map((f) => ({ ...f, page: pageOf.get(f.form) }))} />
             </SearchParamsBoundary>
           </section>{" "}
-          <PageSection id="by-form" title="Every form, side by side" className="mt-12">
-            <p className="max-w-2xl text-base leading-relaxed">
-              {`Of the cases waiting on ${day(doc.from)}, the share approved by ${day(doc.to)}, for the three filing months that moved fastest.`}
-            </p>{" "}
-            <BarRows rows={bars} label="Share approved for each form's fastest filing months" className="mt-4" />
+          <PageSection id="by-form" title="Every form" className="mt-12">
+            <ul aria-label="Key" className="flex flex-col gap-1 text-base sm:flex-row sm:gap-6">
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="inline-block size-3.5 shrink-0 bg-chart-green" />
+                {"The three filing months moving fastest "}
+              </li>{" "}
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="inline-block size-3.5 shrink-0 bg-chart-blue" />
+                {"The same months a year earlier "}
+              </li>
+            </ul>{" "}
+            <ul className="mt-3 max-w-3xl border-t border-border/25">
+              {ranked.slice(0, FORMS_OPEN).map((f) => (
+                <FormBars key={f.form} f={f} top={top} />
+              ))}
+            </ul>{" "}
+            {ranked.length > FORMS_OPEN ? (
+              <details className="group/fold max-w-3xl">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-3 text-base font-bold [&::-webkit-details-marker]:hidden">
+                  {`${ranked.length - FORMS_OPEN} more forms `}
+                  <FoldCaret />
+                </summary>{" "}
+                <ul>
+                  {ranked.slice(FORMS_OPEN).map((f) => (
+                    <FormBars key={f.form} f={f} top={top} />
+                  ))}
+                </ul>
+              </details>
+            ) : null}
           </PageSection>{" "}
         </>
       ) : (
@@ -126,30 +168,14 @@ export default async function FirstInFirstOutPage() {
           We couldn&apos;t read this week&apos;s counts. <Link href="/uscis-processing-times" className="link">Every form&apos;s processing time</Link> has its own page meanwhile.
         </p>
       )}{" "}
-      <PageSection id="why" title="Why an older case can sit while newer ones move" className="mt-12">
-        <p className="max-w-2xl text-base leading-relaxed">A case&apos;s status doesn&apos;t say which of these it&apos;s waiting on.</p>{" "}
-        <ul className="mt-3 max-w-3xl divide-y divide-border/25">
-          {REASONS.map((r) => (
-            <li key={r.href} className="py-3 text-base leading-relaxed">
-              {r.what}{" "}
-              <Link href={r.href} className="link font-semibold">
-                {r.label}
-              </Link>{" "}
-            </li>
-          ))}
-        </ul>
-      </PageSection>{" "}
-      <PageSection id="what-to-do" title="If others who filed with you are done" className="mt-12">
-        <ul>
-          {NEXT.map((n) => (
-            <li key={n.href}>
-              <Link href={n.href} className="link inline-flex min-h-11 items-center text-lg font-bold">
-                {n.label}
-              </Link>{" "}
-            </li>
-          ))}
-        </ul>
-      </PageSection>{" "}
+      <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-2 [&>*]:min-w-0">
+        <PageSection id="why" title="What can hold a case up" className="mt-12">
+          <LinkRows rows={REASONS} />
+        </PageSection>{" "}
+        <PageSection id="what-to-do" title="What you can do" className="mt-12">
+          <LinkRows rows={NEXT} />
+        </PageSection>
+      </div>{" "}
       <PageSection id="questions" title="Questions" className="mt-12">
         <FaqList items={faqs} />
       </PageSection>{" "}
@@ -165,8 +191,7 @@ export default async function FirstInFirstOutPage() {
           </p>
         </CaveatFold>
       ) : null}{" "}
-      <DataProvenance datasets={["uscis-sample"]} />{" "}
-      <StageClosingBox stage="uscis" source="data-page-end" className="mt-16" />
+      <DataProvenance datasets={["uscis-sample"]} />
     </div>
   );
 }
