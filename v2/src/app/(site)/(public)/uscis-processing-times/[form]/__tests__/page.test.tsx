@@ -45,8 +45,9 @@ vi.mock("@/components/uscis/I140Queue", () => ({ I140Queue: () => <section id="q
 vi.mock("@/components/consular/K1ReportedWaits", () => ({ K1ReportedWaits: () => null }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 const getWeeklyWaits = vi.hoisted(() => vi.fn(async () => null as unknown));
+const getFiledMonths = vi.hoisted(() => vi.fn(async () => null as unknown));
 const getFormPace = vi.hoisted(() => vi.fn(async () => null as unknown));
-vi.mock("@/lib/db/uscisDecisions", () => ({ getWeeklyWaits, getFormPace, getTwoWeeks: async () => null, getFormDecisions: async () => null }));
+vi.mock("@/lib/db/uscisDecisions", () => ({ getWeeklyWaits, getFormPace, getFiledMonths, getTwoWeeks: async () => null, getFormDecisions: async () => null }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getCenterSummaries: async () => null, getStepPlaces: async () => null, getReportedSummary, getFamilySummary: getReportedSummary }));
@@ -99,6 +100,42 @@ describe("the note when USCIS stops on a form", () => {
     getFormPace.mockResolvedValue({ as_of: "2026-11-01", judged_to: "2026-10-28", forms });
     expect(await page("i-130")).not.toContain("almost stopped");
     getFormPace.mockResolvedValue(null);
+  });
+});
+
+describe("what happened to a filing month", () => {
+  const filed = {
+    as_of: "2026-11-16", to: "2026-11-14", recent_days: 28,
+    forms: {
+      "I-130": { recent: { "2026-08": [120, 3], "2026-07": [100, 2], "2026-06": [100, 1], "2026-05": [100, 0], "2026-04": [100, 0], "2026-03": [100, 0], "2026-02": [100, 0], "2026-01": [100, 0] } },
+      "I-129F": { months: [["2026-01", 2_476, 431, 12, 21, 2_012], ["2025-12", 2_824, 1_794, 125, 70, 835]], recent: { "2026-01": [311, 14], "2025-12": [426, 76] }, dated_within: 2, waits: [["2026-07", 1_141, 287]] },
+    },
+  };
+
+  it("gives the I-129F its months, which the online sample leaves out, and its waits with why they start in July", async () => {
+    getFiledMonths.mockResolvedValue(filed);
+    const said = await page("i-129f");
+    expect(said).toContain("In the 4 weeks to November 14, 2026, USCIS approved 737 of the I-129Fs we check. The most were filed in December 2025 (58%) and January 2026 (42%).");
+    expect(said).toContain("USCIS has decided at least half the I-129Fs filed through December 2025");
+    expect(said).toContain("which replaced the day it was approved");
+    expect(said).toContain("We don't predict your approval date");
+    expect(said).not.toContain("has no figures by filing month");
+    getFiledMonths.mockResolvedValue(null);
+  });
+
+  it("says on the I-130's page that no single month is being decided, and predicts nothing", async () => {
+    const g = (n: number) => ({ count: n, estimated: n, share: n / 1_000, low: n / 1_000, high: n / 1_000 });
+    const groups = { approved: g(300), denied: g(20), withdrawn: g(10), closed: g(0), revoked: g(0), rfe: g(10), waiting: g(660) };
+    getSampleMonths.mockResolvedValue({
+      as_of: "2026-11-16",
+      groups: Object.keys(groups),
+      by_month: { "2026-01": { _whole: 1, _walked_share: 1, "I-130": { counted: 1_000, walked_cases: 1_000, drawn_cases: 0, rest_unknown: false, rest_share: null, groups } } },
+    });
+    getFiledMonths.mockResolvedValue(filed);
+    const said = await page("i-130");
+    expect(said).toContain("No single month is being decided. In the 4 weeks to November 14, 2026, the 820 I-130s we saw approved came from 8 filing months, and the largest, August 2026, was 15% of them.");
+    expect(said).toContain("We don't predict your approval date");
+    getFiledMonths.mockResolvedValue(null);
   });
 });
 

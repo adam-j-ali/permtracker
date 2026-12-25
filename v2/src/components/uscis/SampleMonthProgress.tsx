@@ -86,6 +86,7 @@ export function SampleMonthProgress({
   marked,
   mix = null,
   markedNote,
+  paper,
 }: {
   doc: SampleMonthsDoc;
   form: string;
@@ -98,11 +99,14 @@ export function SampleMonthProgress({
   mix?: SampleMix | null;
   /** What the marked month's row says under its count: the page's own facts for someone who filed that month. */
   markedNote?: ReactNode;
+  /** For a form filed on paper: what its months are counted from, in place of the online sample's words. */
+  paper?: { source: string; how: string };
 }) {
   const rows = monthProgress(doc, form);
   if (rows.length === 0) return null;
   const reached = monthReached(rows);
   const dated = formatAsOf(doc.as_of);
+  const which = `${paper ? "" : "online "}${form}s`;
   const shareFor = (r: MonthProgress): ReceiptMonthShareProps | null => {
     if (!share || !dated || r.counted <= 0) return null;
     const s = buildFormMonthShare({ form, slug: share.slug, row: r, asOf: doc.as_of, mix });
@@ -156,7 +160,7 @@ export function SampleMonthProgress({
                   <p className={cn("text-sm text-soft", shared ? "col-span-2 sm:col-start-2 sm:col-end-5" : "sm:col-start-2 sm:col-end-4")}>
                     {r.full
                       ? `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)}, every one checked.`
-                      : `${on ? "" : `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)} checked. `}Approved: likely ${shareOf(r.approvedLow, r.counted)} to ${shareOf(r.approvedHigh, r.counted)}.`}
+                      : `${on ? "" : `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)} checked. `}${paper ? "" : `Approved: likely ${shareOf(r.approvedLow, r.counted)} to ${shareOf(r.approvedHigh, r.counted)}.`}`}
                   </p>
                 )}{" "}
                 {/* After the text, so the fold opens under it; the button itself sits at the row's top right. */}
@@ -169,12 +173,12 @@ export function SampleMonthProgress({
       {reached ? (
         <p className="max-w-3xl text-lg leading-relaxed">
           {keepWhole(
-            `USCIS has decided at least half the online ${form}s filed through ${monthWords(reached.reached.month)}: ${shareOf(reached.reached.decided, reached.reached.counted)} of that month's ${formatInt(reached.reached.counted)} cases.${reached.next ? ` For ${monthWords(reached.next.month)}, it's ${shareOf(reached.next.decided, reached.next.counted)}.` : ""}`,
+            `USCIS has decided at least half the ${which} filed through ${monthWords(reached.reached.month)}: ${shareOf(reached.reached.decided, reached.reached.counted)} of that month's ${formatInt(reached.reached.counted)} cases.${reached.next ? ` For ${monthWords(reached.next.month)}, it's ${shareOf(reached.next.decided, reached.next.counted)}.` : ""}`,
           )}
         </p>
       ) : (
         <p className="max-w-3xl text-lg leading-relaxed">
-          {keepWhole(`No month has half its online ${form}s decided yet, among months with 30 or more cases in our sample.`)}
+          {keepWhole(`No month has half its ${which} decided yet, among months with 30 or more cases in our sample.`)}
         </p>
       )}{" "}
       {mix ? (
@@ -196,7 +200,7 @@ export function SampleMonthProgress({
           {PROGRESS_PART_WORD.open} (the bar&apos;s empty part)
         </li>
       </ul>{" "}
-      <ChartTips label={`Online ${form}s by the month filed: where they stand`} className="mt-4">
+      <ChartTips label={`${paper ? "" : "Online "}${form}s by the month filed: where they stand`} className="mt-4">
         <ol className="space-y-4">
           {shown.map(monthRow)}
         </ol>{" "}
@@ -213,17 +217,14 @@ export function SampleMonthProgress({
       {/* What is counted and when stays open under the bars; how a month is counted is folded. */}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {keepWhole(
-          `Online (IOE) ${form}s only: paper filings aren't in the sample. ${note ? `${note} ` : ""}From the receipt numbers we check on USCIS's Case Status page, each counted at its newest status, as of ${dated ?? doc.as_of}.`,
+          paper ? `${paper.source} As of ${dated ?? doc.as_of}.` : `Online (IOE) ${form}s only: paper filings aren't in the sample. ${note ? `${note} ` : ""}From the receipt numbers we check on USCIS's Case Status page, each counted at its newest status, as of ${dated ?? doc.as_of}.`,
         )}{" "}
         <Link href="/uscis-receipt-blocks" className="link font-bold">
           Where approvals stand, block by block
         </Link>
       </p>{" "}
       <FinePrint summary="How these are counted" className="mt-1">
-        <p>
-          A month our check read number by number is a full count. The rest come from a random daily draw, with the
-          range the draw allows.
-        </p>
+        <p>{keepWhole(paper?.how ?? "A month our check read number by number is a full count. The rest come from a random daily draw, with the range the draw allows.")}</p>
       </FinePrint>
     </div>
   );

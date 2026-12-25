@@ -7,6 +7,7 @@ import { EVERY_FORM, formDaysOf, formMonthsOf, type FormDays, type FormDecisions
 import { ListCache } from "@/lib/lists/listCache";
 import { DECISION_GROUPS, isDecisionMove, type DecisionRow } from "@/lib/uscisDecisions";
 import type { BlockFigures } from "@/lib/uscisSample";
+import type { FiledMonthsDoc } from "@/lib/filedMonths";
 import type { FormPaceDoc } from "@/lib/formPace";
 import type { WeekdaysDoc } from "@/lib/uscisWeekdays";
 import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
@@ -128,6 +129,18 @@ export async function getFormPace(): Promise<FormPaceDoc | null> {
   return got;
 }
 
+const FILED_MONTHS = new ListCache<FiledMonthsDoc | null>(30 * 60_000, 1);
+
+/** What became of each month's I-130s and I-129Fs, by the nightly history load; null before the first. */
+export async function getFiledMonths(): Promise<FiledMonthsDoc | null> {
+  const got = await FILED_MONTHS.get("filed", async () => {
+    const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'uscis_filed_months'");
+    return row ? (JSON.parse(String(row.json)) as FiledMonthsDoc) : null;
+  });
+  if (!got) FILED_MONTHS.delete("filed");
+  return got;
+}
+
 const DAILY_MOVES = new ListCache<DailyMovesDoc | null>(30 * 60_000, 1);
 
 /** What USCIS did each day by kind of change, counted by the nightly history load; null before the first. */
@@ -189,6 +202,7 @@ export function resetDecisionReadsForTests(): void {
   WEEKLY_WAITS.clear();
   FORM_PACE.clear();
   DAILY_MOVES.clear();
+  FILED_MONTHS.clear();
   FORM_DAYS.clear();
   FORM_NAMES.clear();
   MONTH_SO_FAR.clear();

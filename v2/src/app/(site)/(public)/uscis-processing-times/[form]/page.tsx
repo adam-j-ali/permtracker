@@ -125,7 +125,7 @@ import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { decisionsReach } from "@/lib/decisionsOverTime";
-import { getFormDecisions, getFormPace, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getFiledMonths, getFormDecisions, getFormPace, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { officeByCode, placeHref } from "@/lib/uscisOffices";
 import { getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
 import { ServiceCenters } from "@/components/uscis/ServiceCenters";
@@ -141,6 +141,8 @@ import { WEEKLY_WAITS_ID, WeeklyWaits } from "@/components/uscis/WeeklyWaits";
 import { waitsOf } from "@/lib/weeklyWaits";
 import { paceOf } from "@/lib/formPace";
 import { PaceNote } from "@/components/uscis/PaceNote";
+import { FiledMonthRecord } from "@/components/uscis/FiledMonthRecord";
+import { decidingLine, filedRecord, isFiledForm, NO_MONTH_FORECAST, paperMonths, waitMonth, WAITS_FROM_LINE } from "@/lib/filedMonths";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
 import { monthRowId } from "@/lib/uscisMonthShare";
@@ -546,6 +548,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const weeklyWaits = waitsOf(await getWeeklyWaits().catch(softFail("uscis-processing-times/[form]/page.waits", null)), page.form);
   // Whether USCIS has stopped or slowed on this form, or just started again.
   const pace = paceOf(await getFormPace().catch(softFail("uscis-processing-times/[form]/page.pace", null)), page.form, easternDay());
+  // What became of each filing month, for the two forms asked about by it. A failed read loses only that part.
+  const filedDoc = isFiledForm(page.form) ? await getFiledMonths().catch(softFail("uscis-processing-times/[form]/page.filed", null)) : null;
+  const filed = filedRecord(filedDoc, sample, page.form);
   // The same decisions over any time a reader picks, beside the week's comparison.
   const overTime = sample ? await getFormDecisions(page.form).catch(softFail("uscis-processing-times/[form]/page.overTime", null)) : null;
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
@@ -681,7 +686,65 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ) : null}
     </>
   ) : null;
+  const slots = quarterSlots(rows);
+  const lines = page.lines
+    .map((line) => ({ line, points: lineSeries(rows, line, slots) }))
+    .filter((l) => l.points.length > 0);
+  const lead = lines[0] ?? null;
+  const leadNow = lead ? [...lead.points].reverse().find((p) => p.row?.medianMonths != null) ?? null : null;
   const counted = countedNote(page.form);
+  const deciding = filed && decidingLine(filed);
+  const yourMonth = filed ? (
+    <section id="your-month" aria-labelledby="your-month-title" className="mt-10 scroll-mt-24">
+      <h3 id="your-month-title" className="font-heading text-xl font-bold">
+        What happened to the month you filed?
+      </h3>{" "}
+      {deciding ? (
+        <p className="mt-2 max-w-3xl text-lg leading-relaxed">
+          <KeepWhole>{deciding}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      <SearchParamsBoundary>
+        <FiledMonthRecord
+          opened={marked ?? null}
+          record={{ form: filed.form, asOf: filed.asOf, to: filed.to, days: filed.days, months: filed.months }}
+          usual={
+            lead && leadNow?.row?.medianMonths != null
+              ? { cases: lead.line.inSentence, months: leadNow.row.medianMonths, words: monthsPhrase(leadNow.row.medianMonths), when: quarterMonths(leadNow.slot.fy, leadNow.slot.quarter) }
+              : null
+          }
+          posted={posted?.published ? { on: posted.published, cutoffs: posted.newest.flatMap((r) => (r.form === page.form && r.requestDate ? [r.requestDate] : [])) } : null}
+        />
+      </SearchParamsBoundary>{" "}
+      <p className="mt-4 max-w-3xl text-base leading-relaxed">
+        <KeepWhole>{NO_MONTH_FORECAST[filed.form]}</KeepWhole>
+      </p>{" "}
+      {filed.waits.length > 0 ? (
+        <>
+          <h3 className="mt-10 font-heading text-xl font-bold">
+            <KeepWhole>{`How long the ${filed.form}s approved each month had waited`}</KeepWhole>
+          </h3>{" "}
+          <BarRows
+            inline
+            className="mt-4 max-w-3xl"
+            label={`Median days the ${filed.form}s approved each month had waited`}
+            rows={[...filed.waits].reverse().map(([m, n, days]) => ({
+              key: m,
+              label: waitMonth(m, filed.to),
+              sub: `${formatInt(n)} approvals`,
+              value: days,
+              text: `${formatInt(days)} days`,
+              tone: "blue",
+            }))}
+          />{" "}
+          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-soft">
+            <KeepWhole>{`The median days from the day USCIS received a case to the approval's own day, in the cases we check. Received days come from the receipt numbers around a case, to within about ${filed.datedWithin} days. ${WAITS_FROM_LINE}`}</KeepWhole>
+          </p>
+        </>
+      ) : null}
+    </section>
+  ) : null;
+  const paperDoc = page.form === "I-129F" ? paperMonths(filedDoc) : null;
   const waitsPart = weeklyWaits ? (
     <section id={WEEKLY_WAITS_ID} aria-labelledby={`${WEEKLY_WAITS_ID}-title`} className="mt-10 scroll-mt-24">
       <SearchParamsBoundary>
@@ -710,6 +773,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           markedNote={markedNote}
           mix={sampleMix({ page, rows, posted, today: easternDay() })}
         />{" "}
+        {yourMonth}{" "}
         <FinePrint summary="Where this comes from" className="mt-3">
           <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
         </FinePrint>{" "}
@@ -750,19 +814,25 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           />
         ) : null}
       </PageSection>
+    ) : paperDoc ? (
+      <PageSection foldOnPhone id="sample" title={`How far USCIS has got with ${page.form}s`}>
+        <SampleMonthProgress
+          doc={paperDoc}
+          form={page.form}
+          paper={{
+            source: "From the paper receipt numbers we check on USCIS's Case Status page, each counted at its newest status.",
+            how: "The I-129F is filed on paper, and the status page shows the day USCIS received it only while it waits. Once it's decided, we take its day from the receipt numbers around it. Months with fewer than 100 cases checked are left out.",
+          }}
+        />{" "}
+        {yourMonth}
+      </PageSection>
     ) : null;
-  const slots = quarterSlots(rows);
-  const lines = page.lines
-    .map((line) => ({ line, points: lineSeries(rows, line, slots) }))
-    .filter((l) => l.points.length > 0);
   const totals = formTotals(rows, slots);
   const newest = [...totals].reverse().find((t) => !t.slot.gap && t.received !== null) ?? null;
   const asylumOffices =
     page.form === "I-589" && newest?.approved != null && newest.denied !== null && newest.completed !== null
       ? { quarter: quarterLabel(newest.slot.fy, newest.slot.quarter), granted: newest.approved, refused: newest.denied, completed: newest.completed }
       : null;
-  const lead = lines[0] ?? null;
-  const leadNow = lead ? [...lead.points].reverse().find((p) => p.row?.medianMonths != null) ?? null : null;
   const share = newest ? approvedShare(newest) : null;
   const gaps = slots.filter((s) => s.gap);
   const factsheet = history
@@ -1387,7 +1457,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {sampleSection}{" "}
           {sampleShown ? null : waitsPart}{" "}
           {/* Read and empty for this form: say why, so a missing part never looks like none were filed. */}
-          {sample && !sampleShown ? (
+          {sample && !sampleShown && !paperDoc ? (
             <p className="mt-6 max-w-3xl text-base leading-relaxed">
               <KeepWhole>{`Our daily sample has no figures by filing month for the ${page.form}. It counts months for online (IOE) filings only, and paper filings by receipt block.`}</KeepWhole>{" "}
               <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center font-bold">
