@@ -1,7 +1,6 @@
 import { ReportedRowsLink } from "@/components/community/ReportedRowsLink";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
-import { FoldedFigures } from "@/components/ui/phone-table";
 import type { ReportedStepRow } from "@/lib/db/communityReports";
 import { formatInt } from "@/lib/format";
 import { shortDate } from "@convex/lib/months";
@@ -16,6 +15,13 @@ const TD = "whitespace-nowrap py-1.5 pr-3 tabular-nums";
 const FOLDED = `${TD} hidden sm:table-cell`;
 const none = "Not given";
 const kindOf = (r: ReportedStepRow) => [r.category, r.premium === "premium" ? "premium" : null].filter(Boolean).join(", ");
+/** Reports a page on a phone, where each row is two or three lines. */
+const PHONE_ROWS = 4;
+/** A row's other columns as a phone's one line under the step: "From Oct 6, 2026, EB-2 NIW, San Fernando Valley". */
+const phoneLine = (r: ReportedStepRow) => {
+  const from = shortDate(r.started);
+  return [from ? `From ${from}` : null, kindOf(r), r.place].filter(Boolean).join(", ");
+};
 
 export function ReportedStepRows({ rows, name, all }: {
   rows: readonly ReportedStepRow[];
@@ -35,6 +41,7 @@ export function ReportedStepRows({ rows, name, all }: {
         className="mt-4"
         label={`The newest ${name} steps people reported, each with its days and dates`}
         noun="reported steps"
+        phonePerPage={PHONE_ROWS}
         tableClassName="w-full border-collapse text-left text-base"
         headClassName="border-b-2 border-border text-sm text-muted-foreground"
         columns={[
@@ -50,13 +57,7 @@ export function ReportedStepRows({ rows, name, all }: {
           <tr key={i} className="border-b border-border">
             <th scope="row" className={`${TD} text-left font-semibold max-sm:w-full max-sm:whitespace-normal max-sm:align-top`}>
               {keepWhole(r.step)}{" "}
-              <FoldedFigures
-                items={[
-                  { key: "started", label: "Started", value: shortDate(r.started) },
-                  { key: "kind", label: "Category", value: kindOf(r) },
-                  { key: "place", label: "Office or consulate", value: r.place },
-                ]}
-              />
+              <span className="block font-normal text-soft sm:hidden">{keepWhole(phoneLine(r))}</span>
             </th>
             <td className={`${TD} max-sm:align-top`}>{formatInt(r.days)}{" "}</td>
             <td className={`${TD} max-sm:align-top`}>{shortDate(r.finished)}{" "}</td>
