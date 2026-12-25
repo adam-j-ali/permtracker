@@ -361,7 +361,7 @@ export default async function I485ByFieldOfficePage() {
           <section id="busiest" className="mt-12 scroll-mt-24">
             <FigurePlate
               title="Employment-based I-485 pending"
-              subject="By the state of the field office"
+              subject="The busiest field offices"
               caption={
                 <>
                   Applications awaiting a decision at each office on the quarter&apos;s

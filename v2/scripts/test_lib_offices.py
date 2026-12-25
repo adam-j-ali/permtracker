@@ -30,9 +30,13 @@ def main() -> int:
         ("Santa Ana", "SAA"), ("Seattle field office", "SEA"), ("Brooklyn", "BNY"), ("chicago", "CHI"),
         ("Portland Oregon", "POO"), ("Portland, ME", "POM"), ("Charleston SC", "CHL"), ("Charleston, WV", "CHS"),
         ("Kendall", "KND"), ("Harlingen", "HLG"), ("SAA", "SAA"),
+        # Misspellings and short forms people type, with or without the office's own state after them.
+        ("Tuscon, AZ", "TUC"), ("Louiseville, KY (non-local)", "LOU"), ("Harlingten", "HLG"), ("Honululu", "HHW"),
+        ("San Bernandino, CA", "SBD"), ("San Bernadino", "SBD"), ("Raleigh-Durham", "RAL"), ("Mt Laurel, NJ", "MTL"),
+        ("MTL New Jersey", "MTL"), ("MSP", "SPM"), ("Charlotte Amalie VI FO", "CHA"), ("NC Charlotte", "CLT"),
     ):
         check(office_code(text), want, text)
-    for text in ("Portland", "Charleston", "SA", "Oakland", "Texas", "", None, "pending", "local", "N/A"):
+    for text in ("Burlington", "Lee's Summit MO", "Lewisville TX", "LYN", "Tuscon, NY", "Portland", "Charleston", "SA", "Oakland", "Texas", "", None, "pending", "local", "N/A"):
         check(office_code(text), None, f"can't be told: {text!r}")
     # A post's own field office, from the words around it: the name before "FO" or "field office", after
     # "transferred to", or after "interview at". One office named, or None; a service centre is never a field office.

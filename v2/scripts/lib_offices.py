@@ -40,6 +40,10 @@ ALIASES = {
     "guam": "AGA", "puerto rico": "SAJ", "las vegas": "LVG", "vegas": "LVG", "minneapolis": "SPM",
     "minneapolis st paul": "SPM", "minneapolis saint paul": "SPM", "twin cities": "SPM", "ny": "NYC", "ny fo": "NYC",
     "nj central fo": "NJC",
+    # Misspellings and short forms seen in the community sheets.
+    "tuscon": "TUC", "louiseville": "LOU", "harlingten": "HLG", "honululu": "HHW", "san bernandino": "SBD",
+    "san bernadino": "SBD", "raleigh durham": "RAL", "mtl": "MTL", "msp": "SPM", "charlotte amalie vi": "CHA",
+    "nc charlotte": "CLT",
 }
 # "NBC --> Columbus on 4/28", "NBC ==> LA (3/18) ==> Tampa (4/20)", "Moved to Newark, NJ": the office it's at now is
 # the last one named.
@@ -93,6 +97,11 @@ def _one_office(text: str | None) -> str | None:
             return ALIASES[n]
         if n in by_name and len(by_name[n]) == 1:
             return by_name[n][0][0]
+        # "tuscon az", "mt laurel nj": a short form, then the state its office is in.
+        for short, code in ALIASES.items():
+            rest = n[len(short):].strip() if n.startswith(short + " ") else ""
+            if rest and any(c == code and st == STATES.get(rest, rest) and st for places in by_name.values() for c, st in places):
+                return code
         # "portland oregon", "charleston sc", "san jose california": a name, then its state.
         for name, places in by_name.items():
             if n.startswith(name + " "):

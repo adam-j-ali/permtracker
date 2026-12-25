@@ -16,6 +16,9 @@ import { FoldCaret } from "@/components/data/Fold";
 const CELL = "px-2 sm:px-3 py-2 text-right tabular-nums";
 const shown = (n: number | null) => (n === null ? "Not tracked" : formatInt(n));
 
+/** "up from 5,000": how the newest backlog stands against the first one shown. */
+const backlogMove = (before: number, now: number) => (now === before ? "the same as" : `${now > before ? "up" : "down"} from ${formatInt(before)}`);
+
 /** USCIS's net backlog each quarter, and by form on the last quarter picked. `pages` names the forms with a page. */
 export function NetBacklog({ series, pages, search = false }: { series: BacklogSeries; pages: Record<string, string>; search?: boolean }) {
   const { first, newest, pick, set, picked } = useQuarterPick(series.quarters);
@@ -37,7 +40,7 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
         <>
           {ends ? (
             <p className="mt-4 max-w-3xl text-lg font-semibold leading-relaxed">
-              {`${formatInt(ends[1].total!)} cases at the end of FY${ends[1].fy} Q${ends[1].quarter}, against ${formatInt(ends[0].total!)} at the end of FY${ends[0].fy} Q${ends[0].quarter}.`}
+              {`USCIS's net backlog was ${formatInt(ends[1].total!)} cases at the end of FY${ends[1].fy} Q${ends[1].quarter}, ${backlogMove(ends[0].total!, ends[1].total!)} at the end of FY${ends[0].fy} Q${ends[0].quarter}.`}
             </p>
           ) : null}{" "}
           <ColumnChart

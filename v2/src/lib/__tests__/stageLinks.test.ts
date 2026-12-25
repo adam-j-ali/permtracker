@@ -134,6 +134,7 @@ describe("guides and posts", () => {
       ["ead-renewal-no-automatic-extension", "green-card", "i485"],
       ["how-the-visa-bulletin-works", "green-card", "visa"],
       ["nvc-and-ds-260-after-an-approved-i140", "green-card", "consular"],
+      ["visa-integrity-unit", "green-card", "consular"],
       ["i140-processing-times-and-premium", "green-card", "i140"],
       ["what-uscis-case-statuses-mean", "case-status", "uscis"],
       ["track-a-prevailing-wage-request", "wages", "pwd"],

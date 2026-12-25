@@ -229,7 +229,7 @@ describe("every message", () => {
 describe("the replies in the chat", () => {
   it("say what the chat will hear about, with the way out", () => {
     expect(linkedReply({ kind: "receipt", receipt: R })).toBe(
-      `Done. You'll get a message here when USCIS changes the status of ${R}. We check it every hour.\n\n${STOP_LINE}`,
+      `Done. You'll get a message here when USCIS changes the status of ${R}, usually within the hour.\n\n${STOP_LINE}`,
     );
     expect(linkedReply({ kind: "case", caseNumber: CASE })).toContain(`when DOL's status for ${CASE} changes`);
     expect(linkedReply({ kind: "block", block: "IOE09366", form: "I-765" })).toContain("news about the I-765 cases in IOE09366");

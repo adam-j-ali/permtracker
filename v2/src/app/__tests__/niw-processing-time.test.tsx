@@ -55,14 +55,15 @@ describe("/niw-processing-time", () => {
     expect(lead.split(/\s+/).length).toBeLessThanOrEqual(25);
   });
 
-  it("shows the office posting now with its history line, premium processing and the inquiry date", async () => {
+  it("shows the office posting now, its history, premium processing and the inquiry date", async () => {
     const { out, text } = await html();
     expect(text).toMatch(/Posted time, Service Center Operations \(SCOPS\) 32 months .*17.5 months on September 5, 2025/);
     expect(text).toContain("USCIS's figure in its November 20, 2026 posting: 8 in 10 of the NIW petitions it decided over the past six months took this long or less.");
     expect(text).toContain("With premium processing 45 business days");
     expect(text).toContain("For USCIS to act, from its premium processing page, updated November 10, 2026.");
     expect(text).toContain("You can ask USCIS about a petition received before December 15, 2023");
-    expect(out).toMatch(/<polyline/);
+    // The history is drawn once, in its own section.
+    expect(out).toContain('id="history"');
     expect(text).not.toMatch(/Posted time, (Nebraska|Texas)/);
   });
 

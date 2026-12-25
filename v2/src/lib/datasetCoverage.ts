@@ -48,14 +48,14 @@ const SHEET_COVERAGE: Record<string, DatasetCoverage> = Object.fromEntries(
     return [
       `community-sheet-${s.key}`,
       community(
-        `The ${s.name} sheet, a public Google Sheet people keep their own green card cases in${where}, read every hour. ` +
+        `A shared sheet people keep their own green card cases in${where}. ` +
           "Self-reported and unchecked; usernames, names, receipt numbers and comments stay in the sheet.",
       ),
     ];
   }),
 );
 const SHEET_LABELS: Record<string, string> = Object.fromEntries(
-  sheetConfig.sheets.map((s) => [`community-sheet-${s.key}`, `The ${s.name} sheet`]),
+  sheetConfig.sheets.map((s) => [`community-sheet-${s.key}`, "Cases people reported"]),
 );
 
 export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
@@ -78,7 +78,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   entities:
     measured("Employers, law firms and occupations ranked from decided cases only."),
   "stage-cohorts":
-    measured("Filing-month durations over decided cases. The live sweep supplies how much of each month is still pending."),
+    measured("Filing-month durations over decided cases. How much of each month is still pending comes from DOL's case statuses."),
   "nvc-timeframes":
     official("The National Visa Center's own weekly figures: how far behind it creates cases and reviews documents. Not a wait for any one case, and nothing about the consulate's interview."),
   "perm-pwd-links":
@@ -88,7 +88,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "perm-case-status":
     measured("Every PERM case DOL indexes, pending included. No wage, law firm or worksite: DOL reveals those only when a case is published."),
   "perm-case-status-full":
-    measured("The same live record, re-checked in full rather than only the pending half."),
+    measured("Every PERM case DOL indexes, decided ones included. No wage, law firm or worksite."),
   "pwd-status":
     measured("Live status of prevailing wage requests, pending included. The wage itself isn't here. It arrives with the quarterly file."),
   "lca-status":
@@ -98,13 +98,13 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "seasonal-status":
     measured("Live status of H-2A, H-2B and CW-1 applications, H-2A job orders, and H-2B and CW-1 prevailing wage requests, pending included. No wage or worksite: those come from the quarterly files and SeasonalJobs."),
   "live-recent":
-    measured("The cases our sweep knows that DOL hasn't published yet, so they can be found by employer before any file lists them."),
+    measured("Cases DOL hasn't published in a file yet, so they can be found by employer."),
   "decisions-observed":
-    measured("Status changes our sweep watched happen, from 26 August 2026 onward. Nothing earlier: DOL publishes a case's current status, never when it changed."),
+    measured("Status changes recorded from August 26, 2026 onward. Nothing earlier: DOL publishes a case's current status, never when it changed."),
   "review-stages":
-    measured("How many pending cases sit at each review stage right now, counted live."),
+    measured("How many pending cases sit at each review stage, by DOL's own status."),
   "rfi-funnel":
-    measured("RFI outcomes, blended from a frozen third-party window and our own observations, pooled as counts."),
+    measured("RFI outcomes from an earlier outside record and our own since, added together as counts."),
 
   // --- DOL's own published position ---------------------------------------
   "processing-times":
@@ -120,9 +120,9 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "visa-annual-limits":
     official("The State Department's annual numerical limits and the prior year's usage."),
   "uscis-sample":
-    measured("A spread of USCIS receipt numbers we check on USCIS's own Case Status page each day, and the share in each status estimated from them, with a 95% margin. A sample, not a count of every case: small groups carry wide margins, and receipt numbers aren't decided strictly in order. A block whose every number we checked is a count, and the receipts issued a day come from checking each online block up to the newest number. A number typed into the lookup, and the numbers around it, are checked too and counted apart from the random draw."),
+    measured("The share of cases in each status, estimated with a 95% margin from a sample of receipt numbers on USCIS's own Case Status page. It isn't a count of every case: small groups carry wide margins, and receipt numbers aren't decided strictly in order. A block whose every number we checked is a count. A number typed into the lookup can join the sample, and it's counted apart."),
   "uscis-case-status":
-    official("USCIS's own case status text and dated history for a receipt number, read from its Case Status API at lookup time and kept twelve months after the last lookup. Nothing is estimated."),
+    official("USCIS's own case status text and dated history for a receipt number, read when it's looked up and kept twelve months after the last lookup. Nothing is estimated."),
   "i485-inventory":
     official("USCIS's count of pending I-485s by priority date and country. Employment-based only: USCIS doesn't publish a family-based equivalent."),
   "uscis-monthly-forms":
@@ -144,15 +144,15 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "policy-notices-oig":
     official("The press releases of DOL's Inspector General, the department's own watchdog, that name a work visa or foreign labor: its H-1B and PERM investigations and audits, and visa fraud cases. Its pandemic, unemployment and union cases are left out."),
   "policy-notices-ice":
-    official("ICE's news releases that name students (SEVP, F-1, OPT, STEM OPT, CPT), worksite enforcement and Form I-9 audits, or a work visa, from its own feeds, and those whose title names DACA, TPS or asylum without reporting an arrest. Its ordinary arrests and removals are left out."),
+    official("ICE's news releases that name students (SEVP, F-1, OPT, STEM OPT, CPT), worksite enforcement and Form I-9 audits, or a work visa, and those whose title names DACA, TPS or asylum without reporting an arrest. Its ordinary arrests and removals are left out."),
   "policy-notices-pi":
     official("Today's Federal Register public inspection list, kept by the policy feed's rules on the title: documents the Register files the business day before it publishes them, followed until published or withdrawn. No abstract until publication."),
   "policy-notices-wh":
-    official("The White House's presidential actions on an immigration subject, the day they're posted, from its own feed. Replaced by the Federal Register's document once published. Nothing on other subjects."),
+    official("The White House's presidential actions on an immigration subject, the day they're posted. Replaced by the Federal Register's document once published. Nothing on other subjects."),
   "uscis-filing-charts":
-    official("Which of the visa bulletin's two charts USCIS accepts for an I-485, employment-based and family-sponsored, for every bulletin since October 2026, read from USCIS's own page once a day."),
+    official("Which of the visa bulletin's two charts USCIS accepts for an I-485, employment-based and family-sponsored, for every bulletin since October 2026."),
   "policy-notices-uscis":
-    official("USCIS's news releases and alerts on work-based immigration, from its newsroom feed. Fraud cases, naturalization and humanitarian-only items are left out."),
+    official("USCIS's news releases and alerts on work-based immigration, from its newsroom. Fraud cases, naturalization and humanitarian-only items are left out."),
   "policy-comments":
     official("How many comments regulations.gov has posted on each proposed rule still open for comment. It counts posted comments. An agency posts a comment after screening it, so the count trails what was sent."),
   "policy-notices-congress":
@@ -160,13 +160,13 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "policy-notices-courts":
     official("Federal court opinions that turn on PERM labor certification, H-1B, H-2A, H-2B, I-140 or employment-based green cards, from CourtListener's archive, with a person named in a caption shown by initials. State courts, criminal cases and petitions for review of removal orders are left out."),
   "policy-notices-dockets":
-    official("The filings in a few court cases this site follows by name (scripts/data/court_dockets.json), from CourtListener's RECAP archive: opinions, judgments, rulings on a stay or an injunction, notices of appeal, and the government's status reports and sworn declarations. Each is named by its kind. An entry's own words, which name people, are never shown."),
+    official("The filings in a few court cases this site follows by name, from CourtListener's RECAP archive: opinions, judgments, rulings on a stay or an injunction, notices of appeal, and the government's status reports and sworn declarations. Each is named by its kind. An entry's own words, which name people, are never shown."),
   "policy-notices-balca":
     official("BALCA's decisions as OALJ lists them: every en banc PERM decision, and prevailing wage, H-2A and H-2B appeals decided since October 2024, with a sole proprietor shown by initials. OALJ keeps no list of ordinary PERM panel decisions, and its lists run weeks to months behind."),
   "policy-notices-doj":
     official("The Justice Department's actions against work-visa sponsors since January 2025. They include Civil Rights Division releases that name H-1B, H-2A, PERM or a job held for a visa worker. They also include the Immigrant and Employee Rights Section's settlements that have no release, and OCAHO cases the government brought against a company IER names. Document-demand settlements and every case about a person are left out."),
   "policy-notices-embassies":
-    official("The visa notices of 26 U.S. embassies, whose posts issued the most employment-based immigrant visas or the most immigrant visas of every kind from March 2025 to February 2026, from each embassy's own Visas feed, read in a browser once a day: consular operations updates, interviews paused or resumed, appointments cancelled, and immigrant visa processing. Checklists, scam warnings, health alerts and visitor or student notices are left out, and a feed holds only an embassy's newest ten posts."),
+    official("The visa notices of 26 U.S. embassies, whose posts issued the most employment-based immigrant visas or the most immigrant visas of every kind from March 2025 to February 2026, from each embassy's own visa news: consular operations updates, interviews paused or resumed, appointments cancelled, and immigrant visa processing. Checklists, scam warnings, health alerts and visitor or student notices are left out, and only an embassy's newest notices are held."),
   "policy-notices-state":
     official("The State Department's visa news on work and immigrant visas, from its own newsroom. Visitor-only, diversity-lottery, passport and adoption items are left out."),
   "policy-notices-uscis-pm":
@@ -174,7 +174,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "policy-notices-uscis-closings":
     official("USCIS's own office closings page: a day all its field offices, application support centers, asylum offices or international offices are closed. One office's closing for weather isn't listed here."),
   "policy-notices-uscis-forms":
-    official("Each new edition of a USCIS form since January 2025, from USCIS's form updates page, read once a day: the edition, and from what day USCIS takes only that one. The policy list shows the forms with a page here, Form G-28 and the fee schedule."),
+    official("Each new edition of a USCIS form since January 2025, from USCIS's form updates page: the edition, and from what day USCIS takes only that one. The policy list shows the forms with a page here, Form G-28 and the fee schedule."),
   "rule-pipeline-agenda":
     official("Each agency's Unified Agenda listing for USCIS rules and immigration rules from DOL, State and DHS: the stage, the agency's own timetable for its next step as printed, and the abstract, from reginfo.gov's file for the newest edition. The timetable is the agency's plan. This site doesn't predict the date."),
   "rule-pipeline":
@@ -184,51 +184,51 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "osha-inspections":
     official("Workplace safety and health inspections by OSHA and the state plans, opened since October 2016 and matched to a PERM sponsor's page by name. Each shows why it was opened and when it opened and closed. Its violations are listed with their type and penalty, counted as OSHA counts them. An open inspection's citations can still change."),
   "uscis-posted-times":
-    official("Every figure USCIS's processing-times page has posted since March 2022, by form, subtype and office, with USCIS's own posting date: the time it took to decide 80% of the cases it decided in the past six months. An open-source project copies USCIS's page each day, and this site checks it against a weekly reading of the page itself."),
+    official("Every figure USCIS's processing-times page has posted since March 2022, by form, subtype and office, with USCIS's own posting date: the time it took to decide 80% of the cases it decided in the past six months. The daily copies come from the open-source jzebedee/uscis project."),
   "ppp-loans":
     official("SBA's Paycheck Protection Program loans from 2020 and 2021, as SBA released them (its snapshot of September 30 2024): the amount approved and forgiven and the jobs the borrower reported then. Only loans matched to a PERM sponsor's page by name and city are kept. Loans to people (sole proprietors, the self-employed) are never kept."),
   "taa-petitions":
     official("DOL's Trade Adjustment Assistance petitions decided from October 2012 to June 2022, when the program stopped: groups of workers DOL certified, or didn't, as losing their jobs to imports or work moved abroad. Kept here are petitions matched to a PERM sponsor's page by name and city, with DOL's own determination codes."),
   "sam-exclusions":
-    official("Firms the federal government has excluded from contracts and certain assistance, from SAM.gov's daily public file: the excluding agency, the kind of exclusion and its dates. Only firms matched to a PERM sponsor's page by name and state are kept. People and vessels are never kept."),
+    official("Firms the federal government has excluded from contracts and certain assistance, from SAM.gov's public file: the excluding agency, the kind of exclusion and its dates. Only firms matched to a PERM sponsor's page by name and state are kept. People and vessels are never kept."),
   "warn-notices":
     official("State WARN layoff notices from 47 states and DC, each from the record its state publishes. Arkansas, New Hampshire and Wyoming publish no list."),
   "warn-notices-ca":
     official("California WARN notices, from the state's own spreadsheet. A notice records a layoff the employer announced, and it doesn't confirm that the layoff happened."),
   "warn-notices-ny":
-    official("New York WARN notices, taken from the state's dashboard export rather than its older HTML list."),
+    official("New York WARN notices from the state's dashboard."),
   "warn-notices-tx":
-    official("Texas WARN notices from the agency's spreadsheet, read from the Internet Archive's copy because the agency's site challenges scripts, and from the state open data portal back to 2019."),
+    official("Texas WARN notices from the Workforce Commission's spreadsheet and the state's open data portal, since 2019."),
   "warn-notices-wa":
-    official("Washington WARN notices, read a page at a time from the state's own searchable database."),
+    official("Washington WARN notices from the state's own searchable database."),
   "warn-notices-al": official("Alabama WARN notices from the Department of Workforce's list, since 2019."),
   "community-sheet-sfv-filers":
-    community("The San Fernando Filers sheet, a public Google Sheet people keep their own I-485 cases in at USCIS's San Fernando Valley field office, read every hour. Self-reported and unchecked; the usernames and receipt numbers stay in the sheet."),
+    community("A shared sheet people keep their own I-485 cases in at USCIS's San Fernando Valley field office. Self-reported and unchecked; the usernames and receipt numbers stay in the sheet."),
   "community-visastats":
-    community("VisaStats' community tracker of self-reported EB-2 NIW, EB-1A and O-1 I-140 cases and its RFE officer lookup, copied in a browser each week (its robots.txt closes its API). Its policy allows copying; the author aliases and free text aren't shown."),
+    community("VisaStats' community tracker of self-reported EB-2 NIW, EB-1A and O-1 I-140 cases and its RFE officer lookup. The author aliases and free text aren't shown."),
   "reported-cases":
-    community("Every case people reported themselves, from the community sheets, VisaStats' tracker and the posts this site reads, merged so each person is one case: two reports join only when three of their dates match and nothing contradicts. Unchecked, and only as complete as what people chose to share."),
+    community("Every case people reported themselves, posted publicly or shared here, merged so each person is one case: two reports join only when three of their dates match and nothing contradicts. Unchecked, and only as complete as what people chose to share."),
   "community-posts-reddit":
-    community("People's own case dates from Reddit posts and comments, read every day: only the dates and categories, never a username, a quote or a link. Unchecked, and only as complete as what people posted."),
+    community("People's own case dates from public posts: only the dates and categories, never a username, a quote or a link. Unchecked, and only as complete as what people posted."),
   "community-posts-telegram":
-    community("People's own case dates from public Telegram groups about PERM and green cards, read every hour: only the dates, categories and offices, never a name, a username or a message's words. Read by a parser and a small model, every date checked against what the post itself writes. Unchecked, and only as complete as what people posted."),
+    community("People's own case dates from public posts: only the dates, categories and offices, never a name, a username or a message's words. Unchecked, and only as complete as what people posted."),
   "community-posts-whatsapp":
-    community("People's own case dates from WhatsApp groups about green cards, read every hour: only the dates, categories and offices are kept, never a name, a phone number or a message's words. Read by the same parser and small model as the Telegram posts. Unchecked, and only as complete as what people posted."),
+    community("People's own case dates from community groups: only the dates, categories and offices are kept, never a name, a phone number or a message's words. Unchecked, and only as complete as what people posted."),
   "community-posts-discord":
-    community("People's own case dates from Discord servers about green cards, read a few times a day: only the dates, categories and offices, never a name, a username or a message's words. Read by the same parser and small model as the Telegram posts. Unchecked, and only as complete as what people posted."),
+    community("People's own case dates from community groups: only the dates, categories and offices, never a name, a username or a message's words. Unchecked, and only as complete as what people posted."),
   "community-posts-facebook":
-    communityWhenShared("People's own case dates from public Facebook groups about H-1B visas and green cards, typed in by hand from posts shared with us: only the dates, categories, offices and country, never a name, a username, a link or a post's words. No script reads Facebook. Unchecked, and only as complete as the posts shared."),
+    communityWhenShared("People's own case dates from posts shared with us: only the dates, categories, offices and country, never a name, a username, a link or a post's words. Unchecked, and only as complete as the posts shared."),
   "community-posts-tampa-whatsapp-sheet":
-    communityWhenShared("A Tampa WhatsApp group's shared sheet of its members' own USCIS cases at the Tampa field office, read each time the group posts a new version, which takes the last one's place: only each form's dates, the case's category and the office, never a name, an interviewer, a note or a country. Unchecked, and only as complete as the sheet."),
+    communityWhenShared("A group's shared sheet of its members' own USCIS cases at the Tampa field office: only each form's dates, the case's category and the office, never a name, an interviewer, a note or a country. Unchecked, and only as complete as the sheet."),
   "warn-notices-ak": official("Alaska WARN notices from the Department of Labor's list, since 2019."),
   "warn-notices-az":
-    official("Arizona WARN notices from the state's job-center search, since 2019. Counts come from each notice's own page, newest first: a run reads the new ones, and the state's weekly read fills the rest, so an older notice can wait up to a week for its count."),
+    official("Arizona WARN notices from the state's job-center search, since 2019. An older notice's worker count can be missing for a few days."),
   "warn-notices-co":
     official("Colorado WARN notices from the state's yearly sheets, since 2019, counting the workers in Colorado where the sheet says so."),
   "warn-notices-ct": official("Connecticut WARN notices from the Department of Labor's document library, since 2019."),
   "warn-notices-dc": official("District of Columbia WARN notices from the yearly pages DOES posts, since 2021."),
   "warn-notices-de":
-    official("Delaware WARN notices from the state's job-center search, since 2019. Counts come from each notice's own page, newest first: a run reads the new ones, and the state's weekly read fills the rest, so an older notice can wait up to a week for its count."),
+    official("Delaware WARN notices from the state's job-center search, since 2019. An older notice's worker count can be missing for a few days."),
   "warn-notices-fl": official("Florida WARN notices from FloridaCommerce's list for each year, since 2019."),
   "warn-notices-ga": official("Georgia WARN notices from WorkSource Georgia's list, since 2023, dated by the day each was submitted."),
   "warn-notices-hi":
@@ -240,12 +240,12 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     official("Illinois WARN notices from the state's layoff database, since 2019. Layoffs the database marks as not WARN notices are left out."),
   "warn-notices-in": official("Indiana WARN notices from the Department of Workforce Development's list, since 2019."),
   "warn-notices-ks":
-    official("Kansas WARN notices from the state's job-center search, since 2019. Kansas posts few, so months can pass with none. Counts come from each notice's own page, newest first: a run reads the new ones, and the state's weekly read fills the rest, so an older notice can wait up to a week for its count."),
+    official("Kansas WARN notices from the state's job-center search, since 2019. Kansas posts few, so months can pass with none. An older notice's worker count can be missing for a few days."),
   "warn-notices-ky": official("Kentucky WARN notices from this year's report and the prior-year workbook, since 2019."),
   "warn-notices-ma":
-    official("Massachusetts WARN notices from the State Library's copy of the weekly report, since July 2020. Earlier years are in a format the loader can't read."),
+    official("Massachusetts WARN notices from the State Library's copy of the weekly report, since July 2020. Earlier years aren't here."),
   "warn-notices-md": official("Maryland WARN notices from the Department of Labor's page for each year, since 2019."),
-  "warn-notices-me": official("Maine WARN notices from the state's job-center search, since 2019. Counts come from each notice's own page, newest first: a run reads the new ones, and the state's weekly read fills the rest, so an older notice can wait up to a week for its count."),
+  "warn-notices-me": official("Maine WARN notices from the state's job-center search, since 2019. An older notice's worker count can be missing for a few days."),
   "warn-notices-mi": official("Michigan WARN notices from the state's list, since November 2024, dated by the day the state posted each."),
   "warn-notices-ms":
     official("Mississippi WARN notices from the quarterly reports, since July 2020. Notices the state marks as not required by the WARN Act are left out."),
@@ -256,7 +256,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "warn-notices-ne": official("Nebraska WARN notices from the Department of Labor's list, since March 2023."),
   "warn-notices-nj":
     official("New Jersey WARN notices from the state's archive, since 2019. It prints only the month a notice was posted, so the month is shown."),
-  "warn-notices-oh": official("Ohio WARN notices from this year's list on the state's page. Earlier years aren't read."),
+  "warn-notices-oh": official("Ohio WARN notices from this year's list on the state's page. Earlier years aren't here."),
   "warn-notices-ok": official("Oklahoma WARN notices, since 2019. Oklahoma prints no worker count, so none is shown."),
   "warn-notices-or": official("Oregon WARN notices from the state's Rapid Response list, since late 2020."),
   "warn-notices-pa":
@@ -266,20 +266,20 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "warn-notices-tn": official("Tennessee WARN notices from the state's current page, dated by the day the state posted each."),
   "warn-notices-ut": official("Utah WARN notices from the state's yearly tables, since 2019. No layoff date is printed."),
   "warn-notices-va": official("Virginia WARN notices from Virginia Works's list, since 2019."),
-  "warn-notices-vt": official("Vermont WARN notices from the state's job-center search, since 2019. Counts come from each notice's own page, newest first: a run reads the new ones, and the state's weekly read fills the rest, so an older notice can wait up to a week for its count."),
-  "warn-notices-wi": official("Wisconsin WARN notices, since 2020. Original notices only: the state's updates to a notice aren't read."),
+  "warn-notices-vt": official("Vermont WARN notices from the state's job-center search, since 2019. An older notice's worker count can be missing for a few days."),
+  "warn-notices-wi": official("Wisconsin WARN notices, since 2020. Original notices only: the state's updates to a notice aren't here."),
   "warn-notices-mn":
-    official("Minnesota WARN notices since 2023 from DEED's list, by the date DEED prints. The list gives no count, so none is shown. When DEED's page turns a script away, this site reads the Internet Archive's copy instead."),
+    official("Minnesota WARN notices since 2023 from DEED's list, by the date DEED prints. The list gives no count, so none is shown."),
   "warn-notices-ri":
     official("Rhode Island WARN notices from DLT's workbook, since 2019. Where a notice covers several states, Rhode Island's share is kept."),
   "warn-notices-la":
-    official("Louisiana WARN notices from the Workforce Commission's yearly files, since 2019, read from the Internet Archive's copies because the state asks automated readers to stay off its files."),
+    official("Louisiana WARN notices from the Workforce Commission's yearly files, since 2019."),
   "warn-notices-nm":
-    official("New Mexico WARN notices from Workforce Solutions' yearly files, since 2024, read from the Internet Archive's copies because the state asks automated readers to stay off its files. The Archive captures them a few times a year."),
+    official("New Mexico WARN notices from Workforce Solutions' yearly files, since 2024. New ones are added a few times a year."),
   "warn-notices-mo":
-    official("Missouri WARN notices from the Office of Workforce Development's yearly pages, since 2019, read from the Internet Archive's copies because each page sits behind a browser check."),
+    official("Missouri WARN notices from the Office of Workforce Development's yearly pages, since 2019."),
   "warn-notices-nv":
-    official("Nevada WARN notices from DETR's yearly lists, since 2022, read from the Internet Archive's copies because the state's site refuses scripts. Notices DETR marks as not required by the WARN Act are left out."),
+    official("Nevada WARN notices from DETR's yearly lists, since 2022. Notices DETR marks as not required by the WARN Act are left out."),
   "warn-notices-wv":
     official("West Virginia WARN notices since 2021: January 2022 to January 2025 from the state's compiled list, and the rest from each notice's letter, which gives the company and the day or month but no count."),
 
@@ -366,7 +366,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "visa-refusals":
     official("Visa applications consular officers found ineligible each fiscal year, by ground of the law, from State's yearly Report of the Visa Office. It also shows how many findings were overcome, with immigrant and nonimmigrant visas kept apart. Worldwide only: State publishes no count by consulate or month. An application can be refused on several grounds, and a refusal overcome in a later year counts in that year."),
   "iv-scheduling":
-    official("For each US consulate, the month of documentarily complete cases the National Visa Center is scheduling interviews for, as State's IV Scheduling Status Tool printed it at each monthly update. It covers employment, family preference and immediate relative cases. It's NVC's paperwork queue, so it doesn't show an interview wait or whether a post is holding interviews. Copied in a browser, since State's site refuses scripts."),
+    official("For each US consulate, the month of documentarily complete cases the National Visa Center is scheduling interviews for, as State's IV Scheduling Status Tool printed it at each monthly update. It covers employment, family preference and immediate relative cases. It's NVC's paperwork queue, so it doesn't show an interview wait or whether a post is holding interviews."),
   // --- USCIS H-1B Employer Data Hub -------------------------------------------
   "uscis-h1b-hub":
     official("H-1B workers USCIS approved and denied per petitioner from FY2009, by the fiscal year of its FIRST decision. Appeals, revocations and pending petitions are excluded. The address is the petitioner's mailing address, which doesn't show where the work is."),
@@ -402,7 +402,7 @@ export function inWeeklyDigest(dataset: string): boolean {
  */
 const SHARED_SHEET_ROW = /^community-posts-whatsapp-sheet-[a-z0-9]+$/;
 const SHARED_SHEET = communityWhenShared(
-  "A WhatsApp group's shared sheet of its members' own USCIS cases, read each time the group posts a new version, which takes the last one's place: only each form's dates, the case's category and the office, never a name, an interviewer, a note or a country. Unchecked, and only as complete as the sheet.",
+  "A group's shared sheet of its members' own USCIS cases: only each form's dates, the case's category and the office, never a name, an interviewer, a note or a country. Unchecked, and only as complete as the sheet.",
 );
 const rowFor = (dataset: string): DatasetCoverage | undefined =>
   DATASET_COVERAGE[dataset] ?? (SHARED_SHEET_ROW.test(dataset) ? SHARED_SHEET : undefined);
@@ -440,8 +440,8 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "stage-cohorts": "Cases by stage",
   "perm-pwd-links": "Wage request to PERM",
   "nvc-timeframes": "NVC timeframes",
-  "perm-case-status": "Per-case statuses",
-  "perm-case-status-full": "Per-case statuses, full sweep",
+  "perm-case-status": "PERM case statuses",
+  "perm-case-status-full": "PERM case statuses",
   "pwd-status": "Wage request statuses",
   "lca-status": "LCA statuses",
   "seasonal-postings": "SeasonalJobs.dol.gov postings",
@@ -496,15 +496,14 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "warn-notices-tx": "Texas WARN notices",
   "warn-notices-wa": "Washington WARN notices",
   "warn-notices-al": "Alabama WARN notices",
-  "community-sheet-sfv-filers": "The San Fernando Filers sheet",
-  "community-visastats": "VisaStats' community tracker",
-  "reported-cases": "Cases people reported, merged",
-  "community-posts-reddit": "Reddit posts and comments",
-  "community-posts-telegram": "Telegram groups' posts",
-  "community-posts-facebook": "Facebook groups' posts, typed in by hand",
-  "community-posts-whatsapp": "WhatsApp groups' posts",
-  "community-posts-discord": "Discord servers' posts",
-  "community-posts-tampa-whatsapp-sheet": "A Tampa WhatsApp group's shared sheet",
+    "community-visastats": "VisaStats' community tracker",
+  "reported-cases": "Cases people reported",
+  "community-posts-reddit": "Cases people reported",
+  "community-posts-telegram": "Cases people reported",
+  "community-posts-facebook": "Cases people reported",
+  "community-posts-whatsapp": "Cases people reported",
+  "community-posts-discord": "Cases people reported",
+  "community-posts-tampa-whatsapp-sheet": "Cases people reported",
   "warn-notices-ak": "Alaska WARN notices",
   "warn-notices-az": "Arizona WARN notices",
   "warn-notices-co": "Colorado WARN notices",
@@ -597,5 +596,5 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
 
 /** A dataset's short name, or the id itself when none is written (a test keeps that from shipping). */
 export function datasetLabel(dataset: string): string {
-  return DATASET_LABELS[dataset] ?? (SHARED_SHEET_ROW.test(dataset) ? "A WhatsApp group's shared sheet" : dataset);
+  return DATASET_LABELS[dataset] ?? (SHARED_SHEET_ROW.test(dataset) ? "Cases people reported" : dataset);
 }
