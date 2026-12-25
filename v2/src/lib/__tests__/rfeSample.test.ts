@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rfeMargin, rfeWait } from "@/lib/rfeSample";
+import { rfeMargin, rfeMonths, rfeWait, type SampleRfeDoc } from "@/lib/rfeSample";
 import type { StepTime, StepTimesDoc } from "@/lib/uscisSteps";
 
 const fig = (over: Partial<StepTime>): StepTime => ({
@@ -8,6 +8,23 @@ const fig = (over: Partial<StepTime>): StepTime => ({
   skipped: 0, observedDays: 33, p25: null, median: null, medianLow: null, medianHigh: null, p75: null, curve: [], ...over,
 });
 const doc = (...figures: StepTime[]): StepTimesDoc => ({ as_of: "2026-12-21", since: "2026-11-25", days: 26, figures });
+
+describe("what became of a month's I-140 requests", () => {
+  const months = (...rows: NonNullable<SampleRfeDoc["months"]>) => rfeMonths({ as_of: "2026-12-24", forms: [], months: rows }).map((m) => m.line);
+
+  it("gives where they stand, and holds the approval share until half are decided", () => {
+    expect(months(["2026-12", 3_983, 23, 3], ["2026-11", 1_000, 450, 49])).toEqual([
+      "We saw 3,983 requests arrive that were sent in December 2026 so far. Of those, 23 (0.6%) ended in an approval, 3 (0.1%) ended another way and 3,957 (99%) were still open on December 24, 2026.",
+      "We saw 1,000 requests arrive that were sent in November 2026. Of those, 450 (45%) ended in an approval, 49 (4.9%) ended another way and 501 (50%) were still open on December 24, 2026.",
+    ]);
+    expect(months(["2026-11", 1_000, 450, 50])[0]).toContain("Of the 500 decided, 90% were approved.");
+    expect(months(["2026-11", 150, 70, 20])[0]).not.toContain("decided,");
+  });
+
+  it("is empty for a document written before the months were counted", () => {
+    expect(rfeMonths({ as_of: "2026-12-24", forms: [] })).toEqual([]);
+  });
+});
 
 describe("the wait after a request for evidence", () => {
   it("gives the newest point enough requests were followed to, never a thinner one", () => {
