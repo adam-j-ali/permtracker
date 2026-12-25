@@ -310,7 +310,6 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/components/settings/CalendarSyncSection.tsx", OUR_WORK, "SYNC_MS_PER_CASE", "CLEAR_MS_PER_EVENT", "CLEAR_MIN_MS"),
   ...not("src/components/tools/CaseStatusResult.tsx", FLOOR, "MIN_RATE_SAMPLE"),
   ...not("src/components/tools/ChartHoverLayer.tsx", DESIGN, "CHAR"),
-  ...not("src/components/tools/QueueHistoryChart.tsx", DESIGN, "Y_LABEL_FONT_PX", "MONO_ADVANCE_EM", "CHAR_W", "GAP"),
   ...not("src/components/tools/QueueTape.tsx", DESIGN, "PHONE_AHEAD_LABEL_MIN_SHARE"),
   ...not("src/components/tools/RateBars.tsx", FLOOR, "RATE_FLOORS", "DEFAULT_RATE_FLOOR"),
   ...not("src/components/tools/planner/PlanTimeline.tsx", DESIGN, "MIN_BAR_PCT", "TODAY_CLEARANCE_PCT"),

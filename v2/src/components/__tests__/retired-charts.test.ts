@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
  * Charts a reader had to decode, retired for ones people already know (docs/DESIGN_SYSTEM.md, "Which chart"). Nothing
  * brings one back by name.
  */
-const RETIRED = ["MiddleHalfBar", "SpreadBar", "StageLadder", "StageCohortsChart", "StateWageSpread", "WageLadderRow", "LadderComb", "LadderByYear"];
+const RETIRED = ["MiddleHalfBar", "SpreadBar", "StageLadder", "StageCohortsChart", "StateWageSpread", "WageLadderRow", "LadderComb", "LadderByYear", "QueueHistoryChart"];
 const NAMED = new RegExp(`\\b(${RETIRED.join("|")})\\b`);
 
 function sources(dir: string): string[] {

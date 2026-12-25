@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
-import { DecisionsByMonth, QueueHistoryChart } from "../QueueHistoryChart";
+import { DecisionsByMonth } from "../DecisionsByMonth";
 import { PwdBacklogChart } from "../PwdBacklogChart";
+import { QueueMonthsTable, QueueReadings, namedReadings, queueCleared } from "../QueueReadings";
 
 /**
  * The processing-times page's three series, tested on the two things that can
@@ -37,162 +38,60 @@ const openTable = (label = "Table") =>
  */
 const table = () => within(screen.getByRole("table"));
 
-describe("QueueHistoryChart", () => {
-  it("offers only the windows the record can actually fill", () => {
-    render(<QueueHistoryChart points={READINGS} />);
-    const select = screen.getByRole("combobox", { name: /Readings/ });
-    expect(within(select).getByRole("option", { name: "Last 6" })).toBeInTheDocument();
-    expect(within(select).getByRole("option", { name: "All 8" })).toBeInTheDocument();
-    // Eight readings cannot fill a twelve- or twenty-six-reading window, and a
-    // control that returns the same chart is worse than no control.
-    expect(within(select).queryByRole("option", { name: "Last 12" })).not.toBeInTheDocument();
-    expect(within(select).queryByRole("option", { name: "Last 26" })).not.toBeInTheDocument();
+describe("QueueReadings", () => {
+  it("opens on how many months of filings DOL cleared, and how long that took", () => {
+    const { container } = render(<QueueReadings points={[...READINGS].reverse()} />);
+    expect(container.querySelector("[data-answer]")?.textContent).toBe("DOL cleared 9 months of filings in 7 months.");
+    expect(container.textContent).toContain("On January 5, 2026 it was deciding August 2024 filings. By August 3, 2026 it was on May 2025.");
+    expect(queueCleared({ asOf: "2025-08-14", frontierMonth: "2024-05" }, { asOf: "2026-10-21", frontierMonth: "2026-01" })).toBe(
+      "DOL cleared 20 months of filings in 14 months.",
+    );
   });
 
-  it("re-scopes to the chosen window, and says which dates it now spans", () => {
-    render(<QueueHistoryChart points={READINGS} />);
-    // FORMATTED, not raw ISO. These were rendering as "2026-01-05", the only
-    // raw ISO dates anywhere on the site, against `formatAsOf` used
-    // everywhere else. The assertion moved with the fix rather than being
-    // relaxed - it still pins the exact span, just as a reader sees it.
-    expect(screen.getByText(/January 5, 2026 to August 3, 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/advanced 9 months across it/)).toBeInTheDocument();
-
-    fireEvent.change(screen.getByRole("combobox", { name: /Readings/ }), {
-      target: { value: "6" },
-    });
-    expect(screen.getByText(/March 2, 2026 to August 3, 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/advanced 6 months across it/)).toBeInTheDocument();
+  it("claims no pace when the line held or the readings are days apart", () => {
+    const at = (asOf: string, frontierMonth: string) => ({ asOf, frontierMonth });
+    expect(queueCleared(at("2026-01-05", "2024-08"), at("2026-06-05", "2024-08"))).toBeNull();
+    expect(queueCleared(at("2026-08-20", "2025-09"), at("2026-08-28", "2025-11"))).toBeNull();
+    const { container } = render(<QueueReadings points={[at("2026-01-05", "2024-08"), at("2026-06-05", "2024-08")]} />);
+    expect(container.querySelector("svg")).toBeNull();
+    expect(container.querySelector("table")).not.toBeNull();
   });
 
-  it("drops the rows outside the window from the table too", () => {
-    render(<QueueHistoryChart points={READINGS} />);
-    openTable();
-    expect(table().getByText("2026-01-05")).toBeInTheDocument();
-
-    fireEvent.change(screen.getByRole("combobox", { name: /Readings/ }), {
-      target: { value: "6" },
-    });
-    expect(table().queryByText("2026-01-05")).not.toBeInTheDocument();
-    expect(table().getByText("2026-08-03")).toBeInTheDocument();
-  });
-
-  it("measures movement against the whole record, never against the window", () => {
-    render(<QueueHistoryChart points={READINGS} />);
-    fireEvent.change(screen.getByRole("combobox", { name: /Readings/ }), {
-      target: { value: "6" },
-    });
-    openTable();
-    // 2026-03-02 is now the oldest row on screen. Its move is still the two
-    // months it gained on 2026-02-02, which is off screen.
-    const row = table().getByText("2026-03-02").closest("tr")!;
-    expect(within(row).getByText("+2 months")).toBeInTheDocument();
-  });
-
-  it("records a week where the queue did not move as exactly that", () => {
-    render(<QueueHistoryChart points={READINGS} />);
-    openTable();
-    const row = table().getByText("2026-06-01").closest("tr")!;
-    expect(within(row).getByText("no change")).toBeInTheDocument();
-  });
-
-  it("drops the middle x label when it would collide with the edge one", () => {
-    // The real failing case, from the live page: three readings where two are
-    // a day apart. The middle tick is chosen by INDEX and drawn by DATE, so
-    // with unevenly spaced readings it lands at 87.5% of the span, 40 units
-    // from a right-hand label anchored to the frame. The page rendered
-    // "2026-08-2023-08-28" - two different dates overprinted.
-    const CLUSTERED = [
+  it("names four readings, fewer where the middle ones crowd an end", () => {
+    expect([...namedReadings(READINGS)]).toEqual([0, 2, 5, 7]);
+    const crowded = [
       { asOf: "2026-08-20", frontierMonth: "2025-09" },
       { asOf: "2026-08-27", frontierMonth: "2025-10" },
       { asOf: "2026-08-28", frontierMonth: "2025-11" },
     ];
-    const { container } = render(<QueueHistoryChart points={CLUSTERED} />);
-    // The x labels are DOL's own as-of dates, formatted - they used to render
-    // as raw ISO ("2026-08-20"), the only raw ISO on the site.
-    const labels = [...container.querySelectorAll("svg text")]
-      .map((t) => t.textContent ?? "")
-      .filter((t) => /^\d{1,2} [A-Z][a-z]{2} \d{4}$/.test(t));
-
-    // Both ends must still be labelled - dropping a tick must not cost the
-    // reader the span the chart covers.
-    expect(labels).toContain("20 Aug 2026");
-    expect(labels).toContain("28 Aug 2026");
-    // ...and the crowded middle one is gone rather than overprinted.
-    expect(labels).not.toContain("27 Aug 2026");
-    // And none of them is a bare ISO string any more.
-    const raw = [...container.querySelectorAll("svg text")]
-      .map((t) => t.textContent ?? "")
-      .filter((t) => /^\d{4}-\d{2}-\d{2}$/.test(t));
-    expect(raw).toEqual([]);
+    expect([...namedReadings(crowded)]).toEqual([0, 2]);
   });
 
-  it("keeps the middle x label when the readings are spread out", () => {
-    // The guard must not simply delete the middle tick always: a well-spaced
-    // series should still get three, or it has traded one defect for another.
-    const SPREAD = [
-      { asOf: "2026-05-01", frontierMonth: "2025-06" },
-      { asOf: "2026-06-15", frontierMonth: "2025-08" },
-      { asOf: "2026-08-28", frontierMonth: "2025-11" },
-    ];
-    const { container } = render(<QueueHistoryChart points={SPREAD} />);
-    const labels = [...container.querySelectorAll("svg text")]
-      .map((t) => t.textContent ?? "")
-      .filter((t) => /^\d{1,2} [A-Z][a-z]{2} \d{4}$/.test(t));
-    expect(labels).toContain("15 Jun 2026");
+  it("puts every reading on the line and in the table, a week with no move said as one", () => {
+    const { container } = render(<QueueReadings points={READINGS} />);
+    expect(container.querySelectorAll("[data-tip]")).toHaveLength(8);
+    openTable();
+    const row = (day: string) => within(table().getByText(day).closest("tr")!);
+    expect(row("March 2, 2026").getByText("+2 months")).toBeInTheDocument();
+    expect(row("June 1, 2026").getByText("no change")).toBeInTheDocument();
   });
 
-  it("renders nothing rather than an empty frame on a single reading", () => {
-    const { container } = render(<QueueHistoryChart points={[READINGS[0]!]} />);
+  it("renders nothing on a single reading", () => {
+    const { container } = render(<QueueReadings points={[READINGS[0]!]} />);
     expect(container).toBeEmptyDOMElement();
   });
 });
 
-/**
- * The page draws a second series with the same component: the queue position
- * rebuilt from DOL's determination dates, one point per month of decisions.
- * Until Oct 1 2026 it printed "DOL published" over those rows and "Each step
- * is a published DOL reading" under the chart, so months DOL never published
- * read as DOL's own readings.
- */
-describe("QueueHistoryChart, reconstructed series", () => {
-  const REBUILT = [
-    { asOf: "2025-10-01", frontierMonth: "2024-09" },
-    { asOf: "2025-11-01", frontierMonth: "2024-10" },
-    { asOf: "2025-12-01", frontierMonth: "2024-12" },
-    { asOf: "2026-01-01", frontierMonth: "2025-01" },
-    { asOf: "2026-02-01", frontierMonth: "2025-03" },
-    { asOf: "2026-03-01", frontierMonth: "2025-04" },
-    { asOf: "2026-04-01", frontierMonth: "2025-05" },
-  ];
-
-  it("never calls a rebuilt month a published DOL reading", () => {
-    const { container } = render(<QueueHistoryChart points={REBUILT} kind="reconstructed" />);
-    expect(container.textContent).not.toMatch(/published DOL reading|DOL published/);
-    expect(screen.getByText(/DOL never published these as readings/)).toBeInTheDocument();
-    openTable();
-    expect(table().getByText("Decided in")).toBeInTheDocument();
-    expect(table().getByText("Median filing month")).toBeInTheDocument();
-    expect(table().queryByText(/Days since last/)).not.toBeInTheDocument();
-  });
-
-  it("dates each row by its month, never by a first-of-month day", () => {
-    render(<QueueHistoryChart points={REBUILT} kind="reconstructed" />);
-    expect(screen.getByText(/October 2025 to April 2026/)).toBeInTheDocument();
-    openTable();
+describe("QueueMonthsTable, rebuilt from DOL's files", () => {
+  it("dates each row by its month and never calls one a DOL reading", () => {
+    const rebuilt = [
+      { asOf: "2026-03-01", frontierMonth: "2025-04" },
+      { asOf: "2026-04-01", frontierMonth: "2025-05" },
+    ];
+    const { container } = render(<QueueMonthsTable points={rebuilt} kind="rebuilt" />);
+    expect(container.textContent).not.toMatch(/DOL published|2026-04-01|Days since/);
     expect(table().getByText("April 2026")).toBeInTheDocument();
-    expect(table().queryByText("2026-04-01")).not.toBeInTheDocument();
-  });
-
-  it("offers windows in months", () => {
-    render(<QueueHistoryChart points={REBUILT} kind="reconstructed" />);
-    const select = screen.getByRole("combobox", { name: /Months/ });
-    expect(within(select).getByRole("option", { name: "Last 6 months" })).toBeInTheDocument();
-  });
-
-  it("still labels the published series as DOL's readings", () => {
-    render(<QueueHistoryChart points={READINGS} />);
-    expect(screen.getByText("Each step is a published DOL reading.")).toBeInTheDocument();
+    expect(table().getByText("Median filing month")).toBeInTheDocument();
   });
 });
 
