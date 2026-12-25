@@ -42,13 +42,14 @@ describe("/o1-visa-processing-time", () => {
     expect(lead.split(/\s+/).length).toBeLessThanOrEqual(25);
   });
 
-  it("shows the office posting now as a figure with its history line, dated against its first posting", async () => {
+  it("shows the office posting now as a figure, dated against its first posting", async () => {
     const { out, text } = await html();
     expect(text).toMatch(/Posted time, Service Center Operations \(SCOPS\) 16 months .*7 months on September 5, 2025/);
     expect(text).toContain("USCIS's figure in its November 20, 2026 posting: 8 in 10 of the O petitions it decided over the past six months took this long or less.");
     expect(text).toContain("You can ask USCIS about a petition received before May 4, 2025");
     expect(text).toContain("With premium processing 15 business days");
-    expect(out).toMatch(/<polyline/);
+    // The history is drawn once, in its own section.
+    expect(out).toContain('id="history"');
     // The two centers that stopped posting are history, never a figure for now.
     expect(text).not.toMatch(/Posted time, (California|Vermont)/);
   });

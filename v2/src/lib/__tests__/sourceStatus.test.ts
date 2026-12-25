@@ -50,35 +50,32 @@ describe("sourceStatusRows", () => {
     expect(sourceStateCounts(rows)).toEqual({ current: 1, quiet: 0, down: 0, overdue: 1, undated: 0, shared: 0 });
   });
 
-  it("makes sources sharing a name one row, at the newest dates", () => {
-    // The groups' shared sheets are the rows that share a name; each grows only when its group shares it.
+  it("makes sources sharing a name one row, at the newest dates and the worst state", () => {
     const rows = sourceStatusRows({
-      "community-posts-whatsapp-sheet-aaa": row("community-posts-whatsapp-sheet-aaa", { asOf: "2026-12-01", fetchedAt: 5 }),
-      "community-posts-whatsapp-sheet-bbb": row("community-posts-whatsapp-sheet-bbb", {
-        asOf: "2026-12-09",
-        fetchedAt: 9,
-        stale: true,
-        readRecently: false,
-      }),
+      "perm-case-status": row("perm-case-status", { asOf: "2026-12-09", fetchedAt: 9 }),
+      "perm-case-status-full": row("perm-case-status-full", { asOf: "2026-12-01", fetchedAt: 5, stale: true, readRecently: false }),
     });
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ count: 2, asOf: "2026-12-09", checkedAt: 9, state: "shared" });
+    expect(rows[0]).toMatchObject({ label: "PERM case statuses", count: 2, asOf: "2026-12-09", checkedAt: 9, state: "overdue" });
+  });
+
+  it("shows people's reports as one source, never the groups and sheets behind them", () => {
+    const rows = sourceStatusRows({
+      "reported-cases": row("reported-cases"),
+      "community-posts-telegram": row("community-posts-telegram"),
+      "community-sheet-seattle-fo": row("community-sheet-seattle-fo"),
+      "community-visastats": row("community-visastats"),
+    });
+    expect(rows.map((r) => r.label)).toEqual(["Cases people reported"]);
   });
 });
 
 describe("a source that grows only when people share with us", () => {
   it("reads When shared, never overdue, whatever budget its row carries, while a read source past its budget is overdue", () => {
     const quietMonth = { asOf: "2026-11-21", ageDays: 30, maxAgeDays: 2, stale: true, readRecently: false };
-    const rows = sourceStatusRows({
-      "community-posts-facebook": row("community-posts-facebook", quietMonth),
-      "community-posts-tampa-whatsapp-sheet": row("community-posts-tampa-whatsapp-sheet", { ...quietMonth, maxAgeDays: null, stale: false }),
-      "community-posts-reddit": row("community-posts-reddit", quietMonth),
-    });
-    expect(rows.map((r) => [r.dataset, r.state])).toEqual([
-      ["community-posts-reddit", "overdue"],
-      ["community-posts-tampa-whatsapp-sheet", "shared"],
-      ["community-posts-facebook", "shared"],
-    ]);
+    expect(sourceState(row("community-posts-facebook", quietMonth))).toBe("shared");
+    expect(sourceState(row("community-posts-tampa-whatsapp-sheet", { ...quietMonth, maxAgeDays: null, stale: false }))).toBe("shared");
+    expect(sourceState(row("community-posts-reddit", quietMonth))).toBe("overdue");
     expect(SOURCE_STATE_LABEL.shared).toBe("When shared");
   });
 });

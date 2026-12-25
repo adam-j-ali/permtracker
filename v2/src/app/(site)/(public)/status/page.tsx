@@ -72,7 +72,7 @@ function serverPart(report: Awaited<ReturnType<typeof getServerReport>>): Part |
   const at = checkedLabel(report.reportedAt);
   if (report.quiet) return { name: "The site's server", state: "overdue", at: report.reportedAt, text: `Its own check hasn't reported since ${at}.` };
   if (report.needsLook) return { name: "The site's server", state: "quiet", at: report.reportedAt, text: `Running. Its own check flagged a problem at ${at}.` };
-  return { name: "The site's server", state: "current", at: report.reportedAt, text: `Running. Its own check runs every 10 minutes and last reported at ${at}.` };
+  return { name: "The site's server", state: "current", at: report.reportedAt, text: `Running. Last reported at ${at}.` };
 }
 
 export default async function StatusPage() {
@@ -105,8 +105,7 @@ export default async function StatusPage() {
         <PagePicture name="plug" />{" "}
         <h1 className={PAGE_TITLE}>Site status</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
-          Whether the site is running and each source it reads is on schedule. This page reads our own records again
-          every 10 minutes.
+          Whether the site is running and each source behind it is on schedule.
         </p>
       </header>{" "}
       <section data-answer="" aria-labelledby="verdict" className="object mt-8 max-w-3xl p-5 sm:p-6">

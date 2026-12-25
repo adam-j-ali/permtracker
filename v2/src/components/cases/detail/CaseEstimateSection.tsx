@@ -198,7 +198,7 @@ function DecisionBar({
         {/* A squeezed bar prints how long it's been inside itself once it's wide enough, so the line doesn't. */}
         {windowPicture(w, today)?.squeezed ? (
           <>
-            <span className="@md:hidden">{both}</span>
+            <span className="@md:hidden">{both}</span>{" "}
             <span className="hidden @md:inline">{alone}</span>
           </>
         ) : (

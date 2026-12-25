@@ -36,6 +36,7 @@ import { getLiveCensus, type CensusMatrixRow } from "./liveCensus";
 import { TEST_FIXTURE_EMPLOYER } from "./rfi";
 import { softFail } from "@/lib/softRead";
 import { buildI485Change, type I485ChangeRow, type I485ChangeTable } from "@/lib/i485/change";
+import { publicCadence, publicSource } from "@/lib/sourceWords";
 import { budgetFor } from "@/lib/freshnessBudget";
 import { deriveQueueAhead } from "@/lib/queueAhead";
 
@@ -789,8 +790,8 @@ const freshnessUncached = async (): Promise<Record<string, DatasetFreshness>> =>
       dataset: x.dataset as string,
       asOf,
       fetchedAt: (x.fetched_at as number) ?? 0,
-      source: (x.source as string) ?? "",
-      cadence,
+      source: publicSource(x.dataset as string, (x.source as string) ?? ""),
+      cadence: publicCadence(cadence),
       note: (x.note as string) ?? null,
       maxAgeDays,
       ageDays,
