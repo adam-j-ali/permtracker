@@ -8,14 +8,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthenticatedContext, createTestContext, finishScheduledFunctions, setupSchedulerTests } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { caseNoticesDue, visaIssuedNotice } from "../lib/caseNotices";
+import { BAN_NEWS_DAYS, caseNoticesDue, travelBanNotice, visaIssuedNotice } from "../lib/caseNotices";
 import { CASE_NOTICE_TYPES, CASE_NOTICE_WORDS, isCaseNoticeType } from "../lib/caseNoticeWords";
 import { digestItemWords } from "../lib/deadlineDigestWords";
 import { deadlineReminderNote, formatDeadlineType, generateNotificationMessage, generateNotificationTitle } from "../lib/notificationHelpers";
-import { FILING_DAY_VERSION, VISA_ISSUED_VERSION } from "../lib/policyConsent";
+import { FILING_DAY_VERSION, TRAVEL_BAN_VERSION, VISA_ISSUED_VERSION } from "../lib/policyConsent";
 import { copiesByCase } from "../lib/reminderRecipients";
+import { TRAVEL_BAN_CHANGES, type TravelBanChange } from "../../src/lib/travelBan";
 import { FEE_SCHEDULE } from "../lib/perm/calculators/greenCardFees";
 import { NO_GREEN_CARD_BASES } from "../lib/perm/greenCard";
+
+const product = vi.hoisted(() => ({ off: false }));
+vi.mock("../lib/productUpdates", () => ({ productUpdatesOff: async () => product.off }));
 
 setupSchedulerTests();
 beforeEach(() => {
@@ -26,6 +30,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.useRealTimers();
+  product.off = false;
 });
 
 const ISSUED = { greenCardPath: "consular", caseStatus: "consular", visaIssuedDate: "2027-01-31" };
@@ -61,7 +66,7 @@ const emails = (t: T) =>
 const run = (t: T) => t.action(internal.deadlineDigest.runDeadlineReminders, {});
 
 describe("whose case a notice is about", () => {
-  const ON = { visaIssued: true };
+  const ON = { visaIssued: true, travelBan: false };
   it("is the person's own, never a relative's and never a client's", () => {
     const n = (c: object, waiting: boolean) => caseNoticesDue({ ...ISSUED, ...c }, ON, waiting, "2027-03-02").length;
     expect(n({}, true)).toBe(1);
@@ -172,5 +177,81 @@ describe("the reminders after an immigrant visa is issued", () => {
     vi.stubEnv("VISA_ISSUED_REMINDER_OPEN", "on");
     const { t } = await setup(ISSUED, VISA_ISSUED_VERSION, { jobTitle: "Waiting on my own case", suspendedAt: 1, suspendedReason: "By hand" });
     expect(await due(t)).toEqual([]);
+  });
+});
+
+describe("the notice that a proclamation adds or removes the country on a case", () => {
+  const change = (c: Partial<TravelBanChange>): TravelBanChange => ({ name: "Proclamation 1", published: "2027-02-26", recorded: "2027-03-01", url: "https://www.federalregister.gov/x", added: [], removed: [], ...c });
+  const ABROAD = { greenCardPath: "consular", caseStatus: "consular", countryOfBirth: "KE" };
+  const at = (facts: object, c: Partial<TravelBanChange>, today = "2027-03-02", citizenship = true) => travelBanNotice({ ...ABROAD, ...facts }, today, citizenship, [change(c)]);
+  const ADDED = { type: "travel_ban_added", key: "ban:2027-02-26:added:KE" };
+
+  it("says which way it moved, once a change", () => {
+    expect(at({}, { added: ["UG", "KE"] })).toEqual(ADDED);
+    expect(at({}, { removed: ["KE"] })).toEqual({ type: "travel_ban_removed", key: "ban:2027-02-26:removed:KE" });
+    expect(at({}, { added: ["UG"], removed: ["CU"] })).toBeNull();
+    expect(at({ countryOfBirth: " ke" }, { added: ["KE"] })).toEqual(ADDED);
+    expect(at({ countryOfBirth: undefined }, { added: ["KE"] })).toBeNull();
+  });
+
+  it("goes by the country of citizenship when the case holds one, as the caution on the page does", () => {
+    expect(at({ citizenshipCountry: "GB" }, { added: ["KE"] })).toBeNull();
+    expect(at({ citizenshipCountry: "KE", countryOfBirth: "GB" }, { added: ["KE"] })).toEqual(ADDED);
+    // While a case can't keep a citizenship, one left on it isn't read.
+    expect(at({ citizenshipCountry: "GB" }, { added: ["KE"] }, "2027-03-02", false)).toEqual(ADDED);
+  });
+
+  it("is news for 30 days from the day our list took the change, and never before it", () => {
+    expect(BAN_NEWS_DAYS).toBe(30);
+    expect(at({}, { added: ["KE"] }, "2027-02-28")).toBeNull();
+    expect(at({}, { added: ["KE"] }, "2027-03-31")).toEqual(ADDED);
+    expect(at({}, { added: ["KE"] }, "2027-04-01")).toBeNull();
+  });
+
+  it("tells only the newest of two changes that name the country", () => {
+    const first = change({ added: ["KE"] });
+    const second = change({ published: "2027-03-01", recorded: "2027-03-02", removed: ["KE"] });
+    for (const list of [[first, second], [second, first]]) expect(travelBanNotice(ABROAD, "2027-03-02", true, list)?.type).toBe("travel_ban_removed");
+  });
+
+  it("is only for a case that ends at a consulate, until the person has entered or has the card", () => {
+    for (const facts of [{ greenCardPath: "adjustment" }, { greenCardPath: undefined, caseStatus: "i485" }, { caseStatus: "closed" }, { usEntryDate: "2027-02-01" }, { cardReceivedDate: "2027-02-01" }, ...["asylum", ...NO_GREEN_CARD_BASES].map((caseBasis) => ({ caseBasis }))]) {
+      expect(at(facts, { added: ["KE"] }), JSON.stringify(facts)).toBeNull();
+    }
+    expect(at({ caseBasis: "family" }, { added: ["KE"] })).toEqual(ADDED);
+  });
+
+  it("never names the country, and says what it was read from", () => {
+    for (const deadlineType of ["travel_ban_added", "travel_ban_removed"] as const) {
+      const message = generateNotificationMessage("deadline_reminder", { deadlineType, daysUntilDeadline: 0, deadlineDate: "2027-03-02", caseLabel: "your case" });
+      expect(message).toMatch(/^For your case, /);
+      expect(message).toContain("We read it from your country of citizenship if the case has one, and from your country of birth if not.");
+      expect(digestItemWords([{ urgency: "urgent", deadlineType: formatDeadlineType(deadlineType) }]).subject).toBe(CASE_NOTICE_WORDS[deadlineType].label);
+    }
+  });
+
+  it("goes to one account that allows it, once, and to none with product updates off", async () => {
+    const list = TRAVEL_BAN_CHANGES as TravelBanChange[];
+    list.push(change({ added: ["KE"] }));
+    try {
+      const { t, me } = await setup(ABROAD, TRAVEL_BAN_VERSION);
+      vi.stubEnv("TRAVEL_BAN_NOTICE_OPEN", "");
+      expect(await due(t)).toEqual([]);
+      vi.stubEnv("TRAVEL_BAN_NOTICE_OPEN", "on");
+      expect(await due(t)).toEqual([ADDED.key]);
+      await t.run((ctx) => ctx.db.patch(me.userId, { signupPolicyVersion: VISA_ISSUED_VERSION }));
+      expect(await due(t)).toEqual([]);
+      await me.mutation(api.savedFactUses.answer, { use: "travelBan", yes: true });
+      product.off = true;
+      await run(t);
+      expect(await told(t)).toEqual([]);
+      product.off = false;
+      await run(t);
+      await run(t);
+      expect((await told(t)).map((n) => n.deadlineType)).toEqual(["travel_ban_added"]);
+      expect(await emails(t)).toEqual([CASE_NOTICE_WORDS.travel_ban_added.label]);
+    } finally {
+      list.pop();
+    }
   });
 });

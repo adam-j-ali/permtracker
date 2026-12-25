@@ -239,6 +239,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("The day your immigrant visa was issued and the day you entered the United States. We use them to remind you, in the app and by email, to pay USCIS's immigrant fee and to travel before the visa expires. You can turn the reminder off in Settings."),
   },
   {
+    name: "TRAVEL_BAN_NOTICE_OPEN and TRAVEL_BAN_TEXT_LIVE (a travel proclamation adds or removes the country on a case)",
+    // Convex settings (convex/lib/caseNotices.ts and policyConsent.ts), so the text stays whatever they say.
+    on: true,
+    heading: "Case Data",
+    says: phrase("The country of citizenship or birth on your own case. We use it to email you when a presidential proclamation that restricts visas adds or removes that country. You can turn this off in Settings."),
+  },
+  {
     name: "ASYLUM_RECEIPT_ALERTS_OPEN (the status alert for a person's own I-589)",
     // A Convex setting (convex/lib/caseReceipts.ts asylumReceiptAlertsOpen), so the text stays whatever it says.
     on: true,

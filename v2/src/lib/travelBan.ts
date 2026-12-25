@@ -98,6 +98,26 @@ export const TRAVEL_BAN_COUNTRIES: readonly TravelBanCountry[] = [
   partial("ZW", "Zimbabwe", "5(p)", "Zimbabwean nationals"),
 ];
 
+/** One change to the list: the proclamation that made it, and the countries it added or took off. */
+export interface TravelBanChange {
+  name: string;
+  /** The day it was published. */
+  published: string;
+  /** The day the list above took it: people are told from this day (convex/lib/caseNotices.ts). */
+  recorded: string;
+  /** Its page on the Federal Register, or the White House's until that prints it. */
+  url: string;
+  /** Two-letter codes. A country moved between the full and the partial list is neither. */
+  added: readonly string[];
+  removed: readonly string[];
+}
+
+/**
+ * Every change to the list since Proclamation 10998, oldest first. A person whose own case holds a country named here is
+ * told once, so a new proclamation is added here in the same edit as the list; travelBanChanges.test.ts fails otherwise.
+ */
+export const TRAVEL_BAN_CHANGES: readonly TravelBanChange[] = [];
+
 /**
  * Section 4(h) restricts travel documents the Palestinian Authority issued or endorsed, not a nationality: a birth in
  * the Palestinian territories (PS) says only that it may apply.

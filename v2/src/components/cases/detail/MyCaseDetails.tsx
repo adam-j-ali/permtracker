@@ -114,6 +114,7 @@ import { useRoadWindow } from "@/components/cases/useRoadWindow";
 import type { RoadWindow } from "@/lib/caseRoadView";
 import { WINDOW_STEP } from "@/lib/myCase/windowStep";
 import { afterVisa } from "@/lib/afterVisa";
+import { finishesAbroad } from "@/lib/nvcOwnDay";
 import { asylumClock } from "@/lib/asylumClock";
 import { AsylumReceiptAlert } from "./AsylumReceiptAlert";
 import { AnnualFeeNote } from "./AnnualFeeNote";
@@ -648,6 +649,7 @@ export function MyCaseDetails({
           {/* Beside the countries it's read from: a case abroad whose country the travel proclamation lists. Closed
               until the Privacy Policy names that use of the country of birth (TRAVEL_CAUTION_OPEN). */}
           <SwitchedTravelBanNote caseData={caseData} citizenship={citizenship} />{" "}
+          <TravelBanNoticeAsk caseData={caseData} />{" "}
           <SwitchedPausedCountNote caseData={caseData} />
         </div>{" "}
         <YourDocuments caseId={caseId} caseData={caseData} open={open} onToggle={toggle} onClose={() => setOpen(null)} />{" "}
@@ -1756,6 +1758,15 @@ function SwitchedPausedCountNote({ caseData }: { caseData: Record<string, unknow
   // Asked on any case through a consulate with a country saved, so the question itself says nothing about the country.
   const asks = use.ask && greenCardPathOf(caseData as GreenCardFields) === "consular" && !!(caseData.chargeabilityCountry || caseData.countryOfBirth);
   return asks ? <SavedFactAsk uses={["visaCount"]} className="mt-3" /> : null;
+}
+
+/**
+ * Whether to email them when a travel proclamation adds or removes the country on this case (convex/lib/caseNotices.ts).
+ * Asked on any case of their own that ends at a consulate with a country saved, so it says nothing about that country.
+ */
+function TravelBanNoticeAsk({ caseData }: { caseData: Record<string, unknown> }) {
+  const asks = finishesAbroad(caseData) && !caseData.householdRole && !caseData.usEntryDate && !!(caseData.citizenshipCountry || caseData.countryOfBirth);
+  return asks ? <SavedFactAsk uses={["travelBan"]} className="mt-3" /> : null;
 }
 
 /** The caution reads the country of citizenship only while a case may keep it (CITIZENSHIP_OPEN). */

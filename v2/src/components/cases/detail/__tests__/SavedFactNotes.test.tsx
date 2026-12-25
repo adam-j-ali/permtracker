@@ -84,6 +84,25 @@ describe("the last day to file an I-730", () => {
   });
 });
 
+describe("the email about a travel proclamation", () => {
+  const ABROAD = { caseBasis: "employment", ebCategory: "EB-3", greenCardPath: "consular", caseStatus: "consular", countryOfBirth: "KE" };
+  const ASK = { name: "Email me if a travel proclamation adds or removes my country?" };
+
+  it("is asked about by the countries, on their own case that ends at a consulate, whatever the country", () => {
+    account.mine = answers.ask("travelBan");
+    for (const facts of [{}, { countryOfBirth: undefined, citizenshipCountry: "NG" }]) {
+      const { unmount } = show({ ...ABROAD, ...facts });
+      expect(screen.getByRole("group", ASK)).toBeInTheDocument();
+      unmount();
+    }
+    for (const facts of [{ greenCardPath: "adjustment" }, { householdRole: "spouse" }, { usEntryDate: "2026-12-20" }, { countryOfBirth: undefined }]) {
+      const { unmount } = show({ ...ABROAD, ...facts });
+      expect(screen.queryByRole("group", ASK), JSON.stringify(facts)).toBeNull();
+      unmount();
+    }
+  });
+});
+
 describe("the reminders after an immigrant visa is issued", () => {
   const ISSUED = { caseBasis: "employment", ebCategory: "EB-3", greenCardPath: "consular", caseStatus: "consular", i140ApprovalDate: "2026-02-02", ds260SubmittedDate: "2026-04-01", consularInterviewDate: "2026-11-20", visaIssuedDate: "2026-12-01" };
   const ASK = { name: "Remind me to pay the immigrant fee and travel before my visa expires?" };

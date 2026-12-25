@@ -2,7 +2,7 @@
 import { v } from "convex/values";
 
 import { internalMutation } from "./_generated/server";
-import { visaIssuedNotice } from "./lib/caseNotices";
+import { noticeStands } from "./lib/caseNotices";
 import { EARLY_REMINDER_TYPES, PERSONAL_DOC_FIELD_OF, earlyReminderKey } from "./lib/perm/deadlines/personalDocDeadlines";
 
 /**
@@ -15,7 +15,7 @@ export const claim = internalMutation({
   returns: v.boolean(),
   handler: async (ctx, { caseId, key, today }) => {
     const c = await ctx.db.get("cases", caseId);
-    if (!c || c.deletedAt !== undefined || c.noticesTold?.includes(key) || visaIssuedNotice(c, today) !== key) return false;
+    if (!c || c.deletedAt !== undefined || c.noticesTold?.includes(key) || !noticeStands(c, key, today)) return false;
     await ctx.db.patch("cases", caseId, { noticesTold: [...(c.noticesTold ?? []), key] });
     return true;
   },

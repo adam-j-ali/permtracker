@@ -248,14 +248,19 @@ export default function PrivacyPage() {
                 through a consulate, to show a caution when a presidential proclamation restricts visas for people
                 from that country, to show how many visas the State Department issued for that country in its newest
                 month, and, on a case you share, to say whether a visa number is available (see below), and
-                nowhere else but the public figures. They count in the public figures only as &quot;Your Cases in the
-                Public Figures&quot; describes. They&apos;re deleted with the case or your account
+                nowhere else but the public figures, apart from the email described next. They count in the public
+                figures only as &quot;Your Cases in the Public Figures&quot; describes. They&apos;re deleted with the
+                case or your account
               </li>{" "}
               <li>
-                If you enter it, your country of citizenship, stored as a two-letter country code. We use it only to
-                show a caution on a case through a consulate when a presidential proclamation restricts visas for
-                people from that country. It&apos;s deleted with the case or your account, and it never shows on any
-                public page
+                The country of citizenship or birth on your own case. We use it to email you when a presidential
+                proclamation that restricts visas adds or removes that country. You can turn this off in Settings.
+              </li>{" "}
+              <li>
+                If you enter it, your country of citizenship, stored as a two-letter country code. Apart from that
+                email, we use it only to show a caution on a case through a consulate when a presidential proclamation
+                restricts visas for people from that country. It&apos;s deleted with the case or your account, and it
+                never shows on any public page
               </li>{" "}
               <li>
                 The consulate handling your immigrant visa, the day the visa was issued and the day you entered the
