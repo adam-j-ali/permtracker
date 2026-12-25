@@ -2,8 +2,8 @@
 /**
  * The receipt blocks pages draw a chart point per block and a bar per row of their long lists, so each one's markup is
  * multiplied by hundreds, in the HTML and again in the page's data (Dec 1 2026: the list page was 1.64 MB, over its
- * 1.5 MB budget). The chart takes packed points and draws them with tenth-of-a-unit coordinates; a small bar's groups
- * carry only their length and fill.
+ * 1.5 MB budget). The chart takes packed points and pools them into ten columns; a small bar's groups carry only their length and
+ * fill.
  */
 import { render } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -12,18 +12,27 @@ import { describe, expect, it } from "vitest";
 import { BlockApprovalChart } from "../BlockApprovalChart";
 import { BlockMixBar } from "../BlockMixBar";
 
-describe("the approval chart's points", () => {
-  it("draws packed points, each with coordinates to a tenth, and its tip once in the browser", () => {
-    const chart = (
-      <BlockApprovalChart series={[{ form: "I-485", stopAfter: "IOE09070", points: [["IOE09069", 3, 2, 0.667, 0.208, 0.939], ["IOE09070", 29, 21, 0.724, 0.543, 0.853]] }]} />
+describe("the approval chart's columns", () => {
+  const points: [string, number, number, number, number, number][] = Array.from({ length: 24 }, (_, i) => [
+    `IOE09${String(100 + i)}`, 20, 10, 0.5, 0.3, 0.7,
+  ]);
+  const series = [{ form: "I-485", stopAfter: null, points }];
+
+  it("pools neighbouring blocks into no more than ten, marks the reader's, and keeps tips out of the HTML", () => {
+    const chart = <BlockApprovalChart series={series} highlight="IOE09104" />;
+    expect(renderToStaticMarkup(chart)).not.toContain("data-tip");
+    const { container } = render(chart);
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(8);
+    expect(container.textContent).toContain("in your run of blocks, 50 are approved");
+    expect(container.textContent).toContain("Yours");
+    expect(container.querySelector("[data-href]")).toBeNull();
+  });
+
+  it("opens a block's page where a column is that block alone", () => {
+    const { container } = render(<BlockApprovalChart series={[{ form: "I-485", stopAfter: null, points: points.slice(0, 3) }]} />);
+    expect([...container.querySelectorAll("[data-href]")].map((e) => e.getAttribute("data-href"))).toEqual(
+      points.slice(0, 3).map((p) => `/uscis-receipt-blocks/${p[0]}`),
     );
-    expect(renderToStaticMarkup(chart)).not.toContain("sampled I-485 cases");
-    const html = render(chart).container.innerHTML;
-    expect(html).toContain("21 of 29 sampled I-485 cases approved (72%)");
-    expect(html).toContain("95% margin: 54% to 85%");
-    const coords = [...html.matchAll(/ (?:y1|y2|cy)="([\d.]+)"/g)].map((m) => m[1]!);
-    expect(coords.length).toBeGreaterThan(4);
-    for (const c of coords) expect(c).toMatch(/^\d+(\.\d)?$/);
   });
 });
 
