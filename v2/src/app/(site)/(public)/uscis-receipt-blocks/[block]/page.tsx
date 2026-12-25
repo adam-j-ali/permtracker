@@ -38,6 +38,8 @@ import { SampleMoves } from "@/components/uscis/SampleMoves";
 import { SliceSteps } from "@/components/uscis/SliceSteps";
 import { parseSlice, sliceOfInput } from "@convex/lib/receiptSlices";
 import { sliceMetadata, slicePage } from "./SlicePage";
+import { getTwoWeeks } from "@/lib/db/uscisDecisions";
+import { weeksBegin } from "@/lib/uscisWeeks";
 import {
   getBlockApprovalDays,
   getBlockMix,
@@ -169,7 +171,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const orderNote = numberOrderNote(block);
   const around = blockRange(block, 2);
   const slice = parseSlice(block);
-  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvalDays, reported, petitions, nextDoc] = await Promise.all([
+  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs, approvals, reported, petitions, nextDoc] = await Promise.all([
     getSampleMeta(),
     getSampleBlocks(),
     getBlockMoves(block).catch(softFail("getBlockMoves", [])),
@@ -181,7 +183,10 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
     online ? Promise.resolve({} as Record<string, number>) : getMixBlockTotals(parsed.head).catch(softFail("getMixBlockTotals", {} as Record<string, number>)),
     // A paper lockbox block's own estimate, kept apart from the online blocks' (Nov 29 2026).
     online ? Promise.resolve(null) : getPaperBlockFigures(block).catch(softFail("getPaperBlockFigures", null)),
-    getBlockApprovalDays(block).catch(softFail("getBlockApprovalDays", [])),
+    getTwoWeeks()
+      .catch(softFail("uscis-receipt-blocks/[block].getTwoWeeks", null))
+      .then(async (weeks) => ({ weeks, days: await getBlockApprovalDays(block, 28, weeks ? weeksBegin(weeks) : "") }))
+      .catch(softFail("getBlockApprovalDays", { weeks: null, days: [] })),
     getReportedSummary().catch(softFail<ReportedSummary | null>("getReportedSummary", null)),
     getPetitionDays(block).catch(softFail("getPetitionDays", null)),
     getSampleNext().catch(softFail("uscis-receipt-blocks/[block]/page.getSampleNext", null)),
@@ -452,7 +457,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
       ) : null}
 
       {hasCases ? <SampleMoves moves={moves} /> : null}{" "}
-      <BlockApprovalDays block={block} days={approvalDays} />
+      <BlockApprovalDays block={block} days={approvals.days} weeks={approvals.weeks} />
 
       {/* The block's answer ends with the lookup's box. Its email follow already sits in the answer above, so the box
           offers the road alone, once: the reader's own receipt from the block. A block is many people's numbers, so the

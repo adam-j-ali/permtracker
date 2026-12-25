@@ -45,7 +45,7 @@ export const GLOSSARY_STAGES: readonly GlossaryStage[] = [
     name: "I-140",
     who: "USCIS",
     onRoad: true,
-    slugs: ["i-140", "priority-date", "eb-categories", "premium-processing", "niw", "receipt-number", "rfe"],
+    slugs: ["i-140", "priority-date", "eb-categories", "premium-processing", "niw", "receipt-number", "receipt-block", "rfe"],
   },
   {
     id: "bulletin",
@@ -59,7 +59,7 @@ export const GLOSSARY_STAGES: readonly GlossaryStage[] = [
     name: "Green card",
     who: "USCIS or a consulate",
     onRoad: true,
-    slugs: ["adjustment-of-status", "consular-processing", "i-693", "supplement-j", "portability", "ead", "advance-parole", "median-processing-time", "emma", "silent-update", "uscis-account-codes"],
+    slugs: ["adjustment-of-status", "consular-processing", "nvc", "ds-260", "ceac", "221g", "administrative-processing", "i-693", "supplement-j", "portability", "ead", "advance-parole", "median-processing-time", "emma", "silent-update", "uscis-account-codes"],
   },
   {
     id: "h1b",
@@ -73,6 +73,6 @@ export const GLOSSARY_STAGES: readonly GlossaryStage[] = [
     name: "Other programs and records",
     who: "Beside the road",
     onRoad: false,
-    slugs: ["h-2a", "h-2b", "cw-1", "eta-9142", "warn-notice", "in-absentia-order"],
+    slugs: ["h-2a", "h-2b", "cw-1", "eta-9142", "warn-notice", "in-absentia-order", "asylum", "tps", "daca"],
   },
 ];

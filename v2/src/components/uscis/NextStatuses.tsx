@@ -89,7 +89,7 @@ export function NextList({ entry }: { entry: NextEntry }) {
             </span>{" "}
             <p className="text-sm text-muted-foreground">
               {`${formatInt(s.n)} of ${formatInt(entry.moves)} cases`}
-              {s.median !== null ? `, a median of ${formatDays(s.median)} later, from the ${formatInt(s.timed)} we could time` : ""}
+              {s.median !== null ? `, a median of ${formatDays(s.median)} later, from the ${formatInt(s.timed)} we could time` : ""}{" "}
             </p>
           </li>
         );

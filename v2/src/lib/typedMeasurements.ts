@@ -285,6 +285,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/lib/stageStatsShape.ts", FLOOR, "MIN_ENTRANTS"),
   ...not("src/lib/stragglerRates.ts", STALE, "MAX_AGE_DAYS"),
   ...not("src/lib/uscisH1b.ts", FLOOR, "RATE_FLOOR"),
+  ...not("src/lib/rfeSample.ts", CUT_OFF, "DECIDED_FOR_SHARE"),
   ...not("src/lib/wageLadder.ts", FLOOR, "MIN_DECIDED_FOR_BAND_RATE"),
   ...not(
     "src/lib/wageLink.ts",

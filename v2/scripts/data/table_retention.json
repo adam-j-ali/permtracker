@@ -658,7 +658,8 @@
   "main:sweep_runs": {
    "kind": "pruned",
    "rule": "run rows older than 400 days are deleted nightly",
-   "by": "scripts/lib_housekeeping.py"
+   "by": "scripts/lib_housekeeping.py",
+   "fresh": "dataset:pwd-status,lca-status,seasonal-status"
   },
   "main:taa_petitions": {
    "kind": "mirror",
@@ -967,6 +968,7 @@
   "sevp_top_employers": "dataset:sevp-top-employers",
   "stage_cohorts": "dataset:stage-cohorts",
   "uscis_decision_days:": "dataset:uscis-sample",
+  "uscis_decision_letters": "run:ingest_uscis_sample.py:history:4",
   "uscis_historical_pt": "once: USCIS's FY2016 to FY2024 medians, a finished factsheet",
   "uscis_i140": "dataset:uscis-i140-counts",
   "uscis_monthly_forms": "dataset:uscis-monthly-forms",

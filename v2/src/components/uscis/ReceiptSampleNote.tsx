@@ -1,11 +1,14 @@
 import Link from "next/link";
 
-import { AROUND_SPAN, AroundNumbers } from "@/components/uscis/AroundNumbers";
+import { AroundMap } from "@/components/uscis/AroundMap";
 import { SampleCaseTable } from "@/components/uscis/SampleCaseTable";
-import { blockPlace, getCasesAround } from "@/lib/db/uscisSample";
+import { packAround } from "@/lib/aroundMap";
+import { AROUND_SPAN } from "@/lib/aroundSpan";
+import { blockPlace, getCasesAround, getMovesAround } from "@/lib/db/uscisSample";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { softFail } from "@/lib/softRead";
-import { BLOCK_NUMBERS_PER, RECEIPT_LAST_STATUS_SHOWN, SAMPLE_GROUP_TINT, blockFromInput, decidedOn, groupCounts, numberOrderNote, numbersFollowDates } from "@/lib/uscisSample";
+import { addDaysToISO } from "@convex/lib/dateValidation";
+import { BLOCK_NUMBERS_PER, RECEIPT_LAST_STATUS_SHOWN, SAMPLE_GROUP_TINT, blockFromInput, decidedOn, numberOrderNote, numbersFollowDates } from "@/lib/uscisSample";
 
 const NO_PLACE = { place: 0, checked: 0, open: 0 };
 
@@ -15,8 +18,8 @@ const NEAREST = 10;
 const PHONE_NEAREST = 3;
 
 /**
- * Below a typed receipt's status card on /uscis-case-status: the numbers the sample checked within 500 either side, as
- * a bar in the status colours and counted by status, the nearest ten on each side listed; and the link to how its block
+ * Below a typed receipt's status card on /uscis-case-status: the numbers the sample checked within 500 either side, each
+ * drawn and counted for any distance and form (AroundMap), the nearest ten on each side listed; and the link to how its block
  * is moving and to every number checked in that block (the Privacy Policy, "Our sample of USCIS cases"). The number's
  * own last status is the card above it (ReceiptStatusCard).
  */
@@ -30,7 +33,10 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
   if (!block && around.length === 0) return null;
   const before = around.filter((r) => r.receipt < receipt).slice(-NEAREST);
   const after = around.filter((r) => r.receipt > receipt).slice(0, NEAREST);
-  const counts = groupCounts(around);
+  // A week of moves, to the last day any of these numbers was checked.
+  const to = around.reduce((day, r) => (r.checked_on > day ? r.checked_on : day), "");
+  const from = to && addDaysToISO(to, -6);
+  const moves = around.length > 0 ? await getMovesAround(receipt, AROUND_SPAN, from).catch(softFail("getMovesAround", [])) : [];
   const listPage = Math.floor(place.place / BLOCK_NUMBERS_PER[0]) + 1;
   // An I-485J's lower numbers all read as waiting because USCIS's page never moves them: no count of them is a line.
   const ahead = form && !decidedOn(form) && place.checked > 0 && numbersFollowDates(receipt) ? place : null;
@@ -64,8 +70,8 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
       ) : null}{" "}
       {around.length > 0 ? (
         <div className="mt-4">
-          <AroundNumbers counts={counts} checked={around.length} />{" "}
-          <p className="mt-2 text-base">The nearest:</p>{" "}
+          <AroundMap key={receipt} receipt={receipt} pack={packAround(receipt, around, moves, { from, to })} ownForm={form} />{" "}
+          <h3 className="mt-6 font-heading text-lg font-bold">The nearest to yours</h3>{" "}
           <SampleCaseTable
             rows={[...before, ...after]}
             phoneRows={[...before.slice(-PHONE_NEAREST), ...after.slice(0, PHONE_NEAREST)]}

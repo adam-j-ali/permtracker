@@ -6,6 +6,8 @@ import type { FormDecisions } from "@/lib/decisionsOverTime";
 import { approvalsAnswer } from "@/lib/telegramApprovals";
 import type { FiledMonthsDoc } from "@/lib/filedMonths";
 import type { FormPaceDoc } from "@/lib/formPace";
+import type { SampleMonthsDoc } from "@/lib/uscisSample";
+import { MOVE_KINDS, type DailyMovesDoc } from "@/lib/uscisMoves";
 import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
 import type { WeeklyWaitsDoc } from "@/lib/weeklyWaits";
 
@@ -20,13 +22,14 @@ const held = (form: string, official: boolean): FormDecisions => ({
   days: { from: "2026-12-01", to: "2026-12-21", days: Array.from({ length: 21 }, () => [50, 5] as const) },
   official: official ? { months: [{ month: "2026-09", decided: [900, 90] }, { month: "2026-10", decided: [1000, 100] }] } : null,
 });
-const answer = async (words: string, over: { doc?: MonthSoFarDoc | null; official?: boolean; waits?: WeeklyWaitsDoc; pace?: FormPaceDoc; filed?: FiledMonthsDoc } = {}) => {
+const answer = async (words: string, over: { doc?: MonthSoFarDoc | null; official?: boolean; waits?: WeeklyWaitsDoc; pace?: FormPaceDoc; filed?: FiledMonthsDoc; moves?: DailyMovesDoc; sample?: SampleMonthsDoc } = {}) => {
   const got = await approvalsAnswer(readApprovalsAsk(words, "2026-12-22")!, {
     month: async () => (over.doc === undefined ? DOC : over.doc),
     decisions: async (form) => held(form, over.official ?? true),
     waits: async () => over.waits ?? null,
     pace: async () => over.pace ?? null,
-    filed: async () => ({ doc: over.filed ?? null, sample: null }),
+    filed: async () => ({ doc: over.filed ?? null, sample: over.sample ?? null }),
+    moves: async () => over.moves ?? null,
     today: "2026-12-22",
   });
   // Every answer passes the check Convex makes before it sends.
@@ -63,6 +66,36 @@ describe("what the bot says USCIS is approving", () => {
     expect(now.lines[1]).toBe("The I-129Fs approved in December 2026 (to Dec 19) had waited a median of 363 days, over 1,269 approvals.");
     expect(now.link!.path).toBe("/uscis-processing-times/i-129f#your-month");
     expect((await answer("I-129F filed in December 2025", { filed })).lines[0]).toContain("1,794 (64%) were approved");
+  });
+
+  it("says what USCIS did by kind on the finished days, and leaves it out of a question on filing months", async () => {
+    const kinds = MOVE_KINDS.map((k) => k.key);
+    const day = kinds.map((k) => (k === "approved" ? 100 : k === "paper" ? 20 : 0));
+    const moves: DailyMovesDoc = { from: "2026-12-01", to: "2026-12-21", settled: "2026-12-19", kinds, forms: { "I-485": Array.from({ length: 21 }, () => day) } };
+    const paper = "status changes were paperwork only: USCIS moved a file or reworded a status, and nothing happened in the case.";
+    expect((await answer("I-485", { moves })).lines).toContain(`From Dec 13 to Dec 19, 2026, our sample saw 700 steps in I-485 cases: 700 approved. Another 140 ${paper}`);
+    expect((await answer("I-485 December 1 to December 3", { moves })).lines).toContain(`From Dec 1 to Dec 3, 2026, our sample saw 300 steps in I-485 cases: 300 approved. Another 60 ${paper}`);
+    expect((await answer("which I-485s are being approved this month?", { moves })).lines.join(" ")).not.toContain("paperwork");
+    expect((await answer("I-485 October", { moves })).lines.join(" ")).not.toContain("paperwork");
+  });
+
+  it("still passes Convex's check with every part at once and every kind in the hundreds of thousands", async () => {
+    const kinds = MOVE_KINDS.map((k) => k.key);
+    const forms = { "I-130": Array.from({ length: 21 }, () => kinds.map(() => 99_999)) };
+    const months = Object.fromEntries(Array.from({ length: 90 }, (_, i) => [`${2019 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`, [9_000, 9_000]])) as Record<string, [number, number]>;
+    const g = (share: number) => ({ count: share * 50_000, estimated: share * 50_000, share, low: share, high: share });
+    const groups = { approved: g(0.47), denied: g(0.01), withdrawn: g(0.01), closed: g(0), revoked: g(0), rfe: g(0.01), waiting: g(0.5) };
+    const figure = { counted: 50_000, walked_cases: 0, drawn_cases: 50_000, rest_unknown: false, rest_share: null, groups };
+    const everything = {
+      sample: { as_of: "2026-12-24", groups: Object.keys(groups), by_month: { "2025-05": { _whole: 0, _walked_share: 0, "I-130": figure } } } as unknown as SampleMonthsDoc,
+      doc: { ...DOC, forms: { "I-130": DOC.forms["I-485"]! } },
+      moves: { from: "2026-12-01", to: "2026-12-21", settled: "2026-12-19", kinds, forms } as DailyMovesDoc,
+      pace: { as_of: "2026-12-21", judged_to: "2026-12-18", forms: { "I-130": { kind: "stopped", since: "2026-12-15", through: "2026-12-18", days: 4, approved: 12, usual: 3_812, again: null } } } as FormPaceDoc,
+      waits: { as_of: "2026-12-21", min_week: 100, soon_days: 21, forms: { "I-130": { from: "2026-12-07", newest: "2026-12-14", dated_within: 1, quarters: [], weeks: [["2026-12-07", 200, 230, 220, 240, 0], ["2026-12-14", 200, 210, 200, 220, 0]] } } } as WeeklyWaitsDoc,
+      filed: { as_of: "2026-12-24", to: "2026-12-19", recent_days: 28, forms: { "I-130": { recent: months }, "I-129F": { months: [], recent: {}, dated_within: 2, waits: [] } } } as FiledMonthsDoc,
+    };
+    expect((await answer("I-130", everything)).lines.join(" ")).toMatch(/No single month is being decided.*paperwork only/);
+    expect((await answer("I-130 filed in May 2025", everything)).lines.join(" ")).toContain("We checked 50,000 I-130s filed in May 2025.");
   });
 
   it("opens on the note when USCIS has stopped on the form, for now alone", async () => {

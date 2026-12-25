@@ -46,20 +46,46 @@ export interface MovesDay {
   settling: boolean;
 }
 
-/** The newest days of a form's changes (null for every form), oldest first; null when there are too few to draw. */
-export function movesDays(doc: DailyMovesDoc | null, form: string | null): MovesDay[] | null {
+/** Every day of a form's changes (null for every form), oldest first. */
+function allDays(doc: DailyMovesDoc | null, form: string | null): MovesDay[] {
   const rows = doc?.forms[form ?? ""];
-  if (!doc || !rows || rows.length < 2) return null;
+  if (!doc || !rows) return [];
   const settled = settledThrough(doc);
-  const all = rows.map((row, i): MovesDay => {
+  return rows.map((row, i): MovesDay => {
     const day = addDaysToISO(doc.from, i);
     const of = (k: string) => Number(row[doc.kinds.indexOf(k)] ?? 0);
     const counts = Object.fromEntries(MOVE_KINDS.map((k) => [k.key, of(k.key)])) as Record<MoveKind, number>;
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     return { day, counts, total, steps: total - counts.paper, settling: day > settled };
   });
-  const shown = all.slice(-MOVES_DAYS_SHOWN);
-  return shown.reduce((n, d) => n + d.total, 0) >= MOVES_MIN ? shown : null;
+}
+
+const enough = (days: MovesDay[]) => (days.reduce((n, d) => n + d.total, 0) >= MOVES_MIN ? days : null);
+
+/** The newest days of a form's changes (null for every form), oldest first; null when there are too few to draw. */
+export function movesDays(doc: DailyMovesDoc | null, form: string | null): MovesDay[] | null {
+  const all = allDays(doc, form);
+  return all.length < 2 ? null : enough(all.slice(-MOVES_DAYS_SHOWN));
+}
+
+/**
+ * The days our checks have finished with, for the API, the assistant and the bot: a table or a message has no way to
+ * draw a day as still filling. Null when the days asked for hold too few changes.
+ */
+export function finishedMoves(doc: DailyMovesDoc | null, form: string | null, span?: { from: string; to: string }): MovesDay[] | null {
+  return enough(allDays(doc, form).filter((d) => !d.settling && (!span || (d.day >= span.from && d.day <= span.to))));
+}
+
+/** What those days held by kind, the steps first and the paperwork on its own. */
+export function movesByKind(days: readonly MovesDay[], form: string | null): string {
+  const sum = (k: MoveKind) => days.reduce((n, d) => n + d.counts[k], 0);
+  const [first, last] = [days[0]!.day, days.at(-1)!.day];
+  const when = first === last ? `On ${shortDate(first)}` : `From ${monthDay(first)} to ${shortDate(last)}`;
+  const steps = days.reduce((n, d) => n + d.steps, 0);
+  const paper = sum("paper");
+  const parts = MOVE_KINDS.filter((k) => k.key !== "paper" && sum(k.key) > 0).map((k) => `${formatInt(sum(k.key))} ${k.name.toLowerCase()}`);
+  const said = steps > 0 ? `${when}, our sample saw ${formatInt(steps)} steps in ${form ? `${form} ` : ""}cases: ${parts.join("; ")}.` : `${when}, our sample saw no steps in ${form ? `${form} ` : ""}cases.`;
+  return paper > 0 ? `${said} Another ${formatInt(paper)} status changes were paperwork only: USCIS moved a file or reworded a status, and nothing happened in the case.` : said;
 }
 
 /**

@@ -26,9 +26,86 @@ export interface GlossaryTerm {
 
 const CFR656 = (s: string) => ({ label: `20 CFR ${s}`, href: `https://www.ecfr.gov/current/title-20/chapter-V/part-656/section-${s}` });
 const CFR655 = (s: string) => ({ label: `20 CFR ${s}`, href: `https://www.ecfr.gov/current/title-20/chapter-V/part-655/section-${s}` });
+const CFR22 = (s: string) => ({ label: `22 CFR ${s}`, href: `https://www.ecfr.gov/current/title-22/chapter-I/subchapter-E/part-42/section-${s}` });
 const CFR8 = (part: string, s: string) => ({ label: `8 CFR ${s}`, href: `https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-${part}/section-${s}` });
 
 export const GLOSSARY: GlossaryTerm[] = [
+  {
+    term: "Administrative processing",
+    slug: "administrative-processing",
+    definition:
+      "A check or a missing document that holds a visa after the interview. State's page shows the case as Refused while it's open, because an officer can only issue a visa or refuse it. The officer can reconsider once the documents arrive or the check ends.",
+    cite: CFR22("42.81"),
+    see: [{ label: "221(g) processing time", href: "/221g-administrative-processing" }],
+  },
+  {
+    term: "221(g)",
+    slug: "221g",
+    aka: ["INA 221(g)"],
+    definition:
+      "The section of immigration law a consular officer refuses a visa under when the application isn't complete or needs more checking. It's one of the grounds an officer may refuse under, and the officer must say which one. A case refused under it can still be issued later.",
+    cite: CFR22("42.81"),
+    see: [{ label: "221(g) processing time", href: "/221g-administrative-processing" }],
+  },
+  {
+    term: "Asylum",
+    slug: "asylum",
+    definition:
+      "Protection for someone in the United States who has suffered persecution, or fears it, because of race, religion, nationality, membership in a particular social group or political opinion. It's asked for on Form I-589, and only from inside the country.",
+    cite: { label: "USCIS: Asylum", href: "https://www.uscis.gov/humanitarian/refugees-and-asylum/asylum" },
+    see: [{ label: "Asylum clock", href: "/tools/asylum-clock" }],
+  },
+  {
+    term: "CEAC",
+    slug: "ceac",
+    aka: ["Consular Electronic Application Center"],
+    definition:
+      "The State Department's site for visa applications and their status. It prints words such as At NVC, Ready, Administrative Processing, Issued or Refused, and each check asks for a code typed from a picture, so no other site can check it for you.",
+    cite: { label: "U.S. Embassy in Japan: CEAC status check", href: "https://jp.usembassy.gov/visas/immigrant-visas/ceac-status-check-iv-k/" },
+    see: [{ label: "What each status means", href: "/ceac-visa-status" }],
+  },
+  {
+    term: "DACA",
+    slug: "daca",
+    aka: ["Deferred Action for Childhood Arrivals"],
+    definition:
+      "A decision not to remove, for two years at a time, someone who came to the United States as a child and meets the rule's tests. It's renewable and can come with a work permit. It isn't a green card and gives no lawful immigration status.",
+    cite: CFR8("236", "236.21"),
+    see: [{ label: "DACA", href: "/daca" }],
+  },
+  {
+    term: "DS-260",
+    slug: "ds-260",
+    definition:
+      "The online immigrant visa application every applicant abroad files, one for each person, before the consular interview. The consular officer directs when to send it.",
+    cite: CFR22("42.63"),
+    see: [{ label: "NVC and the DS-260, step by step", href: "/guides/nvc-and-ds-260-after-an-approved-i140" }],
+  },
+  {
+    term: "National Visa Center",
+    slug: "nvc",
+    aka: ["NVC"],
+    definition:
+      "The State Department office that gets an approved petition ready for a consulate abroad. It holds the petition until a visa number is available, then collects the fees and supporting documents.",
+    cite: { label: "USCIS: Consular processing", href: "https://www.uscis.gov/green-card/green-card-processes-and-procedures/consular-processing" },
+    see: [{ label: "NVC processing times", href: "/nvc-processing-times" }],
+  },
+  {
+    term: "Receipt block",
+    slug: "receipt-block",
+    definition:
+      "Our name for a run of USCIS receipt numbers next to each other: 100,000 online (IOE) numbers, or 10,000 paper ones. PERM Tracker counts how the cases in each block are moving. USCIS doesn't publish results by block.",
+    see: [{ label: "USCIS receipt blocks", href: "/uscis-receipt-blocks" }],
+  },
+  {
+    term: "Temporary Protected Status",
+    slug: "tps",
+    aka: ["TPS"],
+    definition:
+      "Temporary permission to stay for people from a country the government has designated because it can't take them back safely. An applicant must be a national of that country, have been present and residing here since the dates it sets, and register on time.",
+    cite: CFR8("244", "244.2"),
+    see: [{ label: "TPS by country", href: "/tps" }],
+  },
   {
     term: "AC21",
     slug: "ac21",

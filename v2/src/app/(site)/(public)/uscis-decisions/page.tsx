@@ -21,11 +21,14 @@ import { ServerPager } from "@/components/ui/server-pager";
 import { DecisionsByDay } from "@/components/uscis/DecisionsByDay";
 import { DecisionTable } from "@/components/uscis/DecisionTable";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
+import { DecisionLetters } from "@/components/uscis/DecisionLetters";
 import { MovesByDay } from "@/components/uscis/MovesByDay";
 import { WEEK_AGAINST_LAST_ID, WeekAgainstLast, weekAnswer } from "@/components/uscis/WeekAgainstLast";
 import { WeekdayDecisions } from "@/components/uscis/WeekdayDecisions";
 import { EVERY_FORM, decisionsReach } from "@/lib/decisionsOverTime";
-import { getDayDecisions, getDailyMoves, getDecisionDays, getDecisionForms, getDecisionSpans, getFormDecisions, getTwoWeeks, getWeekdays } from "@/lib/db/uscisDecisions";
+import { getDayDecisions, getDailyMoves, getDecisionDays, getDecisionForms, getDecisionLetters, getDecisionSpans, getFormDecisions, getTwoWeeks, getWeekdays } from "@/lib/db/uscisDecisions";
+import { getSampleRfe } from "@/lib/db/uscisSample";
+import { evidenceShares } from "@/lib/rfeSample";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -111,7 +114,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const days = await getDecisionDays();
   const ask = readDecisionsAsk(q, days);
   const gone = goneDay(q, days);
-  const [rows, spans, weekdays, weeks, overTime, countedForms, moves] = await Promise.all([
+  const [rows, spans, weekdays, weeks, overTime, countedForms, moves, rfe, letters] = await Promise.all([
     ask.day ? getDayDecisions(ask.day) : Promise.resolve([]),
     getDecisionSpans().catch(softFail("uscisDecisions.spans", {})),
     getWeekdays().catch(softFail("uscisDecisions.weekdays", null)),
@@ -119,6 +122,8 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
     getFormDecisions(EVERY_FORM).catch(softFail("uscisDecisions.overTime", null)),
     getDecisionForms().catch(softFail("uscisDecisions.countedForms", [])),
     getDailyMoves().catch(softFail("uscisDecisions.moves", null)),
+    getSampleRfe().catch(softFail("uscisDecisions.rfe", null)),
+    getDecisionLetters().catch(softFail("uscisDecisions.letters", null)),
   ]);
   const got = pickDecisions(rows, ask, spans);
   const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days);
@@ -386,7 +391,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               </h2>{" "}
               <p className="mt-2 max-w-2xl text-base leading-relaxed">Pick a form and a time frame.</p>{" "}
               <div className="mt-4">
-                <DecisionsOverTime standing={overTime} forms={countedForms} />
+                <DecisionsOverTime standing={overTime} forms={countedForms} others={countedForms} evidence={evidenceShares(rfe)} />
               </div>
             </section>
           ) : null}{" "}
@@ -406,6 +411,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               ))}
             </ul>
           </section>{" "}
+          <DecisionLetters doc={letters} rfe={rfe} form={ask.form} className="mt-12" />{" "}
           <WeekAgainstLast doc={weeks} form={ask.form} className="mt-12" />{" "}
           <WeekdayDecisions doc={weekdays} form={ask.form} />{" "}
           <section aria-labelledby="how-title" className="mt-12 max-w-3xl">

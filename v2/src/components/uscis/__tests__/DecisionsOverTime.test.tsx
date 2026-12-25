@@ -53,7 +53,7 @@ describe("a form's decisions over any time", () => {
   it("asks once for another form, and never answers under its name with the last one's", () => {
     window.history.replaceState(null, "", "/?of=I-140&time=1");
     const { rerender } = render(<DecisionsOverTime standing={ALL} forms={["I-140", "I-485"]} />);
-    expect(ask).toHaveBeenLastCalledWith("/api/uscis-decision-counts?form=I-140");
+    expect(ask).toHaveBeenCalledWith("/api/uscis-decision-counts?form=I-140");
     expect(said()).toContain("Counting I-140.");
     expect(screen.queryByText("2,100")).toBeNull();
     ask.mockReturnValue({ ...idle, data: { form: "I-140", days: { ...days, days: days.days.map(() => [7, 3]) }, official: null } });
@@ -67,5 +67,17 @@ describe("a form's decisions over any time", () => {
     render(<DecisionsOverTime standing={ALL} forms={["I-140"]} />);
     expect(ask).toHaveBeenLastCalledWith("skip");
     expect(said()).toContain("Every form, decided in the last 3 months");
+  });
+
+  it("sets a second form beside the first over the same days, and says which had more approvals", () => {
+    window.history.replaceState(null, "", "/?beside=I-765");
+    const slow = { ...days, days: days.days.map(() => [60, 40] as const) };
+    ask.mockImplementation((url: string) => (url.endsWith("form=I-765") ? { ...idle, data: { form: "I-765", days: slow, official: null } } : idle));
+    render(<DecisionsOverTime standing={I485} others={["I-485", "I-765"]} evidence={{ "I-485": 0.0634, "I-765": 0.0171 }} />);
+    expect(said()).toContain("I-485 beside the I-765, decided in the last 3 months");
+    expect(said()).toContain("USCIS approved more of the I-485 decisions, by 30.9 points.");
+    expect(said()).toMatch(/Approved\s*90\.9%\s*60\.0%/);
+    expect(said()).toMatch(/Asked for evidence.*6\.3%\s*1\.7%/);
+    expect(said()).not.toContain("73,000");
   });
 });

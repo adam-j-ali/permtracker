@@ -68,7 +68,7 @@ export function PremiumRequests({ quarters, search = false }: { quarters: Premiu
                         <KeepWhole>{`${f}: ${hit ? formatInt(hit[1]) : "Not listed"}`}</KeepWhole>
                       </span>
                     );
-                  })}
+                  })}{" "}
                 </p>
               </li>
             ))}

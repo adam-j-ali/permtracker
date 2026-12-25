@@ -24,7 +24,7 @@ export function AppPicks({ rows, picks, ownHref }: { rows: readonly AppRow[]; pi
                 {r.name}
               </Link>{" "}
               <p className="text-sm leading-snug sm:text-base">{keepWhole(p.why)}</p>{" "}
-              <p className="mt-auto pt-2 text-sm font-semibold text-soft">{r.price}</p>
+              <p className="mt-auto pt-2 text-sm font-semibold text-soft">{r.price}{" "}</p>
             </div>
           </li>
         );

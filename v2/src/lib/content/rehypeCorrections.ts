@@ -66,7 +66,7 @@ function months(counts: Map<string, { id: string; n: number }>): HastNode {
             el("span", { className: ["block h-4 flex-1 bg-tint"], ariaHidden: "true" }, [
               el("span", { className: ["block h-full bg-chart-blue"], style: `width: ${Math.round((m.n / most) * 100)}%` }),
             ]),
-            el("span", { className: ["w-8 shrink-0 text-right font-bold tabular-nums"] }, [words(String(m.n))]),
+            el("span", { className: ["w-8 shrink-0 text-right font-bold tabular-nums"] }, [words(`${m.n} `)]),
           ]),
         ]),
       ),

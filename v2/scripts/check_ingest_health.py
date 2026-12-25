@@ -584,6 +584,7 @@ PRECOMPUTED_DOCS = {
     "uscis_weekly_waits": (5, "how long each week's approvals had waited, on /uscis-decisions/[form]"),
     "uscis_form_pace": (5, "the notes on USCIS stopping or slowing on a form, on /uscis-decisions/[form]"),
     "uscis_filed_months": (5, "what became of each month's I-130s and I-129Fs, on /uscis-processing-times/[form]"),
+    "uscis_decision_letters": (5, "decisions by the letters on the receipt, on /uscis-decisions"),
     # Rebuilt twice a day by ingest_uscis_posted_times.py; the pages fall back to the typed I-140 figures without it.
     "uscis_posted_times": (3, "USCIS's posted processing times and their history on /uscis-processing-times"),
     # Written by the monthly PERM disclosure run with the entities, or by a builder of that run that keeps no run row
@@ -618,7 +619,7 @@ PRECOMPUTED_DOCS = {
 # Docs a load writes for the first time after the release that added them. Until then a missing one is a warning that
 # names it, never a failure; once stored, it's held to its age like the rest.
 FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros", "uscis_weekly_waits", "uscis_form_pace",
-                             "uscis_filed_months"})
+                             "uscis_filed_months", "uscis_decision_letters"})
 
 # A doc under this many bytes carries nothing ("{}", "null", a bare stamp).
 MIN_DOC_BYTES = 100
