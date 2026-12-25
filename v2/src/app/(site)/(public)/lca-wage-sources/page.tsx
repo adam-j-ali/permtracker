@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
 
-import { ChartTips } from "@/components/data/ChartTips";
+import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { formatInt, formatShare } from "@/lib/format";
@@ -50,17 +50,6 @@ const KIND_LABEL: Record<string, string> = {
   Other: "Not stated",
 };
 const KINDS = ["OES", "Survey", "CBA", "SCA", "DBA", "Other"] as const;
-// One soft colour per source (round 3, Oct 15 2026: no grey in charts); a
-// source the file doesn't state is hatched, the site's mark for "not known".
-const COLOR: Record<string, string> = {
-  OES: "bg-chart-blue",
-  Survey: "bg-primary",
-  CBA: "bg-chart-yellow",
-  SCA: "bg-chart-orange",
-  DBA: "bg-chart-sage",
-  Other: "bg-card bg-hatch text-input",
-};
-
 /** A row's count drawn against the largest in its list; the number is printed beside the name. */
 function Share({ of, most }: { of: number; most: number }) {
   return (
@@ -101,43 +90,32 @@ export default async function LcaWageSourcesPage() {
       ) : (
         <>
           <section className="mt-10" aria-labelledby="by-year">
-            <h2 id="by-year" className={SECTION_TITLE}>By fiscal year</h2>{" "}
-            <ChartTips label="Prevailing wage sources by fiscal year">
-              <ul className="mt-4 grid grid-cols-1 gap-3">
-                {years.map((y) => (
-                  <Fragment key={y.fy}>
-                    {" "}
-                    <li className="grid grid-cols-[4.5rem_1fr_7.5rem] items-center gap-3 text-sm">
-                      <span className="font-bold tabular-nums">FY{y.fy}</span>{" "}
-                      <span className="flex h-5 overflow-hidden border-input border" aria-hidden="true">
-                        {KINDS.map((k) =>
-                          y[k] > 0 ? (
-                            <span
-                              key={k}
-                              data-tip={`FY${y.fy}: ${KIND_LABEL[k]}\n${formatInt(y[k])} of ${formatInt(y.total)} LCAs (${formatShare(y[k] / y.total)})`}
-                              className={COLOR[k]}
-                              style={{ width: `${(y[k] / y.total) * 100}%` }}
-                            />
-                          ) : null,
-                        )}
-                      </span>{" "}
-                      <span className="text-right tabular-nums text-muted-foreground">{`${formatInt(y.total)} LCAs`}</span>
-                    </li>
-                  </Fragment>
-                ))}
-              </ul>
-            </ChartTips>{" "}
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Key">
-              {KINDS.map((k) => (
-                <Fragment key={k}>
-                  {" "}
-                  <li className="flex items-center gap-2">
-                    <span className={`inline-block size-3 border border-input ${COLOR[k]}`} aria-hidden="true" />
-                    {KIND_LABEL[k]}
-                  </li>
-                </Fragment>
-              ))}
-            </ul>{" "}
+            <h2 id="by-year" className={SECTION_TITLE}>Private surveys, by fiscal year</h2>{" "}
+            {latest ? (
+              <p className="mt-2 text-lg leading-relaxed">
+                {`${formatShare(latest.Survey / latest.total)} of LCAs used a private salary survey in FY${latest.fy}${
+                  years.length > 1 ? `, against ${formatShare(years[0]!.Survey / years[0]!.total)} in FY${years[0]!.fy}` : ""
+                }.`}
+              </p>
+            ) : null}{" "}
+            {years.length > 1 ? (
+              <ColumnChart
+                className="mt-4"
+                label="Share of LCAs whose prevailing wage came from a private salary survey, by fiscal year"
+                unit="Private survey share"
+                format={(n) => formatShare(n)}
+                showMax={false}
+                first={`FY${years[0]!.fy}`}
+                last={`FY${latest!.fy}`}
+                columns={years.map((y) => ({
+                  key: String(y.fy),
+                  value: y.Survey / y.total,
+                  label: `FY${y.fy}`,
+                  top: formatShare(y.Survey / y.total),
+                  tip: `FY${y.fy}: ${formatShare(y.Survey / y.total)} used a private survey\n${formatInt(y.Survey)} of ${formatInt(y.total)} LCAs`,
+                }))}
+              />
+            ) : null}{" "}
             {pending.length > 0 ? (
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 {pending.length === 1 ? `FY${pending[0]} appears` : `FY${pending[0]} to FY${pending[pending.length - 1]} appear`}{" "}
