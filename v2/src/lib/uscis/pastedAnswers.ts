@@ -43,6 +43,7 @@ export type PasteProblem =
   | "address"
   | "receipt"
   | "no-answer"
+  | "no-estimate"
   | "cut"
   | "too-big"
   | "not-text"
@@ -59,6 +60,7 @@ export const PASTE_PROBLEM_LINE: Record<PasteProblem, string> = {
   receipt: "That's only a receipt number. Paste what your USCIS account shows for it, or look the number up in the USCIS case search.",
   "no-answer":
     "USCIS answered with nothing for that case. Check the receipt number in the address, and that the case is in the account you're signed in to.",
+  "no-estimate": "USCIS gives no estimate for this case right now. Paste what its case page shows instead, and each update reads from there.",
   cut: "The end of this one is missing, so its newest updates may be too. Copy all of it again to be sure.",
   "too-big": "That's far more than USCIS sends for a case, so it wasn't read. Paste one case's answer, or choose its file.",
   "not-text": "That's a picture or a document, and this reads text. Paste the text itself, or choose the file USCIS's page downloaded.",
@@ -179,6 +181,13 @@ function emptyData(value: unknown): boolean {
   return d === null || d === "" || (typeof d === "object" && Object.keys(d as object).length === 0);
 }
 
+/** A processing-time answer that came back with none of its counts. */
+function emptyEstimate(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  const d = (value as { data?: unknown }).data ?? value;
+  return typeof d === "object" && d !== null && "overall_days_remaining" in d && "milestone_days_remaining" in d;
+}
+
 /** Why a source gave nothing to read, from what it does hold. */
 export function problemOf(source: PasteSource, split: SplitSource): PasteProblem {
   if (source.problem) return source.problem;
@@ -187,6 +196,7 @@ export function problemOf(source: PasteSource, split: SplitSource): PasteProblem
   if (whole.length > MAX_SOURCE) return "too-big";
   if (SIGNED_OUT.test(whole.slice(0, 20_000))) return "signed-out";
   if (split.answers.some((a) => emptyData(a.value)) || (split.answers.length > 0 && NOTHING_THERE.test(whole.slice(0, 2_000)))) return "no-answer";
+  if (split.answers.some((a) => emptyEstimate(a.value))) return "no-estimate";
   const words = split.answers.length === 0 && whole.length < 2_000 ? whole.split(/[\s,;]+/).filter(Boolean) : [];
   if (words.length > 0 && words.every((w) => /uscis\.gov\//i.test(w))) return "address";
   if (words.length > 0 && words.every((w) => /^[A-Z]{3}-?\d{10}$/i.test(w))) return "receipt";
