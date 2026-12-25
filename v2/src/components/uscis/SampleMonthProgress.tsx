@@ -242,7 +242,7 @@ export function SampleMonthProgress({
         </Link>
       </p>{" "}
       <FinePrint summary="How these are counted" className="mt-1">
-        <p>{keepWhole(paper?.how ?? "A month checked number by number is a full count. The rest are estimated from a sample, with the range it allows.")}</p>{" "}
+        <p>{keepWhole(paper?.how ?? "A month checked number by number is a full count. The rest are estimated from a random sample, with the range it allows.")}</p>{" "}
         {coverage?.decisions ? <p className="mt-2">{keepWhole(coverage.decisions)}</p> : null}
       </FinePrint>
     </div>

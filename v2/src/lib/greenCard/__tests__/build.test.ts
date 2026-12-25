@@ -193,7 +193,7 @@ describe("people like you, from the receipt's own month", () => {
     const h = buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485", approved)], figures: { [I485]: withCohort(I485, "I-485", 0.38, false) }, alerts: [], today: TODAY })!;
     expect(h.peers!.line).toBe("38% of the I-485s filed online in May 2026 are decided. Yours is among them, ahead of the 62% still waiting.");
     expect(h.peers!.standing).toBe("ahead");
-    expect(h.peers!.rows[0]!.text).toMatch(/a sample of/);
+    expect(h.peers!.rows[0]!.text).toMatch(/a random sample of/);
   });
 
   it("never calls a denied receipt ahead of anyone", () => {

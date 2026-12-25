@@ -505,7 +505,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
               ? "Every number in this block was checked, so these are counts of its cases, not estimates from a sample. "
               : lead
                 ? "These are samples, so a share from few cases can be well off: its margin says how far. "
-                : "Not every number in this block has been checked, so these counts describe the cases checked so far. "}
+                : "Not every number in this block has been checked, and the ones that were aren't a random draw from it, so these counts describe the cases checked so far. "}
             USCIS doesn&apos;t decide strictly in receipt order. For your own case, use{" "}
             <Link href="/uscis-case-status" className="link">
               the USCIS case status page

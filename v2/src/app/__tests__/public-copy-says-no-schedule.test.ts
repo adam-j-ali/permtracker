@@ -93,6 +93,11 @@ describe("public copy never says how often or with what a source is read", () =>
     expect(found).toEqual([]);
   });
 
+  it("lets a share say its sample is random, which limits the figure, but not how often it's drawn", () => {
+    expect(scheduleWords("x.mdx", "Each figure is estimated from a random sample, never a random draw of everything.")).toEqual([]);
+    expect(scheduleWords("x.mdx", "A random sample is drawn every 15 minutes.")).toHaveLength(1);
+  });
+
   it("catches a planted sentence each way the copy writes one, and leaves comments and identifiers alone", () => {
     const caught = (line: string) => scheduleWords("x.tsx", line).length;
     expect(caught('const a = "Our nightly check reads it.";')).toBe(1);

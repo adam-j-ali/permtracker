@@ -577,7 +577,7 @@ export default async function UscisReceiptBlocksPage() {
             </h3>{" "}
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
-                Each figure is estimated from a sample of receipt numbers on USCIS&apos;s public Case Status page. A
+                Each figure is estimated from a random sample of receipt numbers on USCIS&apos;s public Case Status page. A
                 number counts once, at its newest status. Shares are weighted to the size of each range, and each
                 comes with a 95% margin from the number of cases behind it. A receipt number typed into the lookup joins the sample, with the numbers around it, and is counted apart. We publish totals from this sample and, on each receipt block&apos;s page and in
                 our search, the receipt numbers we checked, with the last status we saw for each and the day we saw it.

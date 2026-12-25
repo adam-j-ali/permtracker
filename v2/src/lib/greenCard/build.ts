@@ -292,7 +292,7 @@ function peersFrom(
         kind: "measured",
         text: c.full
           ? `Our check of USCIS's Case Status page, every one of the ${formatInt(c.counted)} cases filed that month.`
-          : `Our check of USCIS's Case Status page, a sample of ${formatInt(c.counted)} of the cases filed that month.`,
+          : `Our check of USCIS's Case Status page, a random sample of ${formatInt(c.counted)} of the cases filed that month.`,
       },
     ],
     source: "Our check of USCIS's Case Status page",
