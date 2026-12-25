@@ -52,10 +52,13 @@ export const onRequestError = async (
         path: request.path,
       },
     });
-    // A stored page that failed to redraw keeps its last good copy, so nobody sees it. A message of its own names it:
-    // the SDK has usually sent this error already, and drops a second report of the same one with its tags.
+    // A stored page that failed to redraw keeps its last good copy, so nobody sees it. An error of its own names it: the
+    // SDK has usually sent the first one already, and drops a second report of it with its tags. A plain message is
+    // titled by its top function, one letter in the built code.
     if (context.revalidateReason) {
-      Sentry.captureMessage(`A stored page failed to redraw and kept its old copy: ${context.routePath}`, {
+      const kept = new Error(`A stored page failed to redraw and kept its old copy: ${context.routePath}`);
+      kept.name = "PageKeptOldCopy";
+      Sentry.captureException(kept, {
         level: "warning",
         fingerprint: ["page-redraw", context.routePath],
         tags: { redraw: context.revalidateReason, routePath: context.routePath },
