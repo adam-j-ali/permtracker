@@ -459,7 +459,7 @@ export function myCaseRoad(
   // Neither path picked nor started: the step is either one, named as the one road names it (caseRoadView), so the
   // green card never reads as where the person is.
   if (!showAdjustment && !showConsular) steps.push({ key: "undecided", title: "I-485 or consulate", numbers: [], dates: [] });
-  steps.push({ key: "card", title: "Green card", numbers: [], dates: [one("cardReceivedDate", "date", "Card received")] });
+  steps.push({ key: "card", title: "The card", numbers: [], dates: [one("cardReceivedDate", "date", "Card received")] });
 
   // Each step's state by the one road's rule (greenCardStepStatesOf): done only once its decision is recorded or a later
   // recorded step proves it, under way while anything of it is saved (an I-140 and an I-485 filed together are both

@@ -1,6 +1,7 @@
 "use client";
 
 import { familyRoads } from "@convex/lib/ownRoad";
+import { stationName } from "@/lib/greenCard/stationName";
 import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
 import { LcaClosedNote } from "@/components/cases/detail/LcaClosedNote";
 import { h1bPetitionWindow } from "@convex/lib/road/h1bPetitionWindow";
@@ -152,7 +153,7 @@ function familyLaneOf(c: CaseRow, today: string): JourneyLane {
  * DACA or naturalization road, with no green card at its end, by its own short name. The person's own name wins.
  */
 function laneOf(c: CaseRow, today: string): JourneyLane {
-  const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started, ended: s.ended }));
+  const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: stationName(s), state: s.state, started: s.started, ended: s.ended }));
   const short = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown });
   const title = roadNameOf(c, short ? short.charAt(0).toUpperCase() + short.slice(1) : (greenCardRoadTitle(c as never) ?? "Your case"));
   return { key: String(c._id), title, named: roadNameOf(c, "") !== "", steps, next: asylumNextStep(c as never, today) };

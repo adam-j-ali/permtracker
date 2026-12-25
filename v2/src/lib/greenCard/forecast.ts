@@ -1,4 +1,5 @@
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
+import { stationName } from "@/lib/greenCard/stationName";
 import { roadEstimateLines, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import { bestWindow, officialTimeFor, postedGroup, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
@@ -417,11 +418,11 @@ export function homeForecast(input: ForecastInput): Forecast {
     .slice(0, 3)
     .map((s, i): HomeNextStep => {
       if (s.id === "card" && pendingI485 && nowId === "i485") {
-        return { label: s.name, window: windowFromToday(pendingI485.from, pendingI485.to, today), note: pendingI485.note };
+        return { label: stationName(s), window: windowFromToday(pendingI485.from, pendingI485.to, today), note: pendingI485.note };
       }
       const d = planDated(s.id, run, main, dol);
       const note = d.window && s.id === "card" ? cardNote(run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos", stepFigures) : d.note;
-      return { label: s.name, window: asWindow(d, today), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
+      return { label: stationName(s), window: asWindow(d, today), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
     });
 
   return { nowLine, nowWindow, nvc, next, places: placesFor(input, dol, run, nowId), lineCurrent };
@@ -499,27 +500,27 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
   const f = fieldsOf(input.main);
   const family = isFamilyBased(f);
   // The place-in-line page, opened on the case's own line and date as far as the case holds them.
-  const place: HomePlace = { key: "line", title: "The green card line", ahead: null, lines: [], href: family ? FAMILY_BULLETIN_HREF : casePlaceHref(f) };
+  const place: HomePlace = { key: "line", title: "Visa availability", ahead: null, lines: [], href: family ? FAMILY_BULLETIN_HREF : casePlaceHref(f) };
   const pd = casePriorityDate(f);
   const bl = bulletinLineOf(f);
   if (!pd) {
-    place.lines = [`Your priority date is the day your ${family ? "I-130" : "PERM"} is filed. Once that date is on your case, this shows your place in the green card line.`];
+    place.lines = [`Your priority date is the day your ${family ? "I-130" : "PERM"} is filed. Once that date is on your case, this shows whether your date is current.`];
     return place;
   }
   if (!chargeable(f)) {
-    place.lines = ["Add your country of birth to the case, and this shows your place in the green card line."];
+    place.lines = ["Add your country of birth to the case, and this shows whether your date is current."];
     return place;
   }
   if (!bl) {
-    place.lines = [`Add your ${family ? "family" : "preference"} category to the case, and this shows your place in the green card line.`];
+    place.lines = [`Add your ${family ? "family" : "preference"} category to the case, and this shows whether your date is current.`];
     return place;
   }
-  place.title = `The green card line, ${lineName(bl.category, bl.country)}`;
+  place.title = `Visa availability, ${lineName(bl.category, bl.country)}`;
   if (family) place.href = linePath(bl.category, bl.country);
   // The bar reads the bulletin the road's visa step reads (withVisaCurrent), whatever the planner could read.
   if (input.main.visaFinalAction) place.bulletin = input.main.visaFinalAction;
   if (input.plan === null) {
-    place.lines = ["The green card line couldn't be read just now."];
+    place.lines = ["Visa availability couldn't be read just now."];
     return place;
   }
   if (bl.set === "family") return familyLinePlace(place, input.plan?.family, pd.date, bl, input.today);
@@ -568,7 +569,7 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
 function familyLinePlace(place: HomePlace, family: FamilyLinePace | null | undefined, pd: string, line: { category: string; country: string }, today: string): HomePlace {
   if (family === undefined) return place;
   if (family === null) {
-    place.lines = ["The green card line couldn't be read just now."];
+    place.lines = ["Visa availability couldn't be read just now."];
     return place;
   }
   const month = monthYear(family.month);
