@@ -17,11 +17,16 @@ import type { UscisChart } from "@/lib/uscisCharts";
 import type { FinalActionReading } from "@/lib/greenCard/pictures";
 import { longDate, monthYear } from "@convex/lib/months";
 
-/** One line read from /api/bulletin-line: every month it holds, and the chart USCIS names for I-485s this month. */
+/** One line read from /api/bulletin-line: every month it holds, and the chart USCIS names for I-485s in each month. */
 export interface LineReading {
   line: BulletinLine | null;
-  uscisChart: { month: string; chart: UscisChart | null } | null;
+  /** The newest month alone; `uscisCharts` holds every month USCIS's notice names. */
+  uscisChart: ChartMonth | null;
+  uscisCharts?: readonly ChartMonth[] | null;
 }
+
+/** Every month's chart a reading holds, or null when USCIS's notice couldn't be read. */
+export const chartsOf = (r: LineReading): readonly ChartMonth[] | null => r.uscisCharts ?? (r.uscisChart ? [r.uscisChart] : null);
 
 type CaseFields = Parameters<typeof bulletinLineOf>[0] & Parameters<typeof casePriorityDate>[0] & GreenCardFields;
 
@@ -104,34 +109,43 @@ export interface ChartMonth {
   chart: UscisChart | null;
 }
 
-/**
- * Whether an I-485 not yet filed can be, each month read against its own bulletin and the chart USCIS named for that
- * month. State prints the next month's bulletin weeks early, so the newest cutoffs are never set against this month's
- * chart, and a month that hasn't begun is said as the day filing opens. Null when USCIS's notice couldn't be read.
- */
-export function i485FilingSentence({
-  bulletins,
-  charts,
-  category,
-  country,
-  priorityDate,
-  today,
-  pathPicked = true,
-}: {
+interface FilingAsk {
   bulletins: readonly BulletinMonth[];
   charts: readonly ChartMonth[] | null;
   category: string;
   country: CountryKey;
   priorityDate: string;
   today: string;
+}
+
+/** Each month from this one on, read against its own bulletin and the chart USCIS named for that month, in order. */
+const filingMonths = ({ bulletins, charts, category, country, priorityDate, today }: FilingAsk) =>
+  (charts ?? [])
+    .filter((c) => c.month >= today.slice(0, 7))
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .flatMap((c) => filingVerdict(bulletins, c.month, c.chart, category, country, priorityDate) ?? []);
+
+/** The day an I-485 for this priority date can go in: today, the 1st of a month to come, or null when none is open. */
+export function i485OpensOn(ask: FilingAsk): string | null {
+  const open = filingMonths(ask).find((v) => v.can);
+  return !open ? null : open.month === ask.today.slice(0, 7) ? ask.today : `${open.month}-01`;
+}
+
+/**
+ * Whether an I-485 not yet filed can be, each month read against its own bulletin and the chart USCIS named for that
+ * month. State prints the next month's bulletin weeks early, so the newest cutoffs are never set against this month's
+ * chart, and a month that hasn't begun is said as the day filing opens. Null when USCIS's notice couldn't be read.
+ */
+export function i485FilingSentence({
+  pathPicked = true,
+  ...ask
+}: FilingAsk & {
   /** False while the case hasn't said US or consulate: only someone in the United States can file an I-485. */
   pathPicked?: boolean;
 }): string | null {
+  const { bulletins, today } = ask;
   const thisMonth = today.slice(0, 7);
-  const verdicts = (charts ?? [])
-    .filter((c) => c.month >= thisMonth)
-    .sort((a, b) => a.month.localeCompare(b.month))
-    .flatMap((c) => filingVerdict(bulletins, c.month, c.chart, category, country, priorityDate) ?? []);
+  const verdicts = filingMonths(ask);
   const last = verdicts.at(-1);
   if (!last) return null;
   const open = verdicts.find((v) => v.can);
@@ -145,10 +159,14 @@ export function i485FilingSentence({
 }
 
 /**
- * The case with its reading on it, or the case as it was when there's nothing to say: `visaCurrent` for the road, and
- * `visaFinalAction` (the date against the cutoff) for the home's place-in-line bar.
+ * The case with its reading on it, or the case as it was when there's nothing to say: `visaCurrent` for the road,
+ * `visaFinalAction` (the date against the cutoff) for the home's place-in-line bar, and `i485OpensOn` (the day an
+ * I-485 can go in, by the chart USCIS named) for what to do now.
  */
-export function withVisaCurrent<T extends object>(c: T, reading: LineReading | null): T {
+export function withVisaCurrent<T extends object>(c: T, reading: LineReading | null, today: string): T {
   const f = finalActionOf(c, reading);
-  return f === null ? c : { ...c, visaCurrent: f.isCurrent, visaFinalAction: f };
+  const line = bulletinLineOf(c as CaseFields);
+  if (f === null || !line || !reading?.line) return c;
+  const opens = i485OpensOn({ bulletins: bulletinsOf(reading.line), charts: chartsOf(reading), category: line.category, country: line.country, priorityDate: f.priorityDate, today });
+  return { ...c, visaCurrent: f.isCurrent, visaFinalAction: f, i485OpensOn: opens };
 }

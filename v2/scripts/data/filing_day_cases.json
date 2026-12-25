@@ -7,6 +7,8 @@
     { "why": "11:30 PM Eastern in winter", "number": "G-100-26010-000101", "submitted": "2026-01-10T04:30:00", "file": null, "day": "2026-01-09" },
     { "why": "12:30 AM Eastern in summer", "number": "G-100-26191-000101", "submitted": "2026-07-10T04:30:00", "file": null, "day": "2026-07-10" },
     { "why": "the evening of New Year's Eve", "number": "G-100-26001-000101", "submitted": "2026-01-01T01:00:00", "file": null, "day": "2025-12-31" },
+    { "why": "half a second past midnight UTC is the evening before", "number": "P-100-26349-000101", "submitted": "2026-12-15T00:00:00.56Z", "file": null, "day": "2026-12-14" },
+    { "why": "midnight written with an empty fraction is a date alone", "number": "G-100-24060-000102", "submitted": "2024-02-29T00:00:00.000Z", "file": null, "day": "2024-02-29" },
     { "why": "a time of exactly midnight is a date alone", "number": "G-100-24060-000101", "submitted": "2024-02-29T00:00:00", "file": null, "day": "2024-02-29" },
     { "why": "a date with no time", "number": "G-100-24060-000102", "submitted": "2024-02-29", "file": null, "day": "2024-02-29" },
     { "why": "re-entered by DOL: its earlier date leads over the number", "number": "G-300-26138-923577", "submitted": "2025-11-03T05:00:00", "file": null, "day": "2025-11-03" },

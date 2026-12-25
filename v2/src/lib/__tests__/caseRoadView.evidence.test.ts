@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { caseRoadView, nowStepLabel, PROOFS, type RoadCase } from "../caseRoadView";
 import { myCaseRoad } from "../myCase/road";
-import { bulletinSentence, i485FilingSentence, visaCurrentOf, type LineReading } from "../visaAvailability";
+import { bulletinSentence, i485FilingSentence, visaCurrentOf, withVisaCurrent, type LineReading } from "../visaAvailability";
 
 // A step is ticked done only with evidence: its own decision (an approval date, or an approved status read from its
 // receipt), or a later recorded step that can't exist without it. Filed or received is under way; nothing is ahead.
@@ -136,6 +136,21 @@ describe("which chart decides the visa step", () => {
     const reading = { line: line("01JAN13", "01JAN15"), uscisChart: { month: "2026-12", chart: "Dates for Filing" as const } };
     expect(visaCurrentOf({ ...c, greenCardPath: "consular" }, reading)).toBe(false);
     expect(visaCurrentOf({ ...c, greenCardPath: "consular", eta9089FilingDate: "2012-06-01" }, reading)).toBe(true);
+  });
+
+  it("says the day an I-485 can go in by the chart USCIS named, apart from whether a visa number is there", () => {
+    const months = [{ month: "2027-01", finalAction: "01JAN13", datesForFiling: "01JAN15" }, { month: "2026-12", finalAction: "01JAN13", datesForFiling: "01JAN14" }];
+    const at = (uscisCharts: LineReading["uscisCharts"], pd = c.eta9089FilingDate) =>
+      withVisaCurrent({ ...c, eta9089FilingDate: pd }, { line: { ...line("C", "C"), months } as never, uscisChart: null, uscisCharts }, "2026-12-25") as { visaCurrent?: boolean; i485OpensOn?: string | null };
+    const filing = "Dates for Filing" as const;
+    const final = "Final Action Dates" as const;
+    // January's bulletin, printed in December, opens filing on January 1, never today.
+    expect(at([{ month: "2027-01", chart: filing }, { month: "2026-12", chart: filing }])).toMatchObject({ visaCurrent: false, i485OpensOn: "2027-01-01" });
+    expect(at([{ month: "2027-01", chart: filing }, { month: "2026-12", chart: filing }], "2013-06-01").i485OpensOn).toBe("2026-12-25");
+    expect(at([{ month: "2027-01", chart: final }, { month: "2026-12", chart: final }]).i485OpensOn).toBeNull();
+    // A month USCIS hasn't named its chart for opens nothing.
+    expect(at([{ month: "2026-12", chart: filing }]).i485OpensOn).toBeNull();
+    expect(at(null, "2012-06-01")).toMatchObject({ visaCurrent: true, i485OpensOn: null });
   });
 
   it("can't read a case with no priority date or no line", () => {

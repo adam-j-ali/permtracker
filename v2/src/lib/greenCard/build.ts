@@ -51,6 +51,8 @@ export interface HomeCaseInput extends RoadCase {
   watchEnabled?: boolean | null;
   /** This month's Final Action reading, put on the case with `visaCurrent` (src/lib/visaAvailability.ts withVisaCurrent). */
   visaFinalAction?: FinalActionReading | null;
+  /** The day an I-485 for it can go in (today, or the 1st of a month to come), read with `visaFinalAction`. */
+  i485OpensOn?: string | null;
 }
 
 /** A receipt the account holds or follows (caseReceipts.mine), with its alert's last reading when watched. */
@@ -502,7 +504,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
       (main && !sample && nowStep ? postedPeers(main.c, nowStep, stepFigures, input.today) : null),
     next: stopped ? [] : ahead,
     employer: main && !sample ? employerWeek(main.c, input.employerMoves ?? null, input.today) : null,
-    doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], forecast?.lineCurrent ?? false, forecast?.datesClash ?? null) : null,
+    doNow: main && !sample ? doNowOf(main.c as unknown as DoNowCase, input.today, input.inquiries ?? [], nowStep?.id === "visa" || nowStep?.id === "i485", forecast?.datesClash ?? null) : null,
     alerts: [...input.alerts],
     sample: sample !== null,
     nowLine: forecast?.nowLine ?? null,

@@ -50,6 +50,21 @@ describe("the green card home, from what the account holds", () => {
     expect(buildGreenCardHome({ cases: [], receipts: [], figures: {}, alerts: [], today: TODAY })).toBeNull();
   });
 
+  it("says the day an I-485 can go in once the bulletin's step is done, and why, on a family road", () => {
+    const reading = { priorityDate: "2025-01-10", latest: { kind: "current" as const }, bulletinMonth: "2026-12", isCurrent: true };
+    const spouse = { _id: "fam", caseStatus: "i130" as const, caseBasis: "family" as const, familyCategory: "F2A" as const, countryOfBirth: "IN", i130FilingDate: "2025-01-10", i130ApprovalDate: "2026-11-20" };
+    const home = (more: object) => buildGreenCardHome({ cases: [{ ...spouse, ...more }], receipts: [], figures: {}, alerts: [], plan: null, today: TODAY })!;
+    const open = home({ visaCurrent: true, visaFinalAction: reading, i485OpensOn: TODAY });
+    expect(stepAt(open.road)?.id).toBe("i485");
+    expect(open.doNow?.label).toBe("If you're in the United States, you can file your I-485 now");
+    expect(open.nowLine).toBe("Your priority date is current in the December 2026 bulletin.");
+    const relative = home({ familyCategory: "IR" });
+    expect(relative.doNow?.label).toBe("If you're in the United States, you can file your I-485 now");
+    expect(relative.nowLine).toMatch(/^A visa number is always available to an immediate relative/);
+    expect(home({ visaCurrent: false, visaFinalAction: { ...reading, isCurrent: false }, i485OpensOn: null }).doNow).toBeNull();
+    expect(home({ visaCurrent: true, visaFinalAction: reading, i485OpensOn: TODAY, i485FilingDate: "2026-12-01" }).doNow).toBeNull();
+  });
+
   it("says a DOL number emails only while its follow is on or the account emails case updates", () => {
     // Dec 20 2026: a number whose follow was turned off still said "You get an email when it changes".
     const alertOf = (caseMail: Parameters<typeof buildGreenCardHome>[0]["caseMail"]) =>

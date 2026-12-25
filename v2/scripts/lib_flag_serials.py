@@ -84,7 +84,8 @@ def queue_date(case_number: str, submitted: str | None, received: str | None = N
     carries the next day, in the time and in its number. The filing day is the priority date, so the time is read as an
     Eastern day: on Dec 23 2026 that equalled the quarterly file's day for 149,482 PERMs, and
     on the Dec 2 2026 copy for 712,817 of the 712,824 wage requests, LCAs and seasonal cases checked. A time of exactly 00:00:00
-    (most rows up to mid-2024) is a date with no time and stands as printed.
+    (most rows up to mid-2024) is a date with no time and stands as printed; "00:00:00.56" is a time, half a second
+    past midnight UTC.
 
     The quarterly file wins when it gives the printed day or the day before it, and never otherwise: about 1,120 cases
     numbered in 2026 keep a submittedDate of late 2025 (re-entered by DOL) while the file gives a later day, and DOL
@@ -108,7 +109,7 @@ def queue_date(case_number: str, submitted: str | None, received: str | None = N
         printed = datetime.date.fromisoformat(own)
     if received and received[:10] in (printed.isoformat(), (printed - datetime.timedelta(days=1)).isoformat()):
         return received[:10]
-    if clock and clock != "00:00:00":
+    if clock and (clock != "00:00:00" or submitted[19:].strip(".0Z")):
         try:
             at = datetime.datetime.fromisoformat(f"{printed.isoformat()}T{clock}+00:00")
         except ValueError:

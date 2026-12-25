@@ -579,7 +579,7 @@ export const PROOFS: readonly { by: ProofFact; decides?: readonly CaseRoadStepId
 ];
 
 /** An immediate relative of a US citizen (INA 201(b)) has no annual limit: a visa is always available. */
-const immediateRelative = (c: RoadCase): boolean => c.caseBasis === "family" && c.familyCategory === "IR";
+export const immediateRelative = (c: RoadCase): boolean => c.caseBasis === "family" && c.familyCategory === "IR";
 
 /**
  * The visa step's own decision: an immediate relative's visa is always available; any other case's priority date is

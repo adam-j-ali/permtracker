@@ -56,6 +56,16 @@ describe("Your green card", () => {
     expect(within(screen.getByRole("region", { name: "Your alerts" })).getByText("By email and Telegram")).toBeInTheDocument();
   });
 
+  it("under the journey map, heads the answer card only when there's an answer, and leaves no heading level out", () => {
+    const quiet = { ...I485_FIELD_OFFICE, nowLine: null, nowWindow: null, places: [], inquiries: [] };
+    const { rerender } = render(<YourGreenCard data={quiet} headingAs="h2" mapAbove />);
+    expect(screen.queryByRole("heading", { name: "Your case" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Your numbers" })).toBeInTheDocument();
+    rerender(<YourGreenCard data={{ ...quiet, nowLine: "Your priority date is current in the December 2026 bulletin." }} headingAs="h2" mapAbove />);
+    expect(screen.getByRole("heading", { level: 2, name: "Your case" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Your numbers" })).toBeInTheDocument();
+  });
+
   it("leaves out a part with nothing to say", () => {
     render(<WaitingAtDol />);
     expect(screen.queryByRole("region", { name: "To do now" })).not.toBeInTheDocument();

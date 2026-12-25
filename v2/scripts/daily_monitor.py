@@ -2913,7 +2913,7 @@ KPI_TITLE = "The nine figures"
 
 
 def kpi_lines(gsc: dict | None, ga: dict | None, score: dict | None, ai: dict | None,
-              funnel: tuple[dict, dict] | None) -> list[str]:
+              funnel: tuple[dict, dict] | None, links: dict | None = None) -> list[str]:
     """Pure: the nine figures the site is judged by, always nine lines in one order, each with its days and the figure
     before it. One that couldn't be read, or that nothing measures, says so on its own line."""
     def moved(pair: list | tuple, what: str = "") -> str:
@@ -2932,6 +2932,12 @@ def kpi_lines(gsc: dict | None, ga: dict | None, score: dict | None, ai: dict | 
     people, new = int(y.get("activeUsers") or 0), int(y.get("newUsers") or 0)
     perm = ((((score or {}).get("perm") or {}).get("bySource") or {}).get("ours") or {}).get("all") or {}
     graded, miss = perm.get("graded") or 0, perm.get("typicalMissDays")
+    held = (links or {}).get("reads") or []
+    linking = "no count kept yet (scripts/keep_link_count.py)"
+    if held:
+        linking = f"{held[-1]['sites']:,} sites, {held[-1]['links']:,} links, read {held[-1]['day']}"
+        if len(held) > 1:
+            linking += f" ({held[-2]['sites']:,} sites on {held[-2]['day']})"
     return [
         f"Google impressions and clicks, {week}: {moved(gsc['impressions'], 'impressions')}, {moved(gsc['clicks'], 'clicks')}"
         if gsc.get("impressions") and gsc.get("clicks") else f"Google impressions and clicks: {unread}",
@@ -2942,7 +2948,7 @@ def kpi_lines(gsc: dict | None, ga: dict | None, score: dict | None, ai: dict | 
         + ("not counted until the next Search Console pull" if gsc else unread),
         f"Cited by AI: {ai.get('cited', 0)} of {ai['asked']} fixed questions, checked {ai.get('day')}"
         if ai and ai.get("asked") else f"Cited by AI: {unread}",
-        "Sites linking to us (referring domains): nothing measures this yet",
+        f"Sites linking to us (referring domains): {linking}",
         f"Alert sign-ups, last 7 days: {moved((funnel[1]['alerts'], funnel[0]['alerts']))}"
         if funnel else f"Alert sign-ups: {unread}",
         f"Returning people, {ga['day']}: {max(people - new, 0):,} of {people:,}"
@@ -2965,7 +2971,7 @@ def kpi_section() -> dict:
 
     docs = [soft(read_doc, db, k) for k in ("gsc_weekly", "ga4_daily", "scorecard_summary", "ai_answer_checks")]
     key = os.environ.get("POSTHOG_PERSONAL_API_KEY")
-    lines = kpi_lines(*docs, soft(funnel_counts, key) if key else None)
+    lines = kpi_lines(*docs, soft(funnel_counts, key) if key else None, soft(read_doc, db, "gsc_links"))
     return section("kpi", KPI_TITLE, "ok", lines[0], lines)
 
 
