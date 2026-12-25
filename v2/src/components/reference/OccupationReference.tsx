@@ -257,7 +257,7 @@ export async function OccupationReference({
             </p>
           ) : null}
           <p className="mt-3 text-sm text-muted-foreground">
-            <Link href={`/tools/wage-levels?soc=${soc}`} className="link">
+            <Link href={`/tools/wage-levels?soc=${soc}`} className="link max-sm:py-3.5">
               Every area and both wage tables in the wage-level tool
             </Link>
             .

@@ -1,12 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CspaCalculator } from "../CspaCalculator";
+const nav = vi.hoisted(() => ({ path: "/tools/cspa-age-calculator" }));
+vi.mock("next/navigation", () => ({ usePathname: () => nav.path }));
+
+const { CspaCalculator } = await import("../CspaCalculator");
 
 /** The age-out calculator asks for one bulletin line and draws the rule's answer; a line that didn't load says why. */
 
 const realFetch = global.fetch;
 afterEach(() => {
+  nav.path = "/tools/cspa-age-calculator";
   global.fetch = realFetch;
 });
 
@@ -42,6 +46,27 @@ describe("the CSPA calculator", () => {
     expect(String(fetchMock.mock.calls[0]![0])).toBe("/api/bulletin-line?set=employment&category=EB2&country=india");
     expect(screen.getByText("171 days")).toBeTruthy();
     expect(screen.getByText("January 1, 2014")).toBeTruthy();
+  });
+
+  it("in a frame takes the month from the reader and asks for nothing", () => {
+    nav.path = "/embed/cspa-age";
+    const fetchMock = vi.fn();
+    global.fetch = fetchMock as unknown as typeof fetch;
+    render(<CspaCalculator employmentCategories={["EB2"]} familyCategories={[]} />);
+    expect(screen.queryByLabelText("Category")).toBeNull();
+    fill("The child's date of birth", "04/12/2008");
+    fill("Priority date", "2016-05-20");
+    fill("The parent's I-140 receipt date", "2017-01-10");
+    fill("Its approval date", "2017-06-30");
+    expect(screen.getByText("Under 21 if a visa is available by September 29, 2029")).toBeTruthy();
+    expect(screen.queryByText(/Reading every bulletin/)).toBeNull();
+    fill("Month a visa became available", "2026-03");
+    // Available March 1 2026, less 171 days pending: under 21, with a year from that day to file.
+    expect(screen.getByText("Under 21 if the child files by February 28, 2027")).toBeTruthy();
+    // A year and more ago with nothing filed: the year has passed.
+    fill("Month a visa became available", "2024-03");
+    expect(screen.getByText("The year to file passed")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("offers the chart choice only for an I-485 filed before August 15, 2025", async () => {

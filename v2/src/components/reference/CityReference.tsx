@@ -193,7 +193,7 @@ export async function CityReference({
                     <tr key={b.key} className="border-b border-border/60">
                       <td className="py-2 pr-4">
                         {job?.slug ? (
-                          <Link href={entityHref("occupation", job.slug)} className="link">
+                          <Link href={entityHref("occupation", job.slug)} className="link max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
                             {keepWhole(b.label)}
                           </Link>
                         ) : (
@@ -214,7 +214,7 @@ export async function CityReference({
           </div>
           {area ? (
             <p className="mt-3 text-sm text-muted-foreground">
-              <Link href="/tools/wage-levels" className="link">
+              <Link href="/tools/wage-levels" className="link max-sm:py-3.5">
                 Any job in any area, and every wage year since 2021-22, in the wage-level tool
               </Link>
               .
