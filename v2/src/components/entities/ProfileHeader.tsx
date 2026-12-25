@@ -41,6 +41,16 @@ const TONE: Record<Exclude<ProfileTag["tone"], "ink">, string> = {
 /** A link alone on a phone's line gets the 44px floor (standalone-links-tap-floor.test.ts). */
 const LINE_LINK = "link max-sm:inline-flex max-sm:min-h-11 max-sm:items-center";
 
+/** Sentences the page hands over apart, each on its own line on a phone. */
+function lines(sentences: readonly string[]) {
+  return sentences.map((s, i) => (
+    <Fragment key={s}>
+      {i > 0 ? " " : null}
+      <span className="max-sm:block">{keepWhole(s)}</span>
+    </Fragment>
+  ));
+}
+
 export function ProfileHeader({
   eyebrow,
   name,
@@ -56,7 +66,7 @@ export function ProfileHeader({
   eyebrow: string;
   name: string;
   /** The one sentence that answers why most people came: what is waiting at DOL now. */
-  answer?: ReactNode;
+  answer?: ReactNode | readonly string[];
   /** A plain line under the answer that says how to read the page (an employer page: these are past filings). */
   note?: ReactNode;
   /** The share buttons, under the answer. */
@@ -91,7 +101,7 @@ export function ProfileHeader({
           >
             {keepWhole(name)}
           </h1>{" "}
-          {answer ? <p data-answer="" className="mt-3 max-w-2xl text-base leading-relaxed text-foreground sm:text-[1.0625rem]">{keepWhole(answer)}</p> : null}{" "}
+          {answer ? <p data-answer="" className="mt-3 max-w-2xl text-base leading-relaxed text-foreground sm:text-[1.0625rem]">{Array.isArray(answer) ? lines(answer as string[]) : keepWhole(answer as ReactNode)}</p> : null}{" "}
           {note ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{keepWhole(note)}</p> : null}{" "}
           {share ? <div className="mt-3">{share}</div> : null}
         </div>{" "}

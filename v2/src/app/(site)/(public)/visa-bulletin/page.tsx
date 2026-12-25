@@ -275,7 +275,10 @@ export default async function VisaBulletinPage() {
       <h1 className={PAGE_TITLE}>{`${monthLabel(last.bulletinMonth)} visa bulletin`}</h1>{" "}
       {/* The reader's own line first: their category and country, with its cutoff in big type. */}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed">
-        Is your priority date before the cutoff? Pick your category and country of birth below, or see{" "}
+        Is your priority date before the cutoff?
+      </p>{" "}
+      <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+        Pick your category and country of birth below, or see{" "}
         <Link href="/visa-bulletin/categories" className="link">
           every cutoff it prints
         </Link>
@@ -284,9 +287,11 @@ export default async function VisaBulletinPage() {
       {pickRows.length > 0 ? <PickCutoff month={monthLabel(last.bulletinMonth)} rows={pickRows} /> : null}{" "}
       {/* The same answer in words, for a reader who wants the bulletin and not one line of it. */}
       {said ? (
-        <p className="mt-5 max-w-3xl text-base leading-relaxed">
-          <KeepWhole>{said}</KeepWhole>
-        </p>
+        <MoreText gist="The main cutoffs in words." className="mt-5">
+          <p className="max-w-3xl text-base leading-relaxed">
+            <KeepWhole>{said}</KeepWhole>
+          </p>
+        </MoreText>
       ) : null}{" "}
 
       {latestMoves.some((s) => s.rows.some((r) => r.move)) ? (
@@ -373,13 +378,15 @@ export default async function VisaBulletinPage() {
         {waiting
           ? `The ${monthLabel(next)} bulletin isn't out yet: State's page didn't list it when we last checked (${emailStamp(waiting.checkedAt)}).`
           : `The ${monthLabel(next)} bulletin usually comes out in ${dueIn}.`}{" "}
-        {release?.halfBy
-          ? `Half of past bulletins were out by the ${ordinal(release.halfBy)} of the month before${release.ninetyBy ? `, and nine in ten by the ${ordinal(release.ninetyBy)}` : ""}.`
-          : null}{" "}
         <a href="#bulletin-release" className="link font-bold">
           When it comes out
         </a>
       </p>{" "}
+      {release?.halfBy ? (
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          {`Half of past bulletins were out by the ${ordinal(release.halfBy)} of the month before${release.ninetyBy ? `, and nine in ten by the ${ordinal(release.ninetyBy)}` : ""}.`}
+        </p>
+      ) : null}{" "}
       <UscisChartNote charts={uscisCharts} className="mt-6" />
       <ConsularPauseNote className="mt-6" />{" "}
 

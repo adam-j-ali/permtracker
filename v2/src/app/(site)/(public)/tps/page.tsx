@@ -181,9 +181,25 @@ export default async function TpsPage() {
       <header>
         <PagePicture name="shield" />{" "}
         <h1 className={PAGE_TITLE}>TPS countries and dates</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
-          <KeepWhole>{`${answer} ${windowAnswer}`}</KeepWhole>
-        </p>
+        {/* The same sentences as `answer`; a phone lists the countries one to a line. */}
+        <div className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
+          <p className="sm:inline">
+            <KeepWhole>{`${now.length} countries have TPS today:`}</KeepWhole>
+          </p>{" "}
+          <ul className="max-sm:my-1 max-sm:list-disc max-sm:pl-5 sm:inline">
+            {nowNames.map((name, i) => (
+              <Fragment key={name}>
+                <li className="sm:inline">
+                  <KeepWhole>{name}</KeepWhole>
+                  <span className="max-sm:hidden">{i < nowNames.length - 2 ? "," : i === nowNames.length - 2 ? " and" : "."}</span>
+                </li>{" "}
+              </Fragment>
+            ))}
+          </ul>
+          <p className="sm:inline">
+            <KeepWhole>{`${unreadLine.trim()} ${windowAnswer}`.trim()}</KeepWhole>
+          </p>
+        </div>
       </header>{" "}
       {/* The drawing leads: every country on one time line, then each in words. */}
       {dated.length > 0 ? (
@@ -265,7 +281,9 @@ export default async function TpsPage() {
         </div>
       </section>{" "}
       {/* The countries with TPS now first: theirs are the notices still to come. */}
-      {followOpen ? <TpsFollowForm countries={[...now, ...ended].map((r) => ({ value: r.d.country, label: r.d.name }))} className="mt-10 max-w-4xl" /> : null}{" "}
+      {followOpen ? (
+        <TpsFollowForm countries={[...now, ...ended].map((r) => ({ value: r.d.country, label: r.d.name }))} className="mt-10 max-w-4xl" />
+      ) : null}{" "}
       <section id="ended" className="mt-12 scroll-mt-24" aria-labelledby="ended-title">
         <h2 id="ended-title" className="font-heading text-2xl font-bold">
           Countries whose TPS ended

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PhoneFold } from "@/components/ui/phone-fold";
+import { MoreText } from "@/components/data/MoreText";
 import Link from "next/link";
 import { ScalesIcon } from "@phosphor-icons/react/ssr";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -156,18 +158,24 @@ export default async function DebarmentsPage() {
               ? `, and ${formatInt(upcoming)} ${upcoming === 1 ? "that has" : "that have"} been ordered but ${upcoming === 1 ? "has" : "have"} not begun`
               : ""}
             .
-            {" Each is listed as DOL publishes it, with the violation in DOL's words."}
-            {summary?.pdfDate ? ` OFLC's document was last modified ${day(summary.pdfDate)}.` : ""}
-            {keepWhole(summary?.h1bEffective ? ` The H-1B list is effective as of ${day(summary.h1bEffective)}.` : "")}
           </p>{" "}
+          <MoreText gist="As DOL publishes them, with each list's date." className="mt-1">
+            <p className="text-base leading-relaxed text-soft">
+              {"Each is listed as DOL publishes it, with the violation in DOL's words."}
+              {summary?.pdfDate ? ` OFLC's document was last modified ${day(summary.pdfDate)}.` : ""}
+              {keepWhole(summary?.h1bEffective ? ` The H-1B list is effective as of ${day(summary.h1bEffective)}.` : "")}
+            </p>
+          </MoreText>{" "}
           {/* The answer as one line for a chat, its day and this page typed out. */}
+          <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">Share this count</span>}>
           <ShareLine
-            className="mt-4"
+            className="mt-2"
             quiet
             line={`${day(today)}: ${formatInt(active)} debarments in force of ${formatInt(all.length)} on DOL's lists. permtracker.app/debarments`}
             day={today}
             event="answer_line_shared"
-          />{" "}
+          />
+          </PhoneFold>{" "}
           <Link
             href="/debarments/settlements"
             className="mt-6 flex max-w-3xl items-start gap-3 border-2 border-border bg-tint p-4 hover:bg-sage focus-visible:ring-2 focus-visible:ring-primary"

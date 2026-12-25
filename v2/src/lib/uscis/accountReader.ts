@@ -26,7 +26,7 @@ import {
   type EventFormId,
   type TimelineInput,
 } from "@/lib/communityTimeline";
-import { ACCOUNT_CODE_STEP, OBSERVED_CODES } from "@/lib/uscis/accountCodes";
+import { accountCode, ACCOUNT_CODE_STEP, OBSERVED_CODES } from "@/lib/uscis/accountCodes";
 import { MAX_SOURCE, splitAnswers, type SplitSource } from "@/lib/uscis/pastedAnswers";
 import { RECEIPT_PREFIXES, decodeReceipt } from "@/lib/uscis/receipt";
 import { isCalendarDay } from "@convex/lib/perm/validators/dates";
@@ -75,12 +75,24 @@ export interface ReadResult {
 const RECEIPT = /\b([A-Z]{3})(\d{10})\b/;
 /** A form as an account writes it: "I-485", "I485", "I-485J", or the N-400. */
 const FORM = /^([IN])-?(\d{3})([A-Z])?$/i;
-const FORM_IN_TEXT = /\bI-?(\d{3})([A-Z])?\b/i;
+const FORM_IN_TEXT = /\b([IN])-?(\d{3})([A-Z])?\b/i;
 /**
  * The codes a copied line of text may hold: the form's list and every code seen in people's own updates. Never the
  * whole government list in free text, whose two-letter codes (IN, IS, IT, OF) are everyday words.
  */
 const LISTED = new Set<string>([...ACCOUNT_CODES, ...OBSERVED_CODES]);
+/** A clock time beside a line's date, and a receipt number as it's written or masked. */
+const TIME_IN_TEXT = /\b\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?\b/gi;
+const RECEIPT_IN_TEXT = /\b[A-Z]{3}[\dX*]{10}\b/gi;
+
+/**
+ * The code on a line that holds nothing else: a form, a day, maybe a time or a receipt, and one word in capitals. There
+ * a two-letter code can't be an everyday word, so the whole government list counts ("I-765  DA  07/20/2026").
+ */
+function loneCode(line: string, day: string): string | null {
+  const rest = line.replace(day, " ").replace(RECEIPT_IN_TEXT, " ").replace(FORM_IN_TEXT, " ").replace(TIME_IN_TEXT, " ").replace(/[,;:|\t]+/g, " ").trim();
+  return /^[A-Z][A-Z0-9]{1,5}$/.test(rest) && accountCode(rest) ? rest : null;
+}
 
 /** "I-485" (or "I485", "I-485J") to the timeline form's id, when it records that form. */
 export function formIdOf(label: string | null): EventFormId | null {
@@ -286,10 +298,10 @@ function readText(text: string): ReadCase[] {
     const on = easternDay(date[0]);
     if (!on) continue;
     // In free text only a code the form lists counts: "EAD" or "USCIS" on the line isn't a code.
-    const code = [...line.toUpperCase().matchAll(/\b[A-Z][A-Z0-9]{1,5}\b/g)].map((m) => m[0]).find((t) => LISTED.has(t)) ?? null;
+    const code = [...line.toUpperCase().matchAll(/\b[A-Z][A-Z0-9]{1,5}\b/g)].map((m) => m[0]).find((t) => LISTED.has(t)) ?? loneCode(line, date[0]);
     if (!code) continue;
     const formMatch = FORM_IN_TEXT.exec(line);
-    const formLabel = formMatch ? `I-${formMatch[1]}${(formMatch[2] ?? "").toUpperCase()}` : null;
+    const formLabel = formMatch ? `${formMatch[1]!.toUpperCase()}-${formMatch[2]}${(formMatch[3] ?? "").toUpperCase()}` : null;
     const key = formLabel ?? "";
     const c = byForm.get(key) ?? { receipt: null, formLabel, form: formIdOf(formLabel), center: null, receivedOn: null, updates: [] };
     c.updates.push({ on, code });

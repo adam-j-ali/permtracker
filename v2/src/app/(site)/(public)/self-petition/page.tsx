@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { FinePrint } from "@/components/data/FinePrint";
+import { MoreText } from "@/components/data/MoreText";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -171,17 +173,23 @@ export default async function SelfPetitionPage() {
           <h2 id="approved-h" className="font-heading text-2xl font-bold sm:text-3xl">
             How often USCIS approves each
           </h2>{" "}
-          {higherBar ? <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{keepWhole(higherBar.trim())}</p> : null}{" "}
+          {higherBar ? (
+            <MoreText gist="The bar is higher without an employer." className="mt-2">
+              <p className="text-base leading-relaxed text-soft">{keepWhole(higherBar.trim())}</p>
+            </MoreText>
+          ) : null}{" "}
           <ul className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3 [&>*]:min-w-0">
             {paths.map((p) => (
               <DecisionBar key={p.code} path={p} />
             ))}
           </ul>{" "}
-          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            {keepWhole(
-              `Each bar is the I-140s USCIS decided in ${quarter ?? "its newest quarter"}, approved against denied, from its own I-140 file. The national interest waiver also has the most petitions waiting of any category.`,
-            )}
-          </p>
+          <FinePrint summary="What the bars count" className="mt-4 max-w-3xl">
+            <p>
+              {keepWhole(
+                `Each bar is the I-140s USCIS decided in ${quarter ?? "its newest quarter"}, approved against denied, from its own I-140 file. The national interest waiver also has the most petitions waiting of any category.`,
+              )}
+            </p>{" "}
+          </FinePrint>
         </section>
       ) : null}{" "}
 
@@ -217,13 +225,6 @@ export default async function SelfPetitionPage() {
           ))}
         </dl>
         </div>{" "}
-        {niw && eb1a ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            {keepWhole(
-              `Waiting at USCIS at the end of ${quarter ?? "the quarter"}: ${formatInt(niw.pending)} national interest waivers and ${formatInt(eb1a.pending)} EB-1A petitions.`,
-            )}
-          </p>
-        ) : null}{" "}
         <p className="mt-3 text-base">
           <Link href="/niw-processing-time" className="link inline-flex min-h-11 items-center">
             <KeepWhole>{"How long an NIW takes at USCIS, with premium processing and people's reports"}</KeepWhole>

@@ -144,9 +144,11 @@ import { WEEKLY_WAITS_ID, WeeklyWaits } from "@/components/uscis/WeeklyWaits";
 import { waitsOf } from "@/lib/weeklyWaits";
 import { paceOf } from "@/lib/formPace";
 import { PaceNote } from "@/components/uscis/PaceNote";
+import { answerThenDate } from "@/components/uscis/answerThenDate";
 import { FiledMonthRecord } from "@/components/uscis/FiledMonthRecord";
 import { MonthEmpties } from "@/components/uscis/MonthEmpties";
 import { monthLinesOf } from "@/lib/monthLines";
+import { receiptsCoverage } from "@/lib/uscisCoverage";
 import { decidingLine, filedRecord, isFiledForm, NO_MONTH_FORECAST, paperMonths, waitMonth, WAITS_FROM_LINE } from "@/lib/filedMonths";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
@@ -703,6 +705,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     </>
   ) : null;
   const slots = quarterSlots(rows);
+  const totals = formTotals(rows, slots);
   const lines = page.lines
     .map((line) => ({ line, points: lineSeries(rows, line, slots) }))
     .filter((l) => l.points.length > 0);
@@ -795,6 +798,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           marked={marked ?? null}
           markedNote={markedNote}
           mix={sampleMix({ page, rows, posted, today: easternDay() })}
+          coverage={receiptsCoverage(sample, page.form, totals)}
         />{" "}
         {yourMonth}{" "}
         {empties && !yourMonth ? (
@@ -865,7 +869,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         {yourMonth}
       </PageSection>
     ) : null;
-  const totals = formTotals(rows, slots);
   const newest = [...totals].reverse().find((t) => !t.slot.gap && t.received !== null) ?? null;
   const asylumOffices =
     page.form === "I-589" && newest?.approved != null && newest.denied !== null && newest.completed !== null
@@ -1335,7 +1338,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       title={keepWhole(OWN_TITLES[page.form]?.h1 ?? `${page.form} processing time`)}
       lead={
         lead && leadNow?.row?.medianMonths != null
-          ? keepWhole(medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)))
+          ? answerThenDate(medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter))
           : postedFirst
             ? keepWhole(postedFirst)
             : keepWhole(pileWords ?? (page.noTime ? `USCIS posts no processing time for the ${page.form}.` : `How long USCIS takes to decide the ${page.form}, from its own figures.`))

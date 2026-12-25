@@ -12,7 +12,7 @@ export function PastFilingsNote() {
   return (
     <>
       <KeepWhole>{PAST_FILINGS_NOTE}</KeepWhole>{" "}
-      <span>Leaving this employer, or laid off?</span>{" "}
+      <span className="max-sm:mt-1 max-sm:block">Leaving this employer, or laid off?</span>{" "}
       <Link href="/tools/job-change-check" className="link">
         See what happens to your green card case
       </Link>
