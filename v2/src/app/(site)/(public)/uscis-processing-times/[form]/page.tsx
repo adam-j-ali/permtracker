@@ -127,7 +127,7 @@ import { FormAnswer, type AnswerBar } from "@/components/uscis/FormAnswer";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
-import { decisionsReach } from "@/lib/decisionsOverTime";
+import { daySpan, decisionsOver, decisionsReach, monthlyWords } from "@/lib/decisionsOverTime";
 import { getFiledMonths, getFormDecisions, getFormPace, getMonthLines, getOpenOdds, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { bestLine, formOdds, OPEN_ODDS_PATH } from "@/lib/openOdds";
 import { officeByCode, placeHref } from "@/lib/uscisOffices";
@@ -152,7 +152,7 @@ import { monthLinesOf } from "@/lib/monthLines";
 import { receiptsCoverage } from "@/lib/uscisCoverage";
 import { decidingLine, filedRecord, isFiledForm, NO_MONTH_FORECAST, paperMonths, waitMonth, WAITS_FROM_LINE } from "@/lib/filedMonths";
 import { MoreText } from "@/components/data/MoreText";
-import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
+import { PostedMoves, postedMovesAnswer, postedMovesLine, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
 import { formMonthTitle, monthRowId } from "@/lib/uscisMonthShare";
 import { monthHasRow, monthRowLine, SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
@@ -826,6 +826,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       </SearchParamsBoundary>
     </section>
   ) : null;
+  // The closed line of the approvals over any time: what the part opens on, the last three months.
+  const lately = overTime ? decisionsOver(overTime, { kind: "last", months: 3 }) : null;
+  const latest = lately?.daily ?? lately?.monthly;
+  const overTimeLine = latest
+    ? `${formatInt(latest.approved)} approved and ${formatInt(latest.denied)} denied, ${lately!.daily ? daySpan(lately!.daily) : monthlyWords(lately!.monthly!).when}.`
+    : undefined;
   const sampleSection =
     sample && sampleShown ? (
       <PageSection foldOnPhone
@@ -857,6 +863,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <WeekAgainstLast doc={weeks} form={page.form} className="mt-10" />{" "}
         {waitsPart}{" "}
         {overTime && decisionsReach(overTime) ? (
+          <PhonePart shutOn="wide" title={`${page.form} approvals and denials over any time`} line={overTimeLine}>
+          <div className="sm:[&>section]:mt-4 sm:[&>section>h3]:sr-only">
           <section id="any-time" aria-labelledby="any-time-title" className="mt-10 scroll-mt-24">
             <h3 id="any-time-title" className="font-heading text-xl font-bold">
               <KeepWhole>{`${page.form} approvals and denials over any time`}</KeepWhole>
@@ -867,6 +875,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </SearchParamsBoundary>
             </div>
           </section>
+          </div>
+          </PhonePart>
         ) : null}{" "}
         {isMonthForm(page.form) ? (
           <p className="mt-4 text-base">
@@ -883,12 +893,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </p>
         ) : null}{" "}
         {sample && waitedLong ? (
+          <PhonePart shutOn="wide" title={longWaitsQuestion(page.form, 12)} line={longWaitsAnswer(page.form, waitedLong)}>
+          <div className="sm:[&>section]:mt-4 sm:[&>section>h3]:sr-only">
           <SearchParamsBoundary>
             <LongWaitsBySpan
               form={page.form}
               spans={{ 6: longWaits(sample, page.form, 6) ?? undefined, 12: waitedLong, 24: longWaits(sample, page.form, 24) ?? undefined }}
             />
           </SearchParamsBoundary>
+          </div>
+          </PhonePart>
         ) : null}{" "}
         {followMonths.length > 0 ? (
           <MonthFollowForm
@@ -1099,6 +1113,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const workloadLine = waitingQuarter
     ? `${formatInt(waitingQuarter.pending!)} waiting at the end of ${quarterLabel(waitingQuarter.slot.fy, waitingQuarter.slot.quarter)}.`
     : undefined;
+  // The newest quarter's median and what was waiting, said at the top of the quarters' section.
+  const quarterFigures = [page.noTime || !medianLine ? undefined : `Median${lines.length > 1 ? "," : ""} ${medianLine}`, workloadLine].filter(Boolean).join(" ") || undefined;
   // The closed line of the quarter table on a computer: how many quarters, and the newest one's counts.
   const tableLine = waitingQuarter
     ? `${formatInt(heldQuarters.length)} quarters. ${quarterLabel(waitingQuarter.slot.fy, waitingQuarter.slot.quarter)}: ${waitingQuarter.completed != null ? `${formatInt(waitingQuarter.completed)} decided, ` : ""}${formatInt(waitingQuarter.pending!)} waiting.`
@@ -1138,9 +1154,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ...(isI130 ? [{ id: IR_F2A_ANCHOR, label: "IR or F2A" }] : []),
     ...(isI140 && rows.length > 0 ? [{ id: "queue", label: "The queue" }] : []),
     ...(waitAnswers(page.form).length > 0 ? [{ id: "waits", label: waitSection(page.form).label }] : []),
-    ...(rows.length > 0 && !page.noTime ? [{ id: "median", label: "Each quarter" }] : []),
+    ...(rows.length > 0 ? [{ id: page.noTime ? "workload" : "median", label: "Each quarter" }] : []),
     ...(optNow ? [{ id: "opt", label: "OPT and STEM OPT" }] : []),
-    ...(rows.length > 0 && page.noTime ? [{ id: "workload", label: "Each quarter" }] : []),
     ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
     ...(i130Moved ? [{ id: I130_MOVED_ID, label: "Moved to a field office" }] : []),
     ...(asylumOffices ? [{ id: "asylum-offices", label: "Asylum office decisions" }] : []),
@@ -1176,7 +1191,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             : `USCIS's processing-times page prints one figure a category: the time within which it finished 80% of the cases it decided over the past six months. Posted ${formatAsOf(posted.published)}.`
         }
       >
-        {moves ? <PostedMoves form={page.form} moves={moves} /> : null}{" "}
+        {moves ? (
+          <PhonePart shutOn="wide" title={postedMovesQuestion(page.form)} line={postedMovesLine(moves)}>
+            <div className="sm:[&>section]:mt-4 sm:[&>section>h3]:sr-only">
+              <PostedMoves form={page.form} moves={moves} />
+            </div>
+          </PhonePart>
+        ) : null}{" "}
         {startLine ? (
           // The line over every posting is long: its newest figure stays on the page and the chart is one tap away.
           <MoreText gist={`${startLine.name}: ${startLine.now}`} className="mb-5">
@@ -1695,12 +1716,20 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                   </div>
                 </PhonePart>
               ) : null}{" "}
-          {page.noTime ? null : <PageSection foldOnPhone
-            id="median"
-            title="Median months, quarter by quarter"
-            foldLine={medianLine}
-            lede={`Half of each quarter's decided ${page.form}s took less time than this. ${first && last ? `${quarterLabel(first.fy, first.quarter)} to ${quarterLabel(last.fy, last.quarter)}.` : ""}`}
+          {/* One section for the quarters: the medians, then what came in, was decided and waited. Both anchors land in it. */}
+          <PageSection
+            foldOnPhone
+            id={page.noTime ? "workload" : "median"}
+            title="Each quarter"
+            foldLine={quarterFigures}
           >
+            {quarterFigures ? <p className="mt-2 max-w-3xl text-lg leading-relaxed max-sm:hidden">{keepWhole(quarterFigures)}</p> : null}{" "}
+            {page.noTime ? null : (
+              <>
+                <h3 className="mt-6 font-heading text-xl font-bold">Median months</h3>{" "}
+                <p className="mt-2 mb-4 max-w-2xl text-base leading-relaxed text-soft">
+                  {keepWhole(`Half of each quarter's decided ${page.form}s took less time than this. ${first && last ? `${quarterLabel(first.fy, first.quarter)} to ${quarterLabel(last.fy, last.quarter)}.` : ""}`)}
+                </p>{" "}
             <ul className={lines.length > 1 ? "grid grid-cols-1 gap-6 md:grid-cols-2" : "grid grid-cols-1"}>
               {lines.map(({ line, points }) => (
                 <Fragment key={line.key}>
@@ -1726,51 +1755,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 Internet Archive holds no copy of {gaps.map((g) => slotShort(g)).join(" or ")}.
               </p>
             ) : null}
-          </PageSection>}{" "}
-          {optNow ? (
-            <PageSection foldOnPhone
-              id="opt"
-              title="OPT and STEM OPT work permits"
-              foldLine={optLede(optNow)}
-              lede={optLede(optNow)}
-            >
-              {optLine ? (
-                <div className="mb-5 max-w-3xl">
-                  <PostedLineFigure line={optLine} />
-                </div>
-              ) : null}{" "}
-              <SearchParamsBoundary>
-                <OptWorkPermits quarters={optQuarters} search={searchOn()} />
-              </SearchParamsBoundary>{" "}
-              <p className="mt-3 flex max-w-3xl flex-wrap gap-x-6 text-base leading-relaxed">
-                <Link href="/opt-tracker" className="link font-bold inline-flex min-h-11 items-center">
-                  <span>The OPT tracker</span>
-                </Link>{" "}
-                <Link href="/premium-processing" className="link font-bold inline-flex min-h-11 items-center">
-                  <span>Premium processing for OPT and STEM OPT</span>
-                </Link>
-              </p>
-            </PageSection>
-          ) : null}{" "}
-          {pendingNow && firstCards ? (
-            <PageSection foldOnPhone
-              id="pending-days"
-              title="Pending work permits, by how long they've waited"
-              foldLine={`${formatInt(firstCards.all)} first applications pending on ${longDate(pendingNow.end)}.`}
-              lede={`${formatInt(firstCards.all)} first work permit applications were pending on ${longDate(pendingNow.end)}, and ${formatInt(firstCards.long)} of them had waited ${LONG_WAIT_DAYS} days or more.`}
-            >
-              <SearchParamsBoundary>
-                <PendingWorkPermits quarters={pending} search={searchOn()} />
-              </SearchParamsBoundary>
-            </PageSection>
-          ) : null}{" "}
-          <PageSection
-            foldOnPhone
-            id="workload"
-            title="What USCIS took in, decided and had waiting"
-            foldLine={workloadLine}
-            lede={`Every ${page.form} line together, each quarter.`}
-          >
+              </>
+            )}{" "}
+            <div id={page.noTime ? undefined : "workload"} className="scroll-mt-24">
+            <h3 className="mt-8 font-heading text-xl font-bold">Received, decided and waiting</h3>{" "}
+            <p className="mt-2 mb-4 max-w-2xl text-base leading-relaxed text-soft">{keepWhole(`Every ${page.form} line together, each quarter.`)}</p>{" "}
             <ul className="grid grid-cols-1 gap-6 md:grid-cols-3">
               {(
                 [
@@ -1872,7 +1861,45 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </Link>
             </div>
             </PhonePart>
+            </div>
           </PageSection>
+          {optNow ? (
+            <PageSection foldOnPhone
+              id="opt"
+              title="OPT and STEM OPT work permits"
+              foldLine={optLede(optNow)}
+              lede={optLede(optNow)}
+            >
+              {optLine ? (
+                <div className="mb-5 max-w-3xl">
+                  <PostedLineFigure line={optLine} />
+                </div>
+              ) : null}{" "}
+              <SearchParamsBoundary>
+                <OptWorkPermits quarters={optQuarters} search={searchOn()} />
+              </SearchParamsBoundary>{" "}
+              <p className="mt-3 flex max-w-3xl flex-wrap gap-x-6 text-base leading-relaxed">
+                <Link href="/opt-tracker" className="link font-bold inline-flex min-h-11 items-center">
+                  <span>The OPT tracker</span>
+                </Link>{" "}
+                <Link href="/premium-processing" className="link font-bold inline-flex min-h-11 items-center">
+                  <span>Premium processing for OPT and STEM OPT</span>
+                </Link>
+              </p>
+            </PageSection>
+          ) : null}{" "}
+          {pendingNow && firstCards ? (
+            <PageSection foldOnPhone
+              id="pending-days"
+              title="Pending work permits, by how long they've waited"
+              foldLine={`${formatInt(firstCards.all)} first applications pending on ${longDate(pendingNow.end)}.`}
+              lede={`${formatInt(firstCards.all)} first work permit applications were pending on ${longDate(pendingNow.end)}, and ${formatInt(firstCards.long)} of them had waited ${LONG_WAIT_DAYS} days or more.`}
+            >
+              <SearchParamsBoundary>
+                <PendingWorkPermits quarters={pending} search={searchOn()} />
+              </SearchParamsBoundary>
+            </PageSection>
+          ) : null}{" "}
             </>
           ) : (
             <>

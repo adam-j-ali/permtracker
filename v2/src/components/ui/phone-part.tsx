@@ -1,8 +1,10 @@
+import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold, type ShutOn } from "@/components/ui/phone-fold";
 import { cn } from "@/lib/utils";
 
 /** A long part of a page behind one handle on a phone, for a part that carries its own heading. A wider screen shows it
- *  as it is, and a link to anything in it opens it. `shutOn` puts the handle on a computer too, or there alone. */
+ *  as it is, and a link to anything in it opens it. `shutOn` puts the handle on a computer too, or there alone; a part
+ *  folded on a computer alone opens only for a link to something inside it, never for one to the section around it. */
 export function PhonePart({ title, line, className, row = false, shutOn = "phone", children }: {
   title: string;
   /** What's inside, under the closed title: the part's answer in one line. */
@@ -16,7 +18,7 @@ export function PhonePart({ title, line, className, row = false, shutOn = "phone
   return (
     <PhoneFold
       phoneOnly
-      anchored
+      anchored={shutOn !== "wide"}
       shutOn={shutOn}
       className={cn(
         shutOn !== "wide" && "max-sm:border-y-2 max-sm:border-border",
@@ -26,8 +28,8 @@ export function PhonePart({ title, line, className, row = false, shutOn = "phone
       )}
       title={
         <span className="min-w-0 flex-1 py-2">
-          <span className="block font-heading text-lg font-bold">{title}</span>{" "}
-          {line ? <span className="block text-base leading-snug text-soft">{line}</span> : null}
+          <span className="block font-heading text-lg font-bold">{keepWhole(title)}</span>{" "}
+          {line ? <span className="block text-base leading-snug text-soft">{keepWhole(line)}</span> : null}
         </span>
       }
     >
