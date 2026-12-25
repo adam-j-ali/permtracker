@@ -1012,7 +1012,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "status",
     llms: "data",
     about:
-      "Whether the site is running and each data source it reads is on schedule, read from our own records every 10 minutes: the late sources by name, the server's own health check, the newest check of DOL's case record, and every source with when we last read it and the newest data it holds.",
+      "Whether the site is running and its data is current: any source that's late by name, the server's own health check, and every source with the newest data it holds.",
   },
   // llms.txt's "Product"
   // known-routes.json has never listed the homepage: its readers add "/" themselves.

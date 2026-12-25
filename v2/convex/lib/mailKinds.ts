@@ -76,7 +76,7 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
   uscis: {
     name: "USCIS receipt alerts",
     one: "USCIS receipt alert",
-    what: "When USCIS changes the status of a receipt you watch. We check every hour and after USCIS's overnight updates.",
+    what: "When USCIS changes the status of a receipt you watch, usually within the hour.",
     when: "When it changes",
     start: { label: "Check a receipt", href: "/uscis-case-status" },
   },
