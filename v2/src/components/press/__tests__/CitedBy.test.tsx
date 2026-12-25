@@ -25,6 +25,12 @@ describe("CitedBy", () => {
     expect(link.querySelector("svg")?.getAttribute("class")).toMatch(/(^|\s)inline(\s|$)/);
   });
 
+  it("gives the month alone where the outlet prints no day", () => {
+    const { container } = render(<CitedBy path="/perm-countries" />);
+    expect(container.textContent?.replace(/\s+/g, " ")).toContain("Reuters used these figures in its chart of PERM applications by the applicants' citizenship");
+    expect(container.textContent).toContain("published in October 2026.");
+  });
+
   it("shows nothing on a page no story used", () => {
     const { container } = render(<CitedBy path="/perm-wages" />);
     expect(container.textContent).toBe("");
@@ -65,7 +71,7 @@ describe("the coverage list", () => {
     for (const c of COVERAGE) {
       expect(c.href.startsWith("https://")).toBe(true);
       expect(c.href, c.href).not.toMatch(/inkl\.com|news\.google|msn\.com\/.*\/ar-|yahoo\.com/);
-      expect(c.published).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(c.published).toMatch(/^\d{4}-\d{2}(-\d{2})?$/);
       for (const p of c.pages) expect(isStatic(p) || EMPLOYER_PAGE.test(p), p).toBe(true);
     }
   });

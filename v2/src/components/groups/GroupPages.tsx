@@ -131,7 +131,8 @@ export function groupIndexMetadata(kind: GroupKind): Metadata {
   };
 }
 
-export async function GroupIndexPage({ kind }: { kind: GroupKind }) {
+/** `cited`: the line naming the stories that used this index's figures, under its coverage note. */
+export async function GroupIndexPage({ kind, cited }: { kind: GroupKind; cited?: React.ReactNode }) {
   const c = COPY[kind];
   const path = GROUP_PATH[kind];
   const [groups, held] = await Promise.all([listGroups(kind), groupYears(kind)]);
@@ -257,7 +258,8 @@ export async function GroupIndexPage({ kind }: { kind: GroupKind }) {
           </section>
         </>
       )}
-      <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">{c.coverage}</p>
+      <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">{c.coverage}</p>{" "}
+      {cited}{" "}
       <DataProvenance datasets={["perm-cases"]} />
     </div>
   );

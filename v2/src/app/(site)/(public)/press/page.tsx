@@ -28,7 +28,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { HOLD_STATUS, heldRanking, longDate } from "@/lib/employerStages";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { COVERAGE } from "@/lib/press/coverage";
+import { COVERAGE, publishedWords } from "@/lib/press/coverage";
 import { PAGE_CARD_ALT, pageCardUrl, type PageCardSlug } from "@/lib/pageCards";
 import { pressCreditHtml } from "@/lib/pressCredit";
 import { pageName } from "@/lib/siteMap";
@@ -285,7 +285,7 @@ export default async function PressPage() {
           {[...COVERAGE].sort((x, y) => y.published.localeCompare(x.published)).map((c) => (
             <li key={c.href} className="py-3">
               <p className="text-base text-muted-foreground">
-                {c.outlet}, {longDate(c.published)}
+                {c.outlet}, {publishedWords(c)}
                 {c.byUs ? ", written by our founders" : null}
               </p>{" "}
               <a href={c.href} target="_blank" rel="noopener noreferrer" className={`${link} inline-flex min-h-11 items-center text-lg`}>
