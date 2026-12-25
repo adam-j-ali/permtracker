@@ -261,6 +261,7 @@ export const CLIENT_CASE_FIELDS = [
   "liveStatusSeenAt",
   "liveStatusChangedAt",
   "liveStatusIsFinal",
+  "dolFiledOn",
   "pwdFilingDate",
   "pwdDeterminationDate",
   "pwdExpirationDate",
@@ -443,6 +444,7 @@ export interface SharedViewPart {
 
 /** The fields only a case with a PERM or an I-140 holds, among the dates the shared view carries. */
 const EMPLOYMENT_DATES = [
+  "dolFiledOn",
   "pwdFilingDate",
   "pwdDeterminationDate",
   "pwdExpirationDate",
@@ -532,6 +534,7 @@ export const SHARED_VIEW_PARTS: readonly SharedViewPart[] = [
   {
     says: "The date of each step, from the wage request and the recruitment to the card, with the kind of each recruitment step.",
     fields: [
+      "dolFiledOn",
       "pwdFilingDate",
       "pwdDeterminationDate",
       "pwdExpirationDate",

@@ -1,4 +1,3 @@
-import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { stationName } from "@/lib/greenCard/stationName";
 import { immediateRelative, roadEstimateLines, roadStepAsks, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
@@ -34,7 +33,7 @@ import {
 import { i140PremiumCounts, premiumDeadline } from "@convex/lib/perm/calculators/premiumClock";
 import { i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
-import { parseCaseNumber } from "@/lib/permCaseNumber";
+import { dolFiledDays, type DolWaitCase } from "@/lib/dolWait";
 import { casePlaceHref } from "@/lib/placeInLine";
 import type { PlanAnswer, PlanCategory, PlanCountry, PlanQuery } from "@/lib/planQuery";
 import { getI140ProcessingTime, getPremiumBusinessDays, PROCESSING_TIMES_AS_OF, type I140Category } from "@/lib/processing-times/i140ProcessingTimes";
@@ -697,12 +696,11 @@ export interface CompareContext {
   today: string;
 }
 
-/** A DOL case number's line: a PERM or a wage request, from its case's dates (the number's own filing day otherwise). */
+/** A DOL case number's line: a PERM or a wage request, from its case's dates (DOL's record of the number, then the number's own day, otherwise). */
 export function caseCompare(c: HomeCaseInput, step: "perm" | "pwd", ctx: CompareContext): string | null {
   const usual = dolUsual(step, ctx.plan);
   if (!usual) return null;
-  const number = step === "perm" ? (holdsWageRequest(c) ? null : (c.caseNumber ?? null)) : (c.pwdCaseNumber ?? null);
-  const filed = dateIn(c, step === "perm" ? "eta9089FilingDate" : "pwdFilingDate") ?? (number ? (parseCaseNumber(number)?.filingDate ?? null) : null);
+  const filed = dolFiledDays(c as DolWaitCase)[step];
   const decided = step === "perm" ? firstDate(c, ["eta9089CertificationDate", "eta9089DenialDate"]) : dateIn(c, "pwdDeterminationDate");
   // DOL's final word with no decision day on the case: its days can't be counted.
   if (step === "perm" && !decided && c.liveStatus && /certified|denied|withdrawn/i.test(c.liveStatus)) return null;

@@ -47,6 +47,8 @@ export interface HomeCaseInput extends RoadCase {
   caseNumber?: string | null;
   pwdCaseNumber?: string | null;
   liveStatus?: string | null;
+  /** The day DOL's record says the watched number was filed. */
+  dolFiledOn?: string | null;
   liveStatusSeenAt?: number | null;
   watchEnabled?: boolean | null;
   /** This month's Final Action reading, put on the case with `visaCurrent` (src/lib/visaAvailability.ts withVisaCurrent). */

@@ -403,6 +403,7 @@ const caseCreateArgs = {
       "liveStatusSeenAt",
       "liveStatusChangedAt",
       "liveStatusIsFinal",
+      "dolFiledOn",
       "watchEnabled",
       "eta9089CertificationFrom",
       "dolCertificationDate",
@@ -1652,6 +1653,7 @@ export const update = mutation({
       updates.liveStatusSeenAt = undefined;
       updates.liveStatusChangedAt = undefined;
       updates.liveStatusIsFinal = undefined;
+      updates.dolFiledOn = undefined;
     }
 
     // The older I-140 category follows a new preference category, so what reads it still agrees. A cleared one (null,

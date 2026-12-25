@@ -63,7 +63,7 @@ import {
 } from "../src/lib/flagCaseNumber";
 import { canonicalStatus, isApproval } from "../src/lib/caseStatusVocabulary";
 import { placeholders, query, type Row, type Statement } from "./lib/publicMirror";
-import { dayDolActed } from "./lib/alertNextSteps";
+import { dayDolActed, filingDayOnRecord } from "./lib/alertNextSteps";
 import { recordError } from "./lib/errorRecording";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import { queueSavedCaseNote } from "./congratsNotes";
@@ -97,6 +97,12 @@ const READ_RESERVE_BYTES = 4 * 1024 * 1024;
 /** The IN-list size per mirror statement, so a single round trip stays bounded. */
 const MIRROR_CHUNK = 200;
 
+/**
+ * A case saved from this day on (Dec 25 2026, midnight Eastern) takes DOL's filing day at the first sweep that finds it.
+ * An older one takes it when its status next moves.
+ */
+export const FILED_DAY_FROM = Date.parse("2026-12-25T05:00:00Z");
+
 /** One watchable saved case, reduced to what the sweep and the union need. */
 export interface AppWatchRow {
   caseId: Id<"cases">;
@@ -110,6 +116,8 @@ export interface AppWatchRow {
    * (convex/certificationFromDol.ts).
    */
   wantsCertificationDay: boolean;
+  /** A PERM or wage request saved since FILED_DAY_FROM with no filing day from DOL's record yet. */
+  wantsFiledDay: boolean;
 }
 
 /**
@@ -192,6 +200,7 @@ export async function collectWatchableCases(
       caseNumber,
       liveStatus: c.liveStatus,
       wantsCertificationDay: programOf(caseNumber) === "perm" && !(c.eta9089CertificationDate && c.eta9089CertificationFrom) && c.caseStatus !== "closed",
+      wantsFiledDay: c.dolFiledOn === undefined && c._creationTime >= FILED_DAY_FROM && ["perm", "pwd"].includes(programOf(caseNumber)),
     });
     if (rows.length >= APP_WATCH_CAP) return { rows, capped: true };
   }
@@ -210,6 +219,7 @@ export const watchableCases = internalQuery({
         caseNumber: v.string(),
         liveStatus: v.optional(v.string()),
         wantsCertificationDay: v.boolean(),
+        wantsFiledDay: v.boolean(),
       }),
     ),
     capped: v.boolean(),
@@ -223,6 +233,7 @@ export const watchableCases = internalQuery({
         caseNumber: r.caseNumber,
         liveStatus: r.liveStatus,
         wantsCertificationDay: r.wantsCertificationDay,
+        wantsFiledDay: r.wantsFiledDay,
       })),
       capped,
     };
@@ -320,7 +331,7 @@ export const sweepAppCaseStatuses = internalAction({
         const marks = placeholders(part.length);
         if (!marks) continue;
         statements.push({
-          sql: `SELECT case_number, current_status, is_final
+          sql: `SELECT case_number, current_status, is_final, submitted_date, filing_date
                   FROM ${statusTableFor(program)} WHERE case_number IN (${marks})`,
           args: part,
         });
@@ -331,7 +342,7 @@ export const sweepAppCaseStatuses = internalAction({
     }
 
     const mirror: Row[] = (await query(statements)).flat();
-    const nowByCase = new Map<string, { status: string; isFinal: boolean }>();
+    const nowByCase = new Map<string, { status: string; isFinal: boolean; filedOn: string | null }>();
     for (const row of mirror) {
       const numKey = str(row.case_number);
       const status = str(row.current_status);
@@ -339,6 +350,8 @@ export const sweepAppCaseStatuses = internalAction({
       nowByCase.set(numKey, {
         status: canonicalStatus(status),
         isFinal: isFinalFlag(row.is_final),
+        // Only a PERM's or a wage request's: an H-2A's number carries its job order's day, never its own.
+        filedOn: ["perm", "pwd"].includes(programOf(numKey)) ? filingDayOnRecord(str(row.submitted_date), str(row.filing_date)) : null,
       });
     }
 
@@ -359,19 +372,27 @@ export const sweepAppCaseStatuses = internalAction({
           caseId: r.caseId,
           status: current.status,
           isFinal: current.isFinal,
+          ...(current.filedOn ? { filedOn: current.filedOn } : {}),
         });
         seeded += 1;
         continue;
       }
 
-      // No change since we last recorded DOL's word on this case.
-      if (r.liveStatus === current.status) continue;
+      // No change since we last recorded DOL's word on this case. One whose status was noted as it was added (myRoad's
+      // noteDolStatus) still has its filing day to take.
+      if (r.liveStatus === current.status) {
+        if (r.wantsFiledDay && current.filedOn) {
+          await ctx.runMutation(internal.appCaseWatch.recordFiledDay, { caseId: r.caseId, caseNumber: r.caseNumber, filedOn: current.filedOn });
+        }
+        continue;
+      }
 
       const res = await ctx.runMutation(internal.appCaseWatch.recordLiveChange, {
         caseId: r.caseId,
         previousStatus: r.liveStatus,
         status: current.status,
         isFinal: current.isFinal,
+        ...(current.filedOn ? { filedOn: current.filedOn } : {}),
         // A certification running out on its own clock is recorded and told to no one, as every case alert does
         // (convex/lib/caseWatchRules.ts).
         ...(isLapse(r.liveStatus, current.status) ? { quiet: true } : {}),
@@ -427,6 +448,8 @@ export const seedLiveStatus = internalMutation({
     caseId: v.id("cases"),
     status: v.string(),
     isFinal: v.boolean(),
+    /** The day DOL's record says it was filed, when it holds one. */
+    filedOn: v.optional(v.string()),
   },
   returns: v.boolean(),
   handler: async (ctx, args) => {
@@ -442,7 +465,23 @@ export const seedLiveStatus = internalMutation({
       liveStatusSeenAt: Date.now(),
       liveStatusChangedAt: undefined,
       liveStatusIsFinal: args.isFinal,
+      ...(args.filedOn ? { dolFiledOn: args.filedOn } : {}),
     });
+    return true;
+  },
+});
+
+/**
+ * Record the day DOL's record says a watched number was filed, silently: no `updatedAt`, no notice. Nothing when the
+ * case stopped qualifying, already holds a day, or has taken another number since the read.
+ */
+export const recordFiledDay = internalMutation({
+  args: { caseId: v.id("cases"), caseNumber: v.string(), filedOn: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const caseDoc = await ctx.db.get(args.caseId);
+    if (!stillWatchable(caseDoc) || caseDoc.dolFiledOn !== undefined || watchedNumberOf(caseDoc) !== args.caseNumber) return false;
+    await ctx.db.patch(args.caseId, { dolFiledOn: args.filedOn });
     return true;
   },
 });
@@ -464,6 +503,8 @@ export const recordLiveChange = internalMutation({
     previousStatus: v.string(),
     status: v.string(),
     isFinal: v.boolean(),
+    /** The day DOL's record says it was filed, when it holds one. */
+    filedOn: v.optional(v.string()),
     /** Record the change and tell no one: a certification lapsing on its own clock. */
     quiet: v.optional(v.boolean()),
   },
@@ -493,6 +534,7 @@ export const recordLiveChange = internalMutation({
       // A real move: for a case now at RFI ISSUED, the day its RFI clock starts (caseStepInputOf).
       liveStatusChangedAt: now,
       liveStatusIsFinal: args.isFinal,
+      ...(args.filedOn ? { dolFiledOn: args.filedOn } : {}),
       updatedAt: now,
     });
 

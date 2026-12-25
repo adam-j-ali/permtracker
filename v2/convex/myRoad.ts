@@ -642,7 +642,7 @@ export const add = mutation({
       ...(placed.kind === "nvc" && !road.greenCardPath && !road.i485ReceiptNumber && !road.i485FilingDate ? { greenCardPath: "consular" as const } : {}),
       // The number DOL's status is read for, and that status starts over with it, as an edit's does (cases.update).
       ...(watched !== null && dolNumberKey(watched) !== dolNumberKey(road.caseNumber)
-        ? { caseNumber: watched, liveStatus: undefined, liveStatusSeenAt: undefined, liveStatusChangedAt: undefined, liveStatusIsFinal: undefined }
+        ? { caseNumber: watched, liveStatus: undefined, liveStatusSeenAt: undefined, liveStatusChangedAt: undefined, liveStatusIsFinal: undefined, dolFiledOn: undefined }
         : {}),
       updatedAt: Date.now(),
     });
