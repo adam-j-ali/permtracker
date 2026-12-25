@@ -523,7 +523,6 @@ export default async function PermDenialRiskPage() {
                   </h3>{" "}
                   <DenialReach
                     className="mt-4"
-                    label="Denial reach by offered wage"
                     unitLabel="Wage band"
                     caption="Each offered-wage band's share of decided cases and share of all denials"
                     rows={wageForReach.map((r) => ({
@@ -541,7 +540,6 @@ export default async function PermDenialRiskPage() {
                   </h3>{" "}
                   <DenialReach
                     className="mt-4"
-                    label="Denial reach by declared factor"
                     unitLabel="Declared factor"
                     caption="Each declared factor's share of decided cases and share of all denials"
                     rows={risk.byFlag.map((r) => ({
@@ -554,10 +552,10 @@ export default async function PermDenialRiskPage() {
                   />
                 </div>
               </div>
-              <FinePrint summary="How these bars sum" className="mt-6">
+              <FinePrint summary="How these shares sum" className="mt-6">
                 <p>
                   The declared factors overlap, and most cases declare none
-                  of them, so those bars don&apos;t sum to the field. The wage
+                  of them, so those shares don&apos;t sum to the field. The wage
                   bands do, apart from{" "}
                   {(baseline.decided -
                     wageForReach.reduce((n, r) => n + r.decided, 0)).toLocaleString("en-US")}{" "}

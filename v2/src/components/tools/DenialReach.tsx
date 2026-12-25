@@ -1,39 +1,19 @@
 "use client";
 
-import { Fragment, useMemo } from "react";
+import { useMemo } from "react";
 
-import { ChartTips } from "@/components/data/ChartTips";
 import { formatInt } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { FoldedFigures } from "@/components/ui/phone-table";
-
-import { DataView } from "./DataView";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
- * Rate against reach: the half of a denial factor every risk tool leaves out.
+ * Rate against reach: the half of a denial factor a ranking by rate leaves out.
  *
- * A ranking by denial rate says a part-time position is the riskiest thing in
- * DOL's files, at 54%. It is also the rarest: 396 decided cases out of
- * 355,130, and 215 denials out of 11,357. Read the rate alone and you would
- * spend your attention on a factor that explains 1.9% of denials. The three
- * questions the ETA-9089 asks about, which are the three factors a "risk
- * score" is built from, together account for 4.8% of them.
- *
- * Meanwhile the offered wage, which no risk tool leads with, sorts the pile:
- * jobs under $60,000 are 31.7% of decided cases and 51.6% of all denials.
- *
- * Both facts are true and neither is the whole picture, which is why they are
- * drawn side by side and never combined. Multiplying a rate by a prevalence
- * to get "expected denials" would produce one number that reads as a
- * prediction, which this page exists not to publish.
- *
- * TWO SERIES, TWO TREATMENTS, NOT TWO OPACITIES. The bars mean opposite
- * things when they differ: taller-solid than outline is a factor
- * over-represented among denials, the reverse is under-represented. A pair
- * separated only by alpha would get one caption and be read as one thing, so
- * reach is an outlined bar and denials are a solid one, and each carries its
- * own label.
+ * A factor can carry the highest denial rate and be so rare that it explains almost none of the denials, so each row
+ * prints both shares side by side: of decided cases, and of all denials. They're never multiplied into one "expected
+ * denials" figure, which would read as a prediction. A table, because comparing the two shares is reading two numbers;
+ * the denial rates beside it are the picture.
  */
 
 export interface ReachRow {
@@ -50,7 +30,6 @@ export interface DenialReachProps {
   totalDecided: number;
   /** Every denial in the corpus, the denominator for the share of denials. */
   totalDenied: number;
-  label: string;
   unitLabel: string;
   caption: string;
   className?: string;
@@ -69,7 +48,6 @@ export function DenialReach({
   rows,
   totalDecided,
   totalDenied,
-  label,
   unitLabel,
   caption,
   className,
@@ -84,72 +62,8 @@ export function DenialReach({
     [rows, totalDecided, totalDenied],
   );
 
-  // Scale both series against the same maximum or the comparison is a lie.
-  const max = Math.max(1, ...computed.map((c) => Math.max(c.reach, c.share)));
-
-  const chart = (
-    <div>
-      <ChartTips label={label}>
-      <ul className="space-y-3 sm:space-y-5">
-        {/* Array items render with nothing between them, so the last line of
-            one row reaches an extractor glued to the next row's label. A
-            whitespace-only text node is not laid out as a list item. */}
-        {computed.map((c) => (
-          <Fragment key={c.label}>
-            {" "}
-            <li data-tip={`${c.label}\n${formatInt(c.denied)} of ${formatInt(c.decided)} denied\n${pct(c.reach)} of all decided cases\n${pct(c.share)} of all denials`}>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <p className="font-bold">{keepWhole(c.label)}</p>{" "}
-              <p className="font-mono text-sm tabular-nums text-muted-foreground">
-                {formatInt(c.denied)} of {formatInt(c.decided)} denied
-              </p>
-            </div>
-            <div className="mt-2 space-y-1.5">
-              <div className="flex items-center gap-3">
-                <div className="h-4 min-w-0 flex-1">
-                  <div
-                    className="h-full border-input bg-background border"
-                    style={{ width: `${(c.reach / max) * 100}%` }}
-                    role="img"
-                    aria-label={`${pct(c.reach)} of all decided cases`}
-                  />
-                </div>
-                <p className="w-32 shrink-0 font-mono text-sm tabular-nums text-muted-foreground">
-                  {pct(c.reach)} of cases
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="h-4 min-w-0 flex-1">
-                  <div
-                    className="h-full border-input bg-data-good-ink border"
-                    style={{ width: `${(c.share / max) * 100}%` }}
-                    role="img"
-                    aria-label={`${pct(c.share)} of all denials`}
-                  />
-                </div>
-                <p className="w-32 shrink-0 font-mono text-sm font-bold tabular-nums">
-                  {pct(c.share)} of denials
-                </p>
-              </div>
-            </div>
-            {c.note ? (
-              <p className="mt-2 text-sm leading-snug text-muted-foreground">{keepWhole(c.note)}</p>
-            ) : null}
-            </li>
-          </Fragment>
-        ))}
-      </ul>
-      </ChartTips>{" "}
-      <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-        Outlined is the {unitLabel.toLowerCase()}&apos;s share of decided cases,
-        solid its share of denials. Solid longer than outlined means denials
-        concentrate there.
-      </p>
-    </div>
-  );
-
-  const table = (
-    <ScrollBox label={caption}>
+  return (
+    <ScrollBox label={caption} className={className}>
       <table className="w-full border-t-2 border-[var(--object-border)] text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="dark border-b border-black bg-[#141414] text-foreground">
@@ -176,6 +90,7 @@ export function DenialReach({
             <tr key={c.label} className="border-t border-border/40">
               <td className="p-3 font-bold max-sm:w-full max-sm:px-2 max-sm:align-top">
                 {keepWhole(c.label)}{" "}
+                {c.note ? <p className="mt-1 text-sm font-normal text-muted-foreground">{keepWhole(c.note)}</p> : null}{" "}
                 {/* A phone shows the two shares, which the module is about; the counts print under the name. */}
                 <FoldedFigures
                   items={[
@@ -193,16 +108,5 @@ export function DenialReach({
         </tbody>
       </table>
     </ScrollBox>
-  );
-
-  return (
-    <DataView
-      label={label}
-      chartLabel="Bars"
-      tableLabel="Figures"
-      chart={chart}
-      table={table}
-      className={className}
-    />
   );
 }
