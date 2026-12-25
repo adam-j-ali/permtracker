@@ -768,13 +768,8 @@ function Peers({
 }) {
   const decided = peers.share === null ? null : Math.round(Math.min(1, Math.max(0, peers.share)) * 100);
   const yoursDecided = peers.standing === "ahead" || peers.standing === "decided";
-  // The person's own side of the bar, in lime: the house colour for "you". The sentence under it says the same in words.
-  const you = (
-    <>
-      {" "}
-      <span className="border-2 border-foreground bg-primary px-1.5 text-primary-foreground">You</span>
-    </>
-  );
+  // Where the person is, in the house colour for "you", beside the bar.
+  const yours = peers.standing === "waiting" ? "You're still waiting" : yoursDecided ? "Yours is decided" : null;
   return (
     <section aria-labelledby="people-like-you" data-tour="gc-peers">
       <Sub id="people-like-you" className="font-heading text-xl font-bold">
@@ -783,21 +778,19 @@ function Peers({
       <ForCase whose={whose} />{" "}
       {peers.spread ? <PeerSpreadChart s={peers.spread} step={step} /> : null}{" "}
       {decided === null || peers.spread ? null : (
-        <div aria-hidden="true" className="mt-4">
-          <div className="flex h-5 border-2 border-foreground">
-            <span className="bg-[var(--chart-green)]" style={{ width: `${decided}%` }} />{" "}
-            <span className="flex-1 bg-[var(--chart-yellow)]" />
-          </div>{" "}
-          <div className="mt-1.5 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm font-semibold">
-            <span data-peer-side="decided">
-              Decided
-              {yoursDecided ? you : null}
-            </span>{" "}
-            <span data-peer-side="waiting">
-              Still waiting
-              {peers.standing === "waiting" ? you : null}
-            </span>
-          </div>
+        <div className="mt-4">
+          <ChartTips label="How much of your filing month is decided">
+            <div role="img" aria-label={`${decided}% decided, ${100 - decided}% still waiting`} data-tip={`${decided}% decided\n${100 - decided}% still waiting`} className="relative flex h-9 border-2 border-foreground">
+              <span className="bg-[var(--chart-green)]" style={{ width: `${decided}%` }} />{" "}
+              <span className="flex-1 bg-[var(--chart-yellow)]" />{" "}
+              <span aria-hidden="true" className="absolute inset-y-0 left-2 flex items-center text-base font-bold text-black">{`${decided}% decided`}</span>
+            </div>
+          </ChartTips>{" "}
+          {yours ? (
+            <p className="mt-2 text-sm font-semibold" data-peer-side={peers.standing === "waiting" ? "waiting" : "decided"}>
+              <span className="border-2 border-foreground bg-primary px-1.5 text-primary-foreground">{yours}</span>
+            </p>
+          ) : null}
         </div>
       )}{" "}
       <p className="mt-3 text-base leading-relaxed">
