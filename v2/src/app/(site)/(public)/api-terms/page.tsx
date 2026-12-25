@@ -79,7 +79,7 @@ export default function ApiTermsPage() {
         <PagePicture name="plug" />{" "}
         <h1 className={PAGE_TITLE}>API terms</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: November 5, 2026
+          Effective Date: December 25, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}

@@ -1752,9 +1752,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                     const years = factsheet.find((f) => f.line.key === line.key)?.cols ?? [];
                     const cols = yearsThenQuarters(years, medianColumns(points, quarterHref), points[0]!.slot);
                     const whole = cols.filter((c) => c.tone === "blue");
+                    // Over a dozen columns can't label themselves in half the row: that chart takes the whole row.
+                    const wide = lines.length === 1 || cols.length > 12;
                     return (
                       <Fragment key={line.key}>
-                        <li className="object min-w-0 p-4 sm:p-5">
+                        <li className={wide && lines.length > 1 ? "object min-w-0 p-4 sm:p-5 md:col-span-2" : "object min-w-0 p-4 sm:p-5"}>
                           <p className="font-heading text-lg font-bold">{keepWhole(line.label)}{" "}</p>{" "}
                           <ColumnChart
                             columns={cols}
@@ -1763,7 +1765,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                             last={cols[cols.length - 1]!.key}
                             unit="months"
                             showMax={false}
-                            topsFrom={lines.length > 1 ? "xl" : "sm"}
+                            topsFrom={wide ? "sm" : "xl"}
                             className="mt-3"
                           />{" "}
                           {whole.length > 0 ? (

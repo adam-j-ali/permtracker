@@ -265,7 +265,7 @@ function RoadCard({ c, today, compact, kind, name }: { c: MyCaseCard; today: str
             {g.here?.state === "now" ? (
               <>
                 <span className={cn("font-heading font-bold tabular-nums text-foreground", compact ? "text-xl" : "text-3xl")}>{dayCount(g.since.days)}</span>
-                {" so far. "}
+                {" ago: "}
               </>
             ) : null}
             {/* A denial already named above ("PERM denied") is dated only. */}

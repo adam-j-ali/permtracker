@@ -6,13 +6,13 @@ export type EmployerShot = "email" | "company" | "case";
 export const EMPLOYER_SHOTS: Record<EmployerShot, { shots: WindowShots; alt: string; captured?: string }> = {
   "email": {
     shots: {
-      light: { src: "/images/employers/email-light.webp", width: 1680, height: 1992 },
-      dark: { src: "/images/employers/email-dark.webp", width: 1680, height: 1992 },
-      narrowLight: { src: "/images/employers/email-light-phone.webp", width: 708, height: 1204 },
-      narrowDark: { src: "/images/employers/email-dark-phone.webp", width: 708, height: 1204 },
+      light: { src: "/images/employers/email-light.webp", width: 1680, height: 2160 },
+      dark: { src: "/images/employers/email-dark.webp", width: 1680, height: 2160 },
+      narrowLight: { src: "/images/employers/email-light-phone.webp", width: 700, height: 1290 },
+      narrowDark: { src: "/images/employers/email-dark-phone.webp", width: 700, height: 1290 },
     },
     alt: "An example of the email, for a sample company, Halcyon Robotics. DOL certified 2 of its cases, each listed by its case number with its job title and filing month. DOL sent a request for information on 1 of its cases. Its 14 pending cases today: 2 at RFI or other review, 12 waiting for an analyst.",
-    captured: "2026-11-13",
+    captured: "2026-12-25",
   },
   "company": {
     shots: {

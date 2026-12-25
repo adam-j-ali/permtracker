@@ -90,8 +90,12 @@ import {
   SocLookupSchema,
   VisaBulletinSchema,
   WebhookCreatedSchema,
+  WebhookDeliveriesSchema,
   WebhookListSchema,
+  WebhookQueuedSchema,
 } from "./schemas";
+import { SAMPLE_DELIVERIES, SAMPLE_ENDPOINT_ID, SAMPLE_QUEUED } from "./webhookSamples";
+import { DELIVERIES_PER_PAGE } from "@convex/lib/webhookSign";
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
@@ -223,6 +227,9 @@ const TIME: ParamDoc = {
 };
 
 const FORM: ParamDoc = { name: "form", in: "query", required: false, description: "A USCIS form, like I-485, I-765 or I-130. I-485 when left out.", example: "I-485", minLength: 4, maxLength: 12 };
+
+const ENDPOINT_ID: ParamDoc = { name: "id", in: "path", required: true, description: "The endpoint's id, from the list of webhooks.", example: SAMPLE_ENDPOINT_ID, maxLength: 64 };
+const SENDS_AN_HOUR = "An account may send 20 test events and resends an hour, from Settings and the API together.";
 
 /** The watches list as the API answers it (convex/webhooks.ts apiList), a receipt number USCIS hasn't issued. */
 const WATCH_LIST_EXAMPLE = {
@@ -399,9 +406,9 @@ const SIGNATURE_HEADERS = [
 
 /** The test Settings sends to one endpoint (convex/webhooks.ts sendTest): no endpoint asks for it, and any can get it. */
 const WEBHOOK_PING = {
-  summary: "A test event, sent from Settings",
+  summary: "A test event you asked for",
   description:
-    "A test from the Send test button in Settings, to that one endpoint. No endpoint asks for it and any endpoint can get it, so a handler that reads type should answer it with a 2xx.",
+    "A test from the Send test button in Settings or POST /webhooks/{id}/test, to that one endpoint. No endpoint asks for it and any endpoint can get it, so a handler that reads type should answer it with a 2xx.",
   schema: z.object({ message: z.string().describe("A line saying it's a test.") }),
   example: { message: WEBHOOK_PING_MESSAGE },
 };
@@ -506,7 +513,7 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     ],
     counted: true,
     countedAs:
-      "Each different case number counts as one call against the day and the month, and the request as one call against the minute. With fewer calls left than numbers sent, the whole request is refused and nothing is counted. A number that isn't a case number, or that couldn't be read, isn't counted.",
+      "Each different case number counts as one call against the day and the month, and the request as one call against the minute, so 500 cases take 20 requests and 500 calls. With fewer calls left than numbers sent, the whole request is refused and nothing is counted. A number that isn't a case number, or that couldn't be read, isn't counted.",
     sandboxOwn: true,
     body: {
       description: `caseNumbers: 1 to ${CASE_BATCH_MAX} DOL case numbers, and nothing else.`,
@@ -1294,11 +1301,58 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     summary: "Delete a webhook endpoint",
     description: "Delete an endpoint and its delivery log. Needs the webhooks scope.",
     example: "/webhooks/jd7abc123def456ghi789",
-    params: [{ name: "id", in: "path", required: true, description: "The endpoint's id, from the list of webhooks.", example: "jd7abc123def456ghi789", maxLength: 64 }],
+    params: [ENDPOINT_ID],
     counted: true,
     scope: "webhooks",
     sandboxOwn: true,
     response: { schema: DoneSchema, schemaName: "Done", example: { deleted: true } },
+  },
+  {
+    id: "listWebhookDeliveries",
+    tag: "Webhooks",
+    path: "/webhooks/{id}/deliveries",
+    summary: "List an endpoint's deliveries",
+    description:
+      "One endpoint's deliveries over the last 30 days, newest first: the event, when it was queued, whether it was delivered, the code your server answered, how many tries it took and when the next one is due. An event's body is never listed. Send next as before for the page after. Needs the webhooks scope.",
+    example: `/webhooks/${SAMPLE_ENDPOINT_ID}/deliveries`,
+    params: [
+      ENDPOINT_ID,
+      { name: "limit", in: "query", required: false, description: `Deliveries to return, 1 to ${DELIVERIES_PER_PAGE}.`, example: 25, type: "integer", minimum: 1, maximum: DELIVERIES_PER_PAGE, default: 25 },
+      { name: "before", in: "query", required: false, description: "The next of the page before.", example: "js7abc123def456ghi789", maxLength: 64 },
+    ],
+    counted: true,
+    scope: "webhooks",
+    sandboxOwn: true,
+    response: { schema: WebhookDeliveriesSchema, schemaName: "WebhookDeliveries", example: SAMPLE_DELIVERIES },
+  },
+  {
+    id: "resendWebhookDelivery",
+    tag: "Webhooks",
+    path: "/webhooks/{id}/deliveries/{deliveryId}/resend",
+    method: "POST",
+    summary: "Send a delivery again",
+    description:
+      `Send one delivered or failed delivery's event to its endpoint again, as a new delivery with the same webhook-id. One still waiting to be sent is refused. ${SENDS_AN_HOUR} Needs the webhooks scope.`,
+    example: `/webhooks/${SAMPLE_ENDPOINT_ID}/deliveries/js7abc123def456ghi789/resend`,
+    params: [ENDPOINT_ID, { name: "deliveryId", in: "path", required: true, description: "The delivery's id, from the endpoint's deliveries.", example: "js7abc123def456ghi789", maxLength: 64 }],
+    counted: true,
+    scope: "webhooks",
+    sandboxOwn: true,
+    response: { schema: WebhookQueuedSchema, schemaName: "WebhookQueued", example: SAMPLE_QUEUED },
+  },
+  {
+    id: "testWebhook",
+    tag: "Webhooks",
+    path: "/webhooks/{id}/test",
+    method: "POST",
+    summary: "Send a test event",
+    description: `Send one signed ping event to an endpoint, whatever events it asks for, to check that your server receives and verifies it. ${SENDS_AN_HOUR} Needs the webhooks scope.`,
+    example: `/webhooks/${SAMPLE_ENDPOINT_ID}/test`,
+    params: [ENDPOINT_ID],
+    counted: true,
+    scope: "webhooks",
+    sandboxOwn: true,
+    response: { schema: WebhookQueuedSchema, schemaName: "WebhookQueued", example: SAMPLE_QUEUED },
   },
   {
     id: "listWatches",
