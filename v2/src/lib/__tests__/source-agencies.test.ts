@@ -20,6 +20,22 @@ const missing = (text: string, names: readonly string[]) => names.filter((n) => 
 const unmapped = (datasets: readonly string[]) => datasets.filter((d) => agencyOfDataset(d) === null);
 const unnamed = (programs: readonly string[]) => programs.filter((p) => !(p in PROGRAM_NAMES));
 
+/** Every page that describes the site. */
+const DESCRIBING = [
+  ...["about", "accessibility", "changelog", "contact", "developers", "editorial-standards", "extension", "faq", "for-attorneys", "for-employers", "glossary", "methodology", "open-data", "press", "status"].map(
+    (p) => `src/app/(site)/(public)/${p}/page.tsx`,
+  ),
+  "src/app/llms.txt/route.ts",
+  "src/components/layout/Footer.tsx",
+];
+
+/** How many agencies a source types as list entries: an object's name or agency, or a string alone in an array. */
+function typedAgencies(source: string): number {
+  const names = SOURCE_AGENCIES.map((a) => a.name.replace(/[()]/g, "\\$&")).join("|");
+  const entry = new RegExp(`(?:(?:name|agency):\\s*|[\\[,]\\s*)["'](?:${names})["'](?=\\s*[,}\\]])`, "g");
+  return source.match(entry)?.length ?? 0;
+}
+
 /** Pages that render the shared list: the marker each must hold. */
 const RENDERED: Array<[string, RegExp]> = [
   ["src/app/(site)/(public)/press/page.tsx", /SOURCE_AGENCIES/],
@@ -33,6 +49,22 @@ const RENDERED: Array<[string, RegExp]> = [
 describe("the pages that describe the site name every source and program", () => {
   it("puts every dataset under an agency or people's reports", () => {
     expect(unmapped(Object.keys(DATASET_COVERAGE))).toEqual([]);
+  });
+
+  it("puts every dataset's agency on the list", () => {
+    const keys = new Set<string>(SOURCE_AGENCIES.map((a) => a.key));
+    const lacking = Object.keys(DATASET_COVERAGE)
+      .map((d) => agencyOfDataset(d))
+      .filter((k) => k !== null && k !== "reports" && !keys.has(k));
+    expect(lacking).toEqual([]);
+  });
+
+  it("types no list of agencies on a page that describes the site", () => {
+    expect(DESCRIBING.filter((path) => typedAgencies(read(path)) > 1)).toEqual([]);
+    // Control: a page with its own list is seen.
+    expect(typedAgencies('const S = [{ name: "Department of Labor" }, { agency: "State Department" }];')).toBe(2);
+    expect(typedAgencies('const NAMES = ["USCIS", "State Department"];')).toBe(2);
+    expect(typedAgencies('<p>USCIS decides this.</p>')).toBe(0);
   });
 
   it("flags a made-up dataset and program", () => {

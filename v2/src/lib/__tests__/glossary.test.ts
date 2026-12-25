@@ -48,9 +48,13 @@ describe("glossary", () => {
     expect(routeExists("/uscis-processing-times/i-999")).toBe(false);
   });
 
-  it("cites only eCFR sections", () => {
+  it("cites a regulation or the agency's own page", () => {
     for (const t of GLOSSARY) {
-      if (t.cite) expect(t.cite.href).toMatch(/^https:\/\/www\.ecfr\.gov\/current\/title-(8|20)\//);
+      if (t.cite) {
+        expect(t.cite.href).toMatch(
+          /^https:\/\/(www\.ecfr\.gov\/current\/title-(8|20|22)\/|www\.uscis\.gov\/|[a-z]{2}\.usembassy\.gov\/)/,
+        );
+      }
     }
   });
 

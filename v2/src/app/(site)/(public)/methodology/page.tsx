@@ -34,6 +34,7 @@ import { getDisclosureStats, getFreshness, type DatasetFreshness } from "@/lib/d
 import { SourceStatusTable } from "@/components/data/SourceStatusTable";
 import { softFail } from "@/lib/softRead";
 import { SOURCE_AGENCIES } from "@/lib/sourceAgencies";
+import { AgencyMark } from "@/components/about/AgencyMark";
 import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 import { MoreText } from "@/components/data/MoreText";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
@@ -390,9 +391,12 @@ export default async function MethodologyPage() {
         <h3 className="mt-8 font-heading text-lg font-bold">Every agency we read</h3>{" "}
         <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 [&>*]:min-w-0">
           {SOURCE_AGENCIES.map((a) => (
-            <li key={a.key} className="text-base leading-relaxed">
-              <span className="font-bold">{a.name}.</span>{" "}
-              <span className="text-soft">{keepWhole(a.what)}.</span>{" "}
+            <li key={a.key} className="flex items-start gap-3 text-base leading-relaxed">
+              <AgencyMark agency={a.key} />{" "}
+              <span className="min-w-0">
+                <span className="font-bold">{a.name}.</span>{" "}
+                <span className="text-soft">{keepWhole(a.what)}.</span>{" "}
+              </span>
             </li>
           ))}
         </ul>
