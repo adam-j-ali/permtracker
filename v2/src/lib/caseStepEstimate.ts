@@ -32,12 +32,14 @@
 
 import { appCaseEstimate, type AppCaseEstimateResult } from "@/lib/appCaseEstimate";
 import { estimatePwdDay, type PwdDayEstimate } from "@/lib/perm";
-import { parseCaseNumber } from "@/lib/permCaseNumber";
+import { dolFiledDays, pastDol } from "@/lib/dolWait";
 import { programOf } from "@/lib/flagCaseNumber";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 import { easternDay } from "@convex/lib/time";
 import { isFinalDolStatus } from "@convex/lib/dolFinal";
-import { eta9089Filed, i140Filed, i485Filed, type FiledInput } from "@convex/lib/perm/filed";
+import { eta9089Filed, type FiledInput } from "@convex/lib/perm/filed";
+
+export { waitsOnDol } from "@/lib/dolWait";
 
 export interface CaseStepInput {
   corpus: AppCaseCorpus | null;
@@ -100,9 +102,6 @@ export interface CaseStepCase extends Omit<FiledInput, "caseBasis"> {
   nvcCaseNumber?: string | null;
 }
 
-/** A step after DOL's, held on the case: an I-140 or I-485 filed, by its day, its number or a decision, or NVC's case made. */
-const pastDol = (c: CaseStepCase): boolean => i140Filed(c) || i485Filed(c) || !!c.nvcReceivedDate || !!c.nvcCaseNumber;
-
 /**
  * The day a case at RFI ISSUED entered it, Eastern: the day the sweep saw it move there (`liveStatusChangedAt`), the
  * same sighting the public case page reads from perm_case_events (rfiEnteredOn). Null for any other status, or for a
@@ -140,27 +139,6 @@ export function caseStepInputOf(c: CaseStepCase, corpus: AppCaseCorpus | null, t
   };
 }
 
-/** Decode a FLAG number's filing day, or null for an empty or malformed one. */
-function decodeDay(num: string | null | undefined): string | null {
-  if (!num) return null;
-  return parseCaseNumber(num)?.filingDate ?? null;
-}
-
-/**
- * Whether a case has something filed with DOL and undecided, from its own fields alone: when the figures behind the
- * estimate couldn't be read, the case page says so for these cases and stays quiet for the rest.
- */
-export function waitsOnDol(input: CaseStepInput): boolean {
-  if (input.caseStatus === "closed" || input.pastDol) return false;
-  const watched = input.caseNumber?.trim() || null;
-  const program = watched ? programOf(watched) : null;
-  if (input.eta9089FilingDate?.trim() || eta9089Filed(input) || program === "perm") {
-    if (input.eta9089CertificationDate || input.eta9089DenialDate) return false;
-    return !(program === "perm" && (input.liveStatusIsFinal === true || isFinalDolStatus(input.liveStatus ?? "")));
-  }
-  return !input.pwdDeterminationDate && !!(input.pwdFilingDate?.trim() || input.pwdCaseNumber?.trim() || program === "pwd");
-}
-
 /**
  * The decision estimate for the step a saved case is waiting on. See the module
  * doc for the dispatch rules.
@@ -175,19 +153,7 @@ export function caseStepEstimate(input: CaseStepInput): CaseStepResult {
   const watched = input.caseNumber?.trim() || null;
   const watchedProgram = watched ? programOf(watched) : null;
 
-  // PERM filing date: the entered ETA-9089 date first, then a recorded G-100,
-  // then the watched number if it is a PERM one.
-  const permFilingDate =
-    input.eta9089FilingDate?.trim() ||
-    decodeDay(input.eta9089CaseNumber) ||
-    (watchedProgram === "perm" ? decodeDay(watched) : null);
-
-  // PWD filing date: the entered wage-request date first, then a recorded
-  // P-100, then the watched number if it is a PWD one.
-  const pwdFilingDate =
-    input.pwdFilingDate?.trim() ||
-    decodeDay(input.pwdCaseNumber) ||
-    (watchedProgram === "pwd" ? decodeDay(watched) : null);
+  const { perm: permFilingDate, pwd: pwdFilingDate } = dolFiledDays(input);
 
   const permLive = watchedProgram === "perm" ? input.liveStatus ?? null : null;
 

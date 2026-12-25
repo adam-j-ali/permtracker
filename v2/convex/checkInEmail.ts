@@ -24,6 +24,7 @@
  * @module convex/checkInEmail
  */
 import { v } from "convex/values";
+import { dolLinesValidator, readDolLines } from "./lib/dolCheck";
 import { finalActionValidator, readFinalActionJson } from "./lib/road/finalActionRead";
 import { render } from "react-email";
 
@@ -121,9 +122,9 @@ export const candidatePage = internalQuery({
  * the send scheduled, all in one transaction.
  */
 export const claimFor = internalMutation({
-  args: { userId: v.id("users"), today: v.string(), delayMs: v.number(), finalAction: v.optional(finalActionValidator) },
+  args: { userId: v.id("users"), today: v.string(), delayMs: v.number(), finalAction: v.optional(finalActionValidator), dolLines: v.optional(dolLinesValidator) },
   returns: v.union(v.literal("scheduled"), v.literal("skipped"), v.literal("refused")),
-  handler: async (ctx, { userId, today, delayMs, finalAction }) => {
+  handler: async (ctx, { userId, today, delayMs, finalAction, dolLines }) => {
     if (!isCheckInDay(today)) return "skipped";
     const user = await ctx.db.get(userId);
     if (!user?.email || user.deletedAt !== undefined) return "skipped";
@@ -139,7 +140,7 @@ export const claimFor = internalMutation({
     if (!(await isActive(ctx, profile, now))) return "skipped";
     if (!(await isEmailVerified(ctx, userId))) return "skipped";
 
-    const content = await noteContentFor(ctx, user, user.email, profile, today, finalAction ?? null);
+    const content = await noteContentFor(ctx, user, user.email, profile, today, finalAction ?? null, dolLines ?? null);
     if (!content) return "skipped";
 
     const pool = await checkAndRecordRateLimit(ctx, "all", BUDGETS.checkIn.key, windowFor("checkIn"));
@@ -185,6 +186,7 @@ export const runCheckIns = internalAction({
     if (!isCheckInDay(today)) return out;
     const now = Date.now();
     const finalAction = (await readFinalActionJson()) ?? undefined;
+    const dolLines = await readDolLines(today);
     let cursor: string | null = null;
     for (let pages = 0; pages < PAGES_PER_RUN; pages++) {
       const page: { ids: Id<"users">[]; continueCursor: string; isDone: boolean } = await ctx.runQuery(
@@ -199,6 +201,7 @@ export const runCheckIns = internalAction({
             today,
             delayMs: out.scheduled * STAGGER_MS,
             finalAction,
+            dolLines,
           });
           out[r] += 1;
         } catch (error) {

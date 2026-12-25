@@ -125,6 +125,11 @@ export function DaySevenCheckIn({
               <EmailKeepWhole>{body.normal}</EmailKeepWhole>
             </Text>
           ) : null}
+          {body.place ? (
+            <Text className="em-text" style={styles.line}>
+              <EmailKeepWhole>{body.place}</EmailKeepWhole>
+            </Text>
+          ) : null}
           {body.watch.map((w) => (
             <Text key={w} className="em-text-body" style={styles.watch}>
               {w}

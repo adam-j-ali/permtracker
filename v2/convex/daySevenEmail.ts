@@ -24,6 +24,7 @@ import { v, type Infer } from "convex/values";
 import { finalActionValidator, parseFinalActionChart, readFinalActionJson } from "./lib/road/finalActionRead";
 import { withFinalAction } from "./lib/road/visaFinalAction";
 import { render } from "react-email";
+import { dolLinesValidator, readDolLines, type DolLines } from "./lib/dolCheck";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -76,6 +77,7 @@ export const contentValidator = v.object({
       title: v.string(),
       step: v.union(v.string(), v.null()),
       normal: v.union(v.string(), v.null()),
+      place: v.optional(v.string()),
       watch: watchValidator,
       href: v.string(),
     }),
@@ -131,6 +133,7 @@ export async function noteContentFor(
   profile: Doc<"userProfiles">,
   today: string,
   finalAction: string | null = null,
+  dolLines: DolLines | null = null,
 ): Promise<DaySevenContent | null> {
   const cases = await ctx.db
     .query("cases")
@@ -151,6 +154,7 @@ export async function noteContentFor(
       mondayEveryWeek: profile.emailWeeklyDigest !== false && !savingEmail(),
     },
     switches: savedFactSwitches(user),
+    dolLines,
     today,
     timezone: profile.timezone,
   });
@@ -161,9 +165,9 @@ export async function noteContentFor(
  * and the send scheduled, all in one transaction.
  */
 export const claimFor = internalMutation({
-  args: { userId: v.id("users"), today: v.string(), delayMs: v.number(), catchUp: v.optional(v.boolean()), finalAction: v.optional(finalActionValidator) },
+  args: { userId: v.id("users"), today: v.string(), delayMs: v.number(), catchUp: v.optional(v.boolean()), finalAction: v.optional(finalActionValidator), dolLines: v.optional(dolLinesValidator) },
   returns: v.union(v.literal("scheduled"), v.literal("skipped"), v.literal("refused")),
-  handler: async (ctx, { userId, today, delayMs, catchUp, finalAction }) => {
+  handler: async (ctx, { userId, today, delayMs, catchUp, finalAction, dolLines }) => {
     const user = await ctx.db.get(userId);
     if (!user?.email || user.deletedAt !== undefined) return "skipped";
     // The day-7 note on the seventh day; the catch-up note only for a waiting account made before CATCH_UP_MADE_BEFORE.
@@ -180,7 +184,7 @@ export const claimFor = internalMutation({
     if (isUserSuspended(profile)) return "skipped";
     if (!(await isEmailVerified(ctx, userId))) return "skipped";
 
-    const content = await noteContentFor(ctx, user, user.email, profile, today, finalAction ?? null);
+    const content = await noteContentFor(ctx, user, user.email, profile, today, finalAction ?? null, dolLines ?? null);
     if (!content) return "skipped";
 
     const pool = await checkAndRecordRateLimit(ctx, "all", BUDGETS.daySeven.key, windowFor("daySeven"));
@@ -253,11 +257,12 @@ export const runDaySevenCatchUp = internalAction({
     if (!daySevenOn() || weekday < 2 || weekday > 5 || today > CATCH_UP_UNTIL) return none;
     const ids = await ctx.runQuery(internal.daySevenEmail.catchUpCandidates, {});
     const finalAction = (await readFinalActionJson()) ?? undefined;
+    const dolLines = await readDolLines(today);
     let { scheduled, skipped, refused } = none;
     for (const userId of ids) {
       if (scheduled >= CATCH_UP_PER_DAY || refused > 0) break;
       try {
-        const r = await ctx.runMutation(internal.daySevenEmail.claimFor, { userId, today, delayMs: scheduled * STAGGER_MS, catchUp: true, finalAction });
+        const r = await ctx.runMutation(internal.daySevenEmail.claimFor, { userId, today, delayMs: scheduled * STAGGER_MS, catchUp: true, finalAction, dolLines });
         if (r === "scheduled") scheduled += 1;
         else if (r === "refused") refused += 1;
         else skipped += 1;
@@ -321,12 +326,13 @@ export const runDaySevenCheck = internalAction({
     const today = easternDay();
     const ids = await ctx.runQuery(internal.daySevenEmail.madeOn, { day: signupDayFor(today) });
     const finalAction = (await readFinalActionJson()) ?? undefined;
+    const dolLines = await readDolLines(today);
     let scheduled = 0;
     let skipped = 0;
     let refused = 0;
     for (const userId of ids) {
       try {
-        const r = await ctx.runMutation(internal.daySevenEmail.claimFor, { userId, today, delayMs: scheduled * STAGGER_MS, finalAction });
+        const r = await ctx.runMutation(internal.daySevenEmail.claimFor, { userId, today, delayMs: scheduled * STAGGER_MS, finalAction, dolLines });
         if (r === "scheduled") scheduled += 1;
         else if (r === "refused") refused += 1;
         else skipped += 1;

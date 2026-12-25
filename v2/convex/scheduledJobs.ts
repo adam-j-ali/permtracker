@@ -58,6 +58,7 @@ import {
   type RawCaseUpdateData,
 } from "./lib/digestHelpers";
 import { estimateMovedLine, estimateMovedOpen, type EmailedEstimate } from "./lib/emailedEstimate";
+import { dolLinesValidator, readDolLines } from "./lib/dolCheck";
 import { digestRoadRowsOf, employerWeekLines, roadDecisionLine, roadDecisionWindow, withDecisionLine, type DigestRoadRow , type WeekNotice } from "./lib/digestRoads";
 import { one, placeholders, rows } from "./lib/publicMirror";
 import { inquiryPostingOf, inquiryPostingValidator, readUscisPosted } from "./lib/uscisPosting";
@@ -759,6 +760,8 @@ export const sendWeeklyDigest = internalAction({
     // The newest Final Action chart, so each road's visa step says whether a number is available (never a filed
     // I-485 standing in for it). Unread, the steps stay open.
     const finalAction = await readFinalActionJson();
+    // Where DOL is in its two lines, for a road waiting there. Unread, the email goes without the line.
+    const dolLines = await readDolLines(easternDay());
     const news = await readWeekNotices().catch((error: unknown) => {
       log.warn("Weekly digest: policy notices unreadable, sent without the road news", { error: error instanceof Error ? error.message : String(error) });
       return [];
@@ -833,6 +836,7 @@ export const sendWeeklyDigest = internalAction({
           const roadRows = await ctx
             .runQuery(internal.scheduledJobs.getDigestRoadsForUser, {
               ...roadArgs,
+              dolLines,
               ...(posting ? { posting } : {}),
               ...(news.length > 0 ? { news } : {}),
             })
@@ -1087,8 +1091,10 @@ export const getDigestRoadsForUser = internalQuery({
     news: v.optional(v.array(v.object({ title: v.string(), type: v.string(), date: v.string(), url: v.string() }))),
     // The newest bulletin's Final Action chart, which decides each road's visa step (convex/lib/road/visaFinalAction.ts).
     finalAction: v.optional(finalActionValidator),
+    // Where DOL is in its PERM and wage request lines (convex/lib/dolCheck.ts).
+    dolLines: v.optional(dolLinesValidator),
   },
-  handler: async (ctx, { userId, today, updatedCaseIds, posting, news, finalAction }): Promise<DigestRoadRow[]> => {
+  handler: async (ctx, { userId, today, updatedCaseIds, posting, news, finalAction, dolLines }): Promise<DigestRoadRow[]> => {
     const cases = await ctx.db
       .query("cases")
       .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
@@ -1097,6 +1103,7 @@ export const getDigestRoadsForUser = internalQuery({
     // subtype, office, label and request date).
     return digestRoadRowsOf(withFinalAction(cases, parseFinalActionChart(finalAction)), new Set<string>(updatedCaseIds), today, (posting ?? null) as UscisPosted | null, news ?? [], {
       roadDays: roadDaysFor(await ctx.db.get("users", userId)),
+      dolLines,
     });
   },
 });
