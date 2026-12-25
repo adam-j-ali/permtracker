@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 
 import { internalQuery } from "./_generated/server";
-import { entitlement } from "./lib/apiPlans";
+import { entitlementFor } from "./lib/apiPlans";
 import { collectWatchableCases } from "./appCaseWatch";
 import { keepsLookingForNext } from "./lib/caseWatchRules";
 
@@ -28,7 +28,7 @@ import { keepsLookingForNext } from "./lib/caseWatchRules";
  * list is capped so a flood of sign-ups cannot turn a 5-minute job into a
  * full sweep.
  */
-export const WATCHED_CAP = 2_000;
+export const WATCHED_CAP = 4_000;
 
 export const watchedCaseNumbers = internalQuery({
   args: {},
@@ -83,7 +83,7 @@ export const watchedCaseNumbers = internalQuery({
           .query("apiAccounts")
           .withIndex("by_account", (q) => q.eq("account", row.account))
           .unique();
-        ok = entitlement(acct?.plan).plan.webhookWatches > 0;
+        ok = entitlementFor(acct).plan.webhookWatches > 0;
         allowed.set(row.account, ok);
       }
       if (!ok) continue;

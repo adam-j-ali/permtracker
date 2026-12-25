@@ -21,7 +21,7 @@ import { fetchQuery } from "convex/nextjs";
 
 import { api } from "@convex/_generated/api";
 import { hashApiKey, parseApiKey } from "@convex/lib/apiKeyFormat";
-import { apiPlan, isApiScope, type ApiPlan, type ApiPlanId, type ApiScope } from "@convex/lib/apiPlans";
+import { apiPlan, isApiScope, withWatchLimit, type ApiPlan, type ApiPlanId, type ApiScope } from "@convex/lib/apiPlans";
 import { checkedLabel } from "@/lib/time";
 
 export type ApiCaller =
@@ -177,7 +177,7 @@ export async function authenticate(request: Request, now = Date.now()): Promise<
       keyId: v.keyId,
       keyHash,
       account: v.account,
-      plan: apiPlan(v.plan),
+      plan: withWatchLimit(apiPlan(v.plan), v.webhookWatches),
       accountPlan: apiPlan(v.accountPlan).id,
       paywall: v.paywall === true,
       // A Convex deployment older than scopes answers without them: the default set.

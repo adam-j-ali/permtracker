@@ -19,6 +19,7 @@ import { api } from "@convex/_generated/api";
 import { NO_WEBHOOKS_MESSAGE } from "@convex/lib/apiPlans";
 import { WEBHOOK_EVENTS, WEBHOOK_EVENT_LABELS, type WebhookEvent } from "@convex/lib/webhookSign";
 import { checkedLabel } from "@/lib/time";
+import { ListPages } from "@/components/ui/list-pages";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -263,11 +264,12 @@ export default function WebhooksSection() {
         description={
           noWebhooks
             ? "Case numbers and employers for case.status_changed and employer.moved."
-            : `Case numbers and employers for case.status_changed and employer.moved. ${mine.planLabel} plan: ${mine.watchesAllowed} watches.`
+            : `Case numbers and employers for case.status_changed and employer.moved. You can watch up to ${mine.watchesAllowed}.`
         }
       >
         {mine.watches.length > 0 && (
-          <ul className="mb-6 divide-y divide-border border-y-2 border-border">
+          <div className="mb-6">
+          <ul id="webhook-watches" className="divide-y divide-border border-y-2 border-border">
             {mine.watches.map((w) => (
               <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
@@ -287,13 +289,15 @@ export default function WebhooksSection() {
                 </Button>
               </li>
             ))}
-          </ul>
+          </ul>{" "}
+          <ListPages listId="webhook-watches" total={mine.watches.length} perPage={25} phonePerPage={10} paramKey="watches" noun="watches" />
+          </div>
         )}
         {noWebhooks ? (
           <p className="text-sm text-muted-foreground">{NO_WEBHOOKS_MESSAGE}</p>
         ) : atWatchLimit ? (
           <p className="text-sm text-muted-foreground">
-            The {mine.planLabel} plan watches {mine.watchesAllowed}. Remove one to add another.
+            You can watch up to {mine.watchesAllowed}. Remove one to add another.
           </p>
         ) : (
           <form
