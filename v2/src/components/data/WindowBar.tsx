@@ -1,3 +1,4 @@
+import { ChartTips } from "@/components/data/ChartTips";
 import { cn } from "@/lib/utils";
 import { likelyLabel, windowPicture, windowWords, type StepWindow } from "@/lib/greenCard/window";
 import { shortDate } from "@convex/lib/months";
@@ -13,8 +14,13 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
   const day = (d: string) => shortDate(d) ?? d;
   // A label near an end of the bar hangs inward, so it never runs off the card on a phone.
   const anchor = (at: number) => (at < 18 ? "translate-x-0" : at > 82 ? "-translate-x-full" : "-translate-x-1/2");
+  const words = windowWords(w, pic, today);
+  // With no likeliest day the shaded span is named itself. Moving a label left by its own share of the bar's width
+  // that it stands at keeps it inside the card wherever the span is.
+  const mid = (pic.from + pic.to) / 2;
   return (
-    <div role="img" aria-label={windowWords(w, pic, today)} className={cn("@container", className)}>
+    <ChartTips label="When this step is likely to end" className={cn("@container", className)}>
+    <div role="img" aria-label={words} data-tip={words.replace(/\. /g, ".\n")}>
       <div aria-hidden="true">
         <div className="relative h-6 text-sm font-semibold">
           <span className={cn("absolute bottom-0 whitespace-nowrap", anchor(pic.today))} style={{ left: `${pic.today}%` }}>
@@ -42,7 +48,11 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
             >
               {likelyLabel(w.likely!, today)}
             </span>
-          ) : null}
+          ) : (
+            <span className="absolute top-0 whitespace-nowrap font-mono text-foreground" style={{ left: `${mid}%`, transform: `translateX(-${mid}%)` }}>
+              {w.to < today ? "Was likely" : "Likely"} {day(w.from)} to {day(w.to)}
+            </span>
+          )}
         </div>
         <div className="flex justify-between font-mono text-sm text-muted-foreground">
           <span>{w.started && w.started === pic.first ? `${w.startedAs ?? "Filed"} ${day(pic.first)}` : day(pic.first)}</span>{" "}
@@ -50,5 +60,6 @@ export function WindowBar({ w, today, className }: { w: StepWindow; today: strin
         </div>
       </div>
     </div>
+    </ChartTips>
   );
 }
