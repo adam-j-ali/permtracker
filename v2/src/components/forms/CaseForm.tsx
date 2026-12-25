@@ -796,7 +796,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         {workVisa ? null : <FormRoad values={formData} complete={formStages.filter((s) => sectionStates[s].isComplete).length} total={formStages.length} />}
 
         {/* The form's help: a tab at the right edge on a computer, a button here on a phone */}
-        <FormHelpPanel />
+        <FormHelpPanel road={workVisa ? null : road} />
 
         {/* Green card, H-1B, H-2A or H-2B: chosen once, when the case is made, while WORK_VISA_CASES_OPEN is on. */}
         {WORK_VISA_CASES_OPEN || workVisa ? <CaseKindChoice mode={mode} kind={kind} onPick={handleKindPick} cw1Open={cw1Open} /> : null}
