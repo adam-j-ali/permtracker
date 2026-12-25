@@ -456,7 +456,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
               <p className="mt-2 max-w-3xl text-base leading-relaxed">
                 <span className="font-heading text-3xl font-bold tabular-nums">{issued.total.toLocaleString("en-US")}</span>{" "}
                 {keepWhole(issued.wholeCategory ? "EB-5 visas (all EB-5, which State doesn't split by set-aside)" : `${cat} visas`)}{" "}
-                {country === "worldwide" ? "to people outside the four countries listed apart" : `to people chargeable ${where}`}{" "}
+                {country === "worldwide" ? "to people outside the four countries listed apart" : `to people chargeable to ${where}`}{" "}
                 from {monthName(issued.from)} to {monthName(issued.to)}, {issued.newest.toLocaleString("en-US")} of them in{" "}
                 {monthName(issued.to)}. Consulates only: a green card granted inside the US isn&apos;t in this count.{" "}
                 <Link href="/visa-issuances" className="link">
