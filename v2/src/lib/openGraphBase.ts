@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SOCIAL_CARD_SIZE, SOCIAL_CARD_CONTENT_TYPE } from "./socialCard";
-import { PAGE_CARD_ALT } from "./pageCards";
+import { PAGE_CARD_ALT, pageCardUrl } from "./pageCards";
 
 /**
  * Shared Open Graph defaults that every per-page `openGraph` override must
@@ -27,7 +27,7 @@ import { PAGE_CARD_ALT } from "./pageCards";
  * `type` through the spread regardless.
  *
  * Image paths are relative to `metadataBase` (set in `src/app/layout.tsx`), so
- * `/opengraph-image` resolves to `https://permtracker.app/opengraph-image`.
+ * `/og/home.jpg` resolves to `https://permtracker.app/og/home.jpg`.
  *
  * CRITICAL: content-detail pages (`createContentDetailPage.tsx`) destructure
  * `images` off this base before spreading so Next.js can merge their per-slug
@@ -40,12 +40,11 @@ import { PAGE_CARD_ALT } from "./pageCards";
  * `type` must match the `contentType` export of `src/app/opengraph-image.tsx`.
  * It is not cosmetic: it lets a scraper know the format without a HEAD request,
  * and this object is the only place it can be added.
- *
- * Exported separately so the Twitter card in `src/app/layout.tsx` can reuse the
- * same descriptor instead of restating the URL and alt text.
  */
 export const socialCardImage = {
-  url: "/opengraph-image",
+  // The home card by its own file name. Messaging apps keep a picture by its address, and /opengraph-image
+  // served an older one for months, so they still draw that one there.
+  url: pageCardUrl("home"),
   width: SOCIAL_CARD_SIZE.width,
   height: SOCIAL_CARD_SIZE.height,
   type: SOCIAL_CARD_CONTENT_TYPE,
