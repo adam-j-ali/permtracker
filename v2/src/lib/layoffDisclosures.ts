@@ -118,19 +118,6 @@ export function outcomeTotal(o: LayoffOutcomes): number {
   return o.certified + o.denied + o.withdrawn;
 }
 
-/**
- * The 100 squares of the share grid: how many of every 100 yeses the busiest
- * employer gave, by the largest remainder, so the two groups always add to 100
- * and a share under half a square still shows as one when it isn't zero.
- */
-export function shareSquares(top: number, total: number): { top: number; rest: number } {
-  if (total <= 0 || top <= 0) return { top: 0, rest: total > 0 ? 100 : 0 };
-  if (top >= total) return { top: 100, rest: 0 };
-  const exact = (top / total) * 100;
-  const squares = Math.min(99, Math.max(1, Math.round(exact)));
-  return { top: squares, rest: 100 - squares };
-}
-
 /** How much of an employer's answered cases said yes, as a word for the table's filter. */
 export function yesBand(e: Pick<LayoffEmployer, "yes" | "answered">): "Every application" | "Most" | "Some" {
   if (e.yes >= e.answered) return "Every application";

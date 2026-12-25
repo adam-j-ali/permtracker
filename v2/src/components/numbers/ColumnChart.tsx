@@ -84,6 +84,7 @@ export function ColumnChart({
   gapKey = "No record for this period",
   partialKey = "Still filling",
   markKey = "A year earlier",
+  format = formatInt,
 }: {
   columns: readonly Column[];
   tone?: ColumnTone;
@@ -115,6 +116,8 @@ export function ColumnChart({
   partialKey?: string;
   /** The key's words and the table's heading for the columns' marks, shown only when a column has one. */
   markKey?: string;
+  /** How a value reads in the largest figure, the image label and the table: a count unless said. */
+  format?: (value: number) => string;
 }) {
   if (columns.length === 0) return null;
   const max = Math.max(1, scaleMax ?? 0, ...columns.filter((c) => !c.gap).map((c) => c.value), ...columns.map((c) => c.mark ?? 0));
@@ -135,12 +138,12 @@ export function ColumnChart({
   const topRoom = topsFrom === "sm" ? "sm:pt-7" : topsFrom === "xl" ? "xl:pt-7" : "pt-7";
   return (
     <div className={cn(grow && "flex flex-1 flex-col", className)}>
-      {showMax ? <p className="text-sm tabular-nums text-muted-foreground">{formatInt(max)}</p> : null}{" "}
+      {showMax ? <p className="text-sm tabular-nums text-muted-foreground">{format(max)}</p> : null}{" "}
       <ChartTips label={label} className={cn(grow && "flex flex-1 flex-col")}>
         <div
           className={cn("mt-1 flex items-end gap-[3px] border-b-2 border-input", height, grow && "flex-1", labelled && topRoom)}
           role="img"
-          aria-label={`${label}: from ${formatInt(Math.min(...columns.filter((c) => !c.gap).map((c) => c.value), max))} to ${formatInt(max)}.`}
+          aria-label={`${label}: from ${format(Math.min(...columns.filter((c) => !c.gap).map((c) => c.value), max))} to ${format(max)}.`}
         >
           {columns.map((c) => {
             if (c.gap) {
@@ -278,7 +281,7 @@ export function ColumnChart({
               <Fragment key={c.key}>
                 <tr>
                   <td>{keepWhole(c.label)}{" "}</td>
-                  <td>{c.gap ? "No record" : `${formatInt(c.value)}${c.partial ? " so far" : ""}`}{" "}</td>
+                  <td>{c.gap ? "No record" : `${format(c.value)}${c.partial ? " so far" : ""}`}{" "}</td>
                   {partNames.map((n, i) => (
                     <td key={n}>{c.gap ? "" : formatInt(c.parts?.[i]?.value ?? 0)}{" "}</td>
                   ))}
