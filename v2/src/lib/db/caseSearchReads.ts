@@ -1743,7 +1743,7 @@ export async function readFlagEmployerStage(
   conds.push(...rest.conds.map((c) => c.replace(/\bc\./g, "")));
   params.push(...rest.params);
   const found = await rows<FlagDbRow>(
-    `SELECT ${FLAG_COLS} FROM ${t.live} INDEXED BY ${t.live}_emp WHERE ${conds.join(" AND ")} ` +
+    `SELECT ${FLAG_COLS} FROM ${t.live} INDEXED BY ${t.live}_emp_open WHERE ${conds.join(" AND ")} ` +
       `ORDER BY filing_date, case_number LIMIT ?`,
     [...params, limit + 1],
   );

@@ -17,8 +17,8 @@ import { softFail } from "@/lib/softRead";
  *
  * Every read is bounded by the employer's own spellings (`employerMatch`,
  * from the nightly `employer_page_map`): the published tables on their covering
- * wage indexes (`WAGE_INDEX`), the live ones on their employer index
- * (`pwd_case_status_emp`, `lca_case_status_emp`). The cost is the employer's
+ * wage indexes (`WAGE_INDEX`), the live ones on an index of their open cases
+ * alone (`openIndex`). The cost is the employer's
  * rows and nothing else, read from the index: the largest H-1B filers hold
  * close to 100,000 LCAs, and the busiest pages regenerate every night.
  *
@@ -67,6 +67,13 @@ const WAGE_INDEX: Record<"perm" | "pwd" | "lca", string> = {
 };
 
 /**
+ * A live table's index of its open cases, by employer (scripts/ingest_pwd_status_direct.py): it holds only the rows
+ * `is_final = 0` names, so the count opens none. On the employer index every case the employer ever had was opened to
+ * see whether it's closed: 10,484 rows for one employer's 198 open LCAs, 1.8 s, against 199 rows (Dec 25 2026).
+ */
+const openIndex = (live: string): string => `${live}_emp_open`;
+
+/**
  * One ledger read on the table's covering index. Until that index is built on the live database (by hand, before the
  * load that would create it) the read goes by the employer index: slower, and the line is kept. Any other failure is
  * the read's answer.
@@ -100,7 +107,7 @@ async function programLine(program: "perm" | "pwd" | "lca", match: EmployerMatch
     ),
     t.live
       ? one<{ n: number | string }>(
-          `SELECT COUNT(*) AS n FROM ${t.live} INDEXED BY ${t.live}_emp WHERE ${where} AND is_final = 0` +
+          `SELECT COUNT(*) AS n FROM ${t.live} INDEXED BY ${openIndex(t.live)} WHERE ${where} AND is_final = 0` +
             (t.visaType ? " AND visa_type = ?" : ""),
           t.visaType ? [...match.args, t.visaType] : match.args,
         ).catch(softFail(`employerPrograms.${program}Pending`, null))
@@ -141,7 +148,7 @@ export async function seasonalLine(match: EmployerMatch): Promise<ProgramLine | 
     getSeasonalTotals(match),
     one<{ n: number | string }>(
       // Applications only, as `seasonal_cases` holds: the H-2B and CW-1 wage requests are left to their own pages.
-      `SELECT COUNT(*) AS n FROM seasonal_case_status INDEXED BY seasonal_case_status_emp WHERE ${match.where} AND is_final = 0 AND ${seasonalApplicationSql()}`,
+      `SELECT COUNT(*) AS n FROM seasonal_case_status INDEXED BY ${openIndex("seasonal_case_status")} WHERE ${match.where} AND is_final = 0 AND ${seasonalApplicationSql()}`,
       match.args,
     ).catch(softFail("employerPrograms.seasonalPending", null)),
   ]);

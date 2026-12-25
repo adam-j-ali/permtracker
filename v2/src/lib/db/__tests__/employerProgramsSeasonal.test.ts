@@ -70,7 +70,7 @@ describe("the seasonal line on an employer page", () => {
     });
     const sqls = one.mock.calls.map((c) => String(c[0]));
     expect(sqls.some((s) => /FROM seasonal_cases INDEXED BY seasonal_cases_emp/.test(s))).toBe(true);
-    expect(sqls.some((s) => /FROM seasonal_case_status INDEXED BY seasonal_case_status_emp .*is_final = 0/.test(s))).toBe(
+    expect(sqls.some((s) => /FROM seasonal_case_status INDEXED BY seasonal_case_status_emp_open .*is_final = 0/.test(s))).toBe(
       true,
     );
     // The median is the middle hourly wage: offset 5 of 11.

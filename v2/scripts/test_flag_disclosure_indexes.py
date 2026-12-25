@@ -104,6 +104,25 @@ def main() -> int:
             except sqlite3.Error as exc:
                 got = f"error: {exc}"
             check(f"USING COVERING INDEX {index} " in got, f"the ledger's {table} {label} opens no row ({got})")
+
+    # An employer's open cases on the three live tables: counted from the index of open cases alone, no row opened
+    # (openIndex, src/lib/db/employerPrograms.ts). Its employer index opened every case the employer ever had: 10,484
+    # rows for 198 open LCAs, Dec 25 2026.
+    import ingest_pwd_status_direct as live
+    status = sqlite3.connect(":memory:")
+    for cfg in live.PROGRAMS.values():
+        for ddl in live.table_ddl(cfg):
+            status.execute(ddl)
+    for table, more in (("pwd_case_status", " AND visa_type = 'PERM'"), ("lca_case_status", ""),
+                        ("seasonal_case_status", f" AND case_number < '{serials.SEASONAL_WAGE_REQUEST_FROM}'")):
+        for who, args in (("employer_slug IN (?, ?)", ["google", "google-llc"]),
+                          ("employer_slug >= ? AND employer_slug < ?", ["google", "googlf"])):
+            sql = f"SELECT COUNT(*) AS n FROM {table} INDEXED BY {table}_emp_open WHERE {who} AND is_final = 0{more}"
+            try:
+                got = " | ".join(r[3] for r in status.execute("EXPLAIN QUERY PLAN " + sql, args).fetchall())
+            except sqlite3.Error as exc:
+                got = f"error: {exc}"
+            check(f"USING COVERING INDEX {table}_emp_open " in got, f"{table}'s open count opens no row ({got})")
     print("ALL PASS" if not failures else f"{failures} FAILED")
     return 1 if failures else 0
 

@@ -213,6 +213,10 @@ _KNOWN_CACHE: dict[str, dict[int, set[str]]] = {}
 PROGRESS_KEY = "flag_backfill_progress"
 
 
+# What each open-case index holds after the employer: exactly the indexes on the live database.
+OPEN_INDEX_EXTRA = {"pwd_case_status": ", visa_type", "seasonal_case_status": ", case_number"}
+
+
 def table_ddl(cfg: dict) -> list[str]:
     t, e = cfg["table"], cfg["events"]
     return [
@@ -240,6 +244,10 @@ def table_ddl(cfg: dict) -> list[str]:
         # Nov 12 2026 (2.0 s).
         *([f"CREATE INDEX IF NOT EXISTS {t}_emp_kind ON {t} (employer_slug, visa_type, filing_date, case_number)"]
           if t == "pwd_case_status" else []),
+        # An employer's open cases, counted from the index alone (`openIndex` in `src/lib/db/employerPrograms.ts`,
+        # INDEXED BY these names): the visa type for wage requests, the case number that tells a seasonal application
+        # from a wage request. Created on production by hand on Dec 25 2026.
+        f"CREATE INDEX IF NOT EXISTS {t}_emp_open ON {t} (employer_slug{OPEN_INDEX_EXTRA.get(t, '')}) WHERE is_final = 0",
         f"""CREATE TABLE IF NOT EXISTS {e} (
              case_number TEXT NOT NULL,
              changed_at  INTEGER NOT NULL,
