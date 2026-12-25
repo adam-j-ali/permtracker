@@ -202,7 +202,7 @@ export type NextStart =
  * record or no live figures for the current month.
  *
  * The pace divides by working days from the federal calendar (days federal offices were open) rather than by
- * days that carry a decision (dolPace.ts's businessDayPace): the census
+ * days that carry a decision: the census
  * records some decisions on weekends and a few on holidays, and counting those
  * as working days halved February's pace on Nov 16 2026.
  */

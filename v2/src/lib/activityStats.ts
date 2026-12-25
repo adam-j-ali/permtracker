@@ -242,12 +242,8 @@ export interface Pace {
 /**
  * The pace over the most recent `window` days, weekday and weekend kept apart.
  *
- * NOT `businessDayPace` from dolPace.ts, and the difference is 23%. That
- * function calls every day carrying at least one decision a business day, and
- * since no recorded weekend day is ever zero, no weekend is ever excluded: on
- * the last 28 days of the disclosure series it reports 644 "per working day"
- * where Monday to Friday averages 832 and Saturday and Sunday average 172. A
- * rate only means anything if its denominator is the thing it names.
+ * NOT `businessDayPace` from dolPace.ts, which leaves out the days DOL was
+ * closed: this one is per weekday, holidays and all, and is labelled so.
  *
  * Returns null rather than 0 when the window holds no weekday. A pace of zero
  * and "we cannot say" are different statements and only one is safe to print.

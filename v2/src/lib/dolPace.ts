@@ -11,6 +11,8 @@
  * can pass anything carrying a date and a total.
  */
 
+import { federalOfficesOpen } from "@/lib/perm";
+
 export interface DailyTotal {
   /** ISO date, "YYYY-MM-DD". */
   date: string;
@@ -27,10 +29,10 @@ export interface Pace {
 /**
  * Decisions per BUSINESS day over the most recent `days` of a daily series.
  *
- * DOL does not decide cases at weekends, so a plain mean over calendar days
- * understates the working pace by roughly two sevenths, and it moves depending
- * on where the window happens to land. Counting only days that carry at least
- * one decision measures what it claims to: how much work a working day clears.
+ * The days DOL works (weekdays, less the federal holidays and the days closed
+ * by executive order) and their own decisions. Counting every day that carries
+ * a decision read about a quarter low: DOL decides a few most weekends. A
+ * working day with none at all is a gap (the 2025 shutdown), not a slow day.
  *
  * Returns null rather than 0 when the window holds no working days. A pace of
  * zero and "we cannot say" are different statements, and only one of them is
@@ -40,7 +42,7 @@ export function businessDayPace(
   series: readonly DailyTotal[],
   days = 28,
 ): Pace | null {
-  const window = series.slice(-days).filter((d) => d.total > 0);
+  const window = series.slice(-days).filter((d) => d.total > 0 && federalOfficesOpen(d.date));
   if (window.length === 0) return null;
   const total = window.reduce((sum, d) => sum + d.total, 0);
   return {
