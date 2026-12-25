@@ -94,8 +94,7 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `uscis_posted_times` (the newest posting) and, with `office=`, each row's postings since March 2022 from the
 > `uscis_posted_times` table by its key (`getPostedHistory`). `/v1/visa-bulletin/uscis-charts` reads USCIS's chart
 > answers through `getUscisChartMonths` (`src/lib/uscisChartsFetch.ts`), which the visa bulletin pages use too: the
-> table `uscis_chart_months`, from USCIS's notice, since October 2026
-> (`scripts/ingest_uscis_charts.py`). Older months are pictures on USCIS's page and aren't held.
+> table `uscis_chart_months`, from USCIS's notice, since October 2026. Older months are pictures on USCIS's page and aren't held.
 >
 > **The last day to file the I-140 (1.23.0).** `/v1/cases` and `/v1/cases/{caseNumber}` give `i140FileBy` on a
 > certified PERM, and the cases export ends with `i140_file_by`, from
@@ -144,7 +143,7 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `shownJudges`, `judgeShares`); a share or outcome a page leaves out for too few decisions is null.
 >
 > **The interview pause (1.11.0).** `/v1/consulates` and `/v1/consulates/{slug}` answer `interviewPause` from
-> `scripts/data/consular_facts.json`, the record the consulate pages' pause note reads; null once it says resumed.
+> the same record the consulate pages' pause note reads; null once it says resumed.
 >
 > **Refusals by ground, worldwide (1.11.0).** `/v1/consulates` answers `refusalsWorldwide` from State's yearly table
 > (`visa_refusals`, the /visa-refusals page's own reads), labelled worldwide with its fiscal year.
@@ -160,20 +159,19 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Posted moves, I-130s by office and the week (1.15.0).** `/v1/uscis/processing-times` answers `previousMonths` from
 > the posting before (`getPostedBefore`). `/v1/uscis/i130` reads `uscis_i130_offices` (`getI130Where`,
 > `getI130Offices`, the pace by `officePace`). `/v1/uscis/month-so-far` answers `weekAgainstLast` from
-> `perm_docs['uscis_sample_two_weeks']` by the page's rule (`weekPair`): the last seven days our checks have finished with
-> (`settled_day` in `scripts/ingest_uscis_sample.py`) against the seven before.
+> `perm_docs['uscis_sample_two_weeks']` by the page's rule (`weekPair`): the last seven finished days against the seven before.
 > `/v1/uscis/decisions` reads one `perm_docs['uscis_decision_days:<form>']` and USCIS's monthly report through the
 > page's own rule (`src/lib/decisionsOverTime.ts`): two counts, never added.
 > `/v1/consulates` answers `nationalVisaCenter` from the newest reading in `perm_docs['nvc_timeframes']`. `visaStatuses` there is the list in `convex/lib/visaStatus.ts`, the one the site's page and the extension read.
 >
 > **How long a week's approvals had waited (1.24.0).** `/v1/uscis/decisions` gives `approvalWaits` from
-> `perm_docs['uscis_weekly_waits']` (`scripts/lib_weekly_waits.py`), for the weeks inside `time`. A form is in it only
+> `perm_docs['uscis_weekly_waits']`, for the weeks inside `time`. A form is in it only
 > while its approvals and median match USCIS's last four published quarters; the rest get null. `filingWeeks` is the
 > I-821D's `records` entry in the same document, there only while the form is. `paceNote` is the form's entry in
-> `perm_docs['uscis_form_pace']` (`scripts/lib_form_pace.py`), null once the document is five days old.
-> `filedMonths` (the I-130 and the I-129F) is `perm_docs['uscis_filed_months']` (`scripts/lib_filed_months.py`) with the
+> `perm_docs['uscis_form_pace']`, null once the document is five days old.
+> `filedMonths` (the I-130 and the I-129F) is `perm_docs['uscis_filed_months']` with the
 > I-130's months from the sample's own. `dailyMoves` is `perm_docs['uscis_sample_daily_moves']` through
-> `finishedMoves` (`src/lib/uscisMoves.ts`): only days our checks have finished with.
+> `finishedMoves` (`src/lib/uscisMoves.ts`): only finished days.
 > `byReceiptLetters` is `perm_docs['uscis_decision_letters']` through `decisionLetters` (`src/lib/decisionLetters.ts`), with
 > the evidence shares from `uscis_sample_rfe`'s `letters`.
 >
@@ -2889,9 +2887,7 @@ const save = useMutation(api.userCaseOrder.saveCaseOrder);
 
 ## Scheduled Jobs
 
-> The jobs below are Convex crons. The federal-data ingests run elsewhere: they're GitHub Actions workflows
-> that the server's systemd timers start through `/api/cron/dispatch/<job>` (since the move off Vercel,
-> Sep 28 2026), and the USCIS fetches run on the server itself. See `v2/CLAUDE.md`.
+> The jobs below are Convex crons. Loading the government's data isn't one of them.
 
 Background tasks on the Convex cron scheduler.
 
@@ -3273,7 +3269,7 @@ sendAdminNotificationEmail(args: {
   body: string;
   to?: string;             // overrides the default recipient
   recipientName?: string;  // default "Admin"
-  route?: string;          // the alert's kind in scripts/data/alert_routes.json
+  route?: string;          // the alert's kind, which picks where it goes
 }): Promise<void>
 ```
 
