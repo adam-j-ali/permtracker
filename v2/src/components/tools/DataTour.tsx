@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
+import { ListPages } from "@/components/ui/list-pages";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { BarRows } from "@/components/data/BarRows";
 import { TrendChip } from "@/components/data/FigureRow";
@@ -23,6 +24,9 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * day it was true. A group whose figures couldn't be read shows its question alone, never an old picture.
  *
  * Each calculator is listed once on the page, here in its step's band; the calculators index links to the whole set.
+ *
+ * Two bands to a page, a light one and an ink one: all of them at once ran the page past nineteen screens. Every band
+ * stays in the served page, and a link to one band opens the page that holds it.
  *
  * A client component: the page's data holds the readings, not every band and link drawn from the site map.
  */
@@ -191,31 +195,36 @@ function pageCount(group: DataGroup): string {
   return n === 1 ? "Its one page" : `Its ${n} pages`;
 }
 
+const TOUR_ID = "every-page";
+
 export function DataTour({ readings = {} }: { readings?: Partial<Record<DataGroup, TourReading>> }) {
   return (
-    <div>
-      {GROUPS.map((g, i) => {
-        const ink = i % 2 === 1;
-        return (
-          <StageBand
-            measure="max-w-7xl px-4 sm:px-6"
-            key={g}
-            id={BANDS[g].id}
-            index={i}
-            flip={ink}
-            ink={ink}
-            bleed={false}
-            title={g}
-            lead={BANDS[g].lead}
-            picture={<Preview group={g} reading={readings[g]} ink={ink} />}
-          >
-            {/* Fourteen groups of links ran a phone past fifteen screens: each waits behind one line there. */}
-            <PhoneFold phoneOnly className="mt-4" title={<span className="font-bold">{pageCount(g)}</span>}>
-              <PageLinks group={g} ink={ink} />
-            </PhoneFold>
-          </StageBand>
-        );
-      })}
-    </div>
+    <>
+      <div id={TOUR_ID}>
+        {GROUPS.map((g, i) => {
+          const ink = i % 2 === 1;
+          return (
+            <StageBand
+              measure="max-w-7xl px-4 sm:px-6"
+              key={g}
+              id={BANDS[g].id}
+              index={i}
+              flip={ink}
+              ink={ink}
+              bleed={false}
+              title={g}
+              lead={BANDS[g].lead}
+              picture={<Preview group={g} reading={readings[g]} ink={ink} />}
+            >
+              {/* Fourteen groups of links ran a phone past fifteen screens: each waits behind one line there. */}
+              <PhoneFold phoneOnly className="mt-4" title={<span className="font-bold">{pageCount(g)}</span>}>
+                <PageLinks group={g} ink={ink} />
+              </PhoneFold>
+            </StageBand>
+          );
+        })}
+      </div>{" "}
+      <ListPages listId={TOUR_ID} total={GROUPS.length} perPage={2} phonePerPage={2} paramKey="steps" noun="steps" />
+    </>
   );
 }

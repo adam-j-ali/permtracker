@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 
-import { LAST_MONTHS, parseTimeFrame, timeFrameDays, timeFrameKey, type TimeFrame } from "@/lib/timeFrame";
+import { LAST_MONTHS, parseTimeFrame, timeFrameDays, type TimeFrame } from "@/lib/timeFrame";
 import { monthFromIndex, monthIndex, monthYear } from "@convex/lib/months";
 
 const BOX = "min-h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal";
@@ -116,6 +116,3 @@ export function TimeFrameBoxes<V extends TimeFrame | null = TimeFrame>({
     </>
   );
 }
-
-/** Whether two picks are the same one. */
-export const sameFrame = (a: TimeFrame, b: TimeFrame): boolean => timeFrameKey(a) === timeFrameKey(b);

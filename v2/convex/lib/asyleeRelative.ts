@@ -19,7 +19,6 @@ import { isValidISODate } from "./dateValidation";
 import { isDerivative } from "./derivative";
 import { sameDayYearsOn } from "./time";
 
-export const ASYLEE_RELATIVE_FORM = "I-730";
 export const ASYLEE_RELATIVE_DATE_FIELDS = ["i730FilingDate", "i730ApprovalDate", "i730DenialDate"] as const;
 export const ASYLEE_RELATIVE_FIELDS = ["i730ReceiptNumber", ...ASYLEE_RELATIVE_DATE_FIELDS] as const;
 export type AsyleeRelativeField = (typeof ASYLEE_RELATIVE_FIELDS)[number];

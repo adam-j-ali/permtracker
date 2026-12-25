@@ -152,24 +152,7 @@ const FormSectionContext = createContext<FormSectionContextValue | null>(null);
 // PROVIDER
 // ============================================================================
 
-export interface FormSectionProviderProps {
-  mode: "add" | "edit";
-  formData: CaseFormData;
-  errors: Record<string, string>;
-  warnings: Record<string, string>;
-  autoCalculatedFields: Set<string>;
-  dateConstraints: Record<string, DateConstraint>;
-  validationStates: Record<string, ValidationState>;
-  fieldDisabledStates: Record<string, FieldDisabledState>;
-  onChange: FormFieldChangeHandler;
-  onDateChange: (field: string, value: string) => void;
-  onBlur: (field: string, value: string | undefined) => void;
-  isAutoStatusEnabled: boolean;
-  onAutoStatusToggle: (enabled: boolean) => void;
-  onCaseStatusChange: (value: string) => void;
-  onProgressStatusChange: (value: string) => void;
-  suggestedCaseStatus: CaseFormData["caseStatus"] | null;
-  suggestedProgressStatus: CaseFormData["progressStatus"] | null;
+export interface FormSectionProviderProps extends FormSectionContextValue {
   children: ReactNode;
 }
 

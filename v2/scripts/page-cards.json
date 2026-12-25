@@ -1085,17 +1085,31 @@
   "slug": "compare",
   "path": "/compare",
   "title": "PERM trackers compared",
-  "label": "PERM case trackers and green card sites, each checked on its own pages: what it looks up, its data, how fresh it is and what it costs.",
+  "label": "PERM case trackers and green card sites, each read on its own pages: which programs they cover, where their data comes from and what they cost.",
   "shot": "compare.png",
   "crop": [
    0,
    0,
-   2672,
-   1730
+   2048,
+   1288
   ],
-  "viewport": 1440,
-  "maxWidth": 1408,
-  "css": "main table tbody tr:nth-child(n+6){display:none!important}"
+  "viewport": 1024,
+  "mask": "figures"
+ },
+ {
+  "slug": "compare-apps",
+  "path": "/compare/uscis-apps",
+  "title": "USCIS case tracker apps compared",
+  "label": "USCIS case tracker apps and sites, each read on its own pages: which work on a phone, are free or in Spanish, and what a plan costs.",
+  "shot": "compare-apps.png",
+  "script": "for (const p of document.querySelectorAll(\"main p, main span\")) if (!p.children.length && /\\$\\d/.test(p.textContent)) p.style.visibility = \"hidden\"",
+  "crop": [
+   0,
+   0,
+   2048,
+   1222
+  ],
+  "mask": "figures"
  },
  {
   "slug": "today",
