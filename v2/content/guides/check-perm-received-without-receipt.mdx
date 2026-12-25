@@ -25,13 +25,13 @@ That's why the question "was it received" so often has no answer for the person 
 
 ## Three places a filing shows up, in order
 
-A filing shows up first in DOL's case-status index, then in our nightly walk of that index, and only once it's decided in DOL's quarterly disclosure file.
+A filing shows up first in DOL's case-status index, then on this site, and only once it's decided in DOL's quarterly disclosure file.
 
 <ComparisonTable
   headers={["Where", "What's in it", "How soon after filing", "Pending cases included?"]}
   rows={[
     ["DOL's case-status index", "Every case DOL has indexed, with its current status", "Days", "Yes"],
-    ["Our nightly walk of DOL's index", "Every new filing DOL indexed, found by case number", "0 to 2 days behind DOL, measured", "Yes"],
+    ["This site", "Every new filing DOL indexed", "Can take a day or so more", "Yes"],
     ["DOL's quarterly disclosure file", "Decided cases only, with the wage and worksite", "Up to three months", "No"],
   ]}
 />
@@ -40,7 +40,7 @@ The first two answer "was it received". The third never can: DOL's disclosure fi
 
 <div className="scroll-box my-8 overflow-x-auto overscroll-x-none" role="region" aria-label="Chart: where a PERM filing appears after it's filed" tabIndex={0}>
 <svg viewBox="0 0 760 210" className="w-full min-w-[640px] text-foreground" role="img" aria-labelledby="filing-timeline-title">
-<title id="filing-timeline-title">Where a PERM filing appears after the day it's filed. It reaches DOL's index within days and this site's nightly walk 0 to 2 days after that. It reaches the quarterly file only once decided, up to three months later.</title>
+<title id="filing-timeline-title">Where a PERM filing appears after the day it's filed. It reaches DOL's index within days and this site, which can take a day or so more. It reaches the quarterly file only once decided, up to three months later.</title>
 <line x1="40" y1="120" x2="720" y2="120" stroke="currentColor" strokeWidth="3" />
 <rect x="40" y="104" width="6" height="32" fill="currentColor" />
 <text x="40" y="80" fontSize="14" fontWeight="700" fill="currentColor" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">Filed</text>
@@ -118,7 +118,7 @@ DOL has it. The filing month on the row is the month the case number encodes, wh
 </Callout>
 
 <Callout type="warning" title="No row under the employer, and no number">
-There are three possibilities, and the search can't tell them apart. The filing hasn't gone in yet, or it went in within the last day or two and the nightly walk hasn't reached it. Or the employer filed under a spelling the search didn't match. Try the shortest form of the name first, then wait two days and search again before assuming the worst.
+There are three possibilities, and the search can't tell them apart. The filing hasn't gone in yet, or it went in within the last day or two and isn't here yet. Or the employer filed under a spelling the search didn't match. Try the shortest form of the name first, then wait two days and search again before assuming the worst.
 </Callout>
 
 <Callout type="important" title="You have a number and DOL's index returns nothing">
@@ -127,7 +127,7 @@ That's the one result worth a phone call. DOL's index returns pending cases. So 
 
 ## If DOL's own site is down
 
-DOL's case status search goes offline for maintenance and went dark for weeks during the October 2025 shutdown. This site keeps its own copy of every case it has ever seen, refreshed nightly. So the employer search and the lookup keep answering from the last sweep, with its date shown. A case filed during an outage appears once DOL's index is back and the walk reaches it.
+DOL's case status search goes offline for maintenance and went dark for weeks during the October 2025 shutdown. This site keeps its own copy of every case it has ever seen. So the employer search and the lookup keep answering, with the date shown. A case filed during an outage appears once DOL's index is back.
 
 ## What this can't tell you
 
