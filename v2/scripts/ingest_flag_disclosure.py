@@ -572,8 +572,10 @@ def index_ddl(table: str) -> list[str]:
         # One occupation's yearly wages, with a state or a fiscal year or neither (`where`, src/lib/db/lcaWages.ts): from
         # the index alone. A selection under the stored views' 5,000 filings opened each one for its wage, and passed the
         # 20 s deadline five times from Dec 23 to Dec 25 2026, so the occupation's page lost its H-1B wages.
+        # The job code itself comes last: SQLite 3.45 and 3.46 (measured; the server runs 3.47) don't take an index on
+        # substr(soc_code, 1, 7) as holding the code, and open every filing without it. 3.53 does.
         f"CREATE INDEX IF NOT EXISTS {table}_soc_wage ON {table} "
-        "(substr(soc_code, 1, 7), case_status, worksite_state, fiscal_year, wage_unit, wage)",
+        "(substr(soc_code, 1, 7), case_status, worksite_state, fiscal_year, wage_unit, wage, soc_code)",
     ] if table == "lca_cases" else []) + ([
         # A name with a job title (`disclosureByTitleIndex`, and `disclosureHistoryByTitleIndex` for the older
         # files): the title is in the index, so the search tests it without opening each filing. "EMC" holds 2,204

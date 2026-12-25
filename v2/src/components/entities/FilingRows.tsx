@@ -66,7 +66,8 @@ export function FilingRows({
                   cols,
                 )}
               >
-                {/* A phone gets three lines: the case number and its day, the job across the whole row, then its status.
+                {/* A phone gets three lines: the case number and its day, the job across the whole row, then its status. Under
+                    360px the day has a line of its own, since a whole case number and a day don't fit side by side.
                     From 640px the order is the columns': case, job, wage, day, status. */}
                 <IntentLink
                   href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`}
@@ -75,7 +76,7 @@ export function FilingRows({
                   {r.caseNumber}
                   <LinkPending className="ml-1.5" />
                 </IntentLink>{" "}
-                <span className="order-2 whitespace-nowrap text-right text-sm tabular-nums text-muted-foreground sm:order-4 sm:text-left">
+                <span className="order-2 whitespace-nowrap text-right text-sm tabular-nums text-muted-foreground max-[22.5rem]:col-span-2 max-[22.5rem]:text-left sm:order-4 sm:text-left">
                   {shortDate(r.date) ?? ""}
                 </span>{" "}
                 {/* On a phone the wage comes first, on its own line, and the job has the row's width under it: beside a

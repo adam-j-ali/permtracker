@@ -321,7 +321,7 @@ export default async function PermRecruitmentPage() {
                     <details className="group/fold border-b border-border/60">
                       <summary className="flex min-h-11 cursor-pointer items-center gap-2 py-2 text-base">
                         <span className="font-semibold">{stateName(st)}</span>{" "}
-                        <span className="ml-auto truncate text-sm text-muted-foreground">{papers[0]?.label ?? ""}</span>
+                        <span className="ml-auto min-w-0 text-right text-sm text-muted-foreground">{papers[0]?.label ?? ""}</span>
                         {" "}
                         <FoldCaret />
                       </summary>

@@ -343,7 +343,7 @@ export default async function UscisProcessingTimesPage() {
         <>
           <section id="pick-a-form" aria-label="Pick your form" className="mt-6 scroll-mt-24" data-answer="">
             {leadForms.length > 0 ? (
-              <ul aria-label="Main forms" className="mb-4 grid grid-cols-3 border-l-2 border-t-2 border-border sm:hidden">
+              <ul aria-label="Main forms" className="mb-4 grid grid-cols-2 min-[22.5rem]:grid-cols-3 border-l-2 border-t-2 border-border sm:hidden">
                 {leadForms.map((f) => (
                   <Fragment key={f.form}>
                     <li className="border-b-2 border-r-2 border-border bg-card">
