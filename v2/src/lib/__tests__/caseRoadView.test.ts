@@ -185,7 +185,7 @@ describe("roadStepLines", () => {
 
   it("puts USCIS's posted window under a pending I-485, counted from its filing", () => {
     expect(roadStepLines(figures, { i485FilingDate: "2026-07-15" }, day)).toEqual({
-      i485: "USCIS's posted time (as of 2026-11-03) puts the decision between 2027-04-30 and 2028-07-15.",
+      i485: "By USCIS's posted time (as of 2026-11-03), 8 in 10 are decided by 2027-04-30 at the quickest office and by 2028-07-15 at the slowest.",
     });
   });
 

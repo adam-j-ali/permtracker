@@ -131,7 +131,16 @@ function ownWindowLine(w: BestWindow, words: string, day: (iso: string) => strin
   const posted = postedTimeWords(w.postedOn, day);
   if (w.to < today) return `By ${posted}, ${words} was likely by ${day(w.to)}. That day has passed.`;
   if (w.from <= today) return `By ${posted}, ${words} is likely any day now${w.from < w.to ? `, and by ${day(w.to)}` : ""}.`;
-  return `${posted} puts ${words} ${w.from === w.to ? `around ${day(w.from)}` : `between ${day(w.from)} and ${day(w.to)}`}.`;
+  return postedAhead(w, words, day, posted);
+}
+
+/**
+ * A posted time still ahead, said as what it is: the time 8 in 10 of USCIS's decisions took, so most people hear before
+ * that day. A span is its quickest office's figure and its slowest's.
+ */
+function postedAhead(w: BestWindow, words: string, day: (iso: string) => string, posted: string): string {
+  const done = words === "the decision" ? "are decided" : `have ${words}`;
+  return `By ${posted}, 8 in 10 ${done} by ${day(w.from)}${w.from === w.to ? "" : ` at the quickest office and by ${day(w.to)} at the slowest`}.`;
 }
 
 /** A best window in one sentence under its step. Once it has begun, its first day is behind the reader and isn't said. */
@@ -147,7 +156,7 @@ function windowLine(w: BestWindow, day: (iso: string) => string, today: string):
   // One posted figure is one day, in the words a road of its own uses.
   if (w.basis === "posted" && w.from === w.to) return ownWindowLine(w, "the decision", day, today);
   if (w.basis === "posted") {
-    return begun ? `By ${posted}, a decision is likely any day now, and by ${day(w.to)}.` : `${posted} puts the decision between ${day(w.from)} and ${day(w.to)}.`;
+    return begun ? `By ${posted}, a decision is likely any day now, and by ${day(w.to)}.` : postedAhead(w, "the decision", day, posted);
   }
   if (w.basis === "premium") return `Likely decided by ${day(w.to)}. ${w.note}.`;
   if (begun) return `A decision is likely any day now, and by ${day(w.to)}, based on ${lowerFirst(w.note)}.`;

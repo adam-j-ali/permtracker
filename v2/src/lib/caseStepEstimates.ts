@@ -611,6 +611,23 @@ function reportedSpan(s: ReportedStep | null | undefined, start: string | null, 
   return { from: plusDays(start, s.p25 ?? s.median), to: plusDays(start, s.p75 ?? s.median) };
 }
 
+/**
+ * Whether USCIS's posted time for the same group allows what people reported. Reports come from people who have heard,
+ * so they lean to the quick cases: when USCIS says 8 in 10 took longer than nine in ten of those people did, the
+ * people are a faster group than the case's, and they don't date it. (Dec 25 2026: 104 reported I-130s had three in
+ * four decided by day 245; in our receipt sample 34% were at that age, and USCIS's shortest I-130 time is 27.5 months.)
+ * True without a posted time for that very group: an all-offices figure says nothing against one quick office.
+ */
+function reportsStand(s: ReportedStep | null | undefined, posted: OfficialTime | null | undefined): boolean {
+  return !posted || !s || typeof s.p90 !== "number" || s.p90 >= posted.min * DAYS_PER_MONTH;
+}
+
+/** USCIS's posted I-485 time for the case's category at its very office; null where it posts one for every office together. */
+function officeOwnTime(figures: StepFiguresPayload, c: EstimateCaseDates): OfficialTime | null {
+  const row = i485PostedRow(c as Record<string, unknown>);
+  return row?.office ? figures.i485Posted?.[i485PostedKey({ category: row.category, office: row.office })] ?? null : null;
+}
+
 /** The form each step's own request for evidence is on (convex/lib/perm/rfeForms.ts). */
 const RFE_STEP_FORM: Partial<Record<EstimateStep, RfeEntryForm>> = {
   i140: "I-140",
@@ -641,7 +658,9 @@ export function i485WaitsForVisa(c: EstimateCaseDates): boolean {
  * When a pending step is likely decided, from the best figure that holds enough people, in this order: the case's own
  * field office after its interview, the office from the filing, everyone's reports from the filing, and USCIS's posted
  * time last (it covers every office together, lags, and counts 8 cases in 10). A narrower group with enough recent
- * people describes this case better than a national figure; one with too few is passed over, never stretched. Every
+ * people describes this case better than a national figure; one with too few is passed over, never stretched, and one
+ * USCIS's own figure for the same group contradicts is passed over too (reportsStand). An I-130's reports rarely name
+ * their category, and the categories differ by years, so they never date one whose posted time isn't known. Every
  * screen that dates the step reads this, so they name one window.
  */
 export function bestWindow(
@@ -682,18 +701,23 @@ export function bestWindow(
     if (afterMove) {
       return { ...afterMove, basis: "office-transfer", note: `${people(office.transfer!.n, ` at ${office.name}`)}, counted from your move to ${office.name}` };
     }
-    const fromFiling = reportedSpan(office.i485, filed, OFFICE_MIN_PEOPLE);
+    const ownTime = officeOwnTime(figures, c);
+    const fromFiling = reportsStand(office.i485, ownTime) ? reportedSpan(office.i485, filed, OFFICE_MIN_PEOPLE) : null;
     if (fromFiling) return { ...fromFiling, basis: "office", note: people(office.i485!.n, ` at ${office.name}`) };
     // Too few at the office to stand alone: its figure weighted with everyone's by how many people stand behind it.
-    const blended = blendSpan(office.i485, figures.steps[step]?.community, filed);
+    const wide = figures.steps[step]?.community;
+    const blended = reportsStand(wide, ownTime) ? blendSpan(office.i485, wide, filed) : null;
     if (blended) {
       return { ...blended, basis: "office", note: `${formatInt(office.i485!.n)} people's reported cases at ${office.name}, weighted with everyone's` };
     }
   }
-  const everyone = reportedSpan(figures.steps[step]?.community, reportedFrom, REPORTED_MIN_PEOPLE);
+  const posted = officialTimeFor(step, figures, c);
+  if (step === "i130" && !posted) return null;
+  const all = figures.steps[step]?.community;
+  const everyone = reportsStand(all, posted) ? reportedSpan(all, reportedFrom, REPORTED_MIN_PEOPLE) : null;
   // People report the I-485's papers from the I-485's filing, and an I-130 from its own.
   if (everyone) {
-    const n = figures.steps[step]!.community!.n;
+    const n = all!.n;
     return { ...everyone, basis: "reported", note: step === "i130" ? people(n, "") : `${people(n, "")}, counted from your I-485 filing` };
   }
   return postedWindow(step, figures, c);
