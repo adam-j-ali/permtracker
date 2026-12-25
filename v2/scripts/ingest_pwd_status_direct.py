@@ -40,6 +40,7 @@ import json
 import pathlib
 import sys
 import time
+from typing import Callable, Iterable, NamedTuple
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_db import (  # noqa: E402
@@ -976,56 +977,83 @@ def write_pwd_day_history(db: Database) -> bool:
     return True
 
 
-def perm_wage_block(db: Database, table: str) -> dict:
+class SummaryGroup(NamedTuple):
+    """One group of a program's summary read: how many cases share these, and how many of them are finished."""
+    form: str          # "P-100", "JO-A-300": the case number without its day and serial
+    month: str | None  # the filing month, None for a case with no day
+    status: str | None
+    visa: str | None
+    wage_p100: bool    # a P-100 number (DAY_QUEUE_RANGE)
+    n: int
+    final: int
+
+
+def summary_groups(db: Database, table: str) -> tuple[list[SummaryGroup], str | None]:
+    """Every count the summary holds, from ONE walk of the table, and the day the first case was seen. The site reads the
+    same disk: a query a figure walked the three tables 27 times in 19 seconds, every hour."""
+    found = query_rows(
+        # The form code without its dash: everything before the twelve-character day-and-serial tail and its dash.
+        db, "SELECT substr(case_number, 1, length(case_number) - 13) AS p, substr(filing_date, 1, 7) AS m, current_status, "
+            "visa_type, (case_number >= ? AND case_number < ?) AS wage, COUNT(*), COALESCE(SUM(is_final), 0), MIN(first_seen_at) "
+            f"FROM {table} GROUP BY p, m, current_status, visa_type, wage", list(DAY_QUEUE_RANGE))
+    groups = [SummaryGroup(str(p or ""), m or None, st, v, bool(int(w or 0)), int(n), int(f))
+              for p, m, st, v, w, n, f, _seen in found]
+    return groups, min((r[7] for r in found if r[7] is not None), default=None)
+
+
+def tally(groups: Iterable[SummaryGroup], key: Callable[[SummaryGroup], str | None]) -> dict[str, tuple[int, int]]:
+    """{key: (cases, finished)}, by key; a group whose key is empty is left out."""
+    out: dict[str, tuple[int, int]] = {}
+    for g in groups:
+        k = key(g)
+        if k:
+            n, f = out.get(k, (0, 0))
+            out[k] = (n + g.n, f + g.final)
+    return dict(sorted(out.items()))
+
+
+def month_rows(groups: Iterable[SummaryGroup]) -> list[dict]:
+    """Each filing month's cases, finished and waiting, newest first."""
+    return [{"month": m, "total": n, "decided": f, "pending": n - f}
+            for m, (n, f) in sorted(tally(groups, lambda g: g.month).items(), reverse=True)]
+
+
+def perm_wage_block(groups: Iterable[SummaryGroup]) -> dict:
     """The PERM wage requests alone (P-100, PERM or no visa recorded): the pages about PERM count these, with each
     month's open requests by DOL's status, so "in process" never stands for RFI or redetermination too. H-1B, H-1B1
     and E-3 requests are counted apart in pendingByPrefix."""
-    lo, hi = DAY_QUEUE_RANGE
-    where = f"case_number >= ? AND case_number < ? AND {PERM_WAGE}"
-    total, final = query_rows(db, f"SELECT COUNT(*), COALESCE(SUM(is_final), 0) FROM {table} WHERE {where}", [lo, hi])[0]
-    months = query_rows(
-        db, f"SELECT substr(filing_date, 1, 7) AS m, COUNT(*), SUM(is_final) FROM {table} "
-            f"WHERE filing_date IS NOT NULL AND {where} GROUP BY m ORDER BY m DESC", [lo, hi])
-    open_rows = query_rows(
-        db, f"SELECT substr(filing_date, 1, 7) AS m, current_status, COUNT(*) FROM {table} "
-            f"WHERE filing_date IS NOT NULL AND (is_final = 0 OR is_final = '0') AND {where} "
-            f"GROUP BY m, current_status", [lo, hi])
-    closed_rows = query_rows(
-        db, f"SELECT substr(filing_date, 1, 7) AS m, current_status, COUNT(*) FROM {table} "
-            f"WHERE filing_date IS NOT NULL AND (is_final = 1 OR is_final = '1') AND {where} "
-            f"GROUP BY m, current_status", [lo, hi])
+    mine = [g for g in groups if g.wage_p100 and (g.visa is None or g.visa.upper() == "PERM")]
 
-    def by_month(found) -> dict[str, dict[str, int]]:
+    def by_month(count: Callable[[SummaryGroup], int]) -> dict[str, dict[str, int]]:
         out: dict[str, dict[str, int]] = {}
-        for m, status, n in found:
-            if m:
-                out.setdefault(m, {})[status or "UNKNOWN"] = int(n)
-        return out
-    total, final = int(total or 0), int(final or 0)
+        for g in mine:
+            if g.month and count(g):
+                month = out.setdefault(g.month, {})
+                month[g.status or "UNKNOWN"] = month.get(g.status or "UNKNOWN", 0) + count(g)
+        return {m: dict(sorted(v.items())) for m, v in sorted(out.items())}
+    total, final = sum(g.n for g in mine), sum(g.final for g in mine)
     return {
         "total": total,
         "pending": total - final,
         "decided": final,
-        "byMonth": [{"month": m, "total": int(n), "decided": int(f or 0), "pending": int(n) - int(f or 0)}
-                    for m, n, f in months if m],
-        "openByMonth": by_month(open_rows),
-        "closedByMonth": by_month(closed_rows),
+        "byMonth": month_rows(mine),
+        "openByMonth": by_month(lambda g: g.n - g.final),
+        "closedByMonth": by_month(lambda g: g.final),
     }
 
 
-def open_by_form(db: Database, table: str) -> dict[str, dict[str, dict[str, int]]]:
+def open_by_form(groups: Iterable[SummaryGroup]) -> dict[str, dict[str, dict[str, int]]]:
     """Each form's open filings by DOL's status, the filing's fiscal year apart: {"H-300": {"2027": {"NOD ISSUED": 99}}}.
     DOL's service still reads IN PROCESS on H-2B applications filed years ago, so a page has to be able to leave the
     old years out. A filing with no day is under "none". The three levels add up to pendingByPrefix."""
-    found = query_rows(
-        db, "SELECT substr(case_number, 1, length(case_number) - 13) AS p, CASE WHEN filing_date IS NULL THEN 'none' ELSE "
-            "CAST(substr(filing_date, 1, 4) AS INTEGER) + (CAST(substr(filing_date, 6, 2) AS INTEGER) >= 10) END AS fy, "
-            f"current_status, COUNT(*) FROM {table} WHERE is_final = 0 GROUP BY p, fy, current_status")
     out: dict[str, dict[str, dict[str, int]]] = {}
-    for form, fy, status, n in found:
-        if form:
-            out.setdefault(form, {}).setdefault(str(fy), {})[status or "UNKNOWN"] = int(n)
-    return out
+    for g in groups:
+        if not g.form or g.n == g.final:
+            continue
+        year = str(int(g.month[:4]) + (int(g.month[5:7]) >= 10)) if g.month else "none"
+        statuses = out.setdefault(g.form, {}).setdefault(year, {})
+        statuses[g.status or "UNKNOWN"] = statuses.get(g.status or "UNKNOWN", 0) + g.n - g.final
+    return {form: {y: dict(sorted(st.items())) for y, st in sorted(years.items())} for form, years in sorted(out.items())}
 
 
 def write_summary_doc(db: Database, program: str = "pwd") -> bool:
@@ -1034,47 +1062,34 @@ def write_summary_doc(db: Database, program: str = "pwd") -> bool:
     against COUNT(*) before writing; a mismatch leaves the previous doc."""
     cfg = PROGRAMS[program]
     table, key = cfg["table"], cfg["doc"]
-    by_status = {s: int(n) for s, n in query_rows(
-        db, f"SELECT current_status, COUNT(*) FROM {table} GROUP BY current_status")}
-    by_visa = {(v or "unknown"): int(n) for v, n in query_rows(
-        db, f"SELECT visa_type, COUNT(*) FROM {table} GROUP BY visa_type")}
-    by_month_rows = query_rows(
-        db,
-        f"SELECT substr(filing_date, 1, 7) AS m, COUNT(*), SUM(is_final) "
-        f"FROM {table} WHERE filing_date IS NOT NULL GROUP BY m ORDER BY m DESC")
-    # Per form prefix (H-300, H-400, P-400 under one table; I-200 and I-203
-    # under another): the H-2A and H-2B page names the three forms apart.
-    by_prefix_rows = query_rows(
-        # The form code without its dash ("H-300", "JO-A-300"): everything before
-        # the twelve-character day-and-serial tail and its dash.
-        db, f"SELECT substr(case_number, 1, length(case_number) - 13) AS p, COUNT(*), SUM(is_final) "
-            f"FROM {table} GROUP BY p")
+    groups, earliest = summary_groups(db, table)
+    counted, final = sum(g.n for g in groups), sum(g.final for g in groups)
     total = int(query_rows(db, f"SELECT COUNT(*) FROM {table}")[0][0] or 0)
-    if sum(by_status.values()) != total:
-        log(f"  MISMATCH {key} {sum(by_status.values()):,} vs count {total:,}; doc not written")
+    if counted != total:
+        log(f"  MISMATCH {key} {counted:,} vs count {total:,}; doc not written")
         return False
-    # The flag, not the status words: a case DOL's file has decided is finished
-    # under a pending word (`settled_by_file`), and every other count here
-    # (by month, by form) already reads the flag.
-    final = int(query_rows(db, f"SELECT COALESCE(SUM(is_final), 0) FROM {table}")[0][0] or 0)
-    earliest = query_rows(db, f"SELECT MIN(first_seen_at) FROM {table}")[0][0]
+    # Finished by the flag, not the status words: a case DOL's file has decided is finished under a pending word
+    # (`settled_by_file`). Per form (H-300, H-400, P-400 under one table; I-200 and I-203 under another): the H-2A and
+    # H-2B page names the three forms apart.
+    by_status = {s: n for s, (n, _f) in tally(groups, lambda g: g.status or "null").items()}
+    by_visa = {v: n for v, (n, _f) in tally(groups, lambda g: g.visa or "unknown").items()}
+    by_form = tally(groups, lambda g: g.form)
     doc = {
         "total": total,
         "pending": total - final,
         "decided": final,
         "byStatus": dict(sorted(by_status.items(), key=lambda kv: -kv[1])),
         "byVisaType": dict(sorted(by_visa.items(), key=lambda kv: -kv[1])),
-        "byPrefix": {pfx: int(n) for pfx, n, _f in sorted(by_prefix_rows, key=lambda r: -int(r[1])) if pfx},
-        "pendingByPrefix": {pfx: int(n) - int(f or 0) for pfx, n, f in by_prefix_rows if pfx},
-        "byMonth": [{"month": m, "total": int(n), "decided": int(f or 0),
-                     "pending": int(n) - int(f or 0)} for m, n, f in by_month_rows if m],
+        "byPrefix": {form: n for form, (n, _f) in sorted(by_form.items(), key=lambda kv: -kv[1][0])},
+        "pendingByPrefix": {form: n - f for form, (n, f) in by_form.items()},
+        "byMonth": month_rows(groups),
         "sinceFirstSeen": earliest,
         "asOf": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     if program == "pwd":
-        doc["perm"] = perm_wage_block(db, table)
+        doc["perm"] = perm_wage_block(groups)
     if program == "seasonal":
-        doc["openByForm"] = open_by_form(db, table)
+        doc["openByForm"] = open_by_form(groups)
     payload = json.dumps(doc, separators=(",", ":"))
     write_doc(db, key, payload)
     got = query_rows(db, "SELECT length(json) FROM perm_docs WHERE key = ?", [key])

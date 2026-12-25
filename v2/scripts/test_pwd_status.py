@@ -250,7 +250,15 @@ def perm_summary_block() -> None:
         ("P-100-26200-000007", "2026-07-19", "IN PROCESS", 0, "G", "t", "H-1B", "2026-07-20"),  # not a PERM wage
     ])
     db.conn.commit()
-    check("the summary is written", m.write_summary_doc(db, "pwd"), True)
+    # The site reads the same disk, so a summary walks its table once (and counts it once), never once a figure.
+    asked: list[str] = []
+    real = m.query_rows
+    try:
+        m.query_rows = lambda d, sql, args=(): asked.append(sql) or real(d, sql, args)
+        check("the summary is written", m.write_summary_doc(db, "pwd"), True)
+    finally:
+        m.query_rows = real
+    check("the table is walked once and counted once", sum("FROM pwd_case_status" in q for q in asked), 2)
     doc = json.loads(db.conn.execute("SELECT json FROM perm_docs WHERE key = 'pwd_live_summary'").fetchone()[0])
     perm = doc.get("perm") or {}
     check("the PERM block counts P-100 PERM requests only", (perm.get("total"), perm.get("pending"), perm.get("decided")),

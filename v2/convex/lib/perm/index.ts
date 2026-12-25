@@ -203,6 +203,7 @@ export {
   dolClosedName,
   dolClosedWords,
   federalOfficesOpen,
+  isLcaWorkday,
   isBusinessDay,
   type FederalHoliday,
   // Method date utilities

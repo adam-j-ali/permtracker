@@ -21,9 +21,9 @@
  * Plain module, so the unit project tests it.
  */
 import { type ActivityDay, type WeekdayProfile, fillZeros, weekdayIndex, weekdayProfile } from "@/lib/activityStats";
-import { dolClosedName } from "@/lib/perm";
+import { dolClosedName, isLcaWorkday } from "@/lib/perm";
 import { SHUTDOWN_WINDOW_END, inShutdownWindow } from "@/lib/permShutdown2025";
-import { isDolWorkday, isLcaWorkday, recentWeekdays } from "@/lib/pulseStats";
+import { isDolWorkday, recentWeekdays } from "@/lib/pulseStats";
 import { MS_PER_DAY } from "@/lib/time";
 
 export const PERIOD_UNITS = ["day", "week", "month", "year"] as const;
