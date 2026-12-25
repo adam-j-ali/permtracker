@@ -50,7 +50,7 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
   const shut = weekHolidays(doc, short);
   // Seven columns on a phone have no room for five digits: the count is rounded there, and whole in the chart's tip and table.
   const wide = pair.days.some((d) => d.now >= 10_000);
-  const bar = (n: number, tone: string) => <span className={`block flex-1 border border-border ${tone}`} style={{ height: `${Math.max(1, (n / max) * 100)}%` }} />;
+  const bar = (n: number, tone: string) => <span className={`block flex-1 border ${tone}`} style={{ height: `${Math.max(1, (n / max) * 100)}%` }} />;
   return (
     <section id={WEEK_AGAINST_LAST_ID} aria-labelledby="week-title" className={`scroll-mt-24 ${className}`}>
       <h2 id="week-title" className={SECTION_TITLE}>
@@ -65,7 +65,7 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
           <span className="size-3 border border-border bg-data-good" /> {`${short(doc.from)} to ${short(doc.to)}`}
         </span>{" "}
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-3 border border-border bg-card" /> The week before
+          <span className="size-3 border border-data-info-ink bg-soft-info" /> {`${short(pair.days[0]!.dayBefore)} to ${short(pair.days[pair.days.length - 1]!.dayBefore)}`}
         </span>
       </div>{" "}
       <ChartTips label={label} className="mt-4 max-w-2xl">
@@ -76,8 +76,8 @@ export function WeekAgainstLast({ doc, form, className = "" }: { doc: TwoWeeksDo
               data-tip={`${weekday(d.day)}, ${short(d.day)}: ${formatInt(d.now)} approved\n${weekday(d.dayBefore)}, ${short(d.dayBefore)}: ${formatInt(d.before)} approved`}
               className="flex h-full min-w-0 flex-1 items-end gap-px sm:gap-1"
             >
-              {bar(d.before, "bg-card")}
-              {bar(d.now, "bg-data-good")}
+              {bar(d.before, "border-data-info-ink bg-soft-info")}
+              {bar(d.now, "border-border bg-data-good")}
             </div>
           ))}
         </div>
