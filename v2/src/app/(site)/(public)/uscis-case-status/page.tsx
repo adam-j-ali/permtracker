@@ -25,6 +25,7 @@ import { OwnPostedTimeCard } from "@/components/uscis/OwnPostedTime";
 import { ApprovedNow } from "@/components/uscis/ApprovedNow";
 import { OddsLikeYours } from "@/components/uscis/OddsLikeYours";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
+import { QueuedBlockLine } from "@/components/uscis/QueuedBlockLine";
 import { ReceiptStatusCard } from "@/components/uscis/ReceiptStatusCard";
 import { statusHref } from "@/lib/uscisStatusPages";
 import { approvedNow } from "@/lib/approvedNow";
@@ -311,7 +312,7 @@ export default async function UscisCaseStatusPage({
         </div>
       ) : null}
 
-      {showSample && watchable ? <ReceiptStatusCard receipt={watchable} seen={seen} uscisUrl={USCIS_STATUS_URL} meaningHref={seen ? statusHref(nextDoc, seen.status) : null} /> : null}
+      {showSample && watchable ? <ReceiptStatusCard receipt={watchable} seen={seen} uscisUrl={USCIS_STATUS_URL} meaningHref={seen ? statusHref(nextDoc, seen.status) : null} queuedNote={seen ? null : <QueuedBlockLine receipt={watchable} />} /> : null}
       {road ? <ReceiptRoad road={road} form={seen?.form ?? null} source={visits?.source ?? "moves"} steps={stepTimes} month={seen?.month || null} /> : null}
       {/* A premium status: what it means and where its clock stands, from every status the sample saw. */}
       {seen ? (

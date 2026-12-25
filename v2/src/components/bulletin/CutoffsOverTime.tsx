@@ -385,7 +385,7 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
                 <span>
                   {keepWhole(
                     moved === null
-                      ? `No day count: ${word(r.span[0] ?? "")} in the ${since} bulletin, ${word(r.cells[n - 1]!)} now.`
+                      ? `It was ${word(r.span[0] ?? "")} in the ${since} bulletin and is ${word(r.cells[n - 1]!)} now.`
                       : moved === 0
                         ? `Same date as in the ${since} bulletin.`
                         : `since the ${since} bulletin.`,
