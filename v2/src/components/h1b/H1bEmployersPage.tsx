@@ -38,9 +38,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
-import { PhoneFold } from "@/components/ui/phone-fold";
 import { PagePicture } from "@/components/ui/page-picture";
-import { ShareLine } from "@/components/updates/ShareLine";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["lca-disclosure", "uscis-h1b-hub"] as const;
@@ -165,6 +164,10 @@ export async function H1bEmployersPage({ state }: { state: string }) {
   if (state !== NATION) schemas.push(breadcrumbSchema(path, name));
   schemas.push(getFAQPageSchema(FAQS));
 
+  const answer =
+    year && view && listed[0]
+      ? `${listed[0].name} had the most ${view.by === "lca" ? "certified H-1B LCAs" : "H-1B approvals"} in FY${year.fy}${state === NATION ? "" : ` in ${name}`}, with ${formatInt(view.by === "lca" ? listed[0].lcas : listed[0].uscisAppr)}.`
+      : null;
   const updated = pageDate(state === NATION ? "/h1b-employers" : "/h1b-employers/[state]", { h1b: h1bAsOf(summary) });
   return (
     <>
@@ -177,23 +180,12 @@ export async function H1bEmployersPage({ state }: { state: string }) {
       <header className="max-w-3xl">
         <PagePicture name="employer" />{" "}
         <h1 className={PAGE_TITLE}>{keepWhole(heading)}</h1>{" "}
-        {/* The page's answer first: who certified the most, in the year the list opens on. */}
-        {year && view && listed[0] ? (
-          <p className="mt-4 text-lg leading-relaxed text-foreground">
-            {keepWhole(`${listed[0].name} had the most ${view.by === "lca" ? "certified H-1B LCAs" : "H-1B approvals"} in FY${year.fy}${state === NATION ? "" : ` in ${name}`}, with ${formatInt(view.by === "lca" ? listed[0].lcas : listed[0].uscisAppr)}.`)}
-          </p>
-        ) : null}{" "}
-        {/* The answer as one line for a chat, its day and this page typed out. */}
-        {year && view && listed[0] && h1bAsOf(summary) ? (
-          <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">Share this line</span>}>
-            <ShareLine
-              className="mt-2"
-              quiet
-              line={`${listed[0].name} had the most ${view.by === "lca" ? "certified H-1B LCAs" : "H-1B approvals"} in FY${year.fy}${state === NATION ? "" : ` in ${name}`}, with ${formatInt(view.by === "lca" ? listed[0].lcas : listed[0].uscisAppr)}. permtracker.app${path}`}
-              day={h1bAsOf(summary)!}
-              event="answer_line_shared"
-            />
-          </PhoneFold>
+        {/* The page's answer first: who certified the most, in the year the list opens on, and a row to send it on. */}
+        {answer ? (
+          <>
+            <p className="mt-4 text-lg leading-relaxed text-foreground">{keepWhole(answer)}</p>{" "}
+            <AnswerShare line={answer} path={path} />
+          </>
         ) : null}{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>{"Who files the most H-1B work each fiscal year"}</KeepWhole>

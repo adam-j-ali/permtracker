@@ -55,7 +55,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { longDate } from "@convex/lib/months";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
-import { ShareLine } from "@/components/updates/ShareLine";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
@@ -389,14 +389,10 @@ export default async function PermDenialRiskPage() {
             {`DOL certified ${approval.rate} of the PERM cases it decided through ${longDate(approval.parts.to)}.`}
           </p>
         ) : null}{" "}
-        {/* The answer as one line for a chat, its day and this page typed out. */}
         {approval ? (
-          <ShareLine
-            className="mt-4"
-            quiet
-            line={`DOL certified ${approval.rate} of the PERM cases it decided through ${longDate(approval.parts.to)}. permtracker.app/perm-denial-risk`}
-            day={approval.parts.to}
-            event="answer_line_shared"
+          <AnswerShare
+            line={`DOL certified ${approval.rate} of the PERM cases it decided through ${longDate(approval.parts.to)}.`}
+            path="/perm-denial-risk"
           />
         ) : null}{" "}
         {/* A phone keeps the fuller figures one tap away, so the finding's panel is on the first screen. */}
