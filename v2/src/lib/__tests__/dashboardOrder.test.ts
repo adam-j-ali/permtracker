@@ -16,8 +16,11 @@ describe("dashboardOrder", () => {
     expect(order).not.toContain("watches");
   });
 
-  it("opens the managing side on the deadlines", () => {
-    expect(dashboardOrder("managing")[0]).toBe("deadlines");
+  it("opens the managing side on the deadlines, with the stage counts above the long receipt and follow lists", () => {
+    const order = dashboardOrder("managing");
+    expect(order[0]).toBe("deadlines");
+    expect(order.indexOf("summary")).toBeLessThan(order.indexOf("receipts"));
+    expect(order.indexOf("activity")).toBeLessThan(order.indexOf("watches"));
   });
 
   it("gives each side its own parts once: the home to the waiting side, the stage counts, recent activity and Getting started to the managing side", () => {
