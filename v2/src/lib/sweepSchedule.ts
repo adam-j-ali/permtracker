@@ -1,11 +1,9 @@
 /**
  * When the server asks DOL about every pending PERM case, on an Eastern clock.
  *
- * The daily page says when its list was last read and when the next read starts. Those times are the server's
- * timers (scripts/oracle/systemd/permtracker-sweep@case-status-*.timer), and sweepSchedule.test.ts reads the timer
- * files, so a timer that moves fails the build until this list moves with it.
- *
- * A pass takes about half an hour before the pages show it, so a page says "starts at", never "updates at".
+ * These times are the server's timers (scripts/oracle/systemd/permtracker-sweep@case-status-*.timer), and
+ * sweepSchedule.test.ts reads the timer files, so a timer that moves fails the build until this list moves with it.
+ * Pages use them only to say when an update is due, never how often anything is read.
  */
 
 import { easternDay } from "@/lib/time";
@@ -64,25 +62,6 @@ export function nextCheckAfter(ms: number): number | null {
   return null;
 }
 
-/** "3:40 PM" for "15:40". */
-export function clockLabel(at: string): string {
-  const [hh, mm] = at.split(":").map(Number);
-  if (hh === undefined || mm === undefined) return at;
-  return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}`;
-}
-
-/** "3:40 PM" on the same Eastern day as `from`, or "4:10 AM tomorrow", or "10:40 AM Monday" further out. */
-export function nextCheckLabel(from: number): string | null {
-  const next = nextCheckAfter(from);
-  if (next === null) return null;
-  const clock = clockLabel(easternClock(next));
-  const today = easternDay(from);
-  const day = easternDay(next);
-  if (day === today) return clock;
-  if (day === nextDay(today)) return `${clock} tomorrow`;
-  return `${clock} ${new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long" })}`;
-}
-
 /**
  * When the server reads the wage requests (permtracker-sweep@pwd-pending.timer, pwd-active.timer, pwd-evening.timer):
  * every open one at 5:40 AM every day, every open one through where DOL is deciding each hour from 8:10 AM to 7:10 PM
@@ -129,45 +108,4 @@ export function daytimeChecksRunning(ms: number): boolean {
   };
   const now = minutes(easternClock(ms));
   return now >= minutes(DAYTIME_CHECKS.first) && now < minutes(DAYTIME_CHECKS.last) + DAYTIME_CHECKS.everyMinutes;
-}
-
-const COUNT_WORDS = ["no", "once", "twice", "three times", "four times", "five times", "six times"] as const;
-
-/** "7 AM" for "07:00", "7:45 PM" for "19:45": a time on the hour without its minutes, for prose. */
-export function proseClock(at: string): string {
-  return clockLabel(at).replace(":00 ", " ");
-}
-
-/** "a", "a and b", "a, b and c". */
-function joinAnd(items: readonly string[]): string {
-  return items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-}
-
-/**
- * The schedule in words, for an article to print after "It re-checks the undecided ones against DOL": every full read
- * from CASE_CHECKS, the weekday ones apart, then the daytime reads. Typed by hand, the articles said "three times a
- * day" for three weeks after the 8:10 PM read was added (Nov 11 2026).
- */
-export function caseChecksSentence(): string {
-  const daily = CASE_CHECKS.filter((c) => !c.weekdays).map((c) => proseClock(c.at));
-  const weekdays = CASE_CHECKS.filter((c) => c.weekdays).map((c) => proseClock(c.at));
-  const n = CASE_CHECKS.length;
-  const times = `${weekdays.length ? "up to " : ""}${COUNT_WORDS[n] ?? `${n} times`} a day`;
-  const when = [daily.length ? `at ${joinAnd(daily)} every day` : "", weekdays.length ? `at ${joinAnd(weekdays)} on weekdays` : ""]
-    .filter(Boolean)
-    .join(", and ");
-  const daytime = DAYTIME_CHECKS.weekdays ? "On weekdays it also reads" : "It also reads";
-  return (
-    `${times}: ${when}, Eastern time. ` +
-    `${daytime} the cases DOL is deciding now every ${DAYTIME_CHECKS.everyMinutes} minutes from ` +
-    `${proseClock(DAYTIME_CHECKS.first)} to ${proseClock(DAYTIME_CHECKS.last)}.`
-  );
-}
-
-/** "three or four times a day": the reads on a weekend day and on a weekday, from CASE_CHECKS (each one walks for new filings). */
-export function caseChecksPerDay(): string {
-  const weekend = CASE_CHECKS.filter((c) => !c.weekdays).length;
-  const weekday = CASE_CHECKS.length;
-  const word = (n: number) => (COUNT_WORDS[n] ?? `${n} times`).replace(/ times$/, "");
-  return weekend === weekday ? `${COUNT_WORDS[weekday] ?? `${weekday} times`} a day` : `${word(weekend)} or ${word(weekday)} times a day`;
 }
