@@ -41,6 +41,14 @@ const STATES_DRAWN = 12;
 const monthShort = (d: string) =>
   new Date(`${d.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
+/** How long a state's notices span, from its first notice's month to its last, then the two months. */
+function spanWords(first: string, last: string): string {
+  const [a, b] = [first, last].map((m) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)));
+  const months = b! - a! + 1;
+  const long = months < 24 ? `${months} ${months === 1 ? "month" : "months"}` : `${Math.round(months / 12)} years`;
+  return `${long}: ${monthShort(first)} to ${monthShort(last)}`;
+}
+
 export function WarnOverview({ groups, tableHoldsAll, thisMonth, search = false }: { groups: PackedGroups; tableHoldsAll: boolean; thisMonth: string; search?: boolean }) {
   const all = useMemo(() => unpackGroups(groups), [groups]);
   const first = groups.months[0] ?? thisMonth;
@@ -93,9 +101,14 @@ export function WarnOverview({ groups, tableHoldsAll, thisMonth, search = false 
       </div>{" "}
       <figure className="m-0 bg-tint p-5 sm:p-6 border-2 shadow-hard border-border">
         <figcaption>
-          <span className="block font-heading text-xl font-bold">By the state that published them</span>{" "}
+          <span className="block font-heading text-xl font-bold">
+            {states[0]
+              ? `${warnStateName(states[0][0])} names the most employees, ${formatInt(states[0][1].employees)}`
+              : "By the state that published them"}
+          </span>{" "}
           <span className="mt-1 block text-sm text-muted-foreground">
-            Each state publishes its own window, so each bar says the dates its notices span.
+            By the state that published each notice. States publish different windows, so a longer bar can be a longer
+            window: each says how long its notices span.
           </span>
         </figcaption>{" "}
         <ChartTips label="Employees named in sponsors' layoff notices, by state" className="mt-5">
@@ -114,9 +127,7 @@ export function WarnOverview({ groups, tableHoldsAll, thisMonth, search = false 
                 >
                   <span className="text-sm">
                     <span className="block font-bold">{warnStateName(st)}</span>{" "}
-                    <span className="block text-muted-foreground">
-                      {monthShort(b.first)} to {monthShort(b.last)}
-                    </span>
+                    <span className="block text-muted-foreground">{spanWords(b.first, b.last)}</span>
                   </span>{" "}
                   <span aria-hidden="true" className="block h-5">
                     <span
