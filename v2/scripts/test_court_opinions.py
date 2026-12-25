@@ -341,6 +341,23 @@ def main() -> int:
     check("a ruling whose matched passage names none of the words is dropped", not co.keep_result(off)[0])
     crim = refugee_item("A. v. Mullin", docket="1:26-cr-00010", snippet="<mark>asylum</mark>")
     check("a criminal docket is dropped here too", not co.keep_result(crim)[0])
+    # The search asks for "asylum" anywhere in the opinion, so the passage often shows the Act alone.
+    act = "in violation of the <mark>Administrative Procedure Act</mark>, 5 U.S.C. § 706(2)"
+    off_subject = (False, co.OFF_SUBJECT)
+    for name in ("National Trust for Historic Preservation v. National Park Service",
+                 "Hennepin County, Minnesota v. U.S. Department of Health and Human Services",
+                 "Heritage Foundation v. DOJ"):
+        got_one = co.keep_result(refugee_item(name, snippet=act))
+        check(f"a ruling on another subject is dropped: {name}", got_one == off_subject, str(got_one))
+    for name in ("Dorcas International Institute of Rhode Island v. United States Citizenship and Immigration Services",
+                 "Mennonite Church USA v. DHS", "Make the Road New York v. Markwayne Mullin",
+                 "Catholic Legal Immigration Network, Inc. v. Executive Office for Immigration Review"):
+        got_one = co.keep_result(refugee_item(name, snippet=act))
+        check(f"a case with an office that makes immigration rules is kept: {name}", got_one[0], str(got_one))
+    check("a passage that names asylum is kept whoever the case is with",
+          co.keep_result(refugee_item("U.T. v. Bondi", snippet=f"noncitizens seeking asylum say it is {act}"))[0])
+    check("a search word marked in a caption isn't printed as markup",
+          parse_one(name="<mark>Refugee</mark> and Immigrant Center v. Mullin")["name"] == "Refugee and Immigrant Center v. Mullin")
     row = co.build(dvd)[0]
     check("a kept refugee or asylum ruling carries its own topic", co.REFUGEE_TOPIC in row["topics"], str(row["topics"]))
     check("a work-visa ruling doesn't", co.REFUGEE_TOPIC not in co.build(parse_one(name="Acme LLC v. Rubio"))[0]["topics"])
@@ -361,6 +378,24 @@ def main() -> int:
           str(got))
     check("the run's note counts the second search", "refugee and asylum" in (runs(db)[-1]["note"] or ""),
           str(runs(db)[-1]["note"]))
+
+    # A ruling the list took before the rule was tightened leaves it when the search reads it again.
+    trust = item("National Trust for Historic Preservation v. National Park Service", cid=901, snippet=act)
+    visa = item("Acme Trust v. National Park Service", cid=902, snippet=act)
+    unread = "cl-903"
+    db = SqliteTurso()
+    base = co.build({**parse_one(name="D.V.D. v. DHS"), "refugee": True})[0]
+    co.write_notices(db, [
+        {**base, "document_number": "cl-901", "topics": [co.REFUGEE_TOPIC]},
+        {**base, "document_number": "cl-902", "topics": ["H-1B", co.REFUGEE_TOPIC]},
+        {**base, "document_number": unread, "topics": [co.REFUGEE_TOPIC]},
+    ], source=co.SOURCE)
+    rc = co.run(db, fetch=by_query(work_answer, answer([trust, visa])), sleep=no_sleep, force=True)
+    left = {r["document_number"] for r in rows(db)}
+    check("a stored ruling on another subject is taken off the list", rc == 0 and "cl-901" not in left, str(left))
+    check("one that also names a visa stays", "cl-902" in left, str(left))
+    check("one this run didn't read stays", unread in left, str(left))
+    check("the run's note says how many left", "1 taken off" in (runs(db)[-1]["note"] or ""), str(runs(db)[-1]["note"]))
 
     db = SqliteTurso()
     f = by_query(work_answer, http(503))

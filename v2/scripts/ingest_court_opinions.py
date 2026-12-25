@@ -141,6 +141,10 @@ STRICT = re.compile(
 # federal opinions: paired with class certification, 11 rulings, all but one a refugee or asylum policy suit
 # (D.V.D., L.G.M.L., Garcia Ramirez, W.M.M., Padilla); paired with the APA, 27, its petitions for review of
 # removal orders dropped below.
+#
+# The search finds "asylum" anywhere in an opinion, and the passage it returns often shows the Act alone. By Dec 25 2026
+# 84 rulings were listed, among them a hospital's Medicare suit and a historic preservation trust's. So the passage has
+# to name refugees or asylum, or the case has to be with an office that makes immigration rules (REFUGEE_PARTY).
 REFUGEE_TOPIC = "Refugees and asylum"
 REFUGEE_TERMS = ("refugee", "refugees", "asylum")
 REFUGEE_WITH = ("class certification", "certify a class", "certified class", "Administrative Procedure Act")
@@ -148,6 +152,8 @@ REFUGEE_QUERY = ("(" + " OR ".join(f'"{t}"' for t in REFUGEE_TERMS) + ") AND ("
                  + " OR ".join(f'"{t}"' for t in REFUGEE_WITH) + ")")
 REFUGEE_STRICT = re.compile(
     r"^(refugees?|asylum|class certification|certify a class|certified class|administrative procedure act)$", re.I)
+REFUGEE_NAMED = re.compile(r"\b(refugees?|asylum|asylees?)\b", re.I)
+OFF_SUBJECT = "not about refugees or asylum, nor with an office that makes immigration rules"
 # The Supreme Court's own cases, asked through the docket search. The statute's name stands for the cases that turn on
 # immigration law and name no visa; "the Attorney General" as the other side is a removal case, dropped as elsewhere.
 SCOTUS = "Supreme Court of the United States"
@@ -161,6 +167,8 @@ SCOTUS_TYPE = "Court filing"
 SCOTUS_PARTY = re.compile(
     r"Homeland Security|Citizenship and Immigration|Immigration and Customs|Customs and Border|(Secretary|Department) of State"
     r"|President of the United States|\b(Mullin|Noem|Rubio|Trump)\b", re.I)
+REFUGEE_PARTY = re.compile(
+    SCOTUS_PARTY.pattern + r"|\bDHS\b|\bUSCIS\b|\bEOIR\b|Dep[’']t of (Homeland Security|State)|Immigration Review|\bEdlow\b", re.I)
 SCOTUS_LABOR = re.compile(r"(Secretary|Department) of Labor|\bSonderling\b", re.I)
 
 ATTORNEY_GENERAL = re.compile(r"\bAttorney General\b", re.I)
@@ -204,7 +212,7 @@ def parse_answer(text: str) -> tuple[list[dict], str | None, int]:
         snippet = " ".join(str(o.get("snippet") or "") for o in ops if isinstance(o, dict))
         items.append({
             "id": int(cid),
-            "name": " ".join(str(name).split()),
+            "name": " ".join(re.sub(r"(?i)</?mark>", "", str(name)).split()),
             "day": day[:10],
             "court": str(court),
             "jurisdiction": r.get("court_jurisdiction"),
@@ -298,6 +306,8 @@ def keep_result(item: dict) -> tuple[bool, str]:
             return False, "a petition for review of a removal order"
         if not any(REFUGEE_STRICT.match(m) for m in marks(item["snippet"])):
             return False, "the refugee or asylum words aren't in the matched passage"
+        if not (REFUGEE_NAMED.search(excerpt(item["snippet"])) or REFUGEE_PARTY.search(name)):
+            return False, OFF_SUBJECT
         return True, ""
     hits = [m for m in marks(item["snippet"]) if STRICT.match(m)]
     if not hits:
@@ -488,6 +498,20 @@ def stored_ids(db) -> set[str]:
     return got | set(cc.held_rows(db, SOURCE))
 
 
+def take_off_subject(db, items: list[dict]) -> int:
+    """Take off the refugee and asylum list the stored rulings this read finds are on another subject. A row that also
+    names a visa stays, and so does one this run didn't read: only the source's own caption can judge it."""
+    off = [f"cl-{i['id']}" for i in items if keep_result(i) == (False, OFF_SUBJECT)]
+    only = json.dumps([REFUGEE_TOPIC])
+    gone = 0
+    for num in off:
+        where = "WHERE document_number = ? AND source = ? AND topics = ?"
+        if db.scalar(f"SELECT 1 FROM policy_notices {where}", [num, SOURCE, only]):
+            db.execute(f"DELETE FROM policy_notices {where}", [num, SOURCE, only])
+            gone += 1
+    return gone
+
+
 def ran_recently(db, now: float | None = None) -> bool:
     """True when a run finished within MIN_GAP_HOURS."""
     try:
@@ -571,10 +595,13 @@ def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None
             log(f"  HELD {row['publication_date']}  {why}")
         return 1 if got.status == "broken" else 0
 
-    written = held_written = 0
+    written = held_written = gone = 0
     if got.status == "ok":
         res = write_notices(db, rows + court_rows, source=SOURCE)
         written = res.written
+        gone = take_off_subject(db, ref.items) if ref is not None and ref.status == "ok" else 0
+        if gone:
+            ref_note += f", {gone} taken off"
         held_written = sum(cc.hold(db, SOURCE, row, cap, why) for row, cap, why in held)
         days = [r["publication_date"] for r in rows] + [
             row["publication_date"] for row, _c, _w in held if row["type"] == TYPE]
@@ -589,7 +616,7 @@ def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None
         note = (f"{counts['kept']} kept, {counts['held']} held of {counts['read']} on {got.pages} page(s), "
                 f"{written} written" + (f", {held_written} newly held" if held_written else "")
                 + (f"; {got.note}" if got.note else "") + (f"; {ref_note}" if ref_note else ""))
-    if written and expire_policy_page(log) is False:
+    if (written or gone) and expire_policy_page(log) is False:
         note += "; policy page refresh refused"
     if got.status == "broken":
         record_run(db, SCRIPT, status="failed", rows_written=0, note=note, started_at=started)
@@ -603,7 +630,7 @@ def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None
             log(f"::warning::{held_written} caption(s) held for review (--held)")
         record_run(db, SCRIPT, status="ok", rows_written=written, note=note, started_at=started)
         return 0
-    record_quiet_run(db, SCRIPT, written=written, note=note, started_at=started)
+    record_quiet_run(db, SCRIPT, written=written + gone, note=note, started_at=started)
     return 0
 
 
