@@ -8,7 +8,7 @@ import { addDaysToISO } from "@convex/lib/dateValidation";
 import { longDate } from "@convex/lib/months";
 
 import type { FilingRecord } from "@/lib/dacaRecord";
-import { giveOrTake } from "@/lib/floors";
+import { marginOf } from "@/lib/floors";
 import { I140_PREMIUM_SPLIT, I140_SPLIT_READ_ON } from "@/lib/processing-times/i140PremiumSplit";
 
 /** [the week's Monday, approvals, median days, the 95% range's low and high days, share approved within soon_days] */
@@ -82,7 +82,7 @@ export function waitInterval(w: Pick<FormWaits, "dated_within">, [, , mid, low, 
 /** "give or take 5", or "in a range of 84 to 182" */
 export function marginWords(w: Pick<FormWaits, "dated_within">, week: WaitWeek): string {
   const { low, high, even } = waitInterval(w, week);
-  return even ? giveOrTake(waitAmount(w, high - week[2])) : `in a range of ${waitAmount(w, low)} to ${waitAmount(w, high)}`;
+  return even ? marginOf(waitAmount(w, high - week[2])) : `in a range of ${waitAmount(w, low)} to ${waitAmount(w, high)}`;
 }
 
 /** "46 days, give or take 5" */

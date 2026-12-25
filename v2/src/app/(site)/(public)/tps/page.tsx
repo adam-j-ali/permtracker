@@ -134,11 +134,12 @@ export default async function TpsPage() {
   const newestOrder = orders[0];
   const eadTimes = times ? now.filter((r) => times.ead[r.d.country]).map((r) => `${monthsPhrase(times.ead[r.d.country]!.min)} for ${r.d.name}`) : [];
 
-  // The line under the list: each country whose record holds an end day, soonest first. A designation that continues
-  // until DHS announces more has none, so it's named beside the line instead of drawn.
-  const dated: TimelineDates[] = [...now, ...ended]
-    .filter((r) => r.until)
-    .sort((a, b) => a.until!.localeCompare(b.until!) || a.d.name.localeCompare(b.d.name))
+  // The time line's rows, each country whose record holds an end day: the ones still ahead first, soonest first, then
+  // the ended ones, newest first. A designation that continues until DHS announces more has no end day, so it's named
+  // under the line instead of drawn.
+  const byEnd = (a: { until?: string | null; d: { name: string } }, b: { until?: string | null; d: { name: string } }) =>
+    a.until!.localeCompare(b.until!) || a.d.name.localeCompare(b.d.name);
+  const dated: TimelineDates[] = [...now.filter((r) => r.until).sort(byEnd), ...ended.filter((r) => r.until).sort((a, b) => byEnd(b, a))]
     .map((r) => ({
       key: r.d.country,
       label: r.d.name,

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { addDaysToISO } from "@convex/lib/dateValidation";
+import { easternDay } from "@convex/lib/time";
 
 /**
  * The guards on the route the change feed fetches from.
@@ -28,8 +30,9 @@ const { resetListViewsForTests } = await import("@/lib/lists/serveList");
 const { LIST_ROWS, resetListPagingForTests } = await import("@/lib/net/deepPaging");
 const { failureFromResponse } = await import("@/lib/fetchFailure");
 
-const today = new Date().toISOString().slice(0, 10);
-const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+// The feed's days are Eastern: by UTC, "yesterday" is still today after 7 PM.
+const today = easternDay();
+const yesterday = addDaysToISO(today, -1);
 
 /** An ask as the page sends it: `listPageUrl` always names the order, so a test that leaves it out gets the table's. */
 function get(qs: string, ip?: string): Request {

@@ -15,6 +15,9 @@ import type { FullCaseData } from "../caseExport";
 // MOCKS
 // ============================================================================
 
+/** The day on the reader's own calendar, as the file's name gives it: UTC is already tomorrow in a U.S. evening. */
+const ownDay = (d: Date) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+
 // Mock document.createElement and related DOM APIs
 const mockAnchor = {
   href: "",
@@ -187,7 +190,7 @@ describe("exportCasesCSV", () => {
     exportCasesCSV([mockCaseData]);
 
     const today = new Date();
-    const dateStr = today.toISOString().split("T")[0];
+    const dateStr = ownDay(today);
     const expectedFilename = `perm-cases-${dateStr}.csv`;
 
     expect(mockAnchor.download).toBe(expectedFilename);
@@ -279,7 +282,7 @@ describe("exportCasesJSON", () => {
     exportCasesJSON([mockCaseData]);
 
     const today = new Date();
-    const dateStr = today.toISOString().split("T")[0];
+    const dateStr = ownDay(today);
     const expectedFilename = `perm-cases-${dateStr}.json`;
 
     expect(mockAnchor.download).toBe(expectedFilename);
@@ -544,7 +547,7 @@ describe("exportFullCasesJSON", () => {
     exportFullCasesJSON([mockFullCaseData]);
 
     const today = new Date();
-    const dateStr = today.toISOString().split("T")[0];
+    const dateStr = ownDay(today);
     const expectedFilename = `perm-cases-${dateStr}.json`;
 
     expect(mockAnchor.download).toBe(expectedFilename);
@@ -827,7 +830,7 @@ describe("exportFullCasesCSV", () => {
     exportFullCasesCSV([mockFullCaseData]);
 
     const today = new Date();
-    const dateStr = today.toISOString().split("T")[0];
+    const dateStr = ownDay(today);
     const expectedFilename = `perm-cases-${dateStr}.csv`;
 
     expect(mockAnchor.download).toBe(expectedFilename);
