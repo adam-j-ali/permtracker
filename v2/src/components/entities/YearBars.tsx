@@ -119,8 +119,16 @@ export function YearBars({
           })}
         </div>
         <div className="mt-2 flex gap-0.5 sm:min-w-[var(--years)] sm:gap-1.5" style={{ "--years": `${minWidth}px` } as CSSProperties} aria-hidden="true">
+          {/* On a phone a crowded year is narrower than its label. The last one spills leftward, so it never widens the
+              scroll area: a wider one opens scrolled to the end and cuts the first year. */}
           {series.map((y) => (
-            <span key={y.fy} className="min-w-0 flex-1 whitespace-nowrap text-center font-mono text-sm tabular-nums text-muted-foreground">
+            <span
+              key={y.fy}
+              className={cn(
+                "min-w-0 flex-1 whitespace-nowrap text-center font-mono text-sm tabular-nums text-muted-foreground",
+                crowded && y.fy === last && "flex justify-end sm:block",
+              )}
+            >
               {/* The space sits inside the label, so the axis never reads as one run. */}
               {labelled || (y.fy - first) % 2 === 0 || y.fy === last ? (
                 <span className={crowded && y.fy !== first && y.fy !== last ? "hidden sm:inline" : undefined}>{`FY${String(y.fy).slice(2)} `}</span>

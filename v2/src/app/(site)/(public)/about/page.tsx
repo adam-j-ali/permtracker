@@ -419,19 +419,31 @@ export default async function AboutPage() {
           <SourcePages />
         </div>{" "}
         <div className="mt-12 grid grid-cols-1 items-stretch gap-4 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1.9fr)_auto_minmax(0,0.75fr)_auto_minmax(0,0.95fr)]">
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-            {SOURCE_AGENCIES.map((a) => (
-              <Fragment key={a.key}>
-                <li className="flex gap-3 border-2 border-border bg-tint p-3">
-                  <AgencyMark agency={a.key} />{" "}
-                  <span className="min-w-0">
-                    <span className="block font-heading text-base font-bold leading-snug">{keepWhole(a.name)}</span>{" "}
-                    <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{keepWhole(a.what)}</span>
-                  </span>
-                </li>{" "}
-              </Fragment>
-            ))}
-          </ul>{" "}
+          <PhoneFold
+            phoneOnly
+            title={
+              <span className="min-w-0">
+                <span className="block font-heading text-lg font-bold">{`${SOURCE_AGENCIES.length} kinds of government records`}</span>{" "}
+                <span className="block text-base text-muted-foreground">
+                  {keepWhole(`From ${SOURCE_AGENCIES.slice(0, 3).map((a) => a.inline).join(", ")} and more.`)}
+                </span>
+              </span>
+            }
+          >
+            <ul className="grid grid-cols-1 gap-3 max-sm:mt-2 sm:grid-cols-2 [&>*]:min-w-0">
+              {SOURCE_AGENCIES.map((a) => (
+                <Fragment key={a.key}>
+                  <li className="flex gap-3 border-2 border-border bg-tint p-3">
+                    <AgencyMark agency={a.key} />{" "}
+                    <span className="min-w-0">
+                      <span className="block font-heading text-base font-bold leading-snug">{keepWhole(a.name)}</span>{" "}
+                      <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{keepWhole(a.what)}</span>
+                    </span>
+                  </li>{" "}
+                </Fragment>
+              ))}
+            </ul>
+          </PhoneFold>{" "}
           <span aria-hidden="true" className="grid place-items-center py-1">
             <ArrowRightIcon className="hidden size-8 lg:block" weight="bold" />
             <ArrowDownIcon className="size-8 lg:hidden" weight="bold" />
@@ -447,13 +459,13 @@ export default async function AboutPage() {
             <ArrowRightIcon className="hidden size-8 lg:block" weight="bold" />
             <ArrowDownIcon className="size-8 lg:hidden" weight="bold" />
           </span>{" "}
-          <ul className="grid grid-cols-1 content-center gap-2">
+          <ul className="grid grid-cols-2 content-center gap-2 lg:grid-cols-1 [&>*]:min-w-0">
             {PAGES.map((pg) => (
               <Fragment key={pg.href}>
                 <li>
                   <Link
                     href={pg.href}
-                    className={buttonVariants({ variant: "outline", size: "lg", className: "justify-between" })}
+                    className={buttonVariants({ variant: "outline", size: "lg", className: "h-auto min-h-11 w-full justify-between whitespace-normal py-2 text-left" })}
                   >
                     {keepWhole(pg.label)} <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" weight="bold" />
                   </Link>

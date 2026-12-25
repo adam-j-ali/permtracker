@@ -141,12 +141,18 @@ export default function GlossaryPage() {
             <PhoneFold
               row
               title={
-                <h3
-                  id={`letter-${g.letter}`}
-                  className="flex-1 scroll-mt-28 font-heading text-2xl font-bold sm:border-b-2 sm:border-border sm:pb-2"
-                >
-                  {g.letter}
-                </h3>
+                <span className="block min-w-0 flex-1">
+                  <h3
+                    id={`letter-${g.letter}`}
+                    className="scroll-mt-28 font-heading text-2xl font-bold sm:border-b-2 sm:border-border sm:pb-2"
+                  >
+                    {g.letter}
+                  </h3>{" "}
+                  {/* A shut letter says which terms are under it. */}
+                  <span className="line-clamp-1 text-base text-muted-foreground group-open/phonefold:hidden sm:hidden">
+                    {keepWhole(g.terms.map((t) => t.term).join(", "))}
+                  </span>
+                </span>
               }
             >
             {/* A DICTIONARY INDEX, NOT A WALL. Uncollapsed, this page is
