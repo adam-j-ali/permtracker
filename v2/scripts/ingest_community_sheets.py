@@ -256,7 +256,7 @@ def cell_date(v: str) -> str | None:
 
 # A day typed without its year, or as a spreadsheet's serial number, is read only inside the row's own window: on or
 # after its receipt and not after today. Anything that could be read two ways stays unread.
-YEARLESS_WORDS = re.compile(r"pend|schedul|waiv|spouse|child|derivat", re.I)
+YEARLESS_WORDS = re.compile(r"pend|schedul|waiv|expect|estimat|tentativ|spouse|husband|wife|child|kid|\bson\b|daughter|depend|derivat", re.I)
 MONTH_DAY = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?![\d/])")
 SERIAL_EPOCH = dt.date(1899, 12, 30)  # day 0 of a spreadsheet's serial numbers
 
@@ -276,7 +276,7 @@ def step_date(v: str, receipt: str | None, today: str, interview: bool = False) 
         return None
     month, number = int(found[0][0]), int(found[0][1])
     if 22 <= number <= 27:
-        return None  # "9/26" is April 26 or April 2026 alike
+        return None  # "9/26" is September 26 or September 2026 alike
     fits = []
     for year in range(lo.year, hi.year + 1):
         try:
