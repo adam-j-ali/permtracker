@@ -158,7 +158,7 @@ export function SiteBreadcrumbs({
               </span>
             ) : (
               <span className="sm:-ml-1">
-                <span className="max-sm:sr-only">{`, checked ${checkedLabel(readAt)}`}</span>
+                <span className="max-sm:sr-only">{`, checked ${checkedLabel(readAt)}`}</span>{" "}
                 {live ? <span aria-hidden="true" className="sm:hidden">{clockLabel(readAt)}</span> : null}
               </span>
             )
