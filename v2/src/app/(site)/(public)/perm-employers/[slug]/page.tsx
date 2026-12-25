@@ -129,6 +129,7 @@ import { SponsorProfile } from "@/components/entities/SponsorProfile";
 import { getEmployerStages } from "@/lib/db/employerStages";
 import { EmployerPrograms } from "@/components/entities/EmployerPrograms";
 import { NameChanges } from "@/components/employers/NameChanges";
+import { RelatedEmployers } from "@/components/employers/RelatedEmployers";
 import { EmployerFollow } from "@/components/employers/EmployerFollow";
 import { H1bFollow } from "@/components/employers/H1bFollow";
 import { EmployerWeek } from "@/components/employers/EmployerWeek";
@@ -156,6 +157,7 @@ import { UnpublishedEmployer } from "@/components/entities/UnpublishedEmployer";
 import { OtherEmployer } from "@/components/entities/OtherEmployer";
 import { seasonalEmployerCases } from "@/lib/db/seasonalEmployers";
 import { otherEmployerRecord, type OtherEmployerRecord } from "@/lib/db/otherEmployers";
+import { getRelatedEmployers } from "@/lib/db/relatedEmployers";
 import { programsMix, programsShort } from "@/lib/otherEmployers";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { CitedBy } from "@/components/press/CitedBy";
@@ -393,6 +395,7 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
       record.lca ? lcaYears(slug).catch(softFail("perm-employers/[slug]/page.lcaYears", [])) : [],
       getUscisH2aRecord(slug).catch(softFail("perm-employers/[slug]/page.getUscisH2aRecord", null)),
     ]);
+  const related = await getRelatedEmployers(slug).catch(softFail("perm-employers/[slug]/page.getRelatedEmployers", null));
   const lines = programs ? [programs.pwd, programs.lca, programs.seasonal] : [];
   const open = lines.filter((l) => l && l.pending !== null);
   const pending = open.length ? open.reduce((n, l) => n + (l?.pending ?? 0), 0) : null;
@@ -425,7 +428,8 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
             <EnforcementNotice slug={slug} />{" "}
             <DebarmentNotice rows={debarments} pageName={record.name} today={easternDay()} />{" "}
             <WarnNoticeBand rows={warn} pageName={record.name} />{" "}
-            <WageHourCases summary={whd} pageName={record.name} />
+            <WageHourCases summary={whd} pageName={record.name} />{" "}
+            <RelatedEmployers related={related} className="mt-6" />
           </>
         }
         nextStep={
@@ -980,6 +984,7 @@ export default async function EmployerPage({
   // What the header says before any chapter: the hold, an appeal and a
   // debarment keep a box each; layoff notices, wage cases and inspections are
   // one plain line, each a link to where it is shown in full.
+  const related = await getRelatedEmployers(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getRelatedEmployers", null));
   const late = await getEmployerLate(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerLate", null));
   // The page reads the same without its week, so a failed read only drops the list.
   const week = await getEmployerWeek(canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerWeek", null));
@@ -1169,6 +1174,7 @@ export default async function EmployerPage({
             <EnforcementNotice slug={canonicalSlug} className="mb-6" />{" "}
             <DebarmentNotice rows={debarments} pageName={row.name} today={today} className="mb-6" />{" "}
             <NameChanges slug={canonicalSlug} className="mb-6" />{" "}
+            <RelatedEmployers related={related} className="mb-6" />{" "}
             <ReliabilityBand
               reliability={reliability}
               baselineDenialPct={baselineDenialPct}
