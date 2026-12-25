@@ -2298,5 +2298,14 @@
     "credit": "Photo: U.S. Department of Homeland Security / Wikimedia Commons, public domain",
     "source": "https://commons.wikimedia.org/wiki/File:USCIS_July_4th_Naturalization_Ceremony_(19387290326).jpg",
     "alt": "People seated on a lawn at Mount Vernon, George Washington's home, watching a speaker at a USCIS naturalization ceremony"
+  },
+  "changelog/uscis-myths-and-month-lines": {
+    "capture": {
+      "url": "/blog/uscis-myths-checked",
+      "scroll": "h2[id^=\"does-uscis-go\"]",
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 25, 2026",
+    "alt": "PERM Tracker's article on USCIS myths: of the I-485s still waiting on November 30, 2026, 7.7% filed June to August 2026 were approved in the next 20 days, against 1.2% filed June to August 2025"
   }
 }
