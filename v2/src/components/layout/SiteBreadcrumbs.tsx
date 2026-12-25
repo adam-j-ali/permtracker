@@ -92,15 +92,16 @@ export function SiteBreadcrumbs({
     // doesn't stick and carries the trail and the day the page last changed.
     <div
       className={cn(
-        // On a phone one row: the link up (it truncates) and the day, short; from sm the trail and the day wrap freely.
-        "flex flex-nowrap items-center justify-between gap-x-3 sm:flex-wrap sm:gap-x-6",
+        // The day takes a line of its own when it doesn't fit beside the trail: a phone's link up is read whole before
+        // it shares a row, and truncates only when it's wider than the screen.
+        "flex flex-wrap items-center justify-between gap-x-3 sm:gap-x-6",
         // Beside the rail, below lg, the trail starts past the rail's 44px
         // handle, which is fixed on the screen's left edge at this height.
         column ? "w-full pl-10 pr-4 pt-3 sm:pr-6 lg:pl-6" : "mx-auto w-full max-w-[1440px] px-4 pt-3 sm:px-6",
       )}
     >
       {page}
-      <nav aria-label="Breadcrumb" className="min-w-0 flex-1 sm:flex-none">
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-auto sm:flex-none">
         {emitsList ? <JsonLdScript schema={breadcrumbSchema(pathname)} /> : null}
         {/* On a phone the trail is one link up, to the page above this one: the page's own name is its H1, and a
             whole trail wrapped onto several 44px lines. From sm the whole trail sits on one line. */}
