@@ -23,6 +23,7 @@ import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { MonthAnswer, MonthDays, WhoseTurnNow } from "@/components/uscis/MonthSoFar";
 import { PaceNote } from "@/components/uscis/PaceNote";
+import { MovesByDay } from "@/components/uscis/MovesByDay";
 import { WeekAgainstLast } from "@/components/uscis/WeekAgainstLast";
 import { WEEKLY_WAITS_ID, WeeklyWaits } from "@/components/uscis/WeeklyWaits";
 import { SITE_URL } from "@/lib/constants/site";
@@ -30,7 +31,7 @@ import { queryStatic } from "@/lib/convexStatic";
 import { offersPremium } from "@/lib/uscisPremium";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { decisionsReach } from "@/lib/decisionsOverTime";
-import { getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getDailyMoves, getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { paceOf } from "@/lib/formPace";
@@ -75,7 +76,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
   const page = formPage((await params).form);
   if (!page || !isMonthForm(page.form)) notFound();
   const { form, slug } = page;
-  const [doc, monthly, weeks, sample, followOpen, overTime, allWaits, paces] = await Promise.all([
+  const [doc, monthly, weeks, sample, followOpen, overTime, allWaits, paces, moves] = await Promise.all([
     // Throws on a failed read, so the page keeps its last good render.
     getMonthSoFar(),
     getUscisMonthly().catch(softFail("uscis-decisions/[form].monthly", null)),
@@ -85,6 +86,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
     getFormDecisions(form).catch(softFail("uscis-decisions/[form].overTime", null)),
     getWeeklyWaits().catch(softFail("uscis-decisions/[form].waits", null)),
     getFormPace().catch(softFail("uscis-decisions/[form].pace", null)),
+    getDailyMoves().catch(softFail("uscis-decisions/[form].moves", null)),
   ]);
   const waits = waitsOf(allWaits, form);
   const stopped = paceOf(paces, form, easternDay());
@@ -162,6 +164,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
         ) : null}
       </section>{" "}
       {pace ? <MonthDays pace={pace} official={official} /> : null}{" "}
+      <MovesByDay doc={moves} form={form} className="mt-12" />{" "}
       <WeekAgainstLast doc={weeks} form={form} className="mt-12" />{" "}
       {waits ? (
         <section id={WEEKLY_WAITS_ID} aria-labelledby={`${WEEKLY_WAITS_ID}-title`} className="mt-12 scroll-mt-24">
@@ -176,7 +179,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">
           We look up millions of online receipt numbers on USCIS&apos;s Case Status page, each about every two days, and count an
-          approval on the day its notice gives. Paper cases aren&apos;t included, and the newest two days are still filling. USCIS
+          approval on the day its notice gives. Paper cases aren&apos;t included, and the newest days are still filling. USCIS
           reports its own total for a month about three weeks after it ends.
         </p>{" "}
         <p className="mt-2 text-base">

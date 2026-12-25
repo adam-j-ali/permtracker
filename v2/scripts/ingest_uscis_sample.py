@@ -823,34 +823,64 @@ def write_day_moves(db, today: str) -> int:
 
 
 # ---- Decisions by weekday, for /uscis-decisions ----
-# Whole weeks, Monday to Sunday, from the first the sample watched, at most WEEKDAY_WEEKS. A day's count grows for about
-# two days after it (the sample checks a case about every two days), so a week waits until SETTLE_DAYS past its Sunday.
+# ---- The newest day our checks have finished with ----
+# A decision turns up when its case is next looked at, so a day's count is whole only once nearly every open case has
+# been looked at after it. That usually takes two or three days, and longer when the checks run slow: at half pace on
+# Dec 21 and 22 2026, a sixth of the open cases hadn't been looked at in three days, and "this week against last" read
+# 28% fewer approvals for it. So the day is measured from the cases file on every load, never assumed.
+SETTLED_SHARE = 0.95
+
+
+def settled_day(cases_path: str | None) -> dt.date | None:
+    """The newest day after which at least SETTLED_SHARE of the open cases have been looked at again; None with no file
+    or no open case. One pass, read from each line's two ends: 29.5 million lines parsed whole took minutes."""
+    if not cases_path:
+        return None
+    looked: dict[str, int] = {}
+    with open_csv(cases_path) as f:
+        if tuple(next(f, "").rstrip("\r\n").split(",")) != CASE_FIELDS:
+            raise SampleError("sample-cases.csv has other columns than expected")
+        for line in f:
+            head, checked_on, _since, _month, _kind = line.rsplit(",", 4)
+            if head.split(",", 3)[2] in OPEN_GROUPS:
+                looked[checked_on] = looked.get(checked_on, 0) + 1
+    total, after = sum(looked.values()), 0
+    for day in sorted(looked, reverse=True):
+        # `after` counts the cases looked at later than `day`.
+        if after >= SETTLED_SHARE * total:
+            return dt.date.fromisoformat(day)
+        after += looked[day]
+    return dt.date.fromisoformat(min(looked)) - dt.timedelta(days=1) if looked else None
+
+
+# Whole weeks, Monday to Sunday, from the first the sample watched, at most WEEKDAY_WEEKS, up to the last whose Sunday
+# our checks have finished with (settled_day).
 # A federal holiday isn't an ordinary weekday: it's left out and counted apart.
 WEEKDAY_FROM = "2026-11-30"
 # The first calendar month the sample watched from its first day.
 WHOLE_MONTHS_FROM = "2026-12-01"
 WEEKDAY_WEEKS = 12
+# A sample whose newest change is older than this has stopped: no month so far is written from it.
 SETTLE_DAYS = 3
 WEEKDAY_FORM_FLOOR = 1000
 WEEKDAY_SQL = ("SELECT form, to_grp, COUNT(*) FROM uscis_sample_events WHERE decided_on = ? "
                "AND to_grp IN ('approved', 'denied') AND from_grp IS NOT to_grp GROUP BY 1, 2")
 
 
-def weekday_window(today: dt.date) -> tuple[dt.date, dt.date] | None:
+def weekday_window(settled: dt.date) -> tuple[dt.date, dt.date] | None:
     """The first Monday and last Sunday counted, or None before a whole week has settled."""
-    settled = today - dt.timedelta(days=SETTLE_DAYS)
     last = settled - dt.timedelta(days=(settled.weekday() + 1) % 7)
     first = max(dt.date.fromisoformat(WEEKDAY_FROM), last - dt.timedelta(days=7 * WEEKDAY_WEEKS - 1))
     return (first, last) if first < last else None
 
 
-def write_weekdays(db, today: dt.date) -> int:
+def write_weekdays(db, settled: dt.date | None) -> int:
     """Write 'uscis_sample_weekdays': for every form together and each busy one, each weekday's approvals and denials
     and how many such days were counted. One small read a day, through the decided-day index. Returns the days read."""
     from lib_db import query_rows, write_doc
     from lib_holidays import is_federal_holiday
 
-    window = weekday_window(today)
+    window = weekday_window(settled) if settled else None
     if window is None:
         return 0
     first, last = window
@@ -875,32 +905,32 @@ def write_weekdays(db, today: dt.date) -> int:
 
 
 # ---- This week against last, for /uscis-decisions and the form pages ----
-# A day's decisions keep turning up for about two days after it, so the newest days always read low. Last week is
-# therefore counted as far as the sample had seen it a week ago (on_day at least seven days before the newest one):
-# the two weeks have had the same time to be found, and a drop is a drop.
+# The newest seven days our checks have finished with (settled_day), against the seven before them: both are whole, so a
+# drop is USCIS's. Counting the newest seven days against last week "at the same age" (until Dec 24 2026) read a slow
+# spell of our own checks as a USCIS slowdown.
 WEEKS_FORM_FLOOR = 50
 WEEKS_SQL = ("SELECT form, to_grp, COUNT(*) FROM uscis_sample_events WHERE decided_on = ? "
-             "AND to_grp IN ('approved', 'denied') AND from_grp IS NOT to_grp AND on_day <= ? GROUP BY 1, 2")
+             "AND to_grp IN ('approved', 'denied') AND from_grp IS NOT to_grp GROUP BY 1, 2")
+# Past this many days, the newest finished week is no longer "this week", and nothing is compared.
+WEEK_MAX_AGE = 7
 
 
-def write_two_weeks(db, today: dt.date) -> int:
+def write_two_weeks(db, settled: dt.date | None, today: dt.date) -> int:
     """Write 'uscis_sample_two_weeks': for every form together and each busy one, the approvals and denials of each of
-    the newest seven whole days, and of the same seven a week before at the same age. Returns the newest week's count."""
+    the seven days to `settled`, and of the seven before them. Returns the newest week's count."""
     from lib_db import query_rows, write_doc
     from lib_holidays import is_federal_holiday
 
-    newest = db.scalar("SELECT MAX(on_day) FROM uscis_sample_events WHERE on_day < ?", [today.isoformat()])
     # A sample that stopped days ago has no "this week".
-    if not newest or (today - dt.date.fromisoformat(str(newest))).days > SETTLE_DAYS:
+    if not settled or (today - settled).days > WEEK_MAX_AGE:
         return 0
-    end = dt.date.fromisoformat(str(newest))
+    end = settled
     days = [end - dt.timedelta(days=6 - i) for i in range(7)]
     forms: dict[str, dict[str, list[list[int]]]] = {}
     for week, back in (("now", 0), ("before", 7)):
-        seen_by = (end - dt.timedelta(days=back)).isoformat()
         for i, day in enumerate(days):
             on = (day - dt.timedelta(days=back)).isoformat()
-            for form, grp, n in query_rows(db, WEEKS_SQL, [on, seen_by]):
+            for form, grp, n in query_rows(db, WEEKS_SQL, [on]):
                 for key in {"", str(form or "")}:
                     both = forms.setdefault(key, {w: [[0, 0] for _ in range(7)] for w in ("now", "before")})
                     both[week][i][grp == "denied"] += int(n)
@@ -912,6 +942,32 @@ def write_two_weeks(db, today: dt.date) -> int:
     write_doc(db, "uscis_sample_two_weeks", {"from": days[0].isoformat(), "to": end.isoformat(), "holidays": sorted(shut),
                                              "forms": kept})
     return sum(map(sum, kept[""]["now"]))
+
+
+# ---- What USCIS did each day, by kind of change ----
+# Every change the sample saw, by USCIS's own day for it, sorted by scripts/lib_move_kinds.py: a day of file moves is
+# told apart from a day of decisions. One read a day through the decided-day index; the newest days are still filling.
+DAILY_MOVES_DAYS = 62
+DAILY_MOVES_FLOOR = 500
+DAILY_MOVES_SQL = ("SELECT form, from_grp, to_grp, to_status, COUNT(*) FROM uscis_sample_events WHERE decided_on = ? "
+                   "GROUP BY 1, 2, 3, 4")
+
+
+def write_daily_moves(db, settled: dt.date | None, today: dt.date) -> int:
+    """Write 'uscis_sample_daily_moves': each day's changes by kind, every form together and each busy one. Returns the
+    changes counted; none keeps the last document."""
+    from lib_db import query_rows, write_doc
+    from lib_move_kinds import KINDS, daily_moves
+
+    last = today - dt.timedelta(days=1)
+    first = max(dt.date.fromisoformat(WEEKDAY_FROM), last - dt.timedelta(days=DAILY_MOVES_DAYS - 1))
+    days = [(first + dt.timedelta(days=i)).isoformat() for i in range((last - first).days + 1)]
+    forms = daily_moves({day: list(query_rows(db, DAILY_MOVES_SQL, [day])) for day in days}, DAILY_MOVES_FLOOR)
+    total = sum(map(sum, forms[""]))
+    if total and settled:
+        write_doc(db, "uscis_sample_daily_moves", {"from": days[0], "to": days[-1], "settled": settled.isoformat(),
+                                                   "kinds": KINDS, "forms": forms})
+    return total
 
 
 # ---- The month so far, and whose turn it is ----
@@ -959,9 +1015,10 @@ def busy_forms(forms: dict[str, dict]) -> dict[str, dict]:
     return {k: v for k, v in forms.items() if k == "" or sum(d[0] for d in v["days"]) >= MONTH_FORM_FLOOR}
 
 
-def write_decision_days(db, months: list[dict]) -> int:
+def write_decision_days(db, months: list[dict], settled: dt.date | None = None) -> int:
     """Put each whole-or-running month of `months` ({"month", "to", "forms"}, from month_so_far) into every form's
-    'uscis_decision_days:' document: {"form", "from", "to", "months": {"2026-12": [[approved, denied] a day]}}. A month is
+    'uscis_decision_days:' document: {"form", "from", "to", "settled", "months": {"2026-12": [[approved, denied] a day]}},
+    `settled` the newest day our checks have finished with. A month is
     replaced whole, so a day that grew is right again, and a form with nothing decided in it gets its zeros, so its count
     runs to the same day as the rest. One read by a key range and one write a form. Returns the documents written."""
     from lib_db import query_rows, write_doc
@@ -978,11 +1035,12 @@ def write_decision_days(db, months: list[dict]) -> int:
         kept = dict(sorted(by_month.items()))
         newest = max(kept)
         write_doc(db, DAYS_KEY + form, {"form": form, "from": min(kept) + "-01",
-                                        "to": f"{newest}-{len(kept[newest]):02d}", "months": kept})
+                                        "to": f"{newest}-{len(kept[newest]):02d}", "months": kept,
+                                        **({"settled": settled.isoformat()} if settled else {})})
     return len(seen | set(held))
 
 
-def write_month_so_far(db, cases_path: str | None, today: dt.date) -> int:
+def write_month_so_far(db, cases_path: str | None, today: dt.date, settled: dt.date | None = None) -> int:
     """Write 'uscis_sample_month_so_far' for the newest day's month, keeping the finished month before it under
     'before' (from the last write, so nothing is counted twice), and the same days in each form's own document
     (write_decision_days). Returns the month's approvals, every form."""
@@ -1015,11 +1073,23 @@ def write_month_so_far(db, cases_path: str | None, today: dt.date) -> int:
     if before is None and last_month.replace(day=1).isoformat() >= WHOLE_MONTHS_FROM:
         before = counted(last_month.replace(day=1), last_month)
         fresh.insert(0, before)
-    write_decision_days(db, [m for m in fresh if "" in m["forms"]])
+    write_decision_days(db, [m for m in fresh if "" in m["forms"]], settled)
     before = before and {**before, "forms": busy_forms(before["forms"])}
     now["forms"] = busy_forms(now["forms"])
-    write_doc(db, "uscis_sample_month_so_far", {**now, "before": before})
+    write_doc(db, "uscis_sample_month_so_far", {**now, "before": before, **({"settled": settled.isoformat()} if settled else {})})
     return sum(d[0] for d in now["forms"][""]["days"])
+
+
+def write_day_figures(db, cases_path: str | None) -> str:
+    """Every figure counted by the day of USCIS's own notice, from the stored changes and the last loaded cases file:
+    the weekdays, this week against last, the month so far, what USCIS did each day. Returns a line for the run's note."""
+    from lib_days import today_et
+
+    today, settled = today_et(), settled_day(cases_path)
+    return (f"counted whole to {settled}, {write_weekdays(db, settled)} days by weekday, "
+            f"{write_two_weeks(db, settled, today):,} decisions this week, "
+            f"{write_month_so_far(db, cases_path, today, settled):,} approvals this month, "
+            f"{write_daily_moves(db, settled, today):,} changes by day")
 
 
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
@@ -1916,9 +1986,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
 
     dated, all_dated = redate(db, kept, (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat())
     note += dated
-    note += f", {write_weekdays(db, today_et())} days by weekday"
-    note += f", {write_two_weeks(db, today_et()):,} decisions this week"
-    note += f", {write_month_so_far(db, kept_copy(folder, 'sample-cases.csv'), today_et()):,} approvals this month"
+    note += f", {write_day_figures(db, kept_copy(folder, 'sample-cases.csv'))}"
     print(note)
     recorded = record_run(db, f"{SCRIPT}:history", status="ok" if all_dated else "failed",
                           rows_written=sum(counts.values()), note=note, started_at=started)
@@ -1963,6 +2031,8 @@ def main() -> int:
                    help="stop the writes cleanly after this many minutes from the start (the caller's limit, less a margin)")
     h.add_argument("--dry-run", action="store_true",
                    help="count what comes next after each status, per form, from the file; write nothing")
+    f = sub.add_parser("day-figures", help="every figure counted by the day, again, from what's stored and the last loaded file")
+    f.add_argument("folder")
     d = sub.add_parser("petition-days", help="each block's I-140 decisions by day, from the last loaded history file")
     d.add_argument("folder")
     w = sub.add_parser("weekly-waits", help="how long each week's approvals had waited, from the last loaded history file")
@@ -1978,7 +2048,6 @@ def main() -> int:
     if args.cmd == "redate":
         if not DAY.match(args.since):
             ap.error("--since takes YYYY-MM-DD")
-        from lib_days import today_et
         from lib_db import Database
 
         db = Database()
@@ -1986,10 +2055,14 @@ def main() -> int:
         fill_decided(db, args.since)
         path = kept_copy(args.folder, "sample-history.csv") or os.path.join(args.folder, LOADED, "sample-history.csv.gz")
         note, done = redate(db, path, args.since, budget_s=40 * 60)
-        note += f"; {write_weekdays(db, today_et())} days by weekday, {write_two_weeks(db, today_et()):,} decisions this week"
-        note += f", {write_month_so_far(db, kept_copy(args.folder, 'sample-cases.csv'), today_et()):,} approvals this month"
+        note += f"; {write_day_figures(db, kept_copy(args.folder, 'sample-cases.csv'))}"
         print(f"since {args.since}{note}")
         return 0 if done else 1
+    if args.cmd == "day-figures":
+        from lib_db import Database
+
+        print(write_day_figures(Database(), kept_copy(args.folder, "sample-cases.csv")))
+        return 0
     if args.cmd == "typed":
         return load_typed(args.folder)
     if args.cmd == "blocks":

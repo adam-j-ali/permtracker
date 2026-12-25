@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 }));
 const getFormPace = vi.hoisted(() => vi.fn(async () => null as unknown));
 vi.mock("@/lib/db/uscisDecisions", () => ({
-  getFormPace, getMonthSoFar: async () => null, getTwoWeeks: async () => null, getFormDecisions: async () => null, getWeeklyWaits: async () => null,
+  getFormPace, getDailyMoves: async () => null, getMonthSoFar: async () => null, getTwoWeeks: async () => null, getFormDecisions: async () => null, getWeeklyWaits: async () => null,
 }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly: async () => null }));
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths: async () => null }));

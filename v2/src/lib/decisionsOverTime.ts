@@ -4,7 +4,7 @@
  *
  *  - Ours, by the day: online cases the sample saw decided, each on the day USCIS's own notice gives, once a month at
  *    most (`uscis_decision_days:<form>`, scripts/ingest_uscis_sample.py write_decision_days). It starts December 1
- *    2026, the first month the sample watched whole; the newest two days are still filling.
+ *    2026, the first month the sample watched whole; the newest days are still filling.
  *  - USCIS's own, by the month: every case, paper included, for the six forms in its monthly report
  *    (src/lib/uscisMonthly.ts). It answers for the months before ours starts, and for any single month it has reported.
  *
@@ -15,7 +15,7 @@ import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 import { monthSpanWords, timeFrameDays, timeFrameMonths, type TimeFrame } from "./timeFrame";
 import type { UscisMonthly } from "./uscisMonthly";
-import { SETTLING_DAYS } from "./uscisMonthPace";
+import { settledThrough } from "./uscisMonthPace";
 
 /** [approved, denied]. */
 export type Decided = readonly [number, number];
@@ -25,6 +25,8 @@ export interface FormDays {
   from: string;
   /** The newest day counted. */
   to: string;
+  /** The newest day our checks have finished with; absent from an older document. */
+  settled?: string;
   days: Decided[];
 }
 
@@ -44,7 +46,7 @@ export const EVERY_FORM = "all";
 
 /** One form's stored days as one run, or null for a missing or broken document. A month cut short in the middle breaks it. */
 export function formDaysOf(json: string | null | undefined): FormDays | null {
-  let raw: { from?: unknown; to?: unknown; months?: unknown };
+  let raw: { from?: unknown; to?: unknown; settled?: unknown; months?: unknown };
   try {
     raw = JSON.parse(json ?? "null") as typeof raw;
   } catch {
@@ -55,7 +57,7 @@ export function formDaysOf(json: string | null | undefined): FormDays | null {
     .sort(([a], [b]) => a.localeCompare(b))
     .flatMap(([, list]) => list.map(([a, d]) => [Number(a), Number(d)] as const));
   const whole = days.length === dayNumber(raw.to) - dayNumber(raw.from) + 1 && days.every(([a, d]) => a >= 0 && d >= 0);
-  return whole ? { from: raw.from, to: raw.to, days } : null;
+  return whole ? { from: raw.from, to: raw.to, ...(typeof raw.settled === "string" ? { settled: raw.settled } : {}), days } : null;
 }
 
 /**
@@ -110,7 +112,7 @@ export function decisionsOver(f: FormDecisions, pick: TimeFrame): DecisionsOver 
       const at = dayNumber(from) - dayNumber(d.from);
       const held = d.days.slice(at, at + dayNumber(to) - dayNumber(from) + 1);
       const sum = (i: 0 | 1) => held.reduce((n, x) => n + x[i], 0);
-      daily = { from, to, approved: sum(0), denied: sum(1), filling: dayNumber(to) > dayNumber(d.to) - SETTLING_DAYS };
+      daily = { from, to, approved: sum(0), denied: sum(1), filling: to > settledThrough(d) };
     }
   }
   return { daily, monthly: monthsOver(f, pick, reach), startsLater: !f.official && !!d && asked.from < d.from };

@@ -25,13 +25,24 @@ export interface MonthSoFarDoc {
   month: string;
   /** The newest day counted. */
   to: string;
+  /** The newest day our checks have finished with (settled_day); absent from a document written before Dec 25 2026. */
+  settled?: string;
   forms: Record<string, MonthFigures>;
   /** The whole month before, once the sample has watched one from its first day. */
   before: { month: string; to: string; forms: Record<string, MonthFigures> } | null;
 }
 
-/** A day's decisions keep turning up for about this many days, so a pace is measured only over the days before them. */
-export const SETTLING_DAYS = 2;
+/** A day's decisions usually keep turning up for this many days: the guess for a document that doesn't say (`settled`). */
+const SETTLING_DAYS = 2;
+
+/**
+ * The newest day whose decisions have all turned up. The loader measures it: the day after which 95% of the open cases
+ * have been looked at again, so a slow spell of our own checks never reads as a slow spell at USCIS.
+ */
+export function settledThrough(doc: { to: string; settled?: string | null }): string {
+  return doc.settled && doc.settled < doc.to ? doc.settled : addDaysToISO(doc.to, -SETTLING_DAYS);
+}
+
 /** Fewer finished working days than this and there's no pace to speak of. */
 export const PACE_MIN_WORKDAYS = 5;
 /** Fewer approvals than this and a form's month is a handful of cases. */
@@ -77,7 +88,7 @@ export function workdaysIn(month: string): number {
 export function monthPace(doc: MonthSoFarDoc | null, form: string): MonthPace | null {
   const got = doc?.forms[form];
   if (!doc || !got) return null;
-  const settledTo = addDaysToISO(doc.to, -SETTLING_DAYS);
+  const settledTo = settledThrough(doc);
   const days = got.days.map(([approved, denied], i) => {
     const day = addDaysToISO(`${doc.month}-01`, i);
     return { day, approved: Number(approved), denied: Number(denied), open: isBusinessDay(day), settling: day > settledTo };

@@ -1,7 +1,8 @@
 /**
  * USCIS decisions this week against last, from the sample ('uscis_sample_two_weeks', scripts/ingest_uscis_sample.py
- * write_two_weeks): the newest seven whole days, and the same seven a week before, counted only as far as the sample had
- * seen them a week ago. A day's decisions keep turning up for about two days, so any other comparison reads as a drop.
+ * write_two_weeks): the newest seven days our checks have finished with, and the seven before them. Both are whole, so a
+ * drop is USCIS's; until Dec 24 2026 the newest seven days were compared as they stood, and a slow spell of our own
+ * checks read as fewer approvals.
  */
 import { formatInt } from "@/lib/format";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";

@@ -1339,9 +1339,9 @@ def test_decisions_by_weekday():
     from lib_sqlite_shim import SqliteTurso
 
     day = m.dt.date.fromisoformat
-    check(m.weekday_window(day("2026-12-08")) is None, "a week whose Sunday is two days old hasn't settled")
-    check(m.weekday_window(day("2026-12-09")) == (day("2026-11-30"), day("2026-12-06")), "three days past its Sunday, it has")
-    first, last = m.weekday_window(day("2027-06-09"))
+    check(m.weekday_window(day("2026-12-05")) is None, "a week whose Sunday our checks haven't finished with waits")
+    check(m.weekday_window(day("2026-12-06")) == (day("2026-11-30"), day("2026-12-06")), "once they have, it counts")
+    first, last = m.weekday_window(day("2027-06-06"))
     check(((last - first).days + 1, first.weekday(), last.weekday()) == (84, 0, 6), "twelve whole weeks at most")
     db = SqliteTurso()
     db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
@@ -1351,14 +1351,41 @@ def test_decisions_by_weekday():
     for i, (on, was, to) in enumerate(moves):
         db.execute("INSERT INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, to_status, form, decided_on) "
                    "VALUES (?, ?, ?, ?, 's', 'I-485', ?)", [f"IOE000000000{i}", on, was, to, on])
-    check(m.write_weekdays(db, day("2026-12-31")) == 27, "28 days less Christmas")
+    check(m.write_weekdays(db, day("2026-12-28")) == 27, "28 days less Christmas")
+    check(m.write_weekdays(db, None) == 0, "no cases file, nothing counted")
     doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_weekdays'"))
     check(doc["forms"] == {"": [[1, 0], [0, 1], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]}, f"one approval, one denial ({doc})")
     check((doc["days"], doc["holidays"]) == ([4, 4, 4, 4, 3, 4, 4], ["2026-12-25"]), "the holiday isn't a Friday")
 
 
+def test_the_newest_finished_day():
+    """A day is finished once 95% of the open cases have been looked at after it: slow checks hold it back."""
+    import ingest_uscis_sample as m
+
+    def settled(looked: dict[str, int], closed_on: str = "2026-12-01"):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "sample-cases.csv")
+            with open(path, "w") as f:
+                f.write(",".join(m.CASE_FIELDS) + "\n")
+                n = 0
+                for on, count in looked.items():
+                    for _ in range(count):
+                        n += 1
+                        f.write(f'LIN35{n:08d},I-485,waiting,"Case Was Received, And More",{on},2026-12-01,2026-07,\n')
+                for i in range(500):  # decided cases aren't looked at again, and say nothing about the pace
+                    f.write(f"LIN36{i:08d},I-485,approved,Case Was Approved,{closed_on},2026-12-01,2026-07,\n")
+            got = m.settled_day(path)
+            return got and got.isoformat()
+
+    check(settled({"2026-12-15": 3, "2026-12-16": 47, "2026-12-17": 50}) == "2026-12-15", "97% looked at after the 15th")
+    check(settled({"2026-12-20": 16, "2026-12-21": 19, "2026-12-22": 18, "2026-12-23": 47}) == "2026-12-19",
+          "a slow spell: a sixth not looked at since the 20th, so the 19th is the last finished day")
+    check(settled({"2026-12-17": 100}) == "2026-12-16", "all looked at on one day: the day before it is finished")
+    check(settled({}) is None and m.settled_day(None) is None, "no open case or no file: no day")
+
+
 def test_this_week_against_last():
-    """Both weeks at the same age: a decision of last week found after its week ago today isn't counted."""
+    """The seven days to the newest finished one, against the seven before them, both whole."""
     import json
     import ingest_uscis_sample as m
     from lib_sqlite_shim import SqliteTurso
@@ -1367,22 +1394,54 @@ def test_this_week_against_last():
     db = SqliteTurso()
     db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
     m.ensure_events(db)
-    # (seen, decided, was, to): the newest whole day is Dec 21, so last week counts what was seen by Dec 14.
+    # (seen, decided, was, to): our checks have finished with Dec 21, whenever each change turned up.
     moves = [("2026-12-21", "2026-12-21", "waiting", "approved"), ("2026-12-21", "2026-12-15", "waiting", "denied"),
-             ("2026-12-14", "2026-12-14", "waiting", "approved"), ("2026-12-15", "2026-12-14", "waiting", "approved"),
+             ("2026-12-14", "2026-12-14", "waiting", "approved"), ("2026-12-18", "2026-12-14", "waiting", "approved"),
              ("2026-12-14", "2026-12-08", "waiting", "approved"), ("2026-12-21", "2026-12-20", "approved", "approved"),
-             ("2026-12-22", "2026-12-21", "waiting", "approved")]
+             ("2026-12-22", "2026-12-22", "waiting", "approved")]
     for i, (seen, on, was, to) in enumerate(moves):
         db.execute("INSERT INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, to_status, form, decided_on) "
                    "VALUES (?, ?, ?, ?, 's', 'I-485', ?)", [f"IOE000000000{i}", seen, was, to, on])
-    check(m.write_two_weeks(db, day("2026-12-22")) == 2, "today's own rows wait for the day to end")
+    check(m.write_two_weeks(db, day("2026-12-21"), day("2026-12-24")) == 2, "a day still filling isn't in the week")
     doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_two_weeks'"))
-    check((doc["from"], doc["to"]) == ("2026-12-15", "2026-12-21"), "seven whole days")
+    check((doc["from"], doc["to"]) == ("2026-12-15", "2026-12-21"), "seven finished days")
     got = doc["forms"][""]
     check(got["now"] == [[0, 1], *[[0, 0]] * 5, [1, 0]], f"this week, by day ({got['now']})")
-    check(got["before"] == [[1, 0], *[[0, 0]] * 5, [1, 0]], f"last week, as far as it was seen then ({got['before']})")
+    check(got["before"] == [[1, 0], *[[0, 0]] * 5, [2, 0]], f"last week whole, late finds included ({got['before']})")
     check("I-485" not in doc["forms"], "a form with a handful of decisions isn't compared")
-    check(m.write_two_weeks(db, day("2026-12-31")) == 0, "a sample that stopped has no this week")
+    check(m.write_two_weeks(db, day("2026-12-21"), day("2026-12-31")) == 0, "a sample that stopped has no this week")
+    check(m.write_two_weeks(db, None, day("2026-12-24")) == 0, "no cases file, nothing compared")
+
+
+def test_what_uscis_did_each_day():
+    """Every change by kind and by USCIS's day: a file moved to another system is paperwork, never a step."""
+    import json
+    import ingest_uscis_sample as m
+    from lib_move_kinds import KINDS, TABLE, move_kind
+    from lib_sqlite_shim import SqliteTurso
+
+    check(move_kind("waiting", "approved", "Case Was Approved") == "approved", "a decision is its group")
+    check(move_kind("approved", "approved", "Card Was Mailed To Me") == "card", "a card on its way isn't a second approval")
+    check(move_kind("approved", "approved", "Case Was Approved") == "paper", "the same outcome in other words")
+    check(move_kind("waiting", "waiting", "Case Migrated To ELIS") == "paper", "a file moved between systems")
+    check(move_kind("rfe", "waiting", "Response To USCIS' Request For Evidence Was Received") == "evidence", "an answer that came in")
+    check(move_kind("waiting", "denied", "Case Was Denied") == "ended", "a denial")
+    check(move_kind("waiting", "waiting", "A status USCIS adds tomorrow") == "moved", "an unknown step while waiting still counts as one")
+    kinds = set(KINDS)
+    check({*TABLE["into"].values(), *TABLE["within"].values(), *TABLE["titles"].values()} <= kinds, "every kind named is a kind")
+    day = m.dt.date.fromisoformat
+    db = SqliteTurso()
+    db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    m.ensure_events(db)
+    for i, (on, was, to, title) in enumerate([("2026-12-01", "waiting", "approved", "Case Was Approved"),
+                                              ("2026-12-02", "waiting", "waiting", "Case Migrated To ELIS")]):
+        db.execute("INSERT INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, to_status, form, decided_on) "
+                   "VALUES (?, ?, ?, ?, ?, 'I-485', ?)", [f"IOE000000000{i}", on, was, to, title, on])
+    check(m.write_daily_moves(db, day("2026-12-01"), day("2026-12-03")) == 2, "both days counted")
+    doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_daily_moves'"))
+    check((doc["from"], doc["to"], doc["settled"]) == ("2026-11-30", "2026-12-02", "2026-12-01"), "from the first whole day watched")
+    row = {k: [d[doc["kinds"].index(k)] for d in doc["forms"][""]] for k in ("approved", "paper")}
+    check(row == {"approved": [0, 1, 0], "paper": [0, 0, 1]} and list(doc["forms"]) == [""], f"each on its day, small forms left out ({row})")
 
 
 def test_an_asked_blocks_load():

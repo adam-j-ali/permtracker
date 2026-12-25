@@ -10,6 +10,7 @@ import type { BlockFigures } from "@/lib/uscisSample";
 import type { FormPaceDoc } from "@/lib/formPace";
 import type { WeekdaysDoc } from "@/lib/uscisWeekdays";
 import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
+import type { DailyMovesDoc } from "@/lib/uscisMoves";
 import type { TwoWeeksDoc } from "@/lib/uscisWeeks";
 import type { WeeklyWaitsDoc } from "@/lib/weeklyWaits";
 
@@ -127,6 +128,18 @@ export async function getFormPace(): Promise<FormPaceDoc | null> {
   return got;
 }
 
+const DAILY_MOVES = new ListCache<DailyMovesDoc | null>(30 * 60_000, 1);
+
+/** What USCIS did each day by kind of change, counted by the nightly history load; null before the first. */
+export async function getDailyMoves(): Promise<DailyMovesDoc | null> {
+  const got = await DAILY_MOVES.get("moves", async () => {
+    const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'uscis_sample_daily_moves'");
+    return row ? (JSON.parse(String(row.json)) as DailyMovesDoc) : null;
+  });
+  if (!got) DAILY_MOVES.delete("moves");
+  return got;
+}
+
 const MONTH_SO_FAR = new ListCache<MonthSoFarDoc | null>(30 * 60_000, 1);
 
 /** The month's approvals by day and by filing month, counted by the nightly history load; null before the first. */
@@ -175,6 +188,7 @@ export function resetDecisionReadsForTests(): void {
   TWO_WEEKS.clear();
   WEEKLY_WAITS.clear();
   FORM_PACE.clear();
+  DAILY_MOVES.clear();
   FORM_DAYS.clear();
   FORM_NAMES.clear();
   MONTH_SO_FAR.clear();

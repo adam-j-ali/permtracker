@@ -464,7 +464,7 @@ export const UscisMonthSoFarSchema = z
   .looseObject({
     form: z.string().describe("The form counted, e.g. I-485."),
     month: z.string().describe("The month counted, as YYYY-MM."),
-    countedTo: z.string().describe("The newest day counted, as YYYY-MM-DD. The newest two days are still filling."),
+    countedTo: z.string().describe("The newest day counted, as YYYY-MM-DD. The newest days are still filling: see stillBeingCounted."),
     approved: count("Online cases approved in the month so far, by the date on USCIS's notice. USCIS's own total is higher: paper cases aren't here."),
     denied: count("Online cases denied in the month so far."),
     workingDaysInMonth: count("Weekdays in the month that aren't federal holidays."),
@@ -479,10 +479,10 @@ export const UscisMonthSoFarSchema = z
       .describe("Every day of the month so far, oldest first."),
     weekAgainstLast: z
       .looseObject({
-        from: z.string().describe("The first of the newest seven whole days, as YYYY-MM-DD."),
+        from: z.string().describe("The first of the newest seven days we have finished counting, as YYYY-MM-DD."),
         to: z.string().describe("The last of them, as YYYY-MM-DD."),
         approved: count("Online cases our sample saw approved in those seven days."),
-        approvedWeekBefore: count("Approved in the seven days before, counted only as far as the sample had seen them a week ago, so the two compare."),
+        approvedWeekBefore: count("Approved in the seven days before, also finished, so the two compare."),
         denied: count("Denied in the seven days."),
         deniedWeekBefore: count("Denied in the seven days before, counted the same way."),
         federalHolidays: z.array(z.string()).describe("Federal holidays inside either week, as YYYY-MM-DD."),
@@ -513,7 +513,7 @@ export const UscisDecisionsSchema = z
         to: day("The last day counted"),
         approved: count("Online cases our sample saw approved, by the date on USCIS's notice. Paper cases aren't here."),
         denied: count("Online cases our sample saw denied."),
-        stillBeingCounted: z.boolean().describe("True when the newest two days are in it: their decisions are still turning up."),
+        stillBeingCounted: z.boolean().describe("True when days still being counted are in it: their decisions are still turning up."),
       })
       .nullable()
       .describe("Our own daily count, over the days of the time frame it covers. Null when it covers none. Never add it to uscisReport: the two count different cases."),

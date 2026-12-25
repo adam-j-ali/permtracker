@@ -34,6 +34,9 @@ const SHAPES = new Map(US_STATES.map((s) => [s.abbr, s]));
 /** A state reached by its tile rather than its shape: a small state, or a territory the drawing has no shape for. */
 const byTile = (state: string) => SMALL.has(state) || !SHAPES.has(state);
 
+/** The map draws DC beside the states. */
+const STATE_COUNT = US_STATES.length - 1;
+
 /** A figure that isn't a count (a wage): how it's shaded, keyed and said. Without one the map counts filings. */
 export interface MapMeasure {
   /** The three cuts between the four shades. */
@@ -78,7 +81,10 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
   const tabStop = [cursor, pinned].find((s) => s && byState.has(s)) ?? order[0]?.state ?? null;
   const shown = byState.get(previewed ?? pinned ?? "") ?? null;
   const tiles = order.filter((s) => byTile(s.state));
-  const inStates = order.filter((s) => SHAPES.has(s.state)).length;
+  // The states counted apart from DC, which is drawn beside them: "3 of 50 states and DC", "all 50 states and DC".
+  const inDc = order.some((s) => s.state === "DC");
+  const inStates = order.filter((s) => SHAPES.has(s.state) && s.state !== "DC").length;
+  const places = `${inStates === STATE_COUNT ? "all" : `${inStates} of`} ${STATE_COUNT} states${inDc ? " and DC" : ""}`;
   const territories = order.filter((s) => !SHAPES.has(s.state)).map((s) => stateName(s.state));
 
   const describe = (s: MapState) =>
@@ -276,7 +282,7 @@ export function EntityStateMap({ eras, label, noun = "filings", office = null, c
           </li>
         ) : null}{" "}
         <li className="font-semibold text-foreground">
-          {`${measure ? "Shown for" : "In"} ${inStates} of ${US_STATES.length - 1} states and DC${territories.length ? `, plus ${territories.join(", ")}` : ""}`}
+          {`${measure ? "Shown for" : "In"} ${places}${territories.length ? `, plus ${territories.join(", ")}` : ""}`}
         </li>
       </ul>{" "}
       <div className="mt-4 min-h-28 bg-tint p-4 sm:p-5">
