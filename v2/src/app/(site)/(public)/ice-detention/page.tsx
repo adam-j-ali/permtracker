@@ -34,6 +34,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { longDate, monthYear } from "@convex/lib/months";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 // ICE posts a new workbook every few weeks to months; the stored figures are read again daily.
 export const revalidate = 86400;
@@ -136,6 +137,9 @@ export default async function IceDetentionPage() {
     variableMeasured: ["Average daily population", "Average length of stay", "People held by facility"],
   });
 
+  const answer = `ICE held ${formatInt(last.adp)} people in immigration detention on an average day in ${monthName(last.month)}${
+    change !== null ? `, ${formatShare(Math.abs(change))} ${change >= 0 ? "more" : "fewer"} than a year earlier` : ""
+  }.`;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -144,11 +148,10 @@ export default async function IceDetentionPage() {
         <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>ICE detention</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
-          {`ICE held ${formatInt(last.adp)} people in immigration detention on an average day in ${monthName(last.month)}${
-            change !== null ? `, ${formatShare(Math.abs(change))} ${change >= 0 ? "more" : "fewer"} than a year earlier` : ""
-          }.`}{" "}
+          {answer}{" "}
           {pulled ? `ICE's newest figures were pulled on ${pulled}.` : ""}
-        </p>
+        </p>{" "}
+        <AnswerShare line={answer} path="/ice-detention" />
       </header>{" "}
       <FigureRow className="mt-8">
         <Figure
