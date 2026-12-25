@@ -6,8 +6,9 @@
  * database's own message can quote what it was asked.
  *
  * ONE NUMBER A REQUEST, AND A DAY'S CEILING. Receipt numbers run in order, so a lookup could be walked. The account's
- * own count for the UTC day (`perm_docs` row `api_receipt_<date>`, account to count) is charged before the read, and
- * a refusal is decided without the read, so it can't say whether a number is one we hold.
+ * own count for the UTC day (`perm_docs` row `api_receipt_<date>`, account to count) is charged before the read, then
+ * every account's together (`all`, API_RECEIPT_DAILY_CAP), which an account past its own count never touches. A refusal
+ * is decided without the read, so it can't say whether a number is one we hold.
  *
  * A number we haven't checked is answered so, with USCIS's own page: that isn't "no such case". Nothing is queued.
  */
@@ -20,7 +21,7 @@ import { one } from "@/lib/db/client";
 import { getReceiptLastStatus, getReceiptVisits, type ReceiptLastStatus } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { RECEIPT_SHAPE_MESSAGE, normaliseReceipt } from "@/lib/uscis/receipt";
-import type { ApiPlan } from "@convex/lib/apiPlans";
+import { API_RECEIPT_DAILY_CAP, type ApiPlan } from "@convex/lib/apiPlans";
 
 import type { ReadResult } from "./reads";
 import type { KeyCaller } from "./route";
@@ -61,8 +62,18 @@ async function charge(account: string, plan: ApiPlan, now: Date): Promise<Refusa
     retryAfter: 60,
   };
   if (!ACCOUNT.test(account)) return uncounted;
+  const reset = `It resets at ${budgetResetEastern(now)} Eastern (midnight UTC).`;
   try {
-    if ((await bumpDocCount(counterKey(now), account, now)) <= plan.receiptLookupsPerDay) return null;
+    if ((await bumpDocCount(counterKey(now), account, now)) <= plan.receiptLookupsPerDay) {
+      if ((await bumpDocCount(counterKey(now), "all", now)) <= API_RECEIPT_DAILY_CAP) return null;
+      return {
+        ok: false,
+        status: 429,
+        code: "receipt_api_limit",
+        message: `The API's receipt lookups for today are used up (${API_RECEIPT_DAILY_CAP.toLocaleString("en-US")} across every account). ${reset}`,
+        retryAfter: resetsIn(now).day,
+      };
+    }
   } catch (err) {
     console.error("[apiReceipt] counter failed:", kindOf(err));
     return uncounted;
@@ -71,9 +82,7 @@ async function charge(account: string, plan: ApiPlan, now: Date): Promise<Refusa
     ok: false,
     status: 429,
     code: "receipt_daily_limit",
-    message:
-      `This account has used its ${plan.receiptLookupsPerDay} receipt lookups for today on the ${plan.label} plan. ` +
-      `It resets at ${budgetResetEastern(now)} Eastern (midnight UTC).`,
+    message: `This account has used its ${plan.receiptLookupsPerDay} receipt lookups for today on the ${plan.label} plan. ${reset}`,
     retryAfter: resetsIn(now).day,
   };
 }

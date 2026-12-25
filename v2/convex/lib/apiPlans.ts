@@ -96,6 +96,12 @@ export const API_PLANS: Record<ApiPlanId, ApiPlan> = {
  */
 export const API_LIVE_DAILY_CAP = 20_000;
 
+/**
+ * Receipt lookups a UTC day for every API account together (src/lib/api/receiptStatus.ts), so somebody with several
+ * accounts can't walk the numbers past their own plan's count.
+ */
+export const API_RECEIPT_DAILY_CAP = 20_000;
+
 /** The refusal for a plan with no webhooks: one sentence, used by every door. */
 export const NO_WEBHOOKS_MESSAGE = "Webhooks come with the Plus plan.";
 

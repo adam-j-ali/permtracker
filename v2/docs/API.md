@@ -102,7 +102,7 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > assistants' `get_receipt_status`, with a key. The number is never in an address, a log line, an error, the answer or a
 > count, and `receiptStatus.test.ts` holds that. `statusSince` is USCIS's own day from the receipt's history, and
 > `firstSeenOn` is ours. The day's count is `perm_docs` `api_receipt_<date>`, charged before the read
-> (`receiptLookupsPerDay` in `convex/lib/apiPlans.ts`). `RECEIPT_LOOKUP_API_OPEN=on` in the site's environment opens the
+> (`receiptLookupsPerDay` in `convex/lib/apiPlans.ts`), then every account's together (`API_RECEIPT_DAILY_CAP`, 20,000). `RECEIPT_LOOKUP_API_OPEN=on` in the site's environment opens the
 > endpoint, the tool and their docs together; the docs are built with the site, so it takes a build. Until then the
 > address answers `unknown_endpoint`. Its Privacy Policy and API terms text ships first, and the version, its entry in
 > `src/lib/api/changes.ts` and the SDKs' release go with the switch.

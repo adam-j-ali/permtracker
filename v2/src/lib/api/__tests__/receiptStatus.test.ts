@@ -8,7 +8,7 @@
 import { lintFromString, createConfig } from "@redocly/openapi-core";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { API_PLANS } from "@convex/lib/apiPlans";
+import { API_PLANS, API_RECEIPT_DAILY_CAP } from "@convex/lib/apiPlans";
 
 const authenticate = vi.fn();
 const bump = vi.fn();
@@ -124,7 +124,7 @@ describe("one receipt number's last status", () => {
     expect(body.data).toMatchObject({ checked: false, status: null, note: "We haven't checked this one. USCIS's own page has its status.", uscisUrl: "https://egov.uscis.gov/casestatus/landing.do" });
     expect(JSON.stringify(body)).not.toMatch(/no such|not found|doesn't exist|no record/i);
     // It asks for nothing to be checked: the count is the only thing written.
-    expect(bump).toHaveBeenCalledTimes(1);
+    expect(bump.mock.calls.map((c) => c[1])).toEqual([ACCOUNT, "all"]);
     expect(exec).not.toHaveBeenCalled();
   });
 });
@@ -208,6 +208,21 @@ describe("the day's count", () => {
     const said = await tool({ receipt: NUMBER });
     expect(said).toMatchObject({ isError: true, content: [{ text: held.detail }] });
     expect(lastStatus).not.toHaveBeenCalled();
+  });
+
+  it("stops every account together at one ceiling, which an account past its own count never spends", async () => {
+    bump.mockImplementation(async (_key: string, who: string) => (who === "all" ? API_RECEIPT_DAILY_CAP : 1));
+    expect((await ask({ receipt: NUMBER })).status).toBe(200);
+    lastStatus.mockClear();
+    bump.mockImplementation(async (_key: string, who: string) => (who === "all" ? API_RECEIPT_DAILY_CAP + 1 : 1));
+    const res = await ask({ receipt: NUMBER });
+    const body = await res.json();
+    expect([res.status, body.code]).toEqual([429, "receipt_api_limit"]);
+    expect(body.detail).toMatch(/^The API's receipt lookups for today are used up \(20,000 across every account\)\. It resets at .+ Eastern \(midnight UTC\)\.$/);
+    expect(lastStatus).not.toHaveBeenCalled();
+    bump.mockReset().mockResolvedValue(9_999);
+    await ask({ receipt: NUMBER });
+    expect(bump.mock.calls.map((c) => c[1])).toEqual([ACCOUNT]);
   });
 
   it("looks nothing up when it can't be charged", async () => {

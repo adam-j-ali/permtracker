@@ -35,7 +35,7 @@ it("answers the address like any that isn't an endpoint, before a key is checked
 it("is named by no document, tool or error", () => {
   const offered = JSON.stringify([openApiDocument(), ASSISTANT_TOOLS, API_ERRORS]);
   expect(offered).toContain("get_receipt_sample");
-  expect(offered).not.toMatch(/receipt-status|get_receipt_status|getReceiptStatus|receipt_daily_limit|looked up on its own/);
+  expect(offered).not.toMatch(/receipt-status|get_receipt_status|getReceiptStatus|receipt_daily_limit|receipt_api_limit|looked up on its own/);
 });
 
 it("asks the developer page and the plan's usage for the switch before naming the limit", () => {
