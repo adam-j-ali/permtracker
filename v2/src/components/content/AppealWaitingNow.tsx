@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { StageLadderTable } from "@/components/rfi/StageLadder";
+import { StageAgesTable } from "@/components/rfi/StageAges";
 import { getReviewStages } from "@/lib/db/rfi";
 import { softFail } from "@/lib/softRead";
 
@@ -26,7 +26,7 @@ export async function AppealWaitingNow() {
   }
   return (
     <div className="not-prose my-6">
-      <StageLadderTable stages={waiting} />
+      <StageAgesTable stages={waiting} />
     </div>
   );
 }

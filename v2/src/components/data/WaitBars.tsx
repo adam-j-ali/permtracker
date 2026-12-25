@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
  * Money and counts have their own charts: this bar is for days only.
  */
 
-/** Whose wait it is: the subject or the reader in lime, people or everyone in blue, another source's figure in orange, an outcome in its status colour. */
-export type WaitTone = "own" | "everyone" | "source" | "denied" | "withdrawn";
+/** Whose wait it is: the subject or the reader in lime, people or everyone in blue, another source's figure in orange, an outcome or a review stage in its own colour (rfi/stageMeta GROUP_STYLE). */
+export type WaitTone = "own" | "everyone" | "source" | "denied" | "withdrawn" | "queue" | "review" | "appeal";
 
 // The soft fills are under 3:1 on the paper, so each bar ends in an ink cap that passes.
 const FILL: Record<WaitTone, string> = {
@@ -21,6 +21,9 @@ const FILL: Record<WaitTone, string> = {
   source: "bg-chart-orange border-data-warn-ink",
   denied: "bg-chart-red border-data-bad-ink",
   withdrawn: "bg-chart-purple border-data-purple-ink",
+  queue: "bg-chart-yellow border-data-warn-ink",
+  review: "bg-chart-orange border-data-warn-ink",
+  appeal: "bg-chart-red border-data-bad-ink",
 };
 
 /** One bar on a scale that ends at `top` days. The tip shows inside a ChartTips; the caller prints the figure. */

@@ -15,9 +15,9 @@ import type { ReviewStage, StageCohort, StageRecord } from "@/lib/db/rfi";
 import { OccupationRates } from "../OccupationRates";
 import { RfiOutcomes } from "../RfiOutcomes";
 import { StageCensus } from "../StageCensus";
-import { StageCohortsChart, StageCohortsTable } from "../StageCohorts";
+import { StageMonths, StageMonthsTable, tailEnd } from "../StageMonths";
 import { StageGlossary } from "../StageGlossary";
-import { StageLadder, StageLadderTable } from "../StageLadder";
+import { StageAges, StageAgesTable } from "../StageAges";
 import { isReviewStage, stageMeta } from "../stageMeta";
 
 function stage(over: Partial<ReviewStage> & { status: string }): ReviewStage {
@@ -61,20 +61,20 @@ describe("stageMeta", () => {
   });
 });
 
-describe("StageLadder", () => {
+describe("StageAges", () => {
   const stages = [
     stage({ status: "RFI ISSUED", cases: 905 }),
     stage({ status: "IN PROCESS", cases: 71, ageBand: null }),
   ];
 
   it("draws only the stages that have a publishable band", () => {
-    const { container } = render(<StageLadder stages={stages} />);
-    expect(screen.getByText("RFI issued")).toBeInTheDocument();
+    const { container } = render(<StageAges stages={stages} />);
+    expect(screen.getByText("RFI issued, 905 cases")).toBeInTheDocument();
     expect(container.textContent).not.toContain("In process");
   });
 
   it("says a figure is absent rather than printing a zero or a dash", () => {
-    render(<StageLadderTable stages={stages} />);
+    render(<StageAgesTable stages={stages} />);
     // A dash reads as "nothing here" and a zero reads as a measurement of
     // zero. Both are claims; this is not.
     const withheld = screen.getAllByText("not shown");
@@ -84,25 +84,16 @@ describe("StageLadder", () => {
   });
 
   it("keeps every stage in the table even when its band is withheld", () => {
-    render(<StageLadderTable stages={stages} />);
+    render(<StageAgesTable stages={stages} />);
     expect(screen.getByText("In process")).toBeInTheDocument();
     expect(screen.getByText("71")).toBeInTheDocument();
   });
 
-  it("puts the marker rule and its label at the same coordinate", () => {
-    // The deadline diagram on this site drew a rail at one date and printed
-    // its label at a fixed inset, so the label sat 204 units from the date it
-    // named. A line and its label are one object.
-    const { container } = render(
-      <StageLadder stages={stages} marker={{ days: 372, label: "DOL: 372 days" }} />,
-    );
-    const label = screen.getByText("DOL: 372 days") as HTMLElement;
-    const rule = container.querySelector(
-      'div[class*="bg-[var(--primary-text)]"]',
-    ) as HTMLElement | null;
-    expect(rule).not.toBeNull();
-    expect(label.style.left).toBe(rule?.style.left);
-    expect(label.style.left).not.toBe("");
+  it("says the RFIs' day and the oldest stage's, and draws DOL's average on the same scale", () => {
+    const old = stage({ status: "BALCA APPEALS", ageBand: { p10: 500, median: 744, p90: 900, n: 100 } });
+    const { container } = render(<StageAges stages={[old, ...stages]} dolAverage={{ days: 186, label: "DOL's own average" }} />);
+    expect(container.querySelector("[data-answer]")?.textContent).toMatch(/^Half of the open RFIs are past day 372 from filing, and half of the .* are past day 744\.$/);
+    expect([...container.querySelectorAll<HTMLElement>("[data-tip] > span")].map((b) => b.style.width)).toEqual(["50%", "100%", "25%"]);
   });
 });
 
@@ -315,26 +306,31 @@ describe("OccupationRates", () => {
   });
 });
 
-describe("StageCohorts", () => {
+describe("StageMonths", () => {
   const cohorts: StageCohort[] = [
     { month: "2025-08", filed: 9677, stages: { "RFI ISSUED": 249 } },
     { month: "2025-09", filed: 13_629, stages: { "RFI ISSUED": 324 } },
     { month: "2025-10", filed: 1616, stages: { "RFI ISSUED": 4 } },
   ];
 
-  it("labels the peak month and only the peak month", () => {
-    const { container } = render(
-      <StageCohortsChart cohorts={cohorts} statuses={["RFI ISSUED"]} />,
-    );
-    // Every other cell's figure is a transparent spacer (`.coh span`, globals.css).
-    const visible = [...container.querySelectorAll(".coh span.pk")].map((s) => s.textContent);
-    expect(visible).toContain("324");
-    expect(visible).not.toContain("249");
+  it("says where half the stage's cases were filed, and prints the tallest month's count alone", () => {
+    const { container } = render(<StageMonths cohorts={cohorts} statuses={["RFI ISSUED"]} now="2025-08" />);
+    expect(container.querySelector("[data-answer]")?.textContent).toBe("324 of the 577 open RFIs were filed in September 2025.");
+    const printed = [...container.querySelectorAll('span[aria-hidden="true"]')].map((s) => s.textContent?.trim()).filter(Boolean);
+    expect(printed).toEqual(["324"]);
+    expect(container.textContent).toContain("Lime is August 2025");
+  });
+
+  it("draws a long tail of near-empty months as one column, up to one case in twenty", () => {
+    expect(tailEnd([0, 1, 1, 1, 1, 96], 1, 100)).toBe(5);
+    expect(tailEnd([3, 1, 1, 95], 0, 100)).toBe(3);
+    expect(tailEnd([1, 1, 98], 0, 100)).toBe(0);
+    expect(tailEnd([4, 4, 4, 88], 0, 100)).toBe(0);
   });
 
   it("keeps every exact count in the table, which ships in the same HTML", () => {
     const { container } = render(
-      <StageCohortsTable cohorts={cohorts} statuses={["RFI ISSUED"]} />,
+      <StageMonthsTable cohorts={cohorts} statuses={["RFI ISSUED"]} />,
     );
     const text = container.textContent ?? "";
     for (const n of ["249", "324", "4", "9,677", "13,629"]) {
@@ -343,14 +339,14 @@ describe("StageCohorts", () => {
   });
 });
 
-describe("StageCohortsTable pages", () => {
+describe("StageMonthsTable pages", () => {
   it("shows the filing months a page at a time, every month kept in the page", () => {
     const cohorts: StageCohort[] = Array.from({ length: 30 }, (_, i) => ({
       month: `20${23 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`,
       filed: 1000 + i,
       stages: { "RFI ISSUED": i + 1 },
     }));
-    const { container } = render(<StageCohortsTable cohorts={cohorts} statuses={["RFI ISSUED"]} />);
+    const { container } = render(<StageMonthsTable cohorts={cohorts} statuses={["RFI ISSUED"]} />);
     const body = container.querySelector('tbody[id^="paged-"]');
     expect(body?.children).toHaveLength(30);
     const rules = [...container.querySelectorAll("style")].map((s) => s.textContent ?? "").join(" ");

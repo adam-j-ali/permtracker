@@ -130,7 +130,9 @@ export function ColumnChart({
         style={{ bottom: `calc(${pct((c.mark / max) * 100)} - 1px)` }}
       />
     );
-  const labelled = columns.length <= TOPS_MAX && columns.some((c) => c.top);
+  // One label alone (the tallest column's) has the room however many columns there are.
+  const tops = columns.filter((c) => c.top).length;
+  const labelled = tops === 1 || (tops > 0 && columns.length <= TOPS_MAX);
   const topShown = topsFrom === "sm" ? "hidden sm:block" : topsFrom === "xl" ? "hidden xl:block" : "";
   const topRoom = topsFrom === "sm" ? "sm:pt-7" : topsFrom === "xl" ? "xl:pt-7" : "pt-7";
   return (

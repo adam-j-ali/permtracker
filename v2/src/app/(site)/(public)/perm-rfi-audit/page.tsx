@@ -41,7 +41,7 @@ import { OccupationRates } from "@/components/rfi/OccupationRates";
 import { RfiOutcomes } from "@/components/rfi/RfiOutcomes";
 import { RfiJourney, StageMoves } from "@/components/rfi/StepByStep";
 import { StageCensus, CensusLinks } from "@/components/rfi/StageCensus";
-import { StageCohortsView, StageLadderView } from "@/components/rfi/RfiViews";
+import { StageAgesView, StageMonthsView } from "@/components/rfi/RfiViews";
 import { StageGlossary } from "@/components/rfi/StageGlossary";
 import { HISTORY_STATUSES, StageHistory } from "@/components/rfi/StageHistory";
 import { getStatusesByDay } from "@/lib/db/backlog";
@@ -290,13 +290,13 @@ export default async function PermRfiAuditPage() {
             </>
           }
         >
-          <StageLadderView
+          <StageAgesView
             stages={stages}
-            marker={
+            dolAverage={
               analystDays !== null
                 ? {
                     days: analystDays,
-                    label: `DOL: analyst review averaging ${analystDays} days`,
+                    label: "DOL's own average for analyst review",
                   }
                 : null
             }
@@ -305,7 +305,7 @@ export default async function PermRfiAuditPage() {
             <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
               The appeal stages sit late for a mechanical reason: a case can&rsquo;t
               be at BALCA without first being filed, reviewed and denied. So read
-              the ladder as a map of the process. It doesn&rsquo;t measure the
+              the bars as a map of the process. It doesn&rsquo;t measure the
               delay at any one stage.
             </p>
           </MoreText>
@@ -415,8 +415,7 @@ export default async function PermRfiAuditPage() {
           title="Which filing months hold which stage"
           lede={
             <>
-              Read across a row and each stage occupies its own slice of the
-              backlog, barely overlapping the others.{" "}
+              Each stage holds its own slice of the backlog: pick one to see its months.{" "}
               {busiestRfiMonth ? (
                 <>
                   The most open RFIs sit in{" "}
@@ -440,7 +439,7 @@ export default async function PermRfiAuditPage() {
             </>
           }
         >
-          <StageCohortsView cohorts={cohortsRaw} statuses={REVIEW_STATUSES} />
+          <StageMonthsView cohorts={cohortsRaw} statuses={REVIEW_STATUSES} now={workingMonth} />
           <FinePrint summary="What this counts" className="mt-4">
             <p>
               This counts cases by filing month, one reading per case. It
