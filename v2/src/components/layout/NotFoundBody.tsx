@@ -57,7 +57,7 @@ export function NotFoundBody({
       <div className="mt-12 flex items-end justify-between gap-4">
         <h2 className="font-heading text-xl font-bold">Or go to</h2>{" "}
         {/* A signpost, decorative beside the heading and the list of places. */}
-        <BoldPicture name="signpost" framed className="w-28 shrink-0 sm:w-36" />
+        <BoldPicture name="signpost" framed big className="w-28 shrink-0 sm:w-36" />
       </div>{" "}
       <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
         {DOORS.map((d) => (
