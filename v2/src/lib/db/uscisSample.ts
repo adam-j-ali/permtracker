@@ -384,6 +384,19 @@ export async function getCasesAround(receipt: string, span = 500): Promise<Sampl
   return got.map(caseRow);
 }
 
+/** The neighbours seen changing status since a day, each once with the group it moved to last (the events' own key). */
+export async function getMovesAround(receipt: string, span: number, since: string): Promise<{ receipt: string; grp: string }[]> {
+  const m = /^([A-Z]{3})(\d{10})$/.exec(receipt);
+  if (!m) return [];
+  const at = (k: number) => `${m[1]}${String(Math.max(0, k)).padStart(10, "0")}`;
+  const got = await rows<{ receipt: string; to_grp: string }>(
+    `SELECT receipt, to_grp FROM uscis_sample_events
+      WHERE receipt >= ? AND receipt <= ? AND receipt <> ? AND on_day >= ? ORDER BY receipt, on_day`,
+    [at(Number(m[2]) - span), at(Number(m[2]) + span), receipt, since],
+  );
+  return [...new Map(got.map((r) => [String(r.receipt), String(r.to_grp)]))].map(([number, grp]) => ({ receipt: number, grp }));
+}
+
 /** The same neighbours counted by status group, for a page that lists none of them: one grouped read of the index range. */
 export async function getGroupsAround(receipt: string, span: number): Promise<{ grp: string; n: number }[]> {
   const m = /^([A-Z]{3})(\d{10})$/.exec(receipt);

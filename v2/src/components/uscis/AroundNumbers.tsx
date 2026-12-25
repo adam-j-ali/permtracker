@@ -1,17 +1,28 @@
+import { AROUND_SPAN } from "@/lib/aroundSpan";
 import { marginWords, sampleShare } from "@/lib/floors";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 
-/** How far either side of a receipt number its neighbours are read: 500, so 1,000 numbers around it. */
-export const AROUND_SPAN = 500;
-
 /**
  * How the numbers around a receipt stand: a bar in the status colours, one stripe a status as wide as its share, the
  * same counts in a sentence, and the approved share with its margin once enough were checked. Drawn on the public
- * lookup (ReceiptSampleNote) and on a saved receipt's card (ReceiptPanel).
+ * lookup (AroundMap, for any distance and form) and on a saved receipt's card (ReceiptPanel).
  */
-export function AroundNumbers({ counts, checked }: { counts: readonly { grp: string; n: number }[]; checked: number }) {
+export function AroundNumbers({
+  counts,
+  checked,
+  span = AROUND_SPAN,
+  form,
+}: {
+  counts: readonly { grp: string; n: number }[];
+  /** The numbers counted: of `form` when one is given. */
+  checked: number;
+  /** How far each side they were read. */
+  span?: number;
+  form?: { name: string; ofChecked: number };
+}) {
   const approved = sampleShare(counts.find((c) => c.grp === "approved")?.n ?? 0, checked, "numbers");
   const fill = (grp: string) => CASE_STATUS_FILL[SAMPLE_GROUP_TINT[grp] ?? "flat"];
   return (
@@ -22,7 +33,8 @@ export function AroundNumbers({ counts, checked }: { counts: readonly { grp: str
         ))}
       </div>{" "}
       <p className="mt-2 text-base leading-relaxed">
-        Of the 1,000 numbers around yours, 500 on each side, our sample checked {formatInt(checked)}:{" "}
+        {`Of the ${formatInt(span * 2)} numbers around yours, ${formatInt(span)} on each side, our sample checked ${formatInt(form?.ofChecked ?? checked)}`}
+        {form ? keepWhole(`, and ${formatInt(checked)} are ${form.name}s`) : ""}:{" "}
         {counts.map((c, i) => (
           <span key={c.grp}>
             <span className="whitespace-nowrap">
