@@ -37,6 +37,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { formatShareOf } from "@convex/lib/format";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -110,6 +111,10 @@ export default async function PermByStatePage() {
     url: `${SITE_URL}/perm-by-state`,
   });
 
+  const answer =
+    top && uniqueCases
+      ? `${stateName(top.state) ?? top.state} has the most PERM filings, ${formatInt(top.total)} of the ${formatInt(uniqueCases)} in DOL's published files. Pick a state to see its own.`
+      : null;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={datasetSchema} />
@@ -120,10 +125,9 @@ export default async function PermByStatePage() {
           PERM filings, state by state
         </h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          {top && uniqueCases
-            ? `${stateName(top.state) ?? top.state} has the most PERM filings, ${formatInt(top.total)} of the ${formatInt(uniqueCases)} in DOL's published files. Pick a state to see its own.`
-            : "Every certified, denied and withdrawn case, at its worksite state. Pick a state to read it."}
-        </p>
+          {answer ?? "Every certified, denied and withdrawn case, at its worksite state. Pick a state to read it."}
+        </p>{" "}
+        {answer ? <AnswerShare line={answer} path="/perm-by-state" /> : null}
       </header>
 
       {byState.length > 0 ? (
