@@ -1,0 +1,125 @@
+import { DatabaseSync } from "node:sqlite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { listFor } from "../engine";
+import { planFacets, planOtherDate, RANGE_FETCH_MAX } from "../plan";
+import { EMPTY_QUERY, type SearchQuery, type Sort } from "../query";
+import { makeIndex, makeSortIndexes, type Row } from "./fixture";
+
+/**
+ * A range on one date with the list in another order (PERM filed on one day, newest decision first) reads the range
+ * through that date's own index. Live, Dec 23 to 25 2026: the list walked every PERM decision to find one day's
+ * filings and passed the 20 s deadline 47 times in 48 hours, its count 8 times.
+ */
+
+const GROUPS = ["waiting", "approved", "denied"] as const;
+const DAY = { filedFrom: "2026-04-08", filedTo: "2026-04-08" };
+const LISTS: Partial<SearchQuery>[] = [
+  { programs: ["perm"], ...DAY },
+  { programs: ["perm"], groups: ["approved"], ...DAY },
+  { programs: ["perm", "pwd"], filedFrom: "2026-04-02", filedTo: "2026-04-20" },
+  { programs: ["perm"], ...DAY, decidedFrom: "2026-06-03" },
+  { programs: ["perm"], ...DAY, letters: ["B"] },
+  { filedFrom: "2026-04-10" },
+];
+
+let db: DatabaseSync;
+const asked: string[] = [];
+const read = async (sql: string, args: readonly unknown[]) => {
+  asked.push(sql);
+  return db.prepare(sql).all(...(args as never[])) as Record<string, unknown>[];
+};
+const pathOf = (sql: string, args: readonly unknown[]) =>
+  (db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(args as never[])) as { detail: string }[]).map((r) => r.detail).join(" | ");
+
+beforeAll(() => {
+  db = new DatabaseSync(":memory:");
+  const two = (n: number) => String(n).padStart(2, "0");
+  const rows: Row[] = Array.from({ length: 1200 }, (_, i) => ({
+    program: i % 3 === 0 ? "pwd" : "perm",
+    case_number: `X-${String((i * 149) % 1200).padStart(4, "0")}`,
+    status_group: GROUPS[(i * 7) % 3]!,
+    employer: `${"ABC"[i % 3 === 0 ? 0 : (i >> 2) % 3]} Company ${i % 17}`,
+    filed_on: i % 11 === 0 ? null : `2026-04-${two((i % 25) + 1)}`,
+    decided_on: i % 4 === 0 ? null : `2026-06-${two(((i * 5) % 27) + 1)}`,
+  }));
+  makeIndex(db, [{ table: "case_search", rows }]);
+  makeSortIndexes(db, "case_search");
+});
+afterAll(() => db.close());
+
+const inList = (c: string, v: readonly string[] | undefined) => (v?.length ? `${c} IN (${v.map((x) => `'${x}'`).join(", ")})` : "1");
+const whole = (q: Partial<SearchQuery>, order: string) =>
+  db
+    .prepare(
+      `SELECT case_number FROM case_search WHERE ${inList("program", q.programs)} AND ${inList("status_group", q.groups)}` +
+        `${q.filedFrom ? ` AND filed_on >= '${q.filedFrom}'` : ""}${q.filedTo ? ` AND filed_on <= '${q.filedTo}'` : ""}` +
+        `${q.decidedFrom ? ` AND decided_on >= '${q.decidedFrom}'` : ""}${q.letters?.length ? ` AND ${inList("substr(employer, 1, 1)", q.letters)}` : ""}` +
+        ` ORDER BY ${order}`,
+    )
+    .all()
+    .map((r) => r.case_number);
+
+const ORDERS: Partial<Record<Sort, string>> = {
+  "decided-desc": "decided_on DESC, case_number DESC",
+  "decided-asc": "decided_on IS NULL, decided_on ASC, case_number ASC",
+};
+
+describe("a filing range listed in the order of decisions", () => {
+  for (const sort of Object.keys(ORDERS) as Sort[]) {
+    it(`is every match sorted, page by page, with its exact count: ${sort}`, async () => {
+      for (const list of LISTS) {
+        const all = whole(list, ORDERS[sort]!);
+        expect(all.length).toBeGreaterThan(5);
+        for (let page = 1; page <= Math.ceil(all.length / 25) + 1; page++) {
+          const q = { ...EMPTY_QUERY, ...list, sort, page, per: 25 };
+          const { plan, total } = await listFor(q, "case_search", read);
+          const got = (await read(plan.sql, plan.args)).map((r) => r.case_number);
+          expect(got, JSON.stringify([list, page])).toEqual(all.slice((page - 1) * 25, page * 25));
+          const n = total ?? Number((await read(plan.countSql, plan.countArgs))[0]!.n);
+          expect(n, JSON.stringify(list)).toBe(all.length);
+        }
+      }
+    });
+  }
+
+  it("reads the day's filings alone, and counts them without opening a case", async () => {
+    asked.length = 0;
+    const { plan, total } = await listFor({ ...EMPTY_QUERY, ...LISTS[0], sort: "decided-desc" }, "case_search", read);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("case_search_daily");
+    expect(total).not.toBeNull();
+    expect(pathOf(plan.sql, plan.args)).toMatch(/SEARCH case_search USING INDEX case_search_walk_filed \(filed_on>\? AND filed_on<\?\)/);
+  });
+
+  it("keeps the walk along the list's own date when that range holds fewer cases, or the other holds too many", () => {
+    const q = { ...EMPTY_QUERY, programs: ["perm" as const], ...DAY, sort: "decided-desc" as const };
+    const other = planOtherDate(q, "case_search")!;
+    expect(other.fits(500, null)).toBe(true);
+    expect(other.fits(500, 200)).toBe(false);
+    expect(other.fits(RANGE_FETCH_MAX + 1, null)).toBe(false);
+    expect(planOtherDate({ ...q, sort: "filed-desc" }, "case_search")).toBeNull();
+    expect(planOtherDate({ ...q, employers: ["acme"] }, "case_search")).toBeNull();
+    expect(planOtherDate({ ...q, filedFrom: null, filedTo: null }, "case_search")).toBeNull();
+  });
+});
+
+describe("a filing range in the order of names, and its chips", () => {
+  const q = { ...EMPTY_QUERY, programs: ["perm" as const], ...DAY, sort: "employer-asc" as const, per: 25 };
+
+  it("reads and counts the range through its date", async () => {
+    asked.length = 0;
+    const { plan, total } = await listFor(q, "case_search", read);
+    const all = whole(q, "employer COLLATE NOCASE ASC, case_number ASC");
+    expect(total).toBe(all.length);
+    expect((await read(plan.sql, plan.args)).map((r) => r.case_number)).toEqual(all.slice(0, 25));
+    expect(pathOf(plan.sql, plan.args)).toContain("case_search_walk_filed (filed_on>? AND filed_on<?)");
+    expect(pathOf(plan.countSql, plan.countArgs)).toContain("case_search_walk_filed (filed_on>? AND filed_on<?)");
+  });
+
+  it("counts the status and program chips through it too", () => {
+    for (const field of ["status_group", "program", "state"] as const) {
+      const f = planFacets(q, field, "case_search");
+      expect(pathOf(f.sql, f.args), field).toContain("case_search_walk_filed (filed_on>? AND filed_on<?)");
+    }
+  });
+});

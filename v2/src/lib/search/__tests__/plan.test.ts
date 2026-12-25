@@ -635,10 +635,11 @@ describe("programs and a date range with no status (Dec 8 2026)", () => {
     expect(planList(q({ programs: ["perm"], sort: "filed-asc" }), "case_search").sql).toMatch(/filed_on IS NULL, filed_on ASC/);
   });
 
-  it("leaves a status, a sort by the other date or no range as they were", () => {
+  it("leaves a status as it was, and reads any other order through the range too", () => {
     expect(planList(q({ ...ranged, groups: ["approved"] }), "case_search").sql).not.toMatch(/\+program/);
+    // The other date's order is planOtherDate's (range-by-its-own-date.test.ts); past its limit, the walk as before.
     expect(planList(q({ ...ranged, sort: "decided-desc" }), "case_search").sql).not.toMatch(/\+program/);
-    expect(planList(q({ ...ranged, sort: "wage-desc" }), "case_search").sql).not.toMatch(/\+program/);
+    expect(planList(q({ ...ranged, sort: "wage-desc" }), "case_search").sql).toMatch(/INDEXED BY case_search_walk_filed .*\+program/);
   });
 
   it("counts a range of a year or less along the dates, a longer one through the program", () => {

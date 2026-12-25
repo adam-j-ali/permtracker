@@ -386,6 +386,75 @@ function letterCount(q: SearchQuery, table: IndexTable): { countSql: string; cou
   };
 }
 
+/**
+ * Programs and a year or less of filings or decisions, first letters at most beside them, and no status: read through
+ * that date's own index whatever the list's order, or no index at all when null. The program is a test on each entry,
+ * since SQLite otherwise reads every case of the program (rangeWalk's lesson, for any order, count or chip).
+ */
+function rangeLed(q: SearchQuery, table: IndexTable): "filed" | "decided" | null {
+  if (table === "uscis_search" || !q.programs.length || q.groups.length || !datesAndLetters(q)) return null;
+  const short = (from: string | null, to: string | null) => {
+    const days = daysBetweenOrNull(from, to);
+    return days !== null && days >= 0 && days <= COUNT_WALK_DAYS;
+  };
+  return short(q.filedFrom, q.filedTo) ? "filed" : short(q.decidedFrom, q.decidedTo) ? "decided" : null;
+}
+
+/** Nothing but programs, status groups, dates and first letters. */
+const datesAndLetters = (q: SearchQuery): boolean =>
+  countsOnly({ ...q, filedFrom: null, filedTo: null, decidedFrom: null, decidedTo: null, letters: [] });
+
+/** A table read through one date's own index, which holds the program and status group a walk tests. */
+const throughDate = (table: IndexTable, date: "filed" | "decided") => `${table} INDEXED BY ${table}_walk_${date}`;
+
+/** The most cases a range on the other date is fetched for and sorted (planOtherDate). */
+export const RANGE_FETCH_MAX = 100_000;
+
+export interface OtherDatePlan {
+  /** The range's cases by the daily counts (`n`), and those of the range on the list's own date (`own`, null for none). */
+  days: { sql: string; args: Arg[] };
+  /** Whether `n` is the list's exact count: nothing but programs and statuses beside the range. */
+  exact: boolean;
+  /** Whether the range is the cheaper way in, by those two counts. */
+  fits: (n: number, own: number | null) => boolean;
+  plan: ListPlan;
+}
+
+/**
+ * A list in one date's order with a range on the other (PERM filed on one day, newest decision first), read through
+ * the range's own index and sorted. In the order's own index the walk passes every case decided since, opening each to
+ * read its filing day: for days DOL hasn't reached yet that's every PERM decision there is (Dec 25 2026, live: past
+ * the 20 s deadline 47 times in 48 hours, its count 8). Null for any other list.
+ */
+export function planOtherDate(q: SearchQuery, table: IndexTable): OtherDatePlan | null {
+  const sort = listedSort(q);
+  if (table === "uscis_search" || !DATE_SORTS.includes(sort) || !datesAndLetters(q)) return null;
+  const own: Lens = sort.startsWith("filed") ? "filed" : "decided";
+  const other: Lens = own === "filed" ? "decided" : "filed";
+  const ranged = (lens: Lens) => (lens === "filed" ? !!(q.filedFrom || q.filedTo) : !!(q.decidedFrom || q.decidedTo));
+  if (!ranged(other)) return null;
+  const count = (lens: Lens): Test => {
+    const days = dailyWhere(q, lens);
+    return { sql: `(SELECT COALESCE(SUM(n), 0) FROM ${table}_daily ${days.clause})`, args: days.args };
+  };
+  const n = count(other);
+  const mine = ranged(own) ? count(own) : null;
+  const where = whereOf(q, table, undefined, { datesFirst: true, broadWords: false });
+  const from = `FROM ${throughDate(table, other)} ${where.clause}`;
+  return {
+    days: { sql: `SELECT ${n.sql} AS n, ${mine ? mine.sql : "NULL"} AS own`, args: [...n.args, ...(mine?.args ?? [])] },
+    exact: !mine && !q.letters.length,
+    fits: (held, ownHeld) => held <= RANGE_FETCH_MAX && (ownHeld === null || held < ownHeld),
+    plan: {
+      sql: `SELECT * ${from} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`,
+      args: [...where.args, q.per, (q.page - 1) * q.per],
+      countSql: `SELECT COUNT(*) AS n ${from}`,
+      countArgs: [...where.args],
+      refused: sort === q.sort ? [...where.refused] : [...where.refused, WAITING_UNDECIDED],
+    },
+  };
+}
+
 function shortRange(q: SearchQuery): boolean {
   const days = q.sort.startsWith("filed") ? daysBetweenOrNull(q.filedFrom, q.filedTo) : daysBetweenOrNull(q.decidedFrom, q.decidedTo);
   return days !== null && days >= 0 && days <= COUNT_WALK_DAYS;
@@ -1047,8 +1116,10 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
   const walk = sortWalk && q.numbers === null && !idOf(q.text);
   // Sorted by an employer's or a firm's name: the withheld ones of that kind are left out of the rows and the count.
   const sorted = has ? nameSortKind(sort) : null;
-  const where = whereOf(q, table, undefined, walk ? { datesFirst: false, broadWords: false, sortWalk: true } : undefined, sorted);
-  const counting = walk ? whereOf(q, table, undefined, undefined, sorted) : where;
+  const range = rangeLed(q, table);
+  const fetching = range ? { datesFirst: true, broadWords: false } : undefined;
+  const where = whereOf(q, table, undefined, walk ? { datesFirst: false, broadWords: false, sortWalk: true } : fetching, sorted);
+  const counting = walk ? whereOf(q, table, undefined, fetching, sorted) : where;
   const refused = [...where.refused];
   if (sort !== q.sort) refused.push(WAITING_UNDECIDED);
   const moved = movedOf(q, table);
@@ -1061,7 +1132,8 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
   let sql: string;
   let args: Arg[];
   if (!walk) {
-    sql = `SELECT *${moved.column} FROM ${table} ${where.clause} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`;
+    // The range's index is named: a sort's own index could otherwise be walked whole for its order.
+    sql = `SELECT *${moved.column} FROM ${range ? throughDate(table, range) : table} ${where.clause} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`;
     args = [...moved.args, ...where.args, ...page];
   } else if (!has || !col.present || !col.missing) {
     // A column every case has (the case number), or one this table lacks: one walk in case-number order.
@@ -1094,28 +1166,34 @@ function dailyOnly(q: SearchQuery, lens: Lens): boolean {
   return countsOnly({ ...q, ...own });
 }
 
+/** A search's programs, statuses and range of one date as a WHERE over `<table>_daily`. */
+function dailyWhere(q: SearchQuery, lens: Lens): { clause: string; args: Arg[] } {
+  const parts = ["lens = ?"];
+  const args: Arg[] = [lens];
+  const anyOf = (column: string, values: readonly string[]) => {
+    parts.push(`${column} IN (${marks(values)})`);
+    args.push(...values);
+  };
+  if (q.programs.length) anyOf("program", q.programs);
+  if (q.groups.length) anyOf("status_group", q.groups);
+  const [from, to] = lens === "filed" ? [q.filedFrom, q.filedTo] : [q.decidedFrom, q.decidedTo];
+  if (from) {
+    parts.push("day >= ?");
+    args.push(from);
+  }
+  if (to) {
+    parts.push("day <= ?");
+    args.push(to);
+  }
+  return { clause: `WHERE ${parts.join(" AND ")}`, args };
+}
+
 /** Counts by period and status group, for the bars: by the filing date or the decision date. */
 export function planSeries(q: SearchQuery, grain: Grain, lens: Lens, table: IndexTable): { sql: string; args: Arg[] } {
   if (dailyOnly(q, lens)) {
-    const parts = ["lens = ?"];
-    const args: Arg[] = [lens];
-    const anyOf = (column: string, values: readonly string[]) => {
-      parts.push(`${column} IN (${values.map(() => "?").join(", ")})`);
-      args.push(...values);
-    };
-    if (q.programs.length) anyOf("program", q.programs);
-    if (q.groups.length) anyOf("status_group", q.groups);
-    const [from, to] = lens === "filed" ? [q.filedFrom, q.filedTo] : [q.decidedFrom, q.decidedTo];
-    if (from) {
-      parts.push("day >= ?");
-      args.push(from);
-    }
-    if (to) {
-      parts.push("day <= ?");
-      args.push(to);
-    }
+    const { clause, args } = dailyWhere(q, lens);
     return {
-      sql: `SELECT ${bucketSql(grain, "day")} AS start, status_group, SUM(n) AS n FROM ${table}_daily WHERE ${parts.join(" AND ")} GROUP BY start, status_group HAVING SUM(n) > 0 ORDER BY start, status_group`,
+      sql: `SELECT ${bucketSql(grain, "day")} AS start, status_group, SUM(n) AS n FROM ${table}_daily ${clause} GROUP BY start, status_group HAVING SUM(n) > 0 ORDER BY start, status_group`,
       args,
     };
   }
@@ -1186,7 +1264,8 @@ export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable)
   // A first letter over a walked range reads its dates' own index, the field a test on each case it reads: written so
   // no index of the field's own is taken (Dec 14 2026, live: the status chips skipped through the status-date index,
   // opening every program's cases in the range, 0.8 s a month).
-  const walked = letterInWalkedRange(field === "status_group" ? { ...q, groups: [] } : q);
+  const counted = field === "status_group" ? { ...q, groups: [] } : q;
+  const walked = letterInWalkedRange(counted) || rangeLed(counted, table) !== null;
   const key = walked ? `+${field}` : field;
   const where = whereOf(q, table, field, { datesFirst: walked, broadWords: false, byAttribute });
   const present = `${key} IS NOT NULL`;
