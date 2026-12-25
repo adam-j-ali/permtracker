@@ -56,7 +56,8 @@ import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { shownCourts } from "@/lib/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { shownJudges } from "@/lib/eoirJudges";
-import { getMixBlockTotals, getSampleBlocks } from "@/lib/db/uscisSample";
+import { getMixBlockTotals, getSampleBlocks, getSampleNext } from "@/lib/db/uscisSample";
+import { statusPages } from "@/lib/uscisStatusPages";
 import { PAPER_BLOCK_INDEX_MIN, blockForms, parseBlock } from "@/lib/uscisSample";
 import { getSocTitlePages } from "@/lib/db/socTitles";
 import { SOC_TITLES_BASE, titleBucketCounts } from "@/lib/socTitleBrowse";
@@ -212,6 +213,13 @@ export async function pagesEntries(): Promise<Entry[]> {
   } catch {
     judgeSlugs = [];
   }
+  // A page per USCIS status with enough moves watched, the pages' own rule; a read that fails lists none.
+  let statusSlugs: string[] = [];
+  try {
+    statusSlugs = statusPages(await getSampleNext()).map((s) => s.slug);
+  } catch {
+    statusSlugs = [];
+  }
   // A page per receipt block with sampled cases, from the same figures the block pages read; a read that fails, or a
   // sample not loaded yet, lists none and keeps the rest of the file.
   let sampleBlocks: string[] = [];
@@ -365,6 +373,10 @@ export async function pagesEntries(): Promise<Entry[]> {
       ...judgeSlugs.map((j) => ({ url: `${base}/immigration-judges/${j}`, lastModified: at("/immigration-judges/[judge]") })),
       ...sampleBlocks.map((b) => ({ url: `${base}/uscis-receipt-blocks/${b}`, lastModified: at("/uscis-receipt-blocks/[block]") })),
     ],
+    "/uscis-case-statuses": statusSlugs.map((s) => ({
+      url: `${base}/uscis-case-statuses/${s}`,
+      lastModified: at("/uscis-case-statuses/[status]"),
+    })),
     // One page per tracker compared, a fixed list (`RIVALS`), each dated by the template.
     "/compare": RIVALS.map((t) => ({ url: `${base}/compare/${t.slug}`, lastModified: at("/compare/[tracker]") })),
     // One page per form, a fixed list (`FORM_PAGES`), each dated by the template.

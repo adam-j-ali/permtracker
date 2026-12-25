@@ -1,4 +1,5 @@
 import type { ApprovalRate } from "@/lib/approvalRate";
+import { LiveTag } from "@/components/data/LiveTag";
 import { ApprovalBar } from "@/components/home/ApprovalBar";
 import { Fragment, type ReactNode } from "react";
 import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
@@ -198,6 +199,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
               See how many cases are ahead of yours and when you&apos;ll likely hear. We&apos;ll email you the day it moves.
             </p>{" "}
             <p className="mt-3 max-w-2xl text-sm text-soft">
+              {board?.checks ? <LiveTag at={board.checks.newest} className="mr-2" /> : null}
               From the Department of Labor&apos;s own records{board?.checks ? <>, checked {checkedLabel(board.checks.newest)}</> : null}.
             </p>
           </div>{" "}

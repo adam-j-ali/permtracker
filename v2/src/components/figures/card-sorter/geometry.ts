@@ -105,13 +105,13 @@ export function buildSorter(): Sorter {
 
   // --- floor, feet, body -------------------------------------------------------------------
   const back: string[] = [`<path class="iso-halo" d="${k.haloOf(FLOOR, -4, 4, P)}"/>`];
-  back.push(S(k.slabOf(FLOOR, -4, 4, P, 8, 1), { tone: "lo" }));
+  back.push(S(k.slabOf(FLOOR, -4, 4, P, 8, 1), { tone: "lo", className: "c-ground" }));
   back.push(L(k.planOutline(k.insetPlan(FLOOR, 4), 0, P), { tone: "faint" }));
   // the base's corner screws, inside the groove (the body hides the back left one)
   back.push(D(k.corners(FLOOR, 6.5).map((p) => at([p[0], p[1], 0])), { size: 0.55, tone: "hi" }));
   for (const [x, y] of byDepth(k.corners(BODY, 7))) {
-    back.push(S(k.cylinder(x, y, 4.2, 0, 1.4, P, 20), { tone: "lo" }));
-    back.push(S(k.cylinder(x, y, 2.8, 1.4, BODY_Z - 1.4, P, 20), { tone: "mid" }));
+    back.push(S(k.cylinder(x, y, 4.2, 0, 1.4, P, 20), { tone: "lo", className: "c-stone" }));
+    back.push(S(k.cylinder(x, y, 2.8, 1.4, BODY_Z - 1.4, P, 20), { tone: "mid", className: "c-stone" }));
   }
   const body = k.slabOf(BODY, BODY_Z, DECK_Z - BODY_Z - 1, P, 8, 0.8);
   // A kick plate along the front and an access panel on the end, screwed at its corners.
@@ -129,12 +129,12 @@ export function buildSorter(): Sorter {
   for (let y = 12; y <= 34; y += 2.4) for (let z = 18; z <= 24; z += 2.4) vent.push([...at([200, y, z]), 1]);
   back.push(D(vent, { size: 0.45, tone: "mid" }));
   // the power switch on the end, above the vent
-  back.push(S(k.slabOf({ x: 200, y: 31, w: 1.4, d: 5, r: 0.4 }, 31, 4, P, 2, 0.2), { tone: "mid", crease: "none" }));
-  back.push(S(k.slabOf({ x: 201.2, y: 32.6, w: 0.8, d: 1.8, r: 0.3 }, 32.2, 1.6, P, 2), { tone: "mid", crease: "none" }));
+  back.push(S(k.slabOf({ x: 200, y: 31, w: 1.4, d: 5, r: 0.4 }, 31, 4, P, 2, 0.2), { tone: "mid", crease: "none", className: "c-stone iso-thin" }));
+  back.push(S(k.slabOf({ x: 201.2, y: 32.6, w: 0.8, d: 1.8, r: 0.3 }, 32.2, 1.6, P, 2), { tone: "mid", crease: "none", className: "c-stop iso-thin" }));
 
   // --- the deck: plate, rails, ruler, wear plates ------------------------------------------
   const DECK: Plan = { x: 2, y: 2, w: 196, d: 42, r: 1.5 };
-  const rails = RAILS_Y.map((y) => S(k.slabOf({ x: 6, y, w: 166, d: RAIL_D, r: 0.5 }, DECK_Z, 1.4, P, 2, 0.2), { tone: "mid", crease: "none" }));
+  const rails = RAILS_Y.map((y) => S(k.slabOf({ x: 6, y, w: 166, d: RAIL_D, r: 0.5 }, DECK_Z, 1.4, P, 2, 0.2), { tone: "mid", crease: "none", className: "c-dark iso-thin" }));
   // the scale in front of the rails: a base line, and ticks standing on it
   const RULER_Y = 33;
   const ruler = k.topTicks(8, 168, 4, 5, RULER_Y, DECK_Z, [1.2, 2.6], P);
@@ -150,6 +150,7 @@ export function buildSorter(): Sorter {
   back.push(
     S(k.slabOf(DECK, DECK_Z - 1, 1, P, 6, 0.4), {
       tone: "mid",
+      className: "c-stone",
       inner: [L(plates.join(""), { tone: "lo" }), L(rulerBase, { tone: "lo" }), L(ruler.minor, { tone: "faint" }), L(ruler.major, { tone: "lo" })].join(""),
     }),
   );
@@ -162,42 +163,42 @@ export function buildSorter(): Sorter {
     const housing: Plan = { x: cx - 3, y: KICK_ROD_Y - 6, w: 6, d: 6, r: 0.6 };
     // its power lead first: out of the housing's side and down into a grommet in the deck (the housing covers where it starts)
     back.push(k.wireSvg(at([cx + 6.5, KICK_ROD_Y - 3, DECK_Z]), at([cx, KICK_ROD_Y - 3, DECK_Z + 1.6]), { tone: "lo", via: [at([cx + 4.4, KICK_ROD_Y - 3, DECK_Z + 1.5])], size: 0.45 }));
-    back.push(S(k.slabOf(housing, DECK_Z, 4.4, P, 3, 0.3), { tone: "mid", inner: L(k.sideSeam(housing, DECK_Z + 2.2, P, 3), { tone: "faint" }) }));
+    back.push(S(k.slabOf(housing, DECK_Z, 4.4, P, 3, 0.3), { tone: "mid", className: "c-dark", inner: L(k.sideSeam(housing, DECK_Z + 2.2, P, 3), { tone: "faint" }) }));
     back.push(D([at([cx - 1.8, KICK_ROD_Y - 4.8, DECK_Z + 4.4]), at([cx + 1.8, KICK_ROD_Y - 1.2, DECK_Z + 4.4])], { size: 0.4, tone: "hi" }));
   }
   back.push(...rails);
 
   // --- the reader: a post behind the track, an arm over it, a head that reads each card ------
   const POST: Plan = { x: 157, y: 3, w: 6, d: 6, r: 0.8 };
-  back.push(S(k.slabOf({ x: 155, y: 1, w: 10, d: 10, r: 1 }, DECK_Z, 1.2, P, 3, 0.3), { tone: "lo" }));
-  back.push(S(k.slabOf(POST, DECK_Z + 1.2, 12.8, P, 3, 0.3), { tone: "mid" }));
+  back.push(S(k.slabOf({ x: 155, y: 1, w: 10, d: 10, r: 1 }, DECK_Z, 1.2, P, 3, 0.3), { tone: "lo", className: "c-dark" }));
+  back.push(S(k.slabOf(POST, DECK_Z + 1.2, 12.8, P, 3, 0.3), { tone: "mid", className: "c-info" }));
 
   const over: string[] = [];
   // bottom up: the reading ring, the head over it, then the arm that holds the head, resting on its top
-  over.push(S(k.cylinder(READ_X, TRACK_Y, 2, 49.4, 1.2, P, 20), { tone: "lo", crease: "none" }));
-  over.push(S(k.cylinder(READ_X, TRACK_Y, 3.4, 50.6, 5.4, P, 28, 0.3), { tone: "mid", inner: L(k.sideArc(READ_X, TRACK_Y, 3.4, 52.4, P), { tone: "faint" }) }));
+  over.push(S(k.cylinder(READ_X, TRACK_Y, 2, 49.4, 1.2, P, 20), { tone: "lo", crease: "none", className: "c-stone iso-thin" }));
+  over.push(S(k.cylinder(READ_X, TRACK_Y, 3.4, 50.6, 5.4, P, 28, 0.3), { tone: "mid", className: "c-info", inner: L(k.sideArc(READ_X, TRACK_Y, 3.4, 52.4, P), { tone: "faint" }) }));
   const ARM_SIDE_X = 162.5;
-  over.push(S(k.slabOf({ x: 157.5, y: 4, w: 5, d: 23, r: 0.6 }, 56, 3, P, 3, 0.3), { tone: "mid" }));
+  over.push(S(k.slabOf({ x: 157.5, y: 4, w: 5, d: 23, r: 0.6 }, 56, 3, P, 3, 0.3), { tone: "mid", className: "c-info" }));
   // the head's lead, up from under the arm's front and along its open side into the post, held by two clips
   over.push(
     k.wireSvg(at([ARM_SIDE_X, 26.4, 56]), at([ARM_SIDE_X, 4.6, 57.4]), { tone: "lo", via: [at([ARM_SIDE_X, 25.2, 57.4])], size: 0.6, ends: "none" }),
   );
   over.push(D([at([ARM_SIDE_X, 19, 57.4]), at([ARM_SIDE_X, 10, 57.4])], { size: 0.5, tone: "mid" }));
   // the knob that sets the reader's height
-  over.push(S(k.cylinder(160, 6, 2.6, 59, 2.6, P, 24), { tone: "mid", inner: L(k.knurl(160, 6, 2.6, 59, 61.6, 22, P, 0), { tone: "lo" }) }));
+  over.push(S(k.cylinder(160, 6, 2.6, 59, 2.6, P, 24), { tone: "mid", className: "c-amber", inner: L(k.knurl(160, 6, 2.6, 59, 61.6, 22, P, 0), { tone: "lo" }) }));
 
   // --- the hopper: back walls, the night's cards, the weight, the near walls ---------------
   const H: Plan = { x: 172, y: 12, w: 24, d: 24, r: 1 };
-  back.push(S(k.slabOf(H, DECK_Z, 1, P, 4, 0.3), { tone: "lo" }));
+  back.push(S(k.slabOf(H, DECK_Z, 1, P, 4, 0.3), { tone: "lo", className: "c-dark" }));
   back.push(S(k.slabOf({ x: 172, y: 12, w: 24, d: 1.4, r: 0.3 }, DECK_Z + 1, 20, P, 2, 0.2), { tone: "mid" }));
   back.push(S(k.slabOf({ x: 172, y: 12, w: 1.4, d: 24, r: 0.3 }, DECK_Z + 5, 16, P, 2, 0.2), { tone: "mid" }));
   const pile: Plan = { x: 174.5, y: 14.5, w: 19, d: 19, r: 0.6 };
   const pileSeams: string[] = [];
   for (let z = DECK_Z + 2.2; z < 59; z += 1.2) pileSeams.push(k.sideSeam(pile, z, P, 3));
-  back.push(S(k.slabOf(pile, DECK_Z + 1, 13, P, 3, 0.2), { tone: "hi", crease: "lo", inner: L(pileSeams.join(""), { tone: "faint" }) }));
+  back.push(S(k.slabOf(pile, DECK_Z + 1, 13, P, 3, 0.2), { tone: "hi", crease: "lo", className: "c-wait", inner: L(pileSeams.join(""), { tone: "faint" }) }));
   const weight: Plan = { x: 176, y: 16, w: 16, d: 16, r: 1.2 };
-  back.push(S(k.slabOf(weight, 59, 4, P, 4, 0.5), { tone: "mid" }));
-  back.push(S(k.cylinder(184, 24, 2.2, 63, 3, P, 24), { tone: "mid", inner: L(k.knurl(184, 24, 2.2, 63, 66, 20, P, 0), { tone: "lo" }) }));
+  back.push(S(k.slabOf(weight, 59, 4, P, 4, 0.5), { tone: "mid", className: "c-stone" }));
+  back.push(S(k.cylinder(184, 24, 2.2, 63, 3, P, 24), { tone: "mid", className: "c-amber", inner: L(k.knurl(184, 24, 2.2, 63, 66, 20, P, 0), { tone: "lo" }) }));
   over.push(S(k.slabOf({ x: 194.6, y: 12, w: 1.4, d: 24, r: 0.3 }, DECK_Z + 1, 20, P, 2, 0.2), { tone: "mid" }));
   over.push(S(k.slabOf({ x: 172, y: 34.6, w: 24, d: 1.4, r: 0.3 }, DECK_Z + 1, 9, P, 2, 0.2), { tone: "mid" }));
   over.push(D([at([195.3, 13.5, DECK_Z + 18]), at([195.3, 34.5, DECK_Z + 18]), at([180, 36, DECK_Z + 7.5]), at([190, 36, DECK_Z + 7.5])], { size: 0.45, tone: "hi" }));
@@ -214,8 +215,8 @@ export function buildSorter(): Sorter {
       [
         divider(x0),
         // the bracket that holds the pocket to the machine
-        S(k.slabOf({ x: x0 + 4, y: 46, w: POCKET_W - 8, d: 5, r: 0.4 }, 18, POCKET_FLOOR_Z - 18 - 2, P, 2, 0.2), { tone: "lo" }),
-        S(k.slabOf({ x: x0 + 0.6, y: 46, w: POCKET_W - 1.2, d: 18, r: 0.5 }, POCKET_FLOOR_Z - 2, 2, P, 3, 0.3), { tone: "lo" }),
+        S(k.slabOf({ x: x0 + 4, y: 46, w: POCKET_W - 8, d: 5, r: 0.4 }, 18, POCKET_FLOOR_Z - 18 - 2, P, 2, 0.2), { tone: "lo", className: "c-dark" }),
+        S(k.slabOf({ x: x0 + 0.6, y: 46, w: POCKET_W - 1.2, d: 18, r: 0.5 }, POCKET_FLOOR_Z - 2, 2, P, 3, 0.3), { tone: "lo", className: "c-stone" }),
       ].join(""),
     );
     const lip: Plan = { x: x0 + 0.6, y: 62.4, w: POCKET_W - 1.2, d: 1.6, r: 0.3 };
@@ -223,8 +224,8 @@ export function buildSorter(): Sorter {
     const window: Plan = { x: cx - 5, y: 64, w: 10, d: 0.5, r: 0.2 };
     pocketFront.push(
       [
-        S(k.slabOf(lip, POCKET_FLOOR_Z, 5, P, 2, 0.2), { tone: "mid" }),
-        S(k.slabOf(window, POCKET_FLOOR_Z + 1.2, 2.8, P, 2), { tone: "lo", crease: "none" }),
+        S(k.slabOf(lip, POCKET_FLOOR_Z, 5, P, 2, 0.2), { tone: "mid", className: "c-stone" }),
+        S(k.slabOf(window, POCKET_FLOOR_Z + 1.2, 2.8, P, 2), { tone: "lo", crease: "none", className: "c-white iso-thin" }),
         D([at([cx - 9, 64, POCKET_FLOOR_Z + 2.6]), at([cx + 9, 64, POCKET_FLOOR_Z + 2.6])], { size: 0.45, tone: "hi" }),
       ].join(""),
     );
@@ -239,7 +240,7 @@ export function buildSorter(): Sorter {
     const plan: Plan = { x: cx - 7, y: LAND_Y - CARD_HALF_D, w: 14, d: 2 * CARD_HALF_D, r: 0.6 };
     const seams: string[] = [];
     for (let z = POCKET_FLOOR_Z + 1.2; z < POCKET_FLOOR_Z + h - 0.4; z += 1.2) seams.push(k.sideSeam(plan, z, P, 3));
-    return S(k.slabOf(plan, POCKET_FLOOR_Z, h, P, 3, 0.2), { tone: "hi", crease: "lo", inner: L(seams.join(""), { tone: "faint" }) });
+    return S(k.slabOf(plan, POCKET_FLOOR_Z, h, P, 3, 0.2), { tone: "hi", crease: "lo", className: i === POCKETS - 1 ? "c-done" : "c-wait", inner: L(seams.join(""), { tone: "faint" }) });
   };
 
   const card = S(k.slabOf({ x: -7, y: -CARD_HALF_D, w: 14, d: 2 * CARD_HALF_D, r: 0.6 }, 0, 0.8, P, 3), { tone: "hi", lit: true, crease: "none", className: "iso-accent" });
@@ -247,8 +248,8 @@ export function buildSorter(): Sorter {
     const cx = pocketX(i);
     const r = Math.min(KICK_MAX, Math.max(KICK_REST, reach));
     // the rod leaves the housing at mid-height; the pad rides just clear of the rails
-    const rod = S(k.slabOf({ x: cx - 0.5, y: KICK_ROD_Y, w: 1, d: r, r: 0.2 }, DECK_Z + 2.1, 1, P, 2), { tone: "lo", crease: "none" });
-    const pad = S(k.slabOf({ x: cx - 4, y: KICK_ROD_Y + r, w: 8, d: KICK_PAD_D, r: 0.3 }, CARD_Z + 0.1, 2.2, P, 2, 0.15), { tone: "mid", crease: "none" });
+    const rod = S(k.slabOf({ x: cx - 0.5, y: KICK_ROD_Y, w: 1, d: r, r: 0.2 }, DECK_Z + 2.1, 1, P, 2), { tone: "lo", crease: "none", className: "c-stone iso-thin" });
+    const pad = S(k.slabOf({ x: cx - 4, y: KICK_ROD_Y + r, w: 8, d: KICK_PAD_D, r: 0.3 }, CARD_Z + 0.1, 2.2, P, 2, 0.15), { tone: "mid", crease: "none", className: "c-amber iso-thin" });
     return rod + pad;
   };
   const origin = at([0, 0, 0]);

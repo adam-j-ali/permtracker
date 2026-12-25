@@ -33,6 +33,8 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { getDisclosureStats, getFreshness, type DatasetFreshness } from "@/lib/db/publicData";
 import { SourceStatusTable } from "@/components/data/SourceStatusTable";
 import { softFail } from "@/lib/softRead";
+import { SOURCE_AGENCIES } from "@/lib/sourceAgencies";
+import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 import { MoreText } from "@/components/data/MoreText";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import { buttonVariants } from "@/components/ui/button";
@@ -172,7 +174,7 @@ const TRACE: {
     figure: "Cases pending, by filing month",
     where: { href: "/perm-queue", label: "Live queue" },
     how: "A count of cases whose status isn't final. Pending is read off the case's own final flag. It's never read off a list of status names: sixteen statuses appear in the data, and a hardcoded list silently mis-buckets the next one DOL adds.",
-    population: "A per-case read of DOL's own case-status system. Every case is re-read each morning and the pending ones again each afternoon, so a status change is seen within a day. A different source from the quarterly files, which contain no pending cases at all.",
+    population: `A per-case read of DOL's own case-status system. Every pending case is read ${caseChecksPerDay()}, and the ones DOL is deciding every ${DAYTIME_CHECKS.everyMinutes} minutes through its working day, so a status change is seen within hours. A different source from the quarterly files, which contain no pending cases at all.`,
   },
   {
     figure: "Requests ahead of yours in the wage queue",
@@ -382,6 +384,15 @@ export default async function MethodologyPage() {
                 <p className="mt-1 text-sm leading-relaxed text-soft">{keepWhole(s.what)}</p>{" "}
                 <p className="mt-2 text-sm text-soft">{s.cadence}</p>
               </FinePrint>
+            </li>
+          ))}
+        </ul>{" "}
+        <h3 className="mt-8 font-heading text-lg font-bold">Every agency we read</h3>{" "}
+        <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 [&>*]:min-w-0">
+          {SOURCE_AGENCIES.map((a) => (
+            <li key={a.key} className="text-base leading-relaxed">
+              <span className="font-bold">{a.name}.</span>{" "}
+              <span className="text-soft">{keepWhole(a.what)}.</span>{" "}
             </li>
           ))}
         </ul>

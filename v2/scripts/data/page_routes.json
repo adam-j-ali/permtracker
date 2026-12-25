@@ -191,6 +191,10 @@
     "/~offline"
   ],
   "added": {
+    "/uscis-case-statuses/[status]": {
+      "day": "2026-12-24",
+      "reason": "What does <status> mean, and what comes next? One USCIS status by its own words: what it means, what to do and what came next for the cases watched, form by form."
+    },
     "/uscis-processing-times/[form]/[month]": {
       "day": "2026-12-01",
       "reason": "The address a shared receipt month carries: the form's own page with that month marked, kept out of search and canonical to the form page, so a shared figure opens where it lives. It answers no question of its own."

@@ -6,6 +6,7 @@ import { BellRingingIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { LiveTag } from "@/components/data/LiveTag";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
@@ -43,6 +44,7 @@ export function AsylumReceiptAlert({ caseId, className }: { caseId: Id<"cases">;
   return (
     <div className={className}>
       <p className="text-base leading-relaxed">
+        {read ? <LiveTag at={checkedAt} className="mr-2" /> : null}
         <KeepWhole>
           {state === "off"
             ? "We can check your I-589 with USCIS every hour and email you when its status changes."

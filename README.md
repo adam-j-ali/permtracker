@@ -14,8 +14,11 @@ Free PERM case status and DOL data for people waiting on a green card, and case 
 - Search by employer, law firm, state, job or city
 - A page for each employer and law firm, and a sponsor finder
 - H-1B and OPT employers, cap-exempt employers and H-1B lottery odds
-- Immigration courts and judges, TPS and DACA
-- Visa wait times by consulate and the National Visa Center's wait list
+- Immigration courts, judges, appeals and court decisions, with a court case explorer
+- TPS, DACA and an asylum clock
+- ICE detention and border encounters
+- Visa wait times by consulate, the National Visa Center's dates and wait list, CEAC statuses and 221(g)
+- EB-1 and national interest waiver pages
 - Policy changes and layoff notices
 - Open data files to download ([permtracker.app/open-data](https://permtracker.app/open-data))
 - Updates in Telegram
@@ -43,7 +46,7 @@ Free PERM case status and DOL data for people waiting on a green card, and case 
 - Google Calendar sync, biometrics and interview appointments included
 - An AI assistant for your cases
 
-Every figure names its source: the agency that publishes it, our own daily sample of USCIS's case pages, or people's own reports. Sources: [permtracker.app/methodology](https://permtracker.app/methodology).
+Figures come from the Department of Labor, USCIS, the State Department, immigration courts (EOIR), ICE and Customs and Border Protection, federal courts, other federal records and state layoff notices. Every figure names its source: the agency that publishes it, our own daily sample of USCIS's case pages, or people's own reports. Sources: [permtracker.app/methodology](https://permtracker.app/methodology).
 
 ## Run it locally
 

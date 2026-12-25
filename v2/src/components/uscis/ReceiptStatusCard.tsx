@@ -1,3 +1,4 @@
+import { LiveTag } from "@/components/data/LiveTag";
 import { SilentUpdateLine } from "@/components/uscis/SilentUpdateLine";
 import Link from "next/link";
 import { ArrowSquareOutIcon, ClockIcon } from "@phosphor-icons/react/ssr";
@@ -5,6 +6,7 @@ import { ArrowSquareOutIcon, ClockIcon } from "@phosphor-icons/react/ssr";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { ReceiptQueuedRefresh } from "@/components/uscis/ReceiptQueuedRefresh";
+import { checkStamp } from "@/lib/live";
 import type { ReceiptLastStatus } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { pdHref } from "@/lib/priorityDateCohorts";
@@ -25,10 +27,13 @@ export function ReceiptStatusCard({
   receipt,
   seen,
   uscisUrl,
+  meaningHref,
 }: {
   receipt: string;
   seen: ReceiptLastStatus | null;
   uscisUrl: string;
+  /** The status's own page, when it has one; else its place on the statuses page. */
+  meaningHref?: string | null;
 }) {
   const external = (
     <a
@@ -105,7 +110,9 @@ export function ReceiptStatusCard({
       <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 [&>*]:min-w-0">
         <div>
           <dt className="text-sm font-semibold text-muted-foreground">We last checked it</dt>{" "}
-          <dd className="mt-1 font-mono text-base font-bold">{checked}</dd>
+          <dd className="mt-1 flex flex-wrap items-center gap-2 font-mono text-base font-bold">
+            {checked} <LiveTag at={checkStamp(seen.checked_on)} />
+          </dd>
         </div>{" "}
         <div>
           <dt className="text-sm font-semibold text-muted-foreground">We first saw this status</dt>{" "}
@@ -116,7 +123,7 @@ export function ReceiptStatusCard({
       <SilentUpdateLine className="mt-2 max-w-2xl text-base leading-relaxed" />{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Link
-          href={title ? `/uscis-case-statuses#${statusAnchor(title)}` : "/uscis-case-statuses"}
+          href={meaningHref ?? (title ? `/uscis-case-statuses#${statusAnchor(title)}` : "/uscis-case-statuses")}
           className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
         >
           What this status means

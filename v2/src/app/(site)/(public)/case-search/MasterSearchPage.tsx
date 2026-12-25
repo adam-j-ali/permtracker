@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { LiveTag } from "@/components/data/LiveTag";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
 import { RecordShares, type RecordShare } from "@/components/data/RecordShares";
@@ -102,6 +103,7 @@ export async function MasterSearchPage() {
           <p className="mt-3 max-w-xl text-sm text-soft">
             {checks?.newest ? (
               <>
+                <LiveTag at={checks.newest} className="mr-2" />
                 Our newest check of DOL&apos;s live record ran at {checkedLabel(checks.newest)}, and the search takes in
                 what moved within 15 minutes.
             </>

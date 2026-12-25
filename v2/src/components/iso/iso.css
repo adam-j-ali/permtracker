@@ -1,82 +1,117 @@
 /*
- * The isometric drawings' tones (from the anatomy skill's kit/iso.css, Oct 21 2026), keyed to the
- * site's themes: light by default, dark under html.dark. The paper is the page, so a drawing's
- * fills hide what's behind them without showing as patches. No card, legend or motion styles:
- * the site frames a figure itself, and nothing here moves by itself.
+ * The isometric drawings' colours, in the bold picture style (scripts/bold-pictures/draw.mjs): full colour, an ink
+ * edge, three flat tones a face, a pale tinted ground and one lime part. Keyed to the site's themes: light by default,
+ * dark under html.dark. No card, legend or motion styles: the site frames a figure itself, and nothing here moves
+ * by itself.
+ *
+ * Colour by meaning, the same in every drawing: lime (iso-accent, fw-window, dq-pick) is the one part to watch; c-wait
+ * yellow is waiting; c-done green is finished or current; c-stop red is a refusal or a last day; c-info blue is
+ * information. The machine itself is teal (no class) with stone rails and feet, on a tinted ground.
  */
 .iso {
-  --anatomy-paper: var(--background);
-  --anatomy-face: #ffffff;
-  --anatomy-top: #ffffff;
-  --anatomy-shade-0: #dcdcd9;
-  --anatomy-shade-1: #e5e5e2;
-  --anatomy-shade-2: #ededea;
-  --anatomy-shade-3: #f4f4f1;
-  --anatomy-lit-top: #ffffff;
-  --anatomy-lit-shade: #eeeeeb;
+  --iso-ink: #111111;
+  --iso-white: #ffffff;
+  --iso-yellow: #ffd24a;
+  --iso-blue: #0066ff;
+  --iso-amber: #f59e0b;
+  --iso-green: #059669;
+  --iso-teal: #0e7490;
+  --iso-stone: #d7dcd3;
+  --iso-ground: #ddebff;
+  --iso-paper: #ffffff;
+  --iso-ground-edge: var(--iso-ink);
+  --c: var(--iso-teal);
+  /* lines, dots and words drawn straight on the ground or the page */
   --anatomy-hi: #26262a;
-  --anatomy-mid: #8a8a8f;
-  --anatomy-lo: #b4b4b8;
-  --anatomy-faint: #d4d4d6;
-  --anatomy-lit: #000000;
-  --anatomy-halo: #8a8a80;
-  --anatomy-halo-opacity: 0.32;
+  --anatomy-mid: #5f5f66;
+  --anatomy-lo: #7a7a82;
+  --anatomy-faint: #a8b4c8;
+  --anatomy-lit: var(--foreground);
   --anatomy-dot: #3a3a3e;
   --anatomy-weight: 0.6px;
+  --iso-shadow-opacity: 0.14;
 }
-/* Dark faces and lines sit well clear of the page's own near-black, or a drawing sinks into it. */
+/* In dark the ground is a deep tint and its edge a lighter one, since an ink edge is lost on the page's near-black. */
 .dark .iso {
-  --anatomy-face: #2e2e2e;
-  --anatomy-top: #333333;
-  --anatomy-shade-0: #1b1b1b;
-  --anatomy-shade-1: #212121;
-  --anatomy-shade-2: #272727;
-  --anatomy-shade-3: #2c2c2c;
-  --anatomy-lit-top: #404040;
-  --anatomy-lit-shade: #343434;
-  --anatomy-hi: #d4d4d4;
-  --anatomy-mid: #a3a3a3;
-  --anatomy-lo: #737373;
-  --anatomy-faint: #4a4a4a;
-  --anatomy-lit: #ffffff;
-  --anatomy-halo: #050505;
-  --anatomy-halo-opacity: 0.9;
+  --iso-teal: #1590b0;
+  --iso-blue: #2478ff;
+  --iso-ground: #1b2a40;
+  --iso-paper: #24344f;
+  --iso-ground-edge: #6f86ad;
+  --anatomy-hi: #e6e6e6;
+  --anatomy-mid: #c2c2c8;
+  --anatomy-lo: #9a9aa4;
+  --anatomy-faint: #54688c;
   --anatomy-dot: #e6e6e6;
+  --iso-shadow-opacity: 0.55;
 }
+
+/* The roles. Each only sets --c; a part takes its three faces from it. */
+.iso .c-ground { --c: var(--iso-ground); }
+.iso .c-paper { --c: var(--iso-paper); }
+.iso .c-white { --c: var(--iso-white); }
+.iso .c-stone { --c: var(--iso-stone); }
+.iso .c-wait { --c: var(--iso-yellow); }
+.iso .c-done { --c: var(--iso-green); }
+.iso .c-stop { --c: var(--destructive); }
+.iso .c-info { --c: var(--iso-blue); }
+.iso .c-amber { --c: var(--iso-amber); }
+.iso .c-dark { --c: color-mix(in srgb, var(--iso-teal) 62%, var(--iso-ink)); }
+/* The one part to watch, in the site's lime. A line of its own on the ground takes the lime ink. */
+.iso .fw-window, .iso .dq-pick, .iso .iso-accent {
+  --c: var(--primary);
+  --anatomy-lit: var(--primary-text);
+}
+
 .iso-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .iso-svg path, .iso-svg circle { vector-effect: non-scaling-stroke; }
-.iso-fill { fill: var(--anatomy-paper); stroke: none; }
-.iso-solid[data-lit] > .iso-fill { fill: var(--anatomy-face); }
+
+/* A solid: the top lighter than the colour, the left face the colour, the right face darker. Lines on it are ink. */
+.iso .iso-solid {
+  --anatomy-face: var(--c);
+  --anatomy-top: color-mix(in srgb, var(--c) 68%, var(--iso-white));
+  --anatomy-hi: var(--iso-ink);
+  --anatomy-mid: color-mix(in srgb, var(--iso-ink) 72%, var(--c));
+  --anatomy-lo: color-mix(in srgb, var(--iso-ink) 52%, var(--c));
+  --anatomy-faint: color-mix(in srgb, var(--iso-ink) 30%, var(--c));
+  --anatomy-lit: var(--iso-ink);
+}
+.iso .iso-solid.c-ground, .iso .iso-solid.c-paper {
+  --anatomy-top: var(--c);
+  --anatomy-hi: inherit;
+  --anatomy-mid: inherit;
+  --anatomy-lo: inherit;
+  --anatomy-faint: inherit;
+}
+.iso-fill { fill: var(--anatomy-face); stroke: none; }
 .iso-shade, .iso-top { stroke: none; }
-.iso-shade[data-shade="0"] { fill: var(--anatomy-shade-0); }
-.iso-shade[data-shade="1"] { fill: var(--anatomy-shade-1); }
-.iso-shade[data-shade="2"] { fill: var(--anatomy-shade-2); }
-.iso-shade[data-shade="3"] { fill: var(--anatomy-shade-3); }
+.iso-shade[data-shade="0"] { fill: color-mix(in srgb, var(--c) 72%, var(--iso-ink)); }
+.iso-shade[data-shade="1"] { fill: color-mix(in srgb, var(--c) 86%, var(--iso-ink)); }
+.iso-shade[data-shade="2"] { fill: var(--c); }
+.iso-shade[data-shade="3"] { fill: color-mix(in srgb, var(--c) 90%, var(--iso-white)); }
 .iso-top { fill: var(--anatomy-top); }
-.iso-solid[data-lit] > .iso-top { fill: var(--anatomy-lit-top); }
-.iso-solid[data-lit] > .iso-shade { fill: var(--anatomy-lit-shade); }
-.iso-solid[data-lit] > .iso-edge { stroke: var(--anatomy-lit); }
-.iso-halo { fill: var(--anatomy-halo); stroke: none; filter: blur(9px); opacity: var(--anatomy-halo-opacity); transform: translateY(3px); }
+/* A flat shadow, with no blur. */
+.iso-halo { fill: var(--iso-ink); stroke: none; opacity: var(--iso-shadow-opacity); transform: translateY(3px); }
 .iso-line { fill: none; stroke: var(--anatomy-lo); stroke-width: var(--anatomy-weight); stroke-linecap: round; stroke-linejoin: round; }
 .iso-line[data-tone="hi"] { stroke: var(--anatomy-hi); }
 .iso-line[data-tone="mid"] { stroke: var(--anatomy-mid); }
 .iso-line[data-tone="lo"] { stroke: var(--anatomy-lo); }
 .iso-line[data-tone="faint"] { stroke: var(--anatomy-faint); }
 .iso-line[data-tone="lit"] { stroke: var(--anatomy-lit); }
-.iso-dots circle { fill: var(--anatomy-dot); stroke: none; opacity: 0.32; }
+/* The ink edge. Small parts take a finer one so they don't close up. */
+.iso .iso-solid > .iso-edge { stroke: var(--iso-ink); stroke-width: 1.4px; }
+.iso .iso-solid > .iso-crease, .iso .iso-solid > .iso-bevel { stroke: var(--anatomy-mid); stroke-width: 0.8px; }
+.iso .iso-thin > .iso-edge { stroke-width: 0.9px; }
+.iso .iso-solid.c-ground > .iso-edge, .iso .iso-solid.c-paper > .iso-edge { stroke: var(--iso-ground-edge); }
+.iso .iso-solid.c-ground > .iso-crease, .iso .iso-solid.c-ground > .iso-bevel,
+.iso .iso-solid.c-paper > .iso-crease, .iso .iso-solid.c-paper > .iso-bevel { stroke: var(--anatomy-faint); }
+.iso-dots circle { fill: var(--anatomy-dot); stroke: none; opacity: 0.45; }
 .iso-dots[data-tone="hi"] circle { opacity: 0.85; }
-.iso-dots[data-tone="mid"] circle { opacity: 0.45; }
-.iso-dots[data-tone="lo"] circle { opacity: 0.22; }
-.iso-dots[data-tone="faint"] circle { opacity: 0.12; }
-.iso-face-text { fill: var(--anatomy-mid); font-family: var(--font-mono), ui-monospace, monospace; font-feature-settings: "zero"; }
+.iso-dots[data-tone="mid"] circle { opacity: 0.55; }
+.iso-dots[data-tone="lo"] circle { opacity: 0.3; }
+.iso-dots[data-tone="faint"] circle { opacity: 0.16; }
+.iso-face-text { fill: var(--anatomy-mid); font-family: var(--font-mono), ui-monospace, monospace; font-feature-settings: "zero"; font-weight: 700; }
 .iso-face-text[data-tone="hi"] { fill: var(--anatomy-hi); }
 .iso-face-text[data-tone="lo"] { fill: var(--anatomy-lo); }
-
-/* The one part to watch, in the site's lime (the filing window, the reader's month on the queue line,
-   and `iso-accent` for every later drawing). Its outline is the lime ink. */
-.fw-window, .dq-pick, .iso-accent {
-  --anatomy-lit-top: var(--primary);
-  --anatomy-lit-shade: color-mix(in srgb, var(--primary) 82%, #000000);
-  --anatomy-face: var(--primary);
-  --anatomy-lit: var(--primary-text);
-}
+/* Words printed on a coloured part are ink in both themes. */
+.iso .iso-ink .iso-face-text { fill: var(--iso-ink); }

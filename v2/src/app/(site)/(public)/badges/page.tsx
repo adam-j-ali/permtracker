@@ -23,9 +23,9 @@ import { PagePicture } from "@/components/ui/page-picture";
  * None of them carries an estimate; the estimator's record lives on the
  * scorecard, where its margin of error can sit beside it.
  *
- * THE PAGE IS A SPECIMEN SHEET. It opens with a live wall of every badge at
- * its real size - a demo and the proof it works in one object - then three
- * shared controls, then the catalogue grouped by where the number comes from.
+ * THE PAGE IS A SPECIMEN SHEET. A search and three shared controls come
+ * first, then a live wall of every badge at its real size, then the catalogue
+ * grouped by where the number comes from, DOL, USCIS, State, then the record.
  *
  * ONE READ FOR THE WHOLE PAGE. `getBadgeData()` is `cache()`d and every badge,
  * in every shape and both themes, is rendered from it with the same functions
@@ -35,7 +35,7 @@ import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "PERM and Visa Bulletin Badges";
 const DESCRIPTION =
-  "Embeddable SVG badges with figures DOL, USCIS and State publish: queue months, decision days, bulletin cutoffs and USCIS backlogs. Rebuilt daily.";
+  "SVG badges with DOL, USCIS and State figures and our record counts: queue months, decision days, bulletin cutoffs and backlogs. Rebuilt daily.";
 const PATH = "/badges";
 const ORIGIN = SITE_URL;
 
@@ -75,13 +75,6 @@ export default async function BadgesPage() {
     };
   });
 
-  const live = rows.filter((r) => !r.unavailable).length;
-  // The wall shows the strip form where a figure has one, because thirty-nine
-  // cards is a wall of cards rather than a wall of badges.
-  const wall = rows
-    .map((r) => r.variants.find((v) => v.style === "shield" && v.theme === "dark") ?? r.variants[0])
-    .filter((v): v is NonNullable<typeof v> => Boolean(v));
-
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -94,49 +87,16 @@ export default async function BadgesPage() {
         </p>
       </header>
 
-      {/* THE HERO IS THE BADGES: every one of them, live, at the size it will
-          render on somebody else's page.
-
-          `bg-black`, not the site's inverted `bg-foreground` band. That token
-          flips with the theme, so in dark mode this became a near-white slab
-          (measured rgb(250,250,250)) - the bright-panel-in-a-dark-page problem
-          the sign-up split already ran into. The header and footer are black in
-          both themes for the same reason. */}
-      <section className="mt-8 bg-black p-5 sm:p-8 border-2 shadow-hard border-border">
-        <ul className="flex flex-wrap items-center gap-x-3 gap-y-3">
-          {wall.map((v) => (
-            <li
-              key={v.path}
-              className="inline-flex"
-              /* Our own string from the renderer, which escapes its content.
-                 THE TRAILING SPACE IS LOAD-BEARING. Each <li> holds one badge
-                 and nothing else, so badge N's last <text> sits directly
-                 against badge N+1's first and an extractor reads
-                 "PERM queue at Nov 2025PERM audit review: ...". It goes inside
-                 the markup rather than between the <li> elements: the SVG is
-                 injected as innerHTML, so there is no JSX child to sit beside
-                 it, and a text node between list items is not a place to put
-                 one. A trailing space collapses in the flex row, so nothing
-                 moves. */
-              dangerouslySetInnerHTML={{ __html: `${v.svg} ` }}
-            />
-          ))}
-        </ul>{" "}
-        <p className="mt-6 tabular-nums text-sm leading-relaxed text-white/70">
-          {live} of {rows.length} carrying a figure right now. The rest say so and never show an old number.
-        </p>
-      </section>
-
       <BadgeCatalogue rows={rows} origin={ORIGIN} />
 
       <EmbedGallery origin={ORIGIN} />
 
       <section className="mt-12 max-w-3xl">
         <h2 className="font-heading text-2xl font-bold">What a badge won&apos;t do</h2>{" "}
-        <MoreText gist={"Each badge prints only a federal figure, with its publisher and date drawn in."} className="mt-3">
+        <MoreText gist={"Each badge prints a figure an agency published or a count we hold, with its publisher and date drawn in."} className="mt-3">
           <p className="text-base leading-relaxed text-soft">
-            It won&apos;t predict anything. Every figure is one a federal source printed or one this site counted from
-            federal files. Each badge draws the publisher and the date into the image, because a number on a page
+            It won&apos;t predict anything. Every figure is one a federal agency printed or a count PERM Tracker holds, from
+            federal files, USCIS&apos;s case status pages or people&apos;s own reports. Each badge draws the publisher and the date into the image, because a number on a page
             that isn&apos;t ours has to say where it came from. On a day nothing was published for a figure, that badge
             says so and never shows yesterday&apos;s. That&apos;s the only safe behaviour on a page nobody is watching.
           </p>

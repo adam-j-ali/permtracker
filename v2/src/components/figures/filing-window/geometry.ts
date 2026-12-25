@@ -57,10 +57,10 @@ const byDepth = (pts: [number, number][]) => [...pts].sort((a, b) => k.depthOf([
 function plate(): string {
   const out = [`<path class="iso-halo" d="${k.haloOf(PLATE, -PLATE_H - FOOT_H, PLATE_H, P)}"/>`];
   for (const [x, y] of byDepth(k.corners(PLATE, 18))) {
-    out.push(S(k.cylinder(x, y, 6.5, -PLATE_H - FOOT_H, 1.4, P, 28), { tone: "lo" }));
-    out.push(S(k.cylinder(x, y, 5, -PLATE_H - FOOT_H + 1.4, FOOT_H - 1.4, P, 28), { tone: "mid" }));
+    out.push(S(k.cylinder(x, y, 6.5, -PLATE_H - FOOT_H, 1.4, P, 28), { tone: "lo", className: "c-stone" }));
+    out.push(S(k.cylinder(x, y, 5, -PLATE_H - FOOT_H + 1.4, FOOT_H - 1.4, P, 28), { tone: "mid", className: "c-stone" }));
   }
-  out.push(S(k.slabOf(PLATE, -PLATE_H, PLATE_H, P, 8, 1.4), { tone: "mid" }));
+  out.push(S(k.slabOf(PLATE, -PLATE_H, PLATE_H, P, 8, 1.4), { tone: "mid", className: "c-ground" }));
   out.push(L(k.planOutline(k.insetPlan(PLATE, 4.5), 0, P), { tone: "faint" }));
   const screws = k.corners(PLATE, 9);
   out.push(L(screws.map(([x, y]) => k.ring(x, y, 2, 0, P, 16)).join(""), { tone: "lo" }));
@@ -69,14 +69,14 @@ function plate(): string {
 }
 
 function ruler(): string {
-  const out = [S(k.slabOf(RULER, 0, 0.6, P, 3), { tone: "lo", crease: "none" })];
+  const out = [S(k.slabOf(RULER, 0, 0.6, P, 3), { tone: "lo", crease: "none", className: "c-paper" })];
   // a tick every 5 days and a major one every 30, rooted on the strip's back edge
   const t = k.topTicks(X(0), X(CLOSE), X(5), 6, RULER.y + 0.6, 0.6, [2.2, 4.4], P);
   out.push(L(t.minor, { tone: "lo" }), L(t.major, { tone: "mid" }));
   out.push(D([at([RULER.x + 2.4, RULER.y + RULER.d / 2, 0.6]), at([RULER.x + RULER.w - 2.4, RULER.y + RULER.d / 2, 0.6])], { size: 0.45 }));
   // a label plate at the front left, its rule lines standing for printed text
   const label: Plan = { x: X(-12), y: 22, w: 26, d: 6, r: 0.8 };
-  out.push(S(k.slabOf(label, 0, 0.7, P, 3), { tone: "lo", crease: "none" }));
+  out.push(S(k.slabOf(label, 0, 0.7, P, 3), { tone: "lo", crease: "none", className: "c-paper iso-thin" }));
   out.push(L(k.planOutline(k.insetPlan(label, 1), 0.7, P, 3), { tone: "faint" }));
   out.push(L(k.lineOnTop([label.x + 3, label.y + 2.4], [label.x + 17, label.y + 2.4], 0.7, P), { tone: "lo", free: true }));
   out.push(L(k.lineOnTop([label.x + 3, label.y + 3.8], [label.x + 13, label.y + 3.8], 0.7, P), { tone: "lo", free: true }));
@@ -100,7 +100,7 @@ function tieBar(): string {
 function rails(): string {
   const out: string[] = [];
   for (const y of RAILS) {
-    out.push(S(k.slabOf({ x: X(-6), y, w: X(CLOSE + 12), d: 6, r: 1 }, 0, RAIL_H, P, 3, 0.4), { tone: "mid" }));
+    out.push(S(k.slabOf({ x: X(-6), y, w: X(CLOSE + 12), d: 6, r: 1 }, 0, RAIL_H, P, 3, 0.4), { tone: "mid", className: "c-stone" }));
     out.push(D([X(20), X(90), X(160)].map((x) => at([x, y + 3, RAIL_H])), { size: 0.4, tone: "lo" }));
   }
   return out.join("");
@@ -115,11 +115,11 @@ function jaw(): string {
 }
 
 /** A fixed pointer arm from a block's front face to the ruler, its tip on the day it marks. */
-function pointer(day: number, plan: Plan, z: number, tone: "mid" | "hi" = "mid"): string {
+function pointer(day: number, plan: Plan, z: number, tone: "mid" | "hi" = "mid", role = ""): string {
   const armTo = RULER.y + 2.2;
   const x = X(day);
   return [
-    S(k.slabOf({ x: x - (day === 0 ? 2.4 : 0), y: plan.y + plan.d - 0.5, w: 2.4, d: armTo - plan.y - plan.d + 0.5, r: 0.5 }, z, 1.6, P, 2), { tone: "mid", crease: "none" }),
+    S(k.slabOf({ x: x - (day === 0 ? 2.4 : 0), y: plan.y + plan.d - 0.5, w: 2.4, d: armTo - plan.y - plan.d + 0.5, r: 0.5 }, z, 1.6, P, 2), { tone: "mid", crease: "none", className: `iso-thin ${role}`.trim() }),
     D([at([x + (day === 0 ? -1.2 : 1.2), plan.y + plan.d + 2, z + 1.6])], { size: 0.4 }),
     L(k.rise([x, armTo - 0.4], 0.6, z, P), { tone }),
   ].join("");
@@ -127,16 +127,16 @@ function pointer(day: number, plan: Plan, z: number, tone: "mid" | "hi" = "mid")
 
 function stop(): string {
   return [
-    S(k.slabOf(STOP, BED, STOP_H, P, 3, 0.6), { tone: "mid" }),
+    S(k.slabOf(STOP, BED, STOP_H, P, 3, 0.6), { tone: "mid", className: "c-stop" }),
     L(k.planOutline(k.insetPlan(STOP, 2.4), BED + STOP_H, P, 3), { tone: "faint" }),
     D(([[STOP.x + STOP.w - 3.4, STOP.y + 4], [STOP.x + STOP.w - 3.4, STOP.y + STOP.d - 4]] as const).map(([x, y]) => at([x, y, BED + STOP_H])), { size: 0.5 }),
   ].join("");
 }
 
 function carriage(): string {
-  const out = [`<path class="iso-halo" d="${k.haloOf(k.insetPlan(CAR, 2), BED, 0.1, P)}" style="filter:blur(3px)"/>`];
-  for (const y of RAILS) out.push(S(k.slabOf({ x: CAR.x + 1, y: y - 1.5, w: CAR.w - 2, d: 9, r: 1 }, BED, 3, P, 3), { tone: "lo" }));
-  out.push(S(k.slabOf(CAR, BED + 3, CAR_H - 3, P, 3, 0.6), { tone: "mid" }));
+  const out = [`<path class="iso-halo" d="${k.haloOf(k.insetPlan(CAR, 2), BED, 0.1, P)}"/>`];
+  for (const y of RAILS) out.push(S(k.slabOf({ x: CAR.x + 1, y: y - 1.5, w: CAR.w - 2, d: 9, r: 1 }, BED, 3, P, 3), { tone: "lo", className: "c-stone" }));
+  out.push(S(k.slabOf(CAR, BED + 3, CAR_H - 3, P, 3, 0.6), { tone: "mid", className: "c-info" }));
   out.push(L(k.planOutline(k.insetPlan(CAR, 2.2), BED + CAR_H, P, 3), { tone: "faint" }));
   out.push(
     D(
@@ -147,19 +147,19 @@ function carriage(): string {
     ),
   );
   // the spacer, bolted to the carriage's face: the wait after the last step
-  out.push(S(k.slabOf(SPACER, BED + 4, SPACER_H, P, 3, 0.5), { tone: "hi", crease: "lo" }));
+  out.push(S(k.slabOf(SPACER, BED + 4, SPACER_H, P, 3, 0.5), { tone: "hi", crease: "lo", className: "c-wait" }));
   out.push(L(k.planOutline(k.insetPlan(SPACER, 1.8), BED + 4 + SPACER_H, P, 3), { tone: "faint" }));
   out.push(D(([[X(3), SPACER.y + SPACER.d / 2], [X(WAIT) - X(3), SPACER.y + SPACER.d / 2]] as const).map(([x, y]) => at([x, y, BED + 4 + SPACER_H])), { size: 0.45 }));
-  out.push(k.faceTextSvg(k.topMatrix([X(WAIT / 2), SPACER.y + SPACER.d / 2 + 1.2], BED + 4 + SPACER_H, P, "x"), `${WAIT} days`, { size: 3.4, tone: "mid", anchor: "middle" }));
+  out.push(k.groupSvg(k.faceTextSvg(k.topMatrix([X(WAIT / 2), SPACER.y + SPACER.d / 2 + 1.2], BED + 4 + SPACER_H, P, "x"), `${WAIT} days`, { size: 3.4, tone: "mid", anchor: "middle" }), { class: "iso-ink" }));
   // the arm on the spacer's end, down to the ruler: the day the window opens
   const armZ = BED + 6;
   const armTo = RULER.y + 2.2;
-  out.push(S(k.slabOf({ x: X(WAIT) - 2.4, y: SPACER.y + SPACER.d - 0.5, w: 2.4, d: armTo - SPACER.y - SPACER.d + 0.5, r: 0.5 }, armZ, 1.6, P, 2), { tone: "mid", crease: "none" }));
+  out.push(S(k.slabOf({ x: X(WAIT) - 2.4, y: SPACER.y + SPACER.d - 0.5, w: 2.4, d: armTo - SPACER.y - SPACER.d + 0.5, r: 0.5 }, armZ, 1.6, P, 2), { tone: "mid", crease: "none", className: "c-wait iso-thin" }));
   out.push(D([at([X(WAIT) - 1.2, SPACER.y + SPACER.d + 2, armZ + 1.6])], { size: 0.4 }));
   out.push(L(k.rise([X(WAIT), armTo - 0.4], 0.6, armZ, P), { tone: "lit" }));
   // a knurled handle on the carriage's front
-  out.push(S(k.slabOf({ x: CAR.x + CAR.w / 2 - 1.6, y: CAR.y + CAR.d - 0.5, w: 3.2, d: 3, r: 0.8 }, BED + 8, 3.2, P, 2), { tone: "mid", crease: "none" }));
-  out.push(S(k.cylinder(CAR.x + CAR.w / 2, CAR.y + CAR.d + 4, 3.4, BED + 6.4, 6.4, P, 24), { tone: "mid" }));
+  out.push(S(k.slabOf({ x: CAR.x + CAR.w / 2 - 1.6, y: CAR.y + CAR.d - 0.5, w: 3.2, d: 3, r: 0.8 }, BED + 8, 3.2, P, 2), { tone: "mid", crease: "none", className: "c-stone iso-thin" }));
+  out.push(S(k.cylinder(CAR.x + CAR.w / 2, CAR.y + CAR.d + 4, 3.4, BED + 6.4, 6.4, P, 24), { tone: "mid", className: "c-stone" }));
   out.push(L(k.knurl(CAR.x + CAR.w / 2, CAR.y + CAR.d + 4, 3.4, BED + 6.4, BED + 12.8, 20, P), { tone: "lo" }));
   return out.join("");
 }
@@ -169,7 +169,7 @@ export const BACK = [plate(), ruler(), tieBar(), rails(), jaw()].join("");
 /** The carriage and its spacer, built at day 0. */
 export const CARRIAGE = carriage();
 /** What sits in front of the carriage. */
-export const FRONT = [pointer(0, JAW, BED + 14), stop(), pointer(CLOSE, STOP, BED + 14, "hi")].join("");
+export const FRONT = [pointer(0, JAW, BED + 14), stop(), pointer(CLOSE, STOP, BED + 14, "hi", "c-stop")].join("");
 
 /** One day along the bench, in the drawing's own units on screen: turns a drag into days. */
 export const DAY_ON_SCREEN = k.axisVector(P, [U, 0, 0]);

@@ -1,4 +1,5 @@
 import type { FigureSpec } from "@/lib/shareSpecs";
+import { LiveTag } from "@/components/data/LiveTag";
 import { LinePicture } from "@/components/tools/LinePicture";
 import Link from "next/link";
 import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, EnvelopeSimpleIcon, HandPalmIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
@@ -276,6 +277,7 @@ export function DailyUpdateView({
           <>This day is complete: it ran from 7 AM Eastern to 7 AM the next morning, when DOL&apos;s evening work lands.</>
         ) : (
           <>
+            <LiveTag at={checkedAt} className="mr-2" />
             {daytime ? (
               <>
                 These counts can still rise: the cases DOL is deciding are read every 15 minutes until 8 PM Eastern.

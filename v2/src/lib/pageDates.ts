@@ -1,3 +1,4 @@
+import type { LiveTimes } from "@/lib/live";
 import PAGE_DATES from "@/lib/sitemap/page-dates.json";
 
 /**
@@ -52,7 +53,10 @@ export type DateSource =
   /** The day DOL's Wage and Hour cases run to. */
   | "wageCases";
 
-export type DateSources = { readonly [K in DateSource]?: string | null };
+export type DateSources = { readonly [K in DateSource]?: string | null } & {
+  /** When each self-refreshing source was last read, for the "Live" tag beside the day (src/lib/live.ts). */
+  readonly readAt?: LiveTimes;
+};
 
 /** For a route missing from page-dates.json: stale rather than false. */
 const FALLBACK = "2026-08-24";
@@ -104,6 +108,8 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/soc-codes/browse/[letter]": "2026-11-26",
   // Dec 22 2026: a busy form's month so far is new.
   "/uscis-decisions/[form]": "2026-12-22",
+  // Dec 24 2026: the status pages are new.
+  "/uscis-case-statuses/[status]": "2026-12-24",
   // Oct 28 2026: the form pages are new.
   "/uscis-processing-times/[form]": "2026-10-28",
   // Dec 1 2026: a form's receipt month has its own page to share, with its own link card and dated picture.
@@ -219,6 +225,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/221g-administrative-processing": "refusals",
 
   "/uscis-decisions/[form]": "uscisSample",
+  "/uscis-case-statuses/[status]": "uscisSample",
   "/uscis-processing-times/[form]": "uscisSample",
   "/green-card-timelines": "reported",
   "/eb-1-green-card": "reported",

@@ -57,10 +57,10 @@ const byDepth = (pts: [number, number][]) => [...pts].sort((a, b) => k.depthOf([
 function plate(): string {
   const out = [`<path class="iso-halo" d="${k.haloOf(PLATE, -PLATE_H - FOOT_H, PLATE_H, P)}"/>`];
   for (const [x, y] of byDepth(k.corners(PLATE, 18))) {
-    out.push(S(k.cylinder(x, y, 6.5, -PLATE_H - FOOT_H, 1.4, P, 28), { tone: "lo" }));
-    out.push(S(k.cylinder(x, y, 5, -PLATE_H - FOOT_H + 1.4, FOOT_H - 1.4, P, 28), { tone: "mid" }));
+    out.push(S(k.cylinder(x, y, 6.5, -PLATE_H - FOOT_H, 1.4, P, 28), { tone: "lo", className: "c-stone" }));
+    out.push(S(k.cylinder(x, y, 5, -PLATE_H - FOOT_H + 1.4, FOOT_H - 1.4, P, 28), { tone: "mid", className: "c-stone" }));
   }
-  out.push(S(k.slabOf(PLATE, -PLATE_H, PLATE_H, P, 8, 1.4), { tone: "mid" }));
+  out.push(S(k.slabOf(PLATE, -PLATE_H, PLATE_H, P, 8, 1.4), { tone: "mid", className: "c-ground" }));
   out.push(L(k.planOutline(k.insetPlan(PLATE, 4.5), 0, P), { tone: "faint" }));
   const screws = k.corners(PLATE, 9);
   out.push(L(screws.map(([x, y]) => k.ring(x, y, 2, 0, P, 16)).join(""), { tone: "lo" }));
@@ -71,7 +71,7 @@ function plate(): string {
 }
 
 function ruler(): string {
-  const out = [S(k.slabOf(RULER, 0, 0.6, P, 3), { tone: "lo", crease: "none" })];
+  const out = [S(k.slabOf(RULER, 0, 0.6, P, 3), { tone: "lo", crease: "none", className: "c-paper" })];
   const t = k.topTicks(X(START + 10), X(END - 10), X(10), 3, RULER.y + 0.6, 0.6, [2.2, 4.4], P);
   out.push(L(t.minor, { tone: "lo" }), L(t.major, { tone: "mid" }));
   // the validity period: the determination to its expiry, both days included
@@ -84,16 +84,16 @@ function ruler(): string {
 function rails(): string {
   const out: string[] = [];
   for (const y of RAILS) {
-    out.push(S(k.slabOf({ x: X(START + 4), y, w: X(END - START - 8), d: 6, r: 1 }, 0, RAIL_H, P, 3, 0.4), { tone: "mid" }));
+    out.push(S(k.slabOf({ x: X(START + 4), y, w: X(END - START - 8), d: 6, r: 1 }, 0, RAIL_H, P, 3, 0.4), { tone: "mid", className: "c-stone" }));
     out.push(D([X(START + 30), X(VALID_DAYS + 60), X(END - 30)].map((x) => at([x, y + 3, RAIL_H])), { size: 0.4, tone: "lo" }));
   }
   return out.join("");
 }
 
 function carriage(): string {
-  const out = [`<path class="iso-halo" d="${k.haloOf(k.insetPlan(CAR, 2), BED, 0.1, P)}" style="filter:blur(3px)"/>`];
-  for (const y of RAILS) out.push(S(k.slabOf({ x: CAR.x + 1, y: y - 1.5, w: CAR.w - 2, d: 9, r: 1 }, BED, 3, P, 3), { tone: "lo" }));
-  out.push(S(k.slabOf(CAR, BED + 3, CAR_H - 3, P, 3, 0.6), { tone: "mid" }));
+  const out = [`<path class="iso-halo" d="${k.haloOf(k.insetPlan(CAR, 2), BED, 0.1, P)}"/>`];
+  for (const y of RAILS) out.push(S(k.slabOf({ x: CAR.x + 1, y: y - 1.5, w: CAR.w - 2, d: 9, r: 1 }, BED, 3, P, 3), { tone: "lo", className: "c-stone" }));
+  out.push(S(k.slabOf(CAR, BED + 3, CAR_H - 3, P, 3, 0.6), { tone: "mid", className: "c-info" }));
   out.push(L(k.planOutline(k.insetPlan(CAR, 2.2), BED + CAR_H, P, 3), { tone: "faint" }));
   out.push(
     D(
@@ -105,10 +105,10 @@ function carriage(): string {
   );
   // the pointer down to the ruler: the first step's day
   const armTo = RULER.y + 2.2;
-  out.push(S(k.slabOf({ x: -2.4, y: CAR.y + CAR.d - 0.5, w: 2.4, d: armTo - CAR.y - CAR.d + 0.5, r: 0.5 }, BED + 6, 1.6, P, 2), { tone: "mid", crease: "none" }));
+  out.push(S(k.slabOf({ x: -2.4, y: CAR.y + CAR.d - 0.5, w: 2.4, d: armTo - CAR.y - CAR.d + 0.5, r: 0.5 }, BED + 6, 1.6, P, 2), { tone: "mid", crease: "none", className: "c-info iso-thin" }));
   out.push(L(k.rise([0, armTo - 0.4], 0.6, BED + 6, P), { tone: "hi" }));
   // a knurled handle on its front
-  out.push(S(k.cylinder(CAR.x + CAR.w / 2, CAR.y + CAR.d + 4, 3.4, BED + 8.4, 6.4, P, 24), { tone: "mid" }));
+  out.push(S(k.cylinder(CAR.x + CAR.w / 2, CAR.y + CAR.d + 4, 3.4, BED + 8.4, 6.4, P, 24), { tone: "mid", className: "c-stone" }));
   out.push(L(k.knurl(CAR.x + CAR.w / 2, CAR.y + CAR.d + 4, 3.4, BED + 8.4, BED + 14.8, 20, P), { tone: "lo" }));
   return out.join("");
 }
@@ -130,11 +130,11 @@ export function armAt(firstDay: number, closeDay: number | null): string {
   const stop: Plan = { x: to - X(4), y: ARM_Y - 6, w: X(4), d: ARM_D + 12, r: 1 };
   const armTo = RULER.y + 2.2;
   return [
-    S(k.slabOf({ x: from, y: ARM_Y, w: to - from, d: ARM_D, r: 0.8 }, ARM_Z, 3.4, P, 2, 0.4), { tone: "hi", crease: "lo" }),
-    k.faceTextSvg(k.topMatrix([(from + to - X(4)) / 2, ARM_Y + ARM_D / 2 + 1.2], ARM_Z + 3.4, P, "x"), `${Math.round(closeDay - firstDay)} days`, { size: 3.4, tone: "mid", anchor: "middle" }),
-    S(k.slabOf(stop, BED + 3, ARM_Z - BED + 6, P, 3, 0.5), { tone: "mid" }),
+    S(k.slabOf({ x: from, y: ARM_Y, w: to - from, d: ARM_D, r: 0.8 }, ARM_Z, 3.4, P, 2, 0.4), { tone: "hi", crease: "lo", className: "c-wait" }),
+    k.groupSvg(k.faceTextSvg(k.topMatrix([(from + to - X(4)) / 2, ARM_Y + ARM_D / 2 + 1.2], ARM_Z + 3.4, P, "x"), `${Math.round(closeDay - firstDay)} days`, { size: 3.4, tone: "mid", anchor: "middle" }), { class: "iso-ink" }),
+    S(k.slabOf(stop, BED + 3, ARM_Z - BED + 6, P, 3, 0.5), { tone: "mid", className: "c-stop" }),
     L(k.planOutline(k.insetPlan(stop, 1.2), ARM_Z + 9, P, 3), { tone: "faint" }),
-    S(k.slabOf({ x: to - 2.4, y: stop.y + stop.d - 0.5, w: 2.4, d: armTo - stop.y - stop.d + 0.5, r: 0.5 }, BED + 6, 1.6, P, 2), { tone: "mid", crease: "none" }),
+    S(k.slabOf({ x: to - 2.4, y: stop.y + stop.d - 0.5, w: 2.4, d: armTo - stop.y - stop.d + 0.5, r: 0.5 }, BED + 6, 1.6, P, 2), { tone: "mid", crease: "none", className: "c-stop iso-thin" }),
     L(k.rise([to, armTo - 0.4], 0.6, BED + 6, P), { tone: "lit" }),
   ].join("");
 }
@@ -143,7 +143,7 @@ export function armAt(firstDay: number, closeDay: number | null): string {
 export function gateAt(h: number): string {
   if (h < 0.4) return "";
   return [
-    S(k.slabOf(GATE, 0, h, P, 3, 0.6), { tone: "mid" }),
+    S(k.slabOf(GATE, 0, h, P, 3, 0.6), { tone: "mid", className: "c-stop" }),
     L(k.planOutline(k.insetPlan(GATE, 2.2), h, P, 3), { tone: "faint" }),
     D(([[GATE.x + 2.6, GATE.y + 4], [GATE.x + 2.6, GATE.y + GATE.d - 4]] as const).map(([x, y]) => at([x, y, h])), { size: 0.5 }),
   ].join("");

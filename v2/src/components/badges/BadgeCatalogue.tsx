@@ -1,13 +1,14 @@
 "use client";
 
 import { Fragment, useCallback, useMemo, useState } from "react";
-import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
+import { CheckIcon, CopyIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { BADGE_THEMES, type BadgeStyle, type BadgeTheme } from "@/lib/badge";
 import { choiceVariants } from "@/components/ui/choice";
 import { buttonVariants } from "@/components/ui/button";
-import { PhoneFold } from "@/components/ui/phone-fold";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { RecentSearchesField } from "@/components/search/RecentSearches";
+import { hasEveryWord } from "@/lib/fuzzy";
 
 /**
  * The catalogue: pick a shape, a theme and a snippet format once, and every
@@ -63,6 +64,22 @@ const STYLE_LABELS: Record<BadgeStyle, string> = {
   card: "Card",
   bar: "Share of pending",
 };
+
+/** The site's own order: DOL, USCIS, State, then the record. A group not named here comes after, as listed. */
+const GROUP_ORDER = ["DOL queues", "Where cases sit", "USCIS", "Visa bulletin", "State Department", "The record"];
+
+/** One example per group of a page a badge fits. */
+const GROUP_USE: Record<string, string> = {
+  "DOL queues": "Fits on a law firm's PERM page, under the section on processing times.",
+  "Where cases sit": "Fits in a forum signature or a post about your own case's stage.",
+  USCIS: "Fits on a page that explains the I-140 or I-485 wait.",
+  "Visa bulletin": "Fits in the README of a tool that checks priority dates, or beside a firm's bulletin update.",
+  "State Department": "Fits on a page about getting the visa at a consulate.",
+  "The record": "Fits in an article or a README that cites a count.",
+};
+
+/** How many badges a group shows on a phone before the rest fold away. */
+const PHONE_FIRST = 4;
 
 const STYLE_HINTS: Record<BadgeStyle, string> = {
   shield: "The 20px strip. Sits inline next to text.",
@@ -266,7 +283,9 @@ function PickerGroup({
   format,
   origin,
   theme,
+  searching,
 }: {
+  searching: boolean;
   rows: BadgeRow[];
   variantFor: (row: BadgeRow) => BadgeVariant | null;
   style: BadgeStyle;
@@ -276,7 +295,12 @@ function PickerGroup({
 }) {
   // A figure with no renderable variant at all is not shown: half a row would be worse than none.
   const shown = rows.filter((r) => variantFor(r));
-  const [picked, setPicked] = useState(shown[0]?.kind);
+  const [chosen, setPicked] = useState(shown[0]?.kind);
+  // A search can leave the chosen badge out, so the first one shown stands in.
+  const picked = shown.some((r) => r.kind === chosen) ? chosen : shown[0]?.kind;
+  // Folded from the server's own HTML, by a class, so a phone never jumps shorter after it opens. A search shows all.
+  const [open, setOpen] = useState(false);
+  const folded = !open && !searching && shown.length > PHONE_FIRST;
   /** The picked badge's line can sit under a phone's screen: it's brought into view, and a screen that shows it stays put. */
   const pick = (kind: string) => {
     setPicked(kind);
@@ -286,13 +310,13 @@ function PickerGroup({
   return (
     <div className="mt-5">
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 [&>*]:min-w-0">
-        {shown.map((row) => {
+        {shown.map((row, i) => {
           const v = variantFor(row)!;
           const on = row.kind === picked;
           return (
             <Fragment key={row.kind}>
               {" "}
-              <li>
+              <li className={folded && i >= PHONE_FIRST ? "max-sm:hidden" : undefined}>
                 <button
                   type="button"
                   aria-pressed={on}
@@ -313,6 +337,15 @@ function PickerGroup({
           );
         })}
       </ul>{" "}
+      {folded ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={buttonVariants({ variant: "outline", className: "mt-3 w-full sm:hidden" })}
+        >
+          {`Show all ${shown.length}`}
+        </button>
+      ) : null}{" "}
       {shown.map((row) => {
         const v = variantFor(row)!;
         const code = snippet(row, v, format, origin);
@@ -354,12 +387,25 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
   const [theme, setTheme] = useState<BadgeTheme>("dark");
   const [format, setFormat] = useState<SnippetFormat>("markdown");
 
+  const [query, setQuery] = useState("");
+
   const activeFormat = FORMATS.find((f) => f.id === format);
+  const matches = useMemo(
+    () => (query.trim() ? rows.filter((r) => hasEveryWord(query, [`${r.label} ${r.meaning} ${r.group}`])) : rows),
+    [rows, query],
+  );
   const groups = useMemo(() => {
     const seen: string[] = [];
-    for (const r of rows) if (!seen.includes(r.group)) seen.push(r.group);
-    return seen;
-  }, [rows]);
+    for (const r of matches) if (!seen.includes(r.group)) seen.push(r.group);
+    const at = (g: string) => (GROUP_ORDER.indexOf(g) + 1 || GROUP_ORDER.length + 1);
+    return seen.sort((a, b) => at(a) - at(b));
+  }, [matches]);
+
+  // The wall: each figure's strip where it has one, dark, whatever the controls say.
+  const wall = rows
+    .map((r) => r.variants.find((v) => v.style === "shield" && v.theme === "dark") ?? r.variants[0])
+    .filter((v): v is BadgeVariant => Boolean(v));
+  const live = rows.filter((r) => !r.unavailable).length;
 
   // Every shape any figure on the page supports, in a stable order.
   const styles = useMemo(() => {
@@ -379,9 +425,27 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
   return (
     <>
       <section className="mt-10 bg-tint p-5 sm:p-6 border-2 shadow-hard border-border">
-        <h2 className="font-heading text-2xl font-bold">Set them up</h2>{" "}
+        <h2 className="font-heading text-2xl font-bold">Find one and set it up</h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          These three choices apply to every badge below, so you only make them once.
+          Search the badges, then pick a shape, a background and a snippet once for all of them.
+        </p>
+
+        <RecentSearchesField record="filter" value={query} onRestore={setQuery} className="mt-4 max-w-xl">
+          <label className="flex min-h-11 w-full items-center gap-2 border-2 border-input bg-card px-3 focus-within:ring-2 focus-within:ring-primary">
+            <MagnifyingGlassIcon size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />{" "}
+            <span className="sr-only">Find a badge </span>{" "}
+            <input
+              type="search"
+              autoComplete="off"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Try queue, I-140 or India"
+              className="w-full min-w-0 bg-transparent text-base outline-none"
+            />
+          </label>
+        </RecentSearchesField>{" "}
+        <p role="status" className="mt-2 text-sm text-muted-foreground">
+          {query.trim() ? `${matches.length} of ${rows.length} badges match.` : ""}
         </p>
 
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3 [&>*]:min-w-0">
@@ -421,20 +485,43 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
         </div>
       </section>
 
+      {/* Every badge, live, at the size it renders on somebody else's page. `bg-black`, not the site's inverted
+          band: that token flips with the theme and becomes a near-white slab in dark mode. */}
+      {query.trim() ? null : (
+        <section className="mt-8 bg-black p-5 sm:p-8 border-2 shadow-hard border-border">
+          <ul className="flex flex-wrap items-center gap-x-3 gap-y-3">
+            {wall.map((v) => (
+              <li
+                key={v.path}
+                className="inline-flex"
+                /* Our own string from the renderer, which escapes its content. The trailing space keeps one badge's
+                   last word off the next one's first for a text extractor; it collapses in the flex row. */
+                dangerouslySetInnerHTML={{ __html: `${v.svg} ` }}
+              />
+            ))}
+          </ul>{" "}
+          <p className="mt-6 tabular-nums text-sm leading-relaxed text-white/70">
+            {live} of {rows.length} carrying a figure right now. The rest say so and never show an old number.
+          </p>
+        </section>
+      )}
+
       {groups.map((group) => (
         <section key={group} className="mt-12">
-          <PhoneFold title={<h2 className="font-heading text-2xl font-bold">{group}</h2>}>
-          {matrixOf(rows.filter((r) => r.group === group)) ? (
+          <h2 className="font-heading text-2xl font-bold">{group}</h2>{" "}
+          {GROUP_USE[group] ? <p className="mt-1 text-base leading-relaxed text-muted-foreground">{keepWhole(GROUP_USE[group])}</p> : null}{" "}
+          {matrixOf(matches.filter((r) => r.group === group)) ? (
             <MatrixGroup
-              rows={rows.filter((r) => r.group === group)}
+              rows={matches.filter((r) => r.group === group)}
               variantFor={variantFor}
               format={format}
               origin={origin}
               theme={theme}
             />
           ) : (
-          <PickerGroup
-              rows={rows.filter((r) => r.group === group)}
+            <PickerGroup
+              searching={query.trim() !== ""}
+              rows={matches.filter((r) => r.group === group)}
               variantFor={variantFor}
               style={style}
               format={format}
@@ -442,7 +529,6 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
               theme={theme}
             />
           )}
-          </PhoneFold>
         </section>
       ))}
     </>
