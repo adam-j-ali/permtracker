@@ -8,6 +8,7 @@
  * @module
  */
 
+import { daysBetween } from "@convex/lib/time";
 import { formatInt } from "../../convex/lib/format";
 import { DAYS_PER_MONTH_2DP, easternDay } from "../../convex/lib/time";
 import { MONTH_NAMES } from "../../convex/lib/months";
@@ -137,7 +138,7 @@ export function spanWords(a: string, b: string): string {
   const [ty, tm, td] = to.split("-").map(Number) as [number, number, number];
   const months = (ty - fy) * 12 + (tm - fm) - (td < fd ? 1 : 0);
   const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
-  if (months < 2) return count(Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000), "day");
+  if (months < 2) return count(daysBetween(from, to), "day");
   const years = Math.floor(months / 12);
   const rest = months % 12;
   return [years > 0 ? count(years, "year") : "", rest > 0 ? count(rest, "month") : ""].filter(Boolean).join(", ");
