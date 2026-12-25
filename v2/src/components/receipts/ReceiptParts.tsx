@@ -17,7 +17,7 @@ import type { FunctionReturnType } from "convex/server";
 import { Button } from "@/components/ui/button";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { AroundNumbers } from "@/components/uscis/AroundNumbers";
-import { BlockMixBar } from "@/components/uscis/BlockMixBar";
+import { ApprovedBar } from "@/components/uscis/BlockMixBar";
 import { BlockStatusCard } from "@/components/uscis/BlockStatusCard";
 import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
@@ -214,7 +214,7 @@ export function ReceiptBlockSummary({ block, receipt }: { block: ReceiptBlockVie
         {`Your block, ${block.block}, ${day(block.asOf)}`}
       </p>{" "}
       <div className="mt-2">
-        <BlockMixBar mix={block.mix} size="sm" label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block} by status`} />
+        <ApprovedBar mix={block.mix} label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block}`} />
       </div>{" "}
       <p className="mt-2 text-base">{keepWhole(blockSentence(block))}</p>{" "}
       <details className="group/fold group mt-2">

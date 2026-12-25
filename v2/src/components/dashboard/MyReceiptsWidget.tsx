@@ -18,7 +18,7 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { LiveTag } from "@/components/data/LiveTag";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { BlockMixBar } from "@/components/uscis/BlockMixBar";
+import { ApprovedBar } from "@/components/uscis/BlockMixBar";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
@@ -113,7 +113,7 @@ export function MyReceiptRow({
         <div>
           {block ? (
             <>
-              <BlockMixBar mix={block.mix} size="sm" label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block} by status`} />{" "}
+              <ApprovedBar mix={block.mix} label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block}`} />{" "}
               <p className="text-sm text-muted-foreground">
                 <Link href={`/uscis-receipt-blocks/${block.block}${block.form ? `#form=${block.form}` : ""}`} className="link inline-flex min-h-11 items-center">
                   {`${block.block}: ${formatShareOf(approved, block.mix.total)} approved`}

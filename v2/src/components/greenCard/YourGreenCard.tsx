@@ -14,13 +14,14 @@ import {
   CaretDownIcon,
 } from "@phosphor-icons/react";
 
+import { ChartTips } from "@/components/data/ChartTips";
 import { QueueBar } from "@/components/cases/detail/QueueBar";
 import { StepInquiryLines } from "@/components/cases/detail/StepInquiryLines";
 import { ROAD_VIEW_STEP, type StepInquiry } from "@/lib/caseInquiry";
 import { Badge } from "@/components/ui/badge";
 import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
-import { BlockMixBar } from "@/components/uscis/BlockMixBar";
+import { ApprovedBar } from "@/components/uscis/BlockMixBar";
 import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -670,7 +671,7 @@ function NumberTile({
         {n.block ? (
           <Fold name="block" summary={`Its block, ${n.block.id}: ${formatShareOf(approved, n.block.mix.total)} approved`}>
             <div className="mt-2 max-w-md">
-              <BlockMixBar mix={n.block.mix} size="sm" label={`The cases in ${n.block.id} by status`} />{" "}
+              <ApprovedBar mix={n.block.mix} label={`The cases in ${n.block.id}`} />{" "}
               <Link href={`/uscis-receipt-blocks/${n.block.id}`} className="mt-2 inline-flex min-h-11 items-center text-sm link">
                 Every case around it
               </Link>
