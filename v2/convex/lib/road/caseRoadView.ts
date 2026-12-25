@@ -9,7 +9,7 @@ import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, ha
 import { eta9089Filed, i485Filed, type FiledInput } from "../perm/filed";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
 import { caseTypeOf, type CaseType } from "../perm/workVisa";
-import { certifiedByDol, holdsWageRequest } from "../dolCaseNumber";
+import { type CaseNumbers, certifiedByDol, holdsPermNumber, holdsWageRequest } from "../dolCaseNumber";
 import { noticeLabel, noticeStep, type AccountNotice } from "../../../src/lib/uscis/accountNotices";
 import { USCIS_STATUS_GROUPS } from "../../../src/lib/uscis/statusGroups";
 import { denialStanding, type DenialReviewInput, type DolReviewInput } from "../perm/calculators/denialReview";
@@ -1202,6 +1202,17 @@ export function ownRoadDates(c: RoadCase): (RoadEvent & { field?: string })[] | 
 }
 
 /**
+ * A case of the person's own that holds nothing yet, its kind included: the page is still asking what it's for
+ * (src/lib/myCase/road.ts `needsGoal`), so no step of any road is where it is.
+ */
+function kindNotPicked(c: RoadCase, steps: readonly RoadViewStep[]): boolean {
+  if ((c.ownRoad !== true && c.ownCase !== true) || c.caseBasis || c.ebCategory) return false;
+  const numbers = { caseNumber: c.caseNumber, eta9089CaseNumber: c.eta9089CaseNumber } as CaseNumbers;
+  if (holdsWageRequest(numbers) || holdsPermNumber(numbers)) return false;
+  return !steps.some((s) => s.events.length > 0) && !Object.keys(c).some((k) => /[a-z0-9](Receipt|Case)Number$/.test(k) && Boolean(c[k]));
+}
+
+/**
  * What a person's own case is at, in a few words for its page's header and the weekly email: the road's step now
  * ("Now: I-140"), every one of them on a green card road where several are under way ("Now: I-140 and I-485"), "Green
  * card received" once every step is done, or null. The waiting side shows this, never the case manager's stage badge:
@@ -1209,6 +1220,7 @@ export function ownRoadDates(c: RoadCase): (RoadEvent & { field?: string })[] | 
  */
 export function nowStepLabel(c: RoadCase): string | null {
   const steps = caseRoadView(c);
+  if (kindNotPicked(c, steps)) return null;
   const now = steps.filter((s) => s.state === "now");
   if (now.length > 0) return `Now: ${namesInLine((ownRoadStepStates(c) ? now.slice(0, 1) : now).map((s) => s.name))}`;
   return restingLabel(c, steps);
