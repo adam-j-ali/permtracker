@@ -163,7 +163,8 @@ function Trend({ trends, month }: { trends: { basis: string; heading: string; tr
                 <KeepWhole>{`${monthWords(month)} brought the most new ones of any month USCIS has listed since ${monthWords(trend.mostReceivedSince)}.`}</KeepWhole>{" "}
               </p>
             ) : null}
-            <div className="mt-4 grid grid-cols-1 gap-8 sm:grid-cols-2">
+            {/* Filed beside approved at every width: the pair is read together. */}
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-8">
               <TrendChart trend={trend} basis={basis} field="received" title="Filed" />
               <TrendChart trend={trend} basis={basis} field="approved" title="Approved" />
             </div>
