@@ -58,9 +58,7 @@ export const SelectInput = React.forwardRef<HTMLSelectElement, SelectInputProps>
         ref={ref}
         aria-invalid={error ? "true" : undefined}
         className={cn(
-          "h-11 w-full min-w-0 border-2 bg-card px-3 py-1 text-base transition-colors duration-150 outline-none appearance-none cursor-pointer shadow-hard-sm border-border",
-          // The arrow. currentColor doesn't reach inside a background picture, so each theme's is in globals.css.
-          "select-caret bg-[length:1.25rem] bg-[right_0.5rem_center] bg-no-repeat pr-10",
+          "h-11 w-full min-w-0 border-2 bg-card px-3 py-1 text-base transition-colors duration-150 outline-none cursor-pointer shadow-hard-sm border-border",
           // Dark mode: native <option> elements use system colors; color-scheme ensures they match
           "dark:text-foreground dark:[color-scheme:dark] hover:shadow-hard active:shadow-hard-sm transition-[color,background-color,border-color,box-shadow,transform]",
           // Focus state
