@@ -566,9 +566,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const overTime = sample ? await getFormDecisions(page.form).catch(softFail("uscis-processing-times/[form]/page.overTime", null)) : null;
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
   const answerStep = ANSWER_STEP[page.form];
-  // A closed part's line holds its answer. The step most people ask about is the wait for the decision.
+  // A closed part's line holds its answer: the wait for the decision or the approval, else no line.
   const stepFigures = sampleSteps?.figures.filter((f) => f.form === page.form && f.office === null && f.median !== null) ?? [];
-  const stepKey = ["biometrics", "received"].flatMap((from) => stepFigures.filter((f) => f.from === from && f.to === "decided"))[0] ?? stepFigures[0];
+  const stepKey = ["decided", "approved"].flatMap((to) => ["biometrics", "received"].flatMap((from) => stepFigures.filter((f) => f.from === from && f.to === to)))[0];
   const stepLine = stepKey ? `${measureName(stepKey)}: half within ${formatDays(stepKey.median!)}.` : undefined;
   const isI130 = page.form === "I-130";
   // The queue by category and when premium is worth paying for, once a calculator page of their own.
@@ -790,6 +790,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       <PageSection foldOnPhone
         id="sample"
         title={`How far USCIS has got with online ${page.form}s`}
+        foldLine={byMonth ? `At least half of those filed through ${monthWords(byMonth.reached.month)} are decided.` : undefined}
       >
         <SampleMonthProgress
           doc={sample}
@@ -883,6 +884,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       })
     : [];
   const others = FORM_PAGES.filter((p) => p.slug !== page.slug);
+  // The first and last year of the longer history, for its closed line. A year with no median is held as 0.
+  const firstLine = factsheet[0];
+  const [fromYear, toYear] = [firstLine?.cols[0], firstLine?.cols.at(-1)];
+  const historyLine =
+    firstLine && fromYear?.value && toYear?.value
+      ? `${factsheet.length > 1 ? `${firstLine.line.label}: ` : ""}${monthsPhrase(fromYear.value)} in ${fromYear.label}, ${monthsPhrase(toYear.value)} in ${toYear.label}.`
+      : undefined;
   const first = slots[0];
   const last = slots[slots.length - 1];
 
@@ -943,11 +951,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ? await getNewestReportedSteps(stepsOfForm(page.form), { family: FAMILY_FORMS.has(page.form) }).catch(softFail("uscis-processing-times/[form]/page.newestSteps", []))
     : [];
   const stepRows = <ReportedStepRows rows={newestSteps} name={page.form} all={{ form: page.form }} />;
+  const howSoonLine =
+    soonFigure?.median != null ? `Half of ${formatInt(soonFigure.n)} cases took ${formatDays(soonFigure.median)} or less.` : undefined;
+  // The reported part's line: a step other than the one "how soon" answers, where there is one.
+  const said = drawnSteps.find((st) => st.id !== soon?.step) ?? drawnSteps[0];
+  const saidLine = said?.median != null ? `${said.label}: a median of ${formatDays(said.median)}, from ${formatInt(said.n)} cases.` : undefined;
   const reported = (
     <>
       {/* The I-140 page's own reports hold the picker, under one heading: the same step isn't answered twice. */}
       {howSoon && !(page.form === "I-140" && summary) ? (
-        <PageSection foldOnPhone id="how-soon" title={soon!.title}>
+        <PageSection foldOnPhone id="how-soon" title={soon!.title} foldLine={howSoonLine}>
           {howSoon}
         </PageSection>
       ) : null}{" "}
@@ -967,6 +980,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           id="reported"
           foldOnPhone
           title={`What people reported about their own ${page.form}s`}
+          foldLine={saidLine}
         >
           {drawnSteps.length ? <StepFigures steps={drawnSteps} marks={marks} allHref="/green-card-timelines" /> : null}{" "}
           {stepRows}{" "}
@@ -1025,6 +1039,23 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const heldQuarters = totals.filter((t) => !t.slot.gap).reverse();
   const monthHeld = monthRows.map((r) => r.point);
   const waits = waitFaqs(page.form);
+  // Each closed part's line: its newest figure, and nothing where there's none.
+  const named = (label: string, line: string) => (lines.length > 1 ? `${label}: ${line}` : line);
+  const [medianBefore, medianNow] = (lead?.points ?? []).filter((p) => p.row?.medianMonths != null).slice(-2);
+  const medianNewest = medianNow ?? medianBefore;
+  const medianLine =
+    lead && medianNewest
+      ? named(
+          lead.line.label,
+          `${monthsPhrase(medianNewest.row!.medianMonths!)} in ${quarterLabel(medianNewest.slot.fy, medianNewest.slot.quarter)}${
+            medianNow ? `, ${monthsPhrase(medianBefore!.row!.medianMonths!)} in ${quarterLabel(medianBefore!.slot.fy, medianBefore!.slot.quarter)}` : ""
+          }.`,
+        )
+      : undefined;
+  const waitingQuarter = heldQuarters.find((t) => t.pending !== null);
+  const workloadLine = waitingQuarter
+    ? `${formatInt(waitingQuarter.pending!)} waiting at the end of ${quarterLabel(waitingQuarter.slot.fy, waitingQuarter.slot.quarter)}.`
+    : undefined;
   // The question people type about a slow work permit, answered from the median the page opens with.
   const slow =
     page.form === "I-765" && lead && leadNow?.row?.medianMonths != null
@@ -1072,12 +1103,26 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     { id: "next", label: "Where to go next" },
   ];
 
+  // The lowest and highest posted times across every category and office, in USCIS's words.
+  const i140Months = i140Read
+    ? categories.flatMap((c) => (c.value === null ? [] : [c.value])).sort((x, y) => x - y)
+    : [];
+  const postedRange = i140Read
+    ? i140Months.length
+      ? `From ${monthsPhrase(i140Months[0]!)} to ${monthsPhrase(i140Months.at(-1)!)} posted.`
+      : undefined
+    : (() => {
+        const span = postedSpan(postedAtOffices(fresh, postedForms));
+        return span ? `${span.text} posted.` : undefined;
+      })();
+
   // USCIS's posted time by category: beside the median where the form has one, and the answer itself where it has none.
   const postedSection =
     categories.length > 0 && posted ? (
       <PageSection foldOnPhone
         id="posted"
         title="USCIS's posted time, by category"
+        foldLine={postedRange}
         lede={
           i140Read
             ? `USCIS's processing-times page prints one figure a category: the time within which it finished 80% of the cases it decided over the past six months. USCIS has posted since the ${formatAsOf(posted.published)} posting our daily copy holds. These are the figures read on its page on ${formatAsOf(PROCESSING_TIMES_AS_OF)}, for Service Center Operations.`
@@ -1612,6 +1657,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {page.noTime ? null : <PageSection foldOnPhone
             id="median"
             title="Median months, quarter by quarter"
+            foldLine={medianLine}
             lede={`Half of each quarter's decided ${page.form}s took less time than this. ${first && last ? `${quarterLabel(first.fy, first.quarter)} to ${quarterLabel(last.fy, last.quarter)}.` : ""}`}
           >
             <ul className={lines.length > 1 ? "grid grid-cols-1 gap-6 md:grid-cols-2" : "grid grid-cols-1"}>
@@ -1644,6 +1690,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <PageSection foldOnPhone
               id="opt"
               title="OPT and STEM OPT work permits"
+              foldLine={optLede(optNow)}
               lede={optLede(optNow)}
             >
               {optLine ? (
@@ -1668,6 +1715,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <PageSection foldOnPhone
               id="pending-days"
               title="Pending work permits, by how long they've waited"
+              foldLine={`${formatInt(firstCards.all)} first applications pending on ${longDate(pendingNow.end)}.`}
               lede={`${formatInt(firstCards.all)} first work permit applications were pending on ${longDate(pendingNow.end)}, and ${formatInt(firstCards.long)} of them had waited ${LONG_WAIT_DAYS} days or more.`}
             >
               <SearchParamsBoundary>
@@ -1679,6 +1727,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             foldOnPhone
             id="workload"
             title="What USCIS took in, decided and had waiting"
+            foldLine={workloadLine}
             lede={`Every ${page.form} line together, each quarter.`}
           >
             <ul className="grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -1792,6 +1841,11 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           id="monthly"
           foldOnPhone
           title="Each month, as USCIS reports it to Congress"
+          foldLine={
+            monthNow && monthNow.approved !== null && monthNow.denied !== null
+              ? `${formatInt(monthNow.approved + monthNow.denied)} decided in ${monthWords(monthRows[0]!.month)}.`
+              : undefined
+          }
           lede={`${page.form === "I-485" ? "Employment-based I-485s" : `Every ${page.form}`}: what came in, what USCIS decided and what was still waiting at each month's end, from the monthly report USCIS files with Congress.`}
         >
           <MonthlyDecisionBars
@@ -1930,6 +1984,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           id="history"
           foldOnPhone
           title="Medians from FY2016"
+          foldLine={historyLine}
           lede="The only longer history USCIS has published for its medians, one figure a fiscal year."
         >
           <ul className={factsheet.length > 1 ? "grid grid-cols-1 gap-6 md:grid-cols-2" : "grid grid-cols-1"}>

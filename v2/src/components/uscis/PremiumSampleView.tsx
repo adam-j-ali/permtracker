@@ -150,7 +150,9 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
       foldLine={
         lead?.decidedIn
           ? `A premium ${form} is usually decided in ${formatInt(lead.decidedIn.days)} business ${lead.decidedIn.days === 1 ? "day" : "days"}.`
-          : "How often USCIS meets the premium clock."
+          : lead?.met
+            ? `USCIS met the ${lead.period}-business-day clock in ${lead.met.share}.`
+            : `DHS counts ${dhsShare} of premium ${form} fees refunded for a missed clock.`
       }
       lede={`Premium clocks our sample watched begin from ${from} to ${asOf}, read again at least every two days.`}
       className={className}
