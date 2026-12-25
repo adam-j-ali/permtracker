@@ -53,6 +53,17 @@ describe("GET /api/step-estimates", () => {
     expect(n400.n400Quarter.now).not.toHaveProperty("sourceFile");
     const daca = await (await GET(ask("?basis=daca"))).json();
     expect(daca.dacaQuarter).toEqual({ fy: 2026, quarter: 3, medianMonths: 4.1 });
+    getUscisFormQuarter.mockResolvedValue({
+      fy: 2026,
+      quarter: 4,
+      forms: [
+        { form: "I-130", title: "Petition for Alien Relative (Immediate Relative)", medianMonths: 9 },
+        { form: "I-130", title: "Petition for Alien Relative (All Other Relative)", medianMonths: 28.5 },
+      ],
+    });
+    const family = await (await GET(ask("?basis=family"))).json();
+    expect(family.i130Quarter).toEqual({ fy: 2026, quarter: 4, immediate: 9, other: 28.5 });
+    expect(family).not.toHaveProperty("dacaQuarter");
     getN400OfficeQuarters.mockClear();
     getUscisFormQuarter.mockClear();
     const employment = await (await GET(ask("?basis=employment&office=atl"))).json();

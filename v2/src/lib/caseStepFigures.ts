@@ -301,6 +301,14 @@ export function dacaEadQuarterOf(q: FormQuarterRows | null): StepFiguresPayload[
   return q && row && row.medianMonths !== null ? { fy: q.fy, quarter: q.quarter, medianMonths: row.medianMonths } : null;
 }
 
+/** The I-130's two medians, for a citizen's immediate relatives and for every other relative. */
+export function i130QuarterOf(q: FormQuarterRows | null): StepFiguresPayload["i130Quarter"] {
+  if (!q) return null;
+  const median = (title: string) => pickFormRow(q.forms, { form: "I-130", equals: `Petition for Alien Relative (${title})` })?.medianMonths ?? null;
+  const [immediate, other] = [median("Immediate Relative"), median("All Other Relative")];
+  return immediate === null && other === null ? null : { fy: q.fy, quarter: q.quarter, immediate, other };
+}
+
 function official(step: GreenCardStep, posted: UscisPosted | null, today: string, basis: "family" | "employment" | null): StepFigureSet["official"] {
   // The I-130's time differs by category, so it comes by the case's own one (`petitions`), never one for all.
   if (step === "i130" || !posted || !isCurrent(posted, today)) return null;
@@ -438,7 +446,11 @@ export function buildStepFigures(input: {
     petitions: petitionPostedTimes(input.posted, input.today),
     i485Posted: i485PostedTimes(input.posted, input.today, input.office?.code ?? null),
     ...(input.n400Quarter ? { n400Quarter: input.n400Quarter } : {}),
-    ...(input.formQuarter ? { dacaQuarter: dacaQuarterOf(input.formQuarter), dacaEadQuarter: dacaEadQuarterOf(input.formQuarter) } : {}),
+    ...(input.formQuarter
+      ? input.basis === "family"
+        ? { i130Quarter: i130QuarterOf(input.formQuarter) }
+        : { dacaQuarter: dacaQuarterOf(input.formQuarter), dacaEadQuarter: dacaEadQuarterOf(input.formQuarter) }
+      : {}),
     unreadable: input.unreadable ?? [],
     ...(office ? { office } : {}),
   };

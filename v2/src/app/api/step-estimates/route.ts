@@ -47,14 +47,14 @@ export async function GET(request: Request) {
       return null;
     }
   };
-  // USCIS's quarterly counts, only for the road whose step shows them: a field office's N-400s, the I-821D's median.
+  // USCIS's quarterly counts, only for the road whose step shows them: a field office's N-400s, the I-821D's median, the I-130's two.
   const [posted, sample, summary, officeSummary, n400Rows, formQuarter, month] = await Promise.all([
     read("posted", getUscisPosted),
     read("sample", getSampleMonths),
     read("reported", reportedOf),
     known ? officeOf(known.code).catch(softFail("step-estimates.office", null)) : Promise.resolve(null),
     quarterly === "n400" && known ? getN400OfficeQuarters(known.code).catch(softFail("step-estimates.n400Quarter", null)) : Promise.resolve(null),
-    quarterly === "daca" ? getUscisFormQuarter().catch(softFail("step-estimates.formQuarter", null)) : Promise.resolve(null),
+    quarterly === "daca" || quarterly === "family" ? getUscisFormQuarter().catch(softFail("step-estimates.formQuarter", null)) : Promise.resolve(null),
     getMonthSoFar().catch(softFail("step-estimates.month", null)),
   ]);
   const here = n400Rows ? officeFormHere(n400Rows) : null;

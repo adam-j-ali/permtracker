@@ -145,7 +145,8 @@ describe("a paste made signed out, carried through sign-up", () => {
       events: [{ eventCode: "IAF", eventDateTime: "2026-08-05T15:00:00Z" }],
     },
   };
-  const PRIVATE = /EXAMPLE|JANE|A000000000|1990|Sample Street|applicantName|alienNumber/;
+  // The birth date whole: "1990" alone also sits inside some clock times saved beside the reads.
+  const PRIVATE = /EXAMPLE|JANE|A000000000|1990-01-02|Sample Street|applicantName|alienNumber/;
 
   it("waits in this tab without the raw paste, stays under setup, and lands on the new road once Save is pressed", async () => {
     const reader = render(<UscisAccountReader />);
