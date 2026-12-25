@@ -28,13 +28,15 @@ import type { DayCase } from "@/lib/filingDay";
 import { formatInt } from "@/lib/format";
 import { dolClosedName, dolClosedWords } from "@/lib/perm";
 import { splitShareLine } from "@/lib/shareWords";
-import { daytimeChecksRunning, nextCheckLabel } from "@/lib/sweepSchedule";
+import { daytimeChecksRunning, nextCheckAfter } from "@/lib/sweepSchedule";
 import { checkedLabel, easternDay } from "@/lib/time";
 import { soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
 import { BAND_TITLE, PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate, shortDate, weekdayName } from "@convex/lib/months";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
+
+const UPDATE_LAG_MS = 30 * 60_000;
 
 /**
  * One DOL day on one screen: how many PERM cases it certified, denied and saw withdrawn, which filing days the
@@ -46,7 +48,7 @@ import { PagePicture } from "@/components/ui/page-picture";
  * out.
  *
  * A DAY DOL IS STILL WORKING SAYS SO. Its counts can rise until 7 AM the next morning (src/lib/dolDay.ts), so the
- * page says "so far", names the last check and the next one, and compares nothing with a usual day: a part of a
+ * page says "so far", says when it was updated and when the next update is due, and compares nothing with a usual day: a part of a
  * day against a whole one always reads as a drop.
  *
  * THE COUNTS ARE THE DAILY SERIES' COUNTS, by the same buckets (src/lib/dailyUpdate.ts), so this page and the
@@ -185,7 +187,9 @@ export function DailyUpdateView({
   const closed = dolClosedName(day);
   // A usual weekday says nothing about a day DOL was closed.
   const compare = final && !closed;
-  const nextCheck = final ? null : nextCheckLabel(now);
+  // The list follows each run by about half an hour, so an update still on its way counts as the next one.
+  const run = final ? null : nextCheckAfter(now - UPDATE_LAG_MS);
+  const nextUpdate = run === null ? null : checkedLabel(run + UPDATE_LAG_MS);
   // Today, in the daytime reads' hours: the counts rise every quarter hour, so the next full read isn't the news.
   const daytime = !final && day === easternDay(now) && daytimeChecksRunning(now);
   const f = perm.certifiedFiled;
@@ -235,7 +239,7 @@ export function DailyUpdateView({
               <span key={c.date}>
                 {now_ ? "Today" : `${weekdayName(c.date)}, ${shortDate(c.date)}`} {now_ ? "is" : "was"} {c.name}: DOL {now_ ? "is" : "was"} closed.{" "}
                 <PendingLink href={dayHref(c.date)} className="link">
-                  What our check still saw {now_ ? "today" : "that day"}
+                  What we still saw {now_ ? "today" : "that day"}
                 </PendingLink>
                 .{" "}
               </span>
@@ -284,12 +288,12 @@ export function DailyUpdateView({
             {daytime ? (
               <>
                 These counts can still rise until DOL&apos;s working day ends.
-                {checkedAt ? ` The last read finished ${checkedLabel(checkedAt)}.` : ""}
+                {checkedAt ? ` Updated ${checkedLabel(checkedAt)}.` : ""}
               </>
             ) : (
               <>
-                These counts can still rise.{checkedAt ? ` Our last check of DOL's record finished ${checkedLabel(checkedAt)}.` : ""}
-                {nextCheck ? ` The next starts at ${nextCheck} Eastern, and the list follows about half an hour later.` : ""}
+                These counts can still rise.{checkedAt ? ` Updated ${checkedLabel(checkedAt)}.` : ""}
+                {nextUpdate ? ` Next update about ${nextUpdate}.` : ""}
               </>
             )}
           </>
@@ -361,7 +365,7 @@ export function DailyUpdateView({
           </p>
         ) : perm.total === 0 ? (
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-            Our checks saw DOL move no PERM case on {dayLabel}.{closed ? ` It ${final ? "was" : "is"} ${dolClosedWords(day)}.` : ""} That&apos;s a real
+            We saw DOL move no PERM case on {dayLabel}.{closed ? ` It ${final ? "was" : "is"} ${dolClosedWords(day)}.` : ""} That&apos;s a real
             answer: nothing is missing.
           </p>
         ) : (
