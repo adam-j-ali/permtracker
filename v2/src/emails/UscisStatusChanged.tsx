@@ -30,6 +30,17 @@ import { RatingRow } from "./components/RatingRow";
 import type { NextSteps } from "../../convex/lib/alertNextSteps";
 import { TermNotes } from "./components/TermNotes";
 import { stepTexts } from "../lib/emailTerms";
+import type { CaseStatusTint } from "../lib/statusTone";
+import { USCIS_STATUS_GROUPS } from "../lib/uscis/statusGroups";
+
+/** A USCIS title's colour, by its group on the site's one list of USCIS's wordings; anything undecided waits. */
+function uscisTint(title: string): CaseStatusTint {
+  const group = USCIS_STATUS_GROUPS.find((g) => g.titles.includes(title))?.key;
+  if (group === "approved") return "good";
+  if (group === "denied" || group === "rejected" || group === "revoked") return "bad";
+  if (group === "withdrawn") return "withdrawn";
+  return group === "closed" || group === "decided" ? "flat" : "wait";
+}
 
 export interface UscisChangedItem {
   receipt: string;
@@ -114,7 +125,7 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
           <StatusRail
             fromStatus={item.newDate ? `Dated ${item.newDate.from}` : item.fromStatus}
             toStatus={item.newDate ? `Dated ${item.newDate.to}` : item.toStatus}
-            tone={item.isFinal && item.tone !== "good" ? "closed" : "live"}
+            tint={uscisTint(item.toStatus)}
           />
           {item.newDate ? (
             <Text className="em-text" style={styles.caveat}>
