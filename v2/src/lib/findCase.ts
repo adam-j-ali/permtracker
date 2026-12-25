@@ -132,7 +132,7 @@ const fromSearch = (c: UnifiedCase): FoundCase => ({
 });
 
 /** The case index read through the site's client (its own database; a name withheld at its owner's request masked). */
-const readIndex: Reader = (sql, args) => rows(sql, args);
+const readIndex: Reader = (sql, args, _table, withinMs) => rows(sql, args, withinMs ? { deadlineMs: withinMs } : {});
 
 /** A case of the index as a finder's row. */
 const fromIndex = (r: SearchRow): FoundCase => ({

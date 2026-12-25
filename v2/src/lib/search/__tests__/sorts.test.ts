@@ -183,7 +183,7 @@ describe("the engine decides by the count", () => {
     for (const [n, walks] of [[SORT_WALK_FROM + 1, true], [SORT_WALK_FROM, false]] as const) {
       const seen: string[] = [];
       await searchCases(q({ programs: ["perm"], sort: "state-asc" }), fake(n, seen));
-      const list = seen.find((s) => s.startsWith("SELECT * FROM"))!;
+      const list = seen.find((s) => /^(SELECT \* FROM|WITH first_part)/.test(s))!;
       expect(/UNION ALL/.test(list), String(n)).toBe(walks);
     }
   });
@@ -192,14 +192,14 @@ describe("the engine decides by the count", () => {
     for (const [n, walks] of [[SORT_FETCH_MAX + 1, true], [SORT_FETCH_MAX, false]] as const) {
       const seen: string[] = [];
       await searchCases(q({ programs: ["perm"], states: ["CA"], sort: "job-asc" }), fake(n, seen));
-      const list = seen.find((s) => s.startsWith("SELECT * FROM"))!;
+      const list = seen.find((s) => /^(SELECT \* FROM|WITH first_part)/.test(s))!;
       expect(/UNION ALL/.test(list), String(n)).toBe(walks);
     }
   });
 
   it("keeps the default order, and says so, past the matches it can sort on the fly while the sort's own index isn't built", async () => {
     const asked = q({ programs: ["perm"], sort: "state-asc" });
-    const list = (seen: string[]) => seen.find((s) => s.startsWith("SELECT * FROM"))!;
+    const list = (seen: string[]) => seen.find((s) => /^(SELECT \* FROM|WITH first_part)/.test(s))!;
     // Many: no walk of a missing index, no sort of every match.
     const many: string[] = [];
     const listed = await searchCases(asked, fake(SORT_WALK_FROM + 1, many), { case_search: new Set() });
@@ -220,7 +220,7 @@ describe("the engine decides by the count", () => {
   it("leaves DOL's filing and decision dates to their own rules", async () => {
     const seen: string[] = [];
     await searchCases(q({ programs: ["perm"] }), fake(5_000_000, seen));
-    expect(seen.find((s) => s.startsWith("SELECT * FROM"))).not.toMatch(/UNION ALL/);
+    expect(seen.find((s) => /^(SELECT \* FROM|WITH first_part)/.test(s))).not.toMatch(/UNION ALL/);
   });
 });
 

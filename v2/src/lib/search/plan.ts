@@ -16,7 +16,7 @@ import { dayFromNumber, dayNumber, daysBetweenOrNull } from "@convex/lib/time";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
-import { PROGRAMS, searchWords, SORTS, STATUS_GROUPS, type Program, type SearchQuery, type Sort } from "./query";
+import { EMPTY_QUERY, PROGRAMS, searchWords, SORTS, STATUS_GROUPS, type Program, type SearchQuery, type Sort } from "./query";
 import { statusSpellings } from "./statusWords";
 import { expiryAsked } from "./wageExpiry";
 import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
@@ -232,11 +232,14 @@ const DATE_SORTS: readonly Sort[] = ["filed-desc", "filed-asc", "decided-desc", 
  * under it, the few are fetched by that index and sorted. Null for any other search.
  */
 export function planAttributeCount(q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } | null {
+  // A range on the list's own date bounds the walk, so it narrows nothing here: it's left out of the count.
+  const byFiling = listedSort(q).startsWith("filed");
+  const otherDate = byFiling ? q.decidedFrom || q.decidedTo : q.filedFrom || q.filedTo;
   const narrowed =
-    q.text || q.numbers !== null || q.employers.length || q.firms.length || q.statuses.length || q.filedFrom || q.filedTo ||
-    q.decidedFrom || q.decidedTo || q.wageMin !== null || q.wageMax !== null || changedAsked(q);
+    q.text || q.numbers !== null || q.employers.length || q.firms.length || q.statuses.length || otherDate || q.wageMin !== null || q.wageMax !== null || changedAsked(q);
   if (table === "uscis_search" || !hasAttribute(q) || narrowed || !DATE_SORTS.includes(q.sort)) return null;
-  const where = whereOf(q, table, undefined, { datesFirst: false, broadWords: false, byAttribute: true });
+  const undated: SearchQuery = { ...q, filedFrom: null, filedTo: null, decidedFrom: null, decidedTo: null };
+  const where = whereOf(undated, table, undefined, { datesFirst: false, broadWords: false, byAttribute: true });
   return { sql: `SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${table} ${where.clause} LIMIT ${BROAD_ATTRS + 1})`, args: where.args };
 }
 
@@ -387,12 +390,13 @@ function letterCount(q: SearchQuery, table: IndexTable): { countSql: string; cou
 }
 
 /**
- * Programs and a year or less of filings or decisions, first letters at most beside them, and no status: read through
- * that date's own index whatever the list's order, or no index at all when null. The program is a test on each entry,
- * since SQLite otherwise reads every case of the program (rangeWalk's lesson, for any order, count or chip).
+ * A year or less of filings or decisions, with nothing beside it but what that date's index holds (a program, a status,
+ * a worksite, an occupation, a visa) and first letters: read through that index whatever the list's order, or no index
+ * at all when null. Each of them is a test on the entry, since SQLite otherwise reads every case of the program or the
+ * occupation (rangeWalk's lesson, for any order, count or chip). A status alone keeps the index that leads with it.
  */
 function rangeLed(q: SearchQuery, table: IndexTable): Lens | null {
-  if (table === "uscis_search" || !q.programs.length || q.groups.length || !datesAndLetters(q)) return null;
+  if (table === "uscis_search" || (q.groups.length && !hasAttribute(q)) || !heldByWalk(q)) return null;
   const short = (from: string | null, to: string | null) => {
     const days = daysBetweenOrNull(from, to);
     return days !== null && days >= 0 && days <= COUNT_WALK_DAYS;
@@ -400,9 +404,26 @@ function rangeLed(q: SearchQuery, table: IndexTable): Lens | null {
   return short(q.filedFrom, q.filedTo) ? "filed" : short(q.decidedFrom, q.decidedTo) ? "decided" : null;
 }
 
-/** Nothing but programs, status groups, dates and first letters. */
-const datesAndLetters = (q: SearchQuery): boolean =>
-  countsOnly({ ...q, filedFrom: null, filedTo: null, decidedFrom: null, decidedTo: null, letters: [] });
+/** Nothing but dates, first letters and what a date's own index holds (dateIndex): programs, statuses and attributes. */
+const heldByWalk = (q: SearchQuery): boolean =>
+  countsOnly({ ...q, filedFrom: null, filedTo: null, decidedFrom: null, decidedTo: null, letters: [], states: [], socs: [], visas: [] });
+
+/**
+ * A state, occupation or visa in a year or less of the list's own date, in that date's order: the date's index is
+ * walked, the attribute a test on each entry (Dec 24 2026, live: a year of one occupation's certified LCAs, newest
+ * first, fetched every certified case the occupation has and passed the 20 s deadline).
+ */
+const attributeInRange = (q: SearchQuery, table: IndexTable): boolean =>
+  hasAttribute(q) && !q.letters.length && DATE_SORTS.includes(listedSort(q)) && rangeLed(q, table) === (listedSort(q).startsWith("filed") ? "filed" : "decided");
+
+/**
+ * Whether a list in another column's order can walk that column's index with a short range beside it, testing each
+ * entry by its row id against the range's own cases, so no case is opened (planSorted). First letters open each case.
+ */
+export const rangeRowids = (q: SearchQuery, table: IndexTable, built?: ReadonlySet<string>): Lens | null => {
+  const led = q.letters.length ? null : rangeLed(q, table);
+  return led && (!built || built.has(dateIndex(table, led))) ? led : null;
+};
 
 /** A table read through one date's own index, which holds the program and status group a walk tests. */
 const throughDate = (table: IndexTable, date: Lens) => `${table} INDEXED BY ${dateIndex(table, date)}`;
@@ -414,7 +435,7 @@ export const RANGE_FETCH_MAX = 100_000;
 export interface OtherDatePlan {
   /** The range's cases by the daily counts (`n`), and those of the range on the list's own date (`own`, null for none). */
   days: { sql: string; args: Arg[] };
-  /** Whether `n` is the list's exact count: nothing but programs and statuses beside the range. */
+  /** Whether `n` is the list's exact count (only programs and statuses beside the range). When false, `n` is the most it can be. */
   exact: boolean;
   /** Whether the range is the cheaper way in, by those two counts. */
   fits: (n: number, own: number | null) => boolean;
@@ -431,7 +452,7 @@ export interface OtherDatePlan {
  */
 export function planOtherDate(q: SearchQuery, table: IndexTable): OtherDatePlan | null {
   const sort = listedSort(q);
-  if (table === "uscis_search" || !DATE_SORTS.includes(sort) || !datesAndLetters(q)) return null;
+  if (table === "uscis_search" || !DATE_SORTS.includes(sort) || !heldByWalk(q)) return null;
   const own: Lens = sort.startsWith("filed") ? "filed" : "decided";
   const other: Lens = own === "filed" ? "decided" : "filed";
   const ranged = (lens: Lens) => (lens === "filed" ? !!(q.filedFrom || q.filedTo) : !!(q.decidedFrom || q.decidedTo));
@@ -446,7 +467,7 @@ export function planOtherDate(q: SearchQuery, table: IndexTable): OtherDatePlan 
   const from = `FROM ${throughDate(table, other)} ${where.clause}`;
   return {
     days: { sql: `SELECT ${n.sql} AS n, ${mine ? mine.sql : "NULL"} AS own`, args: [...n.args, ...(mine?.args ?? [])] },
-    exact: !mine && !q.letters.length,
+    exact: !mine && !q.letters.length && !hasAttribute(q),
     index: dateIndex(table, other),
     fits: (held, ownHeld) => held <= RANGE_FETCH_MAX && (ownHeld === null || held < ownHeld),
     plan: {
@@ -945,25 +966,48 @@ export function planList(
   // live: "amazon" in PERM read every PERM case through the program index and sorted them, 10 s; walked, 0.4 s).
   const datesFirst =
     DATE_SORTS.includes(q.sort) &&
-    (countsOnly(q) || rangeWalk(q) || letterWalk(q) || (broadWords && walkWords) || (broadAttrs && planAttributeCount(q, table) !== null));
+    (countsOnly(q) || rangeWalk(q) || letterWalk(q) || attributeInRange(q, table) || (broadWords && walkWords) || (broadAttrs && planAttributeCount(q, table) !== null));
   const where = whereOf(q, table, undefined, { datesFirst, broadWords, byAttribute });
   // The count reads through the filter's own index, but a walked range of a year or less is counted along the dates.
   const counting =
-    datesFirst && !countsOnly(q) && !(rangeWalk(q) && shortRange(q))
+    datesFirst && !countsOnly(q) && !(rangeWalk(q) && shortRange(q)) && !attributeInRange(q, table)
       ? whereOf(q, table, undefined, { datesFirst: false, broadWords, byAttribute })
       : where;
   const refused = [...where.refused];
   if (sort !== q.sort) refused.push(WAITING_UNDECIDED);
-  const kinds = planByKind(q, table, sort);
+  const kinds = planByKind(q, table, sort) ?? (built && !built.has(`${table}_sort_days`) ? null : planByDecisions(q, table, sort));
   if (kinds) return { ...kinds, ...countOf(q, table, where, counting), refused };
   const moved = movedOf(q, table);
+  // Oldest first, walked: the dated cases in their index's order, then the ones with no date (inTwoParts).
+  const undated = datesFirst && orderOf(sort, q, table).includes(" IS NULL");
   return {
-    sql: `SELECT *${moved.column} FROM ${table} ${where.clause} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`,
-    args: [...moved.args, ...where.args, q.per, (q.page - 1) * q.per],
+    ...(undated
+      ? inTwoParts(q, table, where, moved, SORT_COLUMNS[sortKeyOf(sort)], `${SORT_COLUMNS[sortKeyOf(sort)].expr} ASC, case_number ASC`, "ASC")
+      : {
+          sql: `SELECT *${moved.column} FROM ${table} ${where.clause} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`,
+          args: [...moved.args, ...where.args, q.per, (q.page - 1) * q.per],
+        }),
     // A first letter alone, newest first: the count reads the employer's index (the list walks the date's).
     ...(letterWalk(q) ? letterCount(q, table) : countOf(q, table, where, counting)),
     refused,
     ...(where.direct ? { direct: where.direct } : {}),
+  };
+}
+
+/**
+ * A list walked in its column's own order in two parts, each cut to the page's end: the cases that have the column,
+ * then the ones that lack it, by case number. The second is read only when the first ran short: the cases lacking an
+ * employer are 437 in 9.8 million LCAs, and finding a page of them read every one (Dec 24 2026, live: certified LCAs by
+ * employer passed the 20 s deadline on it). The first part is read once and kept, since both the page and that test use it.
+ */
+function inTwoParts(q: SearchQuery, table: IndexTable, where: Where, moved: { column: string; args: Arg[] }, col: SortColumn, inOrder: string, dir: "ASC" | "DESC", lacking = col.missing!) {
+  const end = q.page * q.per;
+  const part = (n: number, test: string, order: string, limit: string) =>
+    `SELECT *${moved.column}, ${n} AS _part FROM ${table} ${andWhere(where.clause, test)} ORDER BY ${order} LIMIT ${limit}`;
+  const rest = part(1, lacking, `case_number ${dir}`, "CASE WHEN (SELECT COUNT(*) FROM first_part) < ? THEN ? ELSE 0 END");
+  return {
+    sql: `WITH first_part AS MATERIALIZED (${part(0, col.present!, inOrder, "?")}) SELECT * FROM (SELECT * FROM first_part UNION ALL SELECT * FROM (${rest})) ORDER BY _part, ${inOrder} LIMIT ? OFFSET ?`,
+    args: [...moved.args, ...where.args, end, ...moved.args, ...where.args, end, end, q.per, (q.page - 1) * q.per],
   };
 }
 
@@ -1019,6 +1063,37 @@ function planByKind(q: SearchQuery, table: IndexTable, sort: Sort): { sql: strin
   return {
     sql: `SELECT * FROM (${reads.join(" UNION ALL ")}) ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`,
     args: [...args, q.per, (q.page - 1) * q.per],
+  };
+}
+
+/**
+ * One occupation's cases with one decision, newest filing first (certified LCAs under a job code), read through the
+ * occupation's own decision dates. The walk down the filing dates passes every newer case of every other occupation,
+ * and DOL stopped using many codes years ago: Dec 24 2026, live, 15-1132 (1.3 million certified, the newest 200 filed
+ * back to July 2022) passed the 20 s deadline; this read took 0.33 s.
+ *
+ * A case is filed on or before the day it's decided. So once `end` of the newest decisions were filed on day D or
+ * later, every case that belongs on the page was decided on D or later. The few that break that rule (4 of 9.8 million
+ * LCAs) and those with no decision day are read beside them, so the list is exact. Null for any other list.
+ */
+function planByDecisions(q: SearchQuery, table: IndexTable, sort: Sort): { sql: string; args: Arg[] } | null {
+  const end = q.page * q.per;
+  if (table !== "lca_search" || sort !== "filed-desc" || q.socs.length !== 1 || q.groups.length !== 1 || q.groups[0] === "waiting") return null;
+  if (q.programs.some((p) => p !== "lca") || end > KINDS_DEEPEST || !countsOnly({ ...q, socs: [] })) return null;
+  const of = "soc_group = ? AND status_group = ?";
+  const ofArgs: Arg[] = [q.socs[0]!, q.groups[0]!];
+  const from = `FROM ${table} INDEXED BY ${table}_soc_grp_decided WHERE ${of}`;
+  const page = "ORDER BY filed_on DESC, case_number DESC LIMIT ?";
+  const since = `WITH since AS MATERIALIZED (SELECT COALESCE((SELECT filed_on FROM (SELECT filed_on ${from} AND decided_on IS NOT NULL ORDER BY decided_on DESC LIMIT ?) ORDER BY filed_on DESC LIMIT 1 OFFSET ?), '') AS day)`;
+  const reads = [
+    `SELECT * FROM (SELECT * ${from} AND decided_on >= (SELECT day FROM since) ${page})`,
+    `SELECT * FROM (SELECT * ${from} AND decided_on IS NULL ${page})`,
+    // Named: left to choose, the planner reads every filing instead (over a second, live, against 0.011 s).
+    `SELECT * FROM ${table} INDEXED BY ${table}_sort_days WHERE decided_on IS NOT NULL AND filed_on IS NOT NULL AND (${DAYS}) < 0 AND +soc_group = ? AND +status_group = ? AND +decided_on < (SELECT day FROM since)`,
+  ];
+  return {
+    sql: `${since} SELECT * FROM (${reads.join(" UNION ALL ")}) ORDER BY filed_on DESC, case_number DESC LIMIT ? OFFSET ?`,
+    args: [...ofArgs, end * 8, end - 1, ...ofArgs, end, ...ofArgs, end, ...ofArgs, q.per, (q.page - 1) * q.per],
   };
 }
 
@@ -1109,6 +1184,18 @@ function wordsByGroup(q: SearchQuery, table: IndexTable, omit: FacetField | unde
   };
 }
 
+/** A short range's cases as one test on the row id, every filter answered from the date's own index (rangeRowids). */
+function throughRowids(q: SearchQuery, table: IndexTable, date: Lens, sorted: WithheldKind | null): Where {
+  const inside = whereOf(q, table, undefined, { datesFirst: true, broadWords: false });
+  // Only the names a list in their order leaves out are tested on the case itself.
+  const outside = whereOf({ ...EMPTY_QUERY, withheld: q.withheld }, table, undefined, { datesFirst: false, broadWords: false, sortWalk: true }, sorted);
+  return {
+    clause: andWhere(outside.clause, `+rowid IN (SELECT rowid FROM ${throughDate(table, date)} ${inside.clause})`),
+    args: [...outside.args, ...inside.args],
+    refused: inside.refused,
+  };
+}
+
 /**
  * A list in any order but DOL's dates (Dec 9 2026). Few matches are fetched through the filters' own indexes and
  * sorted (orderOf). Many (`sortWalk`) walk the sort's own index in order, every filter a test on each case it reads,
@@ -1125,7 +1212,10 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
   const led = rangeLed(q, table);
   const range = led && (!built || built.has(dateIndex(table, led))) ? led : null;
   const fetching = range ? { datesFirst: true, broadWords: false } : undefined;
-  const where = whereOf(q, table, undefined, walk ? { datesFirst: false, broadWords: false, sortWalk: true } : fetching, sorted);
+  // Walked with a short range beside it: each entry is tested by its row id against the range's cases, found through
+  // the date's own index (Dec 23 2026, live: a month's LCAs by wage opened case after case from the highest wage down).
+  const byRowid = walk ? rangeRowids(q, table, built) : null;
+  const where = byRowid ? throughRowids(q, table, byRowid, sorted) : whereOf(q, table, undefined, walk ? { datesFirst: false, broadWords: false, sortWalk: true } : fetching, sorted);
   const counting = walk ? whereOf(q, table, undefined, fetching, sorted) : where;
   const refused = [...where.refused];
   if (sort !== q.sort) refused.push(WAITING_UNDECIDED);
@@ -1148,12 +1238,7 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
     sql = `SELECT *${moved.column} FROM ${table} ${clause} ORDER BY ${inOrder} LIMIT ? OFFSET ?`;
     args = [...moved.args, ...where.args, ...page];
   } else {
-    const end = q.page * q.per;
-    const lacking = keyOrder ? `${keyOrder} AND ${col.missing}` : col.missing;
-    const part = (n: number, test: string, order: string) =>
-      `SELECT * FROM (SELECT *${moved.column}, ${n} AS _part FROM ${table} ${andWhere(where.clause, test)} ORDER BY ${order} LIMIT ?)`;
-    sql = `SELECT * FROM (${part(0, col.present, inOrder)} UNION ALL ${part(1, lacking, `case_number ${dir}`)}) ORDER BY _part, ${inOrder} LIMIT ? OFFSET ?`;
-    args = [...moved.args, ...where.args, end, ...moved.args, ...where.args, end, ...page];
+    ({ sql, args } = inTwoParts(q, table, where, moved, col, inOrder, dir, keyOrder ? `${keyOrder} AND ${col.missing}` : col.missing));
   }
   return {
     sql,
