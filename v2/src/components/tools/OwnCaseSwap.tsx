@@ -8,6 +8,11 @@ import { useOwnNumbers } from "@/components/search/useOwnNumbers";
 import { buttonVariants } from "@/components/ui/button";
 import { ownCaseHref, ownMatch, OWN_RESULTS_OPEN } from "@/lib/search/ownNumbers";
 
+/** An offer to add a number, shown unless the signed-in reader's own case already holds it: beside the line that says so. */
+export function UnlessOwnCase({ number, children }: { number: string; children: ReactNode }) {
+  return ownMatch(useOwnNumbers(OWN_RESULTS_OPEN), number) ? null : <>{children}</>;
+}
+
 /**
  * A lookup's offer to follow or save a number, unless the number is already on one of the signed-in reader's own
  * cases: then it says so and opens the case. The page is the same for everyone and the server draws the offer; the
