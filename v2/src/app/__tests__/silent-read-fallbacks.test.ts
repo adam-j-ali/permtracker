@@ -62,6 +62,7 @@ const DB_REMAINING: Record<string, number> = {
  * none (a request's or USCIS's answer), and the employer lookup's cache dropping a check that failed. The server-paged
  * lists' cache (src/lib/lists/listCache.ts) drops a read that failed in the same way: the caller still gets the failure.
  * The chat's two (src/lib/ai) let go of a model's stream after its failure or time limit has already been told.
+ * A device's own choice about its notifications (src/lib/quietPush.ts) that can't be read counts as the private one.
  */
 const LIB_ALLOWED: Record<string, number> = {
   "src/lib/ai/answerDeadline.ts": 1,
@@ -70,6 +71,7 @@ const LIB_ALLOWED: Record<string, number> = {
   "src/lib/lists/listCache.ts": 1,
   "src/lib/api/route.ts": 1,
   "src/lib/auth/authGate.ts": 1,
+  "src/lib/quietPush.ts": 1,
   "src/lib/uscis/torchClient.ts": 2,
 };
 

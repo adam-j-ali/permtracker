@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { SavedFactAsk } from "@/components/cases/detail/SavedFactAsk";
 import { MailSubscriptionsCard } from "./MailSubscriptionsCard";
 import { PageBrowserAlertsRow } from "./PageBrowserAlertsRow";
+import { QuietPushRow } from "./QuietPushRow";
 import { TelegramAccountRow } from "./TelegramAccountRow";
 import { TELEGRAM_ON, TELEGRAM_STOP_LINE } from "@/lib/alertChannels";
 import { isPushRefusal, PUSH_REFUSED_WORDS } from "@/lib/pushErrors";
@@ -797,9 +798,14 @@ export default function NotificationPreferencesSection({
         </div>
 
         {pushStatus?.supported ? (
-          <div className="border-t border-border pt-5">
-            <PageBrowserAlertsRow />
-          </div>
+          <>
+            <div className="border-t border-border pt-5">
+              <QuietPushRow />
+            </div>
+            <div className="border-t border-border pt-5">
+              <PageBrowserAlertsRow />
+            </div>
+          </>
         ) : null}
 
         {TELEGRAM_ON ? (

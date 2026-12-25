@@ -18,6 +18,8 @@ import {
   ExpirationPlugin,
 } from "serwist";
 
+import { type ShownPush, wordsForThisDevice } from "@/lib/quietPush";
+
 declare const self: ServiceWorkerGlobalScope;
 
 const serwist = new Serwist({
@@ -98,7 +100,7 @@ serwist.addEventListeners();
 self.addEventListener("push", (event: PushEvent) => {
   if (!event.data) return;
 
-  let data: { title: string; body: string; tag?: string; url?: string };
+  let data: ShownPush;
   try {
     data = event.data.json();
   } catch (error) {
@@ -106,22 +108,24 @@ self.addEventListener("push", (event: PushEvent) => {
     return;
   }
 
-  // actions + vibrate are valid SW notification options but missing from some TS typings
-  const options = {
-    body: data.body,
-    icon: "/icon-192.png",
-    badge: "/badge-72.png",
-    tag: data.tag || "perm-tracker",
-    data: { url: data.url || "/dashboard" },
-    vibrate: [100, 50, 100],
-    actions: [
-      { action: "view", title: "View Case" },
-      { action: "dismiss", title: "Dismiss" },
-    ],
-  };
-
+  // The one place a push becomes words on a screen, so a device's choice to name nothing is applied here.
   event.waitUntil(
-    self.registration.showNotification(data.title, options)
+    wordsForThisDevice(data).then((shown) => {
+      // actions + vibrate are valid SW notification options but missing from some TS typings
+      const options = {
+        body: shown.body,
+        icon: "/icon-192.png",
+        badge: "/badge-72.png",
+        tag: shown.tag || "perm-tracker",
+        data: { url: shown.url || "/dashboard" },
+        vibrate: [100, 50, 100],
+        actions: [
+          { action: "view", title: "Open" },
+          { action: "dismiss", title: "Dismiss" },
+        ],
+      };
+      return self.registration.showNotification(shown.title, options);
+    })
   );
 });
 
