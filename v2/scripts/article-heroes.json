@@ -221,6 +221,18 @@
     "source": "https://commons.wikimedia.org/wiki/File:IRS_entrance_Washington_DC_2026-10-07_14-48-16.jpg",
     "alt": "The words Internal Revenue Service carved in stone beside the entrance of the IRS headquarters on Constitution Avenue in Washington"
   },
+  "guides/green-card-holder-spouse-f2a": {
+    "photo": {
+      "file": "wedding-hands.jpg",
+      "focus": [
+        0.45,
+        0.5
+      ]
+    },
+    "credit": "Photo: Shixart1985 / Wikimedia Commons, CC BY 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Wedding_couple_holding_hands_closeup.jpg",
+    "alt": "A couple holding hands beside a table laid for a wedding meal"
+  },
   "guides/perm-document-checklist": {
     "pdf": {
       "file": "eta9089-appA.pdf",
