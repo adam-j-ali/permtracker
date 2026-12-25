@@ -53,12 +53,13 @@ describe("the recruitment window on the case page", () => {
     expect(document.body.textContent).not.toContain(fmtISODate("2027-02-26"));
   });
 
-  it("names each weekday holiday inside the notice's posting, and says nothing when there's none", () => {
+  it("names each weekday holiday inside the notice's posting, and the weekends alone when there's none", () => {
     show({ ...DONE, noticeOfFilingStartDate: "2026-11-23", noticeOfFilingEndDate: "2026-12-08" });
     expect(document.body.textContent).toContain("Weekends don't count, and neither does Thanksgiving (Nov 26).");
     cleanup();
     show(DONE);
-    expect(document.body.textContent).not.toContain("Weekends don't count");
+    expect(document.body.textContent).toContain("Weekends don't count.");
+    expect(document.body.textContent).not.toContain("and neither");
   });
 
   it("greys the weekends and holidays on the notice's calendar, each with its reason, and no other day", () => {

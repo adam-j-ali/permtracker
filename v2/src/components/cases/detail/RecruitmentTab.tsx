@@ -91,7 +91,8 @@ function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
     return { cls: "nof-day" };
   }
 
-  // The weekday holidays inside the posting, said in words: a day's own reason shows only under a pointer.
+  // The weekday holidays inside the posting. The line under the calendar names them and the weekends, because a day's
+  // own reason shows only under a pointer.
   const skipped = [...holidaysByYear.values()]
     .flatMap((year) => [...year])
     .filter(([day]) => day >= start && day <= end && ![0, 6].includes(parseISO(day).getDay()) && !isBusinessDay(day))
@@ -131,11 +132,11 @@ function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
         );
       })}
     </div>{" "}
-    {skipped.length > 0 ? (
-      <p className="mt-3 text-center text-sm text-muted-foreground">
-        {`Weekends don't count, and neither ${skipped.length === 1 ? "does" : "do"} ${andList(skipped.map(([day, name]) => `${name} (${fmtISOShort(day)})`))}.`}
-      </p>
-    ) : null}
+    <p className="mt-3 text-center text-sm text-muted-foreground">
+      {skipped.length > 0
+        ? `Weekends don't count, and neither ${skipped.length === 1 ? "does" : "do"} ${andList(skipped.map(([day, name]) => `${name} (${fmtISOShort(day)})`))}.`
+        : "Weekends don't count."}
+    </p>
     </>
   );
 }
