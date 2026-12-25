@@ -2,6 +2,7 @@
 
 ## 0.8.0
 
+- `webhook_deliveries(endpoint_id)`, `resend_delivery(endpoint_id, delivery_id)` and `test_webhook(endpoint_id)`, and the commands `webhooks deliveries`, `webhooks resend` and `webhooks test`.
 - `cases(case_numbers)` and the command `permtracker cases <number> ...`: up to 25 DOL cases in one request.
 - `receipt_status(receipt)` and the command `permtracker receipt <number>`: The last status we saw for one USCIS receipt number. For your own case, or one whose owner asked you to check it.
 

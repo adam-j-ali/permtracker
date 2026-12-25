@@ -46,6 +46,12 @@ check(nokey.lookup_employer("Acme").data == {"match": "exact"} and "Authorizatio
 check(nokey.lookup_soc("15-1252").data == {"match": "exact"} and "/lookup/soc?q=15-1252" in calls[-1][0]
       and "Authorization" not in calls[-1][1], "the SOC lookup needs no key and sends q")
 figures = PermTracker(api_key=KEY, transport=transport(200, {"data": {"form": "I-485"}, "meta": {}}))
+figures.webhook_deliveries("jd7", limit=5, before="js7")
+check(calls[-1][0] == "https://permtracker.app/v1/webhooks/jd7/deliveries?limit=5&before=js7", "an endpoint's deliveries, a page at a time")
+figures.resend_delivery("jd7", "js7")
+check(calls[-1][0] == "https://permtracker.app/v1/webhooks/jd7/deliveries/js7/resend" and sent[-1][0] == "POST", "a delivery is sent again")
+figures.test_webhook("jd7")
+check(calls[-1][0] == "https://permtracker.app/v1/webhooks/jd7/test" and sent[-1][0] == "POST", "a test event is sent")
 figures.cases(["P-100-26045-123456", "G-100-26045-123456"])
 check(calls[-1][0] == "https://permtracker.app/v1/cases/batch"
       and sent[-1] == ("POST", b'{"caseNumbers": ["P-100-26045-123456", "G-100-26045-123456"]}'),

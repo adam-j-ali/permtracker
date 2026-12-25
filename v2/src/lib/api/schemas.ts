@@ -500,6 +500,36 @@ export const WebhookCreatedSchema = z
   })
   .describe("A new webhook endpoint with its signing secret.");
 
+export const WebhookDeliveriesSchema = z
+  .object({
+    deliveries: z
+      .array(
+        z.object({
+          id: z.string().describe("The delivery's id. Send it to resend the delivery."),
+          type: z.string().describe("The event, like case.status_changed, or ping for a test event."),
+          status: z
+            .enum(["pending", "delivered", "failed", "held"])
+            .describe("pending: waiting for its first or next try. delivered: your server answered 2xx. failed: given up after 24 hours of tries. held: its endpoint is paused, and it's sent when you resume it."),
+          attempts: z.number().int().describe("Tries so far."),
+          lastStatusCode: z.number().int().nullable().describe("The status code your server last answered. Null when it hasn't answered."),
+          lastError: z.string().nullable().describe("Why the last try failed. Null once delivered."),
+          createdAt: z.number().describe("When it was queued, in milliseconds since 1970."),
+          deliveredAt: z.number().nullable().describe("When it was delivered, in milliseconds since 1970, or null."),
+          nextAttemptAt: z.number().nullable().describe("When the next try is due, in milliseconds since 1970. Null unless it's pending."),
+        }),
+      )
+      .describe("Newest first. An event's body is never listed."),
+    next: z.string().nullable().describe("Send it as before for the next page. Null on the last page."),
+  })
+  .describe("One endpoint's deliveries over the last 30 days.");
+
+export const WebhookQueuedSchema = z
+  .object({
+    id: z.string().describe("The new delivery's id. Its result is in the endpoint's deliveries."),
+    status: z.enum(["pending", "held"]).describe("pending: on its way. held: the endpoint is paused, and it's sent when you resume it."),
+  })
+  .describe("A delivery that was just queued.");
+
 export const DoneSchema = z.looseObject({}).describe("What was done, in a few fields.");
 
 export const MeSchema = z

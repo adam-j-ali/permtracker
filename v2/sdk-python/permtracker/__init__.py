@@ -430,6 +430,19 @@ class PermTracker:
     def delete_webhook(self, endpoint_id: str) -> Answer:
         return self.request("/webhooks/" + urllib.parse.quote(endpoint_id, safe=""), method="DELETE")
 
+    def webhook_deliveries(self, endpoint_id: str, limit: Optional[int] = None, before: Optional[str] = None) -> Answer:
+        """An endpoint's deliveries over the last 30 days, newest first. Send next as before for the page after."""
+        return self.get("/webhooks/" + urllib.parse.quote(endpoint_id, safe="") + "/deliveries", {"limit": limit, "before": before})
+
+    def resend_delivery(self, endpoint_id: str, delivery_id: str) -> Answer:
+        """Send a delivered or failed delivery's event again. An account may send 20 test events and resends an hour."""
+        q = urllib.parse.quote
+        return self.request(f"/webhooks/{q(endpoint_id, safe='')}/deliveries/{q(delivery_id, safe='')}/resend", method="POST")
+
+    def test_webhook(self, endpoint_id: str) -> Answer:
+        """Send a signed "ping" event to an endpoint, on the same 20 an hour."""
+        return self.request("/webhooks/" + urllib.parse.quote(endpoint_id, safe="") + "/test", method="POST")
+
     def watches(self) -> Answer:
         """The account's watches, receipt alerts and block follows (the same list webhooks() returns)."""
         return self.get("/watches")

@@ -21,9 +21,10 @@ import { NextResponse } from "next/server";
 
 import { api } from "@convex/_generated/api";
 import { NO_WEBHOOKS_MESSAGE } from "@convex/lib/apiPlans";
-import { WEBHOOK_EVENTS } from "@convex/lib/webhookSign";
+import { DELIVERIES_PER_PAGE, WEBHOOK_EVENTS } from "@convex/lib/webhookSign";
 
 import { admitKeyed, apiError, readJsonBody, settle, type Admitted } from "./route";
+import { SAMPLE_DELIVERIES, SAMPLE_ENDPOINT_ID, SAMPLE_QUEUED } from "./webhookSamples";
 import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
 const HEADERS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } as const;
@@ -38,14 +39,14 @@ function serverSecret(): string | null {
   return s.length >= 16 ? s : null;
 }
 
-async function admitWebhooks(request: Request): Promise<Admitted | NextResponse> {
+async function admitWebhooks(request: Request, sandboxAnswers = false): Promise<Admitted | NextResponse> {
   if (!serverSecret()) {
     console.error("[api] webhooks: API_SERVER_SECRET is not set on this server");
     return apiError(503, "unavailable", "Webhooks can't be managed through the API right now. Try again later, or use Settings.");
   }
   const admitted = await admitKeyed(request, "webhooks");
   if (admitted instanceof NextResponse) return admitted;
-  if (admitted.caller.sandbox) {
+  if (admitted.caller.sandbox && !sandboxAnswers) {
     return apiError(403, "sandbox_key", "Sandbox keys can't change webhooks. Use a live key, or send a test event from Settings.", {
       headers: admitted.rateHeaders,
     });
@@ -58,12 +59,12 @@ function answer(admitted: Admitted, status: number, data: unknown): NextResponse
 }
 
 /** Convex's refusal codes (convex/webhooks.ts, FailureCode) as status codes. A refusal with none is bad input. */
-const REFUSAL_STATUS = { plan_feature: 403, plan_room: 403, refused: 403, not_found: 404, misconfigured: 503, busy: 503 } as const;
+const REFUSAL_STATUS = { plan_feature: 403, plan_room: 403, refused: 403, not_found: 404, misconfigured: 503, busy: 503, send_limit: 429 } as const;
 
 /** How long a full receipt alert beta asks a caller to wait: it makes room as watches end, over days. */
 const BUSY_RETRY_SECONDS = 86_400;
 
-function refused(admitted: Admitted, message: string, code?: keyof typeof REFUSAL_STATUS): NextResponse {
+function refused(admitted: Admitted, message: string, code?: keyof typeof REFUSAL_STATUS, retryAfter?: number): NextResponse {
   // Convex's own refusals: a plan without webhooks, a plan's room, a bad
   // address, a scope. Not counted. Chosen by code, never by the wording.
   const headers = settle(admitted, false);
@@ -72,6 +73,7 @@ function refused(admitted: Admitted, message: string, code?: keyof typeof REFUSA
     return apiError(503, "unavailable", "Webhooks can't be managed through the API right now. Try again later, or use Settings.", { headers });
   }
   if (code === "busy") return apiError(503, "unavailable", message, { headers, retryAfter: BUSY_RETRY_SECONDS });
+  if (code === "send_limit") return apiError(429, "send_limit", message, { headers, retryAfter });
   if (code) return apiError(REFUSAL_STATUS[code], code === "not_found" ? "not_found" : code === "plan_feature" ? "plan_feature" : "refused", message, { headers });
   if (message === NO_WEBHOOKS_MESSAGE) return apiError(403, "plan_feature", message, { headers });
   // A refusal from a Convex deployed before the codes (the deploy-skew
@@ -144,9 +146,14 @@ export async function createWebhook(request: Request): Promise<NextResponse> {
   });
 }
 
+/** Deliveries a page holds when limit is left out. */
+const DELIVERIES_DEFAULT = 25;
+const ID_RE = /^[a-z0-9]{10,64}$/;
+const NOT_AN_ENDPOINT = () => apiError(400, "bad_request", "That isn't a webhook endpoint id.");
+
 /** DELETE /v1/webhooks/{id}. */
 export async function deleteWebhook(request: Request, id: string): Promise<NextResponse> {
-  if (!/^[a-z0-9]{10,64}$/.test(id)) return apiError(400, "bad_request", "That isn't a webhook endpoint id.");
+  if (!ID_RE.test(id)) return NOT_AN_ENDPOINT();
   const admitted = await admitWebhooks(request);
   if (admitted instanceof NextResponse) return admitted;
   return guarded(admitted, async () => {
@@ -160,6 +167,76 @@ export async function deleteWebhook(request: Request, id: string): Promise<NextR
     if (!r.ok) return apiError(404, "not_found", r.message, { headers: settle(admitted, true, true) });
     return answer(admitted, 200, { deleted: id });
   });
+}
+
+type EndpointAnswer = { ok: false; message: string; code?: keyof typeof REFUSAL_STATUS; retryAfterSeconds?: number };
+
+/**
+ * A call about one of the account's endpoints: its log, a test event or a resend. A sandbox key is answered the docs'
+ * samples for the docs' endpoint, and asks Convex nothing.
+ */
+async function aboutEndpoint<T extends { ok: true }>(
+  request: Request,
+  id: string,
+  sample: unknown,
+  ask: (key: { keyHash: string; serverSecret: string }) => Promise<T | EndpointAnswer>,
+  data: (r: T) => unknown,
+): Promise<NextResponse> {
+  if (!ID_RE.test(id)) return NOT_AN_ENDPOINT();
+  const admitted = await admitWebhooks(request, true);
+  if (admitted instanceof NextResponse) return admitted;
+  const missing = (message: string) => apiError(404, "not_found", message, { headers: settle(admitted, true, true) });
+  if (admitted.caller.sandbox) {
+    return id === SAMPLE_ENDPOINT_ID ? answer(admitted, 200, sample) : missing(`The sandbox has one endpoint, ${SAMPLE_ENDPOINT_ID}.`);
+  }
+  return guarded(admitted, async () => {
+    const r = await ask({ keyHash: admitted.caller.keyHash, serverSecret: serverSecret() ?? "" });
+    if (r.ok) return answer(admitted, 200, data(r));
+    // A missing endpoint or delivery is a counted 404, like any other.
+    return r.code === "not_found" ? missing(r.message) : refused(admitted, r.message, r.code, r.retryAfterSeconds);
+  });
+}
+
+/** GET /v1/webhooks/{id}/deliveries: the last 30 days' deliveries, newest first, a page at a time. Never a body. */
+export async function listDeliveries(request: Request, id: string): Promise<NextResponse> {
+  const query = new URL(request.url).searchParams;
+  const rawLimit = query.get("limit");
+  const limit = rawLimit === null ? DELIVERIES_DEFAULT : Number(rawLimit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > DELIVERIES_PER_PAGE) {
+    return apiError(400, "bad_request", `limit must be a whole number from 1 to ${DELIVERIES_PER_PAGE}.`);
+  }
+  const before = query.get("before") ?? undefined;
+  if (before !== undefined && !ID_RE.test(before)) return apiError(400, "bad_request", "before must be the next of the page before.");
+  return aboutEndpoint(
+    request,
+    id,
+    SAMPLE_DELIVERIES,
+    (key) => fetchMutation(api.webhooks.apiDeliveries, { ...key, endpointId: id, limit, ...(before !== undefined ? { before } : {}) }),
+    (r) => ({ deliveries: r.deliveries, next: r.next }),
+  );
+}
+
+/** POST /v1/webhooks/{id}/test: one test event to the endpoint. */
+export async function testWebhook(request: Request, id: string): Promise<NextResponse> {
+  return aboutEndpoint(
+    request,
+    id,
+    SAMPLE_QUEUED,
+    (key) => fetchMutation(api.webhooks.apiSendTest, { ...key, endpointId: id }),
+    (r) => ({ id: r.id, status: r.status }),
+  );
+}
+
+/** POST /v1/webhooks/{id}/deliveries/{deliveryId}/resend: the same event again, as a new delivery. */
+export async function resendDelivery(request: Request, id: string, deliveryId: string): Promise<NextResponse> {
+  if (!ID_RE.test(deliveryId)) return apiError(400, "bad_request", "That isn't a delivery's id. The endpoint's deliveries list each one's.");
+  return aboutEndpoint(
+    request,
+    id,
+    SAMPLE_QUEUED,
+    (key) => fetchMutation(api.webhooks.apiResend, { ...key, endpointId: id, deliveryId }),
+    (r) => ({ id: r.id, status: r.status }),
+  );
 }
 
 const WATCH_SHAPES =

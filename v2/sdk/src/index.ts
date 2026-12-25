@@ -350,6 +350,29 @@ export interface WebhookEndpoint {
   [field: string]: unknown;
 }
 
+/** One delivery in an endpoint's log. Times are epoch milliseconds. The event's body is never listed. */
+export interface WebhookDeliveryRecord {
+  id: string;
+  /** The event, or "ping" for a test event. */
+  type: WebhookEvent | "ping";
+  /** held: its endpoint is paused, and it's sent when you resume it. */
+  status: "pending" | "delivered" | "failed" | "held";
+  attempts: number;
+  /** What your server last answered. */
+  lastStatusCode: number | null;
+  lastError: string | null;
+  createdAt: number;
+  deliveredAt: number | null;
+  /** Null unless it's pending. */
+  nextAttemptAt: number | null;
+}
+
+/** A delivery just queued by a test event or a resend. Its result is in the endpoint's deliveries. */
+export interface QueuedDelivery {
+  id: string;
+  status: "pending" | "held";
+}
+
 export interface WebhookWatch {
   id: string;
   kind: "case" | "employer";
@@ -826,6 +849,21 @@ export class PermTracker {
 
   deleteWebhook(id: string): Promise<Answer<{ deleted: string }>> {
     return this.request(`/webhooks/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+
+  /** An endpoint's deliveries over the last 30 days, newest first. Send `next` as `before` for the page after. */
+  webhookDeliveries(id: string, options: { limit?: number; before?: string } = {}): Promise<Answer<{ deliveries: WebhookDeliveryRecord[]; next: string | null }>> {
+    return this.get(`/webhooks/${encodeURIComponent(id)}/deliveries`, { limit: options.limit, before: options.before });
+  }
+
+  /** Send a delivered or failed delivery's event again. An account may send 20 test events and resends an hour. */
+  resendDelivery(id: string, deliveryId: string): Promise<Answer<QueuedDelivery>> {
+    return this.request(`/webhooks/${encodeURIComponent(id)}/deliveries/${encodeURIComponent(deliveryId)}/resend`, { method: "POST" });
+  }
+
+  /** Send a signed "ping" event to an endpoint, on the same 20 an hour. */
+  testWebhook(id: string): Promise<Answer<QueuedDelivery>> {
+    return this.request(`/webhooks/${encodeURIComponent(id)}/test`, { method: "POST" });
   }
 
   /** The account's watches, receipt alerts and block follows (the same list `webhooks()` returns). */

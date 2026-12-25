@@ -54,9 +54,9 @@ import { API_KEY_HASH_RE, randomBase62 } from "./lib/apiKeyFormat";
 import { NO_WEBHOOKS_MESSAGE, entitlementFor, hasScope } from "./lib/apiPlans";
 import { encryptToken } from "./lib/crypto";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
-import { easternDay, MS_PER_HOUR } from "./lib/time";
+import { easternDay, MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 import { enqueueEvent } from "./lib/webhookQueue";
-import { WEBHOOK_PING_MESSAGE, WEBHOOK_PING_TYPE, buildWebhookSecret, checkWebhookUrl, normaliseEvents, secretHint } from "./lib/webhookSign";
+import { DELIVERIES_PER_PAGE, WEBHOOK_PING_MESSAGE, WEBHOOK_PING_TYPE, buildWebhookSecret, checkWebhookUrl, normaliseEvents, secretHint } from "./lib/webhookSign";
 import { SLUG_RE as EMPLOYER_SLUG_RE, employerNameFor } from "./employerAlerts";
 import { MAX_BLOCKS_PER_ADDRESS } from "./blockAlerts";
 import { disableForEmail } from "./emailPrefs";
@@ -65,6 +65,7 @@ import { provedEmail } from "./lib/alertWebhooks";
 import { blockOfInput } from "./lib/receiptBlocks";
 import { MAX_RECEIPTS_PER_ADDRESS, watchableReceipt } from "./lib/uscisWatch";
 import { watchesFor, watchStateFor } from "./lib/uscisWatchStore";
+import { KEEP_DAYS } from "./webhookDelivery";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 
 const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
@@ -78,8 +79,8 @@ export const RESUMES_PER_HOUR = 10;
  * the message's wording, our own misconfiguration (the door) answered 400 and
  * a missing endpoint 400 instead of 404. A refusal with no code is a bad input.
  */
-export type FailureCode = "plan_feature" | "plan_room" | "refused" | "not_found" | "misconfigured" | "busy";
-type Failure = { ok: false; message: string; code?: FailureCode };
+export type FailureCode = "plan_feature" | "plan_room" | "refused" | "not_found" | "misconfigured" | "busy" | "send_limit";
+type Failure = { ok: false; message: string; code?: FailureCode; retryAfterSeconds?: number };
 const failure = v.object({
   ok: v.literal(false),
   message: v.string(),
@@ -92,8 +93,11 @@ const failure = v.object({
       v.literal("misconfigured"),
       /** The receipt alert beta is watching all it can: try again later. */
       v.literal("busy"),
+      /** The hour's test events and resends are used: retryAfterSeconds says how long to wait. */
+      v.literal("send_limit"),
     ),
   ),
+  retryAfterSeconds: v.optional(v.number()),
 });
 
 async function accountOf(ctx: QueryCtx | MutationCtx, userId: Id<"users">): Promise<Doc<"apiAccounts"> | null> {
@@ -363,12 +367,12 @@ async function ownEndpoint(ctx: MutationCtx, endpointId: string): Promise<Doc<"w
 }
 
 /** Sending, resending and resuming need a plan that carries webhooks; deleting never does. */
-async function requireWebhookPlan(ctx: MutationCtx, account: string): Promise<void> {
+async function planRefusal(ctx: MutationCtx, account: string): Promise<Failure | null> {
   const acct = await ctx.db
     .query("apiAccounts")
     .withIndex("by_account", (q) => q.eq("account", account))
     .unique();
-  if (entitlementFor(acct).plan.webhookEndpoints === 0) throw new ConvexError(NO_WEBHOOKS_MESSAGE);
+  return entitlementFor(acct).plan.webhookEndpoints === 0 ? { ok: false, message: NO_WEBHOOKS_MESSAGE, code: "plan_feature" } : null;
 }
 
 async function removeEndpoint(ctx: MutationCtx, e: Doc<"webhookEndpoints">): Promise<void> {
@@ -409,7 +413,8 @@ export const resumeEndpoint = mutation({
   returns: v.object({ released: v.number() }),
   handler: async (ctx, args) => {
     const e = await ownEndpoint(ctx, args.endpointId);
-    await requireWebhookPlan(ctx, e.account);
+    const noPlan = await planRefusal(ctx, e.account);
+    if (noPlan) throw new ConvexError(noPlan.message);
     const r = await checkAndRecordRateLimit(ctx, e.userId, "webhook-resume", { limit: RESUMES_PER_HOUR, windowMs: MS_PER_HOUR });
     if (!r.allowed) {
       const minutes = Math.max(1, Math.ceil(r.resetInMs / 60_000));
@@ -432,12 +437,69 @@ export const resumeEndpoint = mutation({
   },
 });
 
-async function chargeManualSend(ctx: MutationCtx, userId: Id<"users">): Promise<void> {
+/** Charge one test event or resend to the account holder's hour, Settings and the API together. */
+async function manualSendRefusal(ctx: MutationCtx, userId: Id<"users">): Promise<Failure | null> {
   const r = await checkAndRecordRateLimit(ctx, userId, "webhook-manual-send", { limit: MANUAL_SENDS_PER_HOUR, windowMs: MS_PER_HOUR });
-  if (!r.allowed) {
-    const minutes = Math.max(1, Math.ceil(r.resetInMs / 60_000));
-    throw new ConvexError(`That's ${MANUAL_SENDS_PER_HOUR} test events and resends this hour. Try again in ${minutes} minutes.`);
+  if (r.allowed) return null;
+  const minutes = Math.max(1, Math.ceil(r.resetInMs / 60_000));
+  return {
+    ok: false,
+    message: `That's ${MANUAL_SENDS_PER_HOUR} test events and resends this hour. Try again in ${minutes} minutes.`,
+    code: "send_limit",
+    retryAfterSeconds: Math.max(1, Math.ceil(r.resetInMs / 1000)),
+  };
+}
+
+const queued = v.object({
+  ok: v.literal(true),
+  /** The new delivery's id in the log. */
+  id: v.string(),
+  /** held: its endpoint is paused, so it waits for the endpoint to be resumed. */
+  status: v.union(v.literal("pending"), v.literal("held")),
+});
+type Queued = typeof queued.type;
+
+/** Queue one test event ("ping") to an endpoint, for its owner: from Settings and from the API. */
+async function queueTest(ctx: MutationCtx, e: Doc<"webhookEndpoints">): Promise<Queued | Failure> {
+  const refusal = (await planRefusal(ctx, e.account)) ?? (await manualSendRefusal(ctx, e.userId));
+  if (refusal) return refusal;
+  const { eventId } = await enqueueEvent(ctx, {
+    type: WEBHOOK_PING_TYPE,
+    key: `ping:${e._id}:${Date.now()}`,
+    data: { message: WEBHOOK_PING_MESSAGE },
+    onlyEndpoint: e._id,
+  });
+  const d = await ctx.db
+    .query("webhookDeliveries")
+    .withIndex("by_endpoint", (q) => q.eq("endpointId", e._id))
+    .order("desc")
+    .first();
+  if (!d || d.eventId !== eventId) return { ok: false, message: "That test wasn't sent. Try again in a moment." };
+  return { ok: true, id: d._id as string, status: d.status === "held" ? "held" : "pending" };
+}
+
+/** Queue one settled delivery's event to its endpoint again, as a fresh delivery: from Settings and from the API. */
+async function queueResend(ctx: MutationCtx, d: Doc<"webhookDeliveries">, e: Doc<"webhookEndpoints">): Promise<Queued | Failure> {
+  if (d.status === "pending" || d.status === "held") {
+    return { ok: false, message: "That delivery is still waiting to be sent, so there's nothing to send again yet." };
   }
+  if (!(await ctx.db.get(d.eventId))) return { ok: false, message: `That event is past the ${KEEP_DAYS} days the log keeps.`, code: "not_found" };
+  const refusal = (await planRefusal(ctx, e.account)) ?? (await manualSendRefusal(ctx, e.userId));
+  if (refusal) return refusal;
+  const now = Date.now();
+  const status = e.pausedAt !== undefined ? ("held" as const) : ("pending" as const);
+  const id = await ctx.db.insert("webhookDeliveries", {
+    endpointId: e._id,
+    eventId: d.eventId,
+    account: d.account,
+    type: d.type,
+    status,
+    attempts: 0,
+    nextAttemptAt: now,
+    createdAt: now,
+  });
+  await ctx.scheduler.runAfter(0, internal.webhookDelivery.deliverDue, {});
+  return { ok: true, id: id as string, status };
 }
 
 /** Send one test event ("ping") to an endpoint now. */
@@ -445,15 +507,8 @@ export const sendTest = mutation({
   args: { endpointId: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const e = await ownEndpoint(ctx, args.endpointId);
-    await requireWebhookPlan(ctx, e.account);
-    await chargeManualSend(ctx, e.userId);
-    await enqueueEvent(ctx, {
-      type: WEBHOOK_PING_TYPE,
-      key: `ping:${e._id}:${Date.now()}`,
-      data: { message: WEBHOOK_PING_MESSAGE },
-      onlyEndpoint: e._id,
-    });
+    const r = await queueTest(ctx, await ownEndpoint(ctx, args.endpointId));
+    if (!r.ok) throw new ConvexError(r.message);
     return null;
   },
 });
@@ -469,21 +524,8 @@ export const resend = mutation({
     const d = id ? await ctx.db.get(id) : null;
     const e = d ? await ctx.db.get(d.endpointId) : null;
     if (!d || !e || e.userId !== userId) throw new ConvexError("That delivery isn't one of yours.");
-    if (!(await ctx.db.get(d.eventId))) throw new ConvexError("That event is past the 30 days the log keeps.");
-    await requireWebhookPlan(ctx, e.account);
-    await chargeManualSend(ctx, userId);
-    const now = Date.now();
-    await ctx.db.insert("webhookDeliveries", {
-      endpointId: e._id,
-      eventId: d.eventId,
-      account: d.account,
-      type: d.type,
-      status: e.pausedAt !== undefined ? "held" : "pending",
-      attempts: 0,
-      nextAttemptAt: now,
-      createdAt: now,
-    });
-    await ctx.scheduler.runAfter(0, internal.webhookDelivery.deliverDue, {});
+    const r = await queueResend(ctx, d, e);
+    if (!r.ok) throw new ConvexError(r.message);
     return null;
   },
 });
@@ -860,6 +902,13 @@ export const apiCreateEndpoint = action({
   },
 });
 
+/** One of the account's own endpoints by its id, or the refusal another account's gets too. */
+async function accountEndpoint(ctx: MutationCtx, account: string, endpointId: string): Promise<Doc<"webhookEndpoints"> | Failure> {
+  const id = ctx.db.normalizeId("webhookEndpoints", endpointId.slice(0, 64));
+  const e = id ? await ctx.db.get(id) : null;
+  return e && e.account === account ? e : { ok: false, message: "No webhook endpoint of yours has that id.", code: "not_found" };
+}
+
 export const apiDeleteEndpoint = mutation({
   args: { keyHash: v.string(), serverSecret: v.string(), endpointId: v.string() },
   returns: v.union(v.object({ ok: v.literal(true) }), failure),
@@ -867,11 +916,101 @@ export const apiDeleteEndpoint = mutation({
     if (!serverDoorOpen(args.serverSecret)) return DOOR_SHUT;
     const k = await keyAccount(ctx, args.keyHash);
     if ("ok" in k) return k;
-    const id = ctx.db.normalizeId("webhookEndpoints", args.endpointId.slice(0, 64));
-    const e = id ? await ctx.db.get(id) : null;
-    if (!e || e.account !== k.account.account) return { ok: false as const, message: "No webhook endpoint of yours has that id.", code: "not_found" as const };
+    const e = await accountEndpoint(ctx, k.account.account, args.endpointId);
+    if ("ok" in e) return e;
     await removeEndpoint(ctx, e);
     return { ok: true as const };
+  },
+});
+
+const deliveryRow = v.object({
+  id: v.string(),
+  type: v.string(),
+  status: v.union(v.literal("pending"), v.literal("delivered"), v.literal("failed"), v.literal("held")),
+  attempts: v.number(),
+  lastStatusCode: v.union(v.number(), v.null()),
+  lastError: v.union(v.string(), v.null()),
+  createdAt: v.number(),
+  deliveredAt: v.union(v.number(), v.null()),
+  /** Null once it's settled, and while it's held. */
+  nextAttemptAt: v.union(v.number(), v.null()),
+});
+
+/**
+ * One endpoint's delivery log for the API, newest first, a page at a time: what Settings shows of each delivery, and
+ * never the event's body. `before` is the `next` of the page before: a delivery of the same endpoint.
+ */
+export const apiDeliveries = mutation({
+  args: { keyHash: v.string(), serverSecret: v.string(), endpointId: v.string(), limit: v.number(), before: v.optional(v.string()) },
+  returns: v.union(v.object({ ok: v.literal(true), deliveries: v.array(deliveryRow), next: v.union(v.string(), v.null()) }), failure),
+  handler: async (ctx, args) => {
+    if (!serverDoorOpen(args.serverSecret)) return DOOR_SHUT;
+    const k = await keyAccount(ctx, args.keyHash);
+    if ("ok" in k) return k;
+    const e = await accountEndpoint(ctx, k.account.account, args.endpointId);
+    if ("ok" in e) return e;
+    let until = Infinity;
+    if (args.before !== undefined) {
+      const id = ctx.db.normalizeId("webhookDeliveries", args.before.slice(0, 64));
+      const last = id ? await ctx.db.get(id) : null;
+      if (!last || last.endpointId !== e._id) {
+        return { ok: false as const, message: "before must be the next of this endpoint's page before. Leave it out to start from the newest." };
+      }
+      until = last._creationTime;
+    }
+    const from = Date.now() - KEEP_DAYS * MS_PER_DAY;
+    const limit = Math.min(DELIVERIES_PER_PAGE, Math.max(1, Math.floor(args.limit)));
+    const got = await ctx.db
+      .query("webhookDeliveries")
+      .withIndex("by_endpoint", (q) => q.eq("endpointId", e._id).gte("_creationTime", from).lt("_creationTime", until))
+      .order("desc")
+      .take(limit + 1);
+    const page = got.slice(0, limit);
+    return {
+      ok: true as const,
+      deliveries: page.map((d) => ({
+        id: d._id as string,
+        type: d.type,
+        status: d.status,
+        attempts: d.attempts,
+        lastStatusCode: d.lastStatusCode ?? null,
+        lastError: d.lastError ?? null,
+        createdAt: d.createdAt,
+        deliveredAt: d.deliveredAt ?? null,
+        nextAttemptAt: d.status === "pending" ? d.nextAttemptAt : null,
+      })),
+      next: got.length > limit ? (page[page.length - 1]!._id as string) : null,
+    };
+  },
+});
+
+/** Send a test event to one of the key's account's endpoints, on the budget Settings' button uses. */
+export const apiSendTest = mutation({
+  args: { keyHash: v.string(), serverSecret: v.string(), endpointId: v.string() },
+  returns: v.union(queued, failure),
+  handler: async (ctx, args): Promise<Queued | Failure> => {
+    if (!serverDoorOpen(args.serverSecret)) return DOOR_SHUT;
+    const k = await keyAccount(ctx, args.keyHash);
+    if ("ok" in k) return k;
+    const e = await accountEndpoint(ctx, k.account.account, args.endpointId);
+    return "ok" in e ? e : await queueTest(ctx, e);
+  },
+});
+
+/** Send one of an endpoint's deliveries again, on the same budget. */
+export const apiResend = mutation({
+  args: { keyHash: v.string(), serverSecret: v.string(), endpointId: v.string(), deliveryId: v.string() },
+  returns: v.union(queued, failure),
+  handler: async (ctx, args): Promise<Queued | Failure> => {
+    if (!serverDoorOpen(args.serverSecret)) return DOOR_SHUT;
+    const k = await keyAccount(ctx, args.keyHash);
+    if ("ok" in k) return k;
+    const e = await accountEndpoint(ctx, k.account.account, args.endpointId);
+    if ("ok" in e) return e;
+    const id = ctx.db.normalizeId("webhookDeliveries", args.deliveryId.slice(0, 64));
+    const d = id ? await ctx.db.get(id) : null;
+    if (!d || d.endpointId !== e._id) return { ok: false, message: "This endpoint has no delivery by that id.", code: "not_found" };
+    return await queueResend(ctx, d, e);
   },
 });
 

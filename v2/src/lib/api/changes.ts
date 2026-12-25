@@ -15,6 +15,7 @@ export const API_CHANGES: readonly ApiChange[] = [
     date: "2026-12-25",
     changes: [
       "POST /cases/batch is new: up to 25 DOL case numbers in one request, any mix of programs, each answered as /cases/{caseNumber} answers it. A bad number never fails the rest. Each different number counts as one call against the day and the month.",
+      "Webhook deliveries can be read and sent from the API: GET /webhooks/{id}/deliveries lists the last 30 days, POST /webhooks/{id}/deliveries/{deliveryId}/resend sends one again, and POST /webhooks/{id}/test sends a test event.",
     ],
   },
   {
