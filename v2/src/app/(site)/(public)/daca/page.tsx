@@ -265,7 +265,7 @@ export default async function DacaPage() {
             calendar days back from the end date you enter, both ends of the window included. For advice on your own
             case, ask an immigration attorney.
             {record
-              ? " The approvals by filing month, the week you filed and the weekly waits are counted by us, from the online receipts we check on USCIS's Case Status page. Most take the day USCIS received them from the receipt numbers around them, which can be a day or two off."
+              ? " The approvals by filing month, the week you filed and the weekly waits are counted by us, from the receipts we check on USCIS's Case Status page. Most take the day USCIS received them from the receipt numbers around them, which can be a day or two off."
               : ""}
           </p>
         </Fold>

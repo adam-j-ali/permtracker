@@ -12,6 +12,7 @@ import { daySpan, decisionsOver, decisionsReach, EVERY_FORM, monthlyWords, start
 import { formatInt } from "@/lib/format";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { parseTimeFrame, timeFrameKey, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
+import { COUNTED_CASES } from "@/lib/uscisMonthPace";
 import { formatShareOf } from "@convex/lib/format";
 
 const STANDING: TimeFrame = { kind: "last", months: 3 };
@@ -114,7 +115,7 @@ function Answer({ held, pick, name }: { held: FormDecisions; pick: TimeFrame; na
         <div className="mt-3 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
           {got.daily ? (
             <Count when={daySpan(got.daily)} approved={got.daily.approved} denied={got.daily.denied} title="Our daily count">
-              {`Cases our sample saw decided${got.daily.filling ? ". The newest days are still filling" : ""}.`}
+              {`From ${COUNTED_CASES}${got.daily.filling ? ". The newest days are still filling" : ""}.`}
             </Count>
           ) : null}{" "}
           {got.monthly && monthly ? (

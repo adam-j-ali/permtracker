@@ -42,7 +42,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { softFail } from "@/lib/softRead";
 import { formPage } from "@/lib/uscisForms";
-import { monthPace, officialMonth, paceSentence, turnSentence, whoseTurn } from "@/lib/uscisMonthPace";
+import { COUNTED_CASES, monthPace, officialMonth, paceSentence, turnSentence, whoseTurn } from "@/lib/uscisMonthPace";
 import { formMonthRow } from "@/lib/uscisMonthShare";
 import { waitsOf } from "@/lib/weeklyWaits";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -184,10 +184,7 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           How we count
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">
-          We look up millions of receipt numbers on USCIS&apos;s Case Status page, each about every two days, and count an
-          approval on the day its notice gives. Most of them start with IOE, USCIS&apos;s online system, and fewer are paper
-          numbers. We don&apos;t check every case, and the newest days are still filling. USCIS reports its own total for a
-          month about three weeks after it ends.
+          {`We count ${COUNTED_CASES}. We look each one up about every two days and count an approval on the day its notice gives. We don't check every case, and the newest days are still filling. USCIS reports its own total for a month about three weeks after it ends.`}
         </p>{" "}
         <p className="mt-2 text-base">
           <Link href="/uscis-decisions" className="link inline-flex min-h-11 items-center">
