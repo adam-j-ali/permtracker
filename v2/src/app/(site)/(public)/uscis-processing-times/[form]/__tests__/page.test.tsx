@@ -133,7 +133,7 @@ describe("what happened to a filing month", () => {
     getFiledMonths.mockResolvedValue(filed);
     const said = await page("i-129f");
     expect(said).toContain("In the 4 weeks to November 14, 2026, USCIS approved 737 of the I-129Fs we check. The most were filed in December 2025 (58%) and January 2026 (42%).");
-    expect(said).toContain("USCIS has decided at least half the I-129Fs filed through December 2025");
+    expect(said).toContain("I-129Fs filed in December 2025 are still waiting.");
     expect(said).toContain("which replaced the day it was approved");
     expect(said).toContain("We don't predict your approval date");
     expect(said).not.toContain("has no figures by filing month");
@@ -485,7 +485,7 @@ describe("our USCIS sample's share approved, on the form pages", () => {
     const section = container.querySelector("#sample")!;
     const text = (section.textContent ?? "").replace(/\s+/g, " ");
     expect(section.querySelector("h2")?.textContent).toBe("How far USCIS has got with online I-129s");
-    expect(text).toContain("USCIS has decided at least half the online I-129s filed through October 2026");
+    expect(text).toContain("online I-129s filed in October 2026 are still waiting.");
     expect(text).toContain("71% approved");
     expect(text).toContain("of 913 cases checked. Approved: likely 61% to 81%.");
     expect(text).toContain("September 2026");

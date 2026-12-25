@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * How many of the appeals filed in each quarter are decided so far. The reader picks the quarter they filed in, and whether the person is detained; both picks are in the address.
+ * How many of the appeals filed in each quarter are decided so far. The reader picks the quarter they filed in, and
+ * whether the person is detained; both picks are in the address.
  */
 import { ListPages } from "@/components/ui/list-pages";
 import { QuarterTable } from "@/components/uscis/QuarterLoadParts";
