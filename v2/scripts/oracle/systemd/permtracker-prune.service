@@ -5,13 +5,12 @@ Type=oneshot
 ExecStart=/usr/local/bin/permtracker-prune
 Nice=19
 CPUWeight=10
-# The disk's scheduler is `none` and io.cost is off, so IOSchedulingClass=idle and IOWeight did nothing (Dec 24 2026).
-# This cap is the kernel's own (io.max), which holds with any scheduler. The walk is many small reads, so it's a count
-# and not a speed. Reads only: holding back its writes could hold up the disk's journal, and the database with it.
-IOReadIOPSMax=/srv 300
+# No IOReadIOPSMax or any other kernel cap on its disk use: the kernel stops a capped process wherever it is, and in
+# the middle of a removal that holds the disk's journal, so every other writer waits behind it (Dec 25 2026: over a
+# minute with the whole server still). The job rests between pages instead (Pace in permtracker-prune).
 IOAccounting=yes
 # Oct 10 2026: the first pass after the route-cache fix walked 84,000 pages,
 # took 17.8 minutes and peaked at its 512 MB cap. Room for the next catch-up.
 MemoryMax=1G
-# Up to 25 minutes waiting for a release, then the walk under the cap.
+# Up to 25 minutes waiting for a release, then the walk with its rests.
 TimeoutStartSec=75min

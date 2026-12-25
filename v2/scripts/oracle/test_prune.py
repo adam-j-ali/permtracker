@@ -207,11 +207,18 @@ with tempfile.TemporaryDirectory() as tmp:
 
 # A full run stands aside for a release, goes in batches, and starts over when the live slot changes (Dec 24 2026).
 class _Clock:
-    """time, with sleeps counted and never slept."""
+    """time, with sleeps counted and never slept, and half a second of work between any two looks at the clock."""
+
+    WORKED = 0.5
 
     def __init__(self, on_sleep=None):
         self.slept: list[float] = []
         self.on_sleep = on_sleep
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        self.now += self.WORKED
+        return self.now
 
     def time(self) -> float:
         return _time.time()
@@ -272,7 +279,8 @@ with tempfile.TemporaryDirectory() as tmp:
         check("a run waits while a release builds and goes live", clock.slept[:4] == [prune.HOLD_CHECK_S] * 4, str(clock.slept[:5]))
         check("then prunes by the roles as they are now", rc == 0 and (pages_left("two"), pages_left("one")) == (6, 0),
               f"{rc} {pages_left('two')} {pages_left('one')}")
-        check("and rests between batches", clock.slept.count(prune.PAUSE_S) >= 6, str(clock.slept))
+        rests = [s for s in clock.slept if s != prune.HOLD_CHECK_S]
+        check("and rests between batches, longer than it worked", len(rests) >= 6 and set(rests) == {prune.REST_SHARE * clock.WORKED}, str(rests))
 
         # A release that goes live in the middle of the walk: the run starts over.
         for i in range(6):
@@ -292,6 +300,11 @@ with tempfile.TemporaryDirectory() as tmp:
         clock = _Clock()
         prune.time, prune.disk_free = clock, lambda: prune.HOLD_FLOOR - 1
         prune.main()
+        check("a disk near its usual low is rested for and never waited on",
+              clock.slept != [] and prune.HOLD_CHECK_S not in clock.slept, str(clock.slept[:3]))
+        clock = _Clock()
+        prune.time, prune.disk_free = clock, lambda: prune.REST_FLOOR - 1
+        prune.main()
         check("a disk running low is never waited on or rested for", clock.slept == [], str(clock.slept[:3]))
         prune.disk_free = lambda: 1000 * prune.GB
         sys.argv = ["permtracker-prune", "--standby-only"]
@@ -303,8 +316,8 @@ with tempfile.TemporaryDirectory() as tmp:
             setattr(prune, n, v)
 
 _unit = (HERE / "systemd" / "permtracker-prune.service").read_text()
-check("the unit caps its reads by the kernel, which works with this disk's scheduler",
-      _re.search(r"^IOReadIOPSMax=/srv \d+$", _unit, _re.M) is not None)
+check("no kernel cap on its disk use: a capped process stops with the disk's journal open (Dec 25 2026)",
+      _re.search(r"^IO\w*Max=", _unit, _re.M) is None)
 check("and the unit outlasts the longest wait by 45 minutes",
       int(_re.search(r"^TimeoutStartSec=(\d+)min$", _unit, _re.M).group(1)) * 60 >= prune.HOLD_MAX_S + 45 * 60)
 
@@ -328,6 +341,15 @@ check("the cap's floor sits above the alarm's clear line by the growth between t
 # Every slot runs two copies, each in its own folder with the slot's role, so
 # a folder's budget is half the slot's: two live folders must fit 60 GB.
 check("the cap stops waiting for a release before the disk reaches the alarm's line", prune.HOLD_FLOOR / prune.GB > _low)
+check("and stops resting by the alarm's line", prune.REST_FLOOR / prune.GB >= _low)
+# What Next holds is measured whole every few hours; between, the last leftover is added to this run's count.
+with tempfile.TemporaryDirectory() as tmp:
+    (pathlib.Path(tmp) / ".next" / "server").mkdir(parents=True)
+    (pathlib.Path(tmp) / ".next" / "server" / "x").write_bytes(b"0" * 1000)
+    _last = {"serverGB": 6.5, "gb": 4.0, "measuredAt": 1_000}
+    check("a fresh measure is reused with this run's count", prune.server_size(tmp, 3 * G, _last, 1_000 + 3600) == (5.5, 1_000))
+    check("an old one is taken again", prune.server_size(tmp, 3 * G, _last, 1_000 + prune.MEASURE_EVERY_S) == (0.0, 1_000 + prune.MEASURE_EVERY_S))
+    check("and a release never measured is measured", prune.server_size(tmp, 0, None, 50.0) == (0.0, 50))
 check("the live slot's two folders share 60 GB", prune.BUDGET["live"] * 2 == 60 * prune.GB,
       str(prune.BUDGET["live"] / prune.GB))
 check("the standby slot keeps no pages (it serves only after a rollback, which refills it)", prune.BUDGET["standby"] == 0)

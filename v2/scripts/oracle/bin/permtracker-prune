@@ -56,13 +56,21 @@ caches reads the disk for 2 to 10 minutes, twice an hour. At 9:05 that morning
 it walked while a release was building against the same disk, page reads ran
 for 20 seconds and the pages queued behind them failed. A full run now waits
 while a release is building or going live (HOLD_MAX_S in all, never while the
-disk is under HOLD_FLOOR), and rests PAUSE_S after every BATCH pages. If the
+disk is under HOLD_FLOOR), and rests after every BATCH pages. If the
 live slot changes under it, it starts over, so the folder that just went live
 is never emptied as the standby. `--standby-only` does neither: the deploy is
 waiting for it.
 The unit's `IOSchedulingClass=idle` and `IOWeight` never did anything: this
 disk's scheduler is `none` and io.cost is off, so nothing reads them.
-IOReadIOPSMax in the unit replaces them.
+
+IT PACES ITSELF, AND ONLY BETWEEN PAGES (Dec 25 2026). For a day the unit held
+its reads to 300 a second with the kernel's cap (io.max). That cap stops a
+process wherever it happens to be, and in the middle of a removal that is with
+the disk's journal open: everything else that writes, the web server's log and
+the database included, waits behind it. At 2:06 PM on Dec 25 the whole server
+stood still for over a minute, one page took 114 seconds, and the runs had
+grown to 11 minutes. Now the run rests REST_SHARE times as long as it worked,
+after every BATCH pages, holding nothing.
 
 Writes /srv/permtracker/health/prune.json, which the health job reports.
 `--dry-run` prints what it would remove and changes nothing.
@@ -103,8 +111,12 @@ HOLD_CHECK_S = 15
 # Under this much free disk the cap neither waits nor rests: a full disk stops the database. Above the alarm's 25 GB
 # line, so the cap is already at work when the alarm would start it.
 HOLD_FLOOR = 28 * GB
-BATCH = 100
-PAUSE_S = 0.25
+# Rests end lower than waits do: with the live budget at its smallest the disk sits near 27 GB all day, and a cap that
+# only rested above that never rested (Dec 25 2026). Under the alarm's 25 GB line it takes the disk back at full speed.
+REST_FLOOR = 25 * GB
+BATCH = 20
+REST_SHARE = 1.5
+REST_MAX_S = 3.0
 # The user GitHub's release job signs in as. The job keeps one session open from the build's first read to its last.
 RELEASE_USER = "deploy"
 
@@ -140,6 +152,7 @@ class Pace:
         self.live = ""
         self.held = 0.0
         self.seen = 0
+        self.since = time.monotonic()
 
     def hold(self) -> None:
         while self.held < HOLD_MAX_S and disk_free() >= HOLD_FLOOR and releasing():
@@ -156,8 +169,9 @@ class Pace:
         self.hold()
         if read(os.path.join(APP, "active")) != self.live:
             raise LiveChanged
-        if disk_free() >= HOLD_FLOOR:
-            time.sleep(PAUSE_S)
+        if disk_free() >= REST_FLOOR:
+            time.sleep(min(REST_MAX_S, REST_SHARE * (time.monotonic() - self.since)))
+        self.since = time.monotonic()
 
 
 # Set for a full run only.
@@ -197,7 +211,9 @@ def groups(release: str):
 
 
 def _groups_under(root: str, deployed: float):
-    for d, _dirs, files in os.walk(root):
+    for d, dirs, files in os.walk(root):
+        # A page's segments are read with their page below, never a second time on their own.
+        dirs[:] = [x for x in dirs if not x.endswith(".segments")]
         for f in files:
             if not f.endswith(".meta"):
                 continue
@@ -244,6 +260,28 @@ def tree_size(path: str) -> int:
             except OSError:
                 pass
     return total
+
+
+# How often the whole of .next/server is measured. It's a second walk over every file, so between two of them the
+# last answer's leftover (what Next holds that the cap doesn't count) is added to what this run counted.
+MEASURE_EVERY_S = 6 * 3600
+
+
+def last_report() -> dict:
+    """Each release's entry in the last run's report, by name; {} when there's none to read."""
+    try:
+        with open(HEALTH) as fh:
+            return {r["release"]: r for r in json.load(fh)["releases"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def server_size(rel: str, counted: int, last: dict | None, now: float) -> tuple[float, int]:
+    """What Next holds in .next/server, in GB, and when it was really measured."""
+    measured = (last or {}).get("measuredAt")
+    if isinstance(measured, int) and 0 <= now - measured < MEASURE_EVERY_S:
+        return round(counted / GB + max(0.0, last["serverGB"] - last["gb"]), 2), measured
+    return round(tree_size(os.path.join(rel, ".next", "server")) / GB, 2), int(now)
 
 
 def remove(stem: str) -> int:
@@ -355,6 +393,7 @@ def run() -> int:
     report = {"at": int(time.time()), "freeGB": round(free / GB, 1),
               "tight": budgets is TIGHT, "fitted": fitted,
               "keepFreeGB": round(KEEP_FREE / GB), "releases": []}
+    before = last_report()
     for name, rel, role, pages, total in found:
         removed = freed = planned = 0
         for _used, size, stem in pages:
@@ -368,12 +407,12 @@ def run() -> int:
         # the two drift apart, Next is writing somewhere the cap doesn't read
         # (Oct 7 to 10 2026: it counted 0 pages while route-cache grew), and
         # the alarm says so (UNCOUNTED_GB in permtracker-alarm).
-        server_gb = round(tree_size(os.path.join(rel, ".next", "server")) / GB, 2)
+        server_gb, measured_at = server_size(rel, total - freed, before.get(name), time.time())
         report["releases"].append({
             "release": name, "role": role, "pages": len(pages) - removed,
             "gb": round((total - freed) / GB, 2), "removed": removed,
             "freedGB": round(freed / GB, 2), "budgetGB": round(budgets[role] / GB, 1),
-            "serverGB": server_gb})
+            "serverGB": server_gb, "measuredAt": measured_at})
         print(f"{name} {role}: {len(pages) - removed} pages, {(total - freed) / GB:.2f} GB"
               f" (removed {removed}, freed {freed / GB:.2f} GB, budget {budgets[role] / GB:.0f} GB)")
     report["freeGBAfter"] = round(disk_free() / GB, 1)
