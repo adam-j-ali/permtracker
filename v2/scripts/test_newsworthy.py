@@ -354,10 +354,15 @@ def main() -> int:
     words = [nw.line(i) for i in nw.newsworthy(nw.Inputs(debarments=[
         {"program": "PERM", "entity": "Acme Staffing LLC", "start_date": "2026-10-20", "end_date": "2029-10-19", "first_seen_at": seen},
         {"program": "H-2A", "entity": "Old Farm", "start_date": "2024-01-01", "end_date": "2027-01-01", "first_seen_at": 0},
+        {"program": "h2a", "entity": "Example Labor LLC", "start_date": "2014-08-01", "end_date": "9999-12-31", "first_seen_at": seen},
+        {"program": "h2b", "entity": "Example Taqueria", "start_date": None, "end_date": "9999-12-31", "first_seen_at": seen},
     ]), morning, now)]
     check("a debarment new to DOL's lists is news, with its dates",
           "DOL's PERM debarment list added Acme Staffing LLC, barred from Oct 20, 2026 to Oct 19, 2029. "
           "Source: DOL's debarment lists." in words, str(words))
+    check("a bar with no end is permanent, whether or not DOL gives its first day",
+          "DOL's H-2A debarment list added Example Labor LLC, barred permanently from Aug 1, 2014. Source: DOL's debarment lists." in words
+          and "DOL's H-2B debarment list added Example Taqueria, barred permanently. Source: DOL's debarment lists." in words, str(words))
     check("one held before the record began isn't", not any("Old Farm" in w for w in words), str(words))
     shared = json.loads((HERE / "fixtures" / "bill_numbers.json").read_text())["cases"]
     check("bill numbers match the site's", all(nw.bill_number(k) == v for k, v in shared.items()),

@@ -402,7 +402,17 @@ def _bulletin_items(inputs: Inputs, since_ms: int) -> list[dict]:
     return out
 
 
-DEBAR_PROGRAM = {"PERM": "PERM", "H-1B": "H-1B", "H-2A": "H-2A", "H-2B": "H-2B"}
+DEBAR_PROGRAM = {"perm": "PERM", "h1b": "H-1B", "h2a": "H-2A", "h2b": "H-2B", "cw1": "CW-1"}
+#: How the table stores a bar with no end (src/lib/debarred.ts reads the same day).
+NO_END = "9999-12-31"
+
+
+def _barred_words(start: str | None, end: str | None) -> str:
+    """"barred from Oct 20, 2026 to Oct 19, 2029", "barred permanently from Aug 1, 2014", "barred permanently"."""
+    since = f" from {day_label(start)}" if start else ""
+    if end == NO_END:
+        return f"barred permanently{since}"
+    return f"barred{since}" + (f" {'to' if since else 'until'} {day_label(end)}" if end else "")
 
 
 def _debarment_items(inputs: Inputs, since_ms: int) -> list[dict]:
@@ -412,10 +422,11 @@ def _debarment_items(inputs: Inputs, since_ms: int) -> list[dict]:
         seen = int(d.get("first_seen_at") or 0)
         if seen < since_ms:
             continue
-        program = DEBAR_PROGRAM.get(d.get("program") or "", d.get("program") or "a visa program")
+        named = d.get("program") or ""
+        program = DEBAR_PROGRAM.get(named.lower().replace("-", ""), named or "visa program")
         out.append({"kind": "debarment", "when": et_day(seen),
-                    "what": (f"DOL's {program} debarment list added {d['entity']}, barred from "
-                             f"{day_label(d.get('start_date'))} to {day_label(d.get('end_date'))}."),
+                    "what": (f"DOL's {program} debarment list added {d['entity']}, "
+                             f"{_barred_words(d.get('start_date'), d.get('end_date'))}."),
                     "source": "DOL's debarment lists"})
     return out
 
