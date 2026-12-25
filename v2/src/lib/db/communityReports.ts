@@ -112,10 +112,17 @@ export async function getNewestReportedSteps(ids: readonly string[], { family = 
 /** The reported steps of one form, by id. */
 export const stepsOfForm = (form: string): string[] => reported.steps.filter((s) => s.form === form).map((s) => s.id);
 
-/** When the reported-cases list was last built, epoch ms, or null before the first build. */
+/**
+ * When the reported-cases list was last built, epoch ms, or null before the first build. Read from the job's own record:
+ * each finished build leaves one, and `ingest_runs_script` holds the time. The list's rows have no index on theirs, so
+ * the newest of them opened all 26,000 for one time.
+ */
 export const getReportedCasesBuiltAt = cache(async (): Promise<number | null> => {
   try {
-    const got = await rows<{ at: number | string | null }>("SELECT max(built_at) AS at FROM reported_cases");
+    const got = await rows<{ at: number | string | null }>(
+      "SELECT MAX(finished_at) AS at FROM ingest_runs WHERE script = ? AND status = 'ok'",
+      ["build_reported_cases.py"],
+    );
     const at = Number(got[0]?.at);
     return Number.isFinite(at) && at > 0 ? at : null;
   } catch (e) {
