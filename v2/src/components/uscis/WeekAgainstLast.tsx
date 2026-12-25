@@ -1,10 +1,11 @@
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { TrendChip } from "@/components/data/FigureRow";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatCompact, formatInt } from "@/lib/format";
-import { weekHolidays, weekPair, weekSentence, type TwoWeeksDoc } from "@/lib/uscisWeeks";
+import { weekChange, weekDirection, weekHolidays, weekPair, weekSentence, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 
 export const WEEK_AGAINST_LAST_ID = "this-week";
@@ -19,6 +20,24 @@ export const weekQuestion = (form: string | null) => (form ? `Is USCIS approving
 export function weekAnswer(doc: TwoWeeksDoc | null, form: string | null): string | null {
   const pair = weekPair(doc, form);
   return doc && pair ? weekSentence(pair, words(doc.to)) : null;
+}
+
+const TONE = { up: "good", down: "bad", level: "neutral" } as const;
+
+/** The week in one line for a first screen: the count, which way it moved, and the way to the days. */
+export function WeekLine({ doc, form }: { doc: TwoWeeksDoc | null; form: string | null }) {
+  const pair = weekPair(doc, form);
+  if (!doc || !pair) return null;
+  const dir = weekDirection(pair);
+  return (
+    <p className="mt-4 flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1 text-base">
+      <span className="font-semibold">{`${formatInt(pair.approved.now)} approved in the 7 days to ${words(doc.to)}`}</span>{" "}
+      <TrendChip trend={{ dir, tone: TONE[dir], text: weekChange(pair) }} />{" "}
+      <a href={`#${WEEK_AGAINST_LAST_ID}`} className="link inline-flex min-h-11 items-center">
+        See it day by day
+      </a>
+    </p>
+  );
 }
 
 /** Approvals each day of the newest seven beside the same weekday a week earlier, both weeks whole. */

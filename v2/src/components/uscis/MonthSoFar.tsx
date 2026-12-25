@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -15,7 +16,7 @@ export const PACE_ID = "pace";
 const H2 = "font-heading text-2xl font-bold sm:text-3xl";
 
 /** The month's count, large, with what it means for the pace beside USCIS's own newest whole month. */
-export function MonthAnswer({ pace, official }: { pace: MonthPace; official: OfficialMonth | null }) {
+export function MonthAnswer({ pace, official, children }: { pace: MonthPace; official: OfficialMonth | null; children?: ReactNode }) {
   const facts: { figure: string; words: string }[] = [
     ...(pace.perWorkday ? [{ figure: formatInt(pace.perWorkday), words: "approved each working day so far" }] : []),
     ...(official
@@ -37,6 +38,7 @@ export function MonthAnswer({ pace, official }: { pace: MonthPace; official: Off
         </p>{" "}
         <p className="mt-1 text-base text-soft">{`${formatInt(pace.denied)} denied. USCIS's true total is higher: this counts ${COUNTED_CASES}.`}</p>
       </div>{" "}
+      {children}{" "}
       {facts.length > 0 ? (
         <dl className="mt-5 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
           {facts.map((f) => (
