@@ -38,10 +38,16 @@ afterEach(() => vi.unstubAllGlobals());
 
 const opened = () => capture.mock.calls.filter(([name]) => name === "question_opened");
 
+/** The whole line at once: a letter at a time redraws the box sixty times, past the time limit on a slow machine. */
+async function paste(user: ReturnType<typeof userEvent.setup>, line: string) {
+  await user.click(screen.getByRole("combobox"));
+  await user.paste(line);
+}
+
 async function openFromHeader(line: string) {
   const user = userEvent.setup();
   render(<SearchPalette open onOpenChange={() => {}} />);
-  await user.type(screen.getByRole("combobox"), line);
+  await paste(user, line);
   await waitFor(() => expect(screen.getAllByRole("option")[0]).toHaveAttribute("aria-selected", "true"));
   await user.keyboard("{Enter}");
   await waitFor(() => expect(push).toHaveBeenCalled());
@@ -67,14 +73,14 @@ describe("an answer opened from a page's own box", () => {
     const { container } = render(<FindBox source="home-hero" />);
     container.querySelector("form")!.addEventListener("submit", (e) => e.preventDefault());
     const box = screen.getByRole("combobox");
-    await user.type(box, "how long does the i-485 take at the hartford field office?");
+    await paste(user, "how long does the i-485 take at the hartford field office?");
     await screen.findByText("Answered here");
     fireEvent.submit(container.querySelector("form")!);
     expect(opened()).toEqual([["question_opened", { question: "i485-wait", surface: "home-hero" }]]);
 
     capture.mockClear();
     await user.clear(box);
-    await user.type(box, "IOE0000000012");
+    await paste(user, "IOE0000000012");
     fireEvent.submit(container.querySelector("form")!);
     expect(opened()).toEqual([]);
   });

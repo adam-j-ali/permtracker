@@ -729,10 +729,14 @@ html:has(.chapter-ground) {
    select it draws itself and leaves it 27px tall, so the drawing is taken over (`appearance: none`) and the arrow is a
    background picture, one per theme (currentColor doesn't reach inside it). The arrow's room is outside every layer so a
    call site's `px-3` can't run a long choice under it. Forced colours keep the browser's own control and its arrow. A
-   list box (`multiple`, `size` above 1) is left alone. */
+   list box (`multiple`, `size` above 1) is left alone, and a choice that sits inside a box already drawn
+   (`bg-transparent`) draws no second one. */
 @layer base {
   select:not([multiple], [size]:not([size="1"])) {
     min-height: 2.75rem;
+  }
+
+  select:not([multiple], [size]:not([size="1"]), .bg-transparent) {
     border: 2px solid var(--input);
     background-color: var(--card);
   }
