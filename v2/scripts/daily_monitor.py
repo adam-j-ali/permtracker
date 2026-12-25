@@ -1741,8 +1741,8 @@ def sentry_section() -> dict:
     seen = {i.get("id") for i in issues}
     back = [i for q in ("is:regressed lastSeen:-24h", "is:escalating lastSeen:-24h") for i in read(q)]
     back = [i for i in {i.get("id"): i for i in back}.values() if i.get("id") not in seen]
-    # A stored page that fails to redraw keeps its old copy and tries again on a later visit, so only the tag its report
-    # carries (src/instrumentation.ts) says it happened, and an error seen before isn't new.
+    # A stored page that fails to redraw keeps its old copy and tries again on a later visit, so only a message
+    # of its own (src/instrumentation.ts) says it happened, and one seen before isn't new.
     return sentry_verdict(issues, back, read("has:redraw lastSeen:-24h"))
 
 
