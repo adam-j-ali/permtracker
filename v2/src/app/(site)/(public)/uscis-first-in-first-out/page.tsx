@@ -76,11 +76,12 @@ function FormBars({ f, top }: { f: FormOdds; top: number }) {
   ];
   return (
     <li className="border-b border-border/25">
-      <Link href={`${OPEN_ODDS_PATH}?form=${f.form}`} aria-label={`${f.form}: ${bars.map((b) => `filed ${runWords(b.run)}, ${formatShareOf(b.run.approved, b.run.waiting)} approved`).join("; ")}`} className="group/row grid min-h-14 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[6rem_minmax(0,1fr)]">
+      <Link href={`${OPEN_ODDS_PATH}?form=${f.form}`} className="group/row grid min-h-14 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[6rem_minmax(0,1fr)]">
         <span className="text-base font-bold group-hover/row:underline">{f.form}</span>{" "}
         <span className="grid gap-1">
           {bars.map((b) => (
             <span key={b.run.from} className="grid grid-cols-[minmax(0,1fr)_3.5rem] items-center gap-2">
+              <span className="sr-only">{`approved of those filed ${runWords(b.run)}: `}</span>{" "}
               <span aria-hidden="true" className={`block h-3 ${b.fill}`} style={{ width: `${Math.max(0.5, (100 * b.run.approved) / b.run.waiting / top * 100).toFixed(1)}%` }} />{" "}
               <span className="text-right font-mono text-sm font-bold tabular-nums">{b.run.approved ? formatShareOf(b.run.approved, b.run.waiting) : "None"}</span>{" "}
             </span>

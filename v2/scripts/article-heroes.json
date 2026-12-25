@@ -2277,5 +2277,14 @@
     "credit": "Drawing: PERM Tracker",
     "source": "https://permtracker.app/uscis-processing-times/i-918",
     "alt": "Two drawings side by side: a shield with a tick, and a bar chart on a stand"
+  },
+  "changelog/who-is-approved-while-you-wait": {
+    "capture": {
+      "url": "/uscis-first-in-first-out?form=I-485",
+      "scroll": "section[aria-label=\"Your form and month\"]",
+      "wait": 6000
+    },
+    "credit": "Screenshot of permtracker.app, December 24, 2026",
+    "alt": "PERM Tracker's first in, first out page: of 100 people who filed an I-485 in July 2026 and were still waiting on November 30, 8 were approved by December 19, beside 1 of 100 who filed in July 2025"
   }
 }
