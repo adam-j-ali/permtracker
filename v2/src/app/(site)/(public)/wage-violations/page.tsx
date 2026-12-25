@@ -146,7 +146,9 @@ export default async function WageViolationsPage() {
               <Fragment key={p.program}>
                 {" "}
                 <a href={`#${p.program.toLowerCase().replace("-", "")}`} className="link inline-flex min-h-11 items-center font-bold">
-                  {keepWhole(p.program)}: {money(p.backWages)}
+                  <span>
+                    {keepWhole(p.program)}: {money(p.backWages)}
+                  </span>
                 </a>
               </Fragment>
             ))}
