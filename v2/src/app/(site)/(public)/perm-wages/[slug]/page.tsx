@@ -80,6 +80,7 @@ import { getPwdLinks } from "@/lib/db/pwdLinks";
 import { PwdToPerm } from "@/components/entities/PwdToPerm";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /**
  * THIRTY DAYS, AND THE REASON IS THE SOURCE'S CADENCE.
@@ -377,6 +378,10 @@ export default async function OccupationPage({
     { id: "notes", label: "Notes" },
   ];
 
+  const answerLine =
+    row.medianAnnualWage != null
+      ? `The median wage offered for this job is ${formatDollars(row.medianAnnualWage)} a year, on PERM filings decided ${CURRENT_PERIOD} in DOL's files.`
+      : `${formatInt(row.total)} PERM ${row.total === 1 ? "filing" : "filings"} for this job decided ${CURRENT_PERIOD} in DOL's files, ${formatInt(row.certified)} of them certified.`;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={schema} />
@@ -384,11 +389,8 @@ export default async function OccupationPage({
       <ProfileHeader
         eyebrow={`PERM occupation${row.code ? `, SOC ${row.code}` : ""}, #${formatInt(row.rank)} of ${formatInt(kindTotal)} by filings`}
         name={name}
-        answer={
-          row.medianAnnualWage != null
-            ? `The median wage offered for this job is ${formatDollars(row.medianAnnualWage)} a year, on PERM filings decided ${CURRENT_PERIOD} in DOL's files.`
-            : `${formatInt(row.total)} PERM ${row.total === 1 ? "filing" : "filings"} for this job decided ${CURRENT_PERIOD} in DOL's files, ${formatInt(row.certified)} of them certified.`
-        }
+        answer={answerLine}
+        share={<AnswerShare line={`${name}: ${answerLine}`} path={`/perm-wages/${row.slug}`} />}
         facts={facts}
         tags={tags}
         recordLead="Also on this page"
