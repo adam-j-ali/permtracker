@@ -122,7 +122,7 @@ export default async function PremiumProcessingPage() {
             {measured ? (
               <p className="mt-3 text-base">
                 Usually decided in <b>{measured.decided}</b>
-                {measured.onTime ? <span className="block text-sm text-soft">{`USCIS acted in time on ${measured.onTime}`}</span> : null}
+                {measured.onTime ? <span className="block text-sm text-soft">{`USCIS acted in time on ${measured.onTime} `}</span> : null}
               </p>
             ) : null}{" "}
             <details className="group/fold group mt-1">

@@ -25,7 +25,7 @@ export function RivalEvidence({
       {rivals.map((t) => (
         <section key={t.slug} aria-labelledby={`ev-${t.slug}`}>
           <h3 id={`ev-${t.slug}`} className="font-heading text-lg font-bold">
-            {t.name}{" "}
+            {`${t.name}, mark by mark `}
           </h3>{" "}
           {/* Its rows are styled by `.tm-ev` (globals.css): several hundred of them, and a class string on each
               part of each was a tenth of the page. */}
