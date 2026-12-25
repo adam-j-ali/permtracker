@@ -559,7 +559,7 @@ function filedMonthsOut(r: FiledRecord | null) {
         from: r.from,
         to: r.to,
         approved: r.lately.total,
-        byFilingMonth: r.lately.months.slice(0, 12).map(([month, approved]) => ({ month, approved, share: share(approved / r.lately.total) })),
+        byFilingMonth: r.lately.months.slice(0, 12).map(([month, n]) => ({ month, approved: n, share: share(n / r.lately.total) })),
         filingMonths: r.lately.months.length,
       },
       months: r.months.slice(0, FILED_MONTHS_GIVEN).map((m) => ({
