@@ -34,7 +34,10 @@ export function ReportedI140({
   soon,
   rows,
   nameThin = false,
+  foldOnPhone = false,
 }: {
+  /** On a phone the section is shut under its title until asked for. */
+  foldOnPhone?: boolean;
   figures: readonly I140Summary[];
   /** The I-140's steps, then the figures beside them (FORM_SIDE), where the page has them. */
   steps: readonly (StepFigure | SideFigure)[];
@@ -76,6 +79,8 @@ export function ReportedI140({
     <PageSection
       id="reported"
       title="What people reported about their own I-140s"
+      foldOnPhone={foldOnPhone}
+      foldLine={`${formatInt(decided)} decided lately: how soon, each step and the newest reports.`}
       lede={`${formatInt(reported)} I-140s people reported themselves, ${formatInt(decided)} of them decided in the last ${wide ? "6 to 12" : "6"} months. Older decisions are left out of every figure, so past years don't outvote this one.`}
     >
       {soon ? (

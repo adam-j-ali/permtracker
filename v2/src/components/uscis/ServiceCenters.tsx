@@ -33,7 +33,13 @@ export function ServiceCenters({ reports, checks, only }: { reports: CenterSumma
   const codes = (only ? [only] : Object.keys(NAMES)).filter((c) => reports?.centers[c] || checks?.centers[c]?.["I-140"]);
   if (codes.length === 0) return null;
   return (
-    <PageSection id="service-centers" title={only ? "I-140s at this center" : "By service center"}>
+    <PageSection
+      id="service-centers"
+      title={only ? "I-140s at this center" : "By service center"}
+      // On a center's own page it's the answer, so it stands open there.
+      foldOnPhone={!only}
+      foldLine="Nebraska and Texas: what people reported, and our receipt checks."
+    >
       <p className="max-w-3xl text-base leading-relaxed">
         {keepWhole(`USCIS no longer posts a time for ${only ? "this center" : "either center"} on its own. These are people's reports and our own receipt checks, each said apart.`)}
       </p>{" "}

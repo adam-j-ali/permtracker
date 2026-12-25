@@ -10,6 +10,7 @@
  * `src/lib/uscisForms.ts`.
  */
 
+import { PhonePart } from "@/components/ui/phone-part";
 import { searchOn } from "@/lib/search/switch";
 import { LinePicture } from "@/components/tools/LinePicture";
 import type { Metadata } from "next";
@@ -180,7 +181,7 @@ import { PremiumSample } from "@/components/uscis/PremiumSample";
 import { I140Queue, I140_QUEUE_FAQS } from "@/components/uscis/I140Queue";
 import { I140PremiumWorth } from "@/components/uscis/I140PremiumWorth";
 import { FaqList } from "@/components/tools/FaqList";
-import { isPremiumForm } from "@convex/lib/perm";
+import { FEE_SCHEDULE, isPremiumForm } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 import { Spark } from "@/components/data/FigureVisual";
 import { countTrend, sparkInk } from "@/lib/figureTrend";
@@ -943,6 +944,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ) : null}{" "}
       {page.form === "I-140" && summary ? (
         <ReportedI140
+          foldOnPhone
           figures={summary.i140}
           steps={[...reportedSteps, ...sideSteps]}
           nameThin
@@ -995,7 +997,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}
         </PageSection>
       ) : null}
-      <StepPlacesSection data={places} />{" "}
+      <StepPlacesSection data={places} foldOnPhone />{" "}
       {page.form === "I-140" ? <ServiceCenters reports={centerReports} checks={centerChecks} /> : null}{" "}
       {(page.form === "I-140" && summary) || reportedSteps.some((st) => st.median !== null) ? shareYours : summary ? sharePaper : null}
     </>
@@ -1499,7 +1501,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {/* People who filed theirs, right under where USCIS has got: what's around a reader's own case comes
               before the long record. */}
           {reported}{" "}
-          <SampleStepTimes doc={sampleSteps} reported={summary?.steps} forms={[page.form]} />{" "}
+          {sampleSteps ? (
+            <PhonePart row title="How long each step takes" line="Measured from the receipts we watch.">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <SampleStepTimes doc={sampleSteps} reported={summary?.steps} forms={[page.form]} />
+              </div>
+            </PhonePart>
+          ) : null}{" "}
           {/* A form USCIS offers premium on: how often it meets that clock in our sample (PremiumSample). */}
           <PremiumSample form={page.form} />{" "}
           {shareWords ? (
@@ -1535,6 +1543,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         // The chapter bar's "Pick a period": USCIS reports this form by fiscal quarter, so a quarter is the finest pick.
         <div id="pick" className="scroll-mt-24">
           {quarters.length > 0 && pickNewest ? (
+            <PhonePart row title="Pick a quarter" line="Any recent quarter, beside the one before and a year before.">
+              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
             <section className="mt-12" aria-labelledby="pick-title">
               <h2 id="pick-title" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
                 Pick a quarter
@@ -1553,6 +1563,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 </SearchParamsBoundary>
               </div>
             </section>
+              </div>
+            </PhonePart>
           ) : null}
         </div>
       }
@@ -1573,9 +1585,21 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}{" "}
           {postedSection}{" "}
               {irOrF2a}{" "}
-              {isI140 ? <I140Queue /> : null}{" "}
+              {isI140 ? (
+                <PhonePart row title="The I-140 queue by category" line="Petitions pending, beside the posted time.">
+                  <div className="max-sm:[&>section]:mt-4">
+                    <I140Queue />
+                  </div>
+                </PhonePart>
+              ) : null}{" "}
               <WaitAnswers form={page.form} />{" "}
-              {isI140 ? <I140PremiumWorth /> : null}{" "}
+              {isI140 ? (
+                <PhonePart row title={`When premium processing is worth $${formatInt(FEE_SCHEDULE.i907I140)}`} line="Three situations where it tends to pay for itself.">
+                  <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                    <I140PremiumWorth />
+                  </div>
+                </PhonePart>
+              ) : null}{" "}
           {page.noTime ? null : <PageSection foldOnPhone
             id="median"
             title="Median months, quarter by quarter"
@@ -1880,7 +1904,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {waiverForm ? <WaiverFigures form={waiverForm} data={waivers} /> : null}{" "}
       {eb5Form ? <Eb5Investment /> : null}{" "}
       {eb5Form ? <Eb5Figures form={eb5Form} data={eb5} /> : null}{" "}
-      {i130Moved ? <I130Moved move={i130Moved} /> : null}{" "}
+      {i130Moved ? (
+        <PhonePart row title={I130_MOVED_QUESTION} line="Service centers and field offices, quarter by quarter.">
+          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h3]:sr-only">
+            <I130Moved move={i130Moved} />
+          </div>
+        </PhonePart>
+      ) : null}{" "}
       {asylumOffices ? <AsylumOffices {...asylumOffices} /> : null}{" "}
       {courtDoc ? <AsylumCourts doc={courtDoc} /> : null}{" "}
       {officeCounts ? <I130Offices data={officeCounts} form={page.form === "N-400" ? "N-400" : "I-130"} /> : null}{" "}
@@ -1994,7 +2024,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       }
       end={
         <>
-      <PageSection id="next" title="Where to go next">
+      <PageSection id="next" title="Where to go next" foldOnPhone foldLine="Tools for your own case, and every other form.">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {[
             // The calendar works from USCIS's posted times: a form with none would open on another form's.
