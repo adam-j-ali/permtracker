@@ -2,13 +2,13 @@
 title: "Why DOL's average wait isn't your wait"
 description: "DOL's average days, the month DOL is working, and your case's own estimate are three different numbers. What each measures and which one fits your case."
 date: "2026-10-17"
-updated: "2026-12-21"
+updated: "2026-12-25"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/dol-average-vs-your-wait.webp"
 imageAlt: "The Labor Department's headquarters seen in the distance across the Capitol Reflecting Pool, with people walking along the pool's edge"
 imageCredit: "Photo: AgnosticPreachersKid / Wikimedia Commons, CC BY-SA 3.0"
 imageSource: "https://commons.wikimedia.org/wiki/File:Capitol_Reflecting_Pool_-_Frances_Perkins_Building.JPG"
-tags: ["perm", "processing-times", "queue", "estimate", "dol", "analyst-review"]
+tags: ["perm", "processing-times", "queue", "estimate", "dol", "analyst-review", "perm-queue", "backlog", "how-to", "estimates"]
 category: "queue"
 seoTitle: "PERM Processing Time: DOL's Average Explained"
 seoDescription: "Why DOL's published PERM average, its analyst review month and a case's own estimate disagree, and which one to read for your filing date."
@@ -21,6 +21,8 @@ If your employer filed a PERM application for you, you've probably seen three nu
 <Callout type="info" title="DOL's two figures, today">
 <DolNow />
 </Callout>
+
+If you don't have the filing month to hand, the same lookup gives it, and the same box takes PERM numbers, prevailing wage requests and H-1B labor condition applications, with no account.
 
 ## The three numbers, side by side
 
@@ -40,7 +42,59 @@ The average is taken over every case DOL decided in a window. Since October 31, 
 
 A case that stays in the ordinary queue (analyst review) moves in filing order. Its wait is set by how many cases are ahead of it and how fast DOL is deciding them. That's why a case near the front can be decided well before its filing date plus DOL's average.
 
-DOL's own disclosure files show the gap. In September 2026, the filing month at the middle of DOL's decisions was November 2025, and over the six months to September 2026 the front of the queue gained about 2.2 filing months for every calendar month that passed. When the front of the line moves faster than one filing month per month, an average of how long finished cases took runs behind it. The [processing times page](/perm-queue#wait) charts both.
+DOL's own disclosure files show the gap. In September 2026, the filing month at the middle of DOL's decisions was November 2025, and over the six months to September 2026 the front of the queue gained about 2.2 filing months for every calendar month that passed. When the front of the line moves faster than one filing month per month, an average of how long finished cases took runs behind it. Across the whole record that rate has run between 0.33 and 2.50 filing months a calendar month, which is why it isn't a rate to plan around. The [processing times page](/perm-queue#wait) charts both.
+
+## Where is DOL working right now
+
+Start at the [queue backlog page](/perm-queue). It opens with the filing month DOL's analyst review is working, found each day from DOL's own case statuses, and the size of everything still behind it.
+
+<DolNow show="queue" /> The cases still undecided behind that month come from our own sweep of DOL's case status system, read in batches. DOL's disclosure files carry no pending rows at all, so that count can't come from them.
+
+<ScreenshotFigure
+  src="/images/content/shots/queue.webp"
+  alt="The PERM queue backlog page showing pending cases by filing month on one scale"
+  caption="Every filing month on one scale, so the shape of the wall is the real shape rather than a per-month zoom."
+  step={1}
+  aspectRatio={1600 / 1554}
+/>
+
+Find your month in that chart and open it. A month page gives the three numbers that matter for one case: how many applications carry that filing date, how many already have a decision, and how many older cases are still undecided in front of it. For November 2025, on October 11, 2026, that was 15,034 filed, 2,645 decided, and 4,944 cases filed earlier still waiting.
+
+That last figure is the queue ahead of you. It counts only cases DOL still has to decide, which is the only version that means anything.
+
+## How fast is it moving
+
+The [processing times page](/perm-queue#wait) carries DOL's own figures, read from DOL's page. For PERM that's the average days to a decision. For wage requests it still prints the month each of its two queues is working, and they don't move together. <DolNow show="pwd" />
+
+The same page keeps every queue reading DOL has published since we started keeping them.
+
+<ScreenshotFigure
+  src="/images/content/figures/guides/dol-average-vs-your-wait-monthly.webp"
+  alt="How many PERM decisions DOL issued each month from October 2023 to September 2026, from its quarterly files: 432,465 across 36 months, a median month of 12,719, and 21 in October 2025"
+  caption="DOL's decisions, month by month. A busy month clears more of the line, a slow one less."
+  credit="Screenshot of permtracker.app, December 14, 2026"
+  creditHref="/perm-queue#per-month"
+  aspectRatio={1600 / 808}
+  step={2}
+/>
+
+## What did DOL do today
+
+[Today's decisions](/perm-queue#today) shows what DOL has decided on each working day.
+
+The [decision activity page](/perm-decision-activity) is the daily view. Over the 14 days to September 3, 2026, it counted 852 determinations per weekday and 233 per weekend day. Those are kept apart because a weekday and a weekend day aren't the same working day, and averaging them understates the weekday pace.
+
+The more useful half is underneath the counts: the individual cases DOL moved, with what each one moved from and to. A count has no "from", so it can't separate an information request being issued from one being answered. The transition list can, and those are opposite events.
+
+<ScreenshotFigure
+  src="/images/content/figures/guides/dol-average-vs-your-wait-transitions.webp"
+  alt="The cases DOL moved on one day, counted by the status each moved from and to: certified to withdrawn, RFI issued back to analyst review, denied to pending appeal"
+  caption="Each kind of change with how many cases made it that day. An RFI issued and an RFI answered are opposite events, and only the direction tells them apart."
+  credit="Screenshot of permtracker.app, October 15, 2026"
+  creditHref="/perm-decision-activity"
+  aspectRatio={1600 / 1349}
+  step={3}
+/>
 
 ## What a case's own estimate looks like
 
@@ -58,9 +112,15 @@ Or take a whole filing month. On October 16, 2026 the [January 2026 month](/perm
 
 At DOL's pace that day, the line was due to reach the end of January 2026 around November 11, 2026. The [PERM backlog](/perm-queue) shows where the line is today. The 1,230 cases outside the line didn't follow that date: an RFI or a hold takes a case out of filing order, and [on hold](/guides/perm-application-on-hold-meaning) has no published clock.
 
+Look a case up and there's an estimate below the federal record. It leads with one date, puts the window directly under it, and names the model it came from. It's adjusted for the stage the case is at. It counts only the cases in DOL's normal queue ahead of yours and leaves out the ones on hold, at an RFI or on appeal.
+
+If the estimated date has already gone by, no date is given. An estimate whose window has elapsed isn't an estimate, and the page says so instead.
+
+You can also leave an email address on a pending case and hear when DOL's status changes. Double opt in, one email per change, and it works for wage requests and LCAs too.
+
 ## How well the estimates have held
 
-An estimate is only worth reading if it's checked, so every night the site checks its own. It rebuilds DOL's line as it stood a few weeks earlier and works out the date it would have given each case then. Then it sets each one against the day DOL decided it.
+Near the front of the queue our dates have typically landed within a few days of DOL's decision. An estimate is only worth reading if it's checked, so every night the site checks its own. It rebuilds DOL's line as it stood a few weeks earlier and works out the date it would have given each case then. Then it sets each one against the day DOL decided it.
 
 The [estimate scorecard's table of every check](/estimate-scorecard#every-h) shows how the PERM checks have come out so far.
 
@@ -86,10 +146,17 @@ DOL's average is a fair answer to "how long did PERM take for cases decided rece
 
 - Whether DOL will keep its current pace. The estimates assume it does, and the range is how much room that assumption gets.
 - When a case on hold or at an RFI will move. Those leave the ordinary line, and [PERM RFI response time](/guides/perm-rfi-response-time) shows what the record measures for an RFI.
+- Cases that have left filing order are a separate matter. Of the cases pending on September 3, 2026, 3,074 were last seen out of filing order on an information request, audit, supervised recruitment or hold, and 2,721 were under appeal or review. Filing month stops predicting those, and the queue page keeps them separate for that reason.
+- DOL publishes no reasoning for a certification, a denial or an audit.
+- There's no tidy single position. The month shown is the oldest one DOL hasn't substantially decided, worked out from case statuses, and DOL decides a month's cases over weeks.
+- The figures aren't a live reading. Data is refreshed daily. Because the backlog comes from a sweep, a case decided between sweeps still counts as waiting, so those figures run a little high rather than low.
+- The case record doesn't say which prevailing wage queue a request is in. DOL runs two, and they move at different speeds.
+- There's no one risk number. We publish measured denial and audit rates and refuse to blend them into a score, because the factors aren't independent and a single letter grade would read as precision the data can't support.
 - Anything specific to your filing. Your attorney sees the case itself, and nothing here is legal advice.
 
 ## Related
 
 - [How accurate are PERM estimates](/guides/how-accurate-are-perm-estimates)
-- [Where your filing month sits](/guides/where-your-filing-month-sits)
 - [How the PERM queue works](/guides/how-the-perm-queue-works)
+- [Look up a PERM case by number](/guides/find-your-dol-case-number#once-you-have-the-number), for the record behind the estimate
+- [Timeline calculator](/tools/perm-timeline-calculator), for the percentile spread of real decided cases

@@ -63,12 +63,6 @@
     },
     {
       "a": "/blog/perm-processing-times-2026",
-      "b": "/guides/where-your-filing-month-sits",
-      "verdict": "retitle",
-      "reason": "The guide's search title, 'PERM Processing Times', is the post's subject. It should say it's about the reader's filing month."
-    },
-    {
-      "a": "/blog/perm-processing-times-2026",
       "b": "/perm-queue#wait",
       "verdict": "distinct",
       "reason": "The post explains the wait and what adds months; the page shows the month DOL is on today."
@@ -114,12 +108,6 @@
       "b": "/guides/find-your-lca-without-the-number",
       "verdict": "distinct",
       "reason": "A PERM filing and an LCA are different filings."
-    },
-    {
-      "a": "/guides/dol-average-vs-your-wait",
-      "b": "/guides/where-your-filing-month-sits",
-      "verdict": "merge",
-      "reason": "Both sort out which of the queue's figures answers one filing month. One guide."
     },
     {
       "a": "/guides/dol-average-vs-your-wait",
@@ -252,12 +240,6 @@
       "b": "/visa-wait-times",
       "verdict": "retitle",
       "reason": "The guide is titled with the page's question and sends the reader there for the figure. Its title should say it explains what the wait counts."
-    },
-    {
-      "a": "/guides/where-your-filing-month-sits",
-      "b": "/perm-queue#wait",
-      "verdict": "distinct",
-      "reason": "The guide says which page answers what; the page shows the month."
     }
   ]
 }

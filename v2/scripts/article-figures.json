@@ -370,7 +370,7 @@
   "credit": "Screenshot of permtracker.app, December 14, 2026",
   "alt": "How fast the PERM queue advances: 2.20 filing months cleared per calendar month over the six determination months to September 2026, on a scale from 0.33 to 2.50, drawn as steps from October 2023 to September 2026"
  },
- "guides/where-your-filing-month-sits/monthly": {
+ "guides/dol-average-vs-your-wait/monthly": {
   "capture": {
    "url": "/perm-queue",
    "clip": "h:How much DOL decides in a month"
@@ -738,7 +738,7 @@
   "credit": "The PERM Tracker app, drawn from a sample firm's cases",
   "alt": "Notifications: an I-140 filing due in 14 days and an RFI response due in 7 days, with earlier reminders this month below"
  },
- "guides/where-your-filing-month-sits/transitions": {
+ "guides/dol-average-vs-your-wait/transitions": {
   "capture": {
    "url": "/perm-decision-activity",
    "clip": "from:The cases DOL moved, day by day",
