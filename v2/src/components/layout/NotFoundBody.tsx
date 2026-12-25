@@ -16,6 +16,7 @@ import { NotFoundSuggestions } from "@/components/search/NotFoundSuggestions";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
 const DOORS = [
   { href: "/", label: "Home", Icon: HouseIcon },
@@ -45,7 +46,7 @@ export function NotFoundBody({
   return (
     <div className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8 sm:py-20">
       <p className="text-sm text-muted-foreground">Error 404</p>{" "}
-      <h1 className="mt-2 font-heading text-3xl font-bold">{title}</h1>{" "}
+      <h1 className={`mt-2 ${APP_PAGE_TITLE}`}>{title}</h1>{" "}
       <p className="mt-3 max-w-xl text-base leading-relaxed text-soft">
         {keepWhole(lead)}
       </p>{" "}

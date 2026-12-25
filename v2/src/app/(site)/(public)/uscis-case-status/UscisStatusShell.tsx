@@ -10,6 +10,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PagePicture } from "@/components/ui/page-picture";
 import { QUEUED_READ_MINUTES, RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * The parts of /uscis-case-status that draw before its answer: the frame, the heading, the intro (shown only when no
@@ -27,7 +28,7 @@ export function UscisStatusHeading({ loading = false }: { loading?: boolean } = 
   return (
     <>
       <PagePicture name="find" />{" "}
-      <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Check your USCIS case status</Title>
+      <Title className={PAGE_TITLE}>Check your USCIS case status</Title>
     </>
   );
 }

@@ -21,6 +21,7 @@ import { daysBetween } from "@convex/lib/time";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { useRoadWindow } from "./useRoadWindow";
 import { cn } from "@/lib/utils";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { ShareMyCasesButton, useCaseCards } from "@/components/share/ShareMyCasesButton";
 import { CaseActions } from "./CaseActions";
 import { CasesAtAGlance } from "./CasesAtAGlance";
@@ -56,7 +57,7 @@ export function MyCasesList({ cases: saved, onShowAll, today = readerToday() }: 
     <div className="space-y-10">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your cases</h1>{" "}
+          <h1 className={APP_PAGE_TITLE}>Your cases</h1>{" "}
           <AddCaseButton />
         </div>{" "}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

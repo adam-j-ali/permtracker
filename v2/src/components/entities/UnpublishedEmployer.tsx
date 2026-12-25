@@ -6,6 +6,7 @@ import { statusMeaning } from "@/lib/caseStatusVocabulary";
 import type { LiveCaseRow } from "@/lib/db/cases";
 import type { LiveEmployerRecord } from "@/lib/db/liveEmployers";
 import { formatInt } from "@/lib/format";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 import { FilingRows } from "@/components/entities/FilingRows";
 import { PastFilingsNote } from "@/components/entities/PastFilingsNote";
@@ -92,7 +93,7 @@ export function UnpublishedEmployer({
 
       <header className="max-w-3xl">
         <PagePicture name="employer" />{" "}
-        <h1 translate="no" className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 translate="no" className={PAGE_TITLE}>
           {name}
         </h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">

@@ -3,6 +3,7 @@
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * The error screen for a shared recruitment record (recruitment/[token]/page.tsx): the record couldn't be read just
@@ -15,7 +16,7 @@ export default function SharedRecordError() {
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
       <p className="font-heading text-lg font-bold">PERM Tracker</p>{" "}
-      <h1 className="mt-8 font-heading text-3xl font-bold">This record couldn&apos;t be loaded just now</h1>{" "}
+      <h1 className={`mt-8 ${APP_PAGE_TITLE}`}>This record couldn&apos;t be loaded just now</h1>{" "}
       <p className="mt-3 max-w-prose text-lg text-soft">
         The problem is on our side, not with your link. Try again in a minute.
       </p>{" "}

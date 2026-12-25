@@ -28,6 +28,7 @@ import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
 import { easternDay } from "@/lib/time";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * "Your case" on the dashboard of someone waiting on their own case (src/lib/dashboardOrder.ts): their saved
@@ -199,7 +200,7 @@ function Tracked({
   if (!home) {
     return headingAs === "h1" ? (
       <header>
-        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your case</h1>{" "}
+        <h1 className={APP_PAGE_TITLE}>Your case</h1>{" "}
         <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p>
       </header>
     ) : null;

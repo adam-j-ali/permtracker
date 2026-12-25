@@ -30,6 +30,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { CASE_CHECKS } from "@/lib/sweepSchedule";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate, weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -100,7 +101,7 @@ export default async function ForEmployersPage() {
           <div className="lg:pt-6">
             {/* Wide, the picture beside the words is the employer page itself. */}
             <PagePicture name="employer" className="lg:hidden" />{" "}
-            <h1 className="text-balance font-heading text-4xl font-bold leading-tight sm:text-5xl">
+            <h1 className={`text-balance ${PAGE_TITLE}`}>
               Track your company&apos;s PERM cases
             </h1>{" "}
             <p className="mt-4 max-w-xl text-lg leading-relaxed text-soft">

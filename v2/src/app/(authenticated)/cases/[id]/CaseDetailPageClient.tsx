@@ -86,6 +86,7 @@ import { caseNameAlone } from "@convex/lib/caseWhose";
 import { CasePrintSheet } from "@/components/cases/detail/CasePrintSheet";
 import { usePrintSheet } from "@/components/ui/print-sheet";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { useCaseDeletedToast } from "@/hooks/useCaseDeletedToast";
 
 // ============================================================================
@@ -543,7 +544,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             basis of 0 the name squeezed to a letter a line beside them. */}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-[1_1_16rem]">
-            <h1 className="font-heading text-3xl font-bold leading-[1.1] [overflow-wrap:anywhere] sm:text-4xl" data-private>
+            <h1 className={`${APP_PAGE_TITLE} [overflow-wrap:anywhere]`} data-private>
               {keepWhole(caseTitleText)}
             </h1>{" "}
             {mine ? <CaseNameEditor caseId={caseData._id} name={typeof caseData.roadName === "string" ? caseData.roadName : null} /> : null}{" "}

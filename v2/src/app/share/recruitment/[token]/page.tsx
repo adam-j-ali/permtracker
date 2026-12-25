@@ -7,6 +7,7 @@ import { isShareToken } from "@convex/lib/shareToken";
 import { PrintButton } from "@/components/ui/print-button";
 import { readSharedRecord, type SharedRecord } from "@/lib/sharedRecruitmentRecord";
 import { emailStamp } from "@/lib/time";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 import { RecordViewed } from "./RecordViewed";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { caseInSentence } from "@convex/lib/caseLabel";
@@ -85,7 +86,7 @@ export default async function SharedRecruitmentRecordPage({ params }: { params: 
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 print:max-w-none print:px-0 print:py-0">
       <p className="font-heading text-lg font-bold">PERM Tracker</p>{" "}
-      <h1 className="mt-8 font-heading text-3xl font-bold">Recruitment record</h1>{" "}
+      <h1 className={`mt-8 ${APP_PAGE_TITLE}`}>Recruitment record</h1>{" "}
       <p className="mt-3 max-w-prose text-lg text-soft">
         {`The recruitment record for ${caseInSentence(record, "this case")}, shared by your attorney's office through PERM Tracker. It updates as they work.`}
       </p>{" "}

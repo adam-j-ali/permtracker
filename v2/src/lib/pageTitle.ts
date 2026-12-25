@@ -71,3 +71,6 @@ export function renderedTitle(t: FittedTitle): string {
  * the 112 pages that typed it by hand). A page whose head is drawn its own way (a hero, an entity card) keeps its own.
  */
 export const PAGE_TITLE = "font-heading text-4xl font-bold leading-tight sm:text-5xl";
+
+/** The same on a signed-in, sign-in or shared-link page, one step smaller: the page's work starts right under it. */
+export const APP_PAGE_TITLE = "font-heading text-3xl font-bold leading-[1.1] sm:text-4xl";

@@ -2,6 +2,7 @@
 
 import AddCaseButton from "@/components/dashboard/AddCaseButton";
 import { Skeleton } from "@/components/ui/skeleton";
+import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * The dashboard's heading. `firstName` undefined means the user is still
@@ -26,7 +27,7 @@ export function DashboardHeading({
             <Skeleton variant="line" className="h-7 w-64 sm:h-8" />
           </div>
         ) : (
-          <h1 className="font-heading text-3xl font-bold leading-[1.08] sm:text-4xl">
+          <h1 className={APP_PAGE_TITLE}>
             {firstName ? `${greeting}, ${firstName}` : greeting}
           </h1>
         )}

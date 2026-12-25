@@ -29,6 +29,7 @@ import { ArrowClockwiseIcon, ArrowSquareOutIcon } from "@phosphor-icons/react/di
 import { claimAutoReload, isReloadCurable, reportCaughtError } from "@/components/error/recovery";
 import { buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /** Where each dataset actually comes from, for the outage case. */
 const PRIMARY_SOURCES = [
@@ -69,7 +70,7 @@ export default function PublicDataError({
       <p className="text-sm font-semibold text-muted-foreground">
         Data unavailable
       </p>{" "}
-      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl mt-3">
+      <h1 className={`${PAGE_TITLE} mt-3`}>
         This page&rsquo;s figures didn&rsquo;t load
       </h1>{" "}
       <p className="mt-4 text-base leading-relaxed text-soft">
