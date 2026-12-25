@@ -44,7 +44,7 @@ export function PremiumSpeed({ doc, className = "" }: { doc: PremiumSpeedDoc | n
           {v.days.map((d) => (
             <div key={d.day} data-tip={`Business day ${d.day}\n${formatInt(d.n)} approved, ${formatShareOf(d.n, v.n)}`} className="flex h-full min-w-0 flex-1 items-end">
               {d.n > 0 ? (
-                <span className={`block w-full border-2 border-b-0 border-border ${d.usual ? "bg-data-good" : "bg-chart-blue"}`} style={{ height: `${Math.max(2, Math.round((d.n / max) * 1000) / 10)}%` }} />
+                <span className={`block w-full border-2 border-b-0 border-border ${d.usual ? "bg-data-info" : "bg-chart-blue"}`} style={{ height: `${Math.max(2, Math.round((d.n / max) * 1000) / 10)}%` }} />
               ) : null}
             </div>
           ))}
@@ -60,7 +60,7 @@ export function PremiumSpeed({ doc, className = "" }: { doc: PremiumSpeedDoc | n
       <div aria-hidden="true" className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         <span>Business days since USCIS received it</span>{" "}
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-3 border border-border bg-data-good" /> The middle half
+          <span className="size-3 border border-border bg-data-info" /> Most were approved on these days
         </span>
       </div>{" "}
       <p className="mt-4 text-base">
@@ -69,7 +69,7 @@ export function PremiumSpeed({ doc, className = "" }: { doc: PremiumSpeedDoc | n
       {move ? <TrendChip className="mt-2" trend={move} /> : null}{" "}
       <FinePrint summary="How we count this" className="mt-3">
         <p>
-          <KeepWhole>{`The bars are ${formatInt(v.n)} approvals from ${longDate(v.from)} to ${longDate(v.to)}. The green ones hold the middle half of them.`}</KeepWhole>
+          <KeepWhole>{`The bars are ${formatInt(v.n)} approvals from ${longDate(v.from)} to ${longDate(v.to)}. The darker ones hold ${formatShareOf(v.days.reduce((a, d) => a + (d.usual ? d.n : 0), 0), v.n)} of them.`}</KeepWhole>
         </p>{" "}
         {premiumSpeedLimits(doc).map((text) => (
           <Fragment key={text}>
