@@ -20,7 +20,6 @@ import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { phoneKind, type PhoneKind } from "./phones";
 import { TELEGRAM_ON } from "@/lib/alertChannels";
 import { SABRINA } from "@/lib/constants/about";
-import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 import { ACCOUNT_CODE_INFO } from "@/lib/uscis/accountCodes";
 import { FORM_FACTS } from "@/lib/uscisFormFacts";
 import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
@@ -161,7 +160,7 @@ export const PERM_TRACKER: Tracker = {
   price: "Free",
   group: "perm",
   checkedOn: "2026-12-14",
-  newestData: { day: null, note: `Read from DOL ${caseChecksPerDay()}, and every ${DAYTIME_CHECKS.everyMinutes} minutes through the day for the cases DOL is deciding. Watched cases are read every 5 minutes, 7 AM to 9 PM Eastern on weekdays, and every half hour otherwise` },
+  newestData: { day: null, note: "Pending and decided cases from DOL's case status. A watched case's change shows usually within minutes on weekdays" },
   cells: {
     lookup: { mark: "yes", note: "Any PERM, wage request, LCA, H-2A, H-2B or CW-1 number", evidence: { url: `${OURS}/perm-case-status` } },
     pending: { mark: "yes", note: "Every pending case DOL's case-status service returns", evidence: { url: `${OURS}/perm-queue` } },

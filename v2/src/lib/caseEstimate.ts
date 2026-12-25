@@ -233,11 +233,11 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
         totalDays: differenceInCalendarDays(parseISO(r.date), parseISO(input.filingDate)),
         modelLabel: "Request for information",
         basis:
-          `Our daily check saw DOL issue a request for information on this case on ${longDay(entered)}. ` +
+          `Our check saw DOL issue a request for information on this case on ${longDay(entered)}. ` +
           `Of the ${clock.watched.toLocaleString("en-US")} RFIs we've followed from their first day, nearly all moved on day ${clock.leaveDays.p50} of our record ` +
           `(the 30-day response window, plus the day the check takes to see each move), most went back to analyst review, ` +
           `and DOL decided those a median ${clock.afterLeaveDays.p50} days later.`,
-        source: "PERM Tracker's daily check of every pending PERM case on DOL's FLAG system, measured again every night",
+        source: "PERM Tracker, from DOL's status for every pending PERM case",
         stage: null,
         caveats,
       };
@@ -320,7 +320,7 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
         `and this case is still in analyst review. Over the last ${s.windowDays} days DOL decided ` +
         `${s.decided.toLocaleString("en-US")} of the ${s.pool.toLocaleString("en-US")} cases in the same spot, ` +
         `about ${Math.round(s.dailyRate * 100)}% a day: half within ${s.medianDays} days, eight in ten within ${s.p80Days}.`,
-      source: "PERM Tracker's daily check of every pending PERM case on DOL's FLAG system, measured again every night",
+      source: "PERM Tracker, from DOL's status for every pending PERM case",
       stage: null,
       caveats: [
         "A case can still leave the line for an audit, a request for information or a hold, and a rate can't see that coming. If the status above changes, this estimate does too.",

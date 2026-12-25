@@ -325,7 +325,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
               <p>
                 The day DOL is deciding is the earliest busy filing day it hasn&apos;t decided half of. It comes from our
                 check of every LCA still in process. DOL issues its certifications in one batch early each working
-                morning. Our check reads DOL every morning after that batch, so today&apos;s count is the batch itself.
+                morning. So today&apos;s count is the batch itself.
                 Each day is dated by the morning DOL issued it, and a withdrawal an employer makes during a day is counted
                 the next morning.
               </p>{" "}
@@ -340,7 +340,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
             <h3 className="font-heading text-lg font-bold">How a picked period is counted</h3>{" "}
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
-                Days are Eastern days. A decision counts on the morning DOL issued it, from our own daily check of
+                Days are Eastern days. A decision counts on the morning DOL issued it, from our own check of
                 DOL&apos;s case status.{" "}
                 {step.decided ? `Our check holds every day from ${longDate(step.decided.first)}, so an older period isn't counted. ` : null}
                 DOL&apos;s published files go back further, but they aren&apos;t counted by day here.

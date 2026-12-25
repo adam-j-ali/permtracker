@@ -67,7 +67,7 @@ export const STAGE_EXITS_SPEC: ListSpec<StageExit> = {
 };
 
 const fromWords = (s: string | null | undefined) =>
-  s === "seen" ? "our daily check" : s === "denied" ? "DOL denial date" : "";
+  s === "seen" ? "our check" : s === "denied" ? "DOL denial date" : "";
 const caseUrl = (n: string) => `${SITE_URL}/perm-case-status?case=${encodeURIComponent(n)}`;
 
 /** The waiting list's Download CSV, as the stage browser's button writes it. */

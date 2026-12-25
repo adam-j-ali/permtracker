@@ -129,7 +129,7 @@ describe("GET /api/stage-cases", () => {
     const text = await res.text();
     const lines = text.trimEnd().split("\n");
     expect(lines[0]).toBe("case_number,filing_date,employer,job_title,status,waiting_since,waiting_since_from,as_of");
-    expect(lines[1]).toBe('G-100-26030-100001,2026-01-30,"Acme ""Widgets"", Inc.",Software Developer,RFI ISSUED,2026-10-05,our daily check,2026-09-08');
+    expect(lines[1]).toBe('G-100-26030-100001,2026-01-30,"Acme ""Widgets"", Inc.",Software Developer,RFI ISSUED,2026-10-05,our check,2026-09-08');
   });
 
   it("never caches an answer with no sweep date, in JSON or CSV", async () => {

@@ -26,7 +26,7 @@ describe("CardSorterFigure on the server", () => {
   const html = renderToStaticMarkup(<CardSorterFigure run={run} />);
 
   it("names the drawing and draws no card in flight", () => {
-    expect(html).toMatch(/<title id="card-sorter-title">An illustration of the nightly check as a card sorter\./);
+    expect(html).toMatch(/<title id="card-sorter-title">An illustration of how waiting cases are counted, as a card sorter\./);
     // The pool's cards are parked hidden until the run starts.
     expect((html.match(/style="display:none"/g) ?? []).length).toBe(8);
   });

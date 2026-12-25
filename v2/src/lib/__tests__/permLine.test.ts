@@ -61,7 +61,7 @@ describe("the line's words", () => {
   });
 
   it("quotes the month first, dated by our check, and leaves DOL's table to the note", () => {
-    expect(permLineSentence(line)).toBe("DOL is deciding PERM cases filed in January 2026, by our daily check of November 2, 2026.");
+    expect(permLineSentence(line)).toBe("DOL is deciding PERM cases filed in January 2026, by our check of November 2, 2026.");
   });
 
   it("stands alone when DOL's table can't be read", () => {

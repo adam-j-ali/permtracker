@@ -420,7 +420,7 @@ describe("what people reported, on the pages of the forms they report", () => {
     expect(work).not.toContain("Visitor I-539");
     const stay = await page("i-539");
     expect(stay).toContain("Visitor I-539, filed to approved");
-    expect(stay).toContain("From what people reported in");
+    expect(stay).toContain("From what people posted publicly");
     // The share form takes no visitor or student I-539 yet, so the page doesn't ask for one.
     expect(stay).not.toContain("Add your dates");
   });

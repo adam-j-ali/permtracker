@@ -431,17 +431,17 @@ describe("the wage determinations beside a PERM day", () => {
     expect(wageLine({ day: "2026-11-16", onDay: 700, weekFrom: "2026-11-16", week: 700 }, true)).toBe("DOL also issued 700 wage determinations on Monday.");
   });
 
-  it("says a weekend day's count arrives with the next 5:40 AM read, and never prints its 0 as an answer", () => {
+  it("says a weekend day's count arrives the next day, and never prints its 0 as an answer", () => {
     const line = wageLine({ day: "2026-11-22", onDay: 0, weekFrom: "2026-11-16", week: 4046 }, false);
     expect(line).toBe(
-      "Sunday's wage determinations aren't in yet, and 4,046 were issued in the week from Monday, November 16. On a weekend our check reads wage requests only at 5:40 AM, so Sunday's arrive with Monday's read.",
+      "Sunday's wage determinations aren't in yet, and 4,046 were issued in the week from Monday, November 16. Sunday's count arrives on Monday.",
     );
     expect(line).not.toMatch(/\b0\b/);
   });
 
   it("says a weekday's count so far, and when it's whole", () => {
     expect(wageLine({ day: "2026-11-17", onDay: 400, weekFrom: "2026-11-16", week: 1100 }, false)).toBe(
-      "DOL has issued 400 wage determinations so far on Tuesday, and 1,100 in the week from Monday, November 16. Tuesday's count is whole after our 5:40 AM read on Wednesday.",
+      "DOL has issued 400 wage determinations so far on Tuesday, and 1,100 in the week from Monday, November 16. Tuesday's count is whole on Wednesday.",
     );
   });
 });

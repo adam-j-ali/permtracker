@@ -96,7 +96,7 @@ export function PermStatusMore({ status, queue }: { status: string; queue: Queue
           <NewTabLink inline href="https://www.federalregister.gov/citation/91-FR-73916">
             a proposed rule on November 17, 2026
           </NewTabLink>
-          . Every one of the 547 cases our daily check saw reach this status by December 22, 2026 came from a request for
+          . Every one of the 547 cases our check saw reach this status by December 22, 2026 came from a request for
           reconsideration.
         </p>
       );
@@ -131,5 +131,5 @@ export const STATUS_LIMITS = [
   "A status can't tell you how long your case will sit where it is. This page's age table shows where a status appears. It doesn't show how long the status lasts, because a snapshot can't watch a case enter or leave a stage.",
   "That same snapshot can't show whether RFIs are becoming more common. Counting cases at a stage today is possible. Counting arrivals last month isn't.",
   "No rate says whether your case will be pulled for an RFI or an audit. Measured rates describe named groups. Belonging to a group with a 9% rate doesn't make a case 9% likely. This site deliberately has no blended risk score anywhere, because the factors aren't independent.",
-  "Changes from the last few hours may not show yet. The counts are refreshed once a day, and DOL is the authority for any single case.",
+  "Changes from the last few hours may not show yet. DOL is the authority for any single case.",
 ] as const;

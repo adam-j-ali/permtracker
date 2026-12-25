@@ -480,7 +480,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
               ) : null}{" "}
               <FinePrint summary="How these are counted" className="mt-3">
                 <p>
-                  {`From the ${formatInt(summary.cases)} cases people reported at ${post.name} in community sheets and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported and unchecked.`}
+                  {`From the ${formatInt(summary.cases)} cases people posted publicly or shared here about ${post.name}, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported and unchecked.`}
                 </p>
               </FinePrint>
             </section>
@@ -508,7 +508,7 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
               </p>{" "}
               <FinePrint summary="Why every consulate's figures, and how they're counted" className="mt-3">
                 <p>
-                  {`Too few people have reported ${post.name} yet for figures of its own. These count every consulate together, each person once, from community sheets and this site, and a step that's mostly one consulate's cases names it. They're self-reported and unchecked, and the figures for ${post.name} alone replace them once enough people report it.`}
+                  {`Too few people have reported ${post.name} yet for figures of its own. These count every consulate together, each person once, from what people posted publicly and shared here, and a step that's mostly one consulate's cases names it. They're self-reported and unchecked, and the figures for ${post.name} alone replace them once enough people report it.`}
                 </p>
               </FinePrint>
             </section>

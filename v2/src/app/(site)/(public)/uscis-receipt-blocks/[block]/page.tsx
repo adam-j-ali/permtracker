@@ -323,7 +323,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           <p>
             {doc || !online
               ? "The sample has no cases in this block yet. The nearest blocks with cases:"
-              : "The sample's first figures load overnight."}
+              : "The sample's first figures aren't in yet."}
           </p>{" "}
           <NeighbourLinks near={near} />
         </div>
@@ -368,7 +368,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                   <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatInt(total)}</p>{" "}
                   <p className="mt-2 text-base">
                     Across {forms.length} {forms.length === 1 ? "form" : "forms"}, each counted at its newest status.
-                    {coverage.every ? null : " Only numbers checked one by one or drawn at random count here, so numbers people typed in don't bend the shares."}
+                    {coverage.every ? null : " Numbers people typed in don't count toward the shares."}
                   </p>{" "}
                   <p className="mt-3 text-base">
                     <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></Link>
@@ -505,7 +505,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
               ? "Every number in this block was checked, so these are counts of its cases, not estimates from a sample. "
               : lead
                 ? "These are samples, so a share from few cases can be well off: its margin says how far. "
-                : "Not every number in this block has been checked, and the ones that were aren't a random draw from it, so these counts describe the cases checked so far. "}
+                : "Not every number in this block has been checked, so these counts describe the cases checked so far. "}
             USCIS doesn&apos;t decide strictly in receipt order. For your own case, use{" "}
             <Link href="/uscis-case-status" className="link">
               the USCIS case status page

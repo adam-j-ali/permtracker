@@ -56,7 +56,7 @@ export function dayMovesHeadline(doc: SampleDayMovesDoc | null): OfficialHeadlin
   return {
     value: doc.total.toLocaleString("en-US"),
     label: "USCIS cases that changed status in our sample",
-    note: `The cases our daily check of USCIS's Case Status page saw change status on ${day}, every block counted.`,
+    note: `The cases our check of USCIS's Case Status page saw change status on ${day}, every block counted.`,
     when: day,
     href: "/uscis-decisions",
     kind: "measured",

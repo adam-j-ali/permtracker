@@ -236,7 +236,7 @@ function sandboxEntity(kind: keyof typeof ENTITIES, slug: string): ReadResult<Re
 const SAMPLE_QUEUE = {
   perm: {
     asOf: AS_OF,
-    decidingNow: { month: "2026-02", asOf: AS_OF, source: "PERM Tracker's daily check of DOL's case status" },
+    decidingNow: { month: "2026-02", asOf: AS_OF, source: "PERM Tracker's check of DOL's case status" },
     howLong: "The cases DOL decided in November 2026 had waited 8.0 months from filing at the median, by PERM Tracker's daily count.",
     oldestOpenMonth: "2026-01",
     pending: 18_590,

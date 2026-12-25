@@ -16,7 +16,7 @@ export const READ_WORDS = {
   estimateDecision:
     "When a pending PERM case, PERM wage request or H-2A, H-2B or CW-1 application is likely to be decided, with the range and caveats. An estimate from DOL's measured pace, never a promise: show the caveats with the date.",
   getQueue:
-    "DOL only (PERM, prevailing wage, H-2A, H-2B, CW-1): processing times, the PERM filing month it's deciding now (perm.decidingNow, from our daily check: DOL stopped printing one on Oct 31 2026), cases waiting (perm.pending, and by filing month) and decided on each of the last 14 days (perm.decidedByDay).",
+    "DOL only (PERM, prevailing wage, H-2A, H-2B, CW-1): processing times, the PERM filing month it's deciding now (perm.decidingNow, from our check: DOL stopped printing one on Oct 31 2026), cases waiting (perm.pending, and by filing month) and decided on each of the last 14 days (perm.decidedByDay).",
   getVisaBulletin: "The State Department's visa bulletin: employment and family charts, final action dates and dates for filing.",
   searchNames: "Finds employers, law firms or occupations whose name matches, best first, each with its PERM record and the slug",
   permRecord:
@@ -45,7 +45,7 @@ export const READ_WORDS = {
     "How long each green card, OPT, H-4 or I-539 step took for people who reported their own cases, each counted once: median and quartile days by month, and who's still waiting. Employment-based unless basis is family; the two are never mixed.",
   selfReported: "Self-reported: say so when quoting it.",
   getAccuracy:
-    "How close PERM Tracker's estimates land: each one's check, the nightly PERM backtest on real decisions and the daily graded sample. Quote a figure with its basis.",
+    "How close PERM Tracker's estimates land: each one's check, the PERM backtest on real decisions and the daily graded sample. Quote a figure with its basis.",
 } as const;
 
 const W = READ_WORDS;

@@ -40,7 +40,7 @@ import { PagePicture } from "@/components/ui/page-picture";
 // The title holds the page's one name (src/lib/siteMap.ts), then the phrase people search for it.
 const TITLE = "Wage Request Wait: PWD Processing Time";
 const DESCRIPTION =
-  "How long a prevailing wage request takes now, the likely day yours is decided and how many sit ahead of it, from our daily check of DOL.";
+  "How long a prevailing wage request takes now, the likely day yours is decided and how many sit ahead of it, from our check of DOL.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -72,7 +72,7 @@ const FAQS = [
   },
   {
     q: "How is the estimate worked out?",
-    a: "From our daily check of DOL's case status. It counts the PERM wage requests still in process that were filed before yours and divides them by how many DOL has been finishing a working day, counted in the days DOL works. The range is how far earlier estimates landed from the day DOL decided, or DOL's fastest and slowest recent pace where too few have been tested. DOL's own table counts pending requests by month only, which is why the month box shows how many are ahead.",
+    a: "From our check of DOL's case status. It counts the PERM wage requests still in process that were filed before yours and divides them by how many DOL has been finishing a working day, counted in the days DOL works. The range is how far earlier estimates landed from the day DOL decided, or DOL's fastest and slowest recent pace where too few have been tested. DOL's own table counts pending requests by month only, which is why the month box shows how many are ahead.",
   },
   {
     q: "What’s the difference between the OEWS and non-OEWS queues?",

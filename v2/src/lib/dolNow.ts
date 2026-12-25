@@ -237,7 +237,7 @@ export function pwdWaitFaq(n: DolPwdNow): { q: string; a: string } {
   const other = n.otherFrontier ? ` Requests that rely on a wage source other than OEWS, like an employer's survey, are on ${n.otherFrontier}.` : "";
   return {
     q: "How long is DOL taking to issue prevailing wage determinations?",
-    a: `${pwdSentence(n)}${other} Put in the day yours was filed above for a date from our daily check of DOL's case status.`,
+    a: `${pwdSentence(n)}${other} Put in the day yours was filed above for a date from our check of DOL's case status.`,
   };
 }
 

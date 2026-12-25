@@ -44,7 +44,7 @@ export function OtherJobsTile({ jobs, dol, asOf }: {
           ? `DOL works these apart from PERM's. By its own table it's on ${on.join(", and ")}.`
           : "DOL works these apart from PERM's."
       }
-      foot={`By month filed, from our daily check of DOL's case status${asOf ? `, ${longDate(asOf)}` : ""}. The case numbers start P-200 to P-203.`}
+      foot={`By month filed, from our check of DOL's case status${asOf ? `, ${longDate(asOf)}` : ""}. The case numbers start P-200 to P-203.`}
     >
       {columns.length > 1 ? (
         <ColumnChart

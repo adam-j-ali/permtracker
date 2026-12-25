@@ -422,7 +422,7 @@ CaseStatusChanged.PreviewProps = {
     { label: "Pending cases filed earlier", value: "63,603" },
   ],
   contextProvenance:
-    "Counted from DOL's own case status, checked daily, as of August 26, 2026.",
+    "Counted from DOL's own case status, as of August 26, 2026.",
   rfiRows: [
     { label: "Resolved RFIs observed", value: "2,151" },
     { label: "Of those, ended certified", value: "1,799" },

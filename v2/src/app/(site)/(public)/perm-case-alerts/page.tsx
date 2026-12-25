@@ -73,7 +73,7 @@ const FAQS = [
   },
   {
     q: "How quickly will I hear when my PERM case changes?",
-    a: "Within minutes on a weekday. A watched case is checked against DOL's record every 5 minutes from 7 AM to 9 PM Eastern on weekdays, and every half hour otherwise, and a status change is emailed at once. DOL emails the employer's attorney itself, so the attorney may still hear first.",
+    a: "A status change is emailed, usually within minutes on weekdays. DOL emails the employer's attorney itself, so the attorney may still hear first.",
   },
   {
     q: "Will you fill my inbox?",
@@ -85,7 +85,7 @@ const FAQS = [
   },
   {
     q: "Can I get alerts for my USCIS receipt too?",
-    a: "Yes. Enter the receipt number from the I-797 notice in the USCIS receipt box on this page. We check it with USCIS every hour and after USCIS's overnight updates, and email you when its status changes. Each email says when we checked.",
+    a: "Yes. Enter the receipt number from the I-797 notice in the USCIS receipt box on this page. We email you when its status changes, usually within the hour. Each email says when we checked.",
   },
   {
     q: "What happens after DOL decides my case?",

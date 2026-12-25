@@ -351,8 +351,7 @@ export default async function PermRfiAuditPage() {
                   <p>
                     The frozen half of these outcomes covers a watch list of{" "}
                     {funnel.totalTracked.toLocaleString()} cases. The half we
-                    observe ourselves comes from our own sweep of every PERM
-                    case. Both are smaller than the{" "}
+                    observe ourselves covers every PERM case. Both are smaller than the{" "}
                     {pending.toLocaleString()} pending cases counted above.
                   </p>
                 </FinePrint>
@@ -371,7 +370,7 @@ export default async function PermRfiAuditPage() {
             title="What happens next, step by step"
             lede={
               <>
-                From our own sweep of every PERM case: the RFIs we watched DOL issue, how long the reply and the
+                Across every PERM case: the RFIs we watched DOL issue, how long the reply and the
                 decision took, and where every review step leads.
               </>
             }
@@ -423,7 +422,7 @@ export default async function PermRfiAuditPage() {
                   {workingMonth ? (
                     <>
                       , {workingMonth === busiestRfiMonth ? "the month" : "while"}{" "}
-                      {permLine ? `our daily check of ${monthDay(permLine.asOf) ?? permLine.asOf} finds` : `DOL's own table${dol?.permAsOf ? ` of ${dol.permAsOf}` : ""} names`}{" "}
+                      {permLine ? `our check of ${monthDay(permLine.asOf) ?? permLine.asOf} finds` : `DOL's own table${dol?.permAsOf ? ` of ${dol.permAsOf}` : ""} names`}{" "}
                       {workingMonth === busiestRfiMonth ? (
                         "DOL deciding"
                       ) : (
@@ -448,7 +447,7 @@ export default async function PermRfiAuditPage() {
               <Link href="/perm-decision-activity" className="link">
                 decision activity
               </Link>{" "}
-              page, from when the sweep started.
+              page, from when our record starts.
             </p>
           </FinePrint>
         </Section>
@@ -777,8 +776,7 @@ function Limits({
         Each case in this snapshot carries one reading, so these counts can&rsquo;t
         show a case entering or leaving a stage. Counting how many are at a
         stage today is possible. Counting how many arrived last month isn&rsquo;t,
-        because the record of stage changes only starts when our daily sweep
-        did.
+        because our record of stage changes only goes back so far.
       </Limit>
       <Limit head="How long your RFI will take to resolve">
         The median in the outcome tally covers{" "}

@@ -114,7 +114,7 @@ export function SampleRfe({ doc, steps }: { doc: SampleRfeDoc | null; steps: Ste
               : "The days count only requests we saw arrive."}
           </li>{" "}
           <li>
-            We read blocks of neighbouring receipt numbers, so the margin is worked out over blocks, which makes it wider.
+            The margin allows for how the sample is drawn, which makes it wider.
           </li>
         </ul>
       </CaveatFold>{" "}

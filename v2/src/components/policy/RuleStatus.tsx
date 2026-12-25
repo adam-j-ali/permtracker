@@ -35,8 +35,7 @@ export async function RuleStatus({ rin }: { rin: string }) {
     <div className="not-prose prose-reset my-8">
       <RuleCard as="div" rule={rule} today={today} count={rule.proposedDocument ? counts.get(rule.proposedDocument) : undefined} />{" "}
       <p className="mt-3 text-sm text-soft">
-        From OIRA&apos;s review record, the Federal Register&apos;s public inspection list and the Register itself. We read
-        them every 30 minutes, and this page changes the run one of them does.
+        From OIRA&apos;s review record, the Federal Register&apos;s public inspection list and the Register itself.
       </p>
     </div>
   );

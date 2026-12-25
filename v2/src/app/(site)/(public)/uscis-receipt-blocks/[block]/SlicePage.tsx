@@ -209,7 +209,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
         </section>
       ) : (
         <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
-          <p>{asOf ? "The sample has no cases in this range yet." : "The sample's first figures load overnight."}</p>
+          <p>{asOf ? "The sample has no cases in this range yet." : "The sample's first figures aren't in yet."}</p>
         </div>
       )}
 
@@ -290,7 +290,7 @@ export async function slicePage(slice: ParsedSlice): Promise<ReactElement> {
           <p className="text-base leading-relaxed">
             {complete
               ? "Every number in this range was checked, so these are exact counts of its cases. "
-              : "Not every number in this range has been checked, and the ones that were aren't a random draw from it, so these counts describe the cases checked so far. "}
+              : "Not every number in this range has been checked, so these counts describe the cases checked so far. "}
             USCIS doesn&apos;t decide strictly in receipt order. For your own case, use{" "}
             <Link href="/uscis-case-status" className="link">
               the USCIS case status page

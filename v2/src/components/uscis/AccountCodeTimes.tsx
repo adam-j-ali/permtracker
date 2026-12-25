@@ -25,7 +25,7 @@ export async function AccountCodeTimes() {
         When people saw each code
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-        From the timelines people shared here and the FTA1 days in public community sheets, each person counted once per
+        From the timelines people shared here and the FTA1 days people posted publicly, each person counted once per
         code, as of {longDate(view.asOf)}. A code
         shows once {view.floor} people saw it, and days from the form&apos;s filing once {view.floor} dated both.
       </p>{" "}

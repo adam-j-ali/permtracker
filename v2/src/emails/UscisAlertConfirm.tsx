@@ -114,8 +114,7 @@ export function UscisAlertConfirm({
           : "If that’s your receipt, confirm below, and check it against your I-797 notice first. A typo watches someone else’s case, or nothing."}
       </Text>
       <Text className="em-text-secondary" style={styles.lag}>
-        We check each watched receipt with USCIS every hour and after USCIS&rsquo;s
-        overnight updates, and email you when its status changes. Today&rsquo;s status isn&rsquo;t emailed: you
+        We email you when a watched receipt&rsquo;s status changes, usually within the hour. Today&rsquo;s status isn&rsquo;t emailed: you
         already know it. Every email says when we checked.
       </Text>
 

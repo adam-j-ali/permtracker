@@ -104,7 +104,7 @@ export function emptyWords(e: Empty, label: string, s: StepSeries): string {
     case "off":
       return `${label} isn't a DOL working day.`;
     case "missing":
-      return `Nobody counted ${label}: neither DOL's file nor our daily check holds it. It isn't a zero.`;
+      return `Nobody counted ${label}: neither DOL's file nor our check holds it. It isn't a zero.`;
     case "not-read":
       return "Today's first count hasn't run yet.";
   }

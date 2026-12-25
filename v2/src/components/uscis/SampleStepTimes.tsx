@@ -86,7 +86,7 @@ export function SampleStepTimes({
       )}{" "}
       <FinePrint summary="How these are counted" className="mt-4">
         <p>
-          Our sample looks again every week at each pending case it has read, so a change shows within a week. A case
+          A change can take a week to show. A case
           still waiting counts as at least that long, so the slow cases count too.
         </p>
       </FinePrint>{" "}

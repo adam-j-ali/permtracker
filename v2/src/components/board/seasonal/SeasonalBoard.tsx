@@ -628,7 +628,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
               </p>{" "}
               <p>
                 {keepWhole(
-                  "DOL decides through its working day, and our check reads its case status once a day, early the next morning, so each day's count is whole the morning after. A job order's approval is its own step and isn't counted as a decision: those come on weekends and holidays too.",
+                  "DOL decides through its working day, so each day's count is whole the morning after. A job order's approval is its own step and isn't counted as a decision: those come on weekends and holidays too.",
                 )}
               </p>{" "}
               <p>
@@ -643,7 +643,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
                 {keepWhole(
-                  "The pick counts applications, the record DOL's published files hold, so both halves count one thing. A decision counts on the day DOL made it: from DOL's files through their last day, and from our own daily check after that.",
+                  "The pick counts applications, the record DOL's published files hold, so both halves count one thing. A decision counts on the day DOL made it: from DOL's files through their last day, and from our own check after that.",
                 )}{" "}
                 {keepWhole(
                   "Here our check's record covers only its newest five weeks, so the days between DOL's files and those aren't counted. A day neither record holds is said as not counted, never as a zero.",
@@ -651,7 +651,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
               </p>{" "}
               <p>
                 {keepWhole(
-                  "Filings count by the day each application was filed, from our check of DOL's case-status service. A recent month keeps growing for a while, because our check finds a filing once its walk of DOL's case numbers reaches it.",
+                  "Filings count by the day each application was filed, from DOL's case status. A recent month keeps growing for a while, as new filings are still showing up.",
                 )}
               </p>{" "}
               <p>

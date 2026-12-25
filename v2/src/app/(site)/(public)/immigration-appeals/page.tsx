@@ -135,7 +135,7 @@ export default async function ImmigrationAppealsPage() {
         <div className="pt-10 sm:pt-12" />
         <PagePicture name="scales" />{" "}
         <h1 className={PAGE_TITLE}>{H1}</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The appeal figures load from EOIR&apos;s case file overnight.</p>
+        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The appeal figures from EOIR&apos;s case file aren&apos;t in yet.</p>
       </div>
     );
   }

@@ -226,7 +226,7 @@ describe("the person's place in line", () => {
     expect(place.behind ?? null).toEqual(own.perm.percentBehind === null ? null : { figure: `${own.perm.percentBehind}%`, words: "of DOL's line is behind you" });
     expect(place.lines).toEqual([
       roadEstimateLines(own, (d) => shortDate(d) ?? d, today).perm,
-      "Counted from our check of DOL's case records on Oct 28, 2026.",
+      "Counted from DOL's case records on Oct 28, 2026.",
     ]);
     // The card prints the daily pace beside the months ahead, so the source line never says it a second time.
     expect(place.months?.length).toBeGreaterThan(0);

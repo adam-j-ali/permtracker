@@ -30,12 +30,12 @@ export function SeenDecision({
     const act = /withdr/i.test(status) ? "it was withdrawn" : "DOL decided it";
     return seen.from ? (
       <>
-        Our {daily ? "daily check" : "check"} saw it move from {prettyStatus(seen.from)} that day, so {act}{" "}
+        Our check saw it move from {prettyStatus(seen.from)} that day, so {act}{" "}
         {daily ? "then or just before" : "by then"}. {later}
       </>
     ) : (
       <>
-        That&apos;s the first day our {daily ? "daily check" : "check"} saw the case, so {act} by then. {later}
+        That&apos;s the first day our check saw the case, so {act} by then. {later}
       </>
     );
   }
@@ -45,12 +45,12 @@ export function SeenDecision({
     <>
       {seen.from ? (
         <>
-          {ended} {daily ? "on or just before" : "by"} {formatAsOf(seen.day)}, when our {daily ? "daily check" : "check"} saw it
+          {ended} {daily ? "on or just before" : "by"} {formatAsOf(seen.day)}, when our check saw it
           move from {prettyStatus(seen.from)}
         </>
       ) : (
         <>
-          {ended} by {formatAsOf(seen.day)}, the first day our {daily ? "daily check" : "check"} saw the case
+          {ended} by {formatAsOf(seen.day)}, the first day our check saw the case
         </>
       )}
       {took > 0 ? <>, {formatInt(took)} days after filing</> : null}. {later}

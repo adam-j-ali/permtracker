@@ -92,7 +92,7 @@ export default async function IceDetentionPage() {
         <div className="pt-10 sm:pt-12" />
         <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>ICE detention</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The detention figures load from ICE&apos;s workbooks overnight.</p>
+        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The detention figures from ICE&apos;s workbooks aren&apos;t in yet.</p>
       </div>
     );
   }

@@ -90,7 +90,7 @@ export async function ReconsiderationNow({ part = "all" }: { part?: "all" | "dol
           <p className="text-sm font-bold text-muted-foreground">Our own record{since ? `, since ${since}` : ""}</p>{" "}
           {watched ? (
             <p className="mt-1">
-              Of the {formatInt(watched.eligible)} requests our daily check watched arrive and has followed for at
+              Of the {formatInt(watched.eligible)} requests our check watched arrive and has followed for at
               least {watched.days} days,{" "}
               <b className="font-bold">
                 {formatInt(watched.left)} ({formatShareOf(watched.left, watched.eligible)}) had an answer by then

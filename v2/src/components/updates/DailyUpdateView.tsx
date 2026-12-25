@@ -283,7 +283,7 @@ export function DailyUpdateView({
             <LiveTag at={checkedAt} className="mr-2" />
             {daytime ? (
               <>
-                These counts can still rise: the cases DOL is deciding are read every 15 minutes until 8 PM Eastern.
+                These counts can still rise until DOL&apos;s working day ends.
                 {checkedAt ? ` The last read finished ${checkedLabel(checkedAt)}.` : ""}
               </>
             ) : (

@@ -35,5 +35,5 @@ export function permLineNote(line: PermLine, dol: { month: string | null; asOf: 
  * goes beside it in the month's note (permLineNote), never in this sentence.
  */
 export function permLineSentence(line: PermLine): string {
-  return `DOL is deciding PERM cases filed in ${formatMonth(line.month) ?? line.month}, by our daily check of ${longDate(line.asOf)}.`;
+  return `DOL is deciding PERM cases filed in ${formatMonth(line.month) ?? line.month}, by our check of ${longDate(line.asOf)}.`;
 }

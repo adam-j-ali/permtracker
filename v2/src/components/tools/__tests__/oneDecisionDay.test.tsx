@@ -27,7 +27,7 @@ describe.each(Object.entries(CHECKS))("a decision first seen by the %s check", (
     expect(statusDates(row).since).toBe(DAY);
     expect(statusSourceLine(row, fmt)).toBe(`Our check first saw this status on <${DAY}>`);
     expect(statusRecordRows(row, fmt)).toEqual([{ label: "First seen in this status", value: `<${DAY}>` }]);
-    expect(render(<SeenDecision status="CERTIFIED" seen={seen} />).container.textContent).toContain("on or just before December 22, 2026, when our daily check saw it");
+    expect(render(<SeenDecision status="CERTIFIED" seen={seen} />).container.textContent).toContain("on or just before December 22, 2026, when our check saw it");
   });
 
   it("gives way to DOL's own day everywhere once DOL prints it", () => {

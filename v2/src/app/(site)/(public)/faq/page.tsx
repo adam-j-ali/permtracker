@@ -145,7 +145,7 @@ const faqData = [
       {
         question: "Where do the processing time numbers come from?",
         answer:
-          "Straight from the Department of Labor. The average days come from DOL's own published processing times, read every day. DOL stopped printing the month it's reviewing on October 31, 2026, so the queue position comes from our own daily check of DOL's case-status service. DOL's quarterly disclosure files supply the medians: every decided case in them, combined and de-duplicated by case number. The methodology page gives their count, and lists every source and how each figure is built.",
+          "Straight from the Department of Labor. The average days come from DOL's own published processing times. DOL stopped printing the month it's reviewing on October 31, 2026, so the queue position comes from DOL's case status. DOL's quarterly disclosure files supply the medians: every decided case in them, combined and de-duplicated by case number. The methodology page gives their count, and lists every source and how each figure is built.",
       },
       {
         question: "Which states file the most PERM cases?",

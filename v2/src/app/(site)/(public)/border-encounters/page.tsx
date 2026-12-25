@@ -73,7 +73,7 @@ export default async function BorderEncountersPage() {
         <div className="pt-10 sm:pt-12" />
         <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>Border encounters</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The encounter figures load from CBP&apos;s files overnight.</p>
+        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The encounter figures from CBP&apos;s files aren&apos;t in yet.</p>
       </div>
     );
   }

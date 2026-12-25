@@ -330,7 +330,7 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
               ) : watchOff ? (
                 "Watch is off for this case."
               ) : (
-                "Not seen on DOL yet. We check on weekdays."
+                "Not seen on DOL yet."
               )}
             </span>{" "}
             <WatchToggle caseId={caseData._id} enabled={!watchOff} />

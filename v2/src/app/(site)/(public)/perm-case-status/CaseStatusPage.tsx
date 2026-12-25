@@ -63,7 +63,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "@/lib/search/limits";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { caseChecksPerDay } from "@/lib/sweepSchedule";
 import { easternDay } from "@convex/lib/time";
 import { GuidesFor } from "@/components/content/GuidesFor";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -134,7 +133,7 @@ const FAQS = [
   },
   {
     q: "Can I get an email when my PERM case status changes?",
-    a: "Yes, free and with no account. A watched case is checked against DOL's record every 5 minutes on weekdays from 7 AM to 9 PM Eastern, and every half hour otherwise. A status change is emailed at once. The watch carries on for a year after DOL decides, in case of an appeal or a reversal. Every email has a one-click way to stop. Wage requests and H-1B LCAs work the same way.",
+    a: "Yes, free and with no account. A status change is emailed, usually within minutes on weekdays. The watch carries on for a year after DOL decides, in case of an appeal or a reversal. Every email has a one-click way to stop. Wage requests and H-1B LCAs work the same way.",
   },
   {
     q: "How long does PERM take right now?",
@@ -146,7 +145,7 @@ const FAQS = [
   },
   {
     q: "Is this DOL's official status?",
-    a: "It's DOL's own record, read from its case-status search: every pending case several times a day, every case at least once a day, and a case someone has an alert on every 5 minutes on weekdays. DOL publishes no documented API for it, so this is the same endpoint its search page uses. Between checks, a newly decided case shows at DOL first. DOL is the authority for any single case.",
+    a: "It's DOL's own status for the case, shown with the date it's from. A newly decided case can show at DOL first. DOL is the authority for any single case.",
   },
   {
     q: "Is the estimated decision date a prediction for my case?",
@@ -309,9 +308,9 @@ export async function CaseStatusPage({ raw }: { raw: string | undefined }) {
 
       <GuidesFor page="/perm-case-status" />{" "}
       <DataProvenance datasets={["perm-case-status", "perm-cases", "processing-times"]} />
-      <MoreText gist="Read from DOL's own case-status search, every case daily. DOL is the authority." className="mt-2">
+      <MoreText gist="From DOL's own case status. DOL is the authority." className="mt-2">
         <p className="text-sm text-muted-foreground">
-          These statuses come straight from DOL&apos;s FLAG case-status search, which answers a batch lookup. We run it against every case once a day, against every undecided PERM case {caseChecksPerDay()}, and against cases with an alert on them every 5 minutes on weekdays from 7 AM to 9 PM Eastern (every half hour at other times). DOL publishes no documented or supported API for this, so we read the same endpoint its own search page uses. Each case shows the date our check saw it, so its status is a snapshot from then. DOL is the authority for any case, and this page never stands in for its determination letter.{" "}
+          Each case shows the date its status is from, so it&apos;s a snapshot from then. DOL is the authority for any case, and this page never stands in for its determination letter.{" "}
           <a href="https://flag.dol.gov" rel="noopener noreferrer" className="link">
             Check it yourself at flag.dol.gov
           </a>

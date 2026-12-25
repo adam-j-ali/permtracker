@@ -383,7 +383,7 @@ export function FilterPanel({
         }}
       >
         <p className="text-sm text-soft">
-          Cases our daily check of DOL&apos;s live record saw move, from Aug 30, 2026 on.
+          Cases our check of DOL&apos;s live record saw move, from Aug 30, 2026 on.
         </p>{" "}
         <div className="mt-2 flex flex-wrap gap-2">
           {CHANGE_WINDOWS.map((w) => {
@@ -448,7 +448,7 @@ export function FilterPanel({
         }}
       >
         <p className="text-sm text-soft">
-          The receipts our daily sample of USCIS&apos;s case status checked. USCIS publishes no employer for a receipt.
+          The receipts our sample of USCIS&apos;s case status checked. USCIS publishes no employer for a receipt.
         </p>{" "}
         <p aria-hidden="true" className="mt-4 font-heading text-base font-bold">Form</p>{" "}
         <PickMany

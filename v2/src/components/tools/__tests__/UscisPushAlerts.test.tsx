@@ -51,7 +51,7 @@ describe("the browser choice for receipts and blocks", () => {
   it("sits under the receipt form when the page already read the receipt", async () => {
     render(<UscisWatchForm receipt={R} source="test" />);
     expect(await screen.findByText("Or a browser notification")).toBeTruthy();
-    expect(screen.getByText(/We check the receipt with USCIS every hour/)).toBeTruthy();
+    expect(screen.getByText(/status changes, usually within the hour/)).toBeTruthy();
   });
 
   it("waits for a whole receipt where the form asks for one", () => {

@@ -55,7 +55,7 @@ export function stageBasics(f: StageBasicsFigures): BasicsEntry[] {
           ? `DOL last posted a month for this step on ${formatAsOf(f.posted.asOf)}: it was working on requests from ${formatMonth(f.posted.month)}${f.posted.droppedAsOf ? `, and its page has left the line out since its ${formatAsOf(f.posted.droppedAsOf)} update` : ""}. `
           : "DOL doesn't publish a time for this step. "}
         {f.watched && f.watched.eligible > 0
-          ? `Of the ${formatInt(f.watched.eligible)} cases PERM Tracker's daily check saw arrive and has followed for at least ${f.watched.days} days, ${formatInt(f.watched.left)} (${pct(f.watched.left, f.watched.eligible)}) had left by then. `
+          ? `Of the ${formatInt(f.watched.eligible)} cases PERM Tracker's check saw arrive and has followed for at least ${f.watched.days} days, ${formatInt(f.watched.left)} (${pct(f.watched.left, f.watched.eligible)}) had left by then. `
           : ""}
         {f.median !== null
           ? `The ${formatInt(f.known)} cases waiting here now with a start on record have waited ${formatInt(f.median)} days so far, typically, and the longest ${formatInt(f.longest ?? f.median)}${asOf ? ` (as of ${asOf})` : ""}.`
@@ -70,7 +70,7 @@ export function stageBasics(f: StageBasicsFigures): BasicsEntry[] {
       q: `What happens to PERM cases after ${lower}?`,
       a: (
         <>
-          Since August 30, 2026, PERM Tracker&apos;s daily check has seen {formatInt(f.moves.total)} cases leave this
+          Since August 30, 2026, PERM Tracker&apos;s check has seen {formatInt(f.moves.total)} cases leave this
           step:{" "}
           {top.map((r, i) => `${i === 0 ? "" : i === top.length - 1 ? " and " : ", "}${pct(r.n, f.moves!.total)} ${lowerFirst(r.label)}`).join("")}
           . Every one of them is listed on this page, with the day it moved and how long it had waited.

@@ -187,7 +187,7 @@ function StaleLine({ r }: { r: DatasetFreshness }) {
           <b className="font-bold text-data-warn-ink">
             {keepWhole(label(r.dataset))} hasn&apos;t changed at its source{r.asOf ? ` since ${fmt(r.asOf)}` : ""}.
           </b>{" "}
-          We read it in the last day, so these are the newest figures it has posted. Source: {r.source}.
+          These are the newest figures it has posted. Source: {r.source}.
         </span>
       </p>
     );

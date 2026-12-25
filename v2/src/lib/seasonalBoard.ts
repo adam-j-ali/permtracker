@@ -230,7 +230,7 @@ export function seasonalReading(days: readonly SeasonalDay[], asOf: number | nul
 /** The reading in words: its label, the number, the note under it, and the working day before to set beside it. */
 export function seasonalReadingText(r: SeasonalReading): { label: string; value: string; note: string; before: string | null } {
   const last = r.last;
-  if (!last) return { label: "Decided on DOL's last working day", value: "Not read yet", note: "Our check reads DOL each morning.", before: null };
+  if (!last) return { label: "Decided on DOL's last working day", value: "Not read yet", note: "It shows the next morning.", before: null };
   const read = r.asOf !== null ? `, read at ${clockLabel(r.asOf)}${easternDay(r.asOf) === r.day ? " today" : ` on ${dayName(easternDay(r.asOf))}`}` : "";
   const parts = [
     last.certified ? `${formatInt(last.certified)} certified` : null,

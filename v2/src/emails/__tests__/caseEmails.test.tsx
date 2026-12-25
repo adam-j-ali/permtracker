@@ -371,14 +371,12 @@ describe("case email templates", () => {
     expect(undated).not.toContain("since at least");
   });
 
-  it("tells a new subscriber how often the case is checked, and for how long", async () => {
+  it("tells a new subscriber how soon a change is emailed, and for how long", async () => {
     const { confirm } = await renderAll();
-    // The expectation is set where expectations are set, and it must be the
-    // true one: since Oct 7 2026 watched cases are asked about every 5 minutes
-    // on weekdays and watched for a year after DOL decides (scripts/
-    // check_watched_cases.py, caseAlerts.ts WATCH_AFTER_DECISION_MS). It had
-    // said "re-checked in batches ... a few days" and "until it's decided".
-    expect(confirm).toContain("every 5 minutes on weekdays from 7 AM");
+    // The expectation is set where expectations are set: how soon a change is
+    // emailed, and that the watch runs for a year after DOL decides
+    // (caseAlerts.ts WATCH_AFTER_DECISION_MS).
+    expect(confirm).toContain("usually within minutes on weekdays");
     expect(confirm).toContain("for a year after");
     expect(confirm).not.toContain("re-checked in batches");
     expect(confirm).toContain("has shown the status");

@@ -19,7 +19,7 @@ export function ReceiptPushAlert({ receipt, className }: { receipt: string; clas
       stopPath="/uscis-alert/push/stop"
       fields={{ receipt }}
       summary="Or a browser notification"
-      explanation={`${ADDRESS} We check the receipt with USCIS every hour, and one notification goes out when its status changes. ${WAY_OUT}`}
+      explanation={`${ADDRESS} One notification goes out when the receipt's status changes, usually within the hour. ${WAY_OUT}`}
       onMessage="This browser will be notified when USCIS changes this receipt's status."
       className={className}
     />

@@ -44,7 +44,7 @@ describe("RfiPathFigure on the server", () => {
   it("starts before the RFI and gives the measured figures and the case page's dates in words", () => {
     expect(html).toContain("October 15, 2026: the case is in analyst review, in filing order.");
     expect(html).toContain("DOL gives the employer 30 days, to November 20, 2026.");
-    expect(html).toContain("Our sweep has watched 1,246 RFIs from their first day since August 27, 2026.");
+    expect(html).toContain("We've watched 1,246 RFIs from their first day since August 27, 2026.");
     expect(html).toContain("Half had left RFI status by day 31: DOL moves the case when its 30 days run out");
     expect(html).toContain("half were decided within 3 days of going back to review, and 3 in 4 within 9, over 610 decided cases.");
     expect(html).toContain("around November 24, 2026, between November 22, 2026 and December 5, 2026.");

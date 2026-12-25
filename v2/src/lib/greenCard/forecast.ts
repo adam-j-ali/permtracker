@@ -474,7 +474,7 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
       }
       // The card prints the daily pace beside its months; the source line says it only when the card doesn't.
       const paceWords = pace && place.perDay == null ? ` DOL decides about ${formatInt(Math.round(pace))} cases a day.` : "";
-      place.lines = [lines.perm!, `Counted from our check of DOL's case records${checked}.${paceWords}`];
+      place.lines = [lines.perm!, `Counted from DOL's case records${checked}.${paceWords}`];
     } else if (dol.step === "perm" && dol.perm.estimate?.kind === "no-date") place.lines = [dol.perm.estimate.note];
     else place.lines = ["Add your PERM's filing date or its DOL case number to the case, and this shows how many cases are ahead of yours."];
     out.push(place);
@@ -488,7 +488,7 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
       place.ahead = { figure: formatInt(Math.round(dol.pwd.requestsAhead)), words: "wage requests filed before yours, still in line" };
       const pct = pwdPercentBehind(input);
       if (pct !== null) place.behind = { figure: `${pct}%`, words: "of DOL's wage request line is behind you" };
-      place.lines = [lines.pwd!, `Counted from our check of DOL's records${checked}. DOL finishes about ${formatInt(Math.round(dol.pwd.pace))} a working day.`];
+      place.lines = [lines.pwd!, `Counted from DOL's records${checked}. DOL finishes about ${formatInt(Math.round(dol.pwd.pace))} a working day.`];
     } else place.lines = ["Add your wage request's filing date or its DOL case number to the case, and this shows how many requests are ahead of yours."];
     out.push(place);
   }

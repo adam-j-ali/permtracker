@@ -406,7 +406,7 @@ export function CaseStatusResult({
       {pastBar !== null && lateBar ? (
         <Notice title={`This case has waited ${formatInt(pastBar)} days, longer than most.`} tone="info">
           {" "}Of the {formatInt(lateBar.n)} PERM cases DOL decided in the last {lateBar.windowDays} days, 95 in 100 took{" "}
-          {formatInt(lateBar.days)} days or less, by our daily checks. DOL doesn&apos;t say why a case waits.
+          {formatInt(lateBar.days)} days or less, by our checks. DOL doesn&apos;t say why a case waits.
         </Notice>
       ) : null}
 
@@ -961,8 +961,8 @@ function Position({
           }
           source={
             publishedAsOf
-              ? `Per-case statuses from DOL's own case status system, checked daily, DOL queue position as of ${formatAsOf(publishedAsOf)}`
-              : "Per-case statuses from DOL's own case status system, checked daily"
+              ? `Per-case statuses from DOL's own case status system, DOL queue position as of ${formatAsOf(publishedAsOf)}`
+              : "Per-case statuses from DOL's own case status system"
           }
         >
           <CaseWall wall={wall} publishedFront={publishedFront} />
