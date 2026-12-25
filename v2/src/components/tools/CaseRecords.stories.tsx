@@ -46,9 +46,9 @@ export const ReceivedTheSameDay: Story = {
         total: 10,
         counts: { certified: 6, denied: 1, withdrawn: 1, aside: 1, inLine: 1 },
         nearby: [
-          { caseNumber: "G-100-26030-700001", status: "WITHDRAWN", employerName: null, group: "withdrawn", isThis: false },
-          { caseNumber: "G-100-26030-700002", status: "DENIED", employerName: null, group: "denied", isThis: false },
-          { caseNumber: "G-100-26030-700003", status: "CERTIFIED", employerName: null, group: "certified", isThis: true },
+          { caseNumber: "G-100-26030-700001", status: "WITHDRAWN", employerName: null, filedOn: "2026-01-30", group: "withdrawn", isThis: false },
+          { caseNumber: "G-100-26030-700002", status: "DENIED", employerName: null, filedOn: "2026-01-30", group: "denied", isThis: false },
+          { caseNumber: "G-100-26030-700003", status: "CERTIFIED", employerName: null, filedOn: "2026-01-30", group: "certified", isThis: true },
         ],
       }}
     />
