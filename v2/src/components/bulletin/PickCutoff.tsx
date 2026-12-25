@@ -77,6 +77,10 @@ export function PickCutoff({ rows, month }: { rows: readonly PickCutoffRow[]; mo
           {`Dates for filing: ${row?.datesForFiling ?? "not listed"}. From the State Department's ${month} visa bulletin.`}
         </p>
       </div>
+      {/* The next step sits under the answer, so the alert isn't a screenful of history away. */}
+      <a href="#bulletin-alert" className="link mt-2 inline-flex min-h-11 items-center">
+        Email me when the cutoff moves
+      </a>
     </div>
   );
 }
