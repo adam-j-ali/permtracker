@@ -8,6 +8,7 @@
  * @module
  */
 
+import { daysBetween } from "@convex/lib/time";
 import { formatInt } from "../../convex/lib/format";
 import { DAYS_PER_MONTH_2DP, easternDay } from "../../convex/lib/time";
 import { MONTH_NAMES } from "../../convex/lib/months";
@@ -125,6 +126,22 @@ export function daysAsApproxMonths(days: number | null | undefined): string | nu
   }
   const months = Math.round(days / DAYS_PER_MONTH_2DP);
   return `about ${months} month${months === 1 ? "" : "s"}`;
+}
+
+/**
+ * The time between two dates as people say it, in either order: whole years and months, or days under two months.
+ * "3 years, 2 months", "1 year", "45 days".
+ */
+export function spanWords(a: string, b: string): string {
+  const [from, to] = a <= b ? [a, b] : [b, a];
+  const [fy, fm, fd] = from.split("-").map(Number) as [number, number, number];
+  const [ty, tm, td] = to.split("-").map(Number) as [number, number, number];
+  const months = (ty - fy) * 12 + (tm - fm) - (td < fd ? 1 : 0);
+  const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+  if (months < 2) return count(daysBetween(from, to), "day");
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return [years > 0 ? count(years, "year") : "", rest > 0 ? count(rest, "month") : ""].filter(Boolean).join(", ");
 }
 
 /** Newest selectable filing month, on the Eastern calendar DOL files by, computed once per server render. */

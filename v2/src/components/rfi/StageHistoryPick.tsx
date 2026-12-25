@@ -24,6 +24,9 @@ export function StageHistoryPick({ stages }: { stages: { label: string; series: 
   if (days.length === 0) return null;
   const earliest = days[0]!;
   const newest = days[days.length - 1]!;
+  // A status with no case on any day counted draws no line at zero; it says so instead.
+  const drawn = all.filter((s) => s.points.some((p) => p.value > 0));
+  const empty = all.filter((s) => !s.points.some((p) => p.value > 0));
   const frame = pick ? timeFrameDays(pick, newest, earliest) : null;
   const set = (next: TimeFrame | null) => patchAddress({ counted: next ? timeFrameKey(next) : null });
   return (
@@ -32,7 +35,7 @@ export function StageHistoryPick({ stages }: { stages: { label: string; series: 
         <TimeFrameBoxes<TimeFrame | null> value={pick} onChange={set} today={newest} earliest={earliest} usual="Every day counted" />
       </div>{" "}
       <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
-        {all.map(({ label, series, points }) => {
+        {drawn.map(({ label, series, points }) => {
           const inside = frame ? points.filter((p) => p.date >= frame.from && p.date <= frame.to) : points;
           const last = inside[inside.length - 1];
           const first = inside[0];
@@ -57,6 +60,11 @@ export function StageHistoryPick({ stages }: { stages: { label: string; series: 
           );
         })}
       </ul>
+      {empty.map(({ label }) => (
+        <p key={label} className="mt-4 text-base text-soft">
+          {`No PERM case was at ${label} on any day counted, ${longDate(earliest) ?? earliest} to ${longDate(newest) ?? newest}.`}
+        </p>
+      ))}
     </div>
   );
 }

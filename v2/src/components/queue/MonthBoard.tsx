@@ -82,7 +82,7 @@ function MonthTile({ month: m, tall, base }: { month: HomeMonth; tall: number; b
   const words = (
     <>
       {m.isFront ? (
-        <span className="absolute -top-3 left-1.5 z-10 whitespace-nowrap bg-foreground px-1.5 text-sm font-semibold leading-5 text-background xl:static xl:order-1 xl:mb-1 xl:self-center">
+        <span className="absolute -top-3 left-1.5 z-10 whitespace-nowrap bg-foreground px-1.5 text-sm font-semibold leading-5 text-background xl:static xl:order-1 xl:mb-1 xl:self-stretch xl:-mx-[3px] xl:whitespace-normal xl:px-0 xl:text-center xl:leading-tight">
           DOL is here
         </span>
       ) : null}{" "}

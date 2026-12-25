@@ -102,7 +102,7 @@ export function RoadAsk({ cases }: { cases: readonly AskCase[] }): ReactNode {
               {one ? "It's someone else's" : "None of these"}
             </button>
           </div>{" "}
-          <p role="status" aria-live="polite" className="mt-2 min-h-5 text-sm">
+          <p role="status" aria-live="polite" className="mt-2 text-sm empty:mt-0">
             {saving ? "Saving..." : refusal ? <span className="text-destructive-text">{refusal}</span> : null}
           </p>
         </section>

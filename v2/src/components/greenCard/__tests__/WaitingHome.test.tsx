@@ -18,6 +18,7 @@ vi.mock("convex/react", async () => {
       return name === "users:currentUserProfile" ? null : name === "caseReceipts:mine" ? state.mine : name === "emailPrefs:mine" ? state.prefs : state.cases;
     },
     useMutation: () => vi.fn(),
+    useConvex: () => ({}),
   };
 });
 vi.mock("../YourGreenCardHome", () => ({
@@ -55,6 +56,18 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
     state.cases = [{ _id: "a1", ownRoad: true, caseBasis: "asylum", caseStatus: "i485", i589FilingDate: "2023-01-10", asylumDecisionDate: "2025-02-01", asylumOfficeOutcome: "granted" }];
     render(<WaitingHome />);
     expect(screen.getByText("Next: The card")).toBeInTheDocument();
+  });
+
+  it("says when under a road with no answer elsewhere, above the question about whose case it is", () => {
+    const entered = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10);
+    state.cases = [{ _id: "k1", ownRoad: true, caseBasis: "k1", k1FilingDate: "2026-01-05", k1ApprovalDate: "2026-08-01", k1EntryDate: entered }];
+    const { unmount } = render(<WaitingHome />);
+    expect(screen.getByText(/^Marry by .+ days left, counting today\.$/)).toBeInTheDocument();
+    unmount();
+    // The green card home's answer card speaks for the main green card road.
+    state.cases = [{ ...ROAD, i130FilingDate: "2026-01-05", caseBasis: "family" }];
+    render(<WaitingHome />);
+    expect(screen.queryByText(/Marry by|decided by|likely/)).toBeNull();
   });
 
   it("shows what the person follows when they follow receipts but have no road (Dec 10 2026: two follows were invisible)", () => {

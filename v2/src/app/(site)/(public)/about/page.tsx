@@ -77,6 +77,7 @@ import {
   YOUTUBE_URL,
 } from "@/lib/constants/externalLinks";
 import { SITE_URL } from "@/lib/constants/site";
+import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { GROUPS, LEARN_PAGES, PAGE_NAMES, SECTIONS, type SitePage } from "@/lib/siteMap";
@@ -459,13 +460,13 @@ export default async function AboutPage() {
             <ArrowRightIcon className="hidden size-8 lg:block" weight="bold" />
             <ArrowDownIcon className="size-8 lg:hidden" weight="bold" />
           </span>{" "}
-          <ul className="grid grid-cols-2 content-center gap-2 lg:grid-cols-1 [&>*]:min-w-0">
+          <ul className="grid grid-cols-1 content-center gap-2 sm:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
             {PAGES.map((pg) => (
               <Fragment key={pg.href}>
                 <li>
                   <Link
                     href={pg.href}
-                    className={buttonVariants({ variant: "outline", size: "lg", className: "h-auto min-h-11 w-full justify-between whitespace-normal py-2 text-left" })}
+                    className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-auto min-h-11 w-full justify-between whitespace-normal py-2 text-left")}
                   >
                     {keepWhole(pg.label)} <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" weight="bold" />
                   </Link>

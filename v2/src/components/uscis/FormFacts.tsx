@@ -41,7 +41,7 @@ export function FormFacts({ form, editions, today }: { form: string; editions: E
             ))}{" "}
             {f.fee.plus ? <dd className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(f.fee.plus)}{" "}</dd> : null}{" "}
             <dd>
-              <NewTabLink href={f.fee.source} className="min-h-11 text-base">
+              <NewTabLink href={f.fee.source} inline className="inline-block min-h-11 py-2.5 text-base">
                 <KeepWhole>{`Every ${form} fee, in USCIS's schedule`}</KeepWhole>
               </NewTabLink>
             </dd>{" "}
@@ -66,7 +66,7 @@ export function FormFacts({ form, editions, today }: { form: string; editions: E
           <div className={cell()}>
             <dt className="text-sm font-bold text-muted-foreground">Where to file{" "}</dt>{" "}
             <dd className="mt-1">
-              <NewTabLink href={f.whereToFile.href} className="min-h-11 text-base font-bold">
+              <NewTabLink href={f.whereToFile.href} inline className="inline-block min-h-11 py-2.5 text-base font-bold">
                 {keepWhole(f.whereToFile.label)}
               </NewTabLink>
             </dd>
@@ -76,7 +76,7 @@ export function FormFacts({ form, editions, today }: { form: string; editions: E
           <div className={cell("lg:col-span-3")}>
             <dt className="text-sm font-bold text-muted-foreground">What to send{" "}</dt>{" "}
             <dd className="mt-1">
-              <NewTabLink href={f.checklist.href} className="min-h-11 text-base font-bold">
+              <NewTabLink href={f.checklist.href} inline className="inline-block min-h-11 py-2.5 text-base font-bold">
                 <KeepWhole>{`USCIS's checklist for the ${form}${f.checklist.pdf ? " (PDF)" : ""}`}</KeepWhole>
               </NewTabLink>
             </dd>{" "}
@@ -86,7 +86,7 @@ export function FormFacts({ form, editions, today }: { form: string; editions: E
         <div className={cell("sm:col-span-2 lg:col-span-3")}>
           <dt className="text-sm font-bold text-muted-foreground">The form{" "}</dt>{" "}
           <dd className="mt-1">
-            <NewTabLink href={f.page.href} className="min-h-11 text-base font-bold">
+            <NewTabLink href={f.page.href} inline className="inline-block min-h-11 py-2.5 text-base font-bold">
               <KeepWhole>{`USCIS's ${form} page`}</KeepWhole>
             </NewTabLink>
           </dd>{" "}

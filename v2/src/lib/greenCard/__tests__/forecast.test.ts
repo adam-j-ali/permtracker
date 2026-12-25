@@ -267,6 +267,31 @@ describe("the person's place in line", () => {
       "Your priority date is the day your PERM is filed. Once that date is on your case, this shows whether your date is current.",
     ]);
     expect(lineAsk({ ...I140_CASE, countryOfBirth: undefined })).toBeNull();
+    // A case that starts at its petition never waits on a PERM, and one with no category yet is asked for it.
+    const line = (c: Partial<HomeCaseInput>) =>
+      home({ cases: [{ _id: "p", ownRoad: true, caseStatus: "i140", greenCardPath: "consular", ...c } as HomeCaseInput], plan: PLAN }).places!.find((p) => p.key === "line")?.lines;
+    expect(line({ caseBasis: "employment", ebCategory: "EB-2-NIW" })).toEqual([
+      "Your priority date is the day your I-140 is filed. Once that date is on your case, this shows whether your date is current.",
+    ]);
+    expect(line({ caseBasis: "employment", ebCategory: "EB-5" })?.[0]).toContain("your I-526 is filed");
+    expect(line({})).toEqual(["Add your green card category to the case, and this shows whether your date is current."]);
+  });
+
+  it("dates a national interest waiver's cutoff as an EB-2 PERM's with the same priority date: one line, one cutoff", () => {
+    const place = (c: Partial<HomeCaseInput>) =>
+      home({ cases: [{ ...I140_CASE, ...c } as HomeCaseInput], plan: PLAN, line: { peopleAhead: { low: 1000, mid: 1100, high: 1200 }, perYear: 2800, fy: 2026 } as never }).places!.find((p) => p.key === "line")!;
+    const perm = place({});
+    const niw = place({ ebCategory: "EB-2-NIW", eta9089FilingDate: undefined, i140FilingDate: "2025-09-01" });
+    expect(perm.lines[0]).toMatch(/should reach your priority date/);
+    expect(niw.lines).toEqual(perm.lines);
+    expect(niw.ahead).toEqual(perm.ahead);
+    expect(lineAsk({ ...I140_CASE, ebCategory: "EB-2-NIW", eta9089FilingDate: undefined, i140FilingDate: "2025-09-01" } as HomeCaseInput)).toEqual({ pd: "2025-09-01", category: "EB2", country: "india" });
+  });
+
+  it("says no estimate for an EB-1's cutoff, whose pace isn't counted, and never asks for its line", () => {
+    const eb1 = { ...I140_CASE, ebCategory: "EB-1A", eta9089FilingDate: undefined, i140FilingDate: "2025-09-01" } as HomeCaseInput;
+    expect(home({ cases: [eb1], plan: PLAN }).places!.find((p) => p.key === "line")!.lines[0]).toContain("We don't estimate yet when this category's cutoff reaches your date.");
+    expect(lineAsk(eb1)).toBeNull();
   });
 
   /** An F2A case born in Mexico: its I-130 filed in March 2023 and approved, waiting on the family chart. */

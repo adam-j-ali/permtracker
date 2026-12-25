@@ -12,7 +12,7 @@ import { Spinner } from "@/components/ui/spinner"
  * does. The lime one is the main action. The focus ring is the green ink,
  * shown for the keyboard only.
  */
-const buttonVariants = cva(
+const buttonStyles = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap font-heading text-sm font-bold border-2 transition-[color,background-color,border-color,box-shadow,transform] duration-150 cursor-pointer disabled:pointer-events-none disabled:cursor-not-allowed disabled:shadow-none [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive",
   {
     variants: {
@@ -49,6 +49,12 @@ const buttonVariants = cva(
 )
 
 /**
+ * The same look for a link. A class passed in takes the place of the button's own (`justify-start` over its
+ * `justify-center`), as on Button itself: cva alone leaves both, and the stylesheet's order picks one.
+ */
+const buttonVariants = (props?: Parameters<typeof buttonStyles>[0]): string => cn(buttonStyles(props))
+
+/**
  * Add to a button whose label is a name or a sentence, so a long one wraps on a phone instead of running past
  * its card: the height grows from 44px, and md:h-auto undoes the default size's md:h-10, which twMerge keeps
  * apart from h-auto. Use it as `cn(buttonVariants(...), BUTTON_WRAPS)`.
@@ -57,7 +63,7 @@ export const BUTTON_WRAPS = "h-auto min-h-11 md:h-auto max-w-full whitespace-nor
 
 export interface ButtonProps
   extends React.ComponentProps<"button">,
-    VariantProps<typeof buttonVariants> {
+    VariantProps<typeof buttonStyles> {
   asChild?: boolean
   loading?: boolean
   loadingText?: string
@@ -93,7 +99,7 @@ function Button({
       data-variant={variant}
       data-size={size}
       className={cn(
-        buttonVariants({ variant, size, className }),
+        buttonStyles({ variant, size, className }),
         // Disabled reads as disabled at full contrast: grey fill, grey ink, a
         // quieter border. Fading the whole control to 50% turned the lime into
         // a washed pastel with unreadable text. A loading button keeps its own

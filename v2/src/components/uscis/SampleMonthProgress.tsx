@@ -9,7 +9,7 @@ import { NoteBanner } from "@/components/ui/note";
 import { ReceiptMonthShare, type ReceiptMonthShareProps } from "@/components/uscis/ReceiptMonthShare";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
-import { buildFormMonthShare, monthRowId, type SampleMix } from "@/lib/uscisMonthShare";
+import { buildFormMonthShare, formMonthRow, monthRowId, type SampleMix } from "@/lib/uscisMonthShare";
 import {
   monthProgress,
   monthReached,
@@ -60,9 +60,14 @@ const tip = (r: MonthProgress) =>
     `${cases(r.counted)}${r.full ? ", every one checked" : " checked"}`,
   ].join("\n");
 
-/** One filing month's figures in a sentence, or null where the sample holds no such row. */
+/** Whether the page draws a row for this month: it lists only the newest ones. */
+export function monthHasRow(doc: SampleMonthsDoc, form: string, month: string): boolean {
+  return monthProgress(doc, form).some((row) => row.month === month);
+}
+
+/** One filing month's figures in a sentence, at any age (a shared link outlives the listed rows), or null where the sample holds none. */
 export function monthRowLine(doc: SampleMonthsDoc, form: string, month: string): string | null {
-  const r = monthProgress(doc, form).find((row) => row.month === month);
+  const r = formMonthRow(doc, form, month);
   if (!r) return null;
   const counted = r.full ? `of ${formatInt(r.counted)} online ${form}s, every one checked` : `of ${formatInt(r.counted)} online ${form}s we checked`;
   return `${monthWords(month)}: ${shareOf(r.approved, r.counted)} approved and ${shareOf(r.open, r.counted)} still open, ${counted}, as of ${formatAsOf(doc.as_of) ?? doc.as_of}.`;
