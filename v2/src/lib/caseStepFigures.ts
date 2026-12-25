@@ -304,8 +304,8 @@ export function dacaEadQuarterOf(q: FormQuarterRows | null): StepFiguresPayload[
 /** The I-130's two medians, for a citizen's immediate relatives and for every other relative. */
 export function i130QuarterOf(q: FormQuarterRows | null): StepFiguresPayload["i130Quarter"] {
   if (!q) return null;
-  const median = (title: string) => pickFormRow(q.forms, { form: "I-130", equals: `Petition for Alien Relative (${title})` })?.medianMonths ?? null;
-  const [immediate, other] = [median("Immediate Relative"), median("All Other Relative")];
+  const printed = (title: string) => pickFormRow(q.forms, { form: "I-130", equals: `Petition for Alien Relative (${title})` })?.medianMonths ?? null;
+  const [immediate, other] = [printed("Immediate Relative"), printed("All Other Relative")];
   return immediate === null && other === null ? null : { fy: q.fy, quarter: q.quarter, immediate, other };
 }
 
