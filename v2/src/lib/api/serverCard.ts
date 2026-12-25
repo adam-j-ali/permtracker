@@ -23,6 +23,8 @@ export function serverCardResponse(): Response {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": "*",
+      // A document for directories and assistants, open to them in robots.ts, never a search result.
+      "X-Robots-Tag": "noindex",
       "Cache-Control": "public, max-age=3600",
     },
   });
