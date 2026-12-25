@@ -5,7 +5,7 @@ import { federalOfficesOpen } from '../dates/closings';
 import { validateISODate } from '../dates';
 import { longDate } from '../../months';
 import { petitionFormOf, type EbCategory } from '../greenCard';
-import closed from '../../../../scripts/data/federal_closings.json';
+import closed from '../../../../scripts/data/federal_closings.json' with { type: 'json' };
 
 /**
  * The premium processing clock: the site's one rule for it, read by the public pages, the waiting side's road and case
