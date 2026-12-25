@@ -110,6 +110,10 @@ vi.mock("@/lib/db/socTitles", () => ({
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
 vi.mock("@/components/ui/list-pages", () => ({ ListPages: () => null }));
 vi.mock("@/lib/db/uscisSample", () => ({
+  getSampleNext: vi.fn(async () => ({
+    as_of: "2026-12-24", from: "2026-11-23", days: 31, window: 90, floor: 30,
+    entries: [{ form: null, status: "Case Was Received", moves: 400, timed: 0, next: [] }],
+  })),
   getSampleBlocks: vi.fn(async () => ({
     as_of: "2026-11-25",
     groups: [],
