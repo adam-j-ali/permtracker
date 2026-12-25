@@ -77,7 +77,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib_case_captions as cc  # noqa: E402
 from ingest_uscis_news import LostStructure, check_rows, plausible_day  # noqa: E402
 from lib_db import Database, et_today, missing_table, query_dicts, record_run, stamp_freshness  # noqa: E402
-from lib_policy_feed import expire_policy_page, record_quiet_run, topics_of, write_notices  # noqa: E402
+from lib_policy_feed import HIDDEN, expire_policy_page, record_quiet_run, topics_of, write_notices  # noqa: E402
 from lib_warn import is_unreachable  # noqa: E402
 
 SCRIPT = "ingest_court_opinions.py"
@@ -498,18 +498,34 @@ def stored_ids(db) -> set[str]:
     return got | set(cc.held_rows(db, SOURCE))
 
 
-def take_off_subject(db, items: list[dict]) -> int:
-    """Take off the refugee and asylum list the stored rulings this read finds are on another subject. A row that also
-    names a visa stays, and so does one this run didn't read: only the source's own caption can judge it."""
-    off = [f"cl-{i['id']}" for i in items if keep_result(i) == (False, OFF_SUBJECT)]
-    only = json.dumps([REFUGEE_TOPIC])
-    gone = 0
-    for num in off:
-        where = "WHERE document_number = ? AND source = ? AND topics = ?"
-        if db.scalar(f"SELECT 1 FROM policy_notices {where}", [num, SOURCE, only]):
-            db.execute(f"DELETE FROM policy_notices {where}", [num, SOURCE, only])
-            gone += 1
-    return gone
+def off_subject(item: dict) -> bool:
+    """Whether a list's own rule says this case is about something else: who the case is with, or what it names."""
+    if item.get("scotus"):
+        labor = SCOTUS_LABOR.search(item["name"]) and any(STRICT.match(m) for m in item["words"])
+        return item["court"] == SCOTUS and not (SCOTUS_PARTY.search(item["name"]) or labor)
+    return keep_result(item) == (False, OFF_SUBJECT)
+
+
+def mark_off_subject(db, items: list[dict]) -> tuple[int, int]:
+    """(hidden, shown again) among the stored rows this read judged. The row stays, with a mark every reader leaves out.
+    A row that also names a visa is never hidden, and neither is one this run didn't read: only the source's own caption
+    can judge it, since a stored title has names cut to initials."""
+    kept = {str(i["id"]) for i in items if keep_result(i)[0]}
+    off = {str(i["id"]) for i in items if off_subject(i)} - kept
+    hidden = shown = 0
+    where = "WHERE document_number = ? AND source = ?"
+    for num in sorted(off):
+        mine = f"{where} AND topics IN ('[]', ?) AND status IS NULL"
+        args = [f"cl-{num}", SOURCE, json.dumps([REFUGEE_TOPIC])]
+        if db.scalar(f"SELECT 1 FROM policy_notices {mine}", args):
+            db.execute(f"UPDATE policy_notices SET status = '{HIDDEN}' {mine}", args)
+            hidden += 1
+    for num in sorted(kept):
+        mine = f"{where} AND status = '{HIDDEN}'"
+        if db.scalar(f"SELECT 1 FROM policy_notices {mine}", [f"cl-{num}", SOURCE]):
+            db.execute(f"UPDATE policy_notices SET status = NULL {mine}", [f"cl-{num}", SOURCE])
+            shown += 1
+    return hidden, shown
 
 
 def ran_recently(db, now: float | None = None) -> bool:
@@ -595,13 +611,15 @@ def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None
             log(f"  HELD {row['publication_date']}  {why}")
         return 1 if got.status == "broken" else 0
 
-    written = held_written = gone = 0
+    written = held_written = marked = 0
     if got.status == "ok":
         res = write_notices(db, rows + court_rows, source=SOURCE)
         written = res.written
-        gone = take_off_subject(db, ref.items) if ref is not None and ref.status == "ok" else 0
-        if gone:
-            ref_note += f", {gone} taken off"
+        reads = [r.items for r in (got, ref, high) if r is not None and r.status == "ok"]
+        hidden, shown = mark_off_subject(db, [i for r in reads for i in r])
+        marked = hidden + shown
+        said = [f"{n} {what}" for n, what in ((hidden, "hidden as off subject"), (shown, "shown again")) if n]
+        ref_note = "; ".join(x for x in [ref_note, *said] if x)
         held_written = sum(cc.hold(db, SOURCE, row, cap, why) for row, cap, why in held)
         days = [r["publication_date"] for r in rows] + [
             row["publication_date"] for row, _c, _w in held if row["type"] == TYPE]
@@ -616,7 +634,7 @@ def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None
         note = (f"{counts['kept']} kept, {counts['held']} held of {counts['read']} on {got.pages} page(s), "
                 f"{written} written" + (f", {held_written} newly held" if held_written else "")
                 + (f"; {got.note}" if got.note else "") + (f"; {ref_note}" if ref_note else ""))
-    if (written or gone) and expire_policy_page(log) is False:
+    if (written or marked) and expire_policy_page(log) is False:
         note += "; policy page refresh refused"
     if got.status == "broken":
         record_run(db, SCRIPT, status="failed", rows_written=0, note=note, started_at=started)
@@ -630,7 +648,7 @@ def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None
             log(f"::warning::{held_written} caption(s) held for review (--held)")
         record_run(db, SCRIPT, status="ok", rows_written=written, note=note, started_at=started)
         return 0
-    record_quiet_run(db, SCRIPT, written=written + gone, note=note, started_at=started)
+    record_quiet_run(db, SCRIPT, written=written + marked, note=note, started_at=started)
     return 0
 
 

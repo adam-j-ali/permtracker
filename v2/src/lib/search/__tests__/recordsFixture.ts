@@ -213,7 +213,8 @@ function makePolicy(db: DatabaseSync): void {
       comments_close_on, citation, action, source, status) VALUES
       ('2026-25224', '2026-12-11', 'Rule', 'Improving Wage Protections', 'Raises the prevailing wage levels.', 'https://www.federalregister.gov/d/2026-25224',
         '["Employment and Training Administration", "Labor Department"]', '["Wages"]', 0, '2027-02-09', NULL, '91 FR 81505', 'Final rule.', 'federal-register', 'published'),
-      ('oflc-1', '2026-11-02', 'OFLC announcement', 'PERM processing update', NULL, 'u', '[]', '[]', 0, NULL, NULL, NULL, NULL, 'oflc', NULL);
+      ('oflc-1', '2026-11-02', 'OFLC announcement', 'PERM processing update', NULL, 'u', '[]', '[]', 0, NULL, NULL, NULL, NULL, 'oflc', NULL),
+      ('cl-d-1', '2026-12-20', 'Court filing', 'A case about something else', NULL, 'u', '[]', '[]', 0, NULL, NULL, NULL, NULL, 'courtlistener', 'off-subject');
 
     CREATE TABLE supreme_court_cases (docket TEXT PRIMARY KEY, term INTEGER NOT NULL, name TEXT NOT NULL, question TEXT, question_url TEXT,
       granted_on TEXT, argued_on TEXT, decided_on TEXT, result TEXT, outcome TEXT NOT NULL, summary TEXT, opinion_url TEXT, docket_url TEXT NOT NULL,

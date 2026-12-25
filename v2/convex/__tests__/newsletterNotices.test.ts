@@ -45,6 +45,7 @@ describe("readNotices", () => {
     expect(decided?.[0]).toContain("first_seen_at >= ?");
     expect(decided?.[0]).toContain("'-120 days'");
     expect(decided?.[0]).toContain("LIMIT 3");
+    expect(decided?.[0]).toContain("status IS NOT 'off-subject'");
     expect(decided?.[1]).toEqual([Date.parse("2026-10-20T04:00:00Z"), "2026-10-20"]);
     expect(got).toEqual([
       { title: "H.R. 2315, Fairness for High-Skilled Americans Act of 2025", url: "https://www.congress.gov/bill/119th-congress/house-bill/2315",

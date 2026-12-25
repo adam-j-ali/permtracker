@@ -1,5 +1,6 @@
 import "server-only";
 
+import { SHOWN_NOTICE } from "@convex/lib/policyNoticeMark";
 import { rows } from "./client";
 
 /**
@@ -119,7 +120,7 @@ export async function listPolicyNotices(limit = 3000): Promise<PolicyNotice[]> {
     "SELECT document_number, publication_date, type, title, abstract, html_url, agencies, topics, " +
       "effective_on, comments_close_on, comment_url, citation, action, dates, correction_of, pdf_url, " +
       "source, status, pi_filed, signing_date, superseded_by " +
-      "FROM policy_notices ORDER BY publication_date DESC, document_number DESC LIMIT ?",
+      `FROM policy_notices WHERE ${SHOWN_NOTICE} ORDER BY publication_date DESC, document_number DESC LIMIT ?`,
     [Math.min(Math.max(1, limit), 3000)],
   );
   return r.map((x) => ({

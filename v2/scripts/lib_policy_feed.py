@@ -99,6 +99,9 @@ SOURCES = ("federal-register", "public-inspection", "white-house", "oflc", "usci
 # A Register document's stage: on public inspection, published, or taken off
 # public inspection without being published.
 STATUSES = ("public-inspection", "published", "withdrawn")
+# A stored row about something else, kept and shown nowhere (convex/lib/policyNoticeMark.ts has the same word). A later
+# write of the row leaves the mark on; only the source's own rule takes it off.
+HIDDEN = "off-subject"
 
 BASE = ["document_number", "publication_date", "type", "title", "abstract", "html_url", "agencies", "topics"]
 LISTS = ("agencies", "topics")
