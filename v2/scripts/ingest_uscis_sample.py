@@ -1144,7 +1144,7 @@ def write_day_figures(db, cases_path: str | None, settled: dt.date | None) -> st
             f"{write_month_so_far(db, cases_path, today, settled):,} approvals this month, "
             f"{write_daily_moves(db, settled, today):,} changes by day, "
             f"{write_decision_letters(db, settled):,} decisions by receipt letters, "
-            f"{write_open_odds(db, open_csv, cases_path, settled):,} approvals out of the cases waiting")
+            f"{write_open_odds(db, open_csv, cases_path, settled, today):,} approvals out of the cases waiting")
 
 
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:

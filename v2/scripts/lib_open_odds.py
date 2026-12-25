@@ -1,14 +1,15 @@
-"""Who USCIS is approving out of the cases still waiting: for each form, by the month a case was filed, how many were
-waiting when the span began and how many of those were approved in it.
+"""Who USCIS is approving out of the cases still waiting, for each form: by the month a case was filed, and by the status
+it showed when the span began. How many were waiting then, and how many of those were approved in it.
 
-A count of approvals by filing month can't say this: a month with 300 approvals out of 90,000 waiting moves slower than
-one with 200 out of 2,000. It takes every waiting case looked at again, which the sample does.
+A count of approvals can't say this: a month with 300 approvals out of 90,000 waiting moves slower than one with 200 out
+of 2,000. It takes every waiting case looked at again, which the sample does.
 
-A case counts once, on its first decision in the span. One filed in or after the span's first month wasn't waiting when
-it began, so those months are left out. Counts only: no receipt number leaves the load.
+A case counts once, on its first decision after the span began. One filed in or after the span's first month wasn't
+waiting when it began, so those months are left out. Counts only: no receipt number leaves the load.
 """
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import json
 import os
@@ -22,45 +23,55 @@ WATCHED_FROM = "2026-11-30"
 FORM_FLOOR = 200
 KEY = "uscis_open_odds"
 OPEN = frozenset({"waiting", "rfe"})
-RECEIPT_LEN = 13
 
 MONTH_MIN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "floors.json"), encoding="utf-8"))["floors"]["share"]["min"]
 
-LEFT_SQL = ("SELECT receipt, to_grp FROM uscis_sample_events WHERE decided_on = ? "
-            "AND from_grp IN ('waiting', 'rfe') AND to_grp IN ('approved', 'denied', 'closed', 'withdrawn', 'revoked')")
+ENDED = frozenset({"approved", "denied", "closed", "withdrawn", "revoked"})
+# Every change seen on one day: a span and the days since are a few dozen indexed reads.
+CHANGES_SQL = "SELECT receipt, from_status, from_grp, to_grp, decided_on FROM uscis_sample_events WHERE on_day = ?"
 
 
 def span(settled: dt.date) -> tuple[dt.date, dt.date]:
     return max(dt.date.fromisoformat(WATCHED_FROM), settled - dt.timedelta(days=SPAN_DAYS - 1)), settled
 
 
-def count(lines: Iterable[str], left: dict[str, str], before: str) -> dict[str, list[list]]:
-    """{form: [[month filed, waiting when the span began, approved in it, ended another way], ...]}, oldest first, from
-    the cases file's lines (receipt, form, group, ..., month, kind). `left` is what became of each case decided in the
-    span; `before` is the span's first month, which is still filling."""
-    forms: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
-    for line in lines:
-        head, month, _kind = line.rstrip("\r\n").rsplit(",", 2)
-        if not month or month >= before:
-            continue
-        receipt, form, group = head.split(",", 3)[:3]
-        what = left.get(receipt)
-        if not what and group not in OPEN:
-            continue
-        row = forms[form][month]
-        row[0] += 1
-        if what:
-            row[1 if what == "approved" else 2] += 1
-    out = {}
-    for form, months in sorted(forms.items()):
-        if form and sum(r[1] for r in months.values()) >= FORM_FLOOR:
-            rows = [[m, *months[m]] for m in sorted(months) if months[m][0] >= MONTH_MIN]
-            if rows:
-                out[form] = rows
-    return out
+def read_changes(changes: Iterable[tuple], left: dict[str, tuple[str, str]], began: dict[str, str]) -> None:
+    """Take one day's changes, days in order: `began` keeps the status each case showed before its first change since the
+    span began, `left` the day and kind of its first decision."""
+    for receipt, from_status, from_grp, to_grp, decided_on in changes:
+        began.setdefault(receipt, from_status or "")
+        if from_grp in OPEN and to_grp in ENDED and decided_on:
+            left.setdefault(receipt, (decided_on, to_grp))
 
 
-def write_open_odds(db, open_csv, cases_path: str | None, settled: dt.date | None) -> int:
+def count(lines: Iterable[str], left: dict[str, tuple[str, str]], began: dict[str, str], first: str, last: str) -> dict:
+    """{"forms": {form: [[month filed, waiting when the span began, approved in it, ended another way], ...]},
+    "statuses": {form: [[status shown when it began, the same three], ...]}} from the cases file's lines (receipt, form,
+    group, status, ..., month, kind). Months run oldest first, statuses from the most cases."""
+    months: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
+    statuses: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
+    for cells in csv.reader(lines):
+        receipt, form, group, status = cells[:4]
+        month = cells[-2]
+        if not form or not month or month >= first[:7]:
+            continue
+        on, what = left.get(receipt, ("", ""))
+        # Decided before the span: it wasn't waiting. With no decision read, only a case still open was.
+        if (on < first) if what else (group not in OPEN):
+            continue
+        for row in (months[form][month], statuses[form][began.get(receipt, status)]):
+            row[0] += 1
+            if what and on <= last:
+                row[1 if what == "approved" else 2] += 1
+    shown = sorted(f for f, by in months.items() if sum(r[1] for r in by.values()) >= FORM_FLOOR)
+    return {
+        "forms": {f: rows for f in shown if (rows := [[m, *months[f][m]] for m in sorted(months[f]) if months[f][m][0] >= MONTH_MIN])},
+        "statuses": {f: rows for f in shown
+                     if (rows := sorted(([s, *r] for s, r in statuses[f].items() if s and r[0] >= MONTH_MIN), key=lambda r: (-r[1], r[0])))},
+    }
+
+
+def write_open_odds(db, open_csv, cases_path: str | None, settled: dt.date | None, today: dt.date) -> int:
     """Write 'uscis_open_odds' for the span to the last finished day; returns the approvals counted. Nothing to read
     keeps the last document."""
     from lib_db import query_rows, write_doc
@@ -68,15 +79,16 @@ def write_open_odds(db, open_csv, cases_path: str | None, settled: dt.date | Non
     if not cases_path or not settled or settled.isoformat() < WATCHED_FROM:
         return 0
     first, last = span(settled)
-    left: dict[str, str] = {}
-    for i in range((last - first).days + 1):
-        for receipt, what in query_rows(db, LEFT_SQL, [(first + dt.timedelta(days=i)).isoformat()]):
-            left.setdefault(str(receipt), str(what))
+    left: dict[str, tuple[str, str]] = {}
+    began: dict[str, str] = {}
+    # The file shows each case as it is now, so the changes are read to today, not to the span's end.
+    for i in range((today - first).days + 1):
+        read_changes(query_rows(db, CHANGES_SQL, [(first + dt.timedelta(days=i)).isoformat()]), left, began)
     if not left:
         return 0
     with open_csv(cases_path) as f:
         next(f, None)
-        forms = count(f, left, first.isoformat()[:7])
-    if forms:
-        write_doc(db, KEY, {"from": first.isoformat(), "to": last.isoformat(), "forms": forms})
-    return sum(r[2] for rows in forms.values() for r in rows)
+        got = count(f, left, began, first.isoformat(), last.isoformat())
+    if got["forms"]:
+        write_doc(db, KEY, {"from": first.isoformat(), "to": last.isoformat(), **got})
+    return sum(r[2] for rows in got["forms"].values() for r in rows)

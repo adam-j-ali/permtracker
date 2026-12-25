@@ -23,21 +23,35 @@ def line(form: str, group: str, month: str, status: str = "USCIS Is currently Pr
     return f'IOE{n:010d},{form},{group},"{status}",2026-12-20,2026-12-01,{month},online\n'
 
 
-rows = [line("I-485", "waiting", "2025-05") for _ in range(1000)] + [line("I-485", "rfe", "2025-05") for _ in range(10)]
-gone = [line("I-485", "approved", "2025-05") for _ in range(6)] + [line("I-485", "denied", "2025-05", "Case Was Denied, and mailed") for _ in range(4)]
+SPAN = ("2026-11-30", "2026-12-19")
+SET = "Interview Was Scheduled"
+rows = [line("I-485", "waiting", "2025-05") for _ in range(1000)] + [line("I-485", "rfe", "2025-05", "Request, for Evidence") for _ in range(100)]
+gone = [line("I-485", "approved", "2025-05", "Case Was Approved") for _ in range(6)] + [line("I-485", "denied", "2025-05", "Case Was Denied, and mailed") for _ in range(4)]
 new = [line("I-485", "waiting", "2026-06") for _ in range(2000)]
-fast = [line("I-485", "approved", "2026-06") for _ in range(200)]
-left = {r[:13]: r.split(",")[2] for r in gone + fast}
+fast = [line("I-485", "approved", "2026-06", "Case Was Approved") for _ in range(200)]
+late = [line("I-485", "approved", "2026-06", "Case Was Approved") for _ in range(30)]
 long_ago = [line("I-485", "approved", "2025-05") for _ in range(500)]
+seen_late = [line("I-485", "approved", "2025-05") for _ in range(7)]
 filling = [line("I-485", "waiting", "2026-12") for _ in range(300)]
 undated = [line("I-485", "waiting", "") for _ in range(300)]
 thin = [line("I-485", "waiting", "2021-01") for _ in range(99)]
 quiet = [line("I-751", "waiting", "2025-05") for _ in range(5000)]
-got = m.count(rows + gone + new + fast + long_ago + filling + undated + thin + quiet, left, "2026-12")
-check(got == {"I-485": [["2025-05", 1020, 6, 4], ["2026-06", 2200, 200, 0]]},
-      f"waiting when the span began, approved and ended in it; decided before it, still filling, undated and thin months left out: {got}")
+left, began = {}, {}
+id_ = lambda r: r[:13]
+m.read_changes([(id_(r), "In process", "waiting", r.split(",")[2], "2026-12-05") for r in gone], left, began)
+m.read_changes([(id_(r), SET, "waiting", "approved", "2026-12-10") for r in fast], left, began)
+# Set for an interview in the span, approved after it: waiting throughout, under the status it had when the span began.
+m.read_changes([(id_(r), "In process", "waiting", "waiting", None) for r in late], left, began)
+m.read_changes([(id_(r), SET, "waiting", "approved", "2026-12-22") for r in late], left, began)
+m.read_changes([(id_(r), "In process", "waiting", "approved", "2026-11-27") for r in seen_late], left, began)
+got = m.count(rows + gone + new + fast + late + long_ago + seen_late + filling + undated + thin + quiet, left, began, *SPAN)
+check(got["forms"] == {"I-485": [["2025-05", 1110, 6, 4], ["2026-06", 2230, 200, 0]]},
+      f"waiting when the span began, approved and ended in it; decided before or after it, still filling, undated and thin months: {got['forms']}")
+check(got["statuses"] == {"I-485": [["USCIS Is currently Processing the Case", 3099, 0, 0], [SET, 200, 200, 0], ["Request, for Evidence", 100, 0, 0]]},
+      f"by the status shown when the span began, small ones left out: {got['statuses']}")
 back = line("I-485", "waiting", "2026-06")
-check(m.count([*new, *fast, back], {**left, back[:13]: "approved"}, "2026-12")["I-485"] == [["2026-06", 2201, 201, 0]],
+m.read_changes([(id_(back), SET, "waiting", "approved", "2026-12-08"), (id_(back), "Case Was Approved", "approved", "waiting", None)], left, began)
+check(m.count([*new, *fast, back], left, began, *SPAN)["forms"]["I-485"] == [["2026-06", 2201, 201, 0]],
       "approved in the span and open again counts once, as approved")
 check(m.span(dt.date(2026, 12, 19)) == (dt.date(2026, 11, 30), dt.date(2026, 12, 19)), "no day before every case was watched")
 check(m.span(dt.date(2027, 1, 20)) == (dt.date(2026, 12, 24), dt.date(2027, 1, 20)), "28 days, both ends counted")

@@ -1463,11 +1463,11 @@ def test_decisions_by_receipt_letters():
         move(f"IOE00000{i:05d}", "I-485", "waiting", "approved", "2026-12-02")
     for i in range(12):
         move(f"MSC00000{i:05d}", "I-485", "waiting", "denied", "2026-12-19")
-    move("MSC0000000000", "I-485", "denied", "approved", "2026-12-18")       # its newer denial stands
-    move("LIN0000000001", "I-485", "waiting", "approved", "2026-12-20")      # a day still filling
-    move("LIN0000000002", "I-485", "waiting", "approved", "2026-11-30")      # before the first whole month
-    move("LIN0000000003", "I-485", "approved", "approved", "2026-12-03")     # reworded, not decided
-    move("SRC0000000001", "I-129F", "waiting", "approved", "2026-12-03")     # too few of the form for a table
+    move(f"MSC{0:010d}", "I-485", "denied", "approved", "2026-12-18")       # its newer denial stands
+    move("LIN3500000001", "I-485", "waiting", "approved", "2026-12-20")      # a day still filling
+    move("LIN3500000002", "I-485", "waiting", "approved", "2026-11-30")      # before the first whole month
+    move("LIN3500000003", "I-485", "approved", "approved", "2026-12-03")     # reworded, not decided
+    move("SRC3500000001", "I-129F", "waiting", "approved", "2026-12-03")     # too few of the form for a table
     check(m.write_decision_letters(db, day("2026-12-19"), dry_run=True) == 103 and
           int(db.scalar("SELECT COUNT(*) FROM perm_docs")) == 0, "a dry run writes nothing")
     check(m.write_decision_letters(db, day("2026-12-19")) == 103, "every decision to the finished day, once a case")
