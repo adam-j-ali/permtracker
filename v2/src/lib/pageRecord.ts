@@ -140,7 +140,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "perm-decision-activity",
     llms: "data",
     about:
-      "The PERM board's record: every case DOL moved on any day or range, and PERM decisions week by week since 2007, with the working week, the outcome mix and the busiest days.",
+      "The PERM board's record: every case DOL moved on any day or range, and PERM decisions week by week since 2007, with the outcome mix and the busiest days.",
   },
   {
     path: "/debarments",

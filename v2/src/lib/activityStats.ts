@@ -230,6 +230,13 @@ export function weekdayProfile(days: readonly ActivityDay[]): WeekdayProfile[] {
   }));
 }
 
+/** How many of the record's Saturdays and Sundays had at least one decision. */
+export function weekendDaysWorked(profile: readonly WeekdayProfile[]): { worked: number; days: number } {
+  const weekend = profile.filter((p) => p.weekday >= 5);
+  const days = weekend.reduce((a, p) => a + p.days, 0);
+  return { worked: days - weekend.reduce((a, p) => a + p.zeroDays, 0), days };
+}
+
 export interface Pace {
   perWeekday: number;
   weekdays: number;

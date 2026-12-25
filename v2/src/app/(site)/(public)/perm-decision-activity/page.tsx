@@ -22,7 +22,7 @@ import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "PERM Decisions Over Time";
 const DESCRIPTION =
-  "Every PERM case DOL moved on any day, and its decisions week by week since 2007: the working week, what happened to the cases and the busiest days.";
+  "Every PERM case DOL moved on any day, and its decisions week by week since 2007: what happened to the cases and the busiest days.";
 
 export const metadata: Metadata = withSocialCard(
   {

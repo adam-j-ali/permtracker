@@ -10,8 +10,7 @@ import type { ActivityDay } from "@/lib/activityStats";
 
 import { DecisionPaceChart } from "../DecisionPaceChart";
 import { OutcomeMix } from "../OutcomeMix";
-import { WeekdayShape } from "../WeekdayShape";
-import { outcomeByQuarter, weekdayProfile } from "@/lib/activityStats";
+import { outcomeByQuarter } from "@/lib/activityStats";
 
 function run(start: string, count: number, total: number): ActivityDay[] {
   const out: ActivityDay[] = [];
@@ -152,30 +151,6 @@ describe("DecisionPaceChart", () => {
   it("renders nothing for an empty series", () => {
     const { container } = render(<DecisionPaceChart series={[]} />);
     expect(container.firstChild).toBeNull();
-  });
-});
-
-describe("WeekdayShape", () => {
-  it("counts how many weekend days carry work rather than claiming none are zero", () => {
-    // The first version published "not one weekend day is zero", which was an
-    // artefact of counting only RECORDED days. Zero-filled, 33 of 287 weekend
-    // days ARE zero. The durable claim is the count, so it cannot go stale
-    // into a falsehood.
-    const days = [
-      ...run("2026-08-17", 5, 500),
-      { date: "2026-08-22", total: 0, certified: 0, denied: 0, withdrawn: 0 },
-      ...run("2026-08-23", 1, 90),
-    ];
-    render(<WeekdayShape profile={weekdayProfile(days)} />);
-    expect(screen.queryByText(/none carries zero decisions/i)).toBeNull();
-    expect(screen.getByText(/1 of 2 Saturdays and Sundays carry at least one/i)).toBeTruthy();
-    expect(screen.getByText(/1 at zero/)).toBeTruthy();
-  });
-
-  it("marks the weekday and weekend rates apart", () => {
-    const days = [...run("2026-08-17", 5, 500), ...run("2026-08-22", 2, 90)];
-    render(<WeekdayShape profile={weekdayProfile(days)} />);
-    expect(screen.getByText(/about 500 decisions and a weekend day about 90/i)).toBeTruthy();
   });
 });
 

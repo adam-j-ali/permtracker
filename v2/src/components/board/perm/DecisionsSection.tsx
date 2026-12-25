@@ -4,7 +4,7 @@
  *   "board"   the PERM board's decisions section (/perm-queue#decisions): the days, weeks, months and years against a
  *             year earlier, the pace, and PERM beside wage determinations day by day.
  *   "record"  the drill-down at /perm-decision-activity: every case DOL moved on any day or range, and the whole record
- *             since FY2008 (the weekly chart, the working week, what happened to the cases, the extremes).
+ *             since FY2008 (the weekly chart, weekend work, what happened to the cases, the extremes).
  *
  * The record stays a page of its own because of its weight: on the board it took the page past 1.5 MB of HTML, and
  * Googlebot reads only the first 2 MB, which would have cut off the processing times below it. Both parts read the
@@ -13,7 +13,7 @@
  * WHY A PAGE OF ITS OWN. The daily series was already ingested and already
  * drawn, as a single weekly line at the bottom of /perm-cases where it
  * answers "is the case browser current". Everything else in it was unread:
- * the shape of the working week, what happens to the cases that get decided,
+ * how often DOL works weekends, what happens to the cases that get decided,
  * the extremes, and the fact that the record has holes in it. A line at the
  * foot of another page cannot carry any of that, and the pace of the queue is
  * the second question every person waiting on a case asks after "where am I".
@@ -42,7 +42,6 @@ import { getPwdNowDocs } from "@/lib/db/pwdDayQueue";
 import { daysBetween, dayFromNumber, dayNumber, easternDay } from "@convex/lib/time";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { OutcomeMix } from "@/components/activity/OutcomeMix";
-import { WeekdayShape } from "@/components/activity/WeekdayShape";
 import { ChangeFeedBrowser } from "@/components/activity/ChangeFeedBrowser";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { getActivitySeries } from "@/lib/db/activity";
@@ -55,6 +54,7 @@ import {
   pace,
   weekdayExtremes,
   weekdayProfile,
+  weekendDaysWorked,
   zeroWeekdays,
   type ActivityDay,
 } from "@/lib/activityStats";
@@ -71,7 +71,7 @@ export { DECISIONS_DATASETS };
 
 
 const DESCRIPTION =
-  "How many PERM decisions DOL issues each day and week, the shape of its working week, and what happened to the cases it decided.";
+  "How many PERM decisions DOL issues each day and week, how often it works weekends, and what happened to the cases it decided.";
 
 function longDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -167,7 +167,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
   // corpus, so a day with no row is a day DOL decided nothing. The live scan
   // is contiguous and needs no fill.
   const record: ActivityDay[] = fillZeros(disclosure?.days ?? []);
-  const profile = weekdayProfile(record);
+  const weekends = weekendDaysWorked(weekdayProfile(record));
   const quarters = outcomeByQuarter([...record, ...(live?.days ?? [])]);
   const extremes = weekdayExtremes(record, 5);
   const idleWeekdays = zeroWeekdays(record);
@@ -375,16 +375,10 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
         </FinePrint>
       ) : null}
 
-      {record.length > 0 ? (
-        <FigurePlate
-          title="The working week"
-          subject={`Mean decisions by day of week, ${formatInt(record.length)} days`}
-          caption="Counting a Saturday as a working day drags a per-working-day rate down without saying so."
-          source="DOL PERM disclosure files"
-          className="mt-10"
-        >
-          <WeekdayShape profile={profile} />
-        </FigurePlate>
+      {weekends.days > 0 ? (
+        <p className="mt-10 max-w-3xl text-base">
+          {`DOL decided at least one case on ${formatInt(weekends.worked)} of the ${formatInt(weekends.days)} Saturdays and Sundays in the quarterly files.`}
+        </p>
       ) : null}
 
       {quarters.length > 0 ? (
