@@ -562,6 +562,56 @@ export const UscisDecisionsSchema = z
       })
       .nullable()
       .describe("How long each week's approvals had waited. Null for most forms: it's given only where our sample matches USCIS's own quarterly counts."),
+    filedMonths: z
+      .looseObject({
+        standingAsOf: day("The day each month's cases were counted at their newest status"),
+        lately: z
+          .looseObject({
+            from: day("The first of the 28 days counted"),
+            to: day("The last of them, the newest day our checks have finished with"),
+            approved: count("Approvals seen in those days whose filing month we know."),
+            byFilingMonth: z
+              .array(
+                z.looseObject({
+                  month: z.string().describe("The month the cases were filed, YYYY-MM."),
+                  approved: count("Approvals in those days filed that month."),
+                  share: z.number().describe("Their share of the approvals counted, 0 to 1."),
+                }),
+              )
+              .describe("The 12 filing months with the most approvals, the most first."),
+            filingMonths: count("How many filing months had an approval at all."),
+          })
+          .describe("Which filing months the last 28 finished days' approvals came from."),
+        months: z
+          .array(
+            z
+              .looseObject({
+                month: z.string().describe("The month the cases were filed, YYYY-MM."),
+                checked: count("The cases we checked. Months under 100 are left out."),
+                approvedShare: z.number().describe("The share approved, 0 to 1."),
+                endedAnotherWayShare: z.number().describe("The share denied, withdrawn or closed, 0 to 1."),
+                openShare: z.number().describe("The share still open, 0 to 1."),
+                approved: count("How many are approved. Null for a month only a draw of was checked: use the share.").nullable(),
+                endedAnotherWay: count("How many were denied, withdrawn or closed; null as above.").nullable(),
+                open: count("How many are still open; null as above.").nullable(),
+                approvedLately: count("How many of them were approved in the 28 days in `lately`."),
+                endedAnotherWayLately: count("How many ended another way in those days."),
+              })
+              .describe("One filing month."),
+          )
+          .describe("The newest 36 filing months that have ended, newest first."),
+        waitsByApprovalMonth: z
+          .array(
+            z.looseObject({
+              month: z.string().describe("The month they were approved, YYYY-MM; the newest runs to `lately.to`."),
+              approved: count("Approvals counted. Months under 30 are left out."),
+              medianDays: count("The median days they had waited since USCIS received them."),
+            }),
+          )
+          .describe("The I-129F only, from July 2026: before it most notices carry the day the case went to the State Department, not the approval's. Empty for the I-130."),
+      })
+      .nullable()
+      .describe("The I-130 and the I-129F only: what became of each month's filings, whatever the time frame. A record, never a forecast. Null for every other form."),
     filingWeeks: z
       .looseObject({
         countedTo: day("The last day an approval is counted to"),

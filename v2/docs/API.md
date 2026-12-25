@@ -170,6 +170,8 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > while its approvals and median match USCIS's last four published quarters; the rest get null. `filingWeeks` is the
 > I-821D's `records` entry in the same document, there only while the form is. `paceNote` is the form's entry in
 > `perm_docs['uscis_form_pace']` (`scripts/lib_form_pace.py`), null once the document is five days old.
+> `filedMonths` (the I-130 and the I-129F) is `perm_docs['uscis_filed_months']` (`scripts/lib_filed_months.py`) with the
+> I-130's months from the sample's own.
 >
 > **Time frames (1.16.0).** `/v1/employers/{slug}?time=` adds `period` from the employer's row in
 > `perm_employer_months` (`getEmployerMonths`); `/v1/uscis/rfe-rates?time=` adds `period` from the months the RFE

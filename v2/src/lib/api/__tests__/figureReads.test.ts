@@ -36,7 +36,8 @@ const getFormDecisions = vi.fn(async (_form: string) => ({}) as unknown);
 const getTwoWeeks = vi.fn(async () => null as unknown);
 const getWeeklyWaits = vi.fn(async () => null as unknown);
 const getFormPace = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks(), getWeeklyWaits: () => getWeeklyWaits(), getFormPace: () => getFormPace() }));
+const getFiledMonths = vi.fn(async () => null as unknown);
+vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks(), getWeeklyWaits: () => getWeeklyWaits(), getFormPace: () => getFormPace(), getFiledMonths: () => getFiledMonths() }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/visaIssuances", () => ({ issuedByPauseGroup: async () => [{ month: "2026-02", eb75: 3, all75: 20, ebOther: 90, allOther: 400 }] }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly: () => getUscisMonthly() }));
@@ -756,6 +757,23 @@ describe("the receipt-number sample", () => {
     getWeeklyWaits.mockRejectedValue(new Error("down"));
     expect(await readUscisDecisions("I-140", "2026-12-02..2026-12-20")).toMatchObject({ ok: true, data: { approvalWaits: null, unreadable: ["approvalWaits"] } });
     getWeeklyWaits.mockResolvedValue(null);
+  });
+
+  it("gives the I-129F's filing months, and names them when they can't be read", async () => {
+    getFormDecisions.mockResolvedValue({ ...DECISIONS, form: "I-129F" });
+    getFiledMonths.mockResolvedValue({
+      as_of: "2026-12-24", to: "2026-12-19", recent_days: 28,
+      forms: { "I-130": { recent: {} }, "I-129F": { months: [["2025-12", 2_824, 1_794, 125, 70, 835]], recent: { "2025-12": [426, 76] }, dated_within: 2, waits: [["2026-11", 967, 367]] } },
+    });
+    const r = await readUscisDecisions("I-129F", "2026-12-01..2026-12-19");
+    fits("getUscisDecisions", r);
+    expect(r).toMatchObject({
+      ok: true,
+      data: { filedMonths: { lately: { from: "2026-11-22", approved: 426 }, months: [{ month: "2025-12", approved: 1_794, endedAnotherWay: 195, open: 835, approvedLately: 426 }], waitsByApprovalMonth: [{ medianDays: 367 }] } },
+    });
+    getFiledMonths.mockRejectedValue(new Error("down"));
+    expect(await readUscisDecisions("I-129F", "2026-12-02..2026-12-19")).toMatchObject({ ok: true, data: { filedMonths: null, unreadable: ["filedMonths"] } });
+    getFiledMonths.mockResolvedValue(null);
   });
 
   it("carries the note while USCIS has stopped on the form", async () => {

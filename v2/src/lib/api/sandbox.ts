@@ -474,6 +474,7 @@ const SAMPLE_DECISIONS = {
     newestWholeWeek: "2026-08-24",
   },
   filingWeeks: null,
+  filedMonths: null,
   unreadable: [],
 };
 
