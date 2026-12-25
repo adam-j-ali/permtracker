@@ -2,7 +2,6 @@ import { longDate } from "@convex/lib/months";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { BarRows } from "@/components/data/BarRows";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
@@ -78,7 +77,7 @@ export default function H1bLotteryCalculatorPage() {
           From the FY{WEIGHTED_FROM} cap the draw is weighted by wage.
         </p>
       </header>
-      {/* The newest cap year's picture before the form: DHS's estimate at the lowest and highest wage level. */}
+      {/* The newest cap year's answer before the form: DHS's estimate at the lowest and highest wage level. */}
       <section aria-labelledby="weighted-answer" className="object mt-6 max-w-xl p-5" data-answer="">
         <h2 id="weighted-answer" className="sr-only">
           The odds under the weighted draw
@@ -90,16 +89,6 @@ export default function H1bLotteryCalculatorPage() {
         <p className="mt-1 text-sm text-soft">
           {`DHS's estimate for the weighted draw, published ${longDate(WEIGHTED_ESTIMATE.published)}, against ${WEIGHTED_ESTIMATE.randomPercent}% under the old random one`}
         </p>{" "}
-        <BarRows
-          className="mt-4"
-          label="DHS's estimated chance of selection at each wage level"
-          rows={WEIGHTED_ESTIMATE.levels.map((l) => ({
-            key: String(l.level),
-            label: `Level ${l.level}`,
-            value: l.percent,
-            text: `${Math.round(l.percent)}%`,
-          }))}
-        />
       </section>
       <section data-embed="h1b-lottery" className="mt-10">
         {/* The calculator reads ?soc= (a link can name the job). The boundary keeps the page static:
