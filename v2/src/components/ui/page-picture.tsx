@@ -11,7 +11,7 @@ import { BoldPicture } from "./bold-picture";
  */
 export function PagePicture({ name, className }: { name: BoldPictureName; className?: string }) {
   return (
-    <span className={cn("float-right mb-2 ml-4 block w-24 max-[359px]:w-20 sm:ml-8 sm:w-40 lg:w-44", className)} data-page-picture="">
+    <span className={cn("float-right mb-2 ml-3 block w-20 max-[359px]:w-16 sm:ml-8 sm:w-40 lg:w-44", className)} data-page-picture="">
       <BoldPicture name={name} framed eager />
     </span>
   );
