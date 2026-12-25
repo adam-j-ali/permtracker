@@ -359,12 +359,12 @@ export default async function UscisProcessingTimesPage() {
             ) : null}{" "}
             <FormIndex forms={FORM_PAGES.map((f) => ({ form: f.form, slug: f.slug, figure: figureOf(f) }))} />{" "}
             <MoreText gist="Half take less than USCIS's median, and 8 in 10 less than its longer time." className="mt-4">
-<p className="text-sm leading-relaxed text-muted-foreground">
+              <p className="text-sm leading-relaxed text-muted-foreground">
               <KeepWhole>
                 {`Half take less: USCIS's median, for cases decided in ${quarterLabel(quarter.fy, quarter.quarter)}. 8 in 10 take less: the longer time it posts${fresh ? `, ${formatAsOf(fresh.published)}` : ""}, shown where it prints no median.`}
               </KeepWhole>
             </p>
-</MoreText>
+            </MoreText>
           </section>{" "}
           <section id="green-card-forms" className="mt-12 scroll-mt-24">
             <FigurePlate

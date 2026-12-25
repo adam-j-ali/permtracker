@@ -44,6 +44,13 @@ export const dynamic = "force-static";
 
 const S = FEE_SCHEDULE;
 
+/** The day most fees were last read, said once at the top; a row read on another day says its own. */
+const READ = (() => {
+  const days = FEE_GROUPS.flatMap((g) => g.rows.map((r) => r.read));
+  const times = (day: string) => days.filter((d) => d === day).length;
+  return days.reduce((a, b) => (times(b) > times(a) ? b : a));
+})();
+
 const NEXT = [
   { href: "/tools/green-card-fees", label: "Add up the fees for a green card through a job" },
   { href: "/premium-processing", label: "Premium processing: the days each fee buys" },
@@ -89,7 +96,7 @@ function FormRows({ row }: { row: FeeRow }) {
             <NewTabLink href={row.source} className="min-h-11">
               <KeepWhole>{`${row.form} on USCIS's schedule`}</KeepWhole>
             </NewTabLink>
-            {`, read ${formatAsOf(row.read)}`}
+            {row.read === READ ? null : `, read ${formatAsOf(row.read)}`}
           </span>{" "}
         </td>
       </tr>
@@ -122,12 +129,12 @@ export default function UscisFilingFeesPage() {
           )}
         </p>{" "}
         <MoreText gist={`From USCIS's fee schedule, edition ${S.edition}. Check its page before you pay.`} className="mt-3">
-<p className="text-base leading-relaxed text-muted-foreground">
-          {keepWhole("Every fee below is from USCIS's own ")}
-          <NewTabLink inline href={S.source}>fee schedule</NewTabLink>
-          {keepWhole(`, Form G-1055, edition ${S.edition}. USCIS can change a fee, so check its page before you pay.`)}
-        </p>
-</MoreText>
+          <p className="text-base leading-relaxed text-muted-foreground">
+            {keepWhole("Every fee below is from USCIS's own ")}
+            <NewTabLink inline href={S.source}>fee schedule</NewTabLink>
+            {keepWhole(`, Form G-1055, edition ${S.edition}, read ${formatAsOf(READ)}. USCIS can change a fee, so check its page before you pay.`)}
+          </p>
+        </MoreText>
       </header>{" "}
       <SectionNext label="Follow by email" steps={[{ href: "/uscis-case-status", label: "Email me when my receipt's status changes" }]} />{" "}
       <nav aria-label="Fees by kind of form" className="mt-6">

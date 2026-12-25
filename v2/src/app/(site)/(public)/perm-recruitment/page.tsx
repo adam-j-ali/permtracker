@@ -241,10 +241,10 @@ export default async function PermRecruitmentPage() {
             <TimingChart lead={doc.lead} />{" "}
             {wage ? (
               <MoreText gist={`From wage determination to filing: a median of ${formatInt(wage.pwdToPerm.p50)} days.`} className="mt-6">
-<p className="text-base leading-relaxed">
+                <p className="text-base leading-relaxed">
                 {`From the wage determination to the PERM filing took a median of ${formatInt(wage.pwdToPerm.p50)} days, across the ${formatInt(wage.linked)} cases DOL's two files join. Half took ${formatInt(wage.pwdToPerm.p25)} to ${formatInt(wage.pwdToPerm.p75)} days. Those wage determinations were issued from ${longDate(wage.window.from)} to ${longDate(wage.window.to)}. An employer's or law firm's own figure is on its page once 10 of its cases join.`}
               </p>
-</MoreText>
+              </MoreText>
             ) : null}
             <h3 className="mt-10 font-heading text-lg font-bold">When the first step ran</h3>{" "}
             <BarRows
