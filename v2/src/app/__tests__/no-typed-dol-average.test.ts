@@ -17,7 +17,6 @@ const DATED_RECORDS = new Set([
   "content/guides/reading-the-perm-data.mdx", // "On August 24, 2026 it said 372, while public tools..."
   "src/app/(site)/(public)/methodology/page.tsx", // SPREAD: readings taken 2026-08-24
   "content/changelog/corrections.mdx", // quotes the wrong figure a page printed, beside the day it was corrected
-  "src/components/tools/dataShots.ts", // each picture's alt says what its dated capture shows, retaken with the picture
 ]);
 
 // "about 372 days", "average ... 336 days", "working cases filed around September 2025"

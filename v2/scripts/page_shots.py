@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Turn captures of the site's own pages into a page's pictures (the calculators and data stages).
+"""Turn captures of the site's own pages into a page's pictures (the employers page).
 
     CAPTURE_SPEC=scripts/page-pictures.json node scripts/capture_article_heroes.mjs <base> <dir>/light [keys]
     CAPTURE_SPEC=scripts/page-pictures.json CAPTURE_DARK=1 node scripts/capture_article_heroes.mjs <base> <dir>/dark [keys]
     python3 scripts/page_shots.py <dir> <set>
 
-<set> is a key prefix in page-pictures.json (calculators, data, employers). Writes public/images/<set>/<name>-light.webp
+<set> is a key prefix in page-pictures.json (employers). Writes public/images/<set>/<name>-light.webp
 and -dark.webp (1800px wide, the attorney page's tour width, or the capture's own width when that's narrower: a
 picture is never enlarged) and the set's TypeScript table (SETS below) with each file's real size and the alt text
 from page-pictures.json. An entry with no `capture` of its own (the employers page's email, drawn from the email
@@ -29,15 +29,13 @@ WIDTH = 1800
 NARROW_WIDTH = 780
 # set -> (TypeScript file, type name, constant name)
 SETS = {
-    "calculators": ("src/components/tools/calculatorShots.ts", "CalculatorShot", "CALCULATOR_SHOTS"),
-    "data": ("src/components/tools/dataShots.ts", "DataShot", "DATA_SHOTS"),
     "employers": ("src/components/marketing/employerShots.ts", "EmployerShot", "EMPLOYER_SHOTS"),
 }
 
 
 def main() -> int:
     src = Path(sys.argv[1])
-    group = sys.argv[2] if len(sys.argv) > 2 else "calculators"
+    group = sys.argv[2] if len(sys.argv) > 2 else "employers"
     if group not in SETS:
         print(f"unknown set {group}; one of {', '.join(SETS)}", file=sys.stderr)
         return 2
