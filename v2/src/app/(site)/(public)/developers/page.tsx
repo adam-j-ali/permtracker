@@ -263,8 +263,8 @@ export default function DevelopersPage() {
         <PagePicture name="plug" />{" "}
         <h1 className={PAGE_TITLE}>API and AI assistants</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
-          The federal records behind this site and the figures we build from them, as JSON and as tools for Claude,
-          Cursor and other assistants.
+          <span className="max-sm:block">The federal records behind this site and the figures we build from them,</span>{" "}
+          <span className="max-sm:mt-1 max-sm:block">as JSON and as tools for Claude, Cursor and other assistants.</span>
         </p>{" "}
         <Link href="/settings?tab=api-keys" className={`${buttonVariants()} mt-4`}>
           Get a free key
@@ -281,7 +281,12 @@ export default function DevelopersPage() {
         ink={false}
         bleed={false}
         title="One request, the federal record"
-        lead="The employer lookup needs no key. Every answer names its source, the date its data reaches and the page it came from."
+        lead={
+          <>
+            <span className="max-sm:block">The employer lookup needs no key.</span>{" "}
+            <span className="max-sm:mt-1 max-sm:block">Every answer names its source, the date its data reaches and the page it came from.</span>
+          </>
+        }
         picture={
           <CodeWindow
             command={SAMPLE_COMMAND}

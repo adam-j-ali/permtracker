@@ -119,7 +119,7 @@ export default async function PwdCalculatorPage() {
         {h1bMonth && permMonth && tableDay ? (
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
             {keepWhole(
-              `By DOL's own table as of ${tableDay}, it's deciding PERM wage requests filed in ${permMonth} and H-1B wage requests filed in ${h1bMonth} (OEWS survey wages).`,
+              `By DOL's own table as of ${tableDay}, it's deciding PERM wage requests filed in ${permMonth} and H-1B ones filed in ${h1bMonth}, for wages set from its own survey (OEWS).`,
             )}
           </p>
         ) : null}

@@ -1,5 +1,6 @@
 "use client";
 
+import { MoreText } from "@/components/data/MoreText";
 import { useMemo, type ReactNode } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 
@@ -356,11 +357,15 @@ export function PlaceInLineAnswer({
         />{" "}
         <Tile label="When it should come current" value={when.value} note={when.note} href={`#${PLACE_SECTION.bulletin}`} linkText="How the cutoff has moved" />
       </dl>{" "}
-      <p className="border-t-2 border-border p-6 text-sm leading-relaxed text-soft sm:px-8">
-        <KeepWhole>
-          {"The date is the part this answers. An I-485 also needs the I-140 filed or approved, and the person in the United States in a status that allows adjusting. Every cutoff can stand still or move back."}
-        </KeepWhole>
-      </p>
+      <div className="border-t-2 border-border px-6 py-3 sm:px-8">
+        <MoreText gist="A current date isn't enough on its own." size="sm">
+          <p className="text-sm leading-relaxed text-soft">
+            <KeepWhole>
+              {"The date is the part this answers. An I-485 also needs the I-140 filed or approved, and the person in the United States in a status that allows adjusting. Every cutoff can stand still or move back."}
+            </KeepWhole>
+          </p>
+        </MoreText>
+      </div>
     </div>
   );
 }

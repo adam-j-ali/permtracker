@@ -11,6 +11,7 @@
  * own section (SampleRfe), and are never called USCIS's figures.
  */
 
+import { MoreText } from "@/components/data/MoreText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -309,12 +310,14 @@ export default async function UscisRfeRatesPage() {
           ) : null}
         </div>{" "}
         {h1b.now.approvedAfterRfe !== null && h1b.now.approvalRate !== null ? (
-          <p className="mt-4 max-w-3xl text-base leading-relaxed">
+          <MoreText gist={`${pct(h1b.now.approvedAfterRfe)} of those asked for more were approved.`} className="mt-4">
+            <p className="text-base leading-relaxed">
             <KeepWhole>{"Of the H-1B petitions decided with an RFE in FY"}</KeepWhole>{h1b.fy} so far,{" "}
             <b className="font-bold">{pct(h1b.now.approvedAfterRfe)} were approved</b>, against{" "}
             {pct(h1b.now.approvalRate)}<KeepWhole>{" of all H-1B petitions decided. Data through"}</KeepWhole>{" "}
             {summary ? formatAsOf(summary.asOf) : monthLabel(h1b.last.fy, h1b.last.month)}.
           </p>
+          </MoreText>
         ) : null}
       </section>
 

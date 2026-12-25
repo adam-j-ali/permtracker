@@ -40,7 +40,7 @@ function block(src: string, start: string, end: string): string {
 describe("the employer page", () => {
   it("opens on the name, its answer line, the case box, and three figures", () => {
     const src = employerPage();
-    expect(increasing(positions(src, ["<ProfileHeader", "answer={profileLine(", "<CaseNextStep", "<EntityStatCards"]))).toBe(true);
+    expect(increasing(positions(src, ["<ProfileHeader", "answer={profileLines(", "<CaseNextStep", "<EntityStatCards"]))).toBe(true);
     const figures = block(src, "<EntityStatCards", "/>\n            </section>");
     expect(figures.match(/Card\(|\bdaysCard,/g)).toHaveLength(3);
     expect(figures).toMatch(/volumeCard\("Filings"/);

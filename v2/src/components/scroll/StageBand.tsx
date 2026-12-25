@@ -33,7 +33,7 @@ export function StageBand({
   /** An ink band (dark in both themes). */
   ink: boolean;
   title: string;
-  lead: string;
+  lead: ReactNode;
   /** Under the lead: the facts, or the links. */
   children?: ReactNode;
   /** The picture, usually an AppWindow; cut to one height from the top in the pinned frame. */
