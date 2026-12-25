@@ -11,7 +11,9 @@ import { caseNameOf } from "@/lib/myCase/whose";
 import { SeasonalCard } from "./SeasonalCard";
 import { asylumNextStep, caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
+import { mainCaseOf } from "@/lib/greenCard/build";
 import { JourneyMap, type JourneyLane } from "./JourneyMap";
+import { LaneWhen } from "./LaneWhen";
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
@@ -80,9 +82,15 @@ export function WaitingHome(): ReactNode {
   const household = familyRoads(rows.filter((c) => c.isSample !== true && !c.duplicateOf) as never) as unknown as CaseRow[];
   // The person's own H-2A, H-2B and CW-1 cases, one for each season's number (myRoad.add).
   const seasonal = rows.filter((c) => isOwnSeasonal(c) && c.isSample !== true && !c.duplicateOf);
+  // The road the green card home's answer card speaks for (mainCaseOf) says when there; every other road says it here.
+  const main = greenCardRoad ? mainCaseOf(rows.filter((c) => (c.caseType ?? "green-card") === "green-card") as never) : null;
+  const saysWhen = (c: CaseRow): JourneyLane => ({
+    ...laneOf(c, today),
+    when: String(c._id) === String(main?._id) && !hasNoGreenCard(c) ? null : <LaneWhen c={c as unknown as Record<string, unknown>} />,
+  });
   const lanes: JourneyLane[] = [
-    ...(road ? [laneOf(road, today)] : []),
-    ...others.map((c) => laneOf(c, today)),
+    ...(road ? [saysWhen(road)] : []),
+    ...others.map((c) => saysWhen(c)),
     ...household.map((c) => familyLaneOf(c, today)),
     ...(visa
       ? [
@@ -124,8 +132,9 @@ export function WaitingHome(): ReactNode {
           </ErrorBoundary>
         ) : null}{" "}
         <div ref={setTodaySlot} className="empty:hidden" />{" "}
-        <RoadAsk cases={rows as never} />{" "}
+        {/* The road first: with one case it's almost surely theirs, and the question under it changes nothing they see. */}
         <JourneyMap lanes={lanes} today={today} />{" "}
+        <RoadAsk cases={rows as never} />{" "}
         <ShareMyCasesButton cards={cards} today={today} />
       </div>{" "}
       {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove todaySlot={todaySlot} /> : null}{" "}
@@ -145,7 +154,7 @@ function familyLaneOf(c: CaseRow, today: string): JourneyLane {
   const lane = laneOf(c, today);
   const kind = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown }) ?? "case";
   const whose = c.householdRole === "spouse" ? `spouse's ${kind}` : `child's ${kind}`;
-  return { ...lane, title: roadNameOf(c, `Your ${whose}`) };
+  return { ...lane, title: roadNameOf(c, `Your ${whose}`), when: <LaneWhen c={c as unknown as Record<string, unknown>} household /> };
 }
 
 /**

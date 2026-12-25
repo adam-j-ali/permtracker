@@ -53,6 +53,19 @@ export function asylumDays(c: Facts, today: string, courtOpen: boolean = asylumC
 /** The work permit filed on a pending I-589: its receipt or its filing day is in. */
 const workPermitFiled = (c: Facts) => held(c, "eadReceiptNumber") || held(c, "eadFilingDate") || held(c, "eadApprovalDate");
 
+/** The day the (c)(8) work permit can be filed, as the case page and the home say it. */
+export function permitFilingSentence(applyOn: string, today: string, day: (iso: string) => string): string {
+  return applyOn <= today
+    ? "You can apply for your work permit now, on Form I-765 under (c)(8)."
+    : `You can apply for your work permit from ${day(applyOn)}, if nothing stops the clock.`;
+}
+
+/** That sentence for a saved asylum case: null once the work permit is filed, the claim is decided, or no day can be known. */
+export function asylumPermitLine(c: Facts, today: string, day: (iso: string) => string, courtOpen?: boolean): string | null {
+  const days = workPermitFiled(c) ? null : asylumDays(c, today, courtOpen);
+  return days ? permitFilingSentence(days.applyOn, today, day) : null;
+}
+
 /** Every day ahead a reminder may name, `today` included. `today` is the person's own day. */
 export function roadDays(c: Facts, today: string, courtOpen?: boolean): { type: CaseRoadDayType; date: string }[] {
   const out: { type: CaseRoadDayType; date: string }[] = [];
