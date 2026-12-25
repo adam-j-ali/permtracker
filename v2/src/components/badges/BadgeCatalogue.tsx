@@ -47,6 +47,8 @@ export interface BadgeRow {
   meaning: string;
   href: string;
   unavailable: boolean;
+  /** Its publisher stopped printing it and there's no figure: last in its group, off the wall. */
+  stopped?: boolean;
   /** Every shape this figure supports, in both themes. */
   variants: BadgeVariant[];
   /** The shapes offered, in order, for the picker to fall back through. */
@@ -66,7 +68,7 @@ const STYLE_LABELS: Record<BadgeStyle, string> = {
 };
 
 /** The site's own order: DOL, USCIS, State, then the record. A group not named here comes after, as listed. */
-const GROUP_ORDER = ["DOL queues", "Where cases sit", "USCIS", "Visa bulletin", "State Department", "The record"];
+const GROUP_ORDER = ["DOL queues", "Where cases sit", "USCIS", "Visa bulletin", "Dates for filing", "State Department", "Immigration courts", "The record"];
 
 /** One example per group of a page a badge fits. */
 const GROUP_USE: Record<string, string> = {
@@ -74,7 +76,9 @@ const GROUP_USE: Record<string, string> = {
   "Where cases sit": "Fits in a forum signature or a post about your own case's stage.",
   USCIS: "Fits on a page that explains the I-140 or I-485 wait.",
   "Visa bulletin": "Fits in the README of a tool that checks priority dates, or beside a firm's bulletin update.",
+  "Dates for filing": "Fits beside a note on whether this month's filing chart may be used.",
   "State Department": "Fits on a page about getting the visa at a consulate.",
+  "Immigration courts": "Fits in an article about court backlogs.",
   "The record": "Fits in an article or a README that cites a count.",
 };
 
@@ -185,6 +189,11 @@ function MatrixGroup({
 }) {
   const grid = matrixOf(rows)!;
   const [picked, setPicked] = useState(rows[0]!.kind);
+  // The family categories sit under their own row, shut until asked for.
+  const [familyOpen, setFamilyOpen] = useState(false);
+  const family = grid.cats.filter((c) => c.startsWith("F"));
+  const work = grid.cats.filter((c) => !c.startsWith("F"));
+  const folds = family.length > 0 && work.length > 0;
   const row = rows.find((r) => r.kind === picked) ?? rows[0]!;
   const v = variantFor(row);
   const code = v ? snippet(row, v, format, origin) : "";
@@ -211,8 +220,23 @@ function MatrixGroup({
             </tr>
           </thead>
           <tbody>
-            {grid.cats.map((cat) => (
-              <tr key={cat} className="border-b-2 border-border last:border-b-0">
+            {(folds ? [...work, ...family] : grid.cats).map((cat) => (
+              <Fragment key={cat}>
+              {folds && cat === family[0] ? (
+                <tr className="border-b-2 border-border">
+                  <th scope="row" colSpan={grid.places.length + 1} className="p-2 text-left">
+                    <button
+                      type="button"
+                      aria-expanded={familyOpen}
+                      onClick={() => setFamilyOpen((o) => !o)}
+                      className={buttonVariants({ variant: "outline" })}
+                    >
+                      Family categories
+                    </button>
+                  </th>
+                </tr>
+              ) : null}
+              <tr className="border-b-2 border-border last:border-b-0" hidden={folds && !familyOpen && cat.startsWith("F")}>
                 <th scope="row" className="p-3 text-left font-heading text-base font-bold">
                   {cat}{" "}
                 </th>
@@ -250,6 +274,7 @@ function MatrixGroup({
                   );
                 })}
               </tr>
+              </Fragment>
             ))}
           </tbody>
         </table>
@@ -294,7 +319,8 @@ function PickerGroup({
   theme: BadgeTheme;
 }) {
   // A figure with no renderable variant at all is not shown: half a row would be worse than none.
-  const shown = rows.filter((r) => variantFor(r));
+  const shown = rows.filter((r) => variantFor(r)).sort((a, b) => Number(Boolean(a.stopped)) - Number(Boolean(b.stopped)));
+  const gone = shown.filter((r) => r.stopped).map((r) => r.label);
   const [chosen, setPicked] = useState(shown[0]?.kind);
   // A search can leave the chosen badge out, so the first one shown stands in.
   const picked = shown.some((r) => r.kind === chosen) ? chosen : shown[0]?.kind;
@@ -337,6 +363,11 @@ function PickerGroup({
           );
         })}
       </ul>{" "}
+      {gone.length ? (
+        <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+          {keepWhole(`DOL no longer prints ${gone.join(" or ")}, so ${gone.length === 1 ? "that badge shows" : "those badges show"} no figure.`)}
+        </p>
+      ) : null}{" "}
       {folded ? (
         <button
           type="button"
@@ -401,8 +432,9 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
     return seen.sort((a, b) => at(a) - at(b));
   }, [matches]);
 
-  // The wall: each figure's strip where it has one, dark, whatever the controls say.
+  // The wall: the first two of each group, each figure's strip where it has one, dark, whatever the controls say.
   const wall = rows
+    .filter((r, i) => !r.stopped && rows.slice(0, i).filter((x) => x.group === r.group && !x.stopped).length < 2)
     .map((r) => r.variants.find((v) => v.style === "shield" && v.theme === "dark") ?? r.variants[0])
     .filter((v): v is BadgeVariant => Boolean(v));
   const live = rows.filter((r) => !r.unavailable).length;

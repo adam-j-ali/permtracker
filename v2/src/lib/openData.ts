@@ -48,7 +48,8 @@ export function openDataCreditHtml(siteUrl: string): string {
 }
 
 /**
- * Figures to quote that aren't files (Batch 8): USCIS's own figures the site loads, our sample of USCIS's case pages,
+ * Figures to quote that aren't files (Batch 8): the agencies' own figures the site loads (USCIS's, the immigration
+ * courts', ICE's and CBP's), our sample of USCIS's case pages,
  * and the timelines people report, each a set of totals on its own page, dated by the registry the ingests keep
  * (`getFreshness`, the same dates the pages' source lines print). Aggregates only: no receipt number, name or single
  * case is in any of them. The Terms open only the files with a DOI below for reuse as data, so these are quoted with credit
@@ -149,6 +150,26 @@ export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; wha
     dataset: "i485-inventory",
     href: "/tools/i485-queue-position",
     what: "Pending employment-based I-485s by priority date and country, as USCIS counts them.",
+  },
+  {
+    dataset: "eoir-courts",
+    href: "/immigration-courts",
+    what: "Cases waiting at each immigration court, how many it decided, how long a decision took and how they ended, worked out from the Justice Department's monthly EOIR case file. Counts and shares only.",
+  },
+  {
+    dataset: "eoir-appeals",
+    href: "/immigration-appeals",
+    what: "Appeals the Board of Immigration Appeals decided and has waiting, and how they ended, worked out from EOIR's monthly case file. Counts and shares only.",
+  },
+  {
+    dataset: "ice-detention",
+    href: "/ice-detention",
+    what: "People ICE holds in detention on an average day, month by month since 2018, the average stay and each facility, from ICE's own workbooks.",
+  },
+  {
+    dataset: "cbp-encounters",
+    href: "/border-encounters",
+    what: "CBP's encounters at the US borders each month since October 2020, by border, group, country and state, from CBP's own files.",
   },
   {
     dataset: "reported-cases",

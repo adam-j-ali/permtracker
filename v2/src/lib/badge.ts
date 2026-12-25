@@ -1,5 +1,8 @@
 import { longDate, MONTH_ABBR, monthYear } from "@convex/lib/months";
 import { ISO_MONTH_RE } from "@convex/lib/months";
+import type { MedianKey } from "@/lib/badgeFigures";
+import { NVC_TIMES_PATH, type NvcStepKey } from "@/lib/nvcTimes";
+import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
 /**
  * The badges: one small image per figure, rendered from data this site already
  * holds and regenerated once a day.
@@ -18,7 +21,15 @@ import { ISO_MONTH_RE } from "@convex/lib/months";
  * re-pointed. `badge.test.ts` says so.
  */
 
-export type BadgeGroup = "DOL queues" | "The record" | "Where cases sit" | "Visa bulletin" | "USCIS" | "State Department";
+export type BadgeGroup =
+  | "DOL queues"
+  | "The record"
+  | "Where cases sit"
+  | "Visa bulletin"
+  | "Dates for filing"
+  | "USCIS"
+  | "State Department"
+  | "Immigration courts";
 
 /** The shapes a badge can be drawn in. Not every figure supports every one. */
 export const BADGE_STYLES = ["shield", "card", "bar"] as const;
@@ -71,6 +82,17 @@ export interface BadgeData {
    */
   published?: Partial<Record<string, { value: number; asOf: string | null }>>;
 
+  /** USCIS's median months by form, the day each NVC step has reached, and the posted DACA renewal time. */
+  medians?: Partial<Record<MedianKey, { months: number; asOf: string }>>;
+  nvc?: Partial<Record<NvcStepKey, { through: string; asOf: string }>>;
+  daca?: { months: number; asOf: string } | null;
+
+  /** The first and last fiscal year of the DOL files the PERM decision count comes from. */
+  permYears?: { first: number; last: number } | null;
+
+  /** Dates-for-filing cutoffs, keyed like `bulletin`. */
+  filing?: BadgeData["bulletin"];
+
   /**
    * Pending cases by DOL review stage, each with the date it was last seen.
    *
@@ -97,6 +119,8 @@ export interface BadgeFigure {
   asOf: string | null;
   /** Who published it. Badges say this out loud. */
   source: string;
+  /** The catalogue's words for it, where they depend on the data. */
+  meaning?: string;
 }
 
 export interface BadgeDef {
@@ -112,6 +136,8 @@ export interface BadgeDef {
   alt: (value: string) => string;
   /** Which shapes suit this figure. The first is the default. */
   styles: readonly BadgeStyle[];
+  /** A figure its publisher stopped printing: listed last in its group and left off the wall while it has none. */
+  stopped?: true;
   resolve: (d: BadgeData) => BadgeFigure | null;
 }
 
@@ -180,11 +206,11 @@ function heldCount(id: string, label: string, href: string, meaning: string, wha
 }
 
 /** A review stage, as a count and as its share of everything pending. */
-function stage(id: string, status: string, label: string, meaning: string): BadgeDef {
+function stage(id: string, status: string, label: string, where: string, meaning: string): BadgeDef {
   return {
     id, group: "Where cases sit", label, href: "/perm-rfi-audit", meaning,
     styles: ["bar", "card", "shield"],
-    alt: (v) => `${v} PERM cases at ${status.toLowerCase()}`,
+    alt: (v) => `${v} PERM cases ${where}`,
     resolve: (d) => {
       const s = d.stages[status];
       if (!s) return null;
@@ -199,19 +225,66 @@ function stage(id: string, status: string, label: string, meaning: string): Badg
   };
 }
 
-/** A visa bulletin final-action cutoff, with its own history as a sparkline. */
-function cutoff(category: string, country: string, countryLabel: string): BadgeDef {
-  const key = `${category}:${country}`;
+/** The median months USCIS took to decide a form in its newest quarter. */
+function median(key: MedianKey, label: string, slug: string, what: string): BadgeDef {
   return {
-    id: `bulletin-${category.toLowerCase()}-${country}`,
-    group: "Visa bulletin",
-    label: `${category} ${countryLabel}`,
-    href: "/visa-bulletin",
-    meaning: `The final action cutoff the State Department published for ${category}, ${countryLabel}. A priority date earlier than this one has a visa number available.`,
+    id: `uscis-median-${key}`,
+    group: "USCIS",
+    label,
+    href: `/uscis-processing-times/${slug}`,
+    meaning: `The median months USCIS took to decide ${what} in its newest quarter: half took less.`,
     styles: ["card", "shield"],
-    alt: (v) => `${category} ${countryLabel} final action date: ${v}`,
+    alt: (v) => `${label} median time to a decision: ${v}`,
     resolve: (d) => {
-      const c = d.bulletin[key];
+      const m = d.medians?.[key];
+      return m ? { value: monthsPhrase(m.months), asOf: m.asOf, source: USCIS } : null;
+    },
+  };
+}
+
+/** The day one of the National Visa Center's steps has reached. */
+function nvcDay(key: NvcStepKey, label: string, meaning: string, doing: string): BadgeDef {
+  return {
+    id: `nvc-${key}`,
+    group: "State Department",
+    label,
+    href: NVC_TIMES_PATH,
+    meaning,
+    styles: ["card", "shield"],
+    alt: (v) => `The National Visa Center is ${doing} ${v}`,
+    resolve: (d) => {
+      const n = d.nvc?.[key];
+      return n ? { value: longDate(n.through) ?? n.through, asOf: n.asOf, source: STATE } : null;
+    },
+  };
+}
+
+/** Cases still waiting, counted by our check of DOL's case status. */
+function waiting(id: string, label: string, href: string, meaning: string, what: string): BadgeDef {
+  return { ...heldCount(id, label, href, meaning, what, "PERM Tracker, from DOL's case status", "DOL queues") };
+}
+
+/** A count from EOIR's case file. */
+function court(id: string, label: string, href: string, meaning: string, what: string): BadgeDef {
+  return heldCount(id, label, href, meaning, what, "PERM Tracker, from EOIR's case file", "Immigration courts");
+}
+
+/** A visa bulletin final-action cutoff, with its own history as a sparkline. */
+function cutoff(category: string, country: string, countryLabel: string, chart: "final" | "filing" = "final"): BadgeDef {
+  const key = `${category}:${country}`;
+  const filing = chart === "filing";
+  return {
+    id: `bulletin-${filing ? "filing-" : ""}${category.toLowerCase()}-${country}`,
+    group: filing ? "Dates for filing" : "Visa bulletin",
+    label: `${category} ${countryLabel}${filing ? " filing" : ""}`,
+    href: "/visa-bulletin",
+    meaning: filing
+      ? `The date for filing the State Department published for ${category}, ${countryLabel}. USCIS says each month whether an I-485 may use this chart.`
+      : `The final action cutoff the State Department published for ${category}, ${countryLabel}. A priority date earlier than this one has a visa number available.`,
+    styles: ["card", "shield"],
+    alt: (v) => `${category} ${countryLabel} ${filing ? "date for filing" : "final action date"}: ${v}`,
+    resolve: (d) => {
+      const c = (filing ? d.filing : d.bulletin)?.[key];
       return c ? { value: c.cutoff, series: c.series, asOf: c.month, source: STATE } : null;
     },
   };
@@ -240,17 +313,17 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
       return ours && d.permLine ? { value: `at ${ours}`, asOf: d.permLine.asOf, source: "DOL's own case index, read daily" } : null;
     },
   },
-  queueMonth("PERM audits", "perm-audits", "/perm-rfi-audit",
+  { ...queueMonth("PERM audits", "perm-audits", "/perm-rfi-audit",
     "The filing month DOL is working in audit review, for audited cases. DOL stopped printing it on October 31, 2026, so this badge shows no figure until DOL prints one again.",
-    (d) => d.permQueueMonths.audit, "PERM audit review"),
-  queueMonth("PERM recon", "perm-recon", "/perm-rfi-audit",
+    (d) => d.permQueueMonths.audit, "PERM audit review"), stopped: true },
+  { ...queueMonth("PERM recon", "perm-recon", "/perm-rfi-audit",
     "The month DOL is working for reconsideration requests, filed after a denial. DOL stopped printing it on October 31, 2026, so this badge shows no figure until DOL prints one again.",
-    (d) => d.permQueueMonths.recon, "PERM reconsideration requests"),
+    (d) => d.permQueueMonths.recon, "PERM reconsideration requests"), stopped: true },
   {
     id: "perm-days", group: "DOL queues", label: "PERM decision", href: "/perm-queue#wait",
     meaning: "DOL's published average calendar days from filing to an analyst-review determination.",
     styles: ["shield", "card"],
-    alt: (v) => `PERM decision: ${v} on average`,
+    alt: (v) => `PERM decision time: ${v.replace(/ avg$/, "")} on average`,
     resolve: (d) => {
       const n = d.analystReviewDays;
       return n !== null && Number.isFinite(n)
@@ -264,45 +337,58 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
   queueMonth("PERM wage, survey", "pwd-perm-survey", "/tools/pwd-calculator",
     "The same queue for PERM requests set on an employer-provided survey instead of OEWS. It moves on its own.",
     (d) => d.pwdMonths["perm-survey"], "PERM prevailing wage requests on an employer survey", (d) => d.pwdAsOf),
-  queueMonth("H-1B wage", "pwd-h1b", "/lca-cases",
+  queueMonth("H-1B wage", "pwd-h1b", "/pwd-cases",
     "The wage-request queue for H-1B, H-1B1 and E-3 petitions.",
     (d) => d.pwdMonths.h1b, "H-1B prevailing wage requests", (d) => d.pwdAsOf),
-  queueMonth("H-2B wage", "pwd-h2b", "/tools/pwd-calculator",
+  queueMonth("H-2B wage", "pwd-h2b", "/pwd-cases",
     "The wage-request queue for H-2B seasonal labour.",
     (d) => d.pwdMonths.h2b, "H-2B prevailing wage requests", (d) => d.pwdAsOf),
-  queueMonth("CW-1 wage", "pwd-cw1", "/tools/pwd-calculator",
+  queueMonth("CW-1 wage", "pwd-cw1", "/pwd-cases",
     "The wage-request queue for CW-1, the Northern Mariana Islands transitional worker.",
     (d) => d.pwdMonths.cw1, "CW-1 prevailing wage requests", (d) => d.pwdAsOf),
 
   // ---- The record -------------------------------------------------------
-  recordCount("perm-decisions", "PERM decisions", "/case-search",
-    "Every PERM decision in DOL's published disclosure files, which is the complete decided record through the last quarter.",
-    "PERM decisions in DOL's published files"),
+  {
+    ...recordCount("perm-decisions", "PERM decisions", "/methodology",
+      "PERM decisions in DOL's published disclosure files.",
+      "PERM decisions in DOL's published files"),
+    resolve: (d) => {
+      const c = d.counts["perm-decisions"];
+      if (!c) return null;
+      const years = d.permYears ? ` for fiscal years ${d.permYears.first} to ${d.permYears.last}` : "";
+      return {
+        value: groupDigits(c.value),
+        asOf: c.asOf,
+        source: "PERM Tracker, from federal files",
+        meaning: `PERM decisions in DOL's files${years}.`,
+      };
+    },
+  },
   recordCount("perm-pending", "PERM pending", "/perm-case-status",
     "PERM cases still waiting at DOL, counted from the live case index this site reads every day.",
     "PERM cases pending at DOL"),
   recordCount("pwd-determinations", "Wage determinations", "/pwd-cases",
     "Prevailing wage determinations held with the wage DOL set, the figure the live index never returns.",
-    "prevailing wage determinations held with the"),
-  recordCount("lca-decisions", "H-1B LCAs", "/lca-cases",
-    "H-1B labour condition applications held with the wage the employer offered.",
-    "H-1B LCAs held with the offered wage"),
+    "prevailing wage determinations held with the wage DOL set"),
+  recordCount("lca-decisions", "LCAs", "/lca-cases",
+    "H-1B, H-1B1 and E-3 labor condition applications held with the wage the employer offered.",
+    "H-1B, H-1B1 and E-3 LCAs held with the offered wage"),
   recordCount("bulletins-held", "Visa bulletins", "/visa-bulletin",
     "Monthly visa bulletins in the archive, every category and country, back to the first month held.",
     "monthly visa bulletins in the archive"),
 
   // ---- Where cases sit --------------------------------------------------
-  stage("stage-analyst", "ANALYST REVIEW", "In analyst review",
+  stage("stage-analyst", "ANALYST REVIEW", "In analyst review", "in analyst review",
     "PERM cases sitting in ordinary analyst review, the stage almost every pending case is in."),
-  stage("stage-rfi", "RFI ISSUED", "RFI issued",
+  stage("stage-rfi", "RFI ISSUED", "RFI issued", "with an RFI issued",
     "PERM cases where DOL has issued a request for information and is waiting on the answer."),
-  stage("stage-hold", "APPLICATION ON HOLD", "On hold",
+  stage("stage-hold", "APPLICATION ON HOLD", "On hold", "on hold",
     "PERM cases DOL has placed on hold."),
-  stage("stage-recon", "RECONSIDERATION APPEALS", "Reconsideration",
+  stage("stage-recon", "RECONSIDERATION APPEALS", "Reconsideration", "in reconsideration",
     "Denied PERM cases whose reconsideration request is with DOL."),
-  stage("stage-balca", "BALCA APPEALS", "At BALCA",
+  stage("stage-balca", "BALCA APPEALS", "At BALCA", "on appeal at BALCA",
     "PERM cases on appeal to the Board of Alien Labor Certification Appeals."),
-  stage("stage-nord", "NORD ISSUED", "NORD issued",
+  stage("stage-nord", "NORD ISSUED", "NORD issued", "with a NORD issued",
     "Denied PERM cases whose request for reconsideration DOL turned down (a Notice of Reconsideration Decision)."),
 
   // ---- Visa bulletin ----------------------------------------------------
@@ -310,7 +396,44 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
     BULLETIN_COUNTRIES.map(([country, label]) => cutoff(cat, country, label)),
   ),
 
+  ...(["F1", "F2A", "F2B", "F3", "F4"] as const).flatMap((cat) =>
+    BULLETIN_COUNTRIES.map(([country, label]) => cutoff(cat, country, label)),
+  ),
+  ...(["EB2", "EB3"] as const).flatMap((cat) =>
+    BULLETIN_COUNTRIES.filter(([c]) => c === "china" || c === "india").map(([country, label]) => cutoff(cat, country, label, "filing")),
+  ),
+
+  // ---- NVC --------------------------------------------------------------
+  nvcDay("cases", "NVC new cases", "The day USCIS sent the cases the National Visa Center is creating now.", "creating cases received on"),
+  nvcDay("documents", "NVC documents", "The day people submitted the documents the National Visa Center is reviewing now.", "reviewing documents sent on"),
+  nvcDay("questions", "NVC questions", "The day of the questions the National Visa Center is answering now.", "answering questions sent on"),
+
+  // ---- Waiting at DOL ---------------------------------------------------
+  waiting("pwd-waiting", "PERM wage waiting", "/pwd-cases", "PERM prevailing wage requests still waiting at DOL, from our check of DOL's case status.", "PERM wage requests waiting at DOL"),
+  waiting("lca-waiting", "LCAs waiting", "/lca-cases", "H-1B, H-1B1 and E-3 LCAs still waiting at DOL, from our check of DOL's case status.", "LCAs waiting at DOL"),
+  waiting("seasonal-waiting", "H-2A, H-2B, CW-1 waiting", "/seasonal-cases", "H-2A, H-2B and CW-1 filings still waiting at DOL, from our check of DOL's case status.", "H-2A, H-2B and CW-1 filings waiting at DOL"),
+
+  // ---- Immigration courts ------------------------------------------------
+  court("court-cases", "Court cases waiting", "/immigration-courts", "Cases waiting in the immigration courts, counted from EOIR's case file.", "cases waiting in the immigration courts"),
+  court("court-appeals", "Appeals waiting", "/immigration-appeals", "Appeals waiting at the Board of Immigration Appeals, counted from EOIR's case file.", "appeals waiting at the Board of Immigration Appeals"),
+
   // ---- USCIS and State --------------------------------------------------
+  median("i140", "I-140", "i-140", "an I-140"),
+  median("i485", "I-485, job-based", "i-485", "an employment-based I-485"),
+  median("i130", "I-130", "i-130", "an I-130"),
+  median("i765", "I-765 with I-485", "i-765", "a work permit filed with a pending I-485"),
+  median("i90", "I-90", "i-90", "an I-90"),
+  median("n400", "N-400", "n-400", "an N-400"),
+  {
+    id: "daca-renewal",
+    group: "USCIS",
+    label: "DACA renewal",
+    href: "/daca",
+    meaning: "USCIS's posted processing time for a DACA renewal.",
+    styles: ["card", "shield"],
+    alt: (v) => `DACA renewal, USCIS's posted time: ${v}`,
+    resolve: (d) => (d.daca ? { value: monthsPhrase(d.daca.months), asOf: d.daca.asOf, source: USCIS } : null),
+  },
   // Counts the agencies printed, each dated by its own quarter or month. The receipt-number sample's approval shares
   // are estimates with a margin, and the estimates' record is a rate this site works out, so neither is a badge: their
   // pages carry the margin and the basis beside the figure.
@@ -352,6 +475,7 @@ export interface BadgeSpec {
   source: string;
   fraction?: number;
   series?: number[];
+  meaning?: string;
 }
 
 /** The spec for one kind, or null when no figure was published for it. */
@@ -371,5 +495,6 @@ export function badgeSpec(kind: string, d: BadgeData): BadgeSpec | null {
     source: figure.source,
     fraction: figure.fraction,
     series: figure.series,
+    meaning: figure.meaning,
   };
 }

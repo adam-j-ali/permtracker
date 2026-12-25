@@ -264,13 +264,14 @@ def secrets() -> None:
 
 
 def unit() -> None:
-    """The server runs it inside the Search Console unit, after the pull and before the index check, and a GA4 failure
-    never stops the index check."""
+    """The server runs it inside the Search Console unit, after the pull and before the index check and the sitemap
+    hand-back, and a GA4 failure never stops either."""
     path = os.path.join(HERE, "oracle", "systemd", "permtracker-gsc.service")
     with open(path, encoding="utf-8") as f:
         starts = re.findall(r"^ExecStart=(.*)$", f.read(), re.M)
     check(starts == ["/usr/bin/python3 scripts/gsc_pull.py", "-/usr/bin/python3 scripts/ga4_pull.py",
-                     "/usr/bin/python3 scripts/gsc_inspect.py"], f"runs between the two Search Console steps: {starts}")
+                     "/usr/bin/python3 scripts/gsc_inspect.py", "/usr/bin/python3 scripts/gsc_sitemap.py --keep-read"],
+          f"runs between the two Search Console steps: {starts}")
 
 
 def main() -> int:

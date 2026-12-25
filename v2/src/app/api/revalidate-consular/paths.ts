@@ -19,6 +19,12 @@ export const CONSULAR_PAGES = [
   "/nvc-waiting-list",
   // The National Visa Center's weekly dates (scripts/ingest_nvc_timeframes.py), and the pages whose box shows them.
   "/nvc-processing-times",
+  "/embed/nvc-times",
+  // ...and the badges that print those dates.
+  "/badges",
+  "/badge/nvc-cases.svg",
+  "/badge/nvc-documents.svg",
+  "/badge/nvc-questions.svg",
   "/today",
   "/perm-queue",
   "/visa-bulletin",

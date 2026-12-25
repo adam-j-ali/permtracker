@@ -34,6 +34,7 @@ export const BULLETIN_PAGES = [
   "/embed/i485-position",
   // Reads which categories the archive holds; its calculator asks /api/bulletin-line for one line.
   "/tools/cspa-age-calculator",
+  "/embed/cspa-age",
   "/badges",
   // Draws every bulletin month held.
   "/perm-by-the-numbers",
@@ -49,7 +50,7 @@ export const BULLETIN_PAGES = [
   "/sitemaps/pages.xml",
   // The badges that print a cutoff or the archive's size, derived from the
   // registry for the reason `revalidate-dol` gives: a hand list falls behind.
-  ...BADGE_DEFS.filter((d) => d.group === "Visa bulletin" || d.id === "bulletins-held").map(
+  ...BADGE_DEFS.filter((d) => d.id.startsWith("bulletin")).map(
     (d) => `/badge/${d.id}.svg`,
   ),
 ];

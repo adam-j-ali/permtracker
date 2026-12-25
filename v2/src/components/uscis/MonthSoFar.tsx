@@ -6,7 +6,7 @@ import { FiledBars } from "@/components/uscis/FiledBars";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt } from "@/lib/format";
-import { FILED_BARS, turnSentence, turnShare, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
+import { FILED_BARS, noticeDays, turnSentence, turnShare, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
 import { longDate, monthDay, monthYear, weekdayName } from "@convex/lib/months";
 
@@ -93,7 +93,7 @@ export function MonthDays({ pace, official }: { pace: MonthPace; official: Offic
         partialKey="Still being counted"
       />{" "}
       <p className="mt-3 text-sm text-muted-foreground">
-        Each day is the date on USCIS&apos;s notice. Many notices carry a Saturday&apos;s date and few a Monday&apos;s, so the notice seems to be dated a day after the work.
+        <KeepWhole>{["Each day is the date on USCIS's notice.", noticeDays(pace)].filter(Boolean).join(" ")}</KeepWhole>
       </p>
     </section>
   );

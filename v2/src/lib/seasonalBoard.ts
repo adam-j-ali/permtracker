@@ -273,6 +273,21 @@ export function programDays(
   return [...by.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
 }
 
+/**
+ * Filings still waiting at DOL: every form's open filings from the board's first filing day on. DOL's service still
+ * reads IN PROCESS on H-2B applications filed years ago, whose seasons are long over, so those are counted apart. The
+ * board and the badge both count through this.
+ */
+export function waitingSince(rows: readonly [string, number][], since: string | null): { waiting: number; older: number } {
+  let waiting = 0;
+  let older = 0;
+  for (const [day, n] of rows) {
+    if (since !== null && day >= since) waiting += n;
+    else older += n;
+  }
+  return { waiting, older };
+}
+
 /** A program's filing months: filed and still waiting, for the board's filed bars (pwdFiledBars' shape). */
 export function programMonths(
   filed: readonly FormDayRow[],

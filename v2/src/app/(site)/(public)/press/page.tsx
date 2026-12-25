@@ -11,21 +11,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  BankIcon,
   BuildingsIcon,
   EnvelopeSimpleIcon,
   FileCsvIcon,
-  GavelIcon,
   GlobeHemisphereWestIcon,
   IdentificationCardIcon,
-  MapPinIcon,
-  ScalesIcon,
-  ShieldIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 
 import { SiteImage } from "@/components/ui/site-image";
 import { CopyButton } from "@/components/badges/BadgeCatalogue";
+import { AgencyMark } from "@/components/about/AgencyMark";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { PRESS_EMAIL } from "@/lib/constants/about";
 import { SITE_URL } from "@/lib/constants/site";
@@ -48,7 +44,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 
 const TITLE = "Press and Data for Journalists";
 const DESCRIPTION =
-  "What PERM Tracker can tell a reporter from DOL's and USCIS's records and people's own reports, how to credit it, and who to write to.";
+  "What PERM Tracker can tell a reporter from federal immigration records and people's own reports, how to credit it, and who to write to.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -64,29 +60,23 @@ export const metadata: Metadata = withSocialCard(
 export const revalidate = 21600;
 
 /** The pages a reporter is most likely to quote, each shown by its own card. */
-const TOPICS: { slug: PageCardSlug; href: string; name: string; line: string }[] = [
+const TOPICS: { slug?: PageCardSlug; href: string; name: string; line: string }[] = [
   { slug: "perm-employers-under-review", href: "/perm-employers/under-review", name: "Holds by employer", line: "Whose cases DOL put on hold, and the day it did" },
   { slug: "perm-decision-activity", href: "/perm-decision-activity", name: "Decisions per day", line: "DOL's pace, day by day, back to 2015" },
   { slug: "perm-queue", href: "/perm-queue", name: "The PERM queue", line: "Which month DOL is working, and how fast" },
   { slug: "perm-employers", href: "/perm-employers", name: "Any employer's record", line: "PERM, H-1B and wage requests in one place" },
   { slug: "h1b-employers", href: "/h1b-employers", name: "Top H-1B employers", line: "By fiscal year and by state" },
   { slug: "visa-bulletin", href: "/visa-bulletin", name: "Visa bulletin history", line: "Every cutoff back to 2005" },
+  { slug: "immigration-courts", href: "/immigration-courts", name: "Immigration courts", line: "Cases waiting and how decisions end, court by court" },
+  { slug: "uscis-decisions", href: "/uscis-decisions", name: "What USCIS did each day", line: "Approvals, denials and evidence requests in our sample" },
+  { slug: "nvc-processing-times", href: "/nvc-processing-times", name: "National Visa Center dates", line: "How far behind it is, week by week" },
+  { href: "/tps", name: "Temporary Protected Status", line: "Each country's dates and what USCIS decided" },
+  { href: "/daca", name: "DACA", line: "Who holds it, and requests approved and denied" },
 ];
 
-const AGENCY_ICONS: Record<AgencyKey, typeof BuildingsIcon> = {
-  dol: BuildingsIcon,
-  uscis: IdentificationCardIcon,
-  state: GlobeHemisphereWestIcon,
-  justice: GavelIcon,
-  enforcement: ShieldIcon,
-  courts: ScalesIcon,
-  federal: BankIcon,
-  states: MapPinIcon,
-};
-
 const SOURCES = [
-  ...SOURCE_AGENCIES.map((a) => ({ icon: AGENCY_ICONS[a.key], name: a.name, what: a.what })),
-  { icon: UsersThreeIcon, name: "People's own reports", what: "Green card timelines people share, kept apart from the agencies' figures and marked as self-reported" },
+  ...SOURCE_AGENCIES.map((a) => ({ agency: a.key as AgencyKey | null, name: a.name, what: a.what })),
+  { agency: null as AgencyKey | null, name: "People's own reports", what: "Green card timelines people share, kept apart from the agencies' figures and marked as self-reported" },
 ];
 
 /**
@@ -146,7 +136,7 @@ export default async function PressPage() {
             Press: data for journalists
           </h1>{" "}
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-soft sm:text-xl">
-            The Department of Labor&apos;s own case records, read every day. Quote any figure with credit and a link.
+            Federal immigration records, read every day. Quote any figure with credit and a link.
           </p>{" "}
           <div className="mt-8 flex flex-wrap gap-3">
             <a
@@ -193,20 +183,22 @@ export default async function PressPage() {
         </h2>{" "}
         <ul className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {TOPICS.map((t, i) => (
-            <li key={t.slug}>
+            <li key={t.href}>
               <Link
                 href={t.href}
                 className="group block h-full border-input bg-card transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring border"
               >
-                <SiteImage
-                  src={pageCardUrl(t.slug)}
-                  alt={PAGE_CARD_ALT[t.slug]}
-                  width={1200}
-                  height={630}
-                  sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
-                  className="block h-auto w-full border-b-2 border-border"
-                  priority={i === 0}
-                />{" "}
+                {t.slug ? (
+                  <SiteImage
+                    src={pageCardUrl(t.slug)}
+                    alt={PAGE_CARD_ALT[t.slug]}
+                    width={1200}
+                    height={630}
+                    sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+                    className="block h-auto w-full border-b-2 border-border"
+                    priority={i === 0}
+                  />
+                ) : null}{" "}
                 <span className="block p-4">
                   <span className="block font-heading text-lg font-bold group-hover:underline group-hover:decoration-primary group-hover:decoration-2 group-hover:underline-offset-4">
                     {t.name}
@@ -356,7 +348,11 @@ export default async function PressPage() {
         <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
           {SOURCES.map((s) => (
             <li key={s.name} className="flex items-start gap-4 border-border p-5 border-2 shadow-hard-sm bg-card">
-              <s.icon size={26} className="shrink-0 text-primary-text" aria-hidden="true" />{" "}
+              {s.agency ? (
+                <AgencyMark agency={s.agency} />
+              ) : (
+                <UsersThreeIcon size={40} className="shrink-0 text-primary-text" aria-hidden="true" />
+              )}{" "}
               <span>
                 <span className="block font-heading text-lg font-bold">{s.name}</span>{" "}
                 <span className="mt-1 block text-base text-soft">{keepWhole(s.what)}</span>

@@ -63,6 +63,24 @@ export function weekSentence(p: Pick<WeekPair, "form" | "approved">, through: st
   return `In the 7 days to ${through}, our sample saw ${formatInt(p.approved.now)} ${what} approved, ${weekChange(p)}.`;
 }
 
+/** The day the earlier of the two weeks begins. */
+export const weeksBegin = (doc: Pick<TwoWeeksDoc, "from">): string => addDaysToISO(doc.from, -7);
+
+/**
+ * One receipt block's two weeks, over the same finished days as every other week on the site. `held` counts only cases we
+ * were checking before the earlier week began (getBlockApprovalDays), so both weeks are the same cases. Null when there
+ * are too few to compare.
+ */
+export function blockWeek(days: readonly { day: string; n: number; held: number }[], doc: TwoWeeksDoc | null): { approved: WeekPair["approved"]; every: boolean } | null {
+  if (!doc) return null;
+  const first = weeksBegin(doc);
+  const counted = days.filter((d) => d.day >= first && d.day <= doc.to);
+  const now = counted.filter((d) => d.day >= doc.from).reduce((n, d) => n + d.held, 0);
+  const before = counted.reduce((n, d) => n + d.held, 0) - now;
+  if (Math.max(now, before) < MIN_WEEK) return null;
+  return { approved: { now, before }, every: counted.every((d) => d.held === d.n) };
+}
+
 /** "Christmas Day (Fri, Dec 25)" for each holiday in either week, or null: a short week isn't a slow one. */
 export function weekHolidays(doc: TwoWeeksDoc, words: (iso: string) => string): string | null {
   const named = doc.holidays.map((d) => `${federalHolidayName(d) ?? "a federal holiday"} (${words(d)})`);

@@ -66,7 +66,7 @@ import { PagePicture } from "@/components/ui/page-picture";
 
 const TITLE = "PERM Tracker API and MCP Server";
 const DESCRIPTION =
-  "PERM, wage, H-1B, USCIS, consulate and visa bulletin records as JSON. The same reads work as tools for Claude, Cursor and other AI assistants. Free keys.";
+  "PERM, wage, H-1B, USCIS, consulate, court and visa bulletin records as JSON. The same reads work as tools for Claude, Cursor and other AI assistants. Free keys.";
 
 export const metadata: Metadata = withSocialCard(
   {
