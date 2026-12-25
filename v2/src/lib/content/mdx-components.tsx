@@ -205,6 +205,12 @@ function Step({ number, title, children }: StepProps) {
 /* Default MDX element overrides                                       */
 /* ------------------------------------------------------------------ */
 
+/** Whether a table cell holds one element and no words around it. */
+export function holdsOneThing(children: React.ReactNode): boolean {
+  const held = Children.toArray(children).filter((c) => typeof c !== "string" || c.trim() !== "");
+  return held.length === 1 && isValidElement(held[0]);
+}
+
 export const mdxComponents: MDXComponents = {
   // Custom blocks
   Callout,
@@ -490,7 +496,9 @@ export const mdxComponents: MDXComponents = {
     </th>
   ),
   td: ({ children, ...props }) => (
-    <td className="border border-border px-4 py-2 [&>a:only-child]:-my-2 [&>a:only-child]:inline-flex [&>a:only-child]:min-h-11 [&>a:only-child]:items-center" {...props}>
+    // A link that's all the cell holds gets a full tap target; one inside a sentence stays a run of words (`:only-child`
+    // can't tell them apart: it doesn't count the text around a link).
+    <td className={cn("border border-border px-4 py-2", holdsOneThing(children) && "[&>a]:-my-2 [&>a]:inline-block [&>a]:min-h-11 [&>a]:py-2")} {...props}>
       {children}{" "}
     </td>
   ),
