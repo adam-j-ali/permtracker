@@ -27,7 +27,7 @@ import { BarRows, QuarterlyEmpty, type BarRow } from "@/components/data/BarRows"
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { MonthlyDecisionBars } from "@/components/data/MonthlyDecisionBars";
-import { Figure, FigureRow, TrendChip } from "@/components/data/FigureRow";
+import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -1189,7 +1189,17 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </MoreText>
         ) : null}{" "}
         <div className="object p-4 sm:p-5">
-          <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />
+          {categories.length > 1 ? (
+            <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />
+          ) : (
+            <>
+              <p className="text-lg leading-relaxed">
+                {keepWhole(`${categories[0]!.label}: `)}
+                <strong>{categories[0]!.text}</strong>
+              </p>{" "}
+              {categories[0]!.sub ? <p className="text-base text-muted-foreground">{categories[0]!.sub}</p> : null}
+            </>
+          )}
         </div>{" "}
         {movedOffices ? (
           <p className="mt-3 max-w-3xl text-base leading-relaxed">
@@ -1342,22 +1352,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ) : null;
 
   const medianStep = answerStep !== undefined && page.form !== "I-485";
-  // How many are waiting, for a form whose newer count isn't already beside the answer: the quarter's pile and its history.
-  const pile =
-    !page.noTime && (medianStep || (!answerStep && !waitingNow)) && newest?.pending != null ? (
-      <div className="object p-4 sm:p-5">
-        <p className="font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">{formatInt(newest.pending)}</p>{" "}
-        <p className="mt-2 text-base leading-snug">
-          <KeepWhole>{`${page.form}s waiting at USCIS`}</KeepWhole>
-        </p>{" "}
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-          {quarterLine(totals, (t) => t.pending, `${page.form}s waiting by quarter`, countMoved(totals, newest, "pending")?.tone)}{" "}
-          {pileMoved ? <TrendChip trend={pileMoved} /> : null}
-        </div>{" "}
-        <p className="mt-2 text-sm text-soft">{`End of ${quarterEnd(newest.slot)}, USCIS's count`}</p>
-      </div>
-    ) : null;
-
   return (
     <StepPage
       answer={
@@ -1380,9 +1374,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </a>
             ) : null}{" "}
             {formAnswer}{" "}
-            {answerStep || waitingNow || pile || byMonth ? (
+            {answerStep || waitingNow || byMonth ? (
               <div className="grid grid-cols-1 content-start gap-4 [&>*]:mt-0 [&>*]:min-w-0 [&>*]:max-w-none">
-                {/* The I-140's and the I-129's headline is the median the card beside it holds, so its place goes to the pile. */}
+                {/* The I-140's and the I-129's headline is the median the card beside it holds, so no step figure sits by it. */}
                 {answerStep && !medianStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : null}{" "}
                 {waitingNow && !medianStep ? (
                   // The figure first, set as StepAnswer sets the other forms' own.
@@ -1393,9 +1387,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                     </p>{" "}
                     <p className="mt-1 text-sm text-soft">{waitingNow.when}</p>
                   </div>
-                ) : (
-                  pile
-                )}{" "}
+                ) : null}{" "}
                 {soonLine ? (
                   <div className="object p-4 text-base leading-relaxed sm:p-5">
                     <p>
@@ -1506,17 +1498,25 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               {...monthDecided}
               note={`${monthWhat}: ${formatInt(monthNow.approved)} approved and ${formatInt(monthNow.denied)} denied (${formatShareOf(monthNow.denied, monthNow.approved + monthNow.denied)}).`}
             />{" "}
-            <Figure
-              kind="official"
-              label="Pending at the month's end"
-              value={formatInt(monthNow.pending)}
-              {...monthPending}
-              note={trend?.pendingYearAgo != null ? `Against ${formatInt(trend.pendingYearAgo)} a year earlier` : `End of ${monthWords(monthRows[0].month)}`}
-            />{" "}
+            {/* The quarter's card below holds the waiting count; a second card with a different day read as a mistake. */}
+            {newest?.pending == null ? (
+              <Figure
+                kind="official"
+                label="Pending at the month's end"
+                value={formatInt(monthNow.pending)}
+                {...monthPending}
+                note={trend?.pendingYearAgo != null ? `Against ${formatInt(trend.pendingYearAgo)} a year earlier` : `End of ${monthWords(monthRows[0].month)}`}
+              />
+            ) : null}{" "}
             {monthNow.pending_6mo !== null ? (
               <Figure kind="official" label="Waiting over six months" value={formatInt(monthNow.pending_6mo)} {...monthOverSix} note="Of the pending, at the month's end" />
             ) : null}
           </FigureRow>{" "}
+          {newest?.pending != null ? (
+            <p className="mt-3 text-base leading-relaxed">
+              {`At that month's end ${formatInt(monthNow.pending)} were pending${trend?.pendingYearAgo != null ? `, against ${formatInt(trend.pendingYearAgo)} a year earlier` : ""}.`}
+            </p>
+          ) : null}{" "}
           {trend?.before && trend.share !== null ? (
             <p className="mt-3 text-base leading-relaxed">
               {`Its ${formatInt(monthNow.approved + monthNow.denied)} decisions were ${formatShare(trend.share)} of the ${formatInt(trend.before.average)} a month it decided on average from ${monthWords(trend.before.from)} to ${monthWords(trend.before.to)}${trend.before.counted < 12 ? `, over the ${trend.before.counted} months it reported` : ""}.`}
