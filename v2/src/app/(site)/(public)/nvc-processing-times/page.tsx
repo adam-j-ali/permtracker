@@ -34,6 +34,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { longDate, monthDay } from "@convex/lib/months";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 export const revalidate = 86400;
 
@@ -132,7 +133,8 @@ export default async function NvcProcessingTimesPage() {
           {newest
             ? `This week the National Visa Center is ${formatDays(newest.creationLagDays)} behind on new cases and ${formatDays(newest.reviewLagDays)} behind on documents.`
             : "How far behind the National Visa Center is, from the State Department's weekly page."}
-        </p>
+        </p>{" "}
+        {newest ? <AnswerShare line={answerOf(newest)} path="/nvc-processing-times" /> : null}
       </header>{" "}
       {!newest ? (
         <EmptyState className="mt-8" title="No reading yet">
