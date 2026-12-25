@@ -18,7 +18,6 @@ import {
   nationalShare,
   parseEmployerStagesDoc,
   rankByReview,
-  rankByShare,
   workedLabel,
   type EmployerStageRow,
 } from "../employerStages";
@@ -63,10 +62,6 @@ describe("the two rankings", () => {
     expect(rankByReview([mid, big, clean, tiny]).map((r) => r.name)).toEqual(["Cognizant", "Acme", "Two Cases LLC"]);
   });
 
-  it("ranks by share only above the floor, so two of two is not a signal", () => {
-    expect(rankByShare([mid, big, clean, tiny]).map((r) => r.name)).toEqual(["Cognizant", "Acme"]);
-    expect(rankByShare([mid, big, clean, tiny], 50, 2).map((r) => r.name)).toEqual(["Two Cases LLC", "Cognizant", "Acme"]);
-  });
 
   it("gives an employer's share of the nationwide count at a status, and zero for an empty status", () => {
     expect(nationalShare(big, "APPLICATION ON HOLD", { "APPLICATION ON HOLD": 1833 })).toBeCloseTo(0.99891, 4);

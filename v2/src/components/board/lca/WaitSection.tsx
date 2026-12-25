@@ -1,4 +1,3 @@
-import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { Tile } from "@/components/numbers/Tile";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
@@ -9,13 +8,12 @@ import { longDate, monthDay } from "@convex/lib/months";
 import { BAND_TITLE } from "@/lib/pageTitle";
 
 /**
- * The H-1B LCA board's wait (/lca-cases#wait): how long the LCAs DOL certified each day of the last four weeks had
- * waited, in DOL working days from filing, the newest day's spread, when an LCA filed today would be certified at that
+ * The H-1B LCA board's wait (/lca-cases#wait): how long the LCAs DOL certified on the newest day had waited, in DOL
+ * working days from filing, their spread, when an LCA filed today would be certified at that
  * pace, and the limit DOL works to. Our check of DOL's case status, read every morning (src/lib/lcaBoard.ts, lcaWaits).
  * Server component.
  */
 
-const DAYS_SHOWN = 28;
 const days = (n: number) => `${n} working ${n === 1 ? "day" : "days"}`;
 
 export interface LcaWaitProps {
@@ -27,15 +25,7 @@ export interface LcaWaitProps {
 }
 
 export function LcaWaitSection({ waits, today, asOf }: LcaWaitProps) {
-  const shown = waits.slice(-DAYS_SHOWN);
-  const newest = shown.at(-1);
-  const cols: Column[] = shown.map((w) => ({
-    key: w.date,
-    value: w.workdays,
-    label: longDate(w.date) ?? w.date,
-    tip: `Certified ${monthDay(w.date) ?? w.date}\n${formatInt(w.n)} LCAs\nThe middle one filed ${monthDay(w.middle) ?? w.middle}, ${days(w.workdays)} before`,
-    now: w === newest,
-  }));
+  const newest = waits.at(-1);
   const foot = `DOL working days from filing to certification, weekends and federal holidays left out. Our daily check of DOL's case status${
     asOf !== null ? `, read ${checkedLabel(asOf)}` : ""
   }.`;
@@ -59,17 +49,7 @@ export function LcaWaitSection({ waits, today, asOf }: LcaWaitProps) {
               newest.from !== newest.to ? `, and most were filed ${monthDay(newest.from)} to ${monthDay(newest.to)}` : ""
             }.`}
             foot={foot}
-          >
-            {cols.length > 1 ? (
-              <ColumnChart
-                columns={cols}
-                label="Working days from filing to certification, for the LCAs DOL certified each day"
-                first={monthDay(shown[0]!.date) ?? ""}
-                last={monthDay(newest.date) ?? ""}
-                unit="working days"
-              />
-            ) : null}
-          </Tile>{" "}
+          />{" "}
           <Tile
             id="lca-when"
             className="lg:col-span-5"

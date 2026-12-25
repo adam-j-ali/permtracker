@@ -51,7 +51,7 @@ export function TpsDecisions({ tps }: { tps: TpsApplications | null }) {
       id="decisions"
       title="How many TPS applications are approved?"
       answer={`From ${newest.label}, USCIS approved ${countWords(approved)} TPS applications and denied ${countWords(denied)}.`}
-      chart={{ kind: "line", label: "TPS applications each quarter", periodName: "Quarter", noun: "applications", series: SERIES, points }}
+      chart={{ kind: "table", label: "TPS applications each quarter", periodName: "Quarter", noun: "applications", series: SERIES, points }}
       tablePages={{ id: "tps-quarters", noun: "quarters", phonePerPage: 4 }}
       source={{ label: "USCIS's TPS applications report (Form I-821)", href: DATA_PAGE, quarterEnd: tps.report.quarterEnd }}
     >

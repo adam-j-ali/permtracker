@@ -17,7 +17,8 @@ import { CourtContact } from "@/components/courts/CourtContact";
 import { CourtClock } from "@/components/courts/CourtClock";
 import { HearingLinks } from "@/components/courts/HearingLinks";
 import { JudgesFilter, nationalityChoices } from "@/components/courts/JudgesFilter";
-import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { BarRows, StackedBar } from "@/components/data/BarRows";
+import { SeriesLines } from "@/components/data/SeriesLines";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { SITE_URL } from "@/lib/constants/site";
@@ -117,10 +118,6 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
   const decisions = outcomes.reduce((a, o) => a + o.n, 0);
   const share = eoirShare({ subject: `The ${heading(c)}`, title: `How decisions ended at the ${heading(c)}`, fy, outcomes: c.outcomes, asOf, address: `${SITE_URL}${courtHref(c)}` });
   const years = fiscalYears(c);
-  const most = Math.max(1, ...years.map((y) => Math.max(c.received_by_fy[y] ?? 0, c.completed_by_fy[y] ?? 0)));
-  // A decided year opens in the search; the search counts decisions, so received years open nothing.
-  const yearRows = (series: Record<string, number>, tone: BarRow["tone"], href?: (y: string) => string | undefined): BarRow[] =>
-    years.map((y) => ({ key: y, label: `FY${y}`, value: series[y] ?? 0, text: formatInt(series[y] ?? 0), tone, href: href?.(y) }));
   const waitingFor = waitRows(c);
   const sameState = courts.filter((x) => x.state && x.state === c.state && x.slug !== c.slug).slice(0, 6);
   const name = heading(c);
@@ -267,16 +264,22 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
         source="Justice Department, EOIR case data"
         className="mt-10"
       >
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 [&>*]:min-w-0">
-          <div>
-            <h2 className="font-heading text-lg font-bold">Received</h2>{" "}
-            <BarRows rows={yearRows(c.received_by_fy, "yellow")} max={most} label="Cases received each fiscal year" className="mt-3" />
-          </div>{" "}
-          <div>
-            <h2 className="font-heading text-lg font-bold">Decided</h2>{" "}
-            <BarRows rows={yearRows(c.completed_by_fy, "green", (y) => courtYearHref(y, { court: c.code }))} max={most} label="Cases decided each fiscal year" className="mt-3" />
-          </div>
-        </div>
+        <SeriesLines
+          label="Cases received and decided each fiscal year"
+          unit="Cases"
+          counts={["case", "cases"]}
+          series={[
+            { key: "received", label: "Received", look: "yellow" },
+            { key: "decided", label: "Decided", look: "green" },
+          ]}
+          points={years.map((y) => ({
+            key: y,
+            label: `Fiscal year ${y}`,
+            tick: `FY${y.slice(2)}`,
+            href: courtYearHref(y, { court: c.code }),
+            values: { received: c.received_by_fy[y] ?? 0, decided: c.completed_by_fy[y] ?? 0 },
+          }))}
+        />
       </FigurePlate>{" "}
       {c.asylum && c.asylum.decided > 0 ? (
         <p className="mt-10 max-w-3xl text-base leading-relaxed">

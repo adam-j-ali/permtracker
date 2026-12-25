@@ -39,7 +39,7 @@ export interface BarRow {
    * ("every employer"); `yellow` waiting or pending; `green` done. `ink` is
    * the old name for the second series and draws blue.
    */
-  tone?: "primary" | "ink" | "blue" | "yellow" | "green" | "red";
+  tone?: "primary" | "ink" | "blue" | "yellow" | "green" | "red" | "purple" | "orange";
   /**
    * The hover detail, lines split by "\n". Defaults to the row's own label,
    * figure and sub-line, so every page using the rows gets a tooltip.
@@ -64,6 +64,8 @@ const BAR_TONE: Record<NonNullable<BarRow["tone"]>, string> = {
   green: "bg-chart-green",
   /** Denied, and only that. */
   red: "bg-chart-red",
+  purple: "bg-chart-purple",
+  orange: "bg-chart-orange",
 };
 
 /** The figure a row prints beside its bar. */

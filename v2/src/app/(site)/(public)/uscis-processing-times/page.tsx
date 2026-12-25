@@ -27,14 +27,13 @@ import { searchOn } from "@/lib/search/switch";
 import { searchRows } from "@/lib/search/rowsHref";
 import { withSocialCard } from "@/lib/socialCard";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { ChartHit, hitSpan } from "@/components/data/ChartHit";
-import { ChartTips } from "@/components/data/ChartTips";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { FinePrint } from "@/components/data/FinePrint";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { MedianHistory } from "@/components/uscis/MedianHistory";
 import { NetBacklog } from "@/components/uscis/NetBacklog";
 import { getNetBacklog } from "@/lib/db/uscisQuarterly";
 import { packBacklog } from "@/lib/uscisLoads";
@@ -151,82 +150,6 @@ const FACTSHEET_SERIES: ReadonlyArray<{ form: string; basisContains: string; lab
   { form: "I-131", basisContains: "Advance Parole", label: "I-131 advance parole" },
   { form: "N-400", basisContains: "Naturalization", label: "N-400" },
 ];
-/**
- * One colour and dash per line (round 3, Oct 15 2026: the lines had been
- * black and three greys). The forms are categories, not outcomes, so they take
- * the green, blue and amber inks and never the denied red; the last two repeat
- * a colour dashed, so no two lines differ by colour alone. Each `swatch` is
- * the legend's sample of the same line.
- */
-const SERIES_STYLES: ReadonlyArray<{ stroke: string; dash?: string; swatch: string }> = [
-  { stroke: "stroke-data-good-ink", swatch: "h-1 bg-data-good-ink" },
-  { stroke: "stroke-data-info-ink", swatch: "h-1 bg-data-info-ink" },
-  { stroke: "stroke-data-warn-ink", swatch: "h-1 bg-data-warn-ink" },
-  { stroke: "stroke-data-info-ink", dash: "7 5", swatch: "h-0 border-t-[3px] border-dashed border-data-info-ink" },
-  { stroke: "stroke-data-warn-ink", dash: "7 5", swatch: "h-0 border-t-[3px] border-dashed border-data-warn-ink" },
-];
-const seriesStyle = (i: number) => SERIES_STYLES[i % SERIES_STYLES.length]!;
-
-/**
- * The factsheet's medians drawn as lines, FY2016 to FY2024. One `<text>` per
- * tick and a trailing space inside each, because SVG text glues like any
- * text. The drawing keeps a 720px minimum width and scrolls in its own box,
- * so the 14px labels never render smaller than 14px on a phone.
- */
-function MedianHistoryChart({ years, series }: { years: number[]; series: Array<{ label: string; months: number[] }> }) {
-  const H = 300, L = 44, R = 16, T = 16, B = 36;
-  const maxMonths = Math.ceil(Math.max(1, ...series.flatMap((s) => s.months)) / 5) * 5;
-  const y = (m: number) => T + (1 - m / maxMonths) * (H - T - B);
-  const ticks = Array.from({ length: maxMonths / 5 + 1 }, (_, i) => i * 5);
-  const draw = (W: number, endsOnly: boolean, box: string) => {
-    const x = (i: number) => L + (i / Math.max(1, years.length - 1)) * (W - L - R);
-    return (
-      <svg viewBox={`0 0 ${W} ${H}`} className={`w-full ${box}`} role="img" aria-label="Median months by fiscal year, one line per form">
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="stroke-chart-sage" strokeWidth={1} />
-            <text x={L - 8} y={y(t) + 5} textAnchor="end" className="fill-muted-foreground font-mono" fontSize={14}>{t}{" "}</text>
-          </g>
-        ))}
-        {years.map((yr, i) => endsOnly && i !== 0 && i !== years.length - 1 ? null : (
-          <text key={yr} x={x(i)} y={H - 10} textAnchor={i === 0 ? "start" : i === years.length - 1 ? "end" : "middle"} className="fill-muted-foreground font-mono" fontSize={14}>FY{yr}{" "}</text>
-        ))}
-        {series.map((s, si) => (
-          <g key={s.label}>
-            <polyline
-              fill="none"
-              strokeWidth={si === 0 ? 4 : 2.5}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              strokeDasharray={seriesStyle(si).dash}
-              className={seriesStyle(si).stroke}
-              points={s.months.map((m, i) => `${x(i)},${y(m)}`).join(" ")}
-            />
-          </g>
-        ))}
-        {/* One hover column per year, naming every form's median there.
-            It replaced a <title> per line, which named the line and no value. */}
-        {years.map((yr, i) => (
-          <ChartHit
-            key={`hit-${yr}`}
-            tip={[`FY${yr}, median months`, ...series.map((s) => `${s.label}: ${monthsLabel(s.months[i] ?? null)}`)].join("\n")}
-            {...hitSpan(i, years.length, x, L, W - R)}
-            y={T}
-            height={H - T - B}
-            cx={series[0] && series[0].months[i] !== undefined ? x(i) : undefined}
-            cy={series[0] && series[0].months[i] !== undefined ? y(series[0].months[i]!) : undefined}
-          />
-        ))}
-      </svg>
-    );
-  };
-  return (
-    <ChartTips label="Median months by fiscal year, one line per form" scroll="">
-      {draw(300, true, "sm:hidden")}{" "}
-      {draw(720, false, "hidden sm:block sm:min-w-[720px]")}
-    </ChartTips>
-  );
-}
 
 export default async function UscisProcessingTimesPage() {
   const [quarter, historical, i140History, i485History, posted, backlogRows] = await Promise.all([
@@ -488,14 +411,14 @@ export default async function UscisProcessingTimesPage() {
                     </>
                   }
                 >
-                  <MedianHistoryChart years={historical.years} series={factsheetSeries} />
-                  <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                    {factsheetSeries.map((s, i) => (
-                      <Fragment key={s.label}>{" "}
+                  <MedianHistory years={historical.years} series={factsheetSeries} />
+                  <p className="mt-4 text-sm font-bold text-muted-foreground">{`Every line, in the newest year the factsheet covers, FY${historical.years[historical.years.length - 1]}`}</p>{" "}
+                  <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                    {factsheetSeries.map((line) => (
+                      <Fragment key={line.label}>{" "}
                       <li className="flex items-center gap-1.5">
-                        <span className={`inline-block w-5 ${seriesStyle(i).swatch}`} aria-hidden="true" />{" "}
-                        <span>{keepWhole(s.label)}</span>{" "}
-                        <span className="font-mono font-bold tabular-nums">{monthsLabel(s.months[s.months.length - 1] ?? null)}</span>
+                        <span>{keepWhole(line.label)}</span>{" "}
+                        <span className="font-mono font-bold tabular-nums">{monthsLabel(line.months[line.months.length - 1] ?? null)}</span>
                       </li>
                       </Fragment>
                     ))}

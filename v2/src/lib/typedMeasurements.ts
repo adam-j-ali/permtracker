@@ -268,7 +268,6 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/lib/db/rfi.ts", FLOOR, "MIN_BAND_N"),
   ...not("src/lib/db/rfi.ts", OUR_WORK, "LISTABLE_STAGE_MAX"),
   ...not("src/lib/employerPrograms.ts", FLOOR, "WAGE_FLOOR"),
-  ...not("src/lib/employerStages.ts", FLOOR, "SHARE_FLOOR"),
   ...not("src/lib/entityPayload.ts", FLOOR, "MIN_DECIDED_FOR_RATE", "MIN_DECIDED_FOR_MEDIAN"),
   ...not("src/lib/h1bRanks.ts", "how many of the top places a share is taken over (the top 10): a choice of what to show", "TOP_SHARE"),
   ...not("src/lib/liveQueue.ts", CUT_OFF, "FRONT_DONE_PCT"),

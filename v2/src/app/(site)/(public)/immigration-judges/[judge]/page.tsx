@@ -9,11 +9,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, GavelIcon, HandHeartIcon, ScalesIcon, UserMinusIcon } from "@phosphor-icons/react/ssr";
 
-import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { StackedBar } from "@/components/data/BarRows";
+import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
-import { Sparkline } from "@/components/data/Sparkline";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { LinePicture } from "@/components/tools/LinePicture";
@@ -94,17 +94,6 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
   const nationalRemoved = national[0]?.share ?? null;
   const nationalReliefOrProtection = (national[1]?.share ?? 0) + (national[2]?.share ?? 0);
   const years = Object.keys(j.decisions_by_fy).sort();
-  // The judge's decisions by fiscal year up to the one shown, as a line under the figure (a running year would fall).
-  const decidedLine = years.filter((y) => Number(y) <= Number(fy)).slice(-6).map((y) => ({ fy: y, n: j.decisions_by_fy[y] ?? 0 }));
-  const most = Math.max(1, ...years.map((y) => j.decisions_by_fy[y] ?? 0));
-  const yearRows: BarRow[] = years.map((y) => ({
-    key: y,
-    label: `FY${y}`,
-    value: j.decisions_by_fy[y] ?? 0,
-    text: formatInt(j.decisions_by_fy[y] ?? 0),
-    tone: "green",
-    href: courtYearHref(y, { judge: j.code }),
-  }));
   // Each year's shares, read by the same rule as the newest year's (judgeYears); empty until the load keeps the years.
   const yearShares = judgeYears(j);
   const allYears = judgeAllYears(j);
@@ -143,7 +132,6 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           label={`Decided in FY${fy}`}
           icon={<GavelIcon weight="bold" />}
           value={formatInt(j.decisions)}
-          visual={decidedLine.length > 1 ? <Sparkline points={decidedLine.map((d) => d.n)} label="Decided each fiscal year" tips={decidedLine.map((d) => `FY${d.fy}\n${formatInt(d.n)} decided`)} tone="neutral" surface="ink" className="mt-2 h-10" /> : undefined}
           note={`${j.rank === 1 ? `the most of the ${formatInt(judges.length)} judges` : `the ${ordinal(j.rank)} most of ${formatInt(judges.length)} judges`}, most at the ${courtName} court`}
         />{" "}
         {shares ? (
@@ -207,7 +195,22 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           source="Justice Department, EOIR case data"
           className="mt-10"
         >
-          <BarRows rows={yearRows} max={most} label={`Decisions each fiscal year by Judge ${j.display}`} />
+          <ColumnChart
+            tone="green"
+            label={`Decisions each fiscal year by Judge ${j.display}`}
+            unit="Decisions"
+            first={`FY${years[0]}`}
+            last={`FY${years.at(-1)}`}
+            columns={years.map((y) => ({
+              key: y,
+              label: `FY${y}`,
+              value: j.decisions_by_fy[y] ?? 0,
+              top: formatInt(j.decisions_by_fy[y] ?? 0),
+              tip: `FY${y}\n${formatInt(j.decisions_by_fy[y] ?? 0)} decisions`,
+              href: courtYearHref(y, { judge: j.code }),
+            }))}
+            topsFrom="sm"
+          />
         </FigurePlate>
       ) : null}{" "}
       {yearShares.length > 1 ? (

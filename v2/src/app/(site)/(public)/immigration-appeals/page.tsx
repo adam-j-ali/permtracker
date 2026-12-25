@@ -10,6 +10,10 @@ import { FilesIcon, HourglassMediumIcon, LockKeyIcon, UserIcon } from "@phosphor
 
 import { AppealsByQuarter } from "@/components/courts/AppealsByQuarter";
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { ChartTips } from "@/components/data/ChartTips";
+import { FinePrint } from "@/components/data/FinePrint";
+import { SeriesLines } from "@/components/data/SeriesLines";
+import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -63,18 +67,51 @@ const TD = "px-3 py-2 text-right font-mono";
 const shareText = (v: number | null | undefined) => (v === null || v === undefined ? "Too few" : formatShare(v));
 
 /** The share decided inside 90, 180 and 365 days, every bar on one 0 to 100% scale. */
-function withinRows(group: AppealGroup): BarRow[] {
-  return (["90", "180", "365"] as const).map((days) => {
-    const share = group.within[days];
-    return {
-      key: days,
-      label: days === "365" ? "Within a year" : `Within ${days} days`,
-      value: share === null ? null : share * 100,
-      nullText: "Too few",
-      text: share === null ? "" : formatShare(share),
-      tone: "green",
-    };
-  });
+const WITHIN = [
+  { days: "90", tick: "90 days", words: "within 90 days" },
+  { days: "180", tick: "180 days", words: "within 180 days" },
+  { days: "365", tick: "1 year", words: "within a year" },
+] as const;
+
+/** Three columns a group, the share decided inside each span, every group on one scale of 100. */
+function WithinColumns({ groups }: { groups: readonly { key: string; title: string; group: AppealGroup }[] }) {
+  return (
+    <ChartTips label="Share of appeals decided within 90 days, 180 days and a year">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 [&>*]:min-w-0">
+        {groups.map((g) => (
+          <div key={g.key} className="flex flex-col">
+            <h3 className="font-heading text-base font-bold leading-tight sm:text-lg">{g.title}</h3>{" "}
+            <p className="text-sm text-muted-foreground">{`${formatInt(g.group.filed_12m)} filed`}</p>{" "}
+            <div className="mt-auto grid grid-cols-3 gap-1 pt-3">
+              {WITHIN.map((w) => {
+                const share = g.group.within[w.days];
+                const words = share === null ? "too few to say" : formatShare(share);
+                return (
+                  <div key={w.days} data-tip={`${g.title}\n${words} decided ${w.words}`} className="flex min-w-0 flex-col items-center">
+                    <div className="flex h-36 w-full flex-col items-center justify-end border-b-2 border-input">
+                      <span className="text-sm font-bold tabular-nums" aria-hidden="true">
+                        {share === null ? "" : formatShare(share)}
+                      </span>{" "}
+                      {share === null ? null : (
+                        <div
+                          className="w-full border-t-2 border-data-good-ink bg-chart-green"
+                          style={{ height: `${Math.max(2, share * 80)}%` }}
+                        />
+                      )}
+                    </div>{" "}
+                    <span className="text-center text-sm leading-tight" aria-hidden="true">
+                      {w.tick}
+                    </span>{" "}
+                    <span className="sr-only">{`${words} decided ${w.words}. `}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </ChartTips>
+  );
 }
 
 /** The same appeals in the master search, or nothing while it's off. */
@@ -108,16 +145,6 @@ export default async function ImmigrationAppealsPage() {
   const { removal, bond, judge_motion: judgeMotion, board_motion: boardMotion, visa_petition: petitions } = doc.kinds;
   const newest = doc.series[doc.series.length - 1];
   const yearBefore = doc.series.find((s) => newest && s.fy === newest.fy - 1);
-  const most = Math.max(...doc.series.map((s) => Math.max(s.filed, s.decided)));
-  const yearRows = (key: "filed" | "decided", tone: BarRow["tone"]): BarRow[] =>
-    doc.series.map((s) => ({
-      key: String(s.fy),
-      label: `FY${s.fy}`,
-      value: s[key],
-      text: formatInt(s[key]),
-      tone,
-      href: inSearch({ [`fy_${key}`]: String(s.fy) }),
-    }));
   const kinds = APPEAL_KINDS.flatMap((k) => {
     const group = doc.kinds[k.key];
     return group ? [{ ...k, group }] : [];
@@ -222,16 +249,7 @@ export default async function ImmigrationAppealsPage() {
           source={SOURCE}
           className="mt-5"
         >
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 [&>*]:min-w-0">
-            {groups.map((g) => (
-              <div key={g.key}>
-                {" "}
-                <h3 className="font-heading text-lg font-bold">{g.title}</h3>{" "}
-                <p className="text-sm text-muted-foreground">{`${formatInt(g.group.filed_12m)} appeals filed`}</p>{" "}
-                <BarRows rows={withinRows(g.group)} max={100} label={`Share decided: ${g.title}`} className="mt-3" />
-              </div>
-            ))}
-          </div>
+          <WithinColumns groups={groups} />
         </FigurePlate>{" "}
         {removal?.decided_days ? (
           <p className="mt-6 max-w-3xl text-base leading-relaxed">
@@ -247,7 +265,7 @@ export default async function ImmigrationAppealsPage() {
         <FigurePlate
           title="Appeals decided so far"
           subject="By the three months they were filed in, removal cases"
-          caption="A newer appeal has had less time to be decided, so the columns fall toward today."
+          caption="A newer appeal has had less time to be decided, so its share is lower."
           source={SOURCE}
           className="mt-5"
         >
@@ -269,9 +287,22 @@ export default async function ImmigrationAppealsPage() {
             subject="Removal case appeals, by fiscal year (October to September)"
             source={SOURCE}
           >
-            <BarRows
-              rows={doc.removal.waiting_since.map((w) => ({ key: String(w.fy), label: w.fy > doc.fy ? `FY${w.fy} so far` : `FY${w.fy}`, value: w.n, text: formatInt(w.n), tone: "yellow", href: inSearch({ kind: "removal", outcome: "waiting", fy_filed: String(w.fy) }) }))}
+            <ColumnChart
+              tone="yellow"
               label="Waiting appeals by the fiscal year they were filed in"
+              unit="Waiting"
+              first={`FY${doc.removal.waiting_since[0]?.fy ?? ""}`}
+              last={`FY${doc.removal.waiting_since.at(-1)?.fy ?? ""}`}
+              columns={doc.removal.waiting_since.map((w) => ({
+                key: String(w.fy),
+                label: w.fy > doc.fy ? `FY${w.fy} so far` : `FY${w.fy}`,
+                value: w.n,
+                partial: w.fy > doc.fy,
+                top: formatInt(w.n),
+                tip: `${w.fy > doc.fy ? `FY${w.fy} so far` : `FY${w.fy}`}\n${formatInt(w.n)} still waiting`,
+                href: inSearch({ kind: "removal", outcome: "waiting", fy_filed: String(w.fy) }),
+              }))}
+              topsFrom="sm"
             />
           </FigurePlate>
         </div>{" "}
@@ -281,16 +312,38 @@ export default async function ImmigrationAppealsPage() {
           source={SOURCE}
           className="mt-8"
         >
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 [&>*]:min-w-0">
-            <div>
-              <h3 className="font-heading text-lg font-bold">Filed</h3>{" "}
-              <BarRows rows={yearRows("filed", "yellow")} max={most} label="Appeals filed each fiscal year" className="mt-3" />
-            </div>{" "}
-            <div>
-              <h3 className="font-heading text-lg font-bold">Decided</h3>{" "}
-              <BarRows rows={yearRows("decided", "green")} max={most} label="Appeals decided each fiscal year" className="mt-3" />
-            </div>
-          </div>
+          <SeriesLines
+            label="Appeals filed and decided each fiscal year"
+            unit="Appeals"
+            counts={["appeal", "appeals"]}
+            series={[
+              { key: "filed", label: "Filed", look: "yellow" },
+              { key: "decided", label: "Decided", look: "green" },
+            ]}
+            points={doc.series.map((s) => ({
+              key: String(s.fy),
+              label: `Fiscal year ${s.fy}`,
+              tick: `FY${String(s.fy).slice(2)}`,
+              values: { filed: s.filed, decided: s.decided },
+            }))}
+          />{" "}
+          {searchOn() ? (
+            <FinePrint summary="Open a year's appeals in search" className="mt-3">
+              <ul className="space-y-1">
+                {[...doc.series].reverse().map((s) => (
+                  <li key={s.fy} className="flex flex-wrap items-center gap-x-4">
+                    <span className="font-bold tabular-nums">{`FY${s.fy} `}</span>{" "}
+                    <Link href={inSearch({ fy_filed: String(s.fy) })!} className="link inline-flex min-h-11 items-center">
+                      {`${formatInt(s.filed)} filed`}
+                    </Link>{" "}
+                    <Link href={inSearch({ fy_decided: String(s.fy) })!} className="link inline-flex min-h-11 items-center">
+                      {`${formatInt(s.decided)} decided`}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </FinePrint>
+          ) : null}
         </FigurePlate>
       </section>{" "}
       <section id="outcomes" aria-labelledby="outcomes-title" className="mt-12 scroll-mt-24">

@@ -6,7 +6,7 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ActionList } from "@/components/enforcement/ActionList";
 import { CLOUDERA, ClouderaTrack } from "@/components/enforcement/ClouderaTrack";
-import { EnforcementTimeline } from "@/components/enforcement/EnforcementTimeline";
+import { SettlementBars } from "@/components/enforcement/SettlementBars";
 import { getSponsorRecords } from "@/lib/db/sponsorRecords";
 import {
   ENFORCEMENT_ACTIONS,
@@ -113,14 +113,14 @@ export default async function SettlementsPage() {
 
       <section className="mt-12" aria-labelledby="when">
         <h2 id="when" className={SECTION_TITLE}>
-          Every settlement, by day
+          Every settlement, largest first
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base text-soft">
           The first twelve were about job ads and job orders that shut out U.S. workers. Since August 2026
           they&apos;re about PERM recruitment: openings left off the company&apos;s own site, and applications
           asked for by mail or sent to an address that couldn&apos;t receive them.
         </p>{" "}
-        <EnforcementTimeline actions={ENFORCEMENT_ACTIONS} today={today} />
+        <SettlementBars actions={ENFORCEMENT_ACTIONS} />
       </section>{" "}
 
       <section className="mt-14" aria-labelledby="cloudera">

@@ -1,12 +1,11 @@
 "use client";
 
 import { FinePrint } from "@/components/data/FinePrint";
-import { SeriesLines } from "@/components/data/SeriesLines";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { patchAddress, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { monthLine, openingMonth, pickMonths, type FormMonthLines } from "@/lib/monthLines";
-import { longDate, monthDay, monthYear } from "@convex/lib/months";
+import { monthYear } from "@convex/lib/months";
 
 /** The address's name for the reader's own filing month, the one FiledMonthRecord uses; nothing picked is saved or sent. */
 const PARAM = "filed";
@@ -15,7 +14,7 @@ const PARAM = "filed";
 const OWN_DECISION_RARE: readonly string[] = ["I-765", "I-131"];
 
 /**
- * How many of everyone who filed the month the reader did are still waiting, week by week, over the same month a year
+ * How many of everyone who filed the month the reader did are still waiting, in words, beside the same month a year
  * earlier. Where the page already has a month picker (`picker` false), this follows it and shows nothing until a pick.
  */
 export function MonthEmpties({ lines, opened = null, picker = true }: { lines: FormMonthLines; opened?: string | null; picker?: boolean }) {
@@ -23,8 +22,6 @@ export function MonthEmpties({ lines, opened = null, picker = true }: { lines: F
   const picked = asked ? monthLine(lines, asked) : null;
   const shown = picked ?? (picker ? monthLine(lines, openingMonth(lines)) : null);
   if (!shown) return null;
-  const filed = monthYear(shown.month)!;
-  const drawn = shown.points.filter((p) => p.now !== null);
   return (
     <div className="mt-4 max-w-3xl">
       {picker ? (
@@ -45,19 +42,6 @@ export function MonthEmpties({ lines, opened = null, picker = true }: { lines: F
           </p>
         ) : null}
       </div>{" "}
-      {drawn.length > 1 ? (
-        <SeriesLines
-          className="mt-5"
-          label={`${lines.form}s filed in ${filed} still waiting at the end of each week${shown.before ? `, beside those filed in ${monthYear(shown.before.month)}` : ""}`}
-          unit="Still waiting, of every 100 filed"
-          counts={["of 100", "of 100"]}
-          series={[
-            { key: "now", label: `Filed in ${filed}`, look: "yellow" },
-            ...(shown.before ? [{ key: "before", label: `Filed in ${monthYear(shown.before.month)}`, look: "blue" as const }] : []),
-          ]}
-          points={drawn.map((p) => ({ key: p.week, label: longDate(p.week)!, tick: monthDay(p.week)!, values: { now: p.now, before: p.before } }))}
-        />
-      ) : null}{" "}
       <FinePrint summary="How we count this" className="mt-3">
         <p>
           <KeepWhole>{`From the online receipt numbers we check on USCIS's Case Status page. A case waits until it's approved, denied, closed or withdrawn, on the day USCIS's own notice gives, and one with an evidence request is still waiting. A week is counted once we've looked at nearly every open case again. We leave out a filing month when its receipt numbers can't be placed in it closely enough.`}</KeepWhole>

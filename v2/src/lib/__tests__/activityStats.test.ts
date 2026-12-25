@@ -12,6 +12,7 @@ import {
   weekdayExtremes,
   weekdayIndex,
   weekdayProfile,
+  weekendDaysWorked,
   zeroWeekdays,
   type ActivityDay,
 } from "@/lib/activityStats";
@@ -317,5 +318,15 @@ describe("outcomeByQuarter", () => {
       "2025-Q4",
       "2026-Q1",
     ]);
+  });
+});
+
+describe("weekendDaysWorked", () => {
+  it("counts the Saturdays and Sundays that had a decision", () => {
+    const profile = weekdayProfile([
+      { date: "2026-08-22", total: 0, certified: 0, denied: 0, withdrawn: 0 },
+      { date: "2026-08-23", total: 90, certified: 90, denied: 0, withdrawn: 0 },
+    ]);
+    expect(weekendDaysWorked(profile)).toEqual({ worked: 1, days: 2 });
   });
 });

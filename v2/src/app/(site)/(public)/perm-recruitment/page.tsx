@@ -245,6 +245,8 @@ export default async function PermRecruitmentPage() {
             <BarRows
               className="mt-4 max-w-3xl"
               label="Cases by days from the first step to filing"
+              // Every list here is of shares, so a full bar is every case, not the biggest row.
+              max={doc.leadBands.reduce((a, r) => a + r.n, 0)}
               rows={LEAD_BANDS.map((b) => {
                 const v = n(doc.leadBands, b.id);
                 const total = doc.leadBands.reduce((a, r) => a + r.n, 0);
@@ -277,6 +279,7 @@ export default async function PermRecruitmentPage() {
               <BarRows
                 className="mt-4"
                 label="Share of cases using each additional step"
+                max={doc.cases}
                 rows={[...RECRUITMENT_STEPS]
                   .map((s) => ({ s, v: n(doc.steps, s.id) }))
                   .sort((a, b) => b.v - a.v)
@@ -289,6 +292,7 @@ export default async function PermRecruitmentPage() {
               <BarRows
                 className="mt-4"
                 label="Share of cases using each notice method"
+                max={doc.cases}
                 rows={[...NOTICE_METHODS]
                   .map((m) => ({ m, v: n(doc.notice, m.id) }))
                   .sort((a, b) => b.v - a.v)

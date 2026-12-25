@@ -10,7 +10,7 @@ import { formatInt } from "@/lib/format";
 import { monthYear, shortDate } from "@convex/lib/months";
 import { barLine, type EnforcementAction, type EnforcementKind } from "@/lib/enforcement/actions";
 import type { SponsorRecord } from "@/lib/db/sponsorRecords";
-import { PROGRAM_LANES } from "./EnforcementTimeline";
+import { PROGRAM_LANES } from "./SettlementBars";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**

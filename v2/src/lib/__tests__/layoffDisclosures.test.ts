@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   newestAnswer,
   parseLayoffDoc,
-  shareSquares,
   yearComplete,
   yesBand,
   type LayoffYear,
@@ -36,13 +35,6 @@ describe("layoff disclosures", () => {
     expect(yearComplete(year(2025, null))).toBe(false);
   });
 
-  it("splits 100 squares by the largest remainder, and never hides a real share", () => {
-    expect(shareSquares(1470, 3286)).toEqual({ top: 45, rest: 55 });
-    expect(shareSquares(1, 3286)).toEqual({ top: 1, rest: 99 });
-    expect(shareSquares(3285, 3286)).toEqual({ top: 99, rest: 1 });
-    expect(shareSquares(10, 10)).toEqual({ top: 100, rest: 0 });
-    expect(shareSquares(0, 10)).toEqual({ top: 0, rest: 100 });
-  });
 
   it("names how much of an employer's filing said yes", () => {
     expect(yesBand({ yes: 98, answered: 98 })).toBe("Every application");

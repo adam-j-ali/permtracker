@@ -1,6 +1,5 @@
-import { ColumnChart } from "@/components/numbers/ColumnChart";
+import { MovesChart } from "@/components/uscis/MovesChart";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { formatInt } from "@/lib/format";
 import { MOVE_KINDS, movesDays, movesSentence, type DailyMovesDoc, type MoveKind } from "@/lib/uscisMoves";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -21,8 +20,8 @@ const FILL: Record<MoveKind, string> = {
 const words = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 /**
- * Every status change the sample saw on each day, stacked by what it was. Paperwork (a file moved between USCIS's
- * systems, a status reworded) sits on top as an empty box, so the filled part of a column is what USCIS did in cases.
+ * The status changes the sample saw on each day, one kind at a time. Paperwork (a file moved between USCIS's systems, a
+ * status reworded) is one of the kinds, never mixed into what USCIS did in cases.
  */
 export function MovesByDay({ doc, form, className = "" }: { doc: DailyMovesDoc | null; form: string | null; className?: string }) {
   const days = movesDays(doc, form);
@@ -37,29 +36,10 @@ export function MovesByDay({ doc, form, className = "" }: { doc: DailyMovesDoc |
       <p className="mt-2 max-w-2xl text-base leading-relaxed">
         <KeepWhole>{movesSentence(days)}</KeepWhole>
       </p>{" "}
-      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        {seen.map((k) => (
-          <li key={k.key} className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className={`size-3 border border-foreground ${FILL[k.key]}`} /> {k.name}{" "}
-          </li>
-        ))}
-      </ul>{" "}
-      <ColumnChart
-        className="mt-3 max-w-3xl"
-        height="h-52 sm:h-64"
-        columns={days.map((d) => ({
-          key: d.day,
-          value: d.total,
-          label: words(d.day),
-          tip: [words(d.day), ...seen.filter((k) => d.counts[k.key] > 0).map((k) => `${formatInt(d.counts[k.key])} ${k.name.toLowerCase()}`)].join("\n"),
-          partial: d.settling,
-          parts: seen.map((k) => ({ value: d.counts[k.key], fill: FILL[k.key], label: k.name })),
-        }))}
-        label={`${what} our sample saw each day, by kind`}
-        first={words(days[0]!.day)}
-        last={words(days.at(-1)!.day)}
-        unit="changes"
-        partialKey="Still filling"
+      <MovesChart
+        what={what}
+        days={days.map((d) => ({ day: d.day, words: words(d.day), settling: d.settling, counts: d.counts }))}
+        kinds={seen.map((k) => ({ key: k.key, name: k.name, fill: FILL[k.key] }))}
       />
     </section>
   );

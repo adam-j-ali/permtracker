@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
-import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
+import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { NoteBanner } from "@/components/ui/note";
 import { ReceiptMonthShare, type ReceiptMonthShareProps } from "@/components/uscis/ReceiptMonthShare";
@@ -13,7 +13,6 @@ import { buildFormMonthShare, formMonthRow, monthRowId, type SampleMix } from "@
 import {
   monthProgress,
   monthReached,
-  PROGRESS_PART_WORD,
   progressShare as shareOf,
   type MonthProgress,
   type SampleMonthsDoc,
@@ -21,19 +20,13 @@ import {
 import { cn } from "@/lib/utils";
 import { MONTH_NAMES } from "@convex/lib/months";
 
-/** How many filing months stand open before "Show every month". */
-const MONTHS_OPEN = 6;
+/** How many columns the chart draws at most: the newest months that have a share to show. */
+const COLUMNS = 12;
+/** Under this decided share a month draws nothing: it's counted in one sentence instead. */
+const DRAWN_FROM = 0.01;
 
 const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const cases = (n: number) => `${formatInt(n)} ${n === 1 ? "case" : "cases"}`;
-
-// The site's one status code: approved green, denied red, withdrawn purple; the bar's empty part is still open. The
-// -ink tokens hold 3:1 against the page (the plain warn and good fills don't), in light and dark.
-const PARTS = [
-  { key: "approved", fill: "bg-data-good-ink" },
-  { key: "closed", fill: "bg-data-bad-ink" },
-  { key: "withdrawn", fill: "bg-data-purple-ink" },
-] as const;
 
 /**
  * Why a month looks small beside its neighbours, for the reader who opened it. USCIS dates a case by the day it
@@ -73,11 +66,17 @@ export function monthRowLine(doc: SampleMonthsDoc, form: string, month: string):
   return `${monthWords(month)}: ${shareOf(r.approved, r.counted)} approved and ${shareOf(r.open, r.counted)} still open, ${counted}, as of ${formatAsOf(doc.as_of) ?? doc.as_of}.`;
 }
 
+/** Whole months from a filing month to the month the figures are read. */
+const monthsAgo = (month: string, asOf: string) =>
+  (Number(asOf.slice(0, 4)) - Number(month.slice(0, 4))) * 12 + Number(asOf.slice(5, 7)) - Number(month.slice(5, 7));
+const decidedOf = (r: MonthProgress) => 1 - r.open;
+const agoWords = (n: number) => `${n} ${n === 1 ? "month" : "months"} ago`;
+
 /**
  * Which filing months USCIS is deciding, for one form's online cases (Nov 30 2026, replacing three cards of the newest
- * months alone, which always read low because their cases had barely started): the newest month at least half
- * decided first, then a bar per month that has ended, its filled part the decided cases by outcome and its empty part
- * the cases still open. Every figure is in the row's text, so the bar is never the only way to read it.
+ * months alone, which always read low because their cases had barely started): how many of the newest half-decided
+ * month still wait, then a column per month, how many of every 100 are decided, the newest at the right. Every month's
+ * outcomes are written out in the list under it.
  *
  * On a form's own page (`share`), each month has a Share button (ReceiptMonthShare), and the month a shared link
  * names (`marked`) carries a lime edge on the tint and says so in words; the page's first screen repeats its figures
@@ -121,63 +120,65 @@ export function SampleMonthProgress({
     return { form: s.form, slug: s.slug, month: s.month, label: s.label, text: s.text, url: s.url, path: s.path, alt: s.alt };
   };
   const landOn = marked && rows.some((r) => r.month === marked) ? marked : null;
-  // The newest months stand open and the older ones wait behind one handle; a shared link to an older month opens it.
-  // Two months or fewer aren't worth a handle.
-  const shown = rows.length > MONTHS_OPEN + 2 ? rows.slice(0, MONTHS_OPEN) : rows;
-  const older = rows.slice(shown.length);
+  // The month a shared link opened stands above the chart; every other month is in the list under it.
+  const opened = rows.find((r) => r.month === landOn);
+  const listed = rows.filter((r) => r !== opened);
+  // Rows run newest first. Months with nothing to draw yet are the newest ones, said in one sentence.
+  const drawn = rows.filter((r) => decidedOf(r) >= DRAWN_FROM).slice(0, COLUMNS).reverse();
+  const tooNew = rows.findIndex((r) => decidedOf(r) >= DRAWN_FROM);
+  const barely = tooNew > 0 ? rows.slice(0, tooNew) : [];
+  const columns: Column[] = drawn.map((r) => ({
+    key: r.month,
+    value: decidedOf(r) * 100,
+    label: `Filed in ${monthWords(r.month)}`,
+    top: `${Math.round(decidedOf(r) * 100)}`,
+    now: r.month === landOn,
+    tip: `${tip(r)}\nFiled ${agoWords(monthsAgo(r.month, doc.as_of))}`,
+  }));
   function monthRow(r: MonthProgress) {
-            const shared = shareFor(r);
-            const on = r.month === landOn;
-            return (
-              <li
-                key={r.month}
-                id={monthRowId(r.month)}
-                data-source-kind="measured"
-                data-marked={on ? "" : undefined}
-                className={cn(
-                  "grid scroll-mt-24 gap-x-4 gap-y-1 sm:items-center [&>*]:min-w-0",
-                  shared ? "grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[7.5rem_1fr_9rem_auto]" : "grid-cols-1 sm:grid-cols-[7.5rem_1fr_9rem]",
-                  on && "-mx-4 border-l-4 border-primary bg-tint py-3 pl-3 pr-4",
-                )}
-              >
-                <div>
-                  <p className="font-heading text-base font-bold">{monthWords(r.month)}</p>{" "}
-                  {on ? <p className="text-sm font-bold">The month you opened</p> : null}
-                </div>{" "}
-                <div
-                  className={cn("flex h-5 w-full gap-[2px] border-2 border-foreground bg-background", shared && "col-span-2 sm:col-span-1")}
-                  data-tip={tip(r)}
-                  aria-hidden="true"
-                >
-                  {PARTS.map((p) =>
-                    r[p.key] > 0 ? (
-                      <div key={p.key} className={`h-full ${p.fill}`} style={{ width: `${r[p.key] * 100}%` }} />
-                    ) : null,
-                  )}
-                </div>{" "}
-                <p className={cn("font-mono text-base font-bold sm:text-right", shared && "col-span-2 sm:col-span-1")}>
-                  {`${shareOf(r.approved, r.counted)} approved`}
-                </p>{" "}
-                {on ? (
-                  <div className={cn("space-y-2 text-base leading-relaxed", shared ? "col-span-2 sm:col-start-2 sm:col-end-5" : "sm:col-start-2 sm:col-end-4")}>
-                    <p className="font-semibold">{keepWhole(stillOpen(r, form, dated ?? doc.as_of))}</p>{" "}
-                    {markedNote}
-                  </div>
-                ) : null}{" "}
-                {on && r.full ? null : (
-                  <p className={cn("text-sm text-soft", shared ? "col-span-2 sm:col-start-2 sm:col-end-5" : "sm:col-start-2 sm:col-end-4")}>
-                    {r.full
-                      ? `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)}, every one checked.`
-                      : `${on ? "" : `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)} checked. `}${paper ? "" : `Approved: likely ${shareOf(r.approvedLow, r.counted)} to ${shareOf(r.approvedHigh, r.counted)}.`}`}
-                  </p>
-                )}{" "}
-                {/* After the text, so the fold opens under it; the button itself sits at the row's top right. */}
-                {shared ? <ReceiptMonthShare share={shared} className="col-start-2 row-start-1 justify-self-end sm:col-start-4" /> : null}
-              </li>
-            );
+    const shared = shareFor(r);
+    const on = r.month === landOn;
+    return (
+      <li
+        key={r.month}
+        id={monthRowId(r.month)}
+        data-source-kind="measured"
+        data-marked={on ? "" : undefined}
+        className={cn(
+          "grid scroll-mt-24 gap-x-4 gap-y-1 sm:items-baseline [&>*]:min-w-0",
+          shared ? "grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[9rem_1fr_auto]" : "grid-cols-1 sm:grid-cols-[9rem_1fr]",
+          on && "-mx-4 border-l-4 border-primary bg-tint py-3 pl-3 pr-4",
+        )}
+      >
+        <div>
+          <p className="font-heading text-base font-bold">{monthWords(r.month)}</p>{" "}
+          {on ? <p className="text-sm font-bold">The month you opened</p> : null}
+        </div>{" "}
+        <div className={cn("space-y-1", shared && "col-span-2 sm:col-span-1")}>
+          <p className="text-base">
+            {`${shareOf(r.approved, r.counted)} approved, ${shareOf(r.closed, r.counted)} denied or closed, ${shareOf(r.withdrawn, r.counted)} withdrawn.`}
+          </p>{" "}
+          {on ? <p className="font-semibold">{keepWhole(stillOpen(r, form, dated ?? doc.as_of))}</p> : null}{" "}
+          {on ? markedNote : null}{" "}
+          {on && r.full ? null : (
+            <p className="text-sm text-soft">
+              {r.full
+                ? `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)}, every one checked.`
+                : `${on ? "" : `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)} checked. `}${paper ? "" : `Approved: likely ${shareOf(r.approvedLow, r.counted)} to ${shareOf(r.approvedHigh, r.counted)}.`}`}
+            </p>
+          )}
+        </div>{" "}
+        {shared ? <ReceiptMonthShare share={shared} className="col-start-2 row-start-1 justify-self-end sm:col-start-3" /> : null}
+      </li>
+    );
   }
   return (
     <div>
+      {reached ? (
+        <p className="mb-2 max-w-3xl font-heading text-xl font-bold leading-snug sm:text-2xl">
+          {keepWhole(`${shareOf(1 - reached.reached.decided, reached.reached.counted)} of the ${which} filed in ${monthWords(reached.reached.month)} are still waiting.`)}
+        </p>
+      ) : null}{" "}
       {reached ? (
         <p className="max-w-3xl text-lg leading-relaxed">
           {keepWhole(
@@ -196,34 +197,42 @@ export function SampleMonthProgress({
           {mix.pointer ? <p className="mt-1">{keepWhole(mix.pointer)}</p> : null}
         </NoteBanner>
       ) : null}{" "}
-      <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="What the bars show">
-        {PARTS.map((p) => (
-          <li key={p.key} className="inline-flex items-center gap-2">
-            <span className={`inline-block h-3.5 w-3.5 ${p.fill}`} aria-hidden="true" />
-            {PROGRESS_PART_WORD[p.key]}{" "}
-          </li>
-        ))}{" "}
-        <li className="inline-flex items-center gap-2">
-          <span className="inline-block h-3.5 w-3.5 border-2 border-foreground bg-background" aria-hidden="true" />
-          {PROGRESS_PART_WORD.open} (the bar&apos;s empty part)
-        </li>
-      </ul>{" "}
-      <ChartTips label={`${paper ? "" : "Online "}${form}s by the month filed: where they stand`} className="mt-4">
-        <ol className="space-y-4">
-          {shown.map(monthRow)}
-        </ol>{" "}
-        {older.length > 0 ? (
-          <details className="group/months mt-4" open={older.some((r) => r.month === landOn) || undefined}>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 hover:border-foreground border-2 border-border px-4 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-              <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 group-open/months:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />{" "}
-              <span>{`Show every month (${older.length} more)`}</span>
-            </summary>{" "}
-            <ol className="mt-4 space-y-4">{older.map(monthRow)}</ol>
-          </details>
-        ) : null}
-      </ChartTips>{" "}
+      {opened ? <ol className="mt-5 px-4">{monthRow(opened)}</ol> : null}{" "}
+      {columns.length > 1 ? (
+        <>
+          <p className="mt-5 text-base font-bold">How many of every 100 are decided, by how long ago they filed</p>{" "}
+          <ColumnChart
+            className="mt-3 max-w-3xl"
+            tone="green"
+            label={`${paper ? "" : "Online "}${form}s decided of every 100 filed, by filing month`}
+            unit="Decided of every 100"
+            format={(n) => `${Math.round(n)}`}
+            showMax={false}
+            scaleMax={100}
+            columns={columns}
+            first={`Filed ${agoWords(monthsAgo(drawn[0]!.month, doc.as_of))}`}
+            last={agoWords(monthsAgo(drawn[drawn.length - 1]!.month, doc.as_of))}
+          />
+        </>
+      ) : null}{" "}
+      {barely.length > 0 ? (
+        <p className="mt-3 max-w-3xl text-base leading-relaxed">
+          {keepWhole(
+            `Fewer than 1 in 100 are decided so far of the ${which} filed ${barely.length === 1 ? `in ${monthWords(barely[0]!.month)}` : `from ${monthWords(barely[barely.length - 1]!.month)} to ${monthWords(barely[0]!.month)}`}.`,
+          )}
+        </p>
+      ) : null}{" "}
+      {listed.length > 0 ? (
+        <details className="group/months mt-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 hover:border-foreground border-2 border-border px-4 font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <CaretDownIcon weight="bold" aria-hidden="true" className="size-5 shrink-0 group-open/months:rotate-180 transition-transform duration-200 motion-reduce:transition-none" />{" "}
+            <span>{share ? "Every month, each with its share button" : "Every month"}</span>
+          </summary>{" "}
+          <ol className="mt-4 space-y-4">{listed.map(monthRow)}</ol>
+        </details>
+      ) : null}{" "}
       {coverage ? <p className="mt-4 max-w-3xl text-base leading-relaxed">{keepWhole(coverage.line)}</p> : null}{" "}
-      {/* What is counted and when stays open under the bars; how a month is counted is folded. */}
+      {/* What is counted and when stays open under the chart; how a month is counted is folded. */}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {keepWhole(
           paper ? `${paper.source} As of ${dated ?? doc.as_of}.` : `Online (IOE) ${form}s only: paper filings aren't in these months. ${note ? `${note} ` : ""}From the receipt numbers we check on USCIS's Case Status page, each counted at its newest status, as of ${dated ?? doc.as_of}.`,

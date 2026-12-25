@@ -38,7 +38,6 @@ export const Deadlines: Story = {};
 export const WhereDenialsFall: Story = {
   render: () => (
     <DenialReach
-      label="Denials by employer size"
       unitLabel="employers"
       caption="Sample figures: the share of all decisions each group made, against its share of the denials."
       totalDecided={1000}

@@ -41,8 +41,6 @@ export interface VisaOutcomes {
 export interface SeasonalFormsProps {
   /** The forms shown, in FORM_ORDER, each with the filings our check holds and those still waiting. */
   forms: readonly { prefix: string; n: number; pending: number; stages?: FormStages | null }[];
-  /** Every filing our check holds, all forms of all three visas: what a form's bar is a share of. */
-  total: number;
   /** The first filing day a stage counts from ("2024-10-01"). */
   since: string;
   /** DOL's decisions per day in its files, the visas picked summed. */
@@ -53,26 +51,22 @@ export interface SeasonalFormsProps {
   published: readonly { visa: string; rows: number; latestDecision: string | null }[];
 }
 
-const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0);
-
 /** "H-2A, H-2B and CW-1 together", or one visa alone. */
 const visaWords = (names: readonly string[]) =>
   names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)} together` : (names[0] ?? "");
 
-export function SeasonalFormsSection({ forms, total, since, decided, perVisa, published }: SeasonalFormsProps) {
+export function SeasonalFormsSection({ forms, since, decided, perVisa, published }: SeasonalFormsProps) {
   const shown = forms.filter((f) => SEASONAL_FORMS[f.prefix]);
   return (
     <section id="forms" aria-labelledby="forms-h" className="mt-12 scroll-mt-24">
       <h2 id="forms-h" className={BAND_TITLE}>
         Form by form, and what DOL decides
       </h2>{" "}
-      {shown.length && total > 0 ? (
+      {shown.length > 0 ? (
         <section aria-label="DOL's filings, form by form" className="mt-6">
-          <ChartTips label="Each form's share of the filings DOL has confirmed">
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
               {shown.map(({ prefix: p, n, pending, stages }) => {
                 const f = SEASONAL_FORMS[p]!;
-                const share = pct(n, total);
                 return (
                   <Fragment key={p}>
                   {" "}
@@ -83,14 +77,6 @@ export function SeasonalFormsSection({ forms, total, since, decided, perVisa, pu
                     <p className="mt-1 font-heading text-lg font-bold">{keepWhole(f.label)}</p>{" "}
                     <p className="mt-2 font-heading text-3xl font-bold">{formatInt(n)}</p>{" "}
                     <p className="text-sm text-muted-foreground">{formatInt(pending)} still waiting</p>{" "}
-                    {/* Drawn to measure: the bar is this form's share of every filing held. */}
-                    <div
-                      className="mt-3 h-2 w-full bg-background"
-                      aria-hidden="true"
-                      data-tip={`${p}- ${f.label}\n${formatWholeShare(total > 0 ? n / total : 0)} of the ${formatInt(total)} filings held\n${formatInt(n)} filings, ${formatInt(pending)} still waiting`}
-                    >
-                      <div className="h-2 bg-primary" style={{ width: `${share}%` }} />
-                    </div>{" "}
                     {stages && stages.stages.length > 0 ? (
                       <dl className="mt-3 divide-y divide-border border-t border-border text-sm" aria-label={`${p} filings waiting, by stage`}>
                         {stages.stages.map((s) => (
@@ -115,7 +101,6 @@ export function SeasonalFormsSection({ forms, total, since, decided, perVisa, pu
                 );
               })}
             </ul>
-          </ChartTips>
         </section>
       ) : null}{" "}
 

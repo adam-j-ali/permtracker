@@ -33,7 +33,7 @@ describe("BacklogWall's percent column", () => {
       />,
     );
     // Assert
-    const old = screen.getByRole("listitem", { name: /January 2024: 41 of 10,000 still waiting, over 99% decided/ });
+    const old = screen.getByRole("rowheader", { name: /Jan 2024/ }).closest("tr")!;
     expect(old.textContent).toContain(">99%");
     const recent = screen.getByRole("listitem", { name: /January 2026: 9,998 of 10,000 still waiting, under 0\.1% decided/ });
     expect(recent.textContent).toContain("<0.1%");
@@ -50,7 +50,7 @@ describe("BacklogWall's percent column", () => {
         months={[month("2025-12", 500, 9_500), month("2026-01", 9_000, 1_000)]}
         frontierMonth={null}
         frontierAsOf={null}
-        frontMonth="2026-01"
+        frontMonth="2025-12"
       />,
     );
     const PHONE_COLUMNS = "grid-cols-[4.5rem_1fr_3.25rem_3.75rem]";
@@ -74,8 +74,8 @@ describe("the months DOL has worked past, a page at a time", () => {
       <BacklogWall months={[...earlier, month("2026-01", 9_998, 2)]} frontierMonth={null} frontierAsOf={null} frontMonth="2026-01" />,
     );
     // Assert
-    const list = container.querySelector("details ol") as HTMLElement;
-    expect(list.querySelectorAll(":scope > li")).toHaveLength(31);
+    const list = container.querySelector("details tbody") as HTMLElement;
+    expect(list.querySelectorAll(":scope > tr")).toHaveLength(31);
     expect(container.querySelector("style")?.textContent).toContain(`#${list.id} > :nth-child(n+13)`);
     expect(screen.getByRole("navigation", { name: "Pages of months" })).toHaveTextContent("1 to 12 of 31 months");
   });

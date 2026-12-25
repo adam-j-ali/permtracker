@@ -69,7 +69,9 @@ export function SocCodeSummary({
             <BarRows
               className="mt-2"
               label={`Titles employers filed under ${profile.soc}`}
-              rows={titles.map((t) => ({ key: t.title, label: t.title, value: t.share, text: profile.codeFilings > 0 ? formatShareOf(t.filings, profile.codeFilings) : `${formatInt(t.filings)} filings` }))}
+              // A full bar is every filing under the code, so a length reads as the share beside it.
+              max={profile.codeFilings > 0 ? profile.codeFilings : undefined}
+              rows={titles.map((t) => ({ key: t.title, label: t.title, value: profile.codeFilings > 0 ? t.filings : t.share, text: profile.codeFilings > 0 ? formatShareOf(t.filings, profile.codeFilings) : `${formatInt(t.filings)} filings` }))}
             />
           </div>
         ) : null}

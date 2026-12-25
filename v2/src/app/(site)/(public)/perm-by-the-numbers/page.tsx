@@ -11,7 +11,6 @@ import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 import { FilingMonthBars } from "@/components/data/FilingMonthBars";
 import { buildSorterRun } from "@/components/figures/card-sorter/model";
-import { BulletinCalendar } from "@/components/numbers/BulletinCalendar";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { StageBar, StageLegend } from "@/components/queue/StageBar";
 import { groupByStage } from "@/components/queue/stages";
@@ -58,6 +57,7 @@ import { getSweepCoverage } from "@/lib/db/sweepCoverage";
 import { HOLD_STATUS, heldRanking, holdSinceShort } from "@/lib/employerStages";
 import { sizeWaitVerdict } from "@/lib/employerSize";
 import { SizeWaitPick } from "@/components/pulse/SizeWaitPick";
+import { SizeWaitRows } from "@/components/pulse/SizeWaitRows";
 import { entityHref } from "@/lib/entityPayload";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -208,7 +208,6 @@ export default async function PermByTheNumbersPage() {
     .filter((s): s is { asOf: string; month: string } => !!s.month)
     .sort((a, b) => (a.asOf < b.asOf ? -1 : 1));
   const monthIndex = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7));
-  const base = steps.length ? Math.min(...steps.map((s) => monthIndex(s.month))) - 1 : 0;
   const lastStep = steps[steps.length - 1] ?? null;
   const firstStep = steps[0] ?? null;
   const moved = lastStep && firstStep ? monthIndex(lastStep.month) - monthIndex(firstStep.month) : 0;
@@ -388,17 +387,7 @@ export default async function PermByTheNumbersPage() {
             claim={`by employer size, for the cases DOL decided in ${monthYear(sizeWaits.month)}`}
             sub={`${sizeWaitVerdict(sizeWaits.bands) ?? ""} Size is the number of employees each application gave.`}
           >
-            <BarRows
-              label={`Median days from filing to decision by employer size, ${monthYear(sizeWaits.month)}`}
-              rows={sizeWaits.bands.map((b) => ({
-                key: b.label,
-                label: b.label,
-                sub: `${formatInt(b.n)} cases`,
-                value: b.p50,
-                text: `${formatInt(b.p50)} days`,
-                tone: "blue" as const,
-              }))}
-            />
+            <SizeWaitRows bands={sizeWaits.bands} />{" "}
             <SearchParamsBoundary>
               <SizeWaitPick newest={sizeWaits.month} />
             </SearchParamsBoundary>
@@ -569,36 +558,17 @@ export default async function PermByTheNumbersPage() {
         {lastStep && steps.length >= 2 ? (
           <Tile
             id="dol-page"
-            foldOnPhone="Show the months DOL's page reached"
             className="lg:col-span-4"
             figure={monthYear(lastStep.month)}
             claim={`the last month DOL's page showed, on ${longDate(lastStep.asOf)}`}
             sub={`Up ${moved} ${moved === 1 ? "month" : "months"} since ${longDate(firstStep!.asOf)}. DOL took the month off its page on October 31, 2026. The month it works now is in the first card, from its case statuses.`}
             more={{ href: "/perm-queue#wait", label: "Processing times" }}
-          >
-            <ColumnChart
-              tone="green"
-              label="The filing month DOL's analyst review had reached, at each reading"
-              unit="Month reached"
-              height="min-h-40"
-              grow
-              showMax={false}
-              first={monthYear(steps[0]!.asOf.slice(0, 7)) ?? ""}
-              last={monthYear(lastStep.asOf.slice(0, 7)) ?? ""}
-              columns={steps.map((s) => ({
-                key: s.asOf,
-                value: monthIndex(s.month) - base,
-                label: `${longDate(s.asOf)}: ${monthYear(s.month)}`,
-                tip: `DOL's page, ${longDate(s.asOf)}\nAnalyst review at ${monthYear(s.month)}`,
-                }))}
-            />
-          </Tile>
+          />
         ) : null}{" "}
 
         {calendar.length > 0 ? (
           <Tile
             id="bulletins"
-            foldOnPhone="Show which months are in the table"
             className="md:col-span-2 lg:col-span-4"
             figure={formatInt(tally.held)}
             claim="visa bulletins in one table"
@@ -607,15 +577,17 @@ export default async function PermByTheNumbersPage() {
                 ? `${monthYear(firstBulletin.slice(0, 7))} to ${monthYear(lastBulletin.slice(0, 7))}, every cutoff as State printed it.`
                 : undefined
             }
-            foot={tally.missing > 0 ? `A blank month is one we haven't been able to read yet (${tally.missing} of them).` : undefined}
+            foot={
+              tally.missing > 0
+                ? `${formatInt(tally.missing)} ${tally.missing === 1 ? "month is" : "months are"} missing: we haven't been able to read ${tally.missing === 1 ? "it" : "them"} yet.`
+                : undefined
+            }
             action={
               <Link href="/open-data" className={buttonVariants({ size: "lg" })}>
                 Download the files
               </Link>
             }
-          >
-            <BulletinCalendar years={calendar} />
-          </Tile>
+          />
         ) : null}
       </div>{" "}
 

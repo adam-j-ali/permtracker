@@ -8,7 +8,6 @@ import Link from "next/link";
 
 import { asOfLabel } from "@/components/data/DataProvenance";
 import { asOfQuarterLabel } from "@/lib/uscisQuarterlyShape";
-import { StackedBar } from "@/components/data/BarRows";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
 import type { DatasetFreshness } from "@/lib/db/publicData";
@@ -71,13 +70,6 @@ export function SourceStatusTable({
         {`${counts.current} of ${rows.length} sources are current${rest.length > 0 ? `; ${rest.join(", ")}` : ""}.`}{" "}
         {stamped ? <span className="text-base text-muted-foreground">{`As of ${readNow()}.`}</span> : null}
       </p>{" "}
-      <StackedBar
-        className="mt-4 max-w-3xl"
-        label="Sources by status"
-        segments={STATES.map((s) => ({ key: s, label: SOURCE_STATE_LABEL[s], value: counts[s] }))}
-        tones={STATES.map((s) => STATE_TONE[s])}
-      />{" "}
-      {/* The bar's own legend names each status with its count and share; a second list of the same counts repeated it. */}
       <PagedTable
         className="mt-6"
         label="Every source and its status"

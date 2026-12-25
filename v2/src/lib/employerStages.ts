@@ -22,8 +22,6 @@ import { daysBetween, MS_PER_DAY } from "../../convex/lib/time";
 
 export const QUEUE_STATUS = "ANALYST REVIEW";
 export const HOLD_STATUS = "APPLICATION ON HOLD";
-/** An employer needs this many pending cases before its share is ranked. */
-export const SHARE_FLOOR = 25;
 export const EMPLOYER_STAGES_MAX_AGE_MS = 8 * MS_PER_DAY;
 
 export interface EmployerStageRow {
@@ -551,14 +549,6 @@ export function rankByReview(rows: readonly EmployerStageRow[], take = 50): Empl
   return [...rows]
     .filter((r) => r.review > 0)
     .sort((a, b) => b.review - a.review || b.pending - a.pending || a.name.localeCompare(b.name))
-    .slice(0, take);
-}
-
-/** Highest share of pending outside the normal queue, above the floor, then count. */
-export function rankByShare(rows: readonly EmployerStageRow[], take = 50, floor = SHARE_FLOOR): EmployerStageRow[] {
-  return [...rows]
-    .filter((r) => r.pending >= floor && r.review > 0)
-    .sort((a, b) => b.share - a.share || b.review - a.review || a.name.localeCompare(b.name))
     .slice(0, take);
 }
 

@@ -118,6 +118,10 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
       ? [{ key: f.form!, label: f.form, sub: `to “${top.status}”`, value: top.median, text: formatDays(top.median), tone: "yellow" }]
       : [];
   });
+  // Bars nearly all one length compare nothing: within a fifth of each other, the wait is one sentence.
+  const waits = bars.map((b) => b.value ?? 0);
+  const [shortest, longest] = [Math.min(...waits), Math.max(...waits)];
+  const alike = bars.length > 1 && longest <= shortest * 1.2;
   const roadForm = forms[0]?.form;
   const road = roadForm ? mainPath(doc, roadForm, ROAD_START) : [];
   const onRoad = road.some((s) => s.status === title);
@@ -243,9 +247,17 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
             {stand ? keepWhole(`How long “${stand.title}” lasted`) : "How long it lasted"}
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-            {`The median days to each form's commonest next status, for the cases we saw enter and leave ${stand ? "it" : "this one"} in the last ${formatDays(doc.days)}. A form whose cases usually stay longer has no bar.`}
+            {`The median days to each form's commonest next status, for the cases we saw enter and leave ${stand ? "it" : "this one"} in the last ${formatDays(doc.days)}. A form whose cases usually stay longer isn't counted here.`}
           </p>{" "}
-          <BarRows rows={bars} label={stand ? `Median days at “${stand.title}”, by form` : "Median days at this status, by form"} className="mt-4" />
+          {alike ? (
+            <p className="mt-4 text-lg font-semibold">
+              {keepWhole(
+                `${shortest === longest ? formatDays(longest) : `${shortest} to ${formatDays(longest)}`} on each of ${formatInt(bars.length)} forms: ${bars.map((b) => String(b.label)).join(", ")}.`,
+              )}
+            </p>
+          ) : (
+            <BarRows rows={bars} label={stand ? `Median days at “${stand.title}”, by form` : "Median days at this status, by form"} className="mt-4" />
+          )}
         </section>
       ) : null}{" "}
       {onRoad ? (

@@ -485,9 +485,8 @@ export default async function UscisReceiptBlocksPage() {
             </section>
             <section className="mt-12" aria-label="Approved share by block" data-embed="uscis-receipt-blocks">
               <FigurePlate
-                title="Share approved in each receipt block"
+                title="Of every 100 cases, how many are approved"
                 subject={`Sampled cases of one form, ${formatAsOf(meta.as_of)}`}
-                caption="Each dot is the share of the block's sampled cases USCIS shows as approved. Its line is the 95% margin: a block with few sampled cases has a long one."
                 source="Receipt numbers we check on USCIS's Case Status page, each counted at its newest status."
               >
                 <BlockApprovalChart series={series} />

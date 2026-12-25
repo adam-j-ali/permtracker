@@ -158,8 +158,8 @@ export function StageWeekBars({ weeks, label }: { weeks: readonly WeekExits[]; l
           {weeks.map((w, i) => (
             <Fragment key={w.weekStart}>
               <span className="flex min-w-0 flex-1 justify-center whitespace-nowrap text-sm tabular-nums text-muted-foreground">
-                {/* Every other week on a phone, where a column is about 24px wide. */}
-                <span className={i % 2 === weeks.length % 2 ? "hidden sm:inline" : undefined}>{day(w.weekStart)}</span>
+                {/* Every third week on a phone, the newest among them: a date is wider than two of its columns. */}
+                <span className={(weeks.length - 1 - i) % 3 !== 0 ? "hidden sm:inline" : undefined}>{day(w.weekStart)}</span>
               </span>{" "}
             </Fragment>
           ))}

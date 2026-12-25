@@ -27,7 +27,7 @@ import { BarRows, QuarterlyEmpty, type BarRow } from "@/components/data/BarRows"
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { MonthlyDecisionBars } from "@/components/data/MonthlyDecisionBars";
-import { Figure, FigureRow, TrendChip } from "@/components/data/FigureRow";
+import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -453,6 +453,16 @@ function factsheetColumns(h: HistoricalMedians, basis: string): Column[] | null 
   }));
 }
 
+/**
+ * A line's medians on one row: the whole fiscal years USCIS's factsheet covers before the first quarter held, then the
+ * quarters. Empty periods at the front are left out, so the row starts at the first figure there is.
+ */
+function yearsThenQuarters(years: readonly Column[], quarters: readonly Column[], from: Slot): Column[] {
+  const before = years.filter((c) => c.value > 0 && !c.partial && Number(c.key.slice(2)) < from.fy).map((c): Column => ({ ...c, tone: "blue" }));
+  const start = quarters.findIndex((c) => !c.gap);
+  return [...before, ...quarters.slice(Math.max(0, start)).map((c): Column => ({ ...c, tone: "green" }))];
+}
+
 const monthsOf = (slot: Slot) => quarterMonths(slot.fy, slot.quarter);
 
 /** The month a fiscal quarter ends in: FY2026 Q4 is "September 2026". */
@@ -791,17 +801,20 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <h3 className="mt-10 font-heading text-xl font-bold">
             <KeepWhole>{`How long the ${filed.form}s approved each month had waited`}</KeepWhole>
           </h3>{" "}
-          <BarRows
-            inline
+          <ColumnChart
             className="mt-4 max-w-3xl"
             label={`Median days the ${filed.form}s approved each month had waited`}
-            rows={[...filed.waits].reverse().map(([m, n, days]) => ({
+            unit="days"
+            first={waitMonth(filed.waits[0]![0], filed.to)}
+            last={waitMonth(filed.waits[filed.waits.length - 1]![0], filed.to)}
+            showMax={false}
+            topsFrom="sm"
+            columns={filed.waits.map(([m, n, days]) => ({
               key: m,
-              label: waitMonth(m, filed.to),
-              sub: `${formatInt(n)} approvals`,
               value: days,
-              text: `${formatInt(days)} days`,
-              tone: "blue",
+              label: waitMonth(m, filed.to),
+              top: formatInt(days),
+              tip: `${waitMonth(m, filed.to)}\n${formatInt(days)} days, the middle of ${formatInt(n)} approvals`,
             }))}
           />{" "}
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-soft">
@@ -1210,7 +1223,17 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </MoreText>
         ) : null}{" "}
         <div className="object p-4 sm:p-5">
-          <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />
+          {categories.length > 1 ? (
+            <BarRows inline rows={categories} label={`${page.form}: the months USCIS posts, by category`} />
+          ) : (
+            <>
+              <p className="text-lg leading-relaxed">
+                {keepWhole(`${categories[0]!.label}: `)}
+                <strong>{categories[0]!.text}</strong>
+              </p>{" "}
+              {categories[0]!.sub ? <p className="text-base text-muted-foreground">{categories[0]!.sub}</p> : null}
+            </>
+          )}
         </div>{" "}
         {movedOffices ? (
           <p className="mt-3 max-w-3xl text-base leading-relaxed">
@@ -1363,22 +1386,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     ) : null;
 
   const medianStep = answerStep !== undefined && page.form !== "I-485";
-  // How many are waiting, for a form whose newer count isn't already beside the answer: the quarter's pile and its history.
-  const pile =
-    !page.noTime && (medianStep || (!answerStep && !waitingNow)) && newest?.pending != null ? (
-      <div className="object p-4 sm:p-5">
-        <p className="font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">{formatInt(newest.pending)}</p>{" "}
-        <p className="mt-2 text-base leading-snug">
-          <KeepWhole>{`${page.form}s waiting at USCIS`}</KeepWhole>
-        </p>{" "}
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-          {quarterLine(totals, (t) => t.pending, `${page.form}s waiting by quarter`, countMoved(totals, newest, "pending")?.tone)}{" "}
-          {pileMoved ? <TrendChip trend={pileMoved} /> : null}
-        </div>{" "}
-        <p className="mt-2 text-sm text-soft">{`End of ${quarterEnd(newest.slot)}, USCIS's count`}</p>
-      </div>
-    ) : null;
-
   return (
     <StepPage
       answer={
@@ -1401,9 +1408,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </a>
             ) : null}{" "}
             {formAnswer}{" "}
-            {answerStep || waitingNow || pile || byMonth ? (
+            {answerStep || waitingNow || byMonth ? (
               <div className="grid grid-cols-1 content-start gap-4 [&>*]:mt-0 [&>*]:min-w-0 [&>*]:max-w-none">
-                {/* The I-140's and the I-129's headline is the median the card beside it holds, so its place goes to the pile. */}
+                {/* The I-140's and the I-129's headline is the median the card beside it holds, so no step figure sits by it. */}
                 {answerStep && !medianStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : null}{" "}
                 {waitingNow && !medianStep ? (
                   // The figure first, set as StepAnswer sets the other forms' own.
@@ -1414,9 +1421,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                     </p>{" "}
                     <p className="mt-1 text-sm text-soft">{waitingNow.when}</p>
                   </div>
-                ) : (
-                  pile
-                )}{" "}
+                ) : null}{" "}
                 {soonLine ? (
                   <div className="object p-4 text-base leading-relaxed sm:p-5">
                     <p>
@@ -1527,17 +1532,25 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               {...monthDecided}
               note={`${monthWhat}: ${formatInt(monthNow.approved)} approved and ${formatInt(monthNow.denied)} denied (${formatShareOf(monthNow.denied, monthNow.approved + monthNow.denied)}).`}
             />{" "}
-            <Figure
-              kind="official"
-              label="Pending at the month's end"
-              value={formatInt(monthNow.pending)}
-              {...monthPending}
-              note={trend?.pendingYearAgo != null ? `Against ${formatInt(trend.pendingYearAgo)} a year earlier` : `End of ${monthWords(monthRows[0].month)}`}
-            />{" "}
+            {/* The quarter's card below holds the waiting count; a second card with a different day read as a mistake. */}
+            {newest?.pending == null ? (
+              <Figure
+                kind="official"
+                label="Pending at the month's end"
+                value={formatInt(monthNow.pending)}
+                {...monthPending}
+                note={trend?.pendingYearAgo != null ? `Against ${formatInt(trend.pendingYearAgo)} a year earlier` : `End of ${monthWords(monthRows[0].month)}`}
+              />
+            ) : null}{" "}
             {monthNow.pending_6mo !== null ? (
               <Figure kind="official" label="Waiting over six months" value={formatInt(monthNow.pending_6mo)} {...monthOverSix} note="Of the pending, at the month's end" />
             ) : null}
           </FigureRow>{" "}
+          {newest?.pending != null ? (
+            <p className="mt-3 text-base leading-relaxed">
+              {`At that month's end ${formatInt(monthNow.pending)} were pending${trend?.pendingYearAgo != null ? `, against ${formatInt(trend.pendingYearAgo)} a year earlier` : ""}.`}
+            </p>
+          ) : null}{" "}
           {trend?.before && trend.share !== null ? (
             <p className="mt-3 text-base leading-relaxed">
               {`Its ${formatInt(monthNow.approved + monthNow.denied)} decisions were ${formatShare(trend.share)} of the ${formatInt(trend.before.average)} a month it decided on average from ${monthWords(trend.before.from)} to ${monthWords(trend.before.to)}${trend.before.counted < 12 ? `, over the ${trend.before.counted} months it reported` : ""}.`}
@@ -1731,23 +1744,33 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                   {keepWhole(`Half of each quarter's decided ${page.form}s took less time than this. ${first && last ? `${quarterLabel(first.fy, first.quarter)} to ${quarterLabel(last.fy, last.quarter)}.` : ""}`)}
                 </p>{" "}
                 <ul className={lines.length > 1 ? "grid grid-cols-1 gap-6 md:grid-cols-2" : "grid grid-cols-1"}>
-                  {lines.map(({ line, points }) => (
-                    <Fragment key={line.key}>
-                      <li className="object min-w-0 p-4 sm:p-5">
-                        <p className="font-heading text-lg font-bold">{keepWhole(line.label)}{" "}</p>{" "}
-                        <ColumnChart
-                          columns={medianColumns(points, quarterHref)}
-                          label={`${page.form}, ${line.label}: median months to a decision, each quarter`}
-                          first={slotShort(points[0]!.slot)}
-                          last={slotShort(points[points.length - 1]!.slot)}
-                          unit="months"
-                          showMax={false}
-                          topsFrom={lines.length > 1 ? "xl" : "sm"}
-                          className="mt-3"
-                        />
-                      </li>
-                    </Fragment>
-                  ))}
+                  {lines.map(({ line, points }) => {
+                    const years = factsheet.find((f) => f.line.key === line.key)?.cols ?? [];
+                    const cols = yearsThenQuarters(years, medianColumns(points, quarterHref), points[0]!.slot);
+                    const whole = cols.filter((c) => c.tone === "blue");
+                    return (
+                      <Fragment key={line.key}>
+                        <li className="object min-w-0 p-4 sm:p-5">
+                          <p className="font-heading text-lg font-bold">{keepWhole(line.label)}{" "}</p>{" "}
+                          <ColumnChart
+                            columns={cols}
+                            label={`${page.form}, ${line.label}: median months to a decision${whole.length > 0 ? ", each fiscal year and then" : ","} each quarter`}
+                            first={cols[0]!.key}
+                            last={cols[cols.length - 1]!.key}
+                            unit="months"
+                            showMax={false}
+                            topsFrom={lines.length > 1 ? "xl" : "sm"}
+                            className="mt-3"
+                          />{" "}
+                          {whole.length > 0 ? (
+                            <p className="mt-2 text-sm text-soft">
+                              {`The blue columns are whole fiscal years, ${whole[0]!.key} to ${whole[whole.length - 1]!.key}, from USCIS's factsheet. The green ones are quarters.`}
+                            </p>
+                          ) : null}
+                        </li>
+                      </Fragment>
+                    );
+                  })}
                 </ul>{" "}
                 {gaps.length > 0 ? (
                   <p className="mt-3 text-sm text-soft">
@@ -2056,7 +2079,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         </PhonePart>
       ) : null}{" "}
       {page.form === "I-129F" ? <K1ReportedWaits /> : null}{" "}
-      {factsheet.length > 0 && history ? (
+      {page.noTime && factsheet.length > 0 && history ? (
         <PageSection
           id="history"
           foldOnPhone

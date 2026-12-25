@@ -486,7 +486,6 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
       <PhonePart title="By form">
         <SeasonalFormsSection
           forms={v.forms}
-          total={summary?.total ?? 0}
           since={firstDay}
           decided={v.decidedDays}
           perVisa={v.perVisa}

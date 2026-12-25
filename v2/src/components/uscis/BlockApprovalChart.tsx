@@ -1,187 +1,147 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { formatWholeShare } from "@/lib/format";
+import { Fragment, useState, useSyncExternalStore } from "react";
 
-import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
 import { ChoiceRow } from "@/components/ui/choice-row";
+import { formatInt } from "@/lib/format";
 import type { ChartSeries } from "@/lib/uscisSample";
+import { cn } from "@/lib/utils";
 import { wilsonInterval } from "@convex/lib/wilson";
 
 const noSubscribe = () => () => {};
 
+/** As many columns as a narrow phone holds with a figure over each. */
+const COLUMNS = 10;
 
-/** A phone draws at most this many dots; a longer series pools neighbouring blocks, so every block still shows. */
-const PHONE_DOTS = 30;
-const PHONE_W = 300;
-
-interface Dot {
+interface Run {
   block: string;
   last: string;
   counted: number;
   count: number;
-  share: number;
-  low: number;
-  high: number;
 }
 
-/** Runs of neighbouring blocks, pooled: their cases added up, with the margin of the pooled share. */
-function pooled(pts: Dot[]): Dot[] {
-  const size = Math.ceil(pts.length / PHONE_DOTS);
-  if (size <= 1) return pts;
-  const out: Dot[] = [];
-  for (let i = 0; i < pts.length; i += size) {
-    const run = pts.slice(i, i + size);
-    const counted = run.reduce((n, p) => n + p.counted, 0);
-    const count = run.reduce((n, p) => n + p.count, 0);
-    const margin = wilsonInterval(count, counted);
+/** Runs of neighbouring blocks, pooled: their cases added up, so every block is in one column. */
+function pooled(points: ChartSeries["points"]): Run[] {
+  const size = Math.max(1, Math.ceil(points.length / COLUMNS));
+  const out: Run[] = [];
+  for (let i = 0; i < points.length; i += size) {
+    const run = points.slice(i, i + size);
     out.push({
-      block: run[0]!.block,
-      last: run[run.length - 1]!.block,
-      counted,
-      count,
-      share: counted ? count / counted : 0,
-      low: margin ? margin.lo / 100 : 0,
-      high: margin ? margin.hi / 100 : 0,
+      block: run[0]![0],
+      last: run[run.length - 1]![0],
+      counted: run.reduce((n, p) => n + p[1], 0),
+      count: run.reduce((n, p) => n + p[2], 0),
     });
   }
   return out;
 }
 
+const per100 = (r: Run) => (r.counted > 0 ? Math.round((r.count / r.counted) * 100) : 0);
+const named = (r: Run) => (r.block === r.last ? `Block ${r.block}` : `Blocks ${r.block} to ${r.last}`);
+
+/** How far a column's figure can be from the real share, in points out of 100: the widest half of the margins. */
+function marginPoints(runs: Run[]): number {
+  return Math.ceil(
+    Math.max(
+      0,
+      ...runs.map((r) => {
+        const m = wilsonInterval(r.count, r.counted);
+        return m ? (m.hi - m.lo) / 2 : 0;
+      }),
+    ),
+  );
+}
+
 /**
- * The approved share of each receipt block, one form at a time: a dot per block with its margin drawn as a line, and a
- * mark after the last block where the sample saw an approval. A dot opens its block's page. `highlight` rings one block
- * (the block page's own, which opens nothing).
+ * Of every 100 sampled cases, how many are approved, in up to ten columns of neighbouring receipt blocks, one form at
+ * a time. `highlight` is the reader's own block (the block page's): its column is lime and says so. A column that is
+ * one block alone opens that block's page; a pooled one has no single page, and the list of every block has them all.
  */
 export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[]; highlight?: string }) {
   const [form, setForm] = useState(series[0]?.form ?? "");
-  // False in the server's HTML and the first client render: a tip shows only with JavaScript, so its words join in the
-  // browser, and the dots are styled by one rule each (`.blk-dots`, globals.css). Both keep the page's weight down.
+  // A tip shows only with JavaScript, so its words join in the browser and stay out of the page's HTML.
   const live = useSyncExternalStore(noSubscribe, () => true, () => false);
   const s = series.find((x) => x.form === form) ?? series[0];
   if (!s) return null;
-  const pts: Dot[] = s.points.map(([block, counted, count, share, low, high]) => ({ block, last: block, counted, count, share, low, high }));
-  const step = 10;
-  const L = 48, R = 12, T = 12, B = 44, H = 300;
-  const W = Math.max(640, L + R + pts.length * step);
-  const plotH = H - T - B;
-  // Tenths of a unit: a margin's ends at full float precision were a fifth of each point's markup.
-  const y = (v: number) => Math.round((T + (1 - v) * plotH) * 10) / 10;
-  const x = (i: number) => L + i * step + step / 2;
-  const stopAt = s.stopAfter ? pts.findIndex((p) => p.block === s.stopAfter) : -1;
-  const few = pooled(pts);
-  const size = Math.ceil(pts.length / Math.max(1, few.length));
-  const step2 = (PHONE_W - L - R) / Math.max(1, few.length);
-  const x2 = (i: number) => Math.round((L + i * step2 + step2 / 2) * 10) / 10;
-  const holds = (d: Dot, block: string | undefined) => !!block && block >= d.block && block <= d.last;
-  const label = `${s.form}: share approved in each receipt block`;
-  const every = Math.max(1, Math.ceil(pts.length / 8));
+  const runs = pooled(s.points);
+  const mine = highlight ? runs.find((r) => highlight >= r.block && highlight <= r.last) : undefined;
+  const shares = runs.map(per100);
+  const size = Math.max(1, Math.ceil(s.points.length / COLUMNS));
+  const margin = marginPoints(runs);
+  const label = `${s.form}: of every 100 sampled cases, how many are approved, by receipt block`;
+  const stopped = s.stopAfter && s.stopAfter !== s.points[s.points.length - 1]?.[0] ? s.stopAfter : null;
   return (
     <div>
       {series.length > 1 ? (
-        <ChoiceRow
-          label="Form"
-          options={series.map((x) => ({ value: x.form, label: x.form }))}
-          value={s.form}
-          onChange={setForm}
-        />
+        <ChoiceRow label="Form" options={series.map((x) => ({ value: x.form, label: x.form }))} value={s.form} onChange={setForm} />
       ) : null}{" "}
-      {few.length < pts.length ? (
-        <p className="mt-3 text-sm text-muted-foreground sm:hidden">{`Each dot here pools ${size} neighbouring blocks.`}</p>
-      ) : null}{" "}
-      <ChartTips label={label} scroll="" className="mt-4">
-        <svg viewBox={`0 0 ${PHONE_W} ${H}`} className="blk-dots w-full sm:hidden" role="group" aria-label={label}>
-          {[0, 0.25, 0.5, 0.75, 1].map((t) => (
-            <g key={t}>
-              <line x1={L} x2={PHONE_W - R} y1={y(t)} y2={y(t)} className="stroke-chart-sage" strokeWidth={1} />
-              <text x={L - 8} y={y(t) + 5} textAnchor="end" className="fill-muted-foreground font-mono" fontSize={14}>
-                {formatWholeShare(t)}
-              </text>
-            </g>
-          ))}
-          {stopAt >= 0 && stopAt < pts.length - 1 ? (
-            <g>
-              <line x1={L + (Math.floor(stopAt / size) + 1) * step2} x2={L + (Math.floor(stopAt / size) + 1) * step2} y1={T} y2={H - B} className="stroke-data-warn-ink" strokeWidth={2} strokeDasharray="4 4" />
-              <text x={L + (Math.floor(stopAt / size) + 1) * step2 - 6} y={T + 14} textAnchor="end" className="fill-data-warn-ink font-mono" fontSize={14}>
-                last approval
-              </text>
-            </g>
-          ) : null}
-          {[0, few.length - 1].map((i) => (
-            <text key={`p-${i}`} x={i === 0 ? L : PHONE_W - R} y={H - 16} textAnchor={i === 0 ? "start" : "end"} className="fill-muted-foreground font-mono" fontSize={14}>
-              {i === 0 ? few[0]!.block.slice(3) : few[i]!.last.slice(3)}
-            </text>
-          ))}
-          {few.map((d, i) => {
-            const name = d.block === d.last ? `Block ${d.block}` : `Blocks ${d.block} to ${d.last}`;
-            const mine = holds(d, highlight);
+      <p className="mt-3 text-lg font-semibold leading-relaxed">
+        {mine
+          ? `Of every 100 sampled ${s.form} cases in your run of blocks, ${per100(mine)} are approved.`
+          : `Of every 100 sampled ${s.form} cases, between ${Math.min(...shares)} and ${Math.max(...shares)} are approved, depending on the blocks.`}
+      </p>{" "}
+      <ChartTips label={label} className="mt-4">
+        <div className="flex items-end gap-0.5 sm:gap-2">
+          {runs.map((r) => {
+            const yours = r === mine;
+            const one = r.block === r.last;
             return (
-              <ChartHit
-                key={d.block}
-                href={d.block === d.last && !mine ? `/uscis-receipt-blocks/${d.block}` : undefined}
-                tip={!live ? "" : `${name}\n${d.count} of ${d.counted} sampled ${s.form} cases approved (${formatWholeShare(d.share)})\n95% margin: ${formatWholeShare(d.low)} to ${formatWholeShare(d.high)}${s.stopAfter && holds(d, s.stopAfter) && stopAt < pts.length - 1 ? "\nNo approvals seen after this run" : ""}`}
-                x={L + i * step2}
-                width={step2}
-                y={T}
-                height={plotH}
-              >
-                <line x1={x2(i)} x2={x2(i)} y1={y(d.high)} y2={y(d.low)} />
-                <circle cx={x2(i)} cy={y(d.share)} r={mine ? 5 : 3} className={d.count > 0 ? undefined : "fill-muted-foreground"} />
-                {mine ? <circle cx={x2(i)} cy={y(d.share)} r={8} className="fill-none stroke-foreground" strokeWidth={2} /> : null}
-              </ChartHit>
+              <div key={r.block} className="flex min-w-0 flex-1 flex-col items-center">
+                <span className="text-sm font-bold tabular-nums" aria-hidden="true">
+                  {per100(r)}
+                </span>{" "}
+                <div
+                  data-tip={live ? `${named(r)}\n${formatInt(r.count)} of ${formatInt(r.counted)} sampled ${s.form} cases approved` : undefined}
+                  data-href={one && !yours ? `/uscis-receipt-blocks/${r.block}` : undefined}
+                  data-open={one && !yours ? named(r) : undefined}
+                  className="flex h-40 w-full items-end border-b-2 border-input"
+                >
+                  <div
+                    className={cn("w-full border-t-2", yours ? "border-foreground bg-primary" : "border-data-info-ink bg-chart-blue")}
+                    style={{ height: `${Math.max(2, per100(r))}%` }}
+                  />
+                </div>{" "}
+                <span className="h-5 whitespace-nowrap text-sm font-bold" aria-hidden="true">
+                  {yours ? "Yours" : ""}
+                </span>{" "}
+              </div>
             );
           })}
-        </svg>{" "}
-        <svg viewBox={`0 0 ${W} ${H}`} style={{ minWidth: W }} className="blk-dots hidden w-full sm:block" role="group" aria-label={label}>
-          {[0, 0.25, 0.5, 0.75, 1].map((t) => (
-            <g key={t}>
-              <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="stroke-chart-sage" strokeWidth={1} />
-              <text x={L - 8} y={y(t) + 5} textAnchor="end" className="fill-muted-foreground font-mono" fontSize={14}>
-                {formatWholeShare(t)}
-              </text>
-            </g>
-          ))}
-          {stopAt >= 0 && stopAt < pts.length - 1 ? (
-            <g>
-              <line
-                x1={x(stopAt) + step / 2}
-                x2={x(stopAt) + step / 2}
-                y1={T}
-                y2={H - B}
-                className="stroke-data-warn-ink"
-                strokeWidth={2}
-                strokeDasharray="4 4"
-              />
-              <text x={x(stopAt) + step / 2 + 6} y={T + 14} className="fill-data-warn-ink font-mono" fontSize={14}>
-                no approvals seen after this
-              </text>
-            </g>
-          ) : null}
-          {pts.map((p, i) =>
-            i % every === 0 ? (
-              <text key={`l-${p.block}`} x={x(i)} y={H - 16} textAnchor="middle" className="fill-muted-foreground font-mono" fontSize={14}>
-                {p.block.slice(3)}
-              </text>
-            ) : null,
-          )}
-          {pts.map((p, i) => {
-            const tip = [
-              `Block ${p.block}`,
-              `${p.count} of ${p.counted} sampled ${s.form} cases approved (${formatWholeShare(p.share)})`,
-              `95% margin: ${formatWholeShare(p.low)} to ${formatWholeShare(p.high)}`,
-            ].join("\n");
-            const mine = p.block === highlight;
-            return (
-              <ChartHit key={p.block} tip={live ? tip : ""} href={mine ? undefined : `/uscis-receipt-blocks/${p.block}`} x={L + i * step} width={step} y={T} height={plotH}>
-                <line x1={x(i)} x2={x(i)} y1={y(p.high)} y2={y(p.low)} />
-                <circle cx={x(i)} cy={y(p.share)} r={mine ? 6 : 4} className={p.count > 0 ? undefined : "fill-muted-foreground"} />
-                {mine ? <circle cx={x(i)} cy={y(p.share)} r={9} className="fill-none stroke-foreground" strokeWidth={2} /> : null}
-              </ChartHit>
-            );
-          })}
-        </svg>
-      </ChartTips>
+        </div>
+      </ChartTips>{" "}
+      <div className="flex justify-between gap-4 font-mono text-sm text-muted-foreground" aria-hidden="true">
+        <span>{runs[0]!.block}</span>{" "}
+        <span>{runs[runs.length - 1]!.last}</span>
+      </div>{" "}
+      <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+        {`${size > 1 ? `Each column is up to ${size} neighbouring blocks together. ` : "Each column is one block. "}A figure is within about ${margin} ${margin === 1 ? "point" : "points"} of the real share, 95 times in 100.${
+          stopped ? ` Our sample saw no approvals after block ${stopped}.` : ""
+        }`}
+      </p>{" "}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Blocks{" "}</th>
+              <th scope="col">Approved of every 100{" "}</th>
+              <th scope="col">Sampled cases{" "}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {runs.map((r) => (
+              <Fragment key={r.block}>
+                <tr>
+                  <th scope="row">{`${named(r)}${r === mine ? " (yours)" : ""} `}</th>
+                  <td>{per100(r)}{" "}</td>
+                  <td>{formatInt(r.counted)}{" "}</td>
+                </tr>
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

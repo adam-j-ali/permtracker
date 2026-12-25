@@ -11,7 +11,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { LayoffAnswersTable } from "@/components/layoffs/LayoffAnswersTable";
 import { LayoffOutcomes } from "@/components/layoffs/LayoffOutcomes";
-import { LayoffShareGrid } from "@/components/layoffs/LayoffShareGrid";
+import { LayoffTopShare } from "@/components/layoffs/LayoffTopShare";
 import { LayoffMonthsPick } from "@/components/layoffs/LayoffMonthsPick";
 import { LayoffYearEmployers } from "@/components/layoffs/LayoffYearEmployers";
 import { LayoffYears } from "@/components/layoffs/LayoffYears";
@@ -231,7 +231,7 @@ export default async function Page() {
               title="Whose applications said yes"
               lede={`The applications that said yes in ${fyLabel(doc)}, by employer.`}
             >
-              <LayoffShareGrid topName={top.name} topSlug={top.slug} topYes={top.yes} totalYes={y.yes} fyLabel={fyLabel(doc)} />{" "}
+              <LayoffTopShare topName={top.name} topSlug={top.slug} topYes={top.yes} totalYes={y.yes} fyLabel={fyLabel(doc)} />{" "}
               <h3 className="mt-12 font-heading text-lg font-bold">The {Math.min(SHOWN, doc.employers.length)} with the most</h3>{" "}
               <BarRows
                 className="mt-4"

@@ -10,7 +10,7 @@ import { parseTimeFrame, timeFrameDays, timeFrameKey, type TimeFrame } from "@/l
 import { dayFromNumber, dayNumber } from "@convex/lib/time";
 
 /**
- * Each status's daily count over the time frame a reader picks, one frame for all of them. It opens on every day
+ * Each status's daily count, a line where it moves, over the time frame a reader picks, one frame for all of them. It opens on every day
  * counted; the pick lives in the address.
  */
 export function StageHistoryPick({ stages }: { stages: { label: string; series: PackedSeries }[] }) {
@@ -24,9 +24,14 @@ export function StageHistoryPick({ stages }: { stages: { label: string; series: 
   if (days.length === 0) return null;
   const earliest = days[0]!;
   const newest = days[days.length - 1]!;
-  // A status with no case on any day counted draws no line at zero; it says so instead.
-  const drawn = all.filter((s) => s.points.some((p) => p.value > 0));
-  const empty = all.filter((s) => !s.points.some((p) => p.value > 0));
+  // A count that never moved by more than one case draws a flat line; a sentence says it instead.
+  const range = (s: (typeof all)[number]) => {
+    const values = s.points.map((p) => p.value);
+    return values.length ? { low: Math.min(...values), high: Math.max(...values) } : { low: 0, high: 0 };
+  };
+  const drawn = all.filter((s) => range(s).high - range(s).low > 1);
+  const flat = all.filter((s) => !drawn.includes(s));
+  const counted = `${longDate(earliest) ?? earliest} to ${longDate(newest) ?? newest}`;
   const frame = pick ? timeFrameDays(pick, newest, earliest) : null;
   const set = (next: TimeFrame | null) => patchAddress({ counted: next ? timeFrameKey(next) : null });
   return (
@@ -60,11 +65,16 @@ export function StageHistoryPick({ stages }: { stages: { label: string; series: 
           );
         })}
       </ul>
-      {empty.map(({ label }) => (
-        <p key={label} className="mt-4 text-base text-soft">
-          {`No PERM case was at ${label} on any day counted, ${longDate(earliest) ?? earliest} to ${longDate(newest) ?? newest}.`}
-        </p>
-      ))}
+      {flat.map((stage) => {
+        const { low, high } = range(stage);
+        return (
+          <p key={stage.label} className="mt-4 text-base text-soft">
+            {high === 0
+              ? `No PERM case was at ${stage.label} on any day counted, ${counted}.`
+              : `PERM cases at ${stage.label}: ${low === high ? formatInt(high) : `${formatInt(low)} or ${formatInt(high)}`} on every day counted, ${counted}.`}
+          </p>
+        );
+      })}
     </div>
   );
 }

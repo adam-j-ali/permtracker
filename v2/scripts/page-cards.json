@@ -142,7 +142,7 @@
   "viewport": 1440,
   "maxWidth": 1180,
   "mask": "figures",
-  "from": "Every settlement, by day"
+  "from": "Every settlement, largest first"
  },
  {
   "slug": "wage-violations",

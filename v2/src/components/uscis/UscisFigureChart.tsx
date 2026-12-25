@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { MonthFrameBoxes, useMonthFrame } from "@/components/data/MonthFrame";
@@ -13,7 +14,7 @@ import { formatInt } from "@/lib/format";
 
 /**
  * The one chart over USCIS's quarterly figure reports (DACA, TPS, U, T, VAWA, SIJ, EB-5): a line or bars, one measure
- * at a time or stacked, the shared time control where the points are months, and the same figures in a table under it.
+ * at a time or stacked, the shared time control where the points are months, and the same figures in a table under it. Or the table alone.
  *
  * A withheld cell is never a zero: it's an empty dashed bar, left off a line, and written out in the table. A count
  * printed only once (`early`) is a hatched bar, and said to be one that may rise.
@@ -44,7 +45,8 @@ export interface FigurePoint {
 }
 
 export interface UscisFigureChartProps {
-  kind: "line" | "bars";
+  /** "table" draws no chart: for counts whose drawing said nothing. */
+  kind: "line" | "bars" | "table";
   /** What the chart shows: its announcement and the table's caption. */
   label: string;
   /** The heading over the first column of the table: "Quarter", "Fiscal year", "Country". */
@@ -84,7 +86,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
     <div>
       <div className="mt-4 flex flex-wrap items-end gap-3">
         {timed ? <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every period held" label={`Pick the time shown: ${label}`} /> : null}{" "}
-        {!stacked && series.length > 1 ? (
+        {kind !== "table" && !stacked && series.length > 1 ? (
           <ChoiceBox label="Which count" value={shown.key} onChange={setChoice}>
             {series.map((s) => (
               <option key={s.key} value={s.key}>{`${s.label} `}</option>
@@ -96,7 +98,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
         <p className="mt-4 text-base">USCIS&apos;s reports end no period in those months. Pick others.</p>
       ) : (
         <>
-          {kind === "line" ? (
+          {kind === "table" ? null : kind === "line" ? (
             <LineChart
               className="mt-4 max-w-3xl"
               label={`${label}: ${shown.label.toLowerCase()}`}
@@ -151,7 +153,16 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
               <tr key={p.key} className="border-t border-border">
                 <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">{keepWhole(p.label)}{" "}</th>
                 {series.map((s) => (
-                  <td key={s.key} className="px-2 sm:px-3 py-2 text-right tabular-nums">{`${text(p, s.key)} `}</td>
+                  <td key={s.key} className="px-2 sm:px-3 py-2 text-right tabular-nums">
+                    {/* With no chart to click, the count itself opens the rows it was read from. */}
+                    {kind === "table" && p.cells[s.key]?.href ? (
+                      <Link href={p.cells[s.key]!.href!} className="link inline-flex min-h-11 items-center">
+                        {text(p, s.key)}
+                      </Link>
+                    ) : (
+                      text(p, s.key)
+                    )}{" "}
+                  </td>
                 ))}
               </tr>
             ))}

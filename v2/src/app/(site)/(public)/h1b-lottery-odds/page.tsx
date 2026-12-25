@@ -212,7 +212,6 @@ export default function H1bLotteryOddsPage() {
   const years = H1B_REGISTRATIONS;
   const newest = years[years.length - 1]!;
   const newestRate = perRegistrationRate(newest);
-  const mostRegistrations = Math.max(...years.map((y) => y.total));
   const perBen = registrationsPerBeneficiary(newest);
 
   const faqSchema = getFAQPageSchema(FAQS);
@@ -325,25 +324,6 @@ export default function H1bLotteryOddsPage() {
         <h2 id="table" className={SECTION_TITLE}>
           USCIS&apos;s counts, year by year
         </h2>{" "}
-        {/* Each year's registrations against those selected, on one scale; the table below holds every column. */}
-        <ChartTips label="Registrations and selections by cap year" className="mt-4">
-          <ul className="space-y-3">
-            {[...years].reverse().map((y) => (
-              <li
-                key={y.fy}
-                data-tip={`FY${y.fy}\n${y.total.toLocaleString("en-US")} registrations\n${y.eligible.toLocaleString("en-US")} eligible\n${y.selected.toLocaleString("en-US")} selected\n${formatPercent(perRegistrationRate(y), 1)} of eligible`}
-                className="grid grid-cols-[4rem_1fr] items-center gap-3 [&>*]:min-w-0"
-              >
-                <span className="font-bold tabular-nums">{`FY${y.fy} `}</span>{" "}
-                <span aria-hidden="true" className="block space-y-1">
-                  <span className="block h-4 border-input border bg-chart-yellow" style={{ width: `${(y.total / mostRegistrations) * 100}%` }} />
-                  <span className="block h-4 border-input border bg-chart-green" style={{ width: `${(y.selected / mostRegistrations) * 100}%` }} />
-                </span>{" "}
-              </li>
-            ))}
-          </ul>
-        </ChartTips>{" "}
-        <p className="mt-2 text-base text-soft">Yellow: registrations. Green: selected.</p>{" "}
         <details className="group/fold mt-2">
           <summary className="link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-bold [&::-webkit-details-marker]:hidden">
             Every count, as a table <FoldCaret />

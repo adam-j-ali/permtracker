@@ -14,7 +14,6 @@ import { CARD_TITLE } from "@/lib/pageTitle";
  */
 export function BehindMonths({ behind }: { behind: Behind }) {
   if (behind.employers.length === 0) return null;
-  const max = behind.employers[0]!.waiting;
   return (
     <section className="mt-10" aria-labelledby="behind-the-line" data-answer>
       <h2 id="behind-the-line" className={CARD_TITLE}>
@@ -31,7 +30,7 @@ export function BehindMonths({ behind }: { behind: Behind }) {
               <Fragment key={r.slug ?? r.name}>
                 {" "}
                 <li
-                  className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-4 gap-y-2 py-3 sm:grid-cols-[minmax(0,19rem)_minmax(0,1fr)_4.5rem]"
+                  className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-4 py-3"
                   data-tip={`${r.name}\n${formatInt(r.waiting)} of ${formatInt(r.filed)} still in line; ${usual} at the usual pace`}
                 >
                   <span className="min-w-0">
@@ -48,10 +47,7 @@ export function BehindMonths({ behind }: { behind: Behind }) {
                       {`${formatInt(r.waiting)} of ${formatInt(r.filed)} still in line, ${usual} at the usual pace`}
                     </span>
                   </span>{" "}
-                  <span className="col-span-2 row-start-2 block h-4 border border-input bg-background sm:col-span-1 sm:row-start-auto" aria-hidden="true">
-                    <span className="block h-full bg-data-warn-ink" style={{ width: `${Math.max(2, Math.round((r.waiting / max) * 100))}%` }} />
-                  </span>{" "}
-                  <span className="col-start-2 row-start-1 text-right font-heading text-xl font-bold tabular-nums sm:col-start-auto sm:row-start-auto">
+                  <span className="text-right font-heading text-xl font-bold tabular-nums">
                     {formatInt(r.waiting)}
                   </span>
                 </li>
