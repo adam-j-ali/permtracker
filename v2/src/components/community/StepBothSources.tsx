@@ -15,6 +15,7 @@ import { getStepMarks } from "@/lib/db/stepMarks";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { getNewestReportedSteps } from "@/lib/db/communityReports";
 import { softFail } from "@/lib/softRead";
+import { cn } from "@/lib/utils";
 import { stepsIn, type ReportedSummary, type StepGroup } from "@/lib/reportedSummary";
 import { kindsOf, type SourceKind } from "@/lib/sourceKind";
 import { STEP_GROUP_NAMES, figuresLinkText, sourcesLede } from "@/lib/stepSources";
@@ -197,6 +198,7 @@ export async function StepBothSources({
                           scaleFrom={measuredAll}
                           marks={marks}
                           legend={g === keyed}
+                          pages={{ id: `${id}-${g}`, noun: `${STEP_GROUP_NAMES[g].replace(/^The /, "")} steps` }}
                           label={`How long people's own cases took: ${STEP_GROUP_NAMES[g]}`}
                         />
                       </Days>
@@ -237,7 +239,8 @@ export async function StepBothSources({
             </div>
           ) : null}{" "}
           {/* Every section of people's figures offers a way in (Dec 8 2026: only a step with too few reports did). */}
-          <p data-source-kind="community" className="flex flex-wrap gap-x-6 text-base">
+          {/* On a phone the links sit as one group with the table's own link above them. */}
+          <p data-source-kind="community" className={cn("flex flex-wrap gap-x-6 text-base", newest.length > 0 && "max-sm:-mt-8")}>
             <Link href="/green-card-timelines" className="link inline-flex min-h-11 items-center font-bold">
               Every step, from every source
             </Link>{" "}

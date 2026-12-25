@@ -116,7 +116,7 @@ case "$job" in
   # once a night, before the 1:35 AM database refresh and the 1:50 AM sample load: the day's loads are in it by then.
   # Its own run, so the 5:40 AM comparison keeps its 150-minute limit for DOL's 13 million cases.
   # The receipts' family grows every day: 67 to 85+ minutes a night by Dec 21 2026, so 85 cut it off three nights in five.
-  # It starts at 12:05 AM Eastern; 150 minutes still ends it inside the night.
+  # It starts at 10:35 PM Eastern, so 150 minutes ends it before the 1:50 AM sample load.
   search-receipts) timeout 150m nice -n 5 python3 scripts/build_case_index.py --family uscis || { rc=1; fail "build_case_index.py --family uscis" "exited non-zero or ran past 150m"; } ;;
   firm-programs) timeout 15m nice -n 5 python3 scripts/build_firm_programs.py || { rc=1; fail build_firm_programs.py "exited non-zero or ran past 15m"; } ;;
   # DOL's Wage and Hour cases (Oct 31 2026): one 200 MB file from data.dol.gov, which answers the server where

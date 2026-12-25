@@ -3,7 +3,7 @@
 import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 
 import { ChoiceRow } from "@/components/ui/choice-row";
-import { Pagination, usePagedRows, useQueryString, writeQuery } from "@/components/ui/pagination";
+import { LIST_SIZE_OPTIONS, Pagination, useNarrowScreen, usePagedRows, useQueryString, writeQuery } from "@/components/ui/pagination";
 import { PhoneSortBox, sortWords } from "@/components/ui/phone-table";
 import { SortMark } from "@/components/ui/sort-mark";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -226,6 +226,7 @@ export function PagedTable({
   sorts,
   drawPageOnly,
   perPage,
+  phonePerPage,
   tableClassName,
   bodyClassName,
   boxClassName,
@@ -261,6 +262,8 @@ export function PagedTable({
   drawPageOnly?: boolean;
   /** Rows a page on a wide screen until the reader picks a size, for a short table above other things (25 otherwise). */
   perPage?: number;
+  /** Rows a page on a phone until the reader picks a size (10 otherwise), for rows several lines tall there. */
+  phonePerPage?: number;
   tableClassName?: string;
   /** The `<tbody>`'s own class (a monospace body, say). */
   bodyClassName?: string;
@@ -269,7 +272,14 @@ export function PagedTable({
 }) {
   const top = useRef<HTMLDivElement>(null);
   const bodyId = `paged-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const paged = usePagedRows(rows, perPage ? { wide: perPage } : undefined);
+  const narrowScreen = useNarrowScreen();
+  const paged = usePagedRows(rows, {
+    wide: perPage,
+    narrow: phonePerPage,
+    options: phonePerPage ? [phonePerPage, ...LIST_SIZE_OPTIONS] : undefined,
+  });
+  // A phone's own size is offered on a phone alone: a wide screen's choices stay as they were.
+  const offered = phonePerPage && !narrowScreen ? paged.per.options.filter((n) => n !== phonePerPage) : paged.per.options;
   const [picked, setPicked] = useState(AS_LISTED);
   const choices = columns ? [] : (sorts ?? []).slice(0, 3);
   const chosen = choices.find((c) => c.label === picked) ?? null;
@@ -322,7 +332,7 @@ export function PagedTable({
         noun={noun}
         label={`Pages of ${noun}`}
         scrollTo={top}
-        per={paged.per}
+        per={{ ...paged.per, options: offered }}
         className="mt-4"
       />
     </div>

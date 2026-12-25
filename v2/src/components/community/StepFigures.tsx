@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { TrendChip } from "@/components/data/FigureRow";
+import { ListPages } from "@/components/ui/list-pages";
 import { postNameFromSlug } from "@/lib/consular/postName";
 import { formatInt, formatDays } from "@/lib/format";
 import { averageWords, stepTrend, stepsIn, WHY_MEDIAN, windowText, withinWords, type SideFigure, type StepFigure, type StepGroup, type StepMonth } from "@/lib/reportedSummary";
@@ -11,6 +12,9 @@ import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { daysScaleTop } from "@/lib/greenCard/pictures";
 import { MiddleHalfBar } from "./MiddleHalfBar";
+
+/** A list's page on a phone, where `pages` asks for one. */
+const PHONE_STEPS = 5;
 
 /** A row draws a step or a figure beside the case (an RFE, a spouse's H-4) the same way. */
 type Figure = StepFigure | SideFigure;
@@ -97,9 +101,10 @@ const monthLine = (m: StepMonth) =>
 
 /**
  * A row's head: the step, its count under it, and its figure on the right. On a phone the step takes the whole
- * first line and the count and the figure share the second, so a row is three lines with its bar.
+ * first line and the figure the second, so a row is three lines with its bar; a count the fold states
+ * (`countInFold`) is left to the fold there.
  */
-function Head({ s, count, figure }: { s: Figure; count: string; figure: ReactNode }) {
+function Head({ s, count, figure, countInFold }: { s: Figure; count: string; figure: ReactNode; countInFold?: boolean }) {
   return (
     // On a phone the count keeps its own width and the figure takes the rest, wrapping its chip under it. Wider, the
     // step takes the rest and the figure its own width. An auto column for the figure on a phone took its whole
@@ -111,7 +116,7 @@ function Head({ s, count, figure }: { s: Figure; count: string; figure: ReactNod
           <KeepWhole>{s.label}</KeepWhole>
         </span>
       </span>{" "}
-      <span className="col-start-1 whitespace-nowrap pl-5 text-sm text-muted-foreground sm:row-start-2">{count}</span>{" "}
+      <span className={cn("col-start-1 whitespace-nowrap pl-5 text-sm text-muted-foreground sm:row-start-2", countInFold && "max-sm:hidden")}>{count}</span>{" "}
       <span className="col-start-2 row-start-2 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 justify-self-end text-right sm:row-span-2 sm:row-start-1">
         {figure}
       </span>
@@ -147,6 +152,7 @@ function StepRow({
         <summary className={SUMMARY}>
           <Head
             s={s}
+            countInFold
             count={`${cases(s.n)}${s.verified ? ", DOL's record" : ""}`}
             figure={
               <>
@@ -164,12 +170,12 @@ function StepRow({
           </span>{" "}
           {own.map((m) => (
             <Fragment key={m.name}>
-              <span className="mt-1.5 block pl-5 text-sm tabular-nums text-soft">
+              <span className="mt-1.5 block pl-5 text-sm tabular-nums text-soft max-sm:hidden">
                 {keepWhole(`${m.name}: ${m.value === formatDays(m.days) ? "" : "about "}${formatDays(m.days)}`)}
               </span>{" "}
             </Fragment>
           ))}
-          {average ? <span className="mt-1.5 block pl-5 text-sm tabular-nums text-soft sm:text-right">{average}</span> : null}{" "}
+          {average ? <span className="mt-1.5 block pl-5 text-sm tabular-nums text-soft max-sm:hidden sm:text-right">{average}</span> : null}{" "}
           {most ? (
             <span className="mt-1.5 block pl-5 text-sm text-muted-foreground">
               {`${formatInt(most.n)} of these ${formatInt(s.n)} are at ${most.name}`}
@@ -178,6 +184,15 @@ function StepRow({
         </summary>{" "}
         <div className={FOLD}>
           <p>{`${cases(s.n)} finished in ${windowText(s.windowDays)}, ${s.verified ? "DOL's record" : "self-reported"}.`}</p>{" "}
+          {/* A phone's closed row leaves these out, so they're said here. */}
+          {own.map((m) => (
+            <Fragment key={m.name}>
+              <p className="tabular-nums sm:hidden">
+                {keepWhole(`${m.name}: ${m.value === formatDays(m.days) ? "" : "about "}${formatDays(m.days)}`)}
+              </p>{" "}
+            </Fragment>
+          ))}
+          {average ? <p className="tabular-nums sm:hidden">{average}</p> : null}{" "}
           {"note" in s && s.note ? <p>{keepNote(s.note)}</p> : null}{" "}
           {most ? (
             <p>
@@ -302,6 +317,7 @@ export function StepFigures({
   label = "Days each step took, the median and the middle half",
   allHref,
   placeNames,
+  pages,
   className,
 }: {
   steps: readonly Figure[];
@@ -317,6 +333,8 @@ export function StepFigures({
   allHref?: string;
   /** Each consulate's name by its slug, for a figure that names the consulate most of its cases are at. */
   placeNames?: Readonly<Record<string, string>>;
+  /** Pages of rows on a phone, every row kept in the page: the list's own id and what its rows are called. */
+  pages?: { id: string; noun: string };
   className?: string;
 }) {
   // Only a step with its median and middle half is drawn: one with too few cases has no bar to draw, and a page
@@ -339,7 +357,7 @@ export function StepFigures({
           legend={legend}
           months={drawn.some((s) => s.months.filter((m) => m.median !== null).length >= 2)}
         />{" "}
-        <ul aria-label={label} className="grid gap-0.5">
+        <ul id={pages?.id} aria-label={label} className="grid gap-0.5 scroll-mt-24">
           {drawn.map((s) => (
             <Fragment key={s.id}>
               {" "}
@@ -348,6 +366,7 @@ export function StepFigures({
           ))}
         </ul>
       </div>{" "}
+      {pages ? <ListPages listId={pages.id} total={drawn.length} phonePerPage={PHONE_STEPS} paramKey={pages.id} noun={pages.noun} /> : null}{" "}
       {allHref ? (
         <p className="mt-4 text-base">
           <Link href={allHref} className="link inline-flex min-h-11 items-center font-bold">

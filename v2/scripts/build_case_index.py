@@ -370,15 +370,16 @@ def add_receipt_days(db, log=print) -> None:
         run_stmts(db, [stmt(f"ALTER TABLE {RECEIPT_TABLE} ADD COLUMN {RECEIVED_DAY} TEXT")], per_request=1, one_commit=True)
         log(f"  {RECEIVED_DAY} added, empty: run --family uscis to fill it, then --receipt-days again for its index")
         return
+    # One row is enough to know the fill ran: a count reads all 28 million (Dec 25 2026: about 3 minutes).
     # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
-    n = int(query_rows(db, f"SELECT COUNT(*) FROM {RECEIPT_TABLE} WHERE {RECEIVED_DAY} IS NOT NULL")[0][0])
-    if n == 0:
+    if not query_rows(db, f"SELECT 1 FROM {RECEIPT_TABLE} WHERE {RECEIVED_DAY} IS NOT NULL LIMIT 1"):
         log(f"  {RECEIVED_DAY} holds no day yet, so its index isn't built: run --family uscis first")
         return
-    t = time.time()
-    for s in sort_index_ddl(RECEIPT_TABLE, "receipt_days"):
+    # With the planner's statistics for it, as build_index does.
+    for s in (*sort_index_ddl(RECEIPT_TABLE, "receipt_days"), f"ANALYZE {RECEIPT_TABLE}_received"):
+        t = time.time()
         db.execute(s)
-    log(f"  {time.time() - t:7.2f} s  {RECEIPT_TABLE}_received built over {n:,} receipts, about {n * 55 / 1e6:,.0f} MB")
+        log(f"  {time.time() - t:7.2f} s  {s[:110]}")
 
 
 FAMILY_ORDER = ("perm", "pwd", "seasonal", "lca", "uscis", "report")
