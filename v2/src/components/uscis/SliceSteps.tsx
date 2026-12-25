@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { SLICE_MAX, type ParsedSlice } from "@convex/lib/receiptSlices";
 import { formatInt } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 /**
  * A block's or a receipt range's steps (convex/lib/receiptSlices.ts): the ten ranges one character narrower, each a
@@ -52,7 +53,8 @@ export function SliceSteps({
         )}
       </p>{" "}
       {shown.length ? (
-        <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5 [&>*]:min-w-0" aria-label={`The ranges inside ${slice.prefix}`}>
+        // Two to a line on a phone while a row is only its name; one with its counts keeps the whole line.
+        <ul className={cn("mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5 [&>*]:min-w-0", cases || done.size ? "grid-cols-1" : "grid-cols-2")} aria-label={`The ranges inside ${slice.prefix}`}>
           {shown.map((p) => {
             const n = cases?.[p];
             const meta = [n !== undefined ? `${formatInt(n)} ${n === 1 ? "case" : "cases"}` : "", done.has(p) ? "checked in full" : ""]

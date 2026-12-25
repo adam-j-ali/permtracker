@@ -73,6 +73,7 @@ import {
   blockCoverage,
   blockFormChoices,
   blockForms,
+  countedForms,
   blockRange,
   blockShareLine,
   chartSeries,
@@ -202,7 +203,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const mix = choices[0]?.mix ?? null;
   const figs = online ? doc?.by_block[block] : (paperFigs ?? undefined);
   const coverage = blockCoverage(figs, block);
-  const forms = figs ? blockForms(figs) : [];
+  const forms = coverage.every && mixRows ? countedForms(mixRows.byForm) : figs ? blockForms(figs) : [];
   // Every share is a count of every number: a margin column would repeat each share as its own range.
   // Counted in full only: in a sample the piles are the draw's.
   const premium = coverage.every && petitions ? blockPremium(petitions, coverage.received, petitions.as_of) : null;
@@ -300,6 +301,11 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
               </Link>
             </p>
           ) : null}{" "}
+          {coverage.every && forms.length ? (
+            <p className="text-base">
+              <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></Link>
+            </p>
+          ) : null}{" "}
           {forms.some((f) => f.form === "I-485") ? (
             <p className="text-base">
               <Link href="/i485-by-field-office" className="link inline-flex min-h-11 items-center">
@@ -325,49 +331,52 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
 
       {lead ? (
         <>
-          <section className="mt-8" aria-labelledby="answer-title">
-            <h2 id="answer-title" className="sr-only">
-              The block at a glance
-            </h2>{" "}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-              <div className="border-2 border-border bg-card p-5">
-                <p className="text-sm font-bold text-muted-foreground">{keepWhole(lead.form)} cases approved</p>{" "}
-                <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatWholeShare(lead.approved.share)}</p>{" "}
-                <SplitBar
-                  className="mt-3"
-                  parts={[
-                    { value: lead.approved.count, tone: "good" },
-                    { value: lead.counted - lead.approved.count, tone: "none" },
-                  ]}
-                  label={`${formatInt(lead.approved.count)} of ${formatInt(lead.counted)} ${lead.form} cases ${countedExactly(lead.approved, coverage.every) ? "checked" : "sampled"} are approved`}
-                />{" "}
-                <p className="mt-2 text-base">
-                  {countedExactly(lead.approved, coverage.every) ? (
-                    <>
-                      {formatInt(lead.approved.count)} of {formatInt(lead.counted)} checked.{" "}
-                      {coverage.every ? "Every number in the block was checked, so this is an exact count." : null}
-                    </>
-                  ) : (
-                    <>
-                      {formatInt(lead.approved.count)} of {formatInt(lead.counted)} sampled, likely between {formatWholeShare(lead.approved.low)} and{" "}
-                      {formatWholeShare(lead.approved.high)} of the block&apos;s {keepWhole(lead.form)} cases.
-                    </>
-                  )}
-                </p>
-              </div>{" "}
-              <div className="border-2 border-border bg-card p-5">
-                <p className="text-sm font-bold text-muted-foreground">{coverage.every ? "Cases counted" : "Cases in the estimate"}</p>{" "}
-                <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatInt(total)}</p>{" "}
-                <p className="mt-2 text-base">
-                  Across {forms.length} {forms.length === 1 ? "form" : "forms"}, each counted at its newest status.
-                  {coverage.every ? null : " Only numbers checked one by one or drawn at random count here, so numbers people typed in don't bend the shares."}
-                </p>{" "}
-                <p className="mt-3 text-base">
-                  <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></Link>
-                </p>
+          {/* A block counted in full has said both of these in its status card; an estimate's margin needs its own box. */}
+          {coverage.every && hasMix ? null : (
+            <section className="mt-8" aria-labelledby="answer-title">
+              <h2 id="answer-title" className="sr-only">
+                The block at a glance
+              </h2>{" "}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+                <div className="border-2 border-border bg-card p-5">
+                  <p className="text-sm font-bold text-muted-foreground">{keepWhole(lead.form)} cases approved</p>{" "}
+                  <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatWholeShare(lead.approved.share)}</p>{" "}
+                  <SplitBar
+                    className="mt-3"
+                    parts={[
+                      { value: lead.approved.count, tone: "good" },
+                      { value: lead.counted - lead.approved.count, tone: "none" },
+                    ]}
+                    label={`${formatInt(lead.approved.count)} of ${formatInt(lead.counted)} ${lead.form} cases ${countedExactly(lead.approved, coverage.every) ? "checked" : "sampled"} are approved`}
+                  />{" "}
+                  <p className="mt-2 text-base">
+                    {countedExactly(lead.approved, coverage.every) ? (
+                      <>
+                        {formatInt(lead.approved.count)} of {formatInt(lead.counted)} checked.{" "}
+                        {coverage.every ? "Every number in the block was checked, so this is an exact count." : null}
+                      </>
+                    ) : (
+                      <>
+                        {formatInt(lead.approved.count)} of {formatInt(lead.counted)} sampled, likely between {formatWholeShare(lead.approved.low)} and{" "}
+                        {formatWholeShare(lead.approved.high)} of the block&apos;s {keepWhole(lead.form)} cases.
+                      </>
+                    )}
+                  </p>
+                </div>{" "}
+                <div className="border-2 border-border bg-card p-5">
+                  <p className="text-sm font-bold text-muted-foreground">{coverage.every ? "Cases counted" : "Cases in the estimate"}</p>{" "}
+                  <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatInt(total)}</p>{" "}
+                  <p className="mt-2 text-base">
+                    Across {forms.length} {forms.length === 1 ? "form" : "forms"}, each counted at its newest status.
+                    {coverage.every ? null : " Only numbers checked one by one or drawn at random count here, so numbers people typed in don't bend the shares."}
+                  </p>{" "}
+                  <p className="mt-3 text-base">
+                    <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></Link>
+                  </p>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          )}
 
           <section className="mt-10" aria-labelledby="forms-title">
             <h2 id="forms-title" className="font-heading text-2xl font-bold">
