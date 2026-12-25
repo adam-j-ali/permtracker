@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -45,9 +45,15 @@ const SLOT = 58;
 /** The scale's top and its step: at most four lines above zero, on round numbers. */
 export function scaleFor(max: number): { top: number; step: number } {
   const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10_000];
-  const step = steps.find((s) => max / s <= 4) ?? Math.ceil(max / 4);
+  const unit = 10 ** Math.floor(Math.log10(max / 4));
+  const step = steps.find((s) => max / s <= 4) ?? [1, 2, 2.5, 5, 10].map((m) => m * unit).find((s) => max / s <= 4)!;
   return { top: Math.max(step, Math.ceil(max / step) * step), step };
 }
+
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+
+/** An amount short enough for its place: from `from` up it reads "98.3K", under it in full. The hover and the table always give it whole. */
+const short = (n: number, from: number) => (n >= from ? compact.format(n) : n.toLocaleString("en-US"));
 
 function Mark({ look, className }: { look: SeriesDef["look"]; className?: string }) {
   return <span aria-hidden="true" className={cn("block size-3 border-2 border-foreground bg-current", LINE[look].ink, LINE[look].mark, className)} />;
@@ -76,6 +82,24 @@ export function SeriesLines({
   const shown = series.filter((s) => !off.includes(s.key));
   const { top, step } = scaleFor(Math.max(1, ...points.flatMap((p) => shown.map((s) => p.values[s.key] ?? 0))));
   const n = points.length;
+  // Whole dates only in the box: one cut in half at its edge reads as another number ("143" as "43").
+  const box = useRef<HTMLDivElement>(null);
+  const [slot, setSlot] = useState(SLOT);
+  useEffect(() => {
+    const scroller = box.current?.querySelector(".chart-tips-scroll");
+    if (!scroller || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => {
+      const width = scroller.clientWidth;
+      if (width > 0) setSlot(width / Math.max(1, Math.floor(width / SLOT)));
+    });
+    watch.observe(scroller);
+    return () => watch.disconnect();
+  }, []);
+  // The newest end stays in view when the dates change width.
+  useLayoutEffect(() => {
+    const scroller = box.current?.querySelector(".chart-tips-scroll");
+    if (scroller) scroller.scrollLeft = scroller.scrollWidth;
+  }, [slot]);
   const x = (i: number) => ((i + 0.5) / n) * 100;
   const y = (v: number) => (1 - v / top) * 100;
   const lines = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
@@ -105,12 +129,12 @@ export function SeriesLines({
         })}
       </div>{" "}
       <p className="mt-4 text-sm text-soft">{unit}</p>{" "}
-      <div className="mt-2 grid grid-cols-[2.25rem_minmax(0,1fr)]">
+      <div ref={box} className="mt-2 grid grid-cols-[2.75rem_minmax(0,1fr)]">
         <div aria-hidden="true" className="text-sm tabular-nums text-soft">
           <div className="relative h-56">
             {lines.map((v) => (
               <span key={v} className="absolute right-2 -translate-y-1/2" style={{ top: `${y(v)}%` }}>
-                {v}{" "}
+                {short(v, 1000)}{" "}
               </span>
             ))}
           </div>
@@ -124,7 +148,7 @@ export function SeriesLines({
           ))}
         </div>{" "}
         <ChartTips label={label} scroll="" startAtEnd>
-          <div className="relative" style={{ minWidth: n * SLOT }}>
+          <div className="relative" style={{ minWidth: n * slot }}>
             <div className="relative h-56">
               {lines.map((v) => (
                 <span key={v} aria-hidden="true" className={cn("absolute inset-x-0 border-t", v === 0 ? "border-t-2 border-foreground" : "border-foreground/20")} style={{ top: `${y(v)}%` }} />
@@ -165,7 +189,7 @@ export function SeriesLines({
               <div key={s.key} aria-hidden="true" className="flex border-t border-foreground/20">
                 {points.map((p) => (
                   <span key={p.key} className={cn("flex h-9 min-w-0 flex-1 items-center justify-center text-base font-bold tabular-nums", LINE[s.look].ink)}>
-                    {p.values[s.key] ?? ""}{" "}
+                    {p.values[s.key] === null || p.values[s.key] === undefined ? "" : short(p.values[s.key]!, 10_000)}{" "}
                   </span>
                 ))}
               </div>
