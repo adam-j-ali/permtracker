@@ -36,8 +36,9 @@ const getFormDecisions = vi.fn(async (_form: string) => ({}) as unknown);
 const getTwoWeeks = vi.fn(async () => null as unknown);
 const getWeeklyWaits = vi.fn(async () => null as unknown);
 const getFormPace = vi.fn(async () => null as unknown);
+const getDailyMoves = vi.fn(async () => null as unknown);
 const getFiledMonths = vi.fn(async () => null as unknown);
-vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks(), getWeeklyWaits: () => getWeeklyWaits(), getFormPace: () => getFormPace(), getFiledMonths: () => getFiledMonths() }));
+vi.mock("@/lib/db/uscisDecisions", () => ({ getMonthSoFar: () => getMonthSoFar(), getFormDecisions: (f: string) => getFormDecisions(f), getTwoWeeks: () => getTwoWeeks(), getWeeklyWaits: () => getWeeklyWaits(), getFormPace: () => getFormPace(), getFiledMonths: () => getFiledMonths(), getDailyMoves: () => getDailyMoves() }));
 const getUscisMonthly = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/visaIssuances", () => ({ issuedByPauseGroup: async () => [{ month: "2026-02", eb75: 3, all75: 20, ebOther: 90, allOther: 400 }] }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly: () => getUscisMonthly() }));
@@ -774,6 +775,18 @@ describe("the receipt-number sample", () => {
     getFiledMonths.mockRejectedValue(new Error("down"));
     expect(await readUscisDecisions("I-129F", "2026-12-02..2026-12-19")).toMatchObject({ ok: true, data: { filedMonths: null, unreadable: ["filedMonths"] } });
     getFiledMonths.mockResolvedValue(null);
+  });
+
+  it("gives each finished day by kind, the paperwork apart, and names the part when it can't be read", async () => {
+    getFormDecisions.mockResolvedValue(DECISIONS);
+    const kinds = ["approved", "ended", "evidence", "appointment", "card", "moved", "paper"];
+    getDailyMoves.mockResolvedValue({ from: "2026-12-01", to: "2026-12-04", settled: "2026-12-03", kinds, forms: { [DECISIONS.form]: [[300, 0, 0, 0, 0, 0, 0], [200, 10, 0, 0, 5, 0, 40], [100, 0, 0, 0, 0, 0, 0], [900, 0, 0, 0, 0, 0, 0]] } });
+    const r = await readUscisDecisions(DECISIONS.form, "2026-12-02..2026-12-04");
+    fits("getUscisDecisions", r);
+    expect(r).toMatchObject({ ok: true, data: { dailyMoves: { from: "2026-12-02", to: "2026-12-03", days: [{ day: "2026-12-02", steps: 215, approved: 200, ended: 10, card: 5, paperworkOnly: 40 }, { day: "2026-12-03", steps: 100 }] } } });
+    getDailyMoves.mockRejectedValue(new Error("down"));
+    expect(await readUscisDecisions(DECISIONS.form, "2026-12-01..2026-12-04")).toMatchObject({ ok: true, data: { dailyMoves: null, unreadable: ["dailyMoves"] } });
+    getDailyMoves.mockResolvedValue(null);
   });
 
   it("carries the note while USCIS has stopped on the form", async () => {

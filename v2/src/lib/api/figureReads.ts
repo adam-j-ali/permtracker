@@ -42,7 +42,7 @@ import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSumm
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameDays, timeFrameKey } from "@/lib/timeFrame";
-import { getFiledMonths, getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getDailyMoves, getFiledMonths, getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { decisionsOver, EVERY_FORM } from "@/lib/decisionsOverTime";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
@@ -69,6 +69,7 @@ import { officePace } from "@/lib/i130Moved";
 import { weekPair, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import type { FilingRecord } from "@/lib/dacaRecord";
 import { waitsOf, type WaitsShown } from "@/lib/weeklyWaits";
+import { finishedMoves, movesByKind, type MovesDay } from "@/lib/uscisMoves";
 import { filedRecord, isFiledForm, type FiledRecord } from "@/lib/filedMonths";
 import { paceOf, paceSentence, paceTitle } from "@/lib/formPace";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
@@ -546,6 +547,21 @@ function filingWeeksOut(record: FilingRecord | null, from: string, to: string) {
   );
 }
 
+/** What the sample saw USCIS do on each finished day, by kind. */
+function dailyMovesOut(days: MovesDay[] | null, form: string | null) {
+  return (
+    days && {
+      from: days[0]!.day,
+      to: days.at(-1)!.day,
+      says: movesByKind(days, form),
+      days: days.map((d) => {
+        const { paper, ...steps } = d.counts;
+        return { day: d.day, steps: d.steps, ...steps, paperworkOnly: paper };
+      }),
+    }
+  );
+}
+
 /** How many filing months the API gives: the page's picker holds the older ones. */
 const FILED_MONTHS_GIVEN = 36;
 
@@ -643,8 +659,9 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
         unreadable.push(part);
         return softFail(`api/figureReads.readUscisDecisions.${part}`, null)(err);
       });
-    const [held, filedDoc, sample, paces, waits] = await Promise.all([
+    const [held, moves, filedDoc, sample, paces, waits] = await Promise.all([
       getFormDecisions(form),
+      softly("dailyMoves", getDailyMoves()),
       isFiledForm(form) ? softly("filedMonths", getFiledMonths()) : null,
       form === "I-130" ? softly("filedMonths", getSampleMonths()) : null,
       getFormPace().catch((err) => {
@@ -659,6 +676,7 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
     const got = decisionsOver(held, time);
     const shown = waitsOf(waits, form);
     const pace = paceOf(paces, form, easternDay());
+    const movesOf = form === EVERY_FORM ? null : form;
     const asked = shown && timeFrameDays(time, easternDay(), shown.from);
     if (!got) {
       return { ok: false, status: 404, code: "not_found", message: `There's no count of ${form} decisions yet.`, url: `${SITE_URL}/uscis-decisions` };
@@ -683,6 +701,7 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
         },
         approvalWaits: asked ? waitsOut(shown, asked.from, asked.to) : null,
         filingWeeks: asked ? filingWeeksOut(waits?.records?.[form] ?? null, asked.from, asked.to) : null,
+        dailyMoves: dailyMovesOut(moves && finishedMoves(moves, movesOf, timeFrameDays(time, easternDay(), moves.from)), movesOf),
         filedMonths: filedMonthsOut(filedRecord(filedDoc, sample, form)),
         unreadable: [...new Set(unreadable)],
       },
