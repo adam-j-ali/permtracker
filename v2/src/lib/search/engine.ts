@@ -10,6 +10,7 @@
  * request) and the tests pass SQLite.
  */
 
+import { ranPastDeadline } from "./tooBroad";
 import { dayNumber } from "@/lib/time";
 import { change, comparisonFor, type Change, type Preset } from "./compare";
 import { isCurrent, periodLabel, periodOf, periodsCovering, type Grain, type Period } from "./periods";
@@ -160,12 +161,6 @@ export function compareRows(sort: Sort, a: SearchRow, b: SearchRow): number {
   return desc ? -order : order;
 }
 
-/**
- * A read stopped at its deadline (lib/db/localReads.ts, server-only: this file is also in the browser's bundle, so it's
- * matched by its words, never imported).
- */
-const pastDeadline = (e: unknown): boolean => e instanceof Error && e.message.startsWith("database query deadline");
-
 /** How long the count that tells a common word from a rare one may read (wordsOver). */
 export const WORDS_COUNT_MS = 3000;
 
@@ -186,9 +181,9 @@ async function wordsOver(q: SearchQuery, table: IndexTable, cap: number, read: R
     try {
       return num((await read(plan.sql, plan.args, table, WORDS_COUNT_MS))[0]?.n ?? 0) > cap;
     } catch (e) {
-      if (!pastDeadline(e)) throw e;
+      const ran = ranPastDeadline(e);
+      if (ran === null) throw e;
       // One that spent its time waiting for a reader says nothing of the word, so it's asked again with the usual time.
-      const ran = Number(/ran (\d+\.\d) s/.exec((e as Error).message)?.[1] ?? 0);
       return ran * 1000 >= WORDS_COUNT_MS / 2 || num((await read(plan.sql, plan.args, table))[0]?.n ?? 0) > cap;
     }
   };
@@ -488,7 +483,7 @@ export async function chipCountsWithin(q: SearchQuery, field: FacetField, read: 
   try {
     return await chipCountsOf(q, field, read);
   } catch (e) {
-    if (pastDeadline(e)) return null;
+    if (ranPastDeadline(e) !== null) return null;
     throw e;
   }
 }
