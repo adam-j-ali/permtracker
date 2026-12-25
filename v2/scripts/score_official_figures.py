@@ -34,7 +34,6 @@ import json
 import os
 import sys
 import time
-from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ingest_case_status_direct import HISTORY_FROM, SOURCE as DIRECT_SOURCE  # noqa: E402
@@ -57,7 +56,7 @@ from lib_figure_scores import (  # noqa: E402
     uscis_waits,
 )
 from lib_gov_data import log  # noqa: E402
-from lib_holidays import decided_on  # noqa: E402
+from lib_holidays import decided_on, dol_day_starts  # noqa: E402
 
 SCRIPT = "score_official_figures.py"
 DAY_MS = 86_400_000
@@ -94,10 +93,18 @@ def row_of(s: FigureScore, now_ms: int) -> list:
 PWD_WAITING_FIRST = ("IN PROCESS", "RFI ISSUED")
 
 
+def pwd_day_end_ms(as_of: str) -> int:
+    """The moment DOL's day `as_of` ends on our clock: when its next day begins (lib_holidays, the boundary decided_on
+    reads). A determination our pass before 7 AM first saw is DOL's work of the day before, so it wasn't waiting at that
+    day's end: cut at midnight, 47 of August's requests DOL decided on Nov 30 2026 counted as waiting that night."""
+    return int(dol_day_starts(dt.date.fromisoformat(as_of) + dt.timedelta(days=1)).timestamp() * 1000)
+
+
 def pwd_waiting_by_month(db, first: str, as_of: str, end_ms: int) -> dict[str, int]:
     """PERM wage requests (P-100) awaiting a first determination at the end of DOL's day (`end_ms`), by the month DOL
     received them. A request's status then is the status it left at its first change after that moment, or its status
-    now when it hasn't changed since (Dec 6 2026: counting every request not final read June 70 against DOL's 7)."""
+    now when it hasn't changed since (Dec 6 2026: counting every request not final read June 70 against DOL's 7). The
+    `+` keeps the read on the filing-day index: by the number's range it read every P-100 request ever filed."""
     from lib_db import query_rows  # noqa: PLC0415 - imported where used, as main() does
     marks = ",".join("?" * len(PWD_WAITING_FIRST))
     return {str(m): int(n) for m, n in query_rows(db, f"""
@@ -108,7 +115,7 @@ def pwd_waiting_by_month(db, first: str, as_of: str, end_ms: int) -> dict[str, i
                             ORDER BY e.changed_at LIMIT 1), s.current_status) AS then_status
             FROM pwd_case_status s
            WHERE s.filing_date >= ? AND s.filing_date <= ?
-             AND s.case_number >= 'P-100-' AND s.case_number < 'P-100.')
+             AND +s.case_number >= 'P-100-' AND +s.case_number < 'P-100.')
          WHERE then_status IN ({marks})
          GROUP BY m""", [end_ms, first, as_of, *PWD_WAITING_FIRST])}
 
@@ -171,11 +178,7 @@ def main() -> int:
         # Count only when the table can score: a table from before the fix scores nothing, and says so below.
         if pwd_as_of and table and pwd_as_of >= PWD_SCORABLE_FROM:
             first = min(str(r["receiptMonth"]) for r in table) + "-01"
-            # The end of DOL's day, Eastern: a request decided after it was still waiting on DOL's day.
-            day_end = dt.datetime.combine(dt.date.fromisoformat(pwd_as_of) + dt.timedelta(days=1), dt.time(),
-                                          tzinfo=ZoneInfo("America/New_York"))
-            end_ms = int(day_end.timestamp() * 1000)
-            ours_by_month = pwd_waiting_by_month(db, first, pwd_as_of, end_ms)
+            ours_by_month = pwd_waiting_by_month(db, first, pwd_as_of, pwd_day_end_ms(pwd_as_of))
         got, why = pwd_pending_scores(reading, ours_by_month, source=reading.get("sourceUrl")
                                       or "https://flag.dol.gov/processingtimes", read_on=et_date(int(reading_rows[0][1])))
         scores += got
