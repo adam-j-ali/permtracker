@@ -179,6 +179,6 @@ describe("monthlyFlow", () => {
   });
 
   it("totals a stretch of months, naming those with no record", () => {
-    expect(flowTotals(flow)).toEqual({ filed: 14100, decided: 9340 + 8235 + 12450 + 7220, certified: 9000 + 8000 + 12000 + 7000, noRecord: ["2026-07", "2026-08"] });
+    expect(flowTotals(flow)).toEqual({ filed: 14100, decided: 9340 + 8235 + 12450 + 7220, certified: 9000 + 8000 + 12000 + 7000, noRecord: ["2026-07", "2026-08"], filedOnRecord: 14100 });
   });
 });

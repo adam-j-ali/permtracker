@@ -31,6 +31,13 @@ export function monthsIn(months: readonly FlowMonth[], period: string): FlowMont
   return months.filter((m) => m.month.startsWith(period));
 }
 
+/** The tallest column's count printed over it. */
+function topped(columns: readonly Column[]): Column[] {
+  const most = Math.max(...columns.map((c) => c.value));
+  const at = columns.findIndex((c) => c.value === most);
+  return columns.map((c, i) => (i === at && most > 0 ? { ...c, top: formatInt(c.value) } : c));
+}
+
 const monthLong = (ym: string) => monthYear(ym) ?? ym;
 
 /**
@@ -78,6 +85,9 @@ export function MonthlyFlow({ months, gapReason, search = false }: { months: rea
     };
   });
 
+  // One scale for the two charts, so a month's filings and a month's decisions compare by height.
+  const most = Math.max(...filed.map((c) => c.value), ...decided.map((c) => c.value));
+
   return (
     <div>
       <div role="group" aria-label="Months shown" className="flex flex-wrap gap-2">
@@ -104,10 +114,15 @@ export function MonthlyFlow({ months, gapReason, search = false }: { months: rea
           <dd className="mt-1 font-heading text-xl font-bold tabular-nums sm:text-3xl">{totals.decided ? formatShareOf(totals.certified, totals.decided) : "None"}</dd>
         </div>
       </dl>{" "}
+      {totals.decided > 0 ? (
+        <p className="mt-5 text-lg font-bold" data-answer="">
+          {`${totals.noRecord.length ? "In the months with a complete record, " : ""}DOL decided ${formatInt(totals.decided)} cases while ${formatInt(totals.filedOnRecord)} new ones were filed.`}
+        </p>
+      ) : null}{" "}
       <h3 className="mt-6 text-base font-bold">Filed each month</h3>{" "}
-      <ColumnChart className="mt-2" label="PERM cases filed each month" unit="Filed" tone="yellow" first={first} last={last} columns={filed} />{" "}
+      <ColumnChart className="mt-2" label="PERM cases filed each month" unit="Filed" tone="yellow" first={first} last={last} showMax={false} scaleMax={most} columns={topped(filed)} />{" "}
       <h3 className="mt-6 text-base font-bold">Decided each month</h3>{" "}
-      <ColumnChart className="mt-2" label="PERM decisions each month, by outcome" unit="Decided" first={first} last={last} columns={decided} />{" "}
+      <ColumnChart className="mt-2" label="PERM decisions each month, by outcome" unit="Decided" first={first} last={last} showMax={false} scaleMax={most} columns={topped(decided)} />{" "}
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         {OUTCOMES.slice(0, 3).map((o) => (
           <li key={o.key} className="flex items-center gap-2">
