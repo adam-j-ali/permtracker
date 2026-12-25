@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MoreText } from "@/components/data/MoreText";
 import {
   BellRingingIcon,
   BuildingsIcon,
@@ -156,11 +157,16 @@ export default function Page() {
           <CaseLookupForm action="/perm-case-status#watch" label="Your case number" source="alerts-page" buttonLabel="Next" />{" "}
           <OwnNumberLinks own="cases" hash="#watch" className="mt-5" />
         </div>{" "}
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-          <KeepWhole>
-            {"Wage request and H-1B LCA numbers work in the same box, and so do H-2A, H-2B and CW-1 numbers. On " +
-              "the case's page you can also have your browser notify you, with no email at all. Have several cases?"}
-          </KeepWhole>{" "}
+        <MoreText gist="Wage request, H-1B, H-2 and CW-1 numbers work too." className="mt-4">
+          <p className="text-base leading-relaxed text-soft">
+            <KeepWhole>
+              {"Wage request and H-1B LCA numbers work in the same box, and so do H-2A, H-2B and CW-1 numbers. On " +
+                "the case's page you can also have your browser notify you, with no email at all."}
+            </KeepWhole>
+          </p>
+        </MoreText>{" "}
+        <p className="mt-1 max-w-2xl text-base leading-relaxed text-soft">
+          Have several cases?{" "}
           <a href="#list" className="link">
             Paste them all at once
           </a>
@@ -199,11 +205,16 @@ export default function Page() {
       <PageSection
         id="block"
         title="A receipt block"
-        lede="A block is the run of receipt numbers yours sits in. Hear when its approved share passes a quarter, a half and three quarters, with a summary each Monday."
+        lede="A block is the run of receipt numbers yours sits in."
       >
         <div className="max-w-2xl">
           <BlockFollowForm source="alerts-page" />
         </div>{" "}
+        <MoreText gist="When we would email you about it." className="mt-3">
+          <p className="text-base leading-relaxed text-soft">
+            Hear when its approved share passes a quarter, a half and three quarters, with a summary each Monday.
+          </p>
+        </MoreText>{" "}
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           Every block&apos;s figures are on{" "}
           <Link href="/uscis-receipt-blocks" className="link">
