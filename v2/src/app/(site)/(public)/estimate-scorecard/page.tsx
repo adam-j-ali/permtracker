@@ -530,7 +530,10 @@ export default async function EstimateScorecardPage() {
             {"The wage-request estimate names a month, so it’s graded against the middle of the month, and the " +
               "month is its range. An H-2A, H-2B or CW-1 range is the middle half of DOL’s past certifications, so " +
               "a well-judged one catches about half. It’s graded on certifications only, as the case page dates " +
-              "them. The past-filings column is the weekly test of each method against the next quarter’s " +
+              "them, and only once 95% of the applications written down up to that day have an outcome: DOL’s " +
+              "quickest decisions come first, so grading sooner makes every date look too late. Our H-2A dates for the " +
+              "applications filed December 1 to 23, 2025 held 30% of what DOL had decided by the 23rd, and 58% in the " +
+              "end. The past-filings column is the weekly test of each method against the next quarter’s " +
               "decisions."}
           </KeepWhole>
           {pwdBeforeFix ? (

@@ -10,6 +10,7 @@ import {
   leftLineAfter,
   PWD_DAY_MODEL,
   PWD_MODEL,
+  seasonalModel,
   storedModel,
   type Cell,
   type Program,
@@ -708,7 +709,7 @@ interface StoredRow {
 const toRow = (r: StoredRow): PredictionRow => ({
   source: r.source,
   program: r.program,
-  model: r.model,
+  model: seasonalModel(r.model, r.recorded_on),
   recordedOn: r.recorded_on,
   predicted: r.predicted,
   bandEarly: r.band_early,

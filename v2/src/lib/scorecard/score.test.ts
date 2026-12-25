@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  H2A_START_FIRST_RULE,
   byMonthAndLead,
+  completeGrades,
   grade,
   headToHead,
   horizonOf,
@@ -9,6 +11,7 @@ import {
   leftLineAfter,
   pick,
   rngFor,
+  seasonalModel,
   summarise,
   summariseCell,
   type PredictionRow,
@@ -432,5 +435,38 @@ describe("normal processing and exceptions, scored apart", () => {
     const ours = summarise([row({})], "2026-12-23", "perm", () => true).bySource.ours!;
     expect(ours.normal).toBeUndefined();
     expect(ours.exceptions).toBeUndefined();
+  });
+});
+
+describe("completeGrades: an H-2A, H-2B or CW-1 method is read once its slow cases are decided too", () => {
+  const row = (recordedOn: string, decidedOn: string | null, outcome: string | null = decidedOn && "FULL CERTIFICATION"): PredictionRow => ({
+    source: "ours", program: "seasonal", model: "H-2A-filed", recordedOn, predicted: "2026-11-10", bandEarly: "2026-11-05", bandLate: "2026-11-15", decidedOn, outcome,
+  });
+  const many = (n: number, r: PredictionRow) => Array.from({ length: n }, () => r);
+
+  it("stops at the last day with at most one in twenty undecided, whole days only", () => {
+    const first = [...many(19, row("2026-10-08", "2026-11-12")), row("2026-10-08", null)];
+    const quick = [...many(10, row("2026-10-20", "2026-10-25")), ...many(10, row("2026-10-20", null))];
+    expect(completeGrades([...quick, ...first])).toEqual({ through: "2026-10-08", recorded: 20, graded: 19, typicalMissDays: 2, inBandShare: 1 });
+    expect(completeGrades([...first, row("2026-10-08", null)])).toEqual({ through: null, recorded: 0, graded: 0, typicalMissDays: null, inBandShare: null });
+  });
+
+  it("counts a withdrawal or a denial as finished, and grades neither", () => {
+    expect(completeGrades([row("2026-10-08", "2026-10-12", "WITHDRAWN"), row("2026-10-08", "2026-10-12", "DENIED"), row("2026-10-08", "2026-10-30")]))
+      .toMatchObject({ recorded: 3, graded: 1, inBandShare: 0 });
+  });
+
+  it("is on the seasonal methods alone", () => {
+    const rows = [row("2026-10-08", "2026-11-12")];
+    expect(summarise(rows, "2026-12-01", "seasonal").bySource.ours!.byModel["H-2A-filed"]!.complete?.graded).toBe(1);
+    expect(summarise(rows.map((r) => ({ ...r, program: "pwd" as const })), "2026-12-01", "pwd").bySource.ours!.byModel["H-2A-filed"]!.complete).toBeUndefined();
+  });
+});
+
+describe("seasonalModel", () => {
+  it("keeps the first H-2A rule's dates apart to its last day, October 15, 2026", () => {
+    expect(seasonalModel("H-2A-start", "2026-10-15")).toBe(H2A_START_FIRST_RULE);
+    expect(seasonalModel("H-2A-start", "2026-10-16")).toBe("H-2A-start");
+    expect(seasonalModel("H-2A-filed", "2026-10-08")).toBe("H-2A-filed");
   });
 });

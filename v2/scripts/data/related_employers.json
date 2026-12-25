@@ -1,0 +1,36 @@
+{
+  "note": "Companies of one group that file with DOL under their own names. Their pages link to each other and are never merged: each is its own legal employer. A company is listed only when the source names it; a shared word in a name isn't enough (Intel Tutors, Oculus Surgical).",
+  "groups": [
+    {
+      "group": "Meta",
+      "source": "Meta Platforms, Inc., Form 10-K, Exhibit 21.1 (subsidiaries), FY2021 to FY2025",
+      "slugs": [
+        "meta-platforms-inc",
+        "meta-platforms-inc-f-k-a-facebook-inc",
+        "facebook-inc",
+        "whatsapp-inc",
+        "novi-financial-inc",
+        "meta-payments-inc",
+        "meta-payments-inc-formerly-known-as-facebook-payments-inc",
+        "facebook-payments-inc"
+      ]
+    },
+    {
+      "group": "Intel",
+      "source": "Intel Corporation, Form 10-K, Exhibit 21.1 (subsidiaries), FY2022",
+      "slugs": ["intel-corporation", "intel-americas-inc"]
+    },
+    {
+      "group": "Deloitte",
+      "source": "Deloitte US, About (the structure of Deloitte US), read 2026-12-25",
+      "slugs": [
+        "deloitte-llp",
+        "deloitte-consulting-llp",
+        "deloitte-tax-llp",
+        "deloitte-touche-llp",
+        "deloitte-transactions-business-analytics-llp",
+        "deloitte-financial-advisory-services-llp"
+      ]
+    }
+  ]
+}

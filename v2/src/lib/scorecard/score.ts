@@ -154,6 +154,15 @@ export function leftLineAfter(r: Pick<PredictionRow, "recordedOn" | "decidedOn">
   return (times ?? []).some((ms) => ms > written && (r.decidedOn === null || easternDay(ms) <= r.decidedOn));
 }
 
+/**
+ * H-2A dates counted back from the first day of work, recorded before the page began dating a first day over 75 days out,
+ * or one too close, from filing instead (Oct 15 2026; timingView). Both were stored as "H-2A-start", and 40 of the first
+ * 45 graded were the earlier rule's, so each is graded under its own name.
+ */
+export const H2A_START_FIRST_RULE = "H-2A-start-first-rule";
+export const seasonalModel = (model: string, recordedOn: string): string =>
+  model === "H-2A-start" && recordedOn <= "2026-10-15" ? H2A_START_FIRST_RULE : model;
+
 export type Horizon = "0-30" | "31-90" | "91-180" | "181+";
 export const HORIZONS: readonly Horizon[] = ["0-30", "31-90", "91-180", "181+"];
 
@@ -205,7 +214,47 @@ const median = (xs: number[]): number | null => {
   return s.length % 2 ? s[m]! : Math.round((s[m - 1]! + s[m]!) / 2);
 };
 
+/** The most of a group that may still be undecided when it's graded: MAX_PENDING_SHARE in scripts/backtest_seasonal.py. */
+export const MAX_OPEN_SHARE = 0.05;
+
+/** The grades of a group nearly all of which has an outcome, so its slow cases count as much as its fast ones. */
+export interface CompleteGrades {
+  /** The last recording day in it; null when no group is complete yet. */
+  through: string | null;
+  recorded: number;
+  graded: number;
+  typicalMissDays: number | null;
+  inBandShare: number | null;
+}
+
+/**
+ * The longest run of recordings, oldest first, with at most MAX_OPEN_SHARE of them undecided. An H-2A, H-2B or CW-1
+ * application is recorded in its first week, so graded as decisions arrive a method is judged on DOL's fastest ones:
+ * the page's H-2A dates for December 1 to 23, 2025 held 30% on what DOL had decided by the 23rd and 58% in the end.
+ */
+export function completeGrades(rows: readonly PredictionRow[]): CompleteGrades {
+  const sorted = [...rows].sort((a, b) => a.recordedOn.localeCompare(b.recordedOn));
+  let open = 0;
+  let take = 0;
+  sorted.forEach((r, i) => {
+    if (r.outcome === null) open += 1;
+    if (sorted[i + 1]?.recordedOn !== r.recordedOn && open <= MAX_OPEN_SHARE * (i + 1)) take = i + 1;
+  });
+  const graded = sorted.slice(0, take).filter((r) => r.decidedOn && isGradedOutcome(r.outcome, r.program));
+  const grades = graded.map((r) => grade(r, r.decidedOn!));
+  const banded = grades.filter((g) => g.inBand !== null);
+  return {
+    through: take ? sorted[take - 1]!.recordedOn : null,
+    recorded: take,
+    graded: graded.length,
+    typicalMissDays: median(grades.map((g) => Math.abs(g.errorDays))),
+    inBandShare: banded.length ? banded.filter((g) => g.inBand).length / banded.length : null,
+  };
+}
+
 export interface Cell {
+  /** H-2A, H-2B and CW-1 methods only (Dec 25 2026; older docs lack it). */
+  complete?: CompleteGrades;
   recorded: number;
   graded: number;
   /** Median of |decided - predicted| over graded cases. */
@@ -306,7 +355,8 @@ export function summarise(
     const s = mine.filter((r) => r.source === src);
     const byModel: Record<string, Cell> = {};
     for (const m of [...new Set(s.map((r) => r.model))].sort()) {
-      byModel[m] = summariseCell(s.filter((r) => r.model === m), today);
+      const of = s.filter((r) => r.model === m);
+      byModel[m] = { ...summariseCell(of, today), ...(program === "seasonal" ? { complete: completeGrades(of) } : {}) };
     }
     const byHorizon = Object.fromEntries(
       HORIZONS.map((h) => [h, summariseCell(s.filter((r) => horizonOf(r.recordedOn, r.predicted) === h), today)]),
