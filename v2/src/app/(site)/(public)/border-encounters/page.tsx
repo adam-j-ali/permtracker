@@ -33,6 +33,7 @@ import { softFail } from "@/lib/softRead";
 import { monthYear } from "@convex/lib/months";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 // CBP posts each month's file a few weeks after the month ends; the stored figures are read again daily.
 export const revalidate = 86400;
@@ -126,6 +127,9 @@ export default async function BorderEncountersPage() {
     variableMeasured: ["Encounters", "Encounters by border region", "Encounters by group", "Encounters by citizenship"],
   });
 
+  const answer = `CBP recorded ${formatInt(last.total)} encounters at the borders in ${monthName(last.month)}${
+            change !== null ? `, ${formatShare(Math.abs(change))} ${change >= 0 ? "more" : "fewer"} than a year earlier` : ""
+          }. ${formatInt(southwest)} were at the southwest border.`;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -134,10 +138,9 @@ export default async function BorderEncountersPage() {
         <PagePicture name="map" />{" "}
         <h1 className={PAGE_TITLE}>Border encounters</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
-          {`CBP recorded ${formatInt(last.total)} encounters at the borders in ${monthName(last.month)}${
-            change !== null ? `, ${formatShare(Math.abs(change))} ${change >= 0 ? "more" : "fewer"} than a year earlier` : ""
-          }. ${formatInt(southwest)} were at the southwest border.`}
-        </p>
+          {answer}
+        </p>{" "}
+        <AnswerShare line={answer} path="/border-encounters" />
       </header>{" "}
       <FigureRow className="mt-8">
         <Figure
