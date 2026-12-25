@@ -1,8 +1,7 @@
 import { searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
 import { BarRows } from "@/components/data/BarRows";
-import { formatShareOf } from "@/lib/format";
-import { barRow, cell, countWords } from "@/components/uscis/figurePoints";
+import { barRow, cell, countWords, shareApproved, shareSentence, shareTrend } from "@/components/uscis/figurePoints";
 import { UscisFigurePart } from "@/components/uscis/UscisFigurePart";
 import type { FigurePoint } from "@/components/uscis/UscisFigureChart";
 import type { HumanitarianFamily, HumanitarianPetitions, SijTiming } from "@/lib/db/uscisFigures";
@@ -11,7 +10,7 @@ import { longDate, monthYear } from "@convex/lib/months";
 /**
  * The U, T, VAWA and juvenile (SIJ) reports on their forms' pages: what USCIS decided each fiscal year, and for juvenile
  * petitions how long they're waiting. The page's own quarterly counts answer what's waiting now; these add the years and
- * split approvals from denials.
+ * the share approved of those decided.
  */
 
 const DATA_PAGE = "https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data";
@@ -22,11 +21,12 @@ const SERIES = [
   { key: "pending", label: "Waiting at the year's end" },
 ] as const;
 
-const WORDS: Record<HumanitarianFamily, { id: string; title: string; noun: string; source: string }> = {
-  u_visa: { id: "u-decisions", title: "How many U visa petitions are approved?", noun: "U visa petitions, victims and family members together", source: "USCIS's U visa report (Form I-918)" },
-  t_visa: { id: "t-decisions", title: "How many T visa applications are approved?", noun: "T visa applications, victims and family members together", source: "USCIS's T visa report (Form I-914)" },
-  vawa: { id: "vawa-decisions", title: "How many VAWA self-petitions are approved?", noun: "VAWA self-petitions", source: "USCIS's VAWA report (Form I-360)" },
-  sij: { id: "sij-decisions", title: "How many juvenile (SIJ) petitions are approved?", noun: "special immigrant juvenile petitions", source: "USCIS's juvenile petitions report (Form I-360)" },
+/** `who`: the people the counts add together, said after them. `share`: which view the chart opens on. */
+const WORDS: Record<HumanitarianFamily, { id: string; title: string; noun: string; who?: string; share: "first" | "last"; source: string }> = {
+  u_visa: { id: "u-decisions", title: "How many U visa petitions are approved?", noun: "U visa petitions", who: "victims and family members together", share: "first", source: "USCIS's U visa report (Form I-918)" },
+  t_visa: { id: "t-decisions", title: "How many T visa applications are approved?", noun: "T visa applications", who: "victims and family members together", share: "first", source: "USCIS's T visa report (Form I-914)" },
+  vawa: { id: "vawa-decisions", title: "How many VAWA self-petitions are approved?", noun: "VAWA self-petitions", share: "first", source: "USCIS's VAWA report (Form I-360)" },
+  sij: { id: "sij-decisions", title: "How many juvenile (SIJ) petitions are approved?", noun: "special immigrant juvenile petitions", share: "last", source: "USCIS's juvenile petitions report (Form I-360)" },
 };
 
 export function PetitionsByYear({ family, data }: { family: HumanitarianFamily; data: HumanitarianPetitions | null }) {
@@ -56,16 +56,18 @@ export function PetitionsByYear({ family, data }: { family: HumanitarianFamily; 
   const denied = at("denied");
   if (!lead || !approved || !denied) return null;
   const words = WORDS[family];
-  // The U visa's yearly columns barely move after the first year, so its share is said and its years are a table.
-  const flat = family === "u_visa";
-  const [yes, no] = [cell(approved).value, cell(denied).value];
-  const share = flat && yes !== null && no !== null && yes + no > 0 ? ` ${formatShareOf(yes, yes + no)} of those decided were approved.` : "";
+  const together = words.who ? `, ${words.who}` : "";
+  const before = points[points.indexOf(lead) - 1];
+  const share = shareApproved(lead);
+  const said =
+    shareSentence(lead, words.noun) ?? `USCIS approved ${countWords(approved)} and denied ${countWords(denied)} ${words.noun}`;
   return (
     <UscisFigurePart
       id={words.id}
       title={words.title}
-      answer={`In ${lead.label}, USCIS approved ${countWords(approved)} and denied ${countWords(denied)} ${words.noun}.${share} A fiscal year runs from October to September.`}
-      chart={{ kind: flat ? "table" : "bars", label: `${words.noun} each fiscal year`, periodName: "Fiscal year", noun: "petitions", series: SERIES, points }}
+      answer={`In ${lead.label}, ${said}${together}. A fiscal year runs from October to September.`}
+      trend={share === null ? undefined : shareTrend(share, shareApproved(before), `in ${before?.label}`)}
+      chart={{ kind: "bars", label: `${words.noun} each fiscal year${together}`, periodName: "Fiscal year", noun: "petitions", series: SERIES, points, share: words.share }}
       source={{ label: words.source, href: DATA_PAGE, quarterEnd: data.report.quarterEnd }}
     />
   );

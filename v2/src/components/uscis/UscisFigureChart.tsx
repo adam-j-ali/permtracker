@@ -10,7 +10,8 @@ import { QuarterTable } from "@/components/uscis/QuarterLoadParts";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { ListPages } from "@/components/ui/list-pages";
-import { formatInt } from "@/lib/format";
+import { shareApproved } from "@/components/uscis/figurePoints";
+import { formatInt, formatWholeShare } from "@/lib/format";
 
 /**
  * The one chart over USCIS's quarterly figure reports (DACA, TPS, U, T, VAWA, SIJ, EB-5): a line or bars, one measure
@@ -57,6 +58,8 @@ export interface UscisFigureChartProps {
   points: readonly FigurePoint[];
   /** Bars made of the series, for series that are parts of one whole (first requests and renewals). */
   stacked?: boolean;
+  /** Series named `approved` and `denied` can be read as the share approved: the view the chart opens on, or its last choice. */
+  share?: "first" | "last";
   /** A phone's page for the table under the chart; a wide screen shows it whole. */
   tablePages?: { id: string; noun: string; phonePerPage: number };
 }
@@ -67,15 +70,19 @@ function axisLabel(label: string): string {
   return short.replace(/^(\w{3}) to (\w{3}) (\d{4})$/, "$1-$2\n$3");
 }
 
+const SHARE: FigureSeries = { key: "share", label: "Share approved" };
+
 const FILLS = ["bg-chart-blue", "bg-chart-yellow", "bg-chart-green"] as const;
 
-export function UscisFigureChart({ kind, label, periodName, noun, series, points, stacked, tablePages }: UscisFigureChartProps) {
+export function UscisFigureChart({ kind, label, periodName, noun, series, points, stacked, share, tablePages }: UscisFigureChartProps) {
   const months = points.map((p) => p.month).filter((m): m is string => Boolean(m)).sort();
   const first = months[0] ?? "";
   const newest = months.at(-1) ?? "";
   const timed = months.length === points.length && newest > first;
   const { pick, span, set } = useMonthFrame(first, newest);
-  const [choice, setChoice] = useState(series[0]!.key);
+  const choices = share === "first" ? [SHARE, ...series] : share === "last" ? [...series, SHARE] : series;
+  const [choice, setChoice] = useState(choices[0]!.key);
+  const onShare = Boolean(share) && choice === SHARE.key;
   const shown = series.find((s) => s.key === choice) ?? series[0]!;
   const picked = timed && span ? points.filter((p) => p.month! >= span.from && p.month! <= span.to) : points;
   const text = (p: FigurePoint, key: string) => p.cells[key]?.text ?? "Not available";
@@ -86,9 +93,9 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
     <div>
       <div className="mt-4 flex flex-wrap items-end gap-3">
         {timed ? <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every period held" label={`Pick the time shown: ${label}`} /> : null}{" "}
-        {kind !== "table" && !stacked && series.length > 1 ? (
-          <ChoiceBox label="Which count" value={shown.key} onChange={setChoice}>
-            {series.map((s) => (
+        {kind !== "table" && !stacked && choices.length > 1 ? (
+          <ChoiceBox label={share ? "What to show" : "Which count"} value={onShare ? SHARE.key : shown.key} onChange={setChoice}>
+            {choices.map((s) => (
               <option key={s.key} value={s.key}>{`${s.label} `}</option>
             ))}
           </ChoiceBox>
@@ -98,7 +105,9 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
         <p className="mt-4 text-base">USCIS&apos;s reports end no period in those months. Pick others.</p>
       ) : (
         <>
-          {kind === "table" ? null : kind === "line" ? (
+          {kind === "table" ? null : onShare ? (
+            <ShareColumns label={label} points={picked} />
+          ) : kind === "line" ? (
             <LineChart
               className="mt-4 max-w-3xl"
               label={`${label}: ${shown.label.toLowerCase()}`}
@@ -145,13 +154,14 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
               ))}
             </ul>
           ) : null}{" "}
-          {kind === "line" && dropped > 0 ? (
+          {kind === "line" && !onShare && dropped > 0 ? (
             <p className="mt-2 text-sm text-soft">{`${formatInt(dropped)} ${dropped === 1 ? "period isn't" : "periods aren't"} on the line: the table says why.`}</p>
           ) : null}{" "}
-          <QuarterTable label={label} head={[periodName, ...series.map((s) => s.label)]} bodyId={tablePages?.id}>
+          <QuarterTable label={label} head={[periodName, ...(share ? [SHARE.label] : []), ...series.map((s) => s.label)]} bodyId={tablePages?.id}>
             {(timed ? [...picked].reverse() : picked).map((p) => (
               <tr key={p.key} className="border-t border-border">
                 <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">{keepWhole(p.label)}{" "}</th>
+                {share ? <td className="px-2 sm:px-3 py-2 text-right font-semibold tabular-nums">{shareText(p)}{" "}</td> : null}
                 {series.map((s) => (
                   <td key={s.key} className="px-2 sm:px-3 py-2 text-right tabular-nums">
                     {/* With no chart to click, the count itself opens the rows it was read from. */}
@@ -176,5 +186,59 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
         </>
       )}
     </div>
+  );
+}
+
+const shareText = (p: FigurePoint) => {
+  const share = shareApproved(p);
+  return share === null ? "Not available" : formatWholeShare(share);
+};
+
+/** Every 100 decided, one column a period: the approved in green from the ground up, the denied in red above them. */
+function ShareColumns({ label, points }: { label: string; points: readonly FigurePoint[] }) {
+  const newest = points.at(-1)!;
+  return (
+    <>
+      <ColumnChart
+        className="mt-4 max-w-3xl"
+        label={`${label}: approved and denied of every 100 decided`}
+        says={`${label}: ${shareText(points[0]!)} of those decided were approved in ${points[0]!.label}, ${shareText(newest)} in ${newest.label}.`}
+        unit="Decided"
+        first={points[0]!.label}
+        last={newest.label}
+        showMax={false}
+        scaleMax={100}
+        topsFrom="sm"
+        lastTop
+        gapKey="Withheld or not available"
+        columns={points.map((p) => {
+          const share = shareApproved(p);
+          const counts = `${p.cells.approved?.text ?? "Not available"} approved, ${p.cells.denied?.text ?? "not available"} denied`;
+          if (share === null) return { key: p.key, label: p.label, value: 0, gap: true, tip: `${p.label}\n${counts}` };
+          return {
+            key: p.key,
+            label: p.label,
+            value: 100,
+            top: formatWholeShare(share),
+            href: p.cells.approved?.href,
+            parts: [
+              { value: share * 100, fill: "bg-chart-green", label: "Approved" },
+              { value: (1 - share) * 100, fill: "bg-chart-red", label: "Denied" },
+            ],
+            tip: `${p.label}\n${formatWholeShare(share)} approved\n${counts}`,
+          };
+        })}
+      />{" "}
+      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-soft" aria-label="Key">
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="inline-block size-4 bg-chart-green" />
+          Approved{" "}
+        </li>{" "}
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="inline-block size-4 bg-chart-red" />
+          Denied{" "}
+        </li>
+      </ul>
+    </>
   );
 }

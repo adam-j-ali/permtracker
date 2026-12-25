@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
 import { UscisFigureChart, type UscisFigureChartProps } from "@/components/uscis/UscisFigureChart";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -11,6 +12,7 @@ export function UscisFigurePart({
   id,
   title,
   answer,
+  trend,
   chart,
   tablePages,
   source,
@@ -20,6 +22,8 @@ export function UscisFigurePart({
   title: string;
   /** The answer with its number and date. */
   answer: string;
+  /** Which way the answer moved, said in its colour under it. */
+  trend?: FigureTrend;
   chart: UscisFigureChartProps;
   /** Pages the chart's table on a phone. */
   tablePages?: UscisFigureChartProps["tablePages"];
@@ -36,6 +40,7 @@ export function UscisFigurePart({
       <p className="mt-2 max-w-3xl text-base leading-relaxed">
         <KeepWhole>{answer}</KeepWhole>
       </p>{" "}
+      {trend ? <TrendChip trend={trend} className="mt-3" /> : null}{" "}
       {/* The chart reads the time picked from the address, which a page built ahead of time can't know. */}
       <SearchParamsBoundary>
         <UscisFigureChart {...chart} tablePages={tablePages} />

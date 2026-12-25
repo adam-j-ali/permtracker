@@ -1,6 +1,9 @@
 /** A fiscal quarter's end month and its words: FY2026 Q1 is October to December 2025, ending "2025-12". */
-import type { FigureCell } from "@/components/uscis/UscisFigureChart";
+import type { FigureTrend } from "@/components/data/FigureRow";
+import type { FigureCell, FigurePoint } from "@/components/uscis/UscisFigureChart";
+import { formatWholeShare } from "@/lib/format";
 import { figureText, type UscisFigure } from "@/lib/uscisFigures";
+import { approvedShareOfDecisions } from "@convex/lib/approval";
 import { monthYear } from "@convex/lib/months";
 
 const QUARTER = /^(\d{4})Q([1-4])$/;
@@ -37,3 +40,30 @@ export function barRow(key: string, label: string, f: UscisFigure) {
 
 /** Largest first, withheld last. */
 export const byCount = (a: UscisFigure, b: UscisFigure) => (b.kind === "counted" ? b.value : -1) - (a.kind === "counted" ? a.value : -1);
+
+/** Approved of those USCIS decided (its report's "approved" and "denied"), 0 to 1: null when either count is withheld. */
+export function shareApproved(p: Pick<FigurePoint, "cells"> | undefined): number | null {
+  const [yes, no] = [p?.cells.approved?.value ?? null, p?.cells.denied?.value ?? null];
+  return yes === null || no === null ? null : approvedShareOfDecisions(yes, no);
+}
+
+/** Two shares this many points apart or closer read as the same. */
+const SAME_POINTS = 2;
+
+/** A period's share against an earlier one's, as the chip beside it: "Down from 68% in FY2025". */
+export function shareTrend(now: number, before: number | null, when: string): FigureTrend | undefined {
+  if (before === null) return undefined;
+  const moved = Math.round(now * 100) - Math.round(before * 100);
+  if (Math.abs(moved) <= SAME_POINTS) return { text: `About the same as ${when}`, dir: "level", tone: "neutral" };
+  return moved > 0
+    ? { text: `Up from ${formatWholeShare(before)} ${when}`, dir: "up", tone: "good" }
+    : { text: `Down from ${formatWholeShare(before)} ${when}`, dir: "down", tone: "bad" };
+}
+
+/** "USCIS approved 27% of the VAWA self-petitions it decided: 1,527 approved and 4,152 denied", or null without a share. */
+export function shareSentence(p: FigurePoint, noun: string): string | null {
+  const share = shareApproved(p);
+  return share === null
+    ? null
+    : `USCIS approved ${formatWholeShare(share)} of the ${noun} it decided: ${p.cells.approved!.text} approved and ${p.cells.denied!.text} denied`;
+}

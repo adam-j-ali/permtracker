@@ -88,6 +88,8 @@ export function ColumnChart({
   markKey = "A year earlier",
   format = formatInt,
   nameEach = false,
+  lastTop = false,
+  says,
 }: {
   columns: readonly Column[];
   tone?: ColumnTone;
@@ -123,6 +125,10 @@ export function ColumnChart({
   format?: (value: number) => string;
   /** Print every column's label under it, for a chart of a few wide columns; `first` and `last` aren't used then. */
   nameEach?: boolean;
+  /** Keep the newest column's `top` below `topsFrom`, and print the rest from that width however many columns there are. */
+  lastTop?: boolean;
+  /** The image label, where the range of heights says nothing: columns that all fill the scale. */
+  says?: string;
 }) {
   if (columns.length === 0) return null;
   const values = columns.filter((c) => !c.gap).map((c) => c.value);
@@ -141,9 +147,10 @@ export function ColumnChart({
     );
   // One label alone (the tallest column's) has the room however many columns there are.
   const tops = columns.filter((c) => c.top).length;
-  const labelled = tops === 1 || (tops > 0 && columns.length <= TOPS_MAX);
-  const topShown = topsFrom === "sm" ? "hidden sm:block" : topsFrom === "xl" ? "hidden xl:block" : "";
-  const topRoom = topsFrom === "sm" ? "sm:pt-7" : topsFrom === "xl" ? "xl:pt-7" : "pt-7";
+  const labelled = tops === 1 || (tops > 0 && (lastTop || columns.length <= TOPS_MAX));
+  const hiddenTop = topsFrom === "sm" ? "hidden sm:block" : topsFrom === "xl" ? "hidden xl:block" : "";
+  const topShown = (i: number) => (lastTop && i === columns.length - 1 ? "" : hiddenTop);
+  const topRoom = lastTop ? "pt-7" : topsFrom === "sm" ? "sm:pt-7" : topsFrom === "xl" ? "xl:pt-7" : "pt-7";
   return (
     <div className={cn(grow && "flex flex-1 flex-col", className)}>
       {showMax ? <p className="text-sm tabular-nums text-muted-foreground">{format(max)}</p> : null}{" "}
@@ -151,9 +158,9 @@ export function ColumnChart({
         <div
           className={cn("mt-1 flex items-end gap-[3px] border-b-2 border-input", height, grow && "flex-1", labelled && topRoom)}
           role="img"
-          aria-label={`${label}: from ${format(Math.min(...values, max))} to ${format(Math.max(0, ...values))}.`}
+          aria-label={says ?? `${label}: from ${format(Math.min(...values, max))} to ${format(Math.max(0, ...values))}.`}
         >
-          {columns.map((c) => {
+          {columns.map((c, at) => {
             if (c.gap) {
               return (
                 <div
@@ -200,7 +207,7 @@ export function ColumnChart({
               return (
                 <div key={c.key} className="col-slot">
                   <span
-                    className={cn("absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground", topShown)}
+                    className={cn("absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-sm font-semibold tabular-nums text-foreground", topShown(at))}
                     aria-hidden="true"
                   >
                     {c.top}{" "}
@@ -226,7 +233,7 @@ export function ColumnChart({
                 style={{ height: pct(h) }}
               >
                 {labelled && c.top ? (
-                  <span className={cn("col-top", topShown)} aria-hidden="true">
+                  <span className={cn("col-top", topShown(at))} aria-hidden="true">
                     {c.top}{" "}
                   </span>
                 ) : null}
