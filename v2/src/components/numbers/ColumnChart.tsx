@@ -120,6 +120,7 @@ export function ColumnChart({
   nameEach?: boolean;
 }) {
   if (columns.length === 0) return null;
+  const values = columns.filter((c) => !c.gap).map((c) => c.value);
   const max = Math.max(1, scaleMax ?? 0, ...columns.filter((c) => !c.gap).map((c) => c.value), ...columns.map((c) => c.mark ?? 0));
   const marked = columns.some((c) => c.mark !== undefined);
   // The named parts of the stacked columns, in order, each a column of the table.
@@ -145,7 +146,7 @@ export function ColumnChart({
         <div
           className={cn("mt-1 flex items-end gap-[3px] border-b-2 border-input", height, grow && "flex-1", labelled && topRoom)}
           role="img"
-          aria-label={`${label}: from ${formatInt(Math.min(...columns.filter((c) => !c.gap).map((c) => c.value), max))} to ${formatInt(max)}.`}
+          aria-label={`${label}: from ${formatInt(Math.min(...values, max))} to ${formatInt(Math.max(0, ...values))}.`}
         >
           {columns.map((c) => {
             if (c.gap) {

@@ -69,4 +69,16 @@ describe("MonthlyFlow", () => {
     expect(total("18,000")).toBe(false);
     expect(total("90%")).toBe(true);
   });
+
+  it("draws both charts on one scale and compares only the months with a record", () => {
+    const { container } = render(<MonthlyFlow months={flow} gapReason="r." />);
+    // November 2025's 15,000 filed is the full height of both; its 100 decisions keep the least height a column has.
+    const height = (tip: string) => container.querySelector<HTMLElement>(`[data-tip^="${tip}"]`)!.style.height;
+    expect(height("November 2025\n15,000 filed")).toBe("100%");
+    expect(height("November 2025\n90 certified")).toBe("2%");
+    const withRecord = flow.filter((m) => m.decided).reduce((a, m) => a + m.filed, 0);
+    expect(container.querySelector("[data-answer]")?.textContent).toBe(
+      `In the months with a complete record, DOL decided 300 cases while ${withRecord.toLocaleString("en-US")} new ones were filed.`,
+    );
+  });
 });

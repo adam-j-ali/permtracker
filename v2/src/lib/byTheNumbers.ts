@@ -275,19 +275,28 @@ export function monthlyFlow(input: {
 }
 
 /** A stretch of months added up, with the months that have no decision record named rather than counted as zero. */
-export function flowTotals(months: readonly FlowMonth[]): { filed: number; decided: number; certified: number; noRecord: string[] } {
+export function flowTotals(months: readonly FlowMonth[]): {
+  filed: number;
+  decided: number;
+  certified: number;
+  noRecord: string[];
+  /** Filed in the months that have a decision record too, to set against `decided`. */
+  filedOnRecord: number;
+} {
   let filed = 0;
   let decided = 0;
   let certified = 0;
+  let filedOnRecord = 0;
   const noRecord: string[] = [];
   for (const m of months) {
     filed += m.filed;
     if (m.decided) {
+      filedOnRecord += m.filed;
       decided += m.decided.total;
       certified += m.decided.certified;
     } else noRecord.push(m.month);
   }
-  return { filed, decided, certified, noRecord };
+  return { filed, decided, certified, noRecord, filedOnRecord };
 }
 
 /** One calendar month of PERM filings, as scripts/build_filings_by_day.py stores it (perm_docs['filings_month:…']). */
