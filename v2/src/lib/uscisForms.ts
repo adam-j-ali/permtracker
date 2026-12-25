@@ -484,6 +484,32 @@ export const FORM_PAGES: readonly FormPage[] = [
     terms: "n-565 n565 replace naturalization certificate citizenship certificate lost processing time backlog pending waiting how many",
   },
   {
+    slug: "n-336",
+    form: "N-336",
+    name: "Request for a Hearing on a Decision in Naturalization Proceedings",
+    who: "Filed to ask for a hearing before a USCIS officer after USCIS denies a Form N-400.",
+    lines: [
+      {
+        key: "all",
+        label: "Every N-336",
+        inSentence: "N-336s",
+        titles: ["Req. for a Hearing on a Decision in Natz. Proceedings (Under Sect. 336 of the INA)"],
+      },
+    ],
+    links: [{ href: "/uscis-processing-times/n-400", label: "How long the N-400 takes" }, LOOKUP, HUB],
+    terms: "n-336 n336 naturalization hearing appeal denied citizenship n-400 denied processing time backlog pending waiting how many",
+  },
+  {
+    slug: "n-648",
+    form: "N-648",
+    noTime: true,
+    name: "Medical Certification for Disability Exceptions",
+    who: "Filed with a Form N-400, or later, to ask for an exception to the English and civics tests because of a disability or impairment.",
+    lines: [{ key: "all", label: "Every N-648", inSentence: "N-648s", titles: ["Medical Certification for Disability Exceptions"] }],
+    links: [{ href: "/uscis-processing-times/n-400", label: "How long the N-400 takes" }, HUB],
+    terms: "n-648 n648 medical certification disability exception citizenship test waiver english civics backlog pending waiting how many",
+  },
+  {
     slug: "n-600",
     form: "N-600",
     name: "Application for Certificate of Citizenship",
