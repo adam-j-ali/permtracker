@@ -92,11 +92,23 @@ const I485_OWN_FIELDS = ["i485FilingDate", "i485ReceiptDate", "i485ReceiptNumber
  * that, one filed before the I-485 still does. Any other kind of case answers false: its I-765 rides on its I-485.
  */
 export function workPermitOnAsylum(c: object): boolean {
+  return paperOnAsylum(c, "eadFilingDate");
+}
+
+/**
+ * The same for an asylum case's travel document (Form I-131), which needs no I-485: advance parole while the I-589 is
+ * pending (8 CFR 208.8(a)), a refugee travel document once asylum is granted (8 CFR 223.2(b)(2)(i)).
+ */
+export function travelDocumentOnAsylum(c: object): boolean {
+  return paperOnAsylum(c, "apFilingDate");
+}
+
+function paperOnAsylum(c: object, filedField: "eadFilingDate" | "apFilingDate"): boolean {
   const f = c as Record<string, unknown>;
   if (f.caseBasis !== "asylum") return false;
   const day = (field: string) => (typeof f[field] === "string" && f[field] !== "" ? (f[field] as string) : null);
   if (!I485_OWN_FIELDS.some((field) => day(field))) return true;
-  const filed = day("eadFilingDate");
+  const filed = day(filedField);
   const i485 = day("i485FilingDate") ?? day("i485ReceiptDate");
   return filed !== null && i485 !== null && filed < i485;
 }

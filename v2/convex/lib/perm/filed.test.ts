@@ -70,6 +70,9 @@ describe("the filings", () => {
     expect(i485Filed({ eadReceiptNumber: RECEIPT })).toBe(true);
     expect(i485Filed({ caseBasis: "asylum", eadReceiptNumber: RECEIPT })).toBe(false);
     expect(i485Filed({ caseBasis: "asylum", eadReceiptNumber: RECEIPT, i485ReceiptNumber: RECEIPT })).toBe(true);
+    // The same for a travel document.
+    expect(i485Filed({ apReceiptNumber: RECEIPT })).toBe(true);
+    expect(i485Filed({ caseBasis: "asylum", apReceiptNumber: RECEIPT })).toBe(false);
   });
 });
 

@@ -145,6 +145,13 @@ describe("dates across the green card's steps", () => {
     expect(ids({ ...asylee, case_basis: "family" })).toContain("V-GC-29:ead_filing_date");
   });
 
+  it("allows an asylum case's travel document before the I-485, and still holds every other road's to it", () => {
+    const asylee = { case_basis: "asylum", asylum_decision_date: "2025-02-03", ap_filing_date: "2025-03-03", i485_filing_date: "2026-02-09" } as const;
+    expect(ids(asylee)).toEqual([]);
+    expect(earliestGreenCardDays(asylee).ap_filing_date).toBeUndefined();
+    for (const case_basis of ["family", "employment", "k1"] as const) expect(ids({ ...asylee, case_basis }), case_basis).toContain("V-GC-29:ap_filing_date");
+  });
+
   it("refuses a card made before the I-485's approval or the entry on the immigrant visa", () => {
     expect(ids({ i485_approval_date: "2026-05-01", card_produced_date: "2026-04-28" })).toContain("V-GC-30:card_produced_date");
     expect(ids({ visa_issued_date: "2026-05-01", us_entry_date: "2026-06-01", card_produced_date: "2026-05-15" })).toContain("V-GC-30:card_produced_date");
