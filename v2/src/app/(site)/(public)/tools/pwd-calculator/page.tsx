@@ -11,12 +11,12 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { getPwdEstimatorData } from "@/lib/db/estimate";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
-import { dolPwdNow, pwdWaitFaq } from "@/lib/dolNow";
+import { dolPwdNow, dolPwdQueue, pwdWaitFaq } from "@/lib/dolNow";
 import { getPwdDayData, getPwdLine, getPwdNowDocs } from "@/lib/db/pwdDayQueue";
 import { PwdDateEstimate } from "@/components/pwd/PwdDateEstimate";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
-import { currentMonthEastern } from "@/lib/dolFormat";
+import { currentMonthEastern, formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -95,6 +95,12 @@ export default async function PwdCalculatorPage() {
 
   const faqs = [pwdWaitFaq(dolPwdNow(times)), ...FAQS];
   const faqSchema = getFAQPageSchema(faqs);
+  // DOL works PERM's wage requests and H-1B's apart, so its table has a month for each. No H-1B month, no line.
+  const h1b = dolPwdQueue(times, "H-1B");
+  const perm = dolPwdQueue(times, "PERM");
+  const h1bMonth = formatMonth(h1b?.month);
+  const permMonth = formatMonth(perm?.month);
+  const tableDay = formatAsOf(h1b?.asOf);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
@@ -110,6 +116,13 @@ export default async function PwdCalculatorPage() {
             ? keepWhole(`A prevailing wage request takes about ${formatInt(line.waitDays)} days now. Enter your filing day to see when yours is likely.`)
             : "When a prevailing wage request is likely to be decided, and how many sit ahead of it in the Department of Labor's own published backlog."}
         </p>
+        {h1bMonth && permMonth && tableDay ? (
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+            {keepWhole(
+              `By DOL's own table as of ${tableDay}, it's deciding PERM wage requests filed in ${permMonth} and H-1B wage requests filed in ${h1bMonth} (OEWS survey wages).`,
+            )}
+          </p>
+        ) : null}
       </header>
 
       {dayData ? (
