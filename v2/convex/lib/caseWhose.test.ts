@@ -42,6 +42,8 @@ describe("which case a name points at", () => {
     expect(alone({ ownCase: true, caseType: "h2b" })).toBe("Your H-2B");
     expect(alone({ householdRole: "spouse", caseBasis: "daca" })).toBe("Your spouse's case");
     expect(alone({ ownCase: true, caseBasis: "daca", roadName: "Mine" })).toBe("Mine");
+    // A category says the kind on a case saved before its basis was asked.
+    expect(alone({ ownRoad: true, ebCategory: "EB-5" })).toBe("Your EB-5 green card");
     // Until a kind is picked there's none to say.
     expect(alone({ ownRoad: true })).toBe("Your case");
   });

@@ -9,6 +9,7 @@ import { h1bSteps } from "@/lib/myCase/h1bSteps";
 import { isOwnSeasonal, seasonalSteps } from "@/lib/myCase/seasonalSteps";
 import { caseNameOf } from "@/lib/myCase/whose";
 import { SeasonalCard } from "./SeasonalCard";
+import { StepRows } from "./StepRows";
 import { asylumNextStep, caseRoadView, greenCardRoadTitle, ownRoadNameOf, roadNameOf } from "@/lib/caseRoadView";
 import { hasNoGreenCard } from "@convex/lib/perm/greenCard";
 import { mainCaseOf } from "@/lib/greenCard/build";
@@ -143,7 +144,7 @@ export function WaitingHome(): ReactNode {
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}{" "}
       {seasonal.map((c) => (
-        <SeasonalCard key={c._id} c={c} title={caseNameOf(c, rows).title} />
+        <SeasonalCard key={c._id} c={c} title={caseNameOf(c, rows).title} compact />
       ))}
     </div>
   );
@@ -245,19 +246,20 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
         </h2>
       )}{" "}
       {compact ? (
-        // Under the journey map, which draws these steps: what each one holds, as rows.
-        <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-2 text-base sm:grid-cols-3">
-          {steps.map((st) => (
-            <div key={st.key} className="flex flex-col border-b-2 border-border pb-2">
-              <dt className="text-sm text-muted-foreground">
-                <KeepWhole>{st.name}</KeepWhole>
-              </dt>{" "}
-              <dd className="font-semibold">
-                <KeepWhole>{st.note}</KeepWhole>
-              </dd>
-            </div>
-          ))}
-        </dl>
+        // Under the journey map, which draws these steps and opens the case: what each one holds, with its number.
+        <StepRows
+          rows={steps.map((st) => ({
+            key: st.key,
+            name: st.name,
+            note: st.note,
+            number:
+              st.key === "lca" && lca
+                ? { text: lca, href: `/perm-case-status?case=${encodeURIComponent(lca)}` }
+                : st.key === "petition" && receipt
+                  ? { text: receipt, href: `/uscis-case-status?receipt=${encodeURIComponent(receipt)}` }
+                  : null,
+          }))}
+        />
       ) : (
         <ol aria-label="Your H-1B, step by step" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {steps.map((s, i) => (
@@ -308,31 +310,35 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
           {used !== null ? <UsedBar share={used} /> : null}
         </div>
       ) : null}{" "}
-      <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-2 text-base sm:grid-cols-2">
-        {lca ? (
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-border pb-2">
-            <dt>LCA</dt>{" "}
-            <dd>
-              <Link href={`/perm-case-status?case=${encodeURIComponent(lca)}`} className="link font-mono text-sm" data-private>
-                {lca}
-              </Link>
-            </dd>
-          </div>
-        ) : null}{" "}
-        {receipt ? (
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-border pb-2">
-            <dt>
-              <KeepWhole>I-129 receipt</KeepWhole>
-            </dt>{" "}
-            <dd>
-              <Link href={`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`} className="link font-mono text-sm" data-private>
-                {receipt}
-              </Link>
-            </dd>
-          </div>
-        ) : null}
-      </dl>{" "}
-      <CaseActions id={c._id} name="your H-1B" className="mt-6" />
+      {compact ? null : (
+        <>
+          <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-2 text-base sm:grid-cols-2">
+            {lca ? (
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-border pb-2">
+                <dt>LCA</dt>{" "}
+                <dd>
+                  <Link href={`/perm-case-status?case=${encodeURIComponent(lca)}`} className="link font-mono text-sm" data-private>
+                    {lca}
+                  </Link>
+                </dd>
+              </div>
+            ) : null}{" "}
+            {receipt ? (
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-border pb-2">
+                <dt>
+                  <KeepWhole>I-129 receipt</KeepWhole>
+                </dt>{" "}
+                <dd>
+                  <Link href={`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`} className="link font-mono text-sm" data-private>
+                    {receipt}
+                  </Link>
+                </dd>
+              </div>
+            ) : null}
+          </dl>{" "}
+          <CaseActions id={c._id} name="your H-1B" className="mt-6" />
+        </>
+      )}
     </section>
   );
 }

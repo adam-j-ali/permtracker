@@ -17,12 +17,15 @@ import { percentBehind } from "@/lib/queueAhead";
 import {
   buildPlan,
   bulletinLineOf,
+  bulletinReach,
   casePriorityDate,
   caseRoadOf,
+  caseRoadShown,
   CONSULAR_DETAILS_OPEN,
   greenCardPathOf,
   isFamilyBased,
   MILESTONE_ORDER,
+  petitionFormOf,
   type DayRange,
   type GreenCardFields,
   type Milestone,
@@ -35,7 +38,7 @@ import { i485Filed, type FiledInput } from "@convex/lib/perm/filed";
 import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { dolFiledDays, type DolWaitCase } from "@/lib/dolWait";
 import { casePlaceHref } from "@/lib/placeInLine";
-import type { PlanAnswer, PlanCategory, PlanCountry, PlanQuery } from "@/lib/planQuery";
+import { PLAN_CATEGORIES, type PlanAnswer, type PlanCategory, type PlanCountry, type PlanQuery } from "@/lib/planQuery";
 import { getI140ProcessingTime, getPremiumBusinessDays, PROCESSING_TIMES_AS_OF, type I140Category } from "@/lib/processing-times/i140ProcessingTimes";
 import { windowText } from "@/lib/reportedSummary";
 import { longDate, monthYear, shortDate } from "@convex/lib/months";
@@ -311,12 +314,25 @@ export function consulateAsk(c: HomeCaseInput): { post: string; month: string; k
   return { post, month: complete.slice(0, 7), kind: ivKindOf(f) };
 }
 
+/** The employment roads: a case with a PERM first, or one that starts at its petition (EB-1, a national interest waiver, EB-4, EB-5). */
+const employmentRoad = (f: CaseFields): boolean => !isFamilyBased(f) && (caseRoadOf(f) === "perm" || caseRoadOf(f) === "petition");
+
+/**
+ * The bulletin line a case stands in, where its pace and the people ahead are counted. A national interest waiver waits
+ * in the EB-2 line, at the same cutoff, so it reads that line; an EB-1, EB-4 or EB-5 line isn't counted yet.
+ */
+function countedLineOf(f: CaseFields): PlanCategory | null {
+  if (caseRoadOf(f) !== "petition") return planCategoryOf(f);
+  const category = bulletinLineOf(f)?.category;
+  return PLAN_CATEGORIES.find((c) => c === category) ?? null;
+}
+
 /** The line a case's priority date stands in, as /api/plan asks it: the planner's categories, a priority date and a country. */
 export function lineAsk(c: HomeCaseInput): NonNullable<PlanQuery["line"]> | null {
   const f = fieldsOf(c);
-  if (isFamilyBased(f) || caseRoadOf(f) !== "perm") return null;
+  if (!employmentRoad(f)) return null;
   const pd = casePriorityDate(f)?.date;
-  const category = planCategoryOf(f);
+  const category = countedLineOf(f);
   const country = bulletinLineOf(f)?.country;
   if (!pd || !category || !country) return null;
   return { pd, category, country: country as PlanCountry };
@@ -421,6 +437,8 @@ export function homeForecast(input: ForecastInput): Forecast {
     .slice(0, 3)
     .map((s, i): HomeNextStep => {
       if (s.id === "card" && pendingI485 && nowId === "i485") {
+        // A window already behind the reader is said once, by the step they're at, and never as a step still to come.
+        if (pendingI485.to < today) return { label: stationName(s), window: null };
         return { label: stationName(s), window: windowFromToday(pendingI485.from, pendingI485.to, today), note: pendingI485.note };
       }
       const d = planDated(s.id, run, main, dol);
@@ -474,11 +492,11 @@ function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowI
     out.push(place);
   }
 
-  // A PERM case and a family case each wait on their own chart of the bulletin; an immediate relative's visa step is
-  // done (no line), so it never gets the card.
+  // An employment case and a family case each wait on their own chart of the bulletin; an immediate relative's visa step
+  // is done (no line), so it never gets the card.
   const visa = road.find((s) => s.id === "visa");
-  const lineRoad = caseRoadOf(fieldsOf(main));
-  if (visa && visa.state !== "done" && input.plan !== undefined && (lineRoad === "perm" || lineRoad === "family")) out.push(linePlace(input, run));
+  const f = fieldsOf(main);
+  if (visa && visa.state !== "done" && input.plan !== undefined && (employmentRoad(f) || caseRoadOf(f) === "family")) out.push(linePlace(input, run));
   return out;
 }
 
@@ -507,7 +525,13 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
   const pd = casePriorityDate(f);
   const bl = bulletinLineOf(f);
   if (!pd) {
-    place.lines = [`Your priority date is the day your ${family ? "I-130" : "PERM"} is filed. Once that date is on your case, this shows whether your date is current.`];
+    // With no category and nothing from DOL's side saved, which form sets the date isn't known yet: the category says it.
+    const first = family ? "I-130" : caseRoadShown(f) === "perm" ? "PERM" : f.ebCategory ? petitionFormOf(f) : null;
+    place.lines = [
+      first
+        ? `Your priority date is the day your ${first} is filed. Once that date is on your case, this shows whether your date is current.`
+        : "Add your green card category to the case, and this shows whether your date is current.",
+    ];
     return place;
   }
   if (!chargeable(f)) {
@@ -527,11 +551,13 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     return place;
   }
   if (bl.set === "family") return familyLinePlace(place, input.plan?.family, pd.date, bl, input.today);
-  if (run.kind !== "plan") {
+  const petition = caseRoadOf(f) === "petition";
+  if (run.kind !== "plan" && !petition) {
     place.lines = [run.note ?? (run.clash ? "Dated once the case's dates agree." : "No estimate for this line here yet.")];
     return place;
   }
-  if (run.category === null) {
+  const category = run.kind === "plan" ? run.category : countedLineOf(f);
+  if (category === null) {
     // The bar is drawn only once the line's bulletin has been read (place.bulletin); until then the words point to the page.
     place.lines = [
       place.bulletin
@@ -541,14 +567,14 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     place.href = "/visa-bulletin";
     return place;
   }
-  const { plan } = run;
+  // The planner walks the PERM road. A case that starts at its petition is dated by the one rule its bulletin step uses.
+  const { current, reach } = run.kind === "plan" ? { current: run.plan.current, reach: run.plan.bulletin.reach } : petitionReach(input.plan?.figures, `${category}|${bl.country}`, pd.date);
   const month = monthYear(input.plan?.figures.bulletinMonth ?? null);
-  const reach = plan.bulletin.reach;
-  if (plan.current) place.lines.push(`Your priority date is current${month ? ` in the ${month} visa bulletin` : ""}.`);
+  if (current) place.lines.push(`Your priority date is current${month ? ` in the ${month} visa bulletin` : ""}.`);
   else if (reach) {
     place.lines.push(`At the cutoff's pace in the bulletins${month ? ` to ${month}` : ""}, the Final Action date should reach your priority date ${reachWords(reach, input.today)}.`);
   } else {
-    const cell = input.plan?.figures.pace[`${run.category}|${run.country}`];
+    const cell = input.plan?.figures.pace[`${category}|${bl.country}`];
     place.lines.push(
       cell?.latest.kind === "unavailable"
         ? `The ${month ? `${month} ` : "latest "}bulletin has no visa numbers for this line, so no date can be given.`
@@ -556,13 +582,21 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
     );
   }
   const people = input.line;
-  if (people && !plan.current) {
+  if (people && !current) {
     // Rounded as the place-in-line page rounds it: the count is an estimate, and its last digits say nothing.
     const [low, high] = [roundPeople(people.peopleAhead.low), roundPeople(people.peopleAhead.high)];
     place.ahead = { figure: low === high ? low : `${low} to ${high}`, words: "people ahead of your priority date, families counted" };
     place.lines.push(`Counted from what USCIS and the State Department publish; the line got ${formatInt(people.perYear)} green cards in fiscal ${people.fy}.`);
   }
   return place;
+}
+
+/** Whether a line's cutoff has passed a priority date, else when it should at its pace (bulletinReach, the planner's rule). */
+function petitionReach(figures: HomePlanFigures["figures"] | undefined, line: string, pd: string): { current: boolean; reach: DayRange | null } {
+  const cell = figures?.pace[line];
+  if (!cell || !figures?.bulletinMonth) return { current: false, reach: null };
+  if (cell.latest.kind === "current" || (cell.latest.kind === "date" && pd < cell.latest.iso)) return { current: true, reach: null };
+  return { current: false, reach: bulletinReach(cell, pd, `${figures.bulletinMonth}-01`, figures.missMonthsAt)?.reach ?? null };
 }
 
 /**

@@ -90,7 +90,7 @@ export function caseNameOf(c: WhoseRow, cases: readonly WhoseRow[]): CaseName {
  * kind is picked.
  */
 export function caseNameAlone(c: WhoseRow): CaseName {
-  return named(c, c.caseBasis ? categoryName(c) ?? yourCaseOfKind(c.caseBasis) : "Your case");
+  return named(c, categoryName(c) ?? (c.caseBasis ? yourCaseOfKind(c.caseBasis) : "Your case"));
 }
 
 /** A line's case, said under it: "For your green card through a job". A name the person gave stays as typed. */

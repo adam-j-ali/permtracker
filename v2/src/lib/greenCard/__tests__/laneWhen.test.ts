@@ -46,8 +46,14 @@ describe("when, on each road of the home", () => {
     expect(when(c, { household: true })).toBeNull();
   });
 
-  it("says nothing on a road with no day known", () => {
-    expect(when({ caseBasis: "n400" })).toBeNull();
+  it("asks for the one date that would say when, only while it's missing and still matters", () => {
+    expect(when({ caseBasis: "n400" })).toBe("Add the day you became a permanent resident to see when you can file.");
+    expect(when({ caseBasis: "n400", n400FilingDate: "2026-12-01" })).toBeNull();
+    expect(when({ caseBasis: "i751" })).toBe("Add the day your conditional green card ends to see when you can file.");
+    expect(when({ caseBasis: "i751" }, { household: true })).toBeNull();
+  });
+
+  it("says nothing on a road with no day known and none to ask for", () => {
     expect(when({ caseBasis: "eb2" })).toBeNull();
   });
 });
