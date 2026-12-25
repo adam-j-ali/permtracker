@@ -27,8 +27,8 @@ import { components } from "./_generated/api";
 
 /**
  * Verified new-account completions per hour that trip the signup-burst admin alarm.
- * Baseline is ~1/day (peak ~2/day), so 20/hour is an unambiguous flood with
- * near-zero false positives. Shared by the rate-limiter config below and the
+ * Far above the usual pace, so it means a flood or a very good day; either is
+ * worth a look. Shared by the rate-limiter config below and the
  * alarm email text in recordMyLogin so the two never drift.
  */
 export const SIGNUP_BURST_PER_HOUR = 20;
@@ -93,9 +93,8 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   // GLOBAL signup-burst tripwire (no per-user key) — counts verified new-account
   // completions. Token bucket starts full (capacity 20) and refills ~1 token / 3min
   // (20/hour), so it trips when signups arrive FASTER than they refill: a burst of
-  // ~20 within minutes, or ~40 sustained across an hour. Against the ~1/day baseline
-  // that's an unambiguous flood (the kind a distributed attack hides from per-IP
-  // limits) with near-zero false positives. See recordMyLogin; the alarm email is
+  // ~20 within minutes, or ~40 sustained across an hour, the kind a distributed attack
+  // hides from per-IP limits. See recordMyLogin; the alarm email is
   // debounced by signupAlarmEmail below.
   signupBurst: { kind: "token bucket", rate: SIGNUP_BURST_PER_HOUR, period: HOUR, capacity: SIGNUP_BURST_PER_HOUR },
 

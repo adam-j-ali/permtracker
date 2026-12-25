@@ -433,7 +433,7 @@ export const recordMyLogin = mutation({
           if (canAlert.ok) {
             await ctx.scheduler.runAfter(0, internal.notificationActions.sendAdminNotificationEmail, {
               subject: "Signup spike on PERM Tracker",
-              body: `More than ${SIGNUP_BURST_PER_HOUR} new accounts were verified within an hour — well above the ~1/day baseline, which may indicate signup abuse. Review /admin/security.\n\n(This alert is rate-limited to at most one per hour.)`,
+              body: `More than ${SIGNUP_BURST_PER_HOUR} new accounts were verified within an hour, far above the usual pace. It may be sign-up abuse: look at /admin/security.\n\nThis alert comes at most once an hour.`,
               route: "notice.signup-spike",
             });
           }
