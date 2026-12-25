@@ -174,9 +174,9 @@ describe("a pending I-485's dates on every surface", () => {
       ["eadRenewalOpens", "eadExpires", "apExpires"].includes(e.deadlineType),
     );
     expect(events.map((e) => [e.deadlineType, e.title, e.stage, e.daysUntil])).toEqual([
-      ["eadRenewalOpens", "Work permit renewal opens", "i485", expected[0]![2]],
-      ["apExpires", "Travel document expires", "i485", expected[1]![2]],
-      ["eadExpires", "Work permit expires", "i485", expected[2]![2]],
+      ["eadRenewalOpens", "Work permit renewal opens: Priya", "i485", expected[0]![2]],
+      ["apExpires", "Travel document expires: Priya", "i485", expected[1]![2]],
+      ["eadExpires", "Work permit expires: Priya", "i485", expected[2]![2]],
     ]);
     expect(STAGE_COLORS.i485).toMatch(/^#/);
     const row = calendarCaseRow(PENDING as unknown as Doc<"cases">);
