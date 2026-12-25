@@ -8,7 +8,7 @@ import { FiledBars } from "@/components/uscis/FiledBars";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt } from "@/lib/format";
-import { COUNTED_CASES, FILED_BARS, noticeDays, turnSentence, turnShare, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
+import { COUNTED_CASES, FILED_BARS, noticeDays, sameDaysSentence, turnSentence, turnShare, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
 import { longDate, monthDay, monthYear, weekdayName } from "@convex/lib/months";
 
@@ -73,13 +73,6 @@ function columns(pace: MonthPace): Column[] {
   });
 }
 
-/** The count beside the month before's same dates: "12% more than", "about the same as". */
-function against(now: number, before: number): string {
-  const percent = before > 0 ? Math.round(((now - before) / before) * 100) : 0;
-  if (before === 0 || percent === 0) return "about the same as";
-  return percent > 0 ? `${percent}% more than` : `${-percent}% fewer than`;
-}
-
 /** This month beside the month before, over the same dates; day by day until the month before is held. */
 export function MonthDays({ pace, official }: { pace: MonthPace; official: OfficialMonth | null }) {
   const same = pace.sameDays;
@@ -92,17 +85,17 @@ export function MonthDays({ pace, official }: { pace: MonthPace; official: Offic
       {same ? (
         <>
           <p className="mt-2 text-lg font-semibold leading-relaxed">
-            <KeepWhole>{`${against(same.now.approved, same.before.approved)} ${monthYear(same.before.month)} over the same dates, the 1st to the ${ordinal(same.through)}.`.replace(/^a/, "A")}</KeepWhole>
+            <KeepWhole>{sameDaysSentence(pace.form, same)}</KeepWhole>
           </p>{" "}
           <BarRows
             className="mt-4"
-            label={`${pace.form}s approved from the 1st to the ${ordinal(same.through)}, two months`}
+            label={`${pace.form}s approved each working day from the 1st to the ${ordinal(same.through)}, two months`}
             rows={[same.now, same.before].map((m, i) => ({
               key: m.month,
               label: span(m.month, same.through),
-              sub: `${m.workdays} working ${m.workdays === 1 ? "day" : "days"}`,
-              value: m.approved,
-              text: `${formatInt(m.approved)} approved`,
+              sub: `${formatInt(m.approved)} approved over ${m.workdays} working days`,
+              value: m.perWorkday,
+              text: `${formatInt(m.perWorkday)} a day`,
               tone: i === 0 ? "green" : "blue",
             }))}
           />
@@ -110,7 +103,7 @@ export function MonthDays({ pace, official }: { pace: MonthPace; official: Offic
       ) : null}{" "}
       {official ? (
         <p className="mt-3 text-base leading-relaxed">
-          {`USCIS's own count for all of ${monthYear(official.month)} works out to ${formatInt(Math.round(official.approved / official.workdays))} each working day${pace.perWorkday ? `, and we've counted ${formatInt(pace.perWorkday)} a working day this month among the cases we check` : ""}.`}
+          {`USCIS's own count for all of ${monthYear(official.month)} works out to ${formatInt(Math.round(official.approved / official.workdays))} each working day${pace.perWorkday && !same ? `, and we've counted ${formatInt(pace.perWorkday)} a working day this month among the cases we check` : ""}.`}
         </p>
       ) : null}{" "}
       {same ? null : (

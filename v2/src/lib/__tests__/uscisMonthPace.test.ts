@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { UscisMonthly } from "@/lib/uscisMonthly";
-import { caseMonth, caseMonthSentence, monthPace, noticeDays, officialMonth, whoseTurn, workdaysIn, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
+import { caseMonth, caseMonthSentence, monthPace, noticeDays, officialMonth, sameDaysSentence, whoseTurn, workdaysIn, type MonthSoFarDoc } from "@/lib/uscisMonthPace";
 
 /** December 2026 to the 14th: 100 approvals every weekday, 10 on a weekend day. */
 const days = Array.from({ length: 14 }, (_, i): [number, number] => {
@@ -96,8 +96,24 @@ describe("this month beside the month before", () => {
 
     // Assert: December's 13th and 14th are still filling, so both sides stop at the 12th.
     expect(same.through).toBe(12);
-    expect(same.now).toEqual({ month: "2026-12", approved: 930, workdays: 9 });
-    expect(same.before).toEqual({ month: "2026-11", approved: 600, workdays: 8 }); // Veterans Day is the 11th
+    expect(same.now).toEqual({ month: "2026-12", approved: 930, workdays: 9, perWorkday: 103 });
+    expect(same.before).toEqual({ month: "2026-11", approved: 600, workdays: 8, perWorkday: 75 }); // Veterans Day is the 11th
+  });
+
+  it("compares them by the working day, and calls a small change the same", () => {
+    const side = (approved: number, workdays: number, month: string) => ({ month, approved, workdays, perWorkday: Math.round(approved / workdays) });
+    const said = (now: number, before: number) => sameDaysSentence("I-485", { through: 12, now: side(now, 9, "2026-12"), before: side(before, 8, "2026-11") });
+    // 930 against 600 is 55% more cases, but over 9 working days against 8 it's 38% more a day.
+    expect(said(930, 600)).toBe(
+      "Among the cases we check, USCIS approved 103 I-485s each working day from December 1 to 12, 38% more than over the same dates in November.",
+    );
+    expect(said(900, 800)).toContain("about the same as over the same dates in November");
+    expect(said(450, 800)).toContain("50% fewer than over the same dates in November");
+  });
+
+  it("leaves out a side with too few days or approvals to compare", () => {
+    const before = { month: "2026-11", to: "2026-11-30", forms: { "I-485": { days: Array.from({ length: 30 }, (): [number, number] => [1, 0]), filed: {}, undated: 0 } } };
+    expect(monthPace({ ...doc(), before }, "I-485")!.sameDays).toBeNull();
   });
 
   it("says nothing until the month before is held", () => {

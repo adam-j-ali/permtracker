@@ -8,6 +8,7 @@ import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { BarsSpec } from "@/lib/shareSpecs";
 import type { UscisMonthly } from "@/lib/uscisMonthly";
+import { LEVEL_PCT } from "@/lib/uscisWeeks";
 import { federalHolidayName, isBusinessDay } from "@convex/lib/perm/dates/holidays";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { longDate, monthYear, shiftMonth } from "@convex/lib/months";
@@ -83,26 +84,51 @@ export interface MonthPace {
   sameDays: SameDays | null;
 }
 
+export interface SameDaysMonth {
+  month: string;
+  approved: number;
+  workdays: number;
+  /** Approved each working day over those dates: what the two months are compared by. */
+  perWorkday: number;
+}
+
 export interface SameDays {
   /** The last day of the month both sides are counted to. */
   through: number;
-  now: { month: string; approved: number; workdays: number };
-  before: { month: string; approved: number; workdays: number };
+  now: SameDaysMonth;
+  before: SameDaysMonth;
 }
 
-/** Both months counted from the 1st to the last day this month has finished with, or null without both. */
+/**
+ * Both months counted from the 1st to the last day this month has finished with, or null without both, or while either
+ * side is too few days or too few approvals to compare. By the working day, because the same dates of two months rarely
+ * hold as many of them.
+ */
 function sameDaysOf(doc: MonthSoFarDoc, form: string, days: readonly PaceDay[]): SameDays | null {
   const held = doc.before?.forms[form]?.days;
   const done = days.filter((d) => !d.settling);
   const n = done.length;
   if (!doc.before || !held || n === 0 || held.length < n) return null;
-  const open = (month: string) =>
-    Array.from({ length: n }, (_, i) => addDaysToISO(`${month}-01`, i)).filter((d) => isBusinessDay(d)).length;
-  return {
-    through: n,
-    now: { month: doc.month, approved: done.reduce((a, d) => a + d.approved, 0), workdays: open(doc.month) },
-    before: { month: doc.before.month, approved: held.slice(0, n).reduce((a, d) => a + Number(d[0]), 0), workdays: open(doc.before.month) },
+  const side = (month: string, approved: number): SameDaysMonth => {
+    const workdays = Array.from({ length: n }, (_, i) => addDaysToISO(`${month}-01`, i)).filter((d) => isBusinessDay(d)).length;
+    return { month, approved, workdays, perWorkday: workdays > 0 ? Math.round(approved / workdays) : 0 };
   };
+  const now = side(doc.month, done.reduce((a, d) => a + d.approved, 0));
+  const before = side(doc.before.month, held.slice(0, n).reduce((a, d) => a + Number(d[0]), 0));
+  const enough = (s: SameDaysMonth) => s.workdays >= PACE_MIN_WORKDAYS && s.approved >= PACE_MIN_APPROVED;
+  return enough(now) && enough(before) ? { through: n, now, before } : null;
+}
+
+/** "2026-12" to "December": the year goes without saying in a sentence about this month and the last. */
+const nameOf = (month: string) => (monthYear(month) ?? month).replace(/ \d{4}$/, "");
+
+/** "Among the cases we check, USCIS approved 103 I-485s each working day from December 1 to 12, 38% more than
+    over the same dates in November." Inside LEVEL_PCT it's the same: our own checking varies by about that much. */
+export function sameDaysSentence(form: string, s: SameDays): string {
+  const moved = Math.round((s.now.approved / s.now.workdays / (s.before.approved / s.before.workdays) - 1) * 100);
+  const against =
+    Math.abs(moved) < LEVEL_PCT ? "about the same as" : `${Math.abs(moved)}% ${moved > 0 ? "more" : "fewer"} than`;
+  return `Among the cases we check, USCIS approved ${formatInt(s.now.perWorkday)} ${form}s each working day from ${nameOf(s.now.month)} 1 to ${s.through}, ${against} over the same dates in ${nameOf(s.before.month)}.`;
 }
 
 /**
