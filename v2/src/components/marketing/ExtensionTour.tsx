@@ -2,6 +2,7 @@ import { Fragment } from "react";
 
 import { AppWindow, type WindowShots } from "@/components/marketing/AppWindow";
 import { StageBand } from "@/components/scroll/StageBand";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { cn } from "@/lib/utils";
 
 /**
@@ -108,7 +109,10 @@ export function ExtensionTour() {
               />
             }
           >
-            <Facts facts={b.facts} ink={ink} />
+            {/* On a phone the picture carries the figures; what each line means is one press away. */}
+            <PhoneFold phoneOnly plain className="mt-3" title={<span className="py-1 text-base font-semibold underline underline-offset-4">What each line means</span>}>
+              <Facts facts={b.facts} ink={ink} />
+            </PhoneFold>
           </StageBand>
         );
       })}

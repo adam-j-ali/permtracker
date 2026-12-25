@@ -133,6 +133,8 @@ export interface FilterableStatTableProps<T> {
   facets?: Facet<T>[];
   csv?: CsvSpec<T>;
   pageSize?: number;
+  /** A phone's rows a page until the reader picks a size, for rows taller than most. */
+  phoneRows?: number;
   /**
    * Search the whole corpus server-side, on every settled query.
    *
@@ -208,6 +210,7 @@ export function FilterableStatTable<T>({
   facets = [],
   csv,
   pageSize: initialPageSize = 50,
+  phoneRows = PHONE_ROWS,
   searchRemote,
   queryFromUrl = false,
   suggestKind,
@@ -291,7 +294,7 @@ export function FilterableStatTable<T>({
   // the rows past a phone's page hidden there, so the phone never paints the long page and nothing jumps.
   const pickedSize = urlView ? urlView.per : ownSize;
   const narrow = useNarrowScreen();
-  const phoneSize = initialPageSize === 0 ? PHONE_ROWS : Math.min(initialPageSize, PHONE_ROWS);
+  const phoneSize = initialPageSize === 0 ? phoneRows : Math.min(initialPageSize, phoneRows);
   const pageSize = pickedSize ?? (narrow ? phoneSize : initialPageSize);
 
   const [allRows, setAllRows] = useState<T[] | null>(null);

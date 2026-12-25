@@ -114,6 +114,8 @@ export function WarnTable({ rows }: { rows: WarnNotice[] }) {
       suggestText={(r) => r.company}
       searchPlaceholder="Employer, site or county"
       initialSort="notice"
+      // Each notice stands several lines tall on a phone.
+      phoneRows={10}
       // The folded sponsor record and state belong to the employer, not to the notice date.
       foldUnder="company"
       address=""

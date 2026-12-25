@@ -34,7 +34,7 @@ export function EmbedGallery({ origin }: { origin: string }) {
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] [&>*]:min-w-0">
         {/* The frame's own width sets its height, by the same rule the snippet gives, so the box is never cut. */}
-        <div className="border-border bg-card border [container-type:inline-size]">
+        <div className="border-border bg-card border [container-type:inline-size] max-sm:hidden">
           <iframe
             src={`/embed/${lookup.slug}`}
             title={lookup.title}
@@ -48,6 +48,11 @@ export function EmbedGallery({ origin }: { origin: string }) {
           <p className="mt-2 text-base leading-relaxed text-soft">
             {keepWhole(lookup.blurb)} It asks DOL live, up to {EMBED_SITE_DAILY_LIVE} lookups a day from each site. Past that, it
             answers from PERM Tracker&apos;s own record and says so under the answer.
+          </p>{" "}
+          <p className="mt-2 sm:hidden">
+            <a href={`/embed/${lookup.slug}`} target="_blank" rel="noopener noreferrer" className="font-bold link inline-flex min-h-11 items-center">
+              Open the live lookup frame
+            </a>
           </p>{" "}
           <Snippet html={embedSnippet(lookup, origin)} />
         </div>
