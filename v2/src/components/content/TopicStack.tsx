@@ -20,9 +20,9 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * picture beside them (pattern 4 of ~/.claude/explanations/20261021_details_so/PATTERNS.md, stacked cards).
  *
  * The topic's name is not a heading: the listing below has an h2 per topic, and two headings with one name read
- * as a broken outline. On a phone each card lies on its side (the topic's drawing at the left, the name and
- * count beside it); at 1024px and up with motion allowed the cards stack as the reader scrolls (TopicStackStage);
- * under reduced motion they're a two-column grid. One set of cards serves every mode.
+ * as a broken outline. Below 1024px the cards aren't drawn: the listing's own topic buttons carry the drawings there,
+ * so the topics are said once and its search box comes first. At 1024px and up with motion allowed the cards stack as
+ * the reader scrolls (TopicStackStage); under reduced motion they're a two-column grid. One set serves every mode.
  */
 
 export interface TopicCardData {
@@ -74,21 +74,16 @@ function Card({ data, index, type }: { data: TopicCardData; index: number; type:
       style={{ "--i": index, "--stack-y": index === 0 ? "0px" : "120vh" } as CSSProperties}
       className={cn(
         "object relative flex flex-col overflow-hidden",
-        "max-sm:grid max-sm:grid-cols-[6.5rem_minmax(0,1fr)]",
         "lg:motion-safe:absolute lg:motion-safe:inset-x-0 lg:motion-safe:top-[calc(var(--i)_*_10px)]",
         "lg:motion-safe:grid lg:motion-safe:h-[var(--card-h)] lg:motion-safe:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
         "lg:motion-safe:origin-top lg:motion-safe:will-change-transform",
         "lg:motion-safe:[transform:translateY(var(--stack-y,0px))_scale(var(--stack-s,1))]",
       )}
     >
-      {/* On a phone the topic's drawing leads the row: a screenshot shrunk to a thumbnail says nothing. */}
-      <span aria-hidden="true" className="order-first hidden border-r-2 border-border max-sm:flex">
-        <BoldPicture name={topic.picture} className="flex w-full items-center p-2" />
-      </span>{" "}
       {/* The words. */}
       <div className="flex min-w-0 flex-col p-4 sm:p-6 lg:motion-safe:p-8">
         <div className="flex items-center gap-4">
-          <BoldPicture name={topic.picture} framed className="w-28 shrink-0 max-sm:hidden lg:motion-safe:w-32" />{" "}
+          <BoldPicture name={topic.picture} framed className="w-28 shrink-0 lg:motion-safe:w-32" />{" "}
           <div className="min-w-0">
             <p className="font-heading text-xl font-bold leading-tight sm:text-2xl lg:motion-safe:text-3xl">
               {keepWhole(topic.label)}
@@ -98,10 +93,10 @@ function Card({ data, index, type }: { data: TopicCardData; index: number; type:
             </p>
           </div>
         </div>{" "}
-        <p className="mt-4 text-base leading-relaxed text-soft max-sm:hidden lg:motion-safe:[@media(max-height:840px)]:hidden">
+        <p className="mt-4 text-base leading-relaxed text-soft lg:motion-safe:[@media(max-height:840px)]:hidden">
           {keepWhole(topic.blurb)}
         </p>{" "}
-        <ul className="mt-5 border-t-2 border-border max-sm:hidden lg:motion-safe:[@media(max-height:700px)]:[&>li:nth-of-type(n+3)]:hidden">
+        <ul className="mt-5 border-t-2 border-border lg:motion-safe:[@media(max-height:700px)]:[&>li:nth-of-type(n+3)]:hidden">
           {newest.map((p) => (
             <Fragment key={p.slug}>
               {" "}
@@ -117,10 +112,10 @@ function Card({ data, index, type }: { data: TopicCardData; index: number; type:
             </Fragment>
           ))}
         </ul>{" "}
-        <div className="mt-auto pt-6 max-sm:pt-2">
+        <div className="mt-auto pt-6">
           <Link
             href={`/${type}?topic=${topic.id}#articles`}
-            className={buttonVariants({ variant: "outline", className: "max-sm:min-h-11 max-sm:px-3" })}
+            className={buttonVariants({ variant: "outline" })}
           >
             All {count} {noun}
             <span className="sr-only"> in {keepWhole(topic.label)}</span>
@@ -129,7 +124,7 @@ function Card({ data, index, type }: { data: TopicCardData; index: number; type:
       </div>{" "}
       {/* The newest article's own picture. */}
       {meta?.image ? (
-        <figure className="order-first flex min-w-0 flex-col border-b-2 border-border max-sm:hidden lg:motion-safe:order-last lg:motion-safe:border-b-0 lg:motion-safe:border-l-2">
+        <figure className="order-first flex min-w-0 flex-col border-b-2 border-border lg:motion-safe:order-last lg:motion-safe:border-b-0 lg:motion-safe:border-l-2">
           <div
             className={
               "relative aspect-[16/9] overflow-hidden lg:motion-safe:aspect-auto lg:motion-safe:flex-1" +
@@ -146,7 +141,7 @@ function Card({ data, index, type }: { data: TopicCardData; index: number; type:
             />
           </div>{" "}
           {meta.imageCredit ? (
-            <figcaption className="border-t-2 border-border bg-card px-4 py-2 text-sm leading-snug text-muted-foreground max-sm:hidden">
+            <figcaption className="border-t-2 border-border bg-card px-4 py-2 text-sm leading-snug text-muted-foreground">
               {meta.imageCredit}
             </figcaption>
           ) : null}
@@ -166,7 +161,7 @@ export function TopicStack({ posts, type }: { posts: PostSummary[]; type: Exclud
   const cards = topicCards(posts, type);
   if (cards.length === 0) return null;
   return (
-    <section aria-labelledby="browse-by-topic" className="mx-auto max-w-[1200px] px-4 pt-8 sm:px-8 sm:pt-12">
+    <section aria-labelledby="browse-by-topic" className="mx-auto hidden max-w-[1200px] px-8 pt-12 lg:block">
       <noscript>
         <style>{NO_SCRIPT}</style>
       </noscript>
