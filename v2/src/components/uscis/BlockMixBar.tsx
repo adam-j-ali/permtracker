@@ -1,3 +1,4 @@
+import { ChartTips } from "@/components/data/ChartTips";
 import { blockGroupHref } from "@/lib/blockNumbers";
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { BlockMix } from "@/lib/uscisSample";
@@ -49,5 +50,21 @@ export function BlockMixBar({
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * One filled bar, the share of a block's cases approved, for a line that already says the figure in words beside it:
+ * a sliver of bar per status needs a key to read, and this needs none.
+ */
+export function ApprovedBar({ mix, label }: { mix: BlockMix; label: string }) {
+  const n = mix.groups.find((g) => g.key === "approved")?.n ?? 0;
+  const said = `${formatShareOf(n, mix.total)} approved`;
+  return (
+    <ChartTips label={label}>
+      <div role="img" aria-label={`${label}: ${said}.`} data-tip={`${said}\n${formatInt(n)} of ${formatInt(mix.total)} cases`} className="flex h-5 w-full border-2 border-foreground bg-card">
+        <span className="h-full bg-chart-green" style={{ width: `${mix.total > 0 ? (100 * n) / mix.total : 0}%` }} />
+      </div>
+    </ChartTips>
   );
 }

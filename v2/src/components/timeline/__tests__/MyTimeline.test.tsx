@@ -42,7 +42,7 @@ describe("the waiting side's timeline", () => {
     windows.value = null;
     expect(screen.getByRole("region", { name: "Where you are" }).textContent).toMatch(/Likely decided\s*Jan 11, 2027 to Apr 19, 2027/);
     const perm = screen.getByRole("heading", { level: 2, name: "PERM" }).closest("li")!;
-    expect(perm.textContent).toMatch(/Hatched: when it's likely decided/);
+    expect(perm.textContent).toMatch(/Likely/);
     expect(perm.querySelector(".bg-hatch")).not.toBeNull();
     const wage = screen.getByRole("heading", { level: 2, name: "Wage request" }).closest("li")!;
     expect(wage.querySelector(".bg-hatch")).toBeNull();

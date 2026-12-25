@@ -40,7 +40,8 @@ describe("the employers page's sample email", () => {
       "Halcyon Robotics",
       "DOL certified 2 of its cases",
       "DOL sent a request for information on 1 of its cases",
-      "2 at RFI or other review, 12 waiting for an analyst",
+      "2 at RFI or other review",
+      "12 waiting for an analyst",
     ]) {
       expect(html).toContain(said);
       expect(ALT).toContain(said);

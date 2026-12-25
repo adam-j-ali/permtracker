@@ -5,6 +5,7 @@ import Link from "next/link";
 import { UsersThreeIcon } from "@phosphor-icons/react";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 
+import { BarRows } from "@/components/data/BarRows";
 import { formatInt, formatShare } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedPlaces";
 import { easternDay } from "@/lib/time";
@@ -179,20 +180,17 @@ function Rows({ rows, cat, days, decided, posted }: { rows: I140Summary[]; cat: 
   );
 }
 
-/** This case's days against the median: a bar from filing, the median marked on it. */
+/** This case's days and the median, as two named bars on one scale of days from filing. */
 function Yours({ days, median, decided }: { days: number; median: number; decided: boolean }) {
-  const scale = Math.max(days, median) * 1.15 || 1;
-  const pct = (n: number) => `${Math.min(100, (n / scale) * 100)}%`;
-  const text = decided
-    ? `This one took ${days} days, ${days <= median ? "no longer than" : "longer than"} the median of ${median}.`
-    : `This one has been waiting ${days} days. Half of those decided took ${median} days or less.`;
   return (
-    <div className="grid grid-cols-1 gap-1 [&>*]:min-w-0">
-      <div className="relative h-4 border-2 border-border" role="img" aria-label={text}>
-        <div className="h-full" style={{ width: pct(days), background: "var(--stage-i140)" }} />
-        <div className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: pct(median) }} />
-      </div>{" "}
-      <p className="text-sm">{text}</p>
-    </div>
+    <BarRows
+      label="This case's days beside the typical wait"
+      rows={[
+        { key: "this", label: decided ? "This one took" : "This one, waiting so far", value: days, text: daysText(days), tone: "primary" },
+        { key: "median", label: "Half took this or less", value: median, text: daysText(median), tone: "blue" },
+      ]}
+    />
   );
 }
+
+const daysText = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;

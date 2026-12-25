@@ -86,7 +86,7 @@ export function TimelineRangeBar({
   return (
     <div
       className={cn(
-        "absolute top-1/2 -translate-y-1/2 h-3 group cursor-default",
+        "absolute top-1/2 -translate-y-1/2 h-3 group cursor-default focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className
       )}
       style={{
@@ -97,6 +97,10 @@ export function TimelineRangeBar({
       }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
+      // The dates are in the tip, so the band takes focus and shows it, as hovering does.
+      tabIndex={0}
+      onFocus={() => setIsHovered(true)}
+      onBlur={() => setIsHovered(false)}
       role="img"
       aria-label={`${rangeBar.label}: ${formatISODate(rangeBar.startDate)} to ${formatISODate(rangeBar.endDate)}`}
     >

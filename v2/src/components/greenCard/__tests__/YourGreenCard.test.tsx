@@ -95,7 +95,7 @@ describe("Your green card", () => {
       cleanup();
       render(<YourGreenCard data={{ ...I140_REGULAR, peers: { ...I140_REGULAR.peers!, share: 0.6, standing } }} />);
       const peers = screen.getByRole("region", { name: "People like you" });
-      return within(peers).queryByText("You")?.closest("[data-peer-side]")?.getAttribute("data-peer-side") ?? null;
+      return within(peers).queryByText(/^(You're still waiting|Yours is decided)$/)?.closest("[data-peer-side]")?.getAttribute("data-peer-side") ?? null;
     };
     expect(side("waiting")).toBe("waiting");
     expect(side("ahead")).toBe("decided");

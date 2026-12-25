@@ -322,7 +322,16 @@ function PathRow({
           )}
         </div>{" "}
         {s.span || window ? (
-          <div aria-hidden="true" className="relative mt-2 h-4">
+          <>
+          {window ? (
+            // Named on the span itself: moved left by its own share of its place, so it stays on the row.
+            <div className="relative mt-2 h-5 text-sm font-semibold">
+              <span className="absolute whitespace-nowrap" style={{ left: `${(at(window.from) + at(window.to)) / 2}%`, transform: `translateX(-${(at(window.from) + at(window.to)) / 2}%)` }}>
+                {window.to < today ? "Was likely" : "Likely"}
+              </span>
+            </div>
+          ) : null}{" "}
+          <div aria-hidden="true" className={cn("relative h-4", window ? "mt-1" : "mt-2")}>
             <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-foreground/15" />
             {window ? (
               <span
@@ -341,16 +350,15 @@ function PathRow({
             ) : null}
             <span className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: `${at(today)}%` }} />
           </div>
+          </>
         ) : null}{" "}
         {s.span ? (
           <p className="sr-only">
             {`${day(s.span.start)} to ${s.span.open ? "today" : day(s.span.end)}${s.span.derived ? ", the wait between the steps" : ""}.`}
           </p>
         ) : null}{" "}
-        {window ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            {window.source === "posted" ? `Hatched: ${windowSourceWords(window, day)}` : window.to < today ? "Hatched: when it was likely to be decided" : "Hatched: when it's likely decided"}
-          </p>
+        {window && window.source === "posted" ? (
+          <p className="mt-2 text-sm text-muted-foreground">{windowSourceWords(window, day)}</p>
         ) : null}{" "}
         {past.length > 0 || upcoming.length > 0 ? (
           <dl className="mt-3 max-w-lg space-y-1">

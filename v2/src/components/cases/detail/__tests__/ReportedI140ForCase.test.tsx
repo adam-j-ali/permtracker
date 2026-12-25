@@ -47,8 +47,10 @@ describe("ReportedI140ForCase", () => {
   it("shows the median for cases like this one and this case's own wait against it", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true, i140: ROWS }))));
     render(<ReportedI140ForCase category="EB-3" premium={false} filedOn="2026-01-01" decidedOn="2026-10-01" />);
-    expect(await screen.findByText("240 days")).toBeInTheDocument();
-    expect(screen.getByText(/This one took 273 days, longer than the median of 240/)).toBeInTheDocument();
+    expect(await screen.findByText("This one took")).toBeInTheDocument();
+    expect(screen.getByText("273 days")).toBeInTheDocument();
+    expect(screen.getByText("Half took this or less")).toBeInTheDocument();
+    expect(screen.getAllByText("240 days")).toHaveLength(2);
   });
 
   it("shows the average beside the median, and USCIS's posted time where too few people reported one like it", async () => {

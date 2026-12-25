@@ -9,11 +9,18 @@ import { cn } from "@/lib/utils";
 
 const int = (n: number) => Math.round(n).toLocaleString("en-US");
 
+/** A count short enough to sit over a narrow column on a phone; the tip and the screen reader carry it whole. */
+const short = (n: number) => (n < 1000 ? int(n) : `${(n / 1000).toFixed(n < 9950 ? 1 : 0)}k`);
+
+/** A row's name in two short lines under its column: "Dec" over "2025", or "Before" over "Jun 2025". */
+const lines = (label: string): [string, string] => {
+  const [first, ...rest] = label.split(" ");
+  return [first ?? label, rest.join(" ").replace(/\b20(\d\d)$/, "'$1")];
+};
+
 /**
- * The line ahead as one queue: the front of the line on the left (the oldest
- * months, decided first) and the reader's own month, lime, at the right end.
- * Each filing month is a segment as wide as its count; the per-month list is
- * in the fold for anyone who wants the figures.
+ * The line ahead as columns, one per filing month, the oldest (decided first) on the left and the reader's own month,
+ * lime and marked "Yours", on the right. Each column's height is its count, printed over it.
  */
 export function QueueBar({
   rows,
@@ -30,7 +37,7 @@ export function QueueBar({
 }) {
   const total = rows.reduce((a, r) => a + r.n, 0);
   if (total <= 0) return null;
-  const own = rows.find((r) => r.own);
+  const max = Math.max(...rows.map((r) => r.n));
   return (
     <div className={className}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -49,39 +56,35 @@ export function QueueBar({
           </p>
         ) : null}
       </div>{" "}
-      <ChartTips label="Cases ahead of yours in DOL's line, by filing month" className="mt-3 @container">
-        <div className="flex h-9 border border-input bg-card">
+      <ChartTips label="Cases ahead of yours in DOL's line, by filing month" className="mt-3">
+        <ol className="flex items-end gap-1">
           {rows.map((r) => {
-            const share = r.n / total;
+            const [top, bottom] = lines(r.label);
+            const said = `${r.label}${r.own ? ", your month, filed before you" : ""}: ${int(r.n)} still in line`;
             return (
               <Fragment key={r.key}>
                 {" "}
-                <span
-                  data-tip={`${r.label}${r.own ? ", your month, filed before you" : ""}\n${int(r.n)} still in line`}
-                  className={cn(
-                    "flex h-full min-w-0 items-center overflow-hidden border-r border-foreground/50 px-2 text-sm text-black last:border-r-0",
-                    r.own ? "bg-primary" : "bg-chart-green",
-                  )}
-                  style={{ width: `${share * 100}%`, minWidth: r.n > 0 ? 3 : 0 }}
-                >
-                  {/* Named in place only where the name fits whole: a wide segment always, a middling one on a wide bar,
-                      the count only beside a wide segment's name on a wide bar. The tip and the fold carry the rest. */}
-                  {share >= 0.16 ? (
-                    <span className={cn("whitespace-nowrap", share < 0.28 && "hidden @lg:inline")}>
-                      <b className="font-semibold">{keepWhole(r.label)}</b>{" "}
-                      {share >= 0.28 ? <span className="hidden tabular-nums @lg:inline">{int(r.n)}</span> : null}
-                    </span>
-                  ) : null}
-                </span>
+                <li data-tip={`${r.label}${r.own ? ", your month, filed before you" : ""}\n${int(r.n)} still in line`} className="min-w-0 flex-1 text-center text-sm">
+                  <span className="sr-only">{said}</span>{" "}
+                  <span aria-hidden="true" className="flex h-40 flex-col items-center justify-end">
+                    {r.own ? <span className="mb-1 self-end border-2 border-foreground bg-primary px-1 font-bold text-primary-foreground">Yours</span> : null}{" "}
+                    <span className="font-semibold tabular-nums">{short(r.n)}</span>{" "}
+                    <span
+                      className={cn("block w-full border-t-2", r.own ? "border-foreground bg-primary" : "border-data-warn-ink bg-chart-yellow")}
+                      // 6.5rem leaves room over the tallest column for its count and the "Yours" flag.
+                      style={{ height: r.n > 0 ? `max(3px, ${(r.n / max) * 6.5}rem)` : 0 }}
+                    />
+                  </span>{" "}
+                  <span aria-hidden="true" className="mt-1 block border-t-2 border-input pt-1 leading-tight text-muted-foreground">
+                    <span className="block">{keepWhole(top)}</span>{" "}
+                    <span className="block whitespace-nowrap">{bottom}</span>
+                  </span>
+                </li>
               </Fragment>
             );
           })}
-        </div>
+        </ol>
       </ChartTips>{" "}
-      <div className="mt-1.5 flex justify-between gap-3 text-sm text-muted-foreground">
-        <span>Front of the line</span>{" "}
-        <span className="text-right">{own ? `Your month, ${own.label}` : "Behind these"}</span>
-      </div>
     </div>
   );
 }

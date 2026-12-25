@@ -27,25 +27,6 @@ interface Cell {
   href: string;
 }
 
-/**
- * The split at a glance: one slim bar, each stage's share of the cases in its
- * own colour, then each stage's count under a band of the same colour (the
- * deadline hub's language). Duplicates overlap the stages, so they get a
- * count and no share of the bar.
- */
-function StageSplit({ cells }: { cells: readonly Cell[] }) {
-  const shares = cells.filter((c) => c.key !== "duplicates" && c.count > 0);
-  const total = shares.reduce((n, c) => n + c.count, 0);
-  if (total === 0) return null;
-  return (
-    <div className="flex h-3 w-full overflow-hidden" role="img" aria-label={shares.map((c) => `${c.label} ${c.count}`).join(", ")}>
-      {shares.map((c) => (
-        <span key={c.key} className={cn("h-full", c.dot)} style={{ width: `${(c.count / total) * 100}%` }} title={`${c.label}: ${c.count}`} />
-      ))}
-    </div>
-  );
-}
-
 function CountRow({ cells }: { cells: readonly Cell[] }) {
   return (
     <ul className="grid grid-cols-2 gap-2 [&>*]:min-w-0 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
@@ -71,7 +52,6 @@ export function SummaryTilesSkeleton() {
     <section className={cn(WIDGET_CONTAINER_CLASSES, "overflow-hidden")} aria-busy={true} aria-label="Cases by stage">
       <WidgetHeader title="Cases" />
       <div className="space-y-4 p-4">
-        <Skeleton variant="line" className="h-3 w-full" />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="min-h-24 bg-tint px-3 pb-3 pt-4">
@@ -182,7 +162,6 @@ function SummaryTilesGridContent() {
     <section data-tour="summary-tiles" aria-labelledby="cases-title" className={cn(WIDGET_CONTAINER_CLASSES, "overflow-hidden")}>
       <WidgetHeader id="cases-title" title="Cases" count={total} action={<WidgetLink href="/cases">All cases</WidgetLink>} />
       <div className="space-y-4 p-4">
-        <StageSplit cells={cells} />
         <CountRow cells={cells} />
       </div>
     </section>

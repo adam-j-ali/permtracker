@@ -48,6 +48,8 @@ import { useCaseCorpus } from "@/components/app/CaseCorpusProvider";
 import { caseStepEstimate, caseStepInputOf, waitsOnDol } from "@/lib/caseStepEstimate";
 import { holidayLine, type CaseEstimate } from "@/lib/caseEstimate";
 import { CaseNumberSuggestion } from "./CaseNumberSuggestion";
+import { WindowBar } from "@/components/data/WindowBar";
+import { waitedWords, windowPicture } from "@/lib/greenCard/window";
 import { QueueBar } from "./QueueBar";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -163,26 +165,9 @@ function WatchToggle({ caseId, enabled }: { caseId: Id<"cases">; enabled: boolea
   );
 }
 
-/** The share of the bar the time already gone takes, whatever its length. */
-const PAST_SHARE = 32;
-
-/** "9 months", "6 weeks", "12 days": how long a case has waited, said the way people say it. */
-function waited(days: number): string {
-  if (days >= 60) return `${Math.round(days / 30.44)} months`;
-  if (days >= 21) return `${Math.round(days / 7)} weeks`;
-  return `${days} ${days === 1 ? "day" : "days"}`;
-}
-
 /**
- * Filing to decision on one bar, with the news drawn to scale.
- *
- * A single linear scale from filing spent nine months of width on the past and
- * left the next three weeks a sliver (owner's phone, Oct 30 2026). So the time
- * already gone takes a fixed third, soft and labelled with how long it was,
- * and everything from today to the window is to scale, a faint tick a week.
- * The window is a lime band with ink edges (lime alone is 2.05:1 on white; the
- * edges and the ink estimate tick carry the 3:1), and "Today" is the ink line
- * where the two parts meet.
+ * Filing to decision on the home's own bar (WindowBar): today, the likely window and its likeliest day, each labelled.
+ * How long it's been and how long is left are said under it.
  */
 function DecisionBar({
   filed,
@@ -197,74 +182,30 @@ function DecisionBar({
   latest: string | null;
   today: string;
 }) {
-  const end = latest && latest > date ? latest : date;
-  const ahead = Math.max(7, daysBetween(today, end));
-  const span = ahead + Math.max(2, Math.round(ahead * 0.12));
+  const from = earliest && earliest < date ? earliest : date;
+  const to = latest && latest > date ? latest : date;
   const gone = Math.max(0, daysBetween(filed, today));
-  const past = gone > 0 ? PAST_SHARE : 0;
-  const at = (iso: string) => past + (100 - past) * Math.min(1, Math.max(0, daysBetween(today, iso) / span));
-  const lo = at(earliest ?? date);
-  const hi = at(latest ?? date);
-  const weeks: number[] = [];
-  for (let d = 7; d < span; d += 7) weeks.push(past + (100 - past) * (d / span));
   const toGo = daysBetween(today, date);
-  const over = end < today;
+  const left = toGo > 0 ? `about ${int(toGo)} ${toGo === 1 ? "day" : "days"} to go` : to < today ? `was expected by ${day(to)}` : "any day now";
 
+  const w = { started: filed, from, to, likely: date };
+  const alone = `${left.charAt(0).toUpperCase()}${left.slice(1)}`;
+  const both = gone > 0 ? `${waitedWords(gone)} so far, ${left}` : alone;
   return (
-    <figure className="@container min-w-0" aria-label={`Filed ${day(filed)}, ${waited(gone)} ago. ${over ? `Was expected by ${day(end)}` : toGo > 0 ? `Estimated around ${day(date)}` : "Expected any day now"}`}>
-      <div aria-hidden="true" className="relative h-5">
-        <span
-          className={cn("absolute bottom-0 whitespace-nowrap text-sm font-bold", past ? "-translate-x-1/2" : "translate-x-0")}
-          style={{ left: `${past}%` }}
-        >
-          Today
-        </span>
-      </div>{" "}
-      <div aria-hidden="true" className="relative mt-1 h-8 border border-input bg-card">
-        {past ? (
-          <div
-            className="absolute inset-y-0 left-0 flex items-center justify-center overflow-hidden bg-foreground/15 px-1 text-sm text-muted-foreground"
-            style={{ width: `${past}%` }}
-          >
-            <span className="hidden truncate whitespace-nowrap @md:inline">{waited(gone)} so far</span>
-          </div>
-        ) : null}
-        {weeks.map((w) => (
-          <span key={w} className="absolute bottom-0 h-2 w-px bg-foreground/30" style={{ left: `${w}%` }} />
-        ))}
-        <div
-          className="absolute inset-y-0 border-x-2 border-foreground bg-primary"
-          style={{ left: `${lo}%`, width: `${Math.max(1.5, hi - lo)}%` }}
-        />
-        <span
-          className="absolute -bottom-1.5 -top-1.5 w-1 -translate-x-1/2 bg-foreground"
-          style={{ left: `${at(date)}%` }}
-        />
-        <span
-          className="absolute -top-2 h-[calc(100%+1rem)] w-0.5 -translate-x-1/2 bg-foreground"
-          style={{ left: `${past}%` }}
-        />
-      </div>{" "}
-      {/* Each phrase stays whole: on a phone the second drops to its own line, right-aligned. */}
-      <figcaption className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
-        <span className="whitespace-nowrap">
-          Filed {day(filed)}
-          <span className="@md:hidden">, {waited(gone)} ago</span>
-        </span>{" "}
-        <span className="ml-auto whitespace-nowrap text-right">
-          {toGo > 0 ? (
-            <>
-              about <b className="font-semibold text-foreground tabular-nums">{int(toGo)}</b>{" "}
-              {toGo === 1 ? "day" : "days"} to go
-            </>
-          ) : over ? (
-            `was expected by ${day(end)}`
-          ) : (
-            "any day now"
-          )}
-        </span>
-      </figcaption>
-    </figure>
+    <div className="@container min-w-0">
+      <WindowBar w={w} today={today} />{" "}
+      <p className="mt-1 text-sm text-muted-foreground">
+        {/* A squeezed bar prints how long it's been inside itself once it's wide enough, so the line doesn't. */}
+        {windowPicture(w, today)?.squeezed ? (
+          <>
+            <span className="@md:hidden">{both}</span>
+            <span className="hidden @md:inline">{alone}</span>
+          </>
+        ) : (
+          both
+        )}
+      </p>
+    </div>
   );
 }
 

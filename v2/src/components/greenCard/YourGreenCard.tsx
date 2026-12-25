@@ -14,13 +14,14 @@ import {
   CaretDownIcon,
 } from "@phosphor-icons/react";
 
+import { ChartTips } from "@/components/data/ChartTips";
 import { QueueBar } from "@/components/cases/detail/QueueBar";
 import { StepInquiryLines } from "@/components/cases/detail/StepInquiryLines";
 import { ROAD_VIEW_STEP, type StepInquiry } from "@/lib/caseInquiry";
 import { Badge } from "@/components/ui/badge";
 import { ReceiptCadenceLine } from "@/components/uscis/ReceiptCadenceLine";
 import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
-import { BlockMixBar } from "@/components/uscis/BlockMixBar";
+import { ApprovedBar } from "@/components/uscis/BlockMixBar";
 import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -670,7 +671,7 @@ function NumberTile({
         {n.block ? (
           <Fold name="block" summary={`Its block, ${n.block.id}: ${formatShareOf(approved, n.block.mix.total)} approved`}>
             <div className="mt-2 max-w-md">
-              <BlockMixBar mix={n.block.mix} size="sm" label={`The cases in ${n.block.id} by status`} />{" "}
+              <ApprovedBar mix={n.block.mix} label={`The cases in ${n.block.id}`} />{" "}
               <Link href={`/uscis-receipt-blocks/${n.block.id}`} className="mt-2 inline-flex min-h-11 items-center text-sm link">
                 Every case around it
               </Link>
@@ -767,13 +768,8 @@ function Peers({
 }) {
   const decided = peers.share === null ? null : Math.round(Math.min(1, Math.max(0, peers.share)) * 100);
   const yoursDecided = peers.standing === "ahead" || peers.standing === "decided";
-  // The person's own side of the bar, in lime: the house colour for "you". The sentence under it says the same in words.
-  const you = (
-    <>
-      {" "}
-      <span className="border-2 border-foreground bg-primary px-1.5 text-primary-foreground">You</span>
-    </>
-  );
+  // Where the person is, in the house colour for "you", beside the bar.
+  const yours = peers.standing === "waiting" ? "You're still waiting" : yoursDecided ? "Yours is decided" : null;
   return (
     <section aria-labelledby="people-like-you" data-tour="gc-peers">
       <Sub id="people-like-you" className="font-heading text-xl font-bold">
@@ -782,21 +778,19 @@ function Peers({
       <ForCase whose={whose} />{" "}
       {peers.spread ? <PeerSpreadChart s={peers.spread} step={step} /> : null}{" "}
       {decided === null || peers.spread ? null : (
-        <div aria-hidden="true" className="mt-4">
-          <div className="flex h-5 border-2 border-foreground">
-            <span className="bg-[var(--chart-green)]" style={{ width: `${decided}%` }} />{" "}
-            <span className="flex-1 bg-[var(--chart-yellow)]" />
-          </div>{" "}
-          <div className="mt-1.5 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm font-semibold">
-            <span data-peer-side="decided">
-              Decided
-              {yoursDecided ? you : null}
-            </span>{" "}
-            <span data-peer-side="waiting">
-              Still waiting
-              {peers.standing === "waiting" ? you : null}
-            </span>
-          </div>
+        <div className="mt-4">
+          <ChartTips label="How much of your filing month is decided">
+            <div role="img" aria-label={`${decided}% decided, ${100 - decided}% still waiting`} data-tip={`${decided}% decided\n${100 - decided}% still waiting`} className="relative flex h-9 border-2 border-foreground">
+              <span className="bg-[var(--chart-green)]" style={{ width: `${decided}%` }} />{" "}
+              <span className="flex-1 bg-[var(--chart-yellow)]" />{" "}
+              <span aria-hidden="true" className="absolute inset-y-0 left-2 flex items-center text-base font-bold text-black">{`${decided}% decided`}</span>
+            </div>
+          </ChartTips>{" "}
+          {yours ? (
+            <p className="mt-2 text-sm font-semibold" data-peer-side={peers.standing === "waiting" ? "waiting" : "decided"}>
+              <span className="border-2 border-foreground bg-primary px-1.5 text-primary-foreground">{yours}</span>
+            </p>
+          ) : null}
         </div>
       )}{" "}
       <p className="mt-3 text-base leading-relaxed">
@@ -981,6 +975,12 @@ function LineBar({ r }: { r: FinalActionReading }) {
           ) : null}{" "}
           <YouPost at={pic.you} />
         </div>{" "}
+        {pic.kind === "date" ? (
+          <div className="mt-1 flex justify-between gap-4 text-sm font-semibold">
+            <span>Reached by the cutoff</span>{" "}
+            <span>Still waiting</span>
+          </div>
+        ) : null}{" "}
         <div className="relative mt-3 h-7">
           <YouChip at={pic.you} anchor={pic.youAnchor}>
             <span className="font-mono text-sm">{shortDate(r.priorityDate) ?? r.priorityDate}</span>

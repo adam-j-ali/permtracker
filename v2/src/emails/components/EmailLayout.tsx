@@ -84,7 +84,7 @@ const DARK_MODE_STYLES = [
   "  .em-text { color: #fafafa !important; }",
   "  .em-text-body { color: #d4d4d8 !important; }",
   "  .em-text-secondary { color: #a1a1aa !important; }",
-  "  .em-text-muted { color: #71717a !important; }",
+  "  .em-text-muted { color: #a1a1aa !important; }",
   // Links
   "  .em-link { color: #d4d4d8 !important; }",
   "  .em-link-blue { color: #60a5fa !important; }",

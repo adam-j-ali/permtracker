@@ -177,14 +177,20 @@ function laneOf(c: CaseRow, today: string): JourneyLane {
  * A share used, as a bar: drawn only, its words beside it in the card (aria-hidden). Green for time in a status
  * (the H-1B's six years), the warning colour for an allowance spent (OPT's days without a job).
  */
-function UsedBar({ share, tone = "green" }: { share: number; tone?: "green" | "warn" }): ReactNode {
+function UsedBar({ share, tone = "green", ends }: { share: number; tone?: "green" | "warn"; /** What the bar's left and right ends stand for. */ ends: [string, string] }): ReactNode {
   return (
-    <div aria-hidden="true" className="mt-2 flex h-3 border-2 border-foreground">
+    <div aria-hidden="true" className="mt-2">
+    <div className="flex h-3 border-2 border-foreground">
       <span
         className={tone === "warn" ? "bg-[var(--data-warn)]" : "bg-[var(--chart-green)]"}
         style={{ width: `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%` }}
       />{" "}
       <span className="flex-1 bg-card" />
+    </div>{" "}
+    <div className="mt-1 flex justify-between gap-4 text-sm text-muted-foreground">
+      <span>{ends[0]}</span>{" "}
+      <span className="text-right">{ends[1]}</span>
+    </div>
     </div>
   );
 }
@@ -203,7 +209,7 @@ export function OptCard({ c, visa }: { c: CaseRow; visa: CaseRow | null }): Reac
       <h2 id="your-opt" className={SECTION_TITLE}>
         <KeepWhole>Your OPT</KeepWhole>
       </h2>{" "}
-      {running ? <UsedBar share={k.used / k.limit} tone="warn" /> : null}{" "}
+      {running ? <UsedBar share={k.used / k.limit} tone="warn" ends={["0 days", `${k.limit} days`]} /> : null}{" "}
       {k ? (
         <OptClockLines caseData={c} className="mt-4" />
       ) : (
@@ -312,7 +318,7 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
               <KeepWhole>{recaptured > 0 ? `with ${recaptured} days recaptured` : "from your first day in H-1B status"}</KeepWhole>
             </span>
           </p>{" "}
-          {used !== null ? <UsedBar share={used} /> : null}
+          {used !== null ? <UsedBar share={used} ends={["Your first day", "Six years used"]} /> : null}
         </div>
       ) : null}{" "}
       {compact ? null : (

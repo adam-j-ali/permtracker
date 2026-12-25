@@ -76,9 +76,6 @@ function ChecklistFrame({ done: stepsDone, total: steps, children }: { done: num
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-sm font-semibold">
             {done}/{total} complete
-          </span>{" "}
-          <span className="text-sm text-muted-foreground">
-            {progressPercent}%
           </span>
         </div>
         <div className="h-1.5 bg-muted">
