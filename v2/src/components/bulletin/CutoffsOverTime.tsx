@@ -9,11 +9,12 @@
  * fails says so and leaves the drawing that was there.
  */
 import { useEffect, useId, useRef, useState } from "react";
-import { CheckIcon } from "@phosphor-icons/react";
 
 import { usePickedLine } from "@/components/bulletin/PickedLine";
 import { ChartTips } from "@/components/data/ChartTips";
 import { TrendChip } from "@/components/data/FigureRow";
+import { ChoiceRow } from "@/components/ui/choice-row";
+import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
 import {
   cellsFor,
@@ -21,14 +22,16 @@ import {
   LINE_COUNTRIES,
   periodMove,
   stepRuns,
-  timesBack,
+  timesBackOrShut,
   unpackLine,
   type BulletinLine,
   type LineCells,
   type PackedLine,
 } from "@/lib/bulletinLineHistory";
-import { bulletinMonthLabel, CATEGORY_LABEL, COUNTRY_LABEL, cutoffLabel, trendOfMove } from "@/lib/bulletinNext";
+import { bulletinMonthLabel, CATEGORY_LABEL, COUNTRY_LABEL, cutoffLabel } from "@/lib/bulletinNext";
+import { spanWords } from "@/lib/dolFormat";
 import { FIELD_BOX } from "@/lib/fieldBox";
+import { dataFetch } from "@/lib/net/dataFetch";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { parseCutoff, type CountryKey } from "@/lib/perm";
 import { cn } from "@/lib/utils";
@@ -50,35 +53,17 @@ const PERIODS: readonly { years: number | null; label: string }[] = [
   { years: null, label: "All" },
 ];
 
-/** Each country keeps one colour and one mark in every view. */
+/** Each country keeps one colour and one mark in every view; the colours are the line charts' own (SeriesLines). */
 const LOOK: Record<CountryKey, { ink: string; mark: string }> = {
   worldwide: { ink: "text-foreground", mark: "rounded-full" },
-  china: { ink: "text-data-bad-ink", mark: "" },
   india: { ink: "text-data-info-ink", mark: "rotate-45" },
-  mexico: { ink: "text-data-warn-ink", mark: "rounded-full !bg-card !border-[3px] !border-current" },
+  china: { ink: "text-data-warn-ink", mark: "" },
   philippines: { ink: "text-data-purple-ink", mark: "!bg-card !border-[3px] !border-current" },
+  mexico: { ink: "text-data-good-ink", mark: "rounded-full !bg-card !border-[3px] !border-current" },
 };
 
 function Mark({ country, className }: { country: CountryKey; className?: string }) {
   return <span aria-hidden="true" className={cn("block size-3 border border-current bg-current", LOOK[country].ink, LOOK[country].mark, className)} />;
-}
-
-/** A button of a group where the pressed one is picked. */
-function Choice({ on, onClick, children, disabled }: { on: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-2 border-2 px-3 text-base font-semibold",
-        on ? "border-foreground bg-card shadow-hard-sm" : "border-border bg-muted text-muted-foreground",
-      )}
-    >
-      {children}
-    </button>
-  );
 }
 
 const keyOf = (category: string, country: CountryKey) => `${category}:${country}`;
@@ -142,7 +127,7 @@ export function CutoffsOverTime({
       const [cat, country] = key.split(":") as [string, CountryKey];
       void (async () => {
         try {
-          const res = await fetch(`/api/bulletin-line?set=employment&category=${cat}&country=${country}`);
+          const res = await dataFetch(`/api/bulletin-line?set=employment&category=${cat}&country=${country}`);
           const body = (await res.json()) as { ok: boolean; line?: BulletinLine };
           if (!res.ok || !body.ok || !body.line) throw new Error("no line");
           const cells = cellsOf(body.line);
@@ -173,42 +158,42 @@ export function CutoffsOverTime({
             ))}
           </select>
         </div>{" "}
-        <div role="group" aria-label="Chart" className="flex flex-wrap gap-2">
-          {CHARTS.map((c) => (
-            <Choice key={c.key} on={chart === c.key} onClick={() => setChart(c.key)}>
-              {c.label}
-            </Choice>
-          ))}
-        </div>
+        <ChoiceRow label="Chart" hideLabel options={CHARTS.map((c) => ({ value: c.key, label: c.label }))} value={chart} onChange={setChart} />
       </div>{" "}
       <div role="group" aria-label="Countries of birth" className="mt-4 flex flex-wrap gap-2">
         {LINE_COUNTRIES.map((c) => {
           const on = countries.includes(c);
           return (
-            <Choice
+            <button
               key={c}
-              on={on}
+              type="button"
+              aria-pressed={on}
               // The last one stays on: an empty chart says nothing.
               disabled={on && countries.length === 1}
               onClick={() => setOwnCountries(on ? countries.filter((x) => x !== c) : LINE_COUNTRIES.filter((x) => x === c || countries.includes(x)))}
+              className={cn(choiceVariants({ on }), "inline-flex items-center gap-2")}
             >
-              <Mark country={c} className={on ? undefined : "opacity-40"} /> {COUNTRY_LABEL[c]}
-              {on ? <CheckIcon weight="bold" aria-hidden="true" className="size-4" /> : null}
-            </Choice>
+              {/* The mark keeps its own ground, so its colour reads on the lime. */}
+              <span className="grid size-5 shrink-0 place-items-center bg-card">
+                <Mark country={c} />
+              </span>{" "}
+              {COUNTRY_LABEL[c]}
+            </button>
           );
         })}
       </div>{" "}
-      <div role="group" aria-label="Period" className="mt-4 flex flex-wrap gap-2">
-        {PERIODS.map((p) => (
-          <Choice key={p.label} on={years === p.years} onClick={() => setYears(p.years)}>
-            {p.label}
-          </Choice>
-        ))}
-      </div>{" "}
-      <p role="status" className={cn("text-base font-semibold", failed || missing.length > 0 ? "mt-4" : "sr-only")}>
-        {failed ? "Those cutoffs couldn't be read, so the chart still shows your last pick." : missing.length > 0 ? "Reading the bulletins..." : ""}
+      <ChoiceRow
+        label="Period"
+        hideLabel
+        className="mt-4"
+        options={PERIODS.map((p) => ({ value: String(p.years), label: p.label }))}
+        value={String(years)}
+        onChange={(v) => setYears(PERIODS.find((p) => String(p.years) === v)!.years)}
+      />{" "}
+      <p role="status" className={cn("text-base font-semibold", missing.length > 0 ? "mt-4" : "sr-only")}>
+        {missing.length === 0 ? "" : failed ? "Those cutoffs couldn't be read, so the chart still shows your last pick." : "Reading the bulletins..."}
       </p>{" "}
-      {failed ? (
+      {failed && missing.length > 0 ? (
         <button type="button" onClick={() => setAttempt((n) => n + 1)} className="link inline-flex min-h-11 items-center text-base">
           Try again
         </button>
@@ -232,6 +217,15 @@ export function dateTicks(lo: number, hi: number): { at: number; label: string }
     if (index % every === 0) out.push({ at: day(`${month}-01`), label: every >= 12 ? month.slice(0, 4) : shortMonthName(month) });
   }
   return out;
+}
+
+/** How often the line went back and how often it shut, said apart. */
+function backWords({ back, shut }: { back: number; shut: number }): string {
+  const times = (n: number) => (n === 1 ? "once" : `${formatInt(n)} times`);
+  if (back && shut) return `Went back ${times(back)} and shut ${times(shut)}.`;
+  if (back) return `Went back ${times(back)}.`;
+  if (shut) return `Shut ${times(shut)}.`;
+  return "Never went back or shut.";
 }
 
 function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<string, LineCells>; newest: string }) {
@@ -266,8 +260,6 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
   const y = (iso: string | null) => (iso === null ? CURRENT_AT : Math.round((top + (1 - (day(iso) - lo) / (hi - lo)) * (98 - top)) * 100) / 100);
   const yTicks = dates.length > 0 ? dateTicks(lo, hi) : [];
   const xTicks = [...new Set([0, Math.round((n - 1) / 3), Math.round(((n - 1) * 2) / 3), n - 1])];
-  // A mark each bulletin while they stay apart; on a long view, one a year.
-  const every = n <= 40 ? 1 : 12;
   const word = (cell: string) => cutoffLabel(parseCutoff(cell));
   const chartName = CHARTS.find((c) => c.key === view.chart)!.label;
   const label = `${CATEGORY_LABEL[view.category] ?? view.category}, ${chartName.toLowerCase()} cutoffs by country, ${bulletinMonthLabel(from)} to ${bulletinMonthLabel(newest)}`;
@@ -310,17 +302,18 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
                 />
               ))}
             </svg>
-            {rows.flatMap((r) =>
-              r.cells.map((cell, i) => {
-                const p = parseCutoff(cell);
-                if (!p || p.kind === "unavailable" || (n - 1 - i) % every !== 0) return null;
-                return (
-                  <span key={`${r.country}-${months[i]}`} className="absolute -ml-1.5 -mt-1.5" style={{ left: `${x(i)}%`, top: `${y(p.kind === "date" ? p.iso : null)}%` }}>
-                    <Mark country={r.country} />
-                  </span>
-                );
-              }),
-            )}
+            {/* A mark where a run of the line starts and on the newest bulletin: between them the steps speak. */}
+            {rows.flatMap((r) => {
+              const runs = stepRuns(r.cells);
+              const newestDrawn = runs.at(-1)?.at(-1);
+              const at = runs.map((run) => ({ i: run[0]!.start, iso: run[0]!.iso }));
+              if (newestDrawn?.end === n && !at.some((m) => m.i === n - 1)) at.push({ i: n - 1, iso: newestDrawn.iso });
+              return at.map(({ i, iso }) => (
+                <span key={`${r.country}-${months[i]}`} data-mark={r.country} className="absolute -ml-1.5 -mt-1.5" style={{ left: `${x(i)}%`, top: `${y(iso)}%` }}>
+                  <Mark country={r.country} />
+                </span>
+              ));
+            })}
             {/* One full-height target a bulletin, over the lines. */}
             <div className="absolute inset-0 flex">
               {months.map((m, i) => (
@@ -350,9 +343,16 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
       <ul className="mt-6 border-t-2 border-border">
         {rows.map((r) => {
           const moved = periodMove(r.span);
-          const back = timesBack(r.span);
-          const trend = moved === null || moved === 0 ? null : trendOfMove(moved > 0 ? "advanced" : "retrogressed", moved);
           const since = shortMonthName(months[r.start]!);
+          const ends = [parseCutoff(r.span[0]), parseCutoff(r.span.at(-1))].map((c) => (c?.kind === "date" ? c.iso : ""));
+          const trend =
+            moved === null || moved === 0
+              ? null
+              : {
+                  dir: moved > 0 ? ("up" as const) : ("down" as const),
+                  tone: moved > 0 ? ("good" as const) : ("bad" as const),
+                  text: `Moved ${moved > 0 ? "forward" : "back"} ${spanWords(ends[0]!, ends[1]!)}`,
+                };
           return (
             <li key={r.country} data-row={r.country} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border py-3">
               <span className="flex min-w-48 items-center gap-2 text-base font-bold">
@@ -370,7 +370,7 @@ function Drawing({ view, lines, newest }: { view: View; lines: ReadonlyMap<strin
                         : `since the ${since} bulletin.`,
                   )}
                 </span>{" "}
-                <span className="text-soft">{back === 0 ? "Never went back or shut." : `Went back or shut ${formatInt(back)} ${back === 1 ? "time" : "times"}.`}</span>
+                <span className="text-soft">{backWords(timesBackOrShut(r.span))}</span>
               </span>
             </li>
           );
