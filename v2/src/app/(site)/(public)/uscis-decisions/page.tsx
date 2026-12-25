@@ -10,6 +10,7 @@
  * filtered address is kept out of search engines; the plain page stays found.
  */
 
+import { StageClosingBox } from "@/components/tools/StageNextStep";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -168,13 +169,16 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
     <>
       {dataset ? <JsonLdScript schema={dataset} /> : null}
       {days.length === 0 ? (
+        <>
         <p className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base">
           The sample&apos;s decisions load overnight. Until then, see{" "}
           <Link href="/uscis-receipt-blocks" className="link">
             where each receipt block stands
           </Link>
           .
-        </p>
+        </p>{" "}
+        <StageClosingBox stage="uscis" source="uscis-decisions" className="mt-8 max-w-5xl" />
+        </>
       ) : (
         <>
           {gone ? (
@@ -267,6 +271,8 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                 skipped. Under the day's totals, so the answer keeps its place on a phone's first screen. */}
             {quiet ? <p className="mt-3 text-base text-soft">{quiet}</p> : null}
           </section>{" "}
+          {/* The reader's own case, right under the day's totals. */}
+          <StageClosingBox stage="uscis" source="uscis-decisions" className="mt-8 max-w-5xl" />{" "}
           <section aria-labelledby="filters-title" className="mt-8 space-y-5">
             <h2 id="filters-title" className={CARD_TITLE}>
               Narrow it down

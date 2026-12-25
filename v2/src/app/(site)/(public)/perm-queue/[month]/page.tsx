@@ -335,6 +335,15 @@ export default async function CohortPage({
         />
       </header>{" "}
 
+      {/* What most visitors to a month page want next: their own case, right under the month's answer, and an email
+          when DOL gets to their month. */}
+      <CaseNextStep
+        question={`Filed in ${label}?`}
+        extra={awaitingDol ? { href: "#queue-alert", label: `Or get an email when DOL reaches ${label}` } : null}
+        source="queue-month-page"
+        className="mt-8"
+      />{" "}
+
       {detail && dolDecisions(detail.days) >= 50 ? <MonthActivity detail={detail} label={label} month={month} reading={reading} /> : null}{" "}
 
       {!MIRROR_COMPLETE ? (
@@ -366,15 +375,6 @@ export default async function CohortPage({
       {detail?.employers ? <MonthEmployers label={label} top={topEmployers} total={detail.employers.total} /> : null}{" "}
 
       {numberSplit ? <NumberMonthLine split={numberSplit} label={label} className="mt-6 text-base leading-relaxed text-soft" /> : null}{" "}
-
-      {/* What most visitors to a month page want next: their own case, and
-          an email when DOL gets to their month. */}
-      <CaseNextStep
-        question={`Filed in ${label}?`}
-        extra={awaitingDol ? { href: "#queue-alert", label: `Or get an email when DOL reaches ${label}` } : null}
-        source="queue-month-page"
-        className="mt-6"
-      />{" "}
 
       <details className="group mt-6 bg-sage">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-heading text-lg font-bold [&::-webkit-details-marker]:hidden">

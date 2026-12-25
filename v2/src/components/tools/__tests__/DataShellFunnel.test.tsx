@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 const { DataShell } = await import("../DataShell");
 const { SECTIONS, CALCULATOR_PAGES } = await import("@/lib/siteMap");
 
-const OWN_BOX = ["/perm-case-status", "/perm-case-alerts", "/case-search", "/uscis-case-status", "/visa-bulletin", "/tools/i485-queue-position", "/eb-1-green-card", "/h-4-visa"];
+const OWN_BOX = ["/perm-case-status", "/perm-case-alerts", "/case-search", "/uscis-case-status", "/visa-bulletin", "/tools/i485-queue-position", "/eb-1-green-card", "/h-4-visa", "/uscis-decisions", "/i485-by-field-office", "/perm-rfi-audit"];
 const BOXES = ["Check your case", "Check a USCIS receipt", "Visa bulletin alert", "Consulates and the National Visa Center"];
 const endsWithCaseBlock = (path: string) => {
   nav.path = path;
@@ -40,7 +40,11 @@ describe("the end of every data page", () => {
     expect(endsWithCaseBlock(href)).toBe(true);
   });
 
-  it.each([...OWN_BOX, "/today", "/perm-employers/adobe-inc", "/perm-queue/2025-11"])("%s leads with its own box instead", (href) => {
+  it.each([...OWN_BOX, "/today", "/perm-employers/adobe-inc", "/perm-queue/2025-11", "/perm-rfi-audit/application-on-hold"])("%s leads with its own box instead", (href) => {
     expect(endsWithCaseBlock(href)).toBe(false);
+  });
+
+  it.each(["/perm-queue/2025-11/03", "/i485-by-field-office/hartford-connecticut", "/uscis-decisions/i-485"])("%s has none of its own, so the frame closes it", (href) => {
+    expect(endsWithCaseBlock(href)).toBe(true);
   });
 });

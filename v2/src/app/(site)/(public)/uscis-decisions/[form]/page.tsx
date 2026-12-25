@@ -139,19 +139,6 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           .
         </p>
       )}{" "}
-      {turn && doc ? <WhoseTurnNow form={form} slug={slug} month={doc.month} turn={turn} linked={linked} pace={pace} address={`${SITE_URL}${path}`} premium={offersPremium(form)} /> : null}{" "}
-      {overTime && decisionsReach(overTime) ? (
-        <section id="any-time" aria-labelledby="any-time-title" className="mt-12 scroll-mt-24">
-          <h2 id="any-time-title" className={SECTION_TITLE}>
-            <KeepWhole>{`${form} approvals over any time`}</KeepWhole>
-          </h2>{" "}
-          <div className="mt-4">
-            <SearchParamsBoundary>
-              <DecisionsOverTime standing={overTime} others={countedForms} evidence={evidenceShares(rfe)} />
-            </SearchParamsBoundary>
-          </div>
-        </section>
-      ) : null}{" "}
       <section aria-labelledby="yours-title" className="mt-12 max-w-3xl">
         <h2 id="yours-title" className={SECTION_TITLE}>
           Waiting on yours?
@@ -169,6 +156,21 @@ export default async function FormApprovalsPage({ params }: { params: Params }) 
           <MonthFollowForm forms={[{ form, name: form, months }]} source="uscis-month-so-far" className="mt-6 border-2 border-border bg-card p-5" />
         ) : null}
       </section>{" "}
+
+      {turn && doc ? <WhoseTurnNow form={form} slug={slug} month={doc.month} turn={turn} linked={linked} pace={pace} address={`${SITE_URL}${path}`} premium={offersPremium(form)} /> : null}{" "}
+      {overTime && decisionsReach(overTime) ? (
+        <section id="any-time" aria-labelledby="any-time-title" className="mt-12 scroll-mt-24">
+          <h2 id="any-time-title" className={SECTION_TITLE}>
+            <KeepWhole>{`${form} approvals over any time`}</KeepWhole>
+          </h2>{" "}
+          <div className="mt-4">
+            <SearchParamsBoundary>
+              <DecisionsOverTime standing={overTime} others={countedForms} evidence={evidenceShares(rfe)} />
+            </SearchParamsBoundary>
+          </div>
+        </section>
+      ) : null}{" "}
+      
       {pace ? <MonthDays pace={pace} official={official} /> : null}{" "}
       <MovesByDay doc={moves} form={form} className="mt-12" />{" "}
       <DecisionLetters doc={letters} rfe={rfe} form={form} className="mt-12" />{" "}
