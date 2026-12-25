@@ -19,7 +19,7 @@ export function LayoffYearEmployers({ byYear, newest }: { byYear: LayoffDoc["top
   return (
     <div className="mt-6">
       <ChoiceBox label="An earlier fiscal year" value={fy} onChange={(v) => patchAddress({ fy: v || null })}>
-        <option value="">{"The newest year, as above "}</option>
+        <option value="">{"Newest year, as above "}</option>
         {years.map((y) => (
           <option key={y} value={y}>{`FY${y} `}</option>
         ))}

@@ -272,10 +272,14 @@ export default async function PermCasesPage() {
               law firm table
             </Link>{" "}
             and the{" "}
-            <PendingLink href="/perm-employers" className="link">
-              sponsor table
-            </PendingLink>
-            , and each one links straight back into these cases.
+            {/* The comma stays on the link's line. */}
+            <span className="whitespace-nowrap">
+              <PendingLink href="/perm-employers" className="link">
+                sponsor table
+              </PendingLink>
+              ,
+            </span>{" "}
+            and each one links straight back into these cases.
           </p>
         </div>
       </section>

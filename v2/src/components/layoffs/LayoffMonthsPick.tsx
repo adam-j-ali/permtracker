@@ -17,7 +17,7 @@ export function LayoffMonthsPick({ months }: { months: LayoffMonth[] }) {
   const noEnded = outcomeTotal(sum.noOutcomes);
   return (
     <div className="mt-8">
-      <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every fiscal year, as above" label="Pick the months of decisions" />{" "}
+      <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every year, as above" label="Pick the months of decisions" />{" "}
       {span ? (
         <div className="mt-4 border-2 border-border bg-card p-4" aria-live="polite">
           <p className="text-lg leading-relaxed">
