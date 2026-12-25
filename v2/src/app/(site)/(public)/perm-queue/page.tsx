@@ -15,6 +15,7 @@ import { PermBoard } from "@/components/board/perm/PermBoard";
 import { SectionNext } from "@/components/board/perm/BoardParts";
 import { DecisionsSection } from "@/components/board/perm/DecisionsSection";
 import { FilingsSection } from "@/components/board/perm/FilingsSection";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 // NOT "PERM Queue, Live": these are the statuses the last sweep saw rather
 // than a live reading, and the title is the loudest place the page could
@@ -93,6 +94,7 @@ export default async function PermQueuePage() {
               { href: "/pwd-cases", label: "Wage requests waiting at DOL" },
             ]}
           />{" "}
+          <GuidesFor page="/perm-queue" skip={["reading-the-perm-data"]} />{" "}
         </>
       }
     />

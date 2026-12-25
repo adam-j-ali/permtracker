@@ -14,6 +14,7 @@ import { MIN_FOR_MEDIAN } from "@/lib/wageStats";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * Compare my offer.
@@ -97,6 +98,7 @@ export default async function CompareMyOfferPage() {
         <FaqList items={FAQS} />
       </section>
 
+      <GuidesFor page="/tools/compare-my-offer" skip={["salary-high-enough-perm-h1b"]} />{" "}
       <DataProvenance datasets={["lca-disclosure", "perm-cases"]} />
 
       <ToolPageFooter

@@ -21,6 +21,7 @@ const PERIOD_BOUND = new Set([
   "dol-perm-file-fy2026-q3",
   "dol-perm-file-fy2026-q4",
   "h1b-sponsors-layoff-notices-october-2026",
+  "companies-sponsoring-most-green-cards",
 ]);
 
 /** Evergreen articles that name the current year, refreshed each January. */

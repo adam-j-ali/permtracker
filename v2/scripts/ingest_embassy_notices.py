@@ -6,9 +6,9 @@
 
 WHERE IT COMES FROM (Nov 4 2026). Each embassy's site is WordPress, and WordPress serves a feed of every
 category: /category/visas/feed/ is the site's Visas posts, newest ten first, each with its title, link,
-date, categories and an excerpt. The 20 embassies (scripts/data/embassy_feeds.json) are the consulates that
-issued the most employment-based immigrant visas from March 2025 to February 2026 in State's own monthly
-files, Manila first. Every usembassy.gov site answers scripts with CloudFront's 403 ("Technical
+date, categories and an excerpt. The 26 embassies (scripts/data/embassy_feeds.json) are the 20 whose
+consulates issued the most employment-based immigrant visas from March 2025 to February 2026 in State's own
+monthly files, Manila first, and six more that issued the most of every kind. Every usembassy.gov site answers scripts with CloudFront's 403 ("Technical
 Difficulties"), so the feeds are read in a browser, where they load like any page: each feed and its
 robots.txt are read from the embassy's own origin, and the lot is handed over in one copy:
 

@@ -15,6 +15,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getWageCodesTotals } from "@/lib/db/wageCodes";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * DOL's four prevailing wage levels for an occupation in an area, read live
@@ -89,6 +90,7 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
         <FaqList items={FAQS} />
       </section>
+      <GuidesFor page="/tools/wage-levels" />{" "}
       <ToolPageFooter
         currentHref="/tools/wage-levels"
         reading={[

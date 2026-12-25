@@ -1,7 +1,7 @@
 import { cache, Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -25,7 +25,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
-import { statusAnchor, whatToDo } from "@/lib/uscis/statusGroups";
+import { statusAnchor, whatToDo, isStatusAnchor } from "@/lib/uscis/statusGroups";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { entriesFor, groupOf, mainPath, nextSentence, nextShare, type NextEntry } from "@/lib/uscisNext";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
@@ -53,8 +53,13 @@ export async function generateStaticParams() {
 /** The page for an address; a 308 for the other wording of one, a 404 for any other. */
 async function statusFor(params: Promise<{ status: string }>) {
   const doc = await getDoc();
-  const found = statusAt(doc, (await params).status);
-  if (!found || !doc) notFound();
+  const { status } = await params;
+  const found = statusAt(doc, status);
+  if (!found || !doc) {
+    // A status too rare for a page of its own opens at its place on the list. Never a 308: it may earn a page later.
+    if (isStatusAnchor(status)) redirect(`${INDEX}#${status}`);
+    notFound();
+  }
   if ("to" in found) permanentRedirect(found.to);
   return { doc, page: found.page };
 }

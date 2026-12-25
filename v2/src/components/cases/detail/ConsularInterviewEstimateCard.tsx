@@ -18,6 +18,7 @@ import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
 import { CONSULAR_DETAILS_OPEN } from "@/lib/perm";
 
 import { longDate } from "@convex/lib/months";
+import { postNameFromSlug } from "@convex/lib/consularReport";
 import { reconsiderBy, refusalGroundLabel, refusalGroundWaivable, standingVisaRefusal } from "@convex/lib/visaRefusal";
 import { easternDay } from "@convex/lib/time";
 
@@ -66,7 +67,7 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
         </h2>{" "}
         {post ? (
           <Link href={postHref} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
-            {scheduling?.name ?? post}
+            {scheduling?.name ?? postNameFromSlug(post)}
           </Link>
         ) : null}
       </div>

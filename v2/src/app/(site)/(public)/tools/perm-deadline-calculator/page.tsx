@@ -14,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { reminderDaysInWords } from "@convex/lib/userDefaults";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * Public PERM deadline calculator.
@@ -129,6 +130,7 @@ export default function PermDeadlineCalculatorPage() {
         <p className="mt-3 text-sm text-muted-foreground">Free, and there’s no case limit.</p>
       </section>
 
+      <GuidesFor page="/tools/perm-deadline-calculator" skip={["perm-recruitment-checklist", "tracking-perm-deadlines"]} />{" "}
       <ToolPageFooter
         currentHref={"/tools/perm-deadline-calculator"}
         reading={[

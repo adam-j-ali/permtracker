@@ -387,7 +387,7 @@ describe("what comes next after a USCIS receipt moves", () => {
 
   it("never says USCIS publishes a decision time for a form it posts none for", () => {
     const none = FORM_PAGES.filter((p) => p.noTime).map((p) => p.form);
-    expect(none).toEqual(["I-589"]);
+    expect(none).toEqual(["I-589", "N-648"]);
     for (const f of none) expect(JSON.stringify(one(f, "neutral", false))).toContain("USCIS posts no processing time for this form.");
   });
 });

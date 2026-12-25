@@ -541,6 +541,8 @@ export const USCIS_FORMS_WITH_PAGES: readonly string[] = [
   "I-914",
   "I-918",
   "N-565",
+  "N-336",
+  "N-648",
   "N-600",
   "I-102",
   "I-600",
@@ -632,12 +634,12 @@ function waitStep(form: string | null): NextStep {
   if (form === "I-140") {
     return { title: "How long the I-140 takes", body: "USCIS publishes its own figures, and premium processing runs on a clock of its own.", link: NEXT_LINKS.i140Wait };
   }
-  // USCIS posts no processing time for the asylum application: its page has what's waiting and completed instead.
-  if (form === "I-589") {
+  // USCIS posts no processing time for these: their pages have what's waiting and completed instead.
+  if (form === "I-589" || form === "N-648") {
     return {
-      title: "How many I-589s are waiting",
+      title: `How many ${form}s are waiting`,
       body: "USCIS posts no processing time for this form. It does publish how many are waiting and how many it completes.",
-      link: { href: at(`${NEXT_PATHS.uscisTimes}/i-589`), text: "The I-589, in USCIS's own figures" },
+      link: { href: at(`${NEXT_PATHS.uscisTimes}/${form.toLowerCase()}`), text: `The ${form}, in USCIS's own figures` },
     };
   }
   if (form && USCIS_FORMS_WITH_PAGES.includes(form)) {

@@ -187,6 +187,7 @@ import { FEE_SCHEDULE, isPremiumForm } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 import { Spark } from "@/components/data/FigureVisual";
 import { countTrend, sparkInk } from "@/lib/figureTrend";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -1546,15 +1547,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}{" "}
           {sampleSection}{" "}
           {sampleShown ? null : waitsPart}{" "}
-          {/* Read and empty for this form: say why, so a missing part never looks like none were filed. */}
-          {sample && !sampleShown && !paperDoc ? (
-            <p className="mt-6 max-w-3xl text-base leading-relaxed">
-              <KeepWhole>{`Our daily sample has no figures by filing month for the ${page.form}. It counts months for online (IOE) filings only, and paper filings by receipt block.`}</KeepWhole>{" "}
-              <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center font-bold">
-                See the receipt blocks
-              </Link>
-            </p>
-          ) : null}{" "}
           {/* People who filed theirs, right under where USCIS has got: what's around a reader's own case comes
               before the long record. */}
           {reported}{" "}
@@ -2084,6 +2076,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       }
       sources={
         <>
+  <GuidesFor page={`/uscis-processing-times/${page.slug}`} />{" "}
   <DataProvenance
     datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(isI140 ? (["uscis-i140-counts"] as const) : []), ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : [])]}
   />

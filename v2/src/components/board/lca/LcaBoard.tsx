@@ -37,6 +37,7 @@ import { lcaRecords } from "@/lib/step/lcaRecords";
 import { LCA_STEP } from "@/lib/step/schemes";
 import { easternDay } from "@/lib/time";
 import { longDate } from "@convex/lib/months";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * The H-1B LCA board (U1 stage 4, Dec 2026): one page for where DOL is in the LCA line, what it decided today, every
@@ -363,6 +364,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
       sources={
         <>
           <StepBothSources here="/lca-cases" groups={["h1b"]} />{" "}
+          <GuidesFor page="/lca-cases" />{" "}
           <DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]} className="mt-8 border-t-2 border-border pt-4" />
         </>
       }

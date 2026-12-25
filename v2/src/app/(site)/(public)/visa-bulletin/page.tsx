@@ -72,6 +72,7 @@ import ShareButtons from "@/components/content/ShareButtons";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 const TITLE = "The Next Visa Bulletin, From Every Past One";
 const DESCRIPTION =
@@ -561,6 +562,7 @@ export default async function VisaBulletinPage() {
         <ShareButtons title={`${monthLabel(last.bulletinMonth)} visa bulletin`} url="/visa-bulletin" />
       </div>{" "}
       <StepBothSources here="/visa-bulletin" groups={["i485", "consular"]} />{" "}
+      <GuidesFor page="/visa-bulletin" skip={["how-the-visa-bulletin-works", "when-does-the-visa-bulletin-come-out"]} />{" "}
       <DataProvenance
         datasets={["visa-bulletin", "i485-inventory"]}
         limits="A past move doesn't say what the next bulletin will do, and a date that reaches yours isn't an approval."

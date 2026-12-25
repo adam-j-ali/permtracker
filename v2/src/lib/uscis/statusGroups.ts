@@ -301,6 +301,12 @@ export function filingRejected(status: unknown): boolean {
 /** A status's place on /uscis-case-statuses. */
 export const statusAnchor = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/** Whether an address names one of USCIS's statuses, with a page of its own or only a place on the list. */
+export const isStatusAnchor = (slug: string): boolean => USCIS_STATUS_GROUPS.some((g) => g.titles.some((t) => statusAnchor(t) === slug));
+
+/** Where a status is explained: its own page, which opens its place on the list when it has none. */
+export const statusPath = (title: string): string => `/uscis-case-statuses/${statusAnchor(title)}`;
+
 /** A status's own line, apart from its group's; null when the group's is all there is to say. */
 export const ownNext = (title: string): string | null => STATUS_NEXT[title] ?? null;
 

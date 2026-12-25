@@ -84,7 +84,7 @@ export default async function Eb2VsEb3Page() {
       <p className="mt-8 max-w-3xl text-base leading-relaxed">
         <KeepWhole>{"How many PERM jobs meet the EB-2 bar, and which line I-140s went to, country by country:"}</KeepWhole>{" "}
         <Link href="/blog/eb2-vs-eb3-by-the-numbers" className="link font-bold">
-          <KeepWhole>{"EB-2 or EB-3: what the PERM line and the bulletin show"}</KeepWhole>
+          <KeepWhole>{"EB-2 vs EB-3 in live figures: jobs and lines"}</KeepWhole>
         </Link>
         .
       </p>{" "}

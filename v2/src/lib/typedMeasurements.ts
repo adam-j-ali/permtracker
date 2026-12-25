@@ -278,6 +278,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/lib/queueAhead.ts", CUT_OFF, "ANOMALY_RATIO"),
   ...not("src/lib/reportedCases.ts", FLOOR, "MEDIAN_FROM"),
   ...not("src/lib/scorecard/alarms.ts", OUR_WORK, "BACKTEST_DAYS"),
+  ...not("src/lib/scorecard/score.ts", CUT_OFF, "MAX_OPEN_SHARE"),
   ...not("src/lib/sponsorFinder.ts", "the approval-rate choices a search offers (90, 95 and 99%): a picker's steps", "RATE_STEPS"),
   ...not("src/lib/sponsorFinder.ts", CUT_OFF, "TRANSFER_SHARE", "SENIOR_SHARE"),
   ...not("src/lib/sponsorProfile.ts", FLOOR, "SPONSOR_SHARE_MIN"),

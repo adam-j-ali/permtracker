@@ -33,6 +33,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
 import { easternDay } from "@convex/lib/time";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 /**
  * PERM decision-date calculator.
  *
@@ -193,6 +194,7 @@ export default async function PermTimelineCalculatorPage() {
         </Link>
       </section>
 
+      <GuidesFor page="/tools/perm-timeline-calculator" />{" "}
       <DataProvenance datasets={["perm-cases", "processing-times", "perm-month-stats"]} />
 
 
@@ -201,7 +203,7 @@ export default async function PermTimelineCalculatorPage() {
         currentHref={"/tools/perm-timeline-calculator"}
         reading={[
           { href: "/perm-queue#wait", label: "DOL processing times", note: "DOL's own figures, read hourly on weekdays, with the ones this calculator reads." },
-          { href: "/guides/where-your-filing-month-sits", label: "Where your filing month sits", note: "How many cases are ahead of yours." },
+          { href: "/guides/dol-average-vs-your-wait", label: "Where your filing month sits", note: "How many cases are ahead of yours." },
           { href: "/blog/perm-processing-times-2026", label: "What drives a PERM timeline", note: "Audits, supervised recruitment and the things that take a case out of order." },
         ]}
       />

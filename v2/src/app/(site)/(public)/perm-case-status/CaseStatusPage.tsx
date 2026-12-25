@@ -65,6 +65,7 @@ import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { caseChecksPerDay } from "@/lib/sweepSchedule";
 import { easternDay } from "@convex/lib/time";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * One PERM case number in, everything we can honestly say about it out.
@@ -305,6 +306,7 @@ export async function CaseStatusPage({ raw }: { raw: string | undefined }) {
         <FaqList items={faqs} />
       </section>
 
+      <GuidesFor page="/perm-case-status" />{" "}
       <DataProvenance datasets={["perm-case-status", "perm-cases", "processing-times"]} />
       <MoreText gist="Read from DOL's own case-status search, every case daily. DOL is the authority." className="mt-2">
         <p className="text-sm text-muted-foreground">

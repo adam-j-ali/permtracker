@@ -75,6 +75,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import ShareButtons from "@/components/content/ShareButtons";
 import { PendingLink } from "@/components/ui/pending-link";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * Where every step stands today: the one hub, one place with everything. It
@@ -628,6 +629,7 @@ export default async function TodayPage() {
           <KeepWhole>{"PERM by the numbers: the totals DOL's case records add up to"}</KeepWhole>
         </Link>
       </p>{" "}
+      <GuidesFor page="/today" />{" "}
       <DataProvenance
         datasets={["perm-case-status", "decisions-observed", "pwd-status", "processing-times", "visa-bulletin", "uscis-form-quarters"]}
       />
