@@ -34,10 +34,11 @@ export function O1RfeNote({ caseData, className }: { caseData: Record<string, un
 /**
  * Under an O-1 road's period: where the period on the approval notice stands today, when an extension has to be filed
  * by (convex/lib/o1Road.ts, from 8 CFR 214.2(o)), and the road on to a green card the person can file for themselves,
- * EB-1A, on the site's own page for it.
+ * EB-1A, on the site's own page for it. On a client's case (`client`) the period alone, worded for the person managing it.
  */
-export function O1PeriodNote({ caseData, className }: { caseData: Record<string, unknown>; className?: string }): ReactNode {
-  const lines = o1PeriodLines(caseData, readerToday(), day);
+export function O1PeriodNote({ caseData, client = false, className }: { caseData: Record<string, unknown>; client?: boolean; className?: string }): ReactNode {
+  const lines = o1PeriodLines(caseData, readerToday(), day, client);
+  if (client && lines.length === 0) return null;
   return (
     <div className={cn("space-y-2 text-base leading-relaxed", className)}>
       {lines.map((line, i) => (
@@ -45,7 +46,7 @@ export function O1PeriodNote({ caseData, className }: { caseData: Record<string,
           <KeepWhole>{line}</KeepWhole>
         </p>
       ))}{" "}
-      <O1GreenCardNote />
+      {client ? null : <O1GreenCardNote />}
     </div>
   );
 }

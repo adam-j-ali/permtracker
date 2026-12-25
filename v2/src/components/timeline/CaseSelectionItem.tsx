@@ -13,6 +13,9 @@ export interface CaseForSelection {
   employerName: string;
   /** The name its owner gave the case (convex/lib/caseLabel.ts). */
   roadName?: string;
+  /** The client and DOL's case number, on a case with no name and no employer to go by (convex/lib/caseWhose.ts). */
+  beneficiaryIdentifier?: string;
+  caseNumber?: string;
   positionTitle: string;
   caseStatus: CaseStatus;
   /** What the tag needs to name a road with no I-485 (caseStageVisual). */

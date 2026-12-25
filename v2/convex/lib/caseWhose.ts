@@ -12,7 +12,7 @@
  * employment case of their own, one that holds its category is named by it ("Your EB-5 green card"), so two never
  * read the same.
  */
-import { yourCaseOfKind } from "./caseLabel";
+import { givenNameOf, whoseCaseTitle, yourCaseOfKind } from "./caseLabel";
 import { greenCardKindName, roadNameOf } from "./road/caseRoadView";
 import { caseBasisOf, hasNoGreenCard, isEbCategory, type CaseBasis } from "./perm/greenCard";
 import { CASE_TYPE_LABELS, caseTypeOf, type CaseType } from "./perm/workVisa";
@@ -122,4 +122,22 @@ export function unnamedRowName(c: ListedRow, cases: readonly ListedRow[]): strin
   if (roadNameOf(c, "") || c.employerName) return null;
   if (!isOwnRow(c) && (c.beneficiaryIdentifier || c.caseNumber)) return null;
   return caseNameOf(c, cases).title;
+}
+
+/**
+ * The parts a list that heads its rows with caseTitle needs to name one, the timeline and its picker: a family member's
+ * case by whose it is, the name given to it, or the name its own pages give it. A client's case with no employer carries
+ * its person and number, the next things caseTitle reads; without them two clients' rows both read "Your case".
+ */
+export function rowNameParts(c: ListedRow, cases: readonly ListedRow[]): { roadName?: string; beneficiaryIdentifier?: string; caseNumber?: string } {
+  if (c.householdRole) return { roadName: whoseCaseTitle(c) ?? "" };
+  const given = givenNameOf(c);
+  if (given.roadName) return given;
+  const name = unnamedRowName(c, cases);
+  if (name) return { roadName: name };
+  if (c.employerName) return {};
+  return {
+    ...(c.beneficiaryIdentifier ? { beneficiaryIdentifier: c.beneficiaryIdentifier } : {}),
+    ...(c.caseNumber ? { caseNumber: c.caseNumber } : {}),
+  };
 }

@@ -235,7 +235,9 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
     return calendarCases.map((c, index) => ({
       _id: String(c.id),
       employerName: c.employerName,
-      ...(c.roadName ? { roadName: c.roadName } : {}),
+      // Named as its events are: the owner's name for it, its own pages' name, or the client.
+      ...(c.roadName ? { roadName: c.roadName } : words?.get(String(c.id))?.ownName ? { roadName: words.get(String(c.id))!.ownName } : {}),
+      ...(c.beneficiaryIdentifier && !c.employerName ? { beneficiaryIdentifier: c.beneficiaryIdentifier } : {}),
       positionTitle: c.positionTitle,
       ...(c.caseType ? { caseType: c.caseType } : {}),
       ...(c.caseBasis ? { caseBasis: c.caseBasis } : {}),
@@ -244,7 +246,7 @@ function CaseManagerCalendar({ words }: { words?: ReadonlyMap<string, CalendarCa
       progressStatus: c.progressStatus,
       createdAt: index, // Not available in calendar query, use index as stable fallback for sorting
     }));
-  }, [calendarCases]);
+  }, [calendarCases, words]);
 
   // Transform cases to calendar events and apply filters
   const { events, caseDataMap } = useMemo(() => {

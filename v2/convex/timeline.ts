@@ -20,8 +20,7 @@ import { caseDeadlineDates, caseGreenCardDates, caseI130Interview, type CaseDead
 import type { CaseStatus, ProgressStatus } from "./lib/perm/statusTypes";
 import { onTimeline, timelineSwitchFor } from "./lib/timelineShow";
 import { timeRangeValidator, type TimeRange } from "./lib/timelineRange";
-import { givenNameOf, whoseCaseTitle } from "./lib/caseLabel";
-import { unnamedRowName } from "./lib/caseWhose";
+import { rowNameParts } from "./lib/caseWhose";
 import { laterDecisionsShown, type LaterDecisionField } from "./lib/laterDecisions";
 import { dolRequestsLeft, requestsLeft } from "./lib/perm/openRequests";
 import { ownDatesOf, type OwnDate } from "./lib/ownDates";
@@ -190,6 +189,9 @@ interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates, CaseI1
   employerName: string;
   /** The name its owner gave the case (lib/caseLabel.ts). */
   roadName?: string;
+  /** The client and DOL's case number, sent only for a case with no name and no employer to go by (lib/caseWhose.ts). */
+  beneficiaryIdentifier?: string;
+  caseNumber?: string;
   /** The kind of case, which names one with no employer. */
   caseType?: string;
   positionTitle: string;
@@ -200,17 +202,6 @@ interface TimelineCaseData extends CaseDeadlineDates, CaseGreenCardDates, CaseI1
   rfeEntries: TimelineRfiRfeEntry[];
   /** Every date of a case that isn't on the PERM or family road (lib/ownDates.ts), drawn instead of the fields above. */
   ownDates?: OwnDate[];
-}
-
-/**
- * A row's name: the one its owner gave it. A case with no employer to go by is named as its own pages name it
- * (lib/caseWhose.ts), so two roads never both read "Your case".
- */
-function rowNameOf(c: Doc<"cases">, cases: readonly Doc<"cases">[]): { roadName?: string } {
-  const given = givenNameOf(c);
-  if (given.roadName) return given;
-  const name = unnamedRowName(c, cases);
-  return name ? { roadName: name } : {};
 }
 
 function ownDatesField(c: Doc<"cases">, today: string): { ownDates?: OwnDate[] } {
@@ -241,11 +232,11 @@ export const getCasesForTimeline = query({
 
     // Map to timeline data format
     const today = easternDay();
+    const open = allCases.filter((c) => c.caseStatus !== "closed");
     return filteredCases.map((caseDoc) => ({
       id: caseDoc._id,
       employerName: caseDoc.employerName,
-      // A family member's case is titled as theirs, by the name it was given or by whose it is.
-      ...(caseDoc.householdRole ? { roadName: whoseCaseTitle(caseDoc) ?? "" } : rowNameOf(caseDoc, allCases.filter((c) => c.caseStatus !== "closed"))),
+      ...rowNameParts(caseDoc, open),
       ...(caseDoc.caseType ? { caseType: caseDoc.caseType } : {}),
       ...(caseDoc.caseBasis ? { caseBasis: caseDoc.caseBasis } : {}),
       positionTitle: caseDoc.positionTitle,
