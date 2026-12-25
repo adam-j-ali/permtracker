@@ -69,6 +69,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import ShareButtons from "@/components/content/ShareButtons";
 import { formatShareOf } from "@convex/lib/format";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 const TITLE = "PERM RFI, Audits and Appeals";
 // 148 characters unescaped. Measure the UNESCAPED text: house style is
@@ -172,6 +173,7 @@ export default async function PermRfiAuditPage() {
 
   const rfiMedian = rfi?.ageBand?.median ?? null;
 
+  const answer = `${reviewCases.toLocaleString()} of the ${pending.toLocaleString()} PERM cases waiting at DOL have left the ordinary queue, for an RFI, an audit, an appeal or another review.`;
   return (
     <>
       <JsonLdScript
@@ -196,7 +198,7 @@ export default async function PermRfiAuditPage() {
           </h1>{" "}
           {pending > 0 ? (
             <p className="mt-4 text-lg leading-relaxed text-foreground">
-              {`${reviewCases.toLocaleString()} of the ${pending.toLocaleString()} PERM cases waiting at DOL have left the ordinary queue, for an RFI, an audit, an appeal or another review.`}
+              {answer}
             </p>
           ) : null}{" "}
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
@@ -223,7 +225,8 @@ export default async function PermRfiAuditPage() {
           </div>
         ) : null}
         <div className="mt-4">
-          <ShareButtons title="PERM RFIs, audits and appeals" url="/perm-rfi-audit" />
+          <ShareButtons title="PERM RFIs, audits and appeals" url="/perm-rfi-audit" />{" "}
+          {pending > 0 ? <AnswerShare line={censusAsOf ? `${monthDay(censusAsOf) ?? censusAsOf}: ${answer}` : answer} path="/perm-rfi-audit" apps={false} /> : null}
         </div>
 
         {/* 1. THE CENSUS ------------------------------------------------- */}
