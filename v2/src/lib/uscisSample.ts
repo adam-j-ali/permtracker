@@ -486,7 +486,7 @@ const WAITING_STEPS: [RegExp, string][] = [
   [/currently processing|actively reviewed/i, "Being processed"],
   [/^case was received(?! at another)/i, "Received"],
   [/^interview was scheduled/i, "Interview scheduled"],
-  [/^response to uscis'? request for evidence was received/i, "Evidence sent back"],
+  [/^response to uscis'? request for evidence was received/i, "Evidence answered"],
 ];
 const OTHER_STEPS = "Other waiting steps";
 

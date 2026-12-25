@@ -32,6 +32,7 @@ vi.mock("@/components/tools/UscisReceiptForm", () => ({ UscisReceiptForm: () => 
 vi.mock("@/components/tools/SavedReceipts", () => ({ SavedReceipts: () => null }));
 vi.mock("@/components/uscis/TypedReceiptBeacon", () => ({ TypedReceiptBeacon: () => null }));
 vi.mock("@/components/uscis/FiledBeforeYours", () => ({ FiledBeforeYours: () => null }));
+vi.mock("@/components/uscis/OddsLikeYours", () => ({ OddsLikeYours: () => null }));
 vi.mock("@/components/uscis/OwnPostedTime", () => ({ OwnPostedTimeCard: () => null }));
 vi.mock("@/components/uscis/ReceiptSampleNote", () => ({ ReceiptSampleNote: () => null }));
 vi.mock("@/components/uscis/ReceiptQueuedRefresh", () => ({ ReceiptQueuedRefresh: () => null }));

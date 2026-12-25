@@ -70,9 +70,10 @@ export function ShareFirst({ onSkip, shareHref = "#share" }: { onSkip: () => voi
 
 /**
  * A page's reported days behind the same ask. The figures are in the page as served, for search engines and readers
- * without scripts; the browser then puts the ask in their place for someone who hasn't shared or skipped.
+ * without scripts; the browser then puts the ask in their place for someone who hasn't shared or skipped. `ask` off is
+ * for a later part of the same section: it opens with the first one's ask and never repeats it.
  */
-export function ShareFirstGate({ children, shareHref }: { children: ReactNode; shareHref?: string }) {
+export function ShareFirstGate({ children, shareHref, ask = true }: { children: ReactNode; shareHref?: string; ask?: boolean }) {
   const [asked, skip] = useDaysOpen();
   const [embedded, setEmbedded] = useState(false);
   // Another site's embed of a page shows the figures: its readers have no form to fill in there.
@@ -80,7 +81,7 @@ export function ShareFirstGate({ children, shareHref }: { children: ReactNode; s
   const open = asked || embedded;
   return (
     <>
-      {open ? null : <ShareFirst onSkip={skip} shareHref={shareHref} />}
+      {open || !ask ? null : <ShareFirst onSkip={skip} shareHref={shareHref} />}
       <div hidden={!open}>{children}</div>
     </>
   );

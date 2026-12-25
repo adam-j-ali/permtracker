@@ -31,7 +31,7 @@
     },
     {
       "key": "evidence-answered",
-      "label": "Evidence sent back",
+      "label": "Evidence answered",
       "patterns": [
         "response to uscis' request for evidence",
         "request for evidence response"

@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { FinePrint } from "@/components/data/FinePrint";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
@@ -16,7 +14,6 @@ import {
   type NextEntry,
   type NextStatusesDoc,
 } from "@/lib/uscisNext";
-import { statusHref } from "@/lib/uscisStatusPages";
 import { FoldCaret } from "@/components/data/Fold";
 
 /**
@@ -63,10 +60,10 @@ export function NextStatusMethod({ doc, className }: { doc: NextStatusesDoc; cla
 }
 
 /** Each next status: its words, a bar for its share in its status colour, the share and margin, the median, the count. */
-export function NextList({ entry }: { entry: NextEntry }) {
+export function NextList({ entry, from = 0, to }: { entry: NextEntry; from?: number; to?: number }) {
   return (
-    <ol className="mt-4 grid grid-cols-1 gap-4">
-      {entry.next.map((s) => {
+    <ol start={from + 1} className="mt-4 grid grid-cols-1 gap-4">
+      {entry.next.slice(from, to).map((s) => {
         const { share, low, high } = nextShare(s.n, entry.moves);
         const tint = SAMPLE_GROUP_TINT[(s.status && groupOf(s.status)) || "other"] ?? "flat";
         const width = Math.max(1, Math.round((s.n / entry.moves) * 100));
@@ -98,13 +95,16 @@ export function NextList({ entry }: { entry: NextEntry }) {
   );
 }
 
+/** The next statuses a lookup shows before the rest fold. */
+const NEXT_SHOWN = 3;
+
 /** A receipt's lookup: what came next for cases of its form at its status, after the answer and its road. */
 export function NextStatusCard({ doc, form, status }: { doc: NextStatusesDoc | null; form: string | null; status: string }) {
   const found = nextAfter(doc, form, status);
   if (!doc || !found) return null;
   const { entry, pooled } = found;
   const sentence = nextSentence(entry, pooled);
-  const kind = groupOf(entry.status);
+  const more = entry.next.length - NEXT_SHOWN;
   return (
     <section aria-labelledby="next-status-title" className="object mt-8 p-5 sm:p-6">
       <h2 id="next-status-title" className="font-heading text-2xl font-bold">
@@ -116,19 +116,17 @@ export function NextStatusCard({ doc, form, status }: { doc: NextStatusesDoc | n
           {keepWhole(`Too few ${form} cases have left this status in our sample for figures of their own, so these count every form together.`)}
         </p>
       ) : null}{" "}
-      <NextList entry={entry} />{" "}
+      <NextList entry={entry} to={more > 1 ? NEXT_SHOWN : undefined} />{" "}
+      {more > 1 ? (
+        <details className="group/fold mt-2">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-base font-semibold">
+            {`${formatInt(more)} less common ones`} <FoldCaret />
+          </summary>{" "}
+          <NextList entry={entry} from={NEXT_SHOWN} />
+        </details>
+      ) : null}{" "}
       <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">{windowLine(doc)}</p>{" "}
-      <NextStatusMethod doc={doc} className="mt-2" />{" "}
-      {kind ? (
-        <p className="mt-1 text-sm">
-          <Link
-            href={statusHref(doc, entry.status) ?? `/uscis-case-statuses#${kind}`}
-            className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
-          >
-            {keepWhole(`What “${entry.status}” means`)}
-          </Link>
-        </p>
-      ) : null}
+      <NextStatusMethod doc={doc} className="mt-2" />
     </section>
   );
 }

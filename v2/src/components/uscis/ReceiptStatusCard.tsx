@@ -1,3 +1,4 @@
+import { FinePrint } from "@/components/data/FinePrint";
 import { LiveTag } from "@/components/data/LiveTag";
 import { SilentUpdateLine } from "@/components/uscis/SilentUpdateLine";
 import Link from "next/link";
@@ -119,8 +120,6 @@ export function ReceiptStatusCard({
           <dd className="mt-1 font-mono text-base font-bold">{since}</dd>
         </div>
       </dl>{" "}
-      <ReceiptCadenceLine followHref="#watch" followWords="Follow this receipt" className="mt-4 max-w-2xl text-base leading-relaxed" />{" "}
-      <SilentUpdateLine className="mt-2 max-w-2xl text-base leading-relaxed" />{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Link
           href={meaningHref ?? (title ? `/uscis-case-statuses#${statusAnchor(title)}` : "/uscis-case-statuses")}
@@ -137,7 +136,11 @@ export function ReceiptStatusCard({
           </Link>
         ) : null}{" "}
         {external}
-      </p>
+      </p>{" "}
+      <FinePrint summary="How often we check it" className="mt-1">
+        <ReceiptCadenceLine followHref="#watch" followWords="Follow this receipt" className="max-w-2xl text-base leading-relaxed" />{" "}
+        <SilentUpdateLine className="mt-2 max-w-2xl text-base leading-relaxed" />
+      </FinePrint>
     </section>
   );
 }

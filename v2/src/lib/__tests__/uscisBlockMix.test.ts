@@ -53,7 +53,7 @@ describe("blockStatusMix", () => {
       ["Being processed", 32933],
       ["Received", 12533],
       ["Interview scheduled", 1661],
-      ["Evidence sent back", 1539],
+      ["Evidence answered", 1539],
       ["Other waiting steps", 722 + 60 + 177],
     ]);
   });

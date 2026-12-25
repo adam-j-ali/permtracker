@@ -102,7 +102,7 @@ function Answer({ answer, picked, onPick }: { answer: WageCodesAnswer; picked: s
         <ChoiceRow label="Which ending?" options={answer.records.map((x) => ({ value: x.code, label: x.code, ariaLabel: `${x.code}, ${x.title}` }))} value={r.code} onChange={onPick} className="mb-5" />
       ) : null}{" "}
       <p className="text-lg leading-relaxed">
-        When employers suggested {code(r.code)}, DOL most often set {same ? "the same code" : <>{code(top.soc)}, {keepWhole(top.title)}</>}:{" "}
+        When employers suggested {code(r.code)}, {keepWhole(r.title)}, DOL most often set {same ? "the same code" : <>{code(top.soc)}, {keepWhole(top.title)}</>}:{" "}
         {`${formatInt(top.n)} of ${formatInt(r.n)} PERM wage requests.`}
       </p>{" "}
       {r.retired ? (
@@ -115,6 +115,7 @@ function Answer({ answer, picked, onPick }: { answer: WageCodesAnswer; picked: s
           One employer filed more than half of these requests, so this mostly shows how DOL read that employer&apos;s jobs.
         </p>
       ) : null}{" "}
+      {r.set.some((s) => s.pay !== undefined) ? <p className="mt-2 text-sm text-soft">Each wage is compared with {code(top.soc)}.</p> : null}{" "}
       <ul className="mt-5 space-y-4" aria-label={`The codes DOL set when employers suggested ${r.code}`}>
         {r.set.map((s) => (
           <Fragment key={s.soc}>
