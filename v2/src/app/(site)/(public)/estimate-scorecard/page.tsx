@@ -321,8 +321,7 @@ export default async function EstimateScorecardPage() {
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
             <KeepWhole>
               {"Each kind of date the site gives, rebuilt from the record as it stood earlier and set against " +
-                "what DOL, or the State Department, then did. Each check reruns on its own: the PERM and " +
-                "wage-request ones nightly, the bulletin and H-2A, H-2B and CW-1 ones weekly."}
+                "what DOL, or the State Department, then did."}
             </KeepWhole>
           </p>{" "}
           <EstimateChecksList rows={everyCheck} className="mt-4" foldBasis />{" "}

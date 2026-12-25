@@ -342,7 +342,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
               </KeepWhole>{"\u2019"}t act on
               the case. And a single timestamp carrying more than 5,000 changes
               is a scan catching up on months of history: DOL{"\u2019"}s heaviest
-              measured day is under 2,000, and one sweep wrote 94,523 rows at
+              measured day is under 2,000, and one catch-up wrote 94,523 rows at
               once, so the whole of such a timestamp is dropped.
             </p>
           </FinePrint>
