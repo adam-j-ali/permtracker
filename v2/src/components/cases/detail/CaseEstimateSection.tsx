@@ -49,6 +49,7 @@ import { caseStepEstimate, caseStepInputOf, waitsOnDol } from "@/lib/caseStepEst
 import { holidayLine, type CaseEstimate } from "@/lib/caseEstimate";
 import { CaseNumberSuggestion } from "./CaseNumberSuggestion";
 import { WindowBar } from "@/components/data/WindowBar";
+import { waitedWords, windowPicture } from "@/lib/greenCard/window";
 import { QueueBar } from "./QueueBar";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -164,13 +165,6 @@ function WatchToggle({ caseId, enabled }: { caseId: Id<"cases">; enabled: boolea
   );
 }
 
-/** "9 months", "6 weeks", "12 days": how long a case has waited, said the way people say it. */
-function waited(days: number): string {
-  if (days >= 60) return `${Math.round(days / 30.44)} months`;
-  if (days >= 21) return `${Math.round(days / 7)} weeks`;
-  return `${days} ${days === 1 ? "day" : "days"}`;
-}
-
 /**
  * Filing to decision on the home's own bar (WindowBar): today, the likely window and its likeliest day, each labelled.
  * How long it's been and how long is left are said under it.
@@ -194,10 +188,23 @@ function DecisionBar({
   const toGo = daysBetween(today, date);
   const left = toGo > 0 ? `about ${int(toGo)} ${toGo === 1 ? "day" : "days"} to go` : to < today ? `was expected by ${day(to)}` : "any day now";
 
+  const w = { started: filed, from, to, likely: date };
+  const alone = `${left.charAt(0).toUpperCase()}${left.slice(1)}`;
+  const both = gone > 0 ? `${waitedWords(gone)} so far, ${left}` : alone;
   return (
-    <div className="min-w-0">
-      <WindowBar w={{ started: filed, from, to, likely: date }} today={today} />{" "}
-      <p className="mt-1 text-sm text-muted-foreground">{gone > 0 ? `${waited(gone)} so far, ${left}` : `${left.charAt(0).toUpperCase()}${left.slice(1)}`}</p>
+    <div className="@container min-w-0">
+      <WindowBar w={w} today={today} />{" "}
+      <p className="mt-1 text-sm text-muted-foreground">
+        {/* A squeezed bar prints how long it's been inside itself once it's wide enough, so the line doesn't. */}
+        {windowPicture(w, today)?.squeezed ? (
+          <>
+            <span className="@md:hidden">{both}</span>
+            <span className="hidden @md:inline">{alone}</span>
+          </>
+        ) : (
+          both
+        )}
+      </p>
     </div>
   );
 }

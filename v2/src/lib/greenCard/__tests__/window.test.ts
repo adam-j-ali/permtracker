@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { windowPicture, windowWords } from "@/lib/greenCard/window";
+import { daysBetween } from "@/lib/time";
+import { addDaysToISO } from "@convex/lib/dateValidation";
 
 describe("the current step's window against today", () => {
   const w = { started: "2026-04-14", from: "2026-12-18", to: "2027-02-09", likely: "2027-01-12" };
@@ -33,5 +35,35 @@ describe("the current step's window against today", () => {
 
   it("drops a likeliest day outside the window rather than drawing it there", () => {
     expect(windowPicture({ ...w, likely: "2027-06-01" }, "2026-12-21")!.likely).toBeNull();
+  });
+});
+
+describe("a long wait with a near window", () => {
+  const started = "2025-09-01";
+  const today = addDaysToISO(started, 480);
+
+  it("gives the time gone a fixed share and draws the rest to scale", () => {
+    const w = { started, from: addDaysToISO(today, 20), to: addDaysToISO(today, 40), likely: null };
+    const pic = windowPicture(w, today)!;
+    expect(daysBetween(started, today)).toBe(480);
+    expect(pic.squeezed).toBe(true);
+    expect(pic.today).toBe(32);
+    expect(pic.from).toBeCloseTo(32 + (68 * daysBetween(today, w.from)) / daysBetween(today, w.to));
+    expect(pic.to - pic.from).toBeGreaterThanOrEqual(20);
+  });
+
+  it("keeps one straight scale for a short wait", () => {
+    const now = addDaysToISO(started, 30);
+    const w = { started, from: addDaysToISO(now, 20), to: addDaysToISO(now, 40), likely: null };
+    const pic = windowPicture(w, now)!;
+    expect(pic.squeezed).toBe(false);
+    expect(pic.today).toBeCloseTo((100 * daysBetween(started, now)) / daysBetween(started, w.to));
+  });
+
+  it("keeps one straight scale once the window has passed", () => {
+    const w = { started, from: addDaysToISO(today, -40), to: addDaysToISO(today, -20), likely: null };
+    const pic = windowPicture(w, today)!;
+    expect(pic.squeezed).toBe(false);
+    expect(pic.from).toBeCloseTo((100 * daysBetween(started, w.from)) / daysBetween(started, today));
   });
 });

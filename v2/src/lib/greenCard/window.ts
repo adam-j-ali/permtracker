@@ -30,6 +30,18 @@ export interface WindowPicture {
   last: string;
   /** Where today stands: before the window, inside it, or past it. */
   where: "before" | "inside" | "past";
+  /** True when the time gone takes a fixed share of the bar and only what's from today on is to scale. */
+  squeezed: boolean;
+}
+
+/** The share of the bar the time gone takes on a squeezed bar. */
+export const PAST_SHARE = 32;
+
+/** "9 months", "6 weeks", "12 days": how long a case has waited, said the way people say it. */
+export function waitedWords(days: number): string {
+  if (days >= 60) return `${Math.round(days / 30.44)} months`;
+  if (days >= 21) return `${Math.round(days / 7)} weeks`;
+  return `${days} ${days === 1 ? "day" : "days"}`;
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,6 +49,9 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * Lays a window out along a bar that runs from the step's start (or the window, or today, whichever comes first) to the
  * window's end (or today, when the window has passed). Null for a window that isn't one: missing or reversed days.
+ *
+ * One straight scale would leave the likely days a sliver after a long wait, so when the time gone is more than twice
+ * what's left to the window's end, the time gone takes PAST_SHARE of the bar and the rest is to scale.
  */
 export function windowPicture(w: StepWindow, today: string): WindowPicture | null {
   if (!ISO.test(w.from) || !ISO.test(w.to) || !ISO.test(today) || w.to < w.from) return null;
@@ -44,7 +59,16 @@ export function windowPicture(w: StepWindow, today: string): WindowPicture | nul
   const first = [started ?? w.from, w.from, today].sort()[0]!;
   const last = [w.to, today].sort()[1]!;
   const span = Math.max(1, daysBetween(first, last));
-  const at = (d: string) => Math.min(100, Math.max(0, (daysBetween(first, d) / span) * 100));
+  const gone = started ? daysBetween(started, today) : 0;
+  const ahead = daysBetween(today, w.to);
+  const squeezed = started !== null && ahead > 0 && gone > 2 * ahead;
+  const clamp = (n: number) => Math.min(100, Math.max(0, n));
+  const at = (d: string) => {
+    if (!squeezed) return clamp((daysBetween(first, d) / span) * 100);
+    return d <= today
+      ? clamp((daysBetween(first, d) / gone) * PAST_SHARE)
+      : clamp(PAST_SHARE + (daysBetween(today, d) / ahead) * (100 - PAST_SHARE));
+  };
   const likely = w.likely && ISO.test(w.likely) && w.likely >= w.from && w.likely <= w.to ? at(w.likely) : null;
   return {
     start: at(started ?? first),
@@ -55,6 +79,7 @@ export function windowPicture(w: StepWindow, today: string): WindowPicture | nul
     first,
     last,
     where: today < w.from ? "before" : today > w.to ? "past" : "inside",
+    squeezed,
   };
 }
 
