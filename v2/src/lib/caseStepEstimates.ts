@@ -942,11 +942,13 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
   } else {
     const own = filed ? m.months.find((x) => x.month === filed.slice(0, 7)) : undefined;
     const row = own ?? m.months[0]!;
+    const low = formatWholeShare(row.low);
+    const high = formatWholeShare(row.high);
     out.push({
       kind: "measured",
       label: KIND_LABELS.measured,
       value: formatWholeShare(row.share),
-      note: `Of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? ", the month yours was" : ""}, approved so far. Margin ${formatWholeShare(row.low)} to ${formatWholeShare(row.high)}, from ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.`,
+      note: `Of the ${words.sample} USCIS received in ${monthWords(row.month)}${own ? ", the month yours was" : ""}, approved so far. ${low === high ? "From" : `Margin ${low} to ${high}, from`} ${formatInt(row.counted)} ${row.counted === 1 ? "case" : "cases"} checked, as of ${formatAsOf(m.asOf) ?? m.asOf}.`,
     });
   }
 
