@@ -13,7 +13,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
-import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, MORE_PAPERS_OPEN, NVC_TIMELINE_OPEN, PAPERS_OPEN, STATUS_PAPERS_OPEN, WORK_DETAILS_OPEN } from "@convex/lib/communityTimeline";
 import { REVIEW_EDIT_OPEN } from "@convex/lib/reviewEdit";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
@@ -409,15 +409,14 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
   },
   {
     name: "STEP_NOTES_OPEN (a post's biometrics or interview held, waived or reused; scripts/lib_reported_cases.py)",
-    // Written before the switch is on, so the text stays whatever it says.
+    // A Python switch, on since Dec 25 2026.
     on: true,
     heading: "Posts people share about their own cases",
     says: phrase("and whether biometrics or an interview was held, waived or reused"),
   },
   {
     name: "INTERVIEW_COVERED_OPEN (one interview for the I-130 and the I-485, on a shared timeline)",
-    // Written before the switch is on, so the text stays whatever it says.
-    on: true,
+    on: INTERVIEW_COVERED_OPEN,
     heading: "Timelines You Share",
     says: phrase("whether the interview was held or waived, and whether one interview covered both the I-130 and the I-485"),
   },

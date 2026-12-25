@@ -105,8 +105,8 @@ OTHER_FIELDS = ("premium", "i140_rfe", "visa_available", "nonimmigrant_status", 
 # USCIS reused earlier biometrics or took none, and an interview it waived.
 STEP_NOTES = {"biometrics_how": ("reused", "waived"), "interview_how": ("waived",)}
 # Whether a post's own words for these are kept. The Privacy Policy's "Posts people share about their own cases" names
-# them (policy-covers-switches.test.ts); turned on once that text is live.
-STEP_NOTES_OPEN = False
+# them (policy-covers-switches.test.ts), live since Dec 25 2026.
+STEP_NOTES_OPEN = True
 PREMIUM_FIELDS = ("premium", "h1b_premium", "opt_premium", "stem_premium", "i539_premium", "o1_premium")
 META_FIELDS = ("source", "key", "person", "as_of", "checked", "shows")
 FIELDS = DATE_FIELDS + IDENTITY_FIELDS + DECISION_FIELDS + OTHER_FIELDS
