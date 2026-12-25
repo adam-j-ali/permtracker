@@ -1098,6 +1098,88 @@ def test_a_resumed_history_load_reuses_its_step_times():
             lib_db.Database, lib_step_times.step_figures, m.write_probe, m.time.sleep = was, figures, probe, sleep
 
 
+def test_a_count_before_the_night_leaves_the_table_and_saves_the_read():
+    """`history --count-only` (12:20 AM) reads the file and stores its figures, writes no history row, and the night's
+    load then never reads the file for its figures again, and stores them once. A run killed at its writes still has
+    them stored (Dec 25 2026: a killed run left every one a day old)."""
+    import contextlib as ctx
+    import io
+    import lib_db
+    import ingest_uscis_sample as m
+    a = "EAC3512345678,I-485,Case Was Received,waiting,2026-11-03,2026-11-04,2026-12-02,"
+    c = "LIN5590000001,I-765,Case Was Received,waiting,,2026-11-25,2026-12-23,"
+    rows = "SELECT count(*) FROM uscis_sample_history"
+    stored = lambda: db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_next'")
+    with tempfile.TemporaryDirectory() as folder:
+        db = _shim_db()
+        db.script(m.HISTORY_DDL)
+        path = os.path.join(folder, "sample-history.csv")
+        was, count, guarded = lib_db.Database, m.count_history, m.run_guarded
+        lib_db.Database = lambda: db
+        try:
+            with open(path, "w") as f:
+                f.write(HHEAD + "\n".join((a, c)) + "\n")
+            out = io.StringIO()
+            old = sys.argv
+            sys.argv = ["ingest_uscis_sample.py", "history", folder, "--count-only"]
+            try:
+                with ctx.redirect_stdout(out):
+                    check(m.main() == 0, "the command takes --count-only")
+            finally:
+                sys.argv = old
+            check(int(db.scalar(rows)) == 0 and stored() is not None, "the count stores its figures and no history row")
+            check("the file read and its figures counted, " in out.getvalue() and " min, at " in out.getvalue(),
+                  f"each part says its minutes: {out.getvalue()}")
+            run = db.scalar("SELECT note FROM ingest_runs WHERE script = 'ingest_uscis_sample.py:history-count' AND status = 'ok'")
+            check(run is not None and "2 history rows counted" in run, f"recorded under its own name: {run}")
+
+            def no_count(*_a, **_k):
+                raise AssertionError("the night's load read the file for its figures again")
+            m.count_history = no_count
+            db.execute("DELETE FROM perm_docs WHERE key = 'uscis_sample_next'")
+            check(m.load_history(folder) == 0 and int(db.scalar(rows)) == 2, "the night's load goes straight to its writes")
+            check(stored() is None, "and doesn't store the same figures twice")
+            m.count_history = count
+
+            # A new file whose load dies at its writes: the figures are stored and saved all the same.
+            with open(path, "w") as f:
+                f.write(HHEAD + "\n".join((a, c, "LIN5590000001,I-765,Case Was Approved,approved,,2026-12-24,2026-12-24,")) + "\n")
+
+            def killed(*_a, **_k):
+                raise KeyboardInterrupt
+            m.run_guarded = killed
+            try:
+                m.load_history(folder)
+                check(False, "the stand-in kill didn't stop the load")
+            except KeyboardInterrupt:
+                pass
+            check(stored() is not None, "a run killed at its writes leaves the new figures stored")
+            m.run_guarded, m.count_history = guarded, no_count
+            check(m.load_history(folder) == 0 and int(db.scalar(rows)) == 3, "and the next run starts at the writes")
+
+            # A newer export landing during the count or the writes: neither mixes two files.
+            m.count_history = count
+            with open(path, "a") as f:
+                f.write("WAC5590000001,I-130,Case Was Received,waiting,,2026-11-26,2026-12-20,\n")
+
+            def swapped(real):
+                def f(*args, **kw):
+                    got = real(*args, **kw)
+                    with open(path, "a") as out_:
+                        out_.write(f"WAC559000000{len(open(path).readlines())},I-130,Case Was Received,waiting,,2026-11-26,2026-12-20,\n")
+                    return got
+                return f
+            m.count_history = swapped(count)
+            check(m.load_history(folder) == 0 and int(db.scalar(rows)) == 3, "a file replaced while it's counted writes nothing")
+            m.count_history, m.run_guarded = count, swapped(guarded)
+            check(m.load_history(folder) == 0, "a file replaced while it's written stops the load")
+            check(m.kept_copy(folder, "sample-history.csv") is None, "and the newer file isn't kept as the one loaded")
+            m.run_guarded = guarded
+            check(m.load_history(folder) == 0 and int(db.scalar(rows)) == len(open(path).readlines()) - 1, "the next run loads the newer file whole")
+        finally:
+            lib_db.Database, m.count_history, m.run_guarded = was, count, guarded
+
+
 def test_a_stopped_load_still_writes_every_move_and_the_days_moves():
     """The status changes go first, then the day's moves by block, then the cases whose status didn't change (Dec 7
     2026: the day's moves were counted only once a whole load finished, none had since Dec 1, and the block alerts that

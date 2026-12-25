@@ -87,6 +87,16 @@ check("at 3:05 AM, 30 minutes", history_at(185).startswith("RUN 30"), history_at
 check("at 3:20 AM it leaves the history to the 3:40 AM run", "the next night run loads it" in history_at(200), history_at(200))
 check("the 3:40 AM run itself gets its full budget", history_at(225).startswith("RUN 35"), history_at(225))
 
+# The count before the night (Dec 25 2026): it ends before the 1:30 AM weekly restart and the 1:35 AM refresh, which would
+# otherwise wait for it, and it's the command that leaves the tables alone.
+count = runner[runner.index("  uscis-history-count)"):]
+count = count[: count.index(";;")]
+count_limit = int(re.search(r"timeout (\d+)m nice -n 10 python3 scripts/ingest_uscis_sample.py history", count).group(1))
+count_timer = (HERE / "systemd" / "permtracker-uscis@uscis-history-count.timer").read_text()
+ch, cm = map(int, re.search(r"OnCalendar=\*-\*-\* (\d\d):(\d\d):00 America/New_York", count_timer).groups())
+check("the history count ends by 1:30 AM", ch * 60 + cm + count_limit <= 90, f"{ch}:{cm:02d} + {count_limit}m")
+check("the history count never writes the tables", "--count-only" in count)
+
 loader = importlib.machinery.SourceFileLoader("pt_db_refresh", str(HERE / "bin" / "permtracker-db-refresh"))
 spec = importlib.util.spec_from_loader("pt_db_refresh", loader)
 dr = importlib.util.module_from_spec(spec)

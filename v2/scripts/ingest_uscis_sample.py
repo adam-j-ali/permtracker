@@ -1794,11 +1794,10 @@ def write_form_pace(db, doc: dict | None) -> str:
 FILED_KEY = "uscis_filed_months"
 
 
-def filed_months(folder: str, filed, as_of: str) -> dict | None:
-    """What became of each month's I-130s and I-129Fs (scripts/lib_filed_months.py), the I-130's months from the last
-    loaded cases file."""
-    path = kept_copy(folder, "sample-cases.csv")
-    months = {row[0]: row[CASE_MONTH_AT] for row in rows_of_receipts(path, filed.recent)} if path and filed.recent else {}
+def filed_months(cases_path: str | None, filed, as_of: str) -> dict | None:
+    """What became of each month's I-130s and I-129Fs (scripts/lib_filed_months.py), the I-130's months from the cases
+    file given."""
+    months = {row[0]: row[CASE_MONTH_AT] for row in rows_of_receipts(cases_path, filed.recent)} if cases_path and filed.recent else {}
     return filed.figures(as_of, months)
 
 
@@ -1825,7 +1824,7 @@ def load_filed_months(folder: str, dry_run: bool = False) -> int:
     newest = ""
     for row in filed.watch(row for _, row in iter_history(path)):
         newest = max(newest, row[6])
-    doc = filed_months(folder, filed, newest)
+    doc = filed_months(kept_copy(folder, "sample-cases.csv"), filed, newest)
     for row in doc["forms"]["I-129F"]["months"][:12]:
         print("I-129F", row, doc["forms"]["I-129F"]["recent"].get(row[0], [0, 0]))
     print("I-129F waits", doc["forms"]["I-129F"]["waits"])
@@ -1855,12 +1854,11 @@ def write_month_lines(db, doc: dict | None) -> str:
 
 
 @contextlib.contextmanager
-def month_lines(folder: str, settled: dt.date | None):
-    """A MonthLines beside the last loaded cases file, closed after the read."""
+def month_lines(cases_path: str | None, settled: dt.date | None):
+    """A MonthLines beside the cases file given, closed after the read."""
     from lib_month_lines import MonthLines
 
-    path = kept_copy(folder, "sample-cases.csv")
-    with open_csv(path) if path else contextlib.nullcontext() as cases:
+    with open_csv(cases_path) if cases_path else contextlib.nullcontext() as cases:
         yield MonthLines(cases, settled, decided_day)
 
 
@@ -1873,7 +1871,8 @@ def load_month_lines(folder: str, dry_run: bool = False) -> int:
     if not path:
         print("no loaded sample-history.csv to read")
         return 1
-    with month_lines(folder, settled_day(kept_copy(folder, "sample-cases.csv"))) as lines:
+    cases = kept_copy(folder, "sample-cases.csv")
+    with month_lines(cases, settled_day(cases)) as lines:
         for _ in lines.watch(row for _, row in iter_history(path)):
             pass
     doc = month_line_figures(db, lines)
@@ -1983,7 +1982,106 @@ def dry_run_history(folder: str) -> int:
     return 0
 
 
-def load_history(folder: str, budget_s: float | None = None) -> int:
+# Every figure counted from the history file, by its key in HISTORY_FIGURES, and how a refusal names it. A saved file
+# from before one of these was counted is read again rather than taken without it.
+HISTORY_COUNTED = {
+    "figs": "the step figures hold", "next": "the next statuses hold", "premium": "the premium clocks hold",
+    "rfe": "the request shares hold", "petitions": "the petitions' days hold", "waits": "the weekly waits hold",
+    "pace": "the pace notes hold", "filed": "the filing months hold", "lines": "the month lines hold",
+    "speed": "the premium days hold",
+}
+
+
+class Phases:
+    """A line as each part of a run ends, with its minutes and the clock, so a slow night's log says where the time went.
+    Flushed at once: a run killed by its limit loses whatever was still waiting to be printed (Dec 25 2026: 45 minutes
+    and not one line)."""
+
+    def __init__(self, name: str):
+        self.name, self.at = name, time.monotonic()
+
+    def done(self, what: str) -> None:
+        from lib_days import ET
+
+        now = time.monotonic()
+        print(f"{self.name}: {what}, {(now - self.at) / 60:.1f} min, at {dt.datetime.now(ET):%-I:%M %p}", flush=True)
+        self.at = now
+
+
+def file_signature(path: str) -> str:
+    return f"{os.path.getsize(path)}:{int(os.path.getmtime(path))}"
+
+
+def saved_figures(figures_path: str, signature: str) -> dict | None:
+    """The figures an earlier run counted from this same file, or None."""
+    try:
+        with open(figures_path, encoding="utf-8") as f:
+            saved = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return saved if saved.get("signature") == signature and all(k in saved for k in HISTORY_COUNTED) else None
+
+
+def save_figures(figures_path: str, signature: str, got: dict) -> None:
+    os.makedirs(os.path.dirname(figures_path), exist_ok=True)
+    with open(figures_path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump({**got, "signature": signature}, f)
+    os.replace(figures_path + ".tmp", figures_path)
+
+
+def cases_beside(folder: str) -> str | None:
+    """The cases file sent with the history file, made in the same export; the last loaded one when there's none."""
+    path = os.path.join(folder, "sample-cases.csv")
+    return path if os.path.exists(path) else kept_copy(folder, "sample-cases.csv")
+
+
+def count_history(db, folder: str, path: str) -> dict:
+    """Everything counted from the history file, in one read of it. It writes nothing."""
+    import lib_filed_months
+    import lib_form_pace
+    import lib_next_statuses
+    import lib_petition_days
+    import lib_premium_clock
+    import lib_premium_speed
+    import lib_rfe_share
+    import lib_step_times
+    import lib_weekly_waits
+
+    cases = cases_beside(folder)
+    settled = settled_day(cases)
+    seen = {"count": 0, "as_of": ""}
+
+    def counted():
+        for _, row in iter_history(path):
+            seen["count"] += 1
+            if row[6] > seen["as_of"]:
+                seen["as_of"] = row[6]
+            yield row
+
+    nexts = lib_next_statuses.NextStatuses()
+    clocks = lib_premium_clock.PremiumClocks(HISTORY_FROM)
+    rfes = lib_rfe_share.RfeShares()
+    filed = lib_petition_days.PetitionDays()
+    quick = lib_premium_speed.PremiumSpeed(settled)
+    waited = lib_weekly_waits.WeeklyWaits(also=quick.add)
+    paced = lib_form_pace.FormPace(decided_day)
+    by_month = lib_filed_months.FiledMonths(settled)
+    with month_lines(cases, settled) as lines:
+        read = rfes.watch(filed.watch(waited.watch(paced.watch(by_month.watch(lines.watch(counted()))))))
+        histories = clocks.watch(nexts.watch(lib_step_times.history_from_rows(read)))
+        figs = lib_step_times.step_figures(histories, as_of=lambda: seen["as_of"], since=HISTORY_FROM)
+    as_of = seen["as_of"]
+    return {
+        "count": seen["count"], "as_of": as_of, "figs": figs, "next": nexts.figures(as_of),
+        "premium": clocks.figures(as_of), "rfe": rfes.figures(as_of), "petitions": filed.figures(),
+        "waits": weekly_waits(db, folder, waited, as_of, settled),
+        "pace": paced.figures(as_of, settled) if settled else None,
+        "filed": filed_months(cases, by_month, as_of), "lines": month_line_figures(db, lines),
+        "speed": quick.figures(as_of),
+    }
+
+
+def load_history(folder: str, budget_s: float | None = None, count_only: bool = False) -> int:
     """Load sample-history.csv: what differs from the table into uscis_sample_history (the guard above: a stopped load
     resumes), then the step times worked out from every history (scripts/lib_step_times.py) into perm_docs
     'uscis_sample_steps', what usually comes next after each status (scripts/lib_next_statuses.py) into
@@ -1999,19 +2097,14 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     first; a file under 95% of the last load's rows, or figures holding a receipt number, are refused. No file yet (none
     arrives before its export is built) is nothing to do, and neither is the file the last whole load already loaded
     (compared byte for byte with its copy, before any read of the rows). `budget_s` (the command's --budget-min) stops
-    the writes cleanly within the caller's own limit; HISTORY_BUDGET_S otherwise."""
+    the writes cleanly within the caller's own limit; HISTORY_BUDGET_S otherwise. `count_only` (the command's
+    --count-only) reads the file, stores what's counted from it and leaves the table to the night's load, which then
+    starts at its writes."""
     from lib_db import Database, read_doc, record_run, write_doc
-    import lib_next_statuses
-    import lib_petition_days
-    import lib_premium_clock
     import lib_premium_speed
-    import lib_filed_months
-    import lib_form_pace
-    import lib_rfe_share
-    import lib_step_times
-    import lib_weekly_waits
 
-    started = time.time()
+    run = f"{SCRIPT}:history-count" if count_only else f"{SCRIPT}:history"
+    started, phase = time.time(), Phases("history")
     path = os.path.join(folder, "sample-history.csv")
     if not os.path.exists(path):
         print("no sample-history.csv yet; nothing to do")
@@ -2021,93 +2114,57 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     if loaded_copy and same_as_kept(path, loaded_copy):
         note = "the same file as the last whole load, already loaded; nothing to do"
         print(note)
-        return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=0, note=note, started_at=started) else 1
+        return 0 if record_run(db, run, status="ok", rows_written=0, note=note, started_at=started) else 1
     try:
         # One read of the file for its checks, its count, its newest day and the step times (Dec 7 2026: three reads
-        # of a 2 GB file were most of the step's time), or none when a stopped run on this same file saved them; the
+        # of a 2 GB file were most of the step's time), or none when an earlier run on this same file saved them; the
         # shrink is refused before anything is written all the same.
-        settled = settled_day(kept_copy(folder, "sample-cases.csv"))
         figures_path = os.path.join(folder, LOADED, HISTORY_FIGURES)
-        signature = f"{os.path.getsize(path)}:{int(os.path.getmtime(path))}"
-        saved = None
-        if os.path.exists(figures_path):
-            try:
-                saved = json.loads(open(figures_path).read())
-            except ValueError:
-                saved = None
-        # A saved file from before one of these was counted is read again rather than taken without it.
-        if saved and saved.get("signature") == signature and all(k in saved for k in ("next", "premium", "rfe", "petitions", "waits", "pace", "filed", "lines", "speed")):
-            figs, nxt, count, as_of = saved["figs"], saved["next"], int(saved["count"]), str(saved["as_of"])
-            premium, rfe, petitions, waits = saved["premium"], saved["rfe"], saved["petitions"], saved["waits"]
-            pace, by_filing, emptying, speed = saved["pace"], saved["filed"], saved["lines"], saved["speed"]
+        signature = file_signature(path)
+        got = saved_figures(figures_path, signature)
+        if got is None:
+            got = count_history(db, folder, path)
+            phase.done("the file read and its figures counted")
+            print(lib_premium_speed.summary_line(got["speed"]), flush=True)
+            if file_signature(path) != signature:
+                # A newer export replaced the file while it was read: its figures belong to neither.
+                note = "the file was replaced while it was read; the next run counts the new one"
+                print(note)
+                return 0 if record_run(db, run, status="ok", rows_written=0, note=note, started_at=started) else 1
         else:
-            seen = {"count": 0, "as_of": ""}
-
-            def counted():
-                for _, row in iter_history(path):
-                    seen["count"] += 1
-                    if row[6] > seen["as_of"]:
-                        seen["as_of"] = row[6]
-                    yield row
-
-            nexts = lib_next_statuses.NextStatuses()
-            clocks = lib_premium_clock.PremiumClocks(HISTORY_FROM)
-            rfes = lib_rfe_share.RfeShares()
-            filed = lib_petition_days.PetitionDays()
-            quick = lib_premium_speed.PremiumSpeed(settled)
-            waited = lib_weekly_waits.WeeklyWaits(also=quick.add)
-            paced = lib_form_pace.FormPace(decided_day)
-            by_month = lib_filed_months.FiledMonths(settled)
-            with month_lines(folder, settled) as lines:
-                read = rfes.watch(filed.watch(waited.watch(paced.watch(by_month.watch(lines.watch(counted()))))))
-                histories = clocks.watch(nexts.watch(lib_step_times.history_from_rows(read)))
-                figs = lib_step_times.step_figures(histories, as_of=lambda: seen["as_of"], since=HISTORY_FROM)
-            count, as_of = seen["count"], seen["as_of"]
-            nxt = nexts.figures(as_of)
-            premium = clocks.figures(as_of)
-            rfe = rfes.figures(as_of)
-            petitions = filed.figures()
-            waits = weekly_waits(db, folder, waited, as_of, settled)
-            pace = paced.figures(as_of, settled) if settled else None
-            by_filing = filed_months(folder, by_month, as_of)
-            emptying = month_line_figures(db, lines)
-            speed = quick.figures(as_of)
-            print(lib_premium_speed.summary_line(speed))
-            saved = None
+            print("the figures an earlier run counted from this same file", flush=True)
+        figs, nxt, count, as_of = got["figs"], got["next"], int(got["count"]), str(got["as_of"])
         last = read_doc(db, "uscis_sample_history_load")
         if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
             raise SampleError(f"{count:,} history rows against the last load's {last.get('rows'):,}: a shrink past 5%")
-        if ANY_RECEIPT.search(json.dumps(figs)):
-            raise SampleError("the step figures hold a receipt number")
-        if ANY_RECEIPT.search(json.dumps(nxt)):
-            raise SampleError("the next statuses hold a receipt number")
-        if ANY_RECEIPT.search(json.dumps(premium)):
-            raise SampleError("the premium clocks hold a receipt number")
-        if ANY_RECEIPT.search(json.dumps(rfe)):
-            raise SampleError("the request shares hold a receipt number")
-        if ANY_RECEIPT.search(json.dumps(petitions)):
-            raise SampleError("the petitions' days hold a receipt number")
-        if ANY_RECEIPT.search(json.dumps(waits)):
-            raise SampleError("the weekly waits hold a receipt number")
-        if ANY_RECEIPT.search(json.dumps(pace)):
-            raise SampleError("the pace notes hold a receipt number")
-        if ANY_RECEIPT.search(json.dumps(by_filing)):
-            raise SampleError("the filing months hold a receipt number")
-        if ANY_RECEIPT.search(json.dumps(emptying)):
-            raise SampleError("the month lines hold a receipt number")
-        if ANY_RECEIPT.search(json.dumps(speed)):
-            raise SampleError("the premium days hold a receipt number")
-        if saved is None:
-            os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
-            with open(figures_path + ".tmp", "w") as f:
-                json.dump({"signature": signature, "count": count, "as_of": as_of, "figs": figs, "next": nxt,
-                           "premium": premium, "rfe": rfe, "petitions": petitions, "waits": waits, "pace": pace,
-                           "filed": by_filing, "lines": emptying, "speed": speed}, f)
-            os.replace(figures_path + ".tmp", figures_path)
+        for key, what in HISTORY_COUNTED.items():
+            if ANY_RECEIPT.search(json.dumps(got[key])):
+                raise SampleError(f"{what} a receipt number")
+        # Saved the moment they're counted and checked, so a run cut short after this never reads the file again.
+        save_figures(figures_path, signature, got)
     except SampleError as exc:
-        record_run(db, f"{SCRIPT}:history", status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
+        record_run(db, run, status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
         print(f"refused: {exc}", file=sys.stderr)
         return 1
+    # What's counted from the file itself, never from the table, is stored before the table's writes, so a night the
+    # writes run out of time, or are killed, still has it (Dec 25 2026: a killed run left every one of these a day old).
+    if not got.get("stored"):
+        write_doc(db, "uscis_sample_next", nxt)
+        write_doc(db, "uscis_sample_premium", got["premium"])
+        write_doc(db, "uscis_sample_rfe", got["rfe"])
+        # With no finished day nothing was counted: the last good document stays, and check_ingest_health.py ages it.
+        if got["speed"]["weeks"]:
+            write_doc(db, "uscis_premium_speed", got["speed"])
+        write_block_rows(db, as_of, {PETITION_ROWS: got["petitions"]})
+        got["stored"] = (f"{write_weekly_waits(db, got['waits'])}, {write_form_pace(db, got['pace'])}, "
+                         f"{write_filed_months(db, got['filed'])}, {write_month_lines(db, got['lines'])}")
+        save_figures(figures_path, signature, got)
+        phase.done("the figures stored")
+    waits_note = got["stored"]
+    if count_only:
+        note = f"{as_of}: {count:,} history rows counted, {waits_note}; the night's load writes the rows"
+        print(note)
+        return 0 if record_run(db, run, status="ok", rows_written=0, note=note[:500], started_at=started) else 1
     db.script(HISTORY_DDL)
     # The day's load diffs against the last whole load's file, a local read. With none (the first load, or one that
     # stopped) it diffs against the table. The file is set aside while this load writes and replaced only once the load
@@ -2128,16 +2185,9 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     stmts = Drained(history_statements(changes, counts))
     stopped = run_guarded(db, stmts, started, budget_s=budget_s)
     stopped = None if stmts.done else stopped
-    # What comes next after each status is counted from the file itself, never from the table, so it's stored whether
-    # or not the table's writes finished: a load stopped on its budget otherwise left /uscis-case-statuses without it.
-    write_doc(db, "uscis_sample_next", nxt)
-    write_doc(db, "uscis_sample_premium", premium)
-    write_doc(db, "uscis_sample_rfe", rfe)
-    # With no finished day nothing was counted: the last good document stays, and check_ingest_health.py ages it.
-    if speed["weeks"]:
-        write_doc(db, "uscis_premium_speed", speed)
-    write_block_rows(db, as_of, {PETITION_ROWS: petitions})
-    waits_note = f"{write_weekly_waits(db, waits)}, {write_form_pace(db, pace)}, {write_filed_months(db, by_filing)}, {write_month_lines(db, emptying)}"
+    phase.done(f"{sum(counts.values()):,} changed rows written")
+    if not stopped and file_signature(path) != signature:
+        stopped = "a newer file replaced this one while it was written"
     if stopped:
         done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
                 f"deleted")
@@ -2149,6 +2199,7 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     write_doc(db, "uscis_sample_steps", figs)
     write_doc(db, "uscis_sample_history_load", {"as_of": as_of, "rows": count, "loaded_at": int(time.time() * 1000)})
     kept = keep_loaded(path, folder, "sample-history.csv")
+    phase.done("the loaded file kept, compressed")
     if held and os.path.exists(held):
         os.remove(held)
     # The night unit's sign that the first history load has run (HISTORY_STARTED): unlike the copy above, which a
@@ -2165,7 +2216,10 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
 
     dated, all_dated = redate(db, kept, (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat())
     note += dated
-    note += f", {write_day_figures(db, kept_copy(folder, 'sample-cases.csv'), settled)}"
+    phase.done("the decisions dated by USCIS's notices")
+    cases = kept_copy(folder, "sample-cases.csv")
+    note += f", {write_day_figures(db, cases, settled_day(cases))}"
+    phase.done("the figures by day")
     print(note)
     recorded = record_run(db, f"{SCRIPT}:history", status="ok" if all_dated else "failed",
                           rows_written=sum(counts.values()), note=note, started_at=started)
@@ -2208,6 +2262,8 @@ def main() -> int:
     h.add_argument("folder")
     h.add_argument("--budget-min", type=float, default=None,
                    help="stop the writes cleanly after this many minutes from the start (the caller's limit, less a margin)")
+    h.add_argument("--count-only", action="store_true",
+                   help="read the file and store what's counted from it; leave the table to the night's load")
     h.add_argument("--dry-run", action="store_true",
                    help="count what comes next after each status, per form, from the file; write nothing")
     f = sub.add_parser("day-figures", help="every figure counted by the day, again, from what's stored and the last loaded file")
@@ -2272,7 +2328,7 @@ def main() -> int:
     if args.cmd == "history" and args.dry_run:
         return dry_run_history(args.folder)
     if args.cmd == "history":
-        return load_history(args.folder, None if args.budget_min is None else args.budget_min * 60)
+        return load_history(args.folder, None if args.budget_min is None else args.budget_min * 60, args.count_only)
     try:
         figures_only = figures_only_now(args.figures_only, args.full)
         if figures_only and not args.figures_only:

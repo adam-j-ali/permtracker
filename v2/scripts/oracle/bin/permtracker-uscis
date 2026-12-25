@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|supreme-court|ice-detention|cbp-encounters|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history-count|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|sevp-schools|eoir-courts|eoir-appeals|eoir-hearing-links|supreme-court|ice-detention|cbp-encounters|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -708,6 +708,14 @@ case "$job" in
     else
       rc=1; fail ingest_uscis_sample.py "the sample's files were refused or didn't load (exit $lrc); the last good load stands"
     fi ;;
+  uscis-history-count)
+    # The evening's history file read and counted before the night's loads (Dec 25 2026: the read alone outran the
+    # history step's 45 minutes on a full server, and every figure counted from it stayed a day old). It stores the
+    # figures and never writes the history or cases tables, so it can't meet the 1:50 AM load at them; that load's
+    # history step finds the figures saved and starts at its writes. A newer file, or no count, and it reads the file
+    # itself as before. 70 minutes: from 12:20 AM it's over by 1:30, before the weekly restart and the database refresh.
+    timeout 70m nice -n 10 python3 scripts/ingest_uscis_sample.py history "${2:-/srv/permtracker/inbox/uscis-sample}" --count-only \
+      || { rc=1; fail "ingest_uscis_sample.py:history-count" "exited non-zero or ran past 70m; the night's history step reads the file itself"; } ;;
   # The first history load writes every row, so it runs by hand in the 1 to 5 AM window:
   #   sudo -u permtracker permtracker-uscis uscis-history [/srv/permtracker/inbox/uscis-sample]
   uscis-history)
