@@ -60,7 +60,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     slug: "ceac",
     aka: ["Consular Electronic Application Center"],
     definition:
-      "The State Department's site for visa applications and their status. It prints words such as At NVC, Ready, Administrative Processing, Issued or Refused, and each check asks for a code typed from a picture, so nobody can read it for you.",
+      "The State Department's site for visa applications and their status. It prints words such as At NVC, Ready, Administrative Processing, Issued or Refused, and each check asks for a code typed from a picture, so no other site can check it for you.",
     cite: { label: "U.S. Embassy in Japan: CEAC status check", href: "https://jp.usembassy.gov/visas/immigrant-visas/ceac-status-check-iv-k/" },
     see: [{ label: "What each status means", href: "/ceac-visa-status" }],
   },
