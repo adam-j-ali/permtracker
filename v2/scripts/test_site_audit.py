@@ -367,6 +367,17 @@ def test_pages_a_missed_night_left_behind_come_after_tonights() -> None:
     assert not set(tonight) & set(behind)
 
 
+def test_a_page_that_failed_last_time_opens_the_next_night() -> None:
+    day = dt.date(2026, 12, 24)
+    emp = [f"/perm-employers/e-{i}" for i in range(400)]
+    bad = next(p for p in emp if sa.slice_of(p) != sa.night_of(day, sa.LONG_NIGHTS))
+    due = next(p for p in emp if sa.slice_of(p) == sa.night_of(day, sa.LONG_NIGHTS))
+    read = {p: NOW - 40 * DAY_MS for p in emp}
+    tonight, behind = sa.plan_night(emp, read, day, NOW, failed=frozenset({bad, due, "/gone"}))
+    assert set(tonight[:2]) == {bad, due}, "both first, one of them not due tonight"
+    assert tonight.count(due) == 1 and bad not in behind and "/gone" not in tonight
+
+
 def test_an_employer_page_is_behind_only_past_its_own_cycle() -> None:
     day = dt.date(2026, 11, 25)
     emp = [f"/perm-employers/e-{i}" for i in range(400)]
