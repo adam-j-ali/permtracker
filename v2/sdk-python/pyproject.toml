@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 authors = [{ name = "PERM Tracker", email = "support@permtracker.app" }]
 requires-python = ">=3.9"
-keywords = ["perm", "dol", "immigration", "green card", "visa bulletin", "h-1b"]
+keywords = ["immigration", "uscis", "h1b", "h-1b", "perm", "lca", "visa-bulletin", "mcp", "dol", "green card", "prevailing wage"]
 dependencies = []
 
 [project.urls]
