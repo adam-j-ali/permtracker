@@ -260,6 +260,63 @@ def main() -> int:
         except ValueError as e:
             check("b" in str(e) and "a," not in str(e), f"a sheet with no parse settings is refused by name: {e}")
 
+    # A day typed without its year, or as a spreadsheet's serial number. A wrong reading moves a person's step by a year,
+    # so each condition that leaves a cell unread is held here.
+    def step(cell: str, receipt: str = "3/10/2026", column: str = "EAD Approval Date") -> str | None:
+        head = f"I-485 Received Date,{column}"
+        got = cs.parse_tabs([("t", tab(head, f'{receipt},"{cell}"'))], {"key": "y", "name": "y", "min_rows": 1},
+                            "2026-12-25")[0][0]
+        return got["ead_date" if column.startswith("EAD") else "interview_date"]
+
+    for cell, want, why in (
+        ("6/12", "2026-06-12", "one year puts it between the receipt and today"),
+        ("6/12 (approved)", "2026-06-12", "other words beside it"),
+        ("9/26", None, "26 could be a year"),
+        ("6/22", None, "22 to 27 could be a year, the low end"),
+        ("6/27", None, "22 to 27 could be a year, the high end"),
+        ("6/28", "2026-06-28", "28 can't be a year"),
+        ("6/12 6/14", None, "two days"),
+        ("pending 6/12", None, "pending"),
+        ("scheduled 6/12", None, "scheduled"),
+        ("waived (6/12)", None, "waived"),
+        ("spouse 6/12", None, "a spouse's day"),
+        ("child 6/12", None, "a child's day"),
+        ("derivative 6/12", None, "a derivative's day"),
+        ("2/30", None, "no such day"),
+        ("46185", "2026-06-12", "a serial number between the receipt and today"),
+        ("46000", None, "a serial number before the receipt"),
+        ("47000", None, "a serial number after today"),
+        ("123456", None, "six digits"),
+    ):
+        check(step(cell) == want, f"{cell!r}: {why}: got {step(cell)!r}")
+    check(step("6/12", receipt="3/10/2025") is None, "two years fit between the receipt and today: unread")
+    check(step("3/1", receipt="3/10/2026") is None, "no year puts it between the receipt and today: unread")
+    check(step("6/12", column="Interview Date") is None, "a day without a year is never read in the interview column")
+    check(step("46185", column="Interview Date") == "2026-06-12", "a serial number is a whole day, read there too")
+    no_receipt = cs.parse_tabs([("t", tab("I-485 Received Date,EAD Approval Date,Transfer date", ",6/12,7/1/2026"))],
+                               {"key": "y", "name": "y", "min_rows": 1, "required": ["transfer_date"]}, "2026-12-25")[0][0]
+    check(no_receipt["ead_date"] is None, "with no receipt date there's no window, so the cell stays unread")
+
+    # Offices as people write a move, and words that name no office.
+    def offices(*cells: str) -> tuple[list[str], int]:
+        lines = [f'4/2/2026,"{c}"' for c in cells]
+        got, seen = cs.parse_tabs([("t", tab("I-485 Received Date,Field Office", *lines))],
+                                  {"key": "o", "name": "o", "min_rows": 1, "office": "LAC"}, "2026-12-25")
+        return [r["office"] for r in got], seen.get("unknown_offices", 0)
+
+    moves = ("NBC to Washington DC", "NBC/Seattle", "NBC, Memphis", "NBC - Tampa", "from Providence to Sacramento",
+             "from NBC to LA", "NBC to LA (11/26)", "Philadelphia FO to San Jose FO", "LA not LAC",
+             "Orlando (non-local) ROW 02/11", "New York (Non-Local FO), Interview waived")
+    check(offices(*moves) == (["WAS", "SEA", "MEM", "TAM", "SAC", "LOS", "LOS", "SNJ", "LOS", "ORL", "NYC"], 0),
+          f"a move written without an arrow ends at its last office: {offices(*moves)}")
+    check(offices("Potomac / Helena", "NBC to Burlington", "Albany/Boston") == (["", "", ""], 3),
+          "two offices with no order, or an office no list holds, stay unread and counted")
+    check(offices("Unknown", "Do not know", "Not check.", "Never asked, it showed Lockbox", "how to check?", "Yes",
+                  "Local FO") == (["LAC"] * 7, 0),
+          "words that name no office count as a blank cell, which takes the sheet's own office")
+    check(offices("Non Local", "Non-local FO", "Non local") == (["", "", ""], 0),
+          "non-local is blank too, but never the sheet's own office")
+
     print("ALL PASS" if not failures else f"{failures} FAILED")
     return 1 if failures else 0
 
