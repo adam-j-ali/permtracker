@@ -26,6 +26,12 @@ function partWords(e: H2bCapEvent): { figure: string; what: string } {
   }
 }
 
+/** An earlier year's answer, for its closed line. */
+function halves(y: H2bCapYear): string {
+  if (y.events.some((e) => e.part === "second-half")) return "Both halves taken.";
+  return y.events.some((e) => e.part === "first-half") ? "First half taken." : "Neither half announced as taken.";
+}
+
 /** Where the newest year stands, in a sentence or two. */
 function standing(y: H2bCapYear): string {
   const said = (part: H2bCapEvent["part"]) => y.events.find((e) => e.part === part);
@@ -81,7 +87,16 @@ export function SeasonalCapSection({ years }: { years: readonly H2bCapYear[] }) 
                     {title} {parts}
                   </>
                 ) : (
-                  <PhoneFold title={title}>{parts}</PhoneFold>
+                  <PhoneFold
+                    title={
+                      <span className="min-w-0 flex-1">
+                        {title}{" "}
+                        <span className="block text-base font-normal sm:hidden">{halves(y)}</span>
+                      </span>
+                    }
+                  >
+                    {parts}
+                  </PhoneFold>
                 )}
               </div>
             </Fragment>
