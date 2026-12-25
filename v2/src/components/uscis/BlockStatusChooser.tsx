@@ -10,6 +10,7 @@ import { ShareLine } from "@/components/updates/ShareLine";
 import { splitShareLine } from "@/lib/shareWords";
 import { BlockFormsCard } from "@/components/uscis/BlockFormsCard";
 import { BlockStatusCard } from "@/components/uscis/BlockStatusCard";
+import { BlockStatusKey } from "@/components/uscis/BlockStatusKey";
 import {
   BLOCK_FORM_WORDS,
   blockShareLineMany,
@@ -180,6 +181,7 @@ export function BlockStatusChooser({
           note={noteFor(first.key)}
         />
       )}{" "}
+      <BlockStatusKey mixes={(shown.length ? shown : [first]).map((c) => c.mix)} />{" "}
       <ShareLine
         className="mt-5"
         line={line}
