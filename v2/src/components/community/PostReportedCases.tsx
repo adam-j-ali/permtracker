@@ -53,6 +53,8 @@ export function PostReportedCases({ cases, builtAt, postName }: { cases: readonl
     <PageSection
       id="reported-cases"
       title="Cases people reported here"
+      foldOnPhone
+      foldLine={`${many}.`}
       lede={`${many} at ${postName}, reported by the people themselves.${interviewed > 0 ? ` ${formatInt(interviewed)} gave an interview day.` : ""}`}
     >
       <ReportedCaseSources cases={cases} builtAt={builtAt} />{" "}
