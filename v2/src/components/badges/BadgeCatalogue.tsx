@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import { CheckIcon, CopyIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { BADGE_THEMES, type BadgeStyle, type BadgeTheme } from "@/lib/badge";
@@ -283,7 +283,9 @@ function PickerGroup({
   format,
   origin,
   theme,
+  searching,
 }: {
+  searching: boolean;
   rows: BadgeRow[];
   variantFor: (row: BadgeRow) => BadgeVariant | null;
   style: BadgeStyle;
@@ -296,9 +298,9 @@ function PickerGroup({
   const [chosen, setPicked] = useState(shown[0]?.kind);
   // A search can leave the chosen badge out, so the first one shown stands in.
   const picked = shown.some((r) => r.kind === chosen) ? chosen : shown[0]?.kind;
-  // Served open, then folded on a phone once the page is live: every badge stays in the HTML.
-  const [folded, setFolded] = useState(false);
-  useEffect(() => setFolded(shown.length > PHONE_FIRST), [shown.length]);
+  // Folded from the server's own HTML, by a class, so a phone never jumps shorter after it opens. A search shows all.
+  const [open, setOpen] = useState(false);
+  const folded = !open && !searching && shown.length > PHONE_FIRST;
   /** The picked badge's line can sit under a phone's screen: it's brought into view, and a screen that shows it stays put. */
   const pick = (kind: string) => {
     setPicked(kind);
@@ -338,7 +340,7 @@ function PickerGroup({
       {folded ? (
         <button
           type="button"
-          onClick={() => setFolded(false)}
+          onClick={() => setOpen(true)}
           className={buttonVariants({ variant: "outline", className: "mt-3 w-full sm:hidden" })}
         >
           {`Show all ${shown.length}`}
@@ -517,6 +519,7 @@ export function BadgeCatalogue({ rows, origin }: { rows: BadgeRow[]; origin: str
             />
           ) : (
             <PickerGroup
+              searching={query.trim() !== ""}
               rows={matches.filter((r) => r.group === group)}
               variantFor={variantFor}
               style={style}

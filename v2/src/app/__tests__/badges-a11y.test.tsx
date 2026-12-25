@@ -39,7 +39,7 @@ describe("the badge catalogue", () => {
   });
 
   it("keeps every badge's meaning in the page, picked or not, and names each picker by its label", () => {
-    const cards = html.match(/<li><button[^>]*aria-pressed[\s\S]*?<\/button>/g) ?? [];
+    const cards = html.match(/<li[^>]*><button[^>]*aria-pressed[\s\S]*?<\/button>/g) ?? [];
     expect(cards.length).toBeGreaterThan(0);
     for (const b of cards) expect(b).toContain('aria-hidden="true"');
     for (const def of BADGE_DEFS) expect(html.replaceAll("&#x27;", "'")).toContain(def.label.replaceAll("&", "&amp;"));
