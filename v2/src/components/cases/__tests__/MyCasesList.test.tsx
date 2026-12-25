@@ -61,7 +61,7 @@ describe("the waiting side's cases", () => {
     windows.value = null;
     const card = screen.getByRole("article", { name: "Your case" });
     expect(card.querySelector("p.font-heading")?.textContent).toBe("I-485");
-    expect(card.textContent).toMatch(/193 days so far\. I-485 filed\s*Jun 3, 2026\./);
+    expect(card.textContent).toMatch(/193 days ago: I-485 filed\s*Jun 3, 2026\./);
     const fact = (term: string) => [...card.querySelectorAll("dt")].find((d) => d.textContent === term)?.closest("div")?.textContent;
     expect(fact("USCIS's posted time (as of Dec 9, 2026)")).toMatch(/Mar 20, 2027 to Jun 3, 2028/);
     expect(fact("Coming up")).toMatch(/Interview.*Jan 21, 2027, in 39 days/);
