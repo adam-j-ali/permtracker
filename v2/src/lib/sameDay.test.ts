@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { assembleSameDay, dayKey, groupOf } from "./sameDay";
+import { assembleSameDay, codesOn, dayKey, groupOf } from "./sameDay";
 
 const c = (serial: string, status: string, office = "G-100") => ({
   caseNumber: `${office}-26015-${serial}`,
   status,
   employerName: "ACME",
+  filedOn: "2026-01-15",
 });
 
 describe("groupOf", () => {
@@ -55,6 +56,24 @@ describe("assembleSameDay", () => {
     const s = assembleSameDay(day[0]!.caseNumber, "2026-01-15", day, 3)!;
     expect(s.nearby[0]!.isThis).toBe(true);
     expect(s.nearby).toHaveLength(4);
+  });
+
+  it("counts an evening filing on its own day, and keeps its neighbours by number", () => {
+    // Filed 8:30 PM on Jan 14, so numbered on the 15th's code beside the 15th's morning cases.
+    const evening = [c("099990", "ANALYST REVIEW"), c("099991", "CERTIFIED")].map((x) => ({ ...x, filedOn: "2026-01-14" }));
+    const daytime = { ...c("099000", "ANALYST REVIEW"), caseNumber: "G-100-26014-099000", filedOn: "2026-01-14" };
+    const s = assembleSameDay(evening[0]!.caseNumber, "2026-01-14", [...evening, daytime, ...day], 2)!;
+    expect(s.day).toBe("2026-01-14");
+    expect(s.total).toBe(3);
+    expect(s.counts).toMatchObject({ certified: 1, inLine: 2 });
+    expect(s.nearby.map((n) => n.caseNumber.slice(-6))).toEqual(["099990", "099991", "100000"]);
+    expect(assembleSameDay(me, "2026-01-15", [...evening, ...day])!.total).toBe(13);
+  });
+
+  it("reads a day under its own code and the next one's, across a year's end", () => {
+    expect(codesOn("2026-12-24")).toEqual(["26358", "26359"]);
+    expect(codesOn("2026-12-31")).toEqual(["26365", "27001"]);
+    expect(codesOn("2024-12-30")).toEqual(["24365", "24366"]);
   });
 
   it("still counts the day when this case isn't in the list", () => {
