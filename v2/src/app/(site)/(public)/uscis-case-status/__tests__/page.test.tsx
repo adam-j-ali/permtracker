@@ -38,6 +38,7 @@ vi.mock("@/components/uscis/FiledBeforeYours", () => ({ FiledBeforeYours: () => 
 vi.mock("@/components/uscis/OddsLikeYours", () => ({ OddsLikeYours: () => null }));
 vi.mock("@/components/uscis/OwnPostedTime", () => ({ OwnPostedTimeCard: () => null }));
 vi.mock("@/components/uscis/ReceiptSampleNote", () => ({ ReceiptSampleNote: () => null }));
+vi.mock("@/components/uscis/QueuedBlockLine", () => ({ QueuedBlockLine: () => null }));
 vi.mock("@/components/uscis/ReceiptQueuedRefresh", () => ({ ReceiptQueuedRefresh: () => null }));
 vi.mock("@/components/data/PageBasics", () => ({ PageBasics: () => null }));
 vi.mock("@/components/tools/ToolPageFooter", () => ({ ToolPageFooter: () => null }));

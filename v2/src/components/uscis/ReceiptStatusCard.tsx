@@ -2,6 +2,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { LiveTag } from "@/components/data/LiveTag";
 import { SilentUpdateLine } from "@/components/uscis/SilentUpdateLine";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowSquareOutIcon, ClockIcon } from "@phosphor-icons/react/ssr";
 
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -30,12 +31,15 @@ export function ReceiptStatusCard({
   seen,
   uscisUrl,
   meaningHref,
+  queuedNote,
 }: {
   receipt: string;
   seen: ReceiptLastStatus | null;
   uscisUrl: string;
   /** The status's own page, when it has one; else its place on the statuses page. */
   meaningHref?: string | null;
+  /** What's already known around a number the sample hasn't read, shown under "queued". */
+  queuedNote?: ReactNode;
 }) {
   const external = (
     <a
@@ -59,6 +63,7 @@ export function ReceiptStatusCard({
         <h2 id="status-card-title" className={`mt-3 ${SECTION_TITLE}`}>
           We haven&apos;t checked this number yet
         </h2>{" "}
+        {queuedNote}{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed">
           It&apos;s in our queue now, ahead of the rest of our sample. Its status usually shows here within about{" "}
           {QUEUED_READ_MINUTES} minutes, and this page checks again by itself. The page&apos;s address holds the number, so you can bookmark
