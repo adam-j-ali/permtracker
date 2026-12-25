@@ -61,7 +61,7 @@ export async function ReconsiderationNow({ part = "all" }: { part?: "all" | "dol
           </p>{" "}
           <ul id="dol-reconsideration-months" className="mt-3 list-disc pl-5">
             {posted.runs.map((r) => (
-              <Fragment key={r.month}>
+              <Fragment key={r.from}>
                 <li>
                   <b className="font-bold">{formatMonth(r.month)}:</b>{" "}
                   {r.from === r.to ? `posted ${formatAsOf(r.from)}` : `posted from ${formatAsOf(r.from)} to ${formatAsOf(r.to)}`}
