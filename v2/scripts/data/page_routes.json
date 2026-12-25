@@ -191,6 +191,30 @@
     "/~offline"
   ],
   "added": {
+    "/embed/cap-gap": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts the cap-gap calculator in: the same answer as its page, with a link back, kept out of search."
+    },
+    "/embed/cspa-age": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts the CSPA age calculator in: the same answer as its page, with a link back, kept out of search."
+    },
+    "/embed/i751-window": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts the I-751 filing window in: the same answer as its page, with a link back, kept out of search."
+    },
+    "/embed/n400-early-filing": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts the early N-400 filing day in: the same answer as its page, with a link back, kept out of search."
+    },
+    "/embed/nvc-times": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts NVC's processing times in: the same answer as its page, with a link back, kept out of search."
+    },
+    "/embed/uscis-rfe-deadline": {
+      "day": "2026-12-24",
+      "reason": "The frame another site puts the USCIS evidence request deadline in: the same answer as its page, with a link back, kept out of search."
+    },
     "/uscis-case-statuses/[status]": {
       "day": "2026-12-24",
       "reason": "What does <status> mean, and what comes next? One USCIS status by its own words: what it means, what to do and what came next for the cases watched, form by form."
