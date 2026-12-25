@@ -967,6 +967,7 @@
   "sevp_top_employers": "dataset:sevp-top-employers",
   "stage_cohorts": "dataset:stage-cohorts",
   "uscis_decision_days:": "dataset:uscis-sample",
+  "uscis_decision_letters": "run:ingest_uscis_sample.py:history:4",
   "uscis_historical_pt": "once: USCIS's FY2016 to FY2024 medians, a finished factsheet",
   "uscis_i140": "dataset:uscis-i140-counts",
   "uscis_monthly_forms": "dataset:uscis-monthly-forms",

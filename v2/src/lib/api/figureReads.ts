@@ -42,7 +42,7 @@ import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSumm
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameDays, timeFrameKey } from "@/lib/timeFrame";
-import { getDailyMoves, getFiledMonths, getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getDailyMoves, getDecisionLetters, getFiledMonths, getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { decisionsOver, EVERY_FORM } from "@/lib/decisionsOverTime";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
@@ -69,6 +69,7 @@ import { officePace } from "@/lib/i130Moved";
 import { weekPair, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import type { FilingRecord } from "@/lib/dacaRecord";
 import { waitsOf, type WaitsShown } from "@/lib/weeklyWaits";
+import { decisionLetters, LETTERS_CAUTION, type DecisionLetters } from "@/lib/decisionLetters";
 import { finishedMoves, movesByKind, type MovesDay } from "@/lib/uscisMoves";
 import { filedRecord, isFiledForm, type FiledRecord } from "@/lib/filedMonths";
 import { paceOf, paceSentence, paceTitle } from "@/lib/formPace";
@@ -88,6 +89,7 @@ import {
   getSampleMeta,
   getSampleMonths,
   getSamplePremium,
+  getSampleRfe,
   getSampleSteps,
 } from "@/lib/db/uscisSample";
 import { FEE_SCHEDULE } from "@convex/lib/perm/calculators/greenCardFees";
@@ -547,6 +549,26 @@ function filingWeeksOut(record: FilingRecord | null, from: string, to: string) {
   );
 }
 
+/** A form's decisions by the letters on the receipt, as the page's rows. */
+function lettersOut(got: DecisionLetters | null) {
+  return (
+    got && {
+      from: got.from,
+      to: got.to,
+      caution: LETTERS_CAUTION,
+      letters: got.rows.map((r) => ({
+        letters: r.letters,
+        names: r.name,
+        approved: r.approved,
+        denied: r.denied,
+        approvedPercent: r.share?.shown ? Math.round(r.share.pct * 10) / 10 : null,
+        marginPoints: r.share?.shown ? r.share.margin : null,
+        evidence: r.evidence && { cases: r.evidence.cases, asked: r.evidence.asked, percent: r.evidence.share, marginPoints: r.evidence.margin },
+      })),
+    }
+  );
+}
+
 /** What the sample saw USCIS do on each finished day, by kind. */
 function dailyMovesOut(days: MovesDay[] | null, form: string | null) {
   return (
@@ -659,8 +681,10 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
         unreadable.push(part);
         return softFail(`api/figureReads.readUscisDecisions.${part}`, null)(err);
       });
-    const [held, moves, filedDoc, sample, paces, waits] = await Promise.all([
+    const [held, letters, rfe, moves, filedDoc, sample, paces, waits] = await Promise.all([
       getFormDecisions(form),
+      softly("byReceiptLetters", getDecisionLetters()),
+      softly("byReceiptLetters", getSampleRfe()),
       softly("dailyMoves", getDailyMoves()),
       isFiledForm(form) ? softly("filedMonths", getFiledMonths()) : null,
       form === "I-130" ? softly("filedMonths", getSampleMonths()) : null,
@@ -701,6 +725,7 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
         },
         approvalWaits: asked ? waitsOut(shown, asked.from, asked.to) : null,
         filingWeeks: asked ? filingWeeksOut(waits?.records?.[form] ?? null, asked.from, asked.to) : null,
+        byReceiptLetters: lettersOut(decisionLetters(letters, rfe, movesOf)),
         dailyMoves: dailyMovesOut(moves && finishedMoves(moves, movesOf, timeFrameDays(time, easternDay(), moves.from)), movesOf),
         filedMonths: filedMonthsOut(filedRecord(filedDoc, sample, form)),
         unreadable: [...new Set(unreadable)],
