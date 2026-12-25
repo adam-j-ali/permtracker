@@ -13,14 +13,28 @@ export interface FormIndexFigure {
   says: string;
 }
 
-/** "I-140, I-485, I-130 and 5 more". */
-const inside = (forms: readonly string[]) => (forms.length > 4 ? `${forms.slice(0, 3).join(", ")} and ${forms.length - 3} more` : `${forms.slice(0, -1).join(", ")} and ${forms.at(-1)}`);
+type FormRow = { form: string; slug: string; figure: FormIndexFigure | null };
+
+/**
+ * A closed group's line holds its answer: the wait for its first two forms with a median, else how many are waiting for
+ * one. Two kinds of figure are never mixed in one line.
+ */
+function closedLine(forms: readonly string[], byForm: ReadonlyMap<string, FormRow>): string {
+  const rows = forms.flatMap((form) => {
+    const f = byForm.get(form)?.figure;
+    return f ? [{ form, ...f }] : [];
+  });
+  const medians = rows.filter((r) => r.says === "half take less").slice(0, 2);
+  if (medians.length > 0) return `Half take less than: ${medians.map((r) => `${r.form} ${r.text}`).join(", ")}.`;
+  const waiting = rows.find((r) => r.says === "waiting");
+  return waiting ? `${waiting.form}: ${waiting.text} waiting.` : `${forms.length} forms`;
+}
 
 /**
  * Every USCIS form as somewhere to go: grouped by what a person is doing, each under the words people use for it, with
  * its wait beside it. A phone shows the eight groups and opens the one that's pressed; a wide screen shows them all.
  */
-export function FormIndex({ forms }: { forms: ReadonlyArray<{ form: string; slug: string; figure: FormIndexFigure | null }> }) {
+export function FormIndex({ forms }: { forms: ReadonlyArray<FormRow> }) {
   const byForm = new Map(forms.map((f) => [f.form, f]));
   return (
     <ul className="gap-4 lg:columns-2">
@@ -37,9 +51,9 @@ export function FormIndex({ forms }: { forms: ReadonlyArray<{ form: string; slug
                       <KeepWhole>{g.name}</KeepWhole>
                     </span>{" "}
                     <span className="mt-0.5 block text-base font-normal leading-snug">
-                      {/* Folded, the numbers say what's inside; open, they're right below. */}
+                      {/* Folded, the line carries a figure; open, every form is right below with its own. */}
                       <span className="sm:hidden">
-                        <KeepWhole>{inside(g.forms)}</KeepWhole>
+                        <KeepWhole>{closedLine(g.forms, byForm)}</KeepWhole>
                       </span>{" "}
                       <span className="max-sm:hidden">{`${g.forms.length} forms`}</span>
                     </span>
