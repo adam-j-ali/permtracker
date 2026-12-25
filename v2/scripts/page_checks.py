@@ -136,6 +136,8 @@ def checks(base: str, extra: list[str] | None = None, sha: str | None = None) ->
         # About 35 page loads, one at a time: the form pages' headline figures against their stored rows.
         {"key": "form-figures", "title": "USCIS form pages' headline figures against their source rows",
          "cmd": [py, "scripts/audit_form_figures.py", "--base", base], "limit": 300},
+        # A badge whose read came back empty draws anyway, on other people's sites too, saying it has no figure.
+        {"key": "badges", "title": "Badges with no figure", "cmd": [py, "scripts/audit_badges.py", "--base", base], "limit": 60},
         # Not a page check either: a sentence that put a deadline ahead ("comments close November 9") goes wrong
         # by itself the day after, with no push to catch it, so it's read against today's date each morning.
         {"key": "deadlines", "title": "Deadlines written as ahead after the day passed", "cmd": [py, "scripts/audit_passed_deadlines.py"], "limit": 60},

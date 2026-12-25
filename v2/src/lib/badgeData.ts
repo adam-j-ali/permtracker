@@ -5,7 +5,7 @@ import { cache } from "react";
 import type { BadgeData } from "@/lib/badge";
 import { cutoffLabel } from "@/lib/bulletinNext";
 import { shiftMonth } from "@convex/lib/months";
-import { getBulletinBoard } from "@/lib/db/bulletin";
+import { getBulletinBoard, summariseBulletins } from "@/lib/db/bulletin";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { getEbAwaitingVisa, getI485Offices, getUscisFormQuarter } from "@/lib/db/uscisQuarterly";
 import { getSampleMeta } from "@/lib/db/uscisSample";
@@ -14,7 +14,7 @@ import { getEoirAppeals } from "@/lib/db/eoirAppeals";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getLcaSummary } from "@/lib/db/lcaCases";
 import { getNvcReadings } from "@/lib/db/nvcTimes";
-import { getCasesMeta, getFreshness } from "@/lib/db/publicData";
+import { getCasesMeta, getFamilyBulletinSeries, getFreshness } from "@/lib/db/publicData";
 import { getPwdSummary, permScope } from "@/lib/db/pwdCases";
 import { getSeasonalWaiting, filedSince } from "@/lib/db/seasonalBoard";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
@@ -63,11 +63,12 @@ function normalise(values: number[]): number[] {
 }
 
 export const getBadgeData = cache(async (): Promise<BadgeData> => {
-  const [snap, counts, stages, board, line, forms, i485, awaiting, issued, reported, sample, nvc, posted, meta, pwdSum, lcaSum, seasonalOpen, freshness, courts, appeals] = await Promise.all([
+  const [snap, counts, stages, board, family, line, forms, i485, awaiting, issued, reported, sample, nvc, posted, meta, pwdSum, lcaSum, seasonalOpen, freshness, courts, appeals] = await Promise.all([
     getProcessingTimes().catch(softFail("badgeData.getProcessingTimes", null)),
     getRecordCounts().catch(softFail("badgeData.getRecordCounts", [])),
     getReviewStages().catch(softFail("badgeData.getReviewStages", [])),
     getBulletinBoard().catch(softFail("badgeData.getBulletinBoard", null)),
+    getFamilyBulletinSeries().then(summariseBulletins).catch(softFail("badgeData.getFamilyBulletinSeries", null)),
     getPermLine().catch(softFail("badgeData.getPermLine", null)),
     getUscisFormQuarter().catch(softFail("badgeData.getUscisFormQuarter", null)),
     getI485Offices().catch(softFail("badgeData.getI485Offices", null)),
@@ -147,7 +148,8 @@ export const getBadgeData = cache(async (): Promise<BadgeData> => {
     }
     return bulletin;
   };
-  const bulletin = cells(board?.finalAction ?? []);
+  // The archive keeps the family chart apart from the employment one; a badge of either looks up `<category>:<country>`.
+  const bulletin = cells([...(board?.finalAction ?? []), ...(family?.finalAction ?? [])]);
 
   // What USCIS and the State Department printed, each with its own quarter's end or month.
   const published: NonNullable<BadgeData["published"]> = {};
