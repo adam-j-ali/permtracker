@@ -237,8 +237,8 @@ function MatrixGroup({
                   </th>
                 </tr>
               ) : null}
-              <tr className="border-b-2 border-border last:border-b-0 max-sm:block" hidden={folds && !familyOpen && cat.startsWith("F")}>
-                <th scope="row" className="p-3 text-left font-heading text-base font-bold max-sm:block max-sm:pb-1">
+              <tr className="border-b-2 border-border last:border-b-0 max-sm:grid max-sm:grid-cols-2 max-sm:[&>*]:min-w-0" hidden={folds && !familyOpen && cat.startsWith("F")}>
+                <th scope="row" className="p-3 text-left font-heading text-base font-bold max-sm:col-span-2 max-sm:block max-sm:pb-1">
                   {cat}{" "}
                 </th>
                 {grid.places.map((place) => {
