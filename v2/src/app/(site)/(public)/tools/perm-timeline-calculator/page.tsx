@@ -33,6 +33,7 @@ import { PAGE_TITLE } from "@/lib/pageTitle";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
 import { easternDay } from "@convex/lib/time";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 /**
  * PERM decision-date calculator.
  *
@@ -193,6 +194,7 @@ export default async function PermTimelineCalculatorPage() {
         </Link>
       </section>
 
+      <GuidesFor page="/tools/perm-timeline-calculator" />{" "}
       <DataProvenance datasets={["perm-cases", "processing-times", "perm-month-stats"]} />
 
 

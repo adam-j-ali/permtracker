@@ -48,6 +48,7 @@ import { homeMonths } from "@/lib/homeMonths";
 import { longDate } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
 import { AnswerShare } from "@/components/updates/AnswerShare";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * The wage request board (U1 stage 4, Dec 2026): one page for where DOL is in the PERM wage request line, what it
@@ -411,6 +412,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
       sources={
         <>
           <StepBothSources here="/pwd-cases" groups={["pwd"]} />{" "}
+          <GuidesFor page="/pwd-cases" skip={["how-dol-sets-a-prevailing-wage"]} />{" "}
           <DataProvenance
             datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]}
             className="mt-8 border-t-2 border-border pt-4"

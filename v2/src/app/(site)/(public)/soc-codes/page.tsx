@@ -33,6 +33,7 @@ import { ListPages } from "@/components/ui/list-pages";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 const TITLE = "SOC Code Lookup: Find a Job's Occupation Code";
 const DESCRIPTION =
@@ -203,6 +204,7 @@ export default async function SocCodesPage() {
       <PageSection id="faqs" title="FAQs" className="max-w-3xl" foldOnPhone>
         <FaqList items={FAQS} />
       </PageSection>{" "}
+      <GuidesFor page="/soc-codes" />{" "}
       <SocSources codes={codes} />
       {groups.length === 0 ? (
         <Fragment>

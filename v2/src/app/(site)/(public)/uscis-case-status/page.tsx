@@ -66,6 +66,7 @@ import { Fold, FoldList } from "@/components/data/Fold";
 import { buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { USCIS_STATUS_FRAME, UscisStatusAlso, UscisStatusHeading, UscisStatusIntro } from "./UscisStatusShell";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * A USCIS receipt number in; what it encodes, and (with USCIS's API keys on
@@ -464,6 +465,7 @@ export default async function UscisCaseStatusPage({
         <FaqList items={faqs} />
       </section>
 
+      <GuidesFor page="/uscis-case-status" skip={["what-uscis-case-statuses-mean"]} />{" "}
       {enabled ? <DataProvenance datasets={["uscis-case-status"]} /> : null}
       {enabled ? (
       <MoreText gist={"Statuses are USCIS's own words, timed. USCIS is the authority."} className="mt-2">

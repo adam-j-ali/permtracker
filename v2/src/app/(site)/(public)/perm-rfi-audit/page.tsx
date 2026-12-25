@@ -70,6 +70,7 @@ import ShareButtons from "@/components/content/ShareButtons";
 import { formatShareOf } from "@convex/lib/format";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 const TITLE = "PERM RFI, Audits and Appeals";
 // 148 characters unescaped. Measure the UNESCAPED text: house style is
@@ -566,6 +567,7 @@ export default async function PermRfiAuditPage() {
           </FinePrint>{" "}
           <StepBothSources here="/perm-rfi-audit" groups={["perm"]} foldOnPhone />{" "}
           <PageBasics page="perm-rfi-audit" />{" "}
+          <GuidesFor page="/perm-rfi-audit" skip={["perm-appeal-reconsideration-balca", "perm-rfi-response-time"]} />{" "}
           <DataProvenance
             datasets={["perm-case-status", "rfi-funnel", "processing-times"]}
             className="mt-4 border-t-2 border-border pt-3"

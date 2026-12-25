@@ -18,6 +18,7 @@ import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * The employment-based green card for one case, every step dated (the owner's call, Oct 27
@@ -111,6 +112,7 @@ export default async function GreenCardTimelinePage() {
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}
         <FaqList items={FAQS} />
       </section>
+      <GuidesFor page="/tools/green-card-timeline" skip={["waiting-on-your-green-card"]} />{" "}
       <DataProvenance datasets={["pwd-status", "perm-case-status", "perm-cases", "uscis-form-quarters", "visa-bulletin", "i485-inventory", "nvc-timeframes"]} />
       <ToolPageFooter
         currentHref="/tools/green-card-timeline"

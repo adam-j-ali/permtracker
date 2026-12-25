@@ -34,6 +34,7 @@ import type { RuleRecord } from "@convex/lib/ruleSteps";
 import { easternDay } from "@convex/lib/time";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * "How long does an H-4 EAD take?" The first screen is USCIS's posted times for the H-4 spouse's work permit (both ways
@@ -247,6 +248,7 @@ export default async function H4VisaPage() {
         <FaqList items={faqs} />
       </section>{" "}
 
+      <GuidesFor page="/h-4-visa" skip={["ead-renewal-no-automatic-extension"]} />{" "}
       <DataProvenance datasets={["uscis-posted-times", "reported-cases"]} />
     </div>
   );

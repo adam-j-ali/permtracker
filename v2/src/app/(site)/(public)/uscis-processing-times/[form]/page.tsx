@@ -187,6 +187,7 @@ import { FEE_SCHEDULE, isPremiumForm } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 import { Spark } from "@/components/data/FigureVisual";
 import { countTrend, sparkInk } from "@/lib/figureTrend";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -2084,6 +2085,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       }
       sources={
         <>
+  <GuidesFor page={`/uscis-processing-times/${page.slug}`} />{" "}
   <DataProvenance
     datasets={[...(page.postedOnly ? [] : ["uscis-form-quarters"]), "uscis-posted-times", ...(isI140 ? (["uscis-i140-counts"] as const) : []), ...(owed.length > 0 ? ["uscis-net-backlog"] : []), ...(pendingNow ? ["uscis-i765-pending-days"] : []), ...(sampleSection || isPremiumForm(page.form) ? ["uscis-sample"] : [])]}
   />

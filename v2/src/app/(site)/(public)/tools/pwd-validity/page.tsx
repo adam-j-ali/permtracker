@@ -9,6 +9,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * When a prevailing wage determination expires, as a calculator.
@@ -74,6 +75,7 @@ export default function PwdValidityPage() {
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
         <FaqList items={FAQS} />
       </section>
+      <GuidesFor page="/tools/pwd-validity" skip={["file-perm-after-prevailing-wage-expires"]} />{" "}
       <ToolPageFooter
         guide={{ href: "/guides/file-perm-after-prevailing-wage-expires", label: "Can you file PERM after the prevailing wage expires?" }}
         currentHref="/tools/pwd-validity"

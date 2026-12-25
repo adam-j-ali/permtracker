@@ -13,6 +13,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * USCIS government fees for the employment-based green card.
@@ -165,6 +166,7 @@ export default function GreenCardFeesPage() {
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
         <FaqList items={FAQS} />
       </section>
+      <GuidesFor page="/tools/green-card-fees" />{" "}
       <ToolPageFooter
         currentHref="/tools/green-card-fees"
         reading={[

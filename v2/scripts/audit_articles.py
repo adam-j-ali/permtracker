@@ -216,6 +216,53 @@ def question_problems(files: list, drafts: set) -> list:
     return problems
 
 
+# A GUIDE AND THE PAGE IT EXPLAINS LINK EACH OTHER (scripts/data/guide_pages.json names the page).
+GUIDE_PAGES = "scripts/data/guide_pages.json"
+APP = ROOT / "src/app/(site)/(public)"
+IMPORTED = re.compile(r"""from ["'](@/(?:components|lib)/[^"']+|\.{1,2}/[^"']+)["']""")
+
+
+def page_source(route: str) -> str:
+    """A route's page file and what it imports directly: the text a link to its guide would be written in."""
+    # A page file of the route's own name wins over a [param] one that would also match it.
+    page = APP / route.lstrip("/") / "page.tsx"
+    if not page.is_file():
+        for page in APP.rglob("page.tsx"):
+            shape = "/" + str(page.parent.relative_to(APP))
+            if re.fullmatch(re.sub(r"\\\[[^/]+?\\\]", "[^/]+", re.escape(shape)), route):
+                break
+        else:
+            return ""
+    texts = [page.read_text()]
+    for spec in IMPORTED.findall(texts[0]):
+        base = ROOT / "src" / spec[2:] if spec.startswith("@/") else page.parent / spec
+        for ext in (".tsx", ".ts"):
+            if base.with_name(base.name + ext).is_file():
+                texts.append(base.with_name(base.name + ext).read_text())
+                break
+    return "\n".join(texts)
+
+
+def guide_link_problems(drafts: set) -> list:
+    pages = json.load(open(GUIDE_PAGES))["pages"]
+    guides = {p.stem: p.read_text() for p in sorted(GUIDES.glob("*.mdx")) if p.stem not in drafts}
+    problems = [(GUIDE_PAGES, f"names a guide that isn't there: {g}") for g in pages if g not in guides]
+    for slug, body in guides.items():
+        page = pages.get(slug)
+        if not page:
+            problems.append((slug, f"name the page this guide explains in {GUIDE_PAGES}"))
+            continue
+        if not re.search(rf"""[("]{re.escape(page)}(?=[)"#?])""", body):
+            problems.append((slug, f"doesn't link {page}, the page it explains"))
+        source = page_source(page)
+        if not source:
+            problems.append((slug, f"explains {page}, which has no page file"))
+        elif not (re.search(rf"""(/guides/|slug=["']|["']){re.escape(slug)}(?![a-z0-9-])""", source)
+                  or re.search(rf"""<GuidesFor page=(["']{re.escape(page)}["']|\{{)""", source)):
+            problems.append((slug, f"{page} doesn't link it back: add <GuidesFor page=\"{page}\" />"))
+    return problems
+
+
 def main():
     # Both content sections: six pieces moved guides -> blog on 2026-09-03, and
     # a gate that only knew one of them reported every cross-link as broken.
@@ -317,6 +364,7 @@ def main():
           f"({'ok' if seen >= 3 else 'DETECTOR BROKEN'})")
 
     problems += question_problems(files, drafts)
+    problems += guide_link_problems(drafts)
 
     if problems:
         print(f"\n{len(problems)} problem(s):")

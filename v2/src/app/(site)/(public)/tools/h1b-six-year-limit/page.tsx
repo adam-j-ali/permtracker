@@ -11,6 +11,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * The H-1B six-year limit against the PERM 365-day rule, as a calculator.
@@ -103,6 +104,7 @@ export default function H1bSixYearLimitPage() {
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
         <FaqList items={FAQS} />
       </section>
+      <GuidesFor page="/tools/h1b-six-year-limit" />{" "}
       <ToolPageFooter
         currentHref="/tools/h1b-six-year-limit"
         reading={[

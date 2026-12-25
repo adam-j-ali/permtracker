@@ -40,6 +40,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { easternDay } from "@/lib/time";
 import { getUscisCharts } from "@/lib/uscisChartsFetch";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * Your place in the green card line: one page for the one question three pages used to answer (Dec 13 2026). It asks
@@ -297,6 +298,7 @@ export default async function PlaceInLinePage() {
             <FaqList items={FAQS} />
           </PhoneFold>
         </section>
+        <GuidesFor page="/tools/i485-queue-position" skip={["read-your-priority-date-history"]} />{" "}
         <DataProvenance
           datasets={["visa-bulletin", "uscis-eb-awaiting-visa", "uscis-i140-class-country", "i485-inventory", "visa-annual-limits"]}
         />

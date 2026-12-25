@@ -31,6 +31,7 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["pw-disclosure", "lca-disclosure", "uscis-h1b-hub"] as const;
@@ -185,6 +186,7 @@ export default async function Page() {
             Law firm rankings
           </Link>
         </nav>{" "}
+        <GuidesFor page="/h1b-cap-exempt-employers" />{" "}
         <DataProvenance datasets={DATASETS} />
       </div>
     </>
