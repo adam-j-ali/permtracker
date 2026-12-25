@@ -15,20 +15,24 @@ import { longDate, monthYear } from "@convex/lib/months";
 
 const DATA_PAGE = "https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data";
 const TOP = 10;
+/** Countries of birth drawn under the sentence that names them. */
+const TOP_BORN = 5;
 
 /** The biggest places on the newest day, the report's own "Total" row aside. */
 function Places({ title, figures, asOf, counted }: { title: string; figures: readonly UscisFigure[]; asOf: string; counted: "country" | "state" }) {
   const top = figures
     .filter((f) => f.item !== "Total")
     .sort(byCount)
-    .slice(0, TOP);
+    .slice(0, counted === "country" ? TOP_BORN : TOP);
   if (top.length === 0) return null;
+  const born = counted === "country" && top[0]!.kind === "counted" ? `Most were born in ${top[0]!.item}: ${figureText(top[0]!)} people.` : null;
   const names = figures.map((f) => f.item);
   const rowsOf = (item: string) =>
     searchOn() && onlyName(item, names) ? searchRows("uscis-daca-active", { counted, who: item, quarter_end: asOf.slice(0, 7) }) : undefined;
   return (
     <div className="min-w-0">
       <h3 className="font-heading text-lg font-bold">{title}</h3>{" "}
+      {born ? <p className="mt-2 text-base leading-relaxed">{born}</p> : null}{" "}
       <BarRows
         className="mt-3"
         label={`${title}, people with DACA on ${longDate(asOf)}`}
@@ -100,7 +104,8 @@ export function DacaRequestsByYear({ requests }: { requests: DacaRequests | null
     point.cells[`${f.item}.${f.measure}`] = { ...cell(f), href };
     years.set(f.period, point);
   }
-  const points = [...years.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
+  // A year the reports hold no count for at all draws nothing and says nothing.
+  const points = [...years.values()].filter((p) => Object.values(p.cells).some((c) => c?.value !== null)).sort((a, b) => (a.key < b.key ? -1 : 1));
   const lead = [...points].reverse().find((p) => !p.label.endsWith("so far")) ?? points.at(-1);
   const renewal = (measure: string) => requests.periods.find((f) => f.item === "renewal" && f.measure === measure && f.period === lead?.key);
   const approved = renewal("approved");

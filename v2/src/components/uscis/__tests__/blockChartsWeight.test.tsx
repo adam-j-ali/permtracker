@@ -13,8 +13,8 @@ import { BlockApprovalChart } from "../BlockApprovalChart";
 import { BlockMixBar } from "../BlockMixBar";
 
 describe("the approval chart's columns", () => {
-  const points: [string, number, number, number, number, number][] = Array.from({ length: 24 }, (_, i) => [
-    `IOE09${String(100 + i)}`, 20, 10, 0.5, 0.3, 0.7,
+  const points: [string, number, number][] = Array.from({ length: 24 }, (_, i) => [
+    `IOE09${String(100 + i)}`, 20, 10,
   ]);
   const series = [{ form: "I-485", stopAfter: null, points }];
 

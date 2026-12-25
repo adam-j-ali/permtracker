@@ -198,7 +198,8 @@ export default async function UscisProcessingTimesPage() {
     : [];
   const ledger = ledgerCandidates.filter((f): f is RecordFigure => f !== null);
 
-  const barRows: BarRow[] = keyRows.map(({ spec, row }) => ({
+  // Slowest first; a line USCIS printed no median for goes last.
+  const barRows: BarRow[] = [...keyRows].sort((a, b) => (b.row.medianMonths ?? -1) - (a.row.medianMonths ?? -1)).map(({ spec, row }) => ({
     key: `${row.form}|${row.title}`,
     href: searchOn() && quarter ? searchRows("uscis-form-quarters", { form: row.form, line: row.title, fy: String(quarter.fy), quarter: String(quarter.quarter) }) : undefined,
     label: spec.label,

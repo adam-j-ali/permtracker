@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { ColumnChart } from "@/components/numbers/ColumnChart";
+import { ChoiceRow } from "@/components/ui/choice-row";
 import { formatInt } from "@/lib/format";
 
 export interface MovesChartDay {
@@ -19,20 +20,22 @@ export function MovesChart({ days, kinds, what }: { days: readonly MovesChartDay
   const kind = kinds.find((k) => k.key === picked) ?? kinds[0]!;
   return (
     <>
-      <div role="group" aria-label="What to count each day" className="mt-4 flex flex-wrap gap-2">
-        {kinds.map((k) => (
-          <button
-            key={k.key}
-            type="button"
-            aria-pressed={k.key === kind.key}
-            onClick={() => setPicked(k.key)}
-            className={`inline-flex min-h-11 items-center gap-2 border-2 border-foreground px-3 text-sm font-bold ${k.key === kind.key ? "bg-primary text-primary-foreground" : "bg-card"}`}
-          >
-            <span aria-hidden="true" className={`size-3 border border-foreground ${k.fill}`} />
-            {`${k.name} `}
-          </button>
-        ))}
-      </div>{" "}
+      <ChoiceRow
+        label="What to count each day"
+        hideLabel
+        className="mt-4"
+        value={kind.key}
+        onChange={setPicked}
+        options={kinds.map((k) => ({
+          value: k.key,
+          label: (
+            <span className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className={`size-3 border border-foreground ${k.fill}`} />
+              {k.name}
+            </span>
+          ),
+        }))}
+      />{" "}
       <ColumnChart
         className="mt-3 max-w-3xl"
         height="h-52 sm:h-64"

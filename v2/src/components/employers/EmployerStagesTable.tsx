@@ -18,8 +18,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * The rows are the whole document the sweep wrote (employers with five or
  * more pending cases), so search and sort are local and instant. The default
  * order is cases outside the queue, most first, which is the "who's next" reading;
- * the share column sorts too, and the page above ranks share separately with
- * its floor stated, because a column sort would put two-of-two at the top.
+ * the share column sorts too, though a small employer with two of two pending tops it.
  */
 
 const HOLD = HOLD_STATUS;

@@ -40,6 +40,8 @@ export function Eb5Figures({ form, data }: { form: "I-526" | "I-526E"; data: Eb5
   const year = data.total.find(inYear);
   if (!year || year.kind !== "counted" || points.length === 0) return null;
   const through = data.report.quarter < 4 ? `, through ${longDate(data.report.quarterEnd)}` : "";
+  // The tallest month, named, so a spike in the monthly columns is told what it is.
+  const busiest = data.total.reduce<UscisFigure | null>((top, f) => (f.span === "month" && f.kind === "counted" && (top?.kind !== "counted" || f.value > top.value) ? f : top), null);
   const categories = data.categories.filter(inYear).sort(byCount);
   const inFy = `${Number(fy) - 1}-10..${fy}-09`;
   const countryNames = data.countries.map((f) => f.item2);
@@ -52,7 +54,7 @@ export function Eb5Figures({ form, data }: { form: "I-526" | "I-526E"; data: Eb5
     <UscisFigurePart
       id="eb5"
       title={`Who's filing the ${form}?`}
-      answer={`USCIS received ${formatInt(year.value)} ${form} petitions in FY${fy}${through}. A fiscal year runs from October to September.`}
+      answer={`USCIS received ${formatInt(year.value)} ${form} petitions in FY${fy}${through}. A fiscal year runs from October to September.${busiest?.kind === "counted" ? ` The busiest month the reports hold is ${monthYear(busiest.period)}, with ${formatInt(busiest.value)}.` : ""}`}
       chart={{
         kind: "bars",
         label: `${form} petitions received each month`,

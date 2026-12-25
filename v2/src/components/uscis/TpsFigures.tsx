@@ -7,6 +7,9 @@ import type { TpsApplications } from "@/lib/db/uscisFigures";
 import { onlyName, searchRows } from "@/lib/search/rowsHref";
 import { searchOn } from "@/lib/search/switch";
 
+/** "Yemen", "Yemen and Syria", "Yemen, Syria and Sudan". */
+const inWords = (names: readonly string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
+
 /** TPS applications (Form I-821) from USCIS's quarterly report: each quarter's decisions, and approvals by country. */
 
 const DATA_PAGE = "https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data";
@@ -34,11 +37,13 @@ export function TpsDecisions({ tps }: { tps: TpsApplications | null }) {
   const denied = at("denied");
   if (!newest || !approved || !denied) return null;
   const soFar = tps.report.quarter < 4;
-  const countries = tps.countries
+  const held = tps.countries
     // The year's own row alone (whole, or so far): never a quarter beside it.
     .filter((f) => f.measure === "approved" && f.period === String(tps.report.fy) && (f.span === "fiscal_year" || f.span === "year_to_date"))
-    .sort(byCount)
-    .slice(0, TOP);
+    .sort(byCount);
+  // A country with none approved draws no bar: they're named together in a sentence.
+  const countries = held.filter((f) => !(f.kind === "counted" && f.value === 0)).slice(0, TOP);
+  const none = held.filter((f) => f.kind === "counted" && f.value === 0).map((f) => f.item);
   const names = tps.countries.map((f) => f.item);
   // The bar is the year's own row, so the search is asked for that period's row alone.
   const rowsOf = (f: (typeof countries)[number]) =>
@@ -65,7 +70,8 @@ export function TpsDecisions({ tps }: { tps: TpsApplications | null }) {
             rows={countries.map((f) => ({ ...barRow(f.item, f.item, f), href: rowsOf(f) }))}
           />{" "}
           {/* A wide screen shows every country; a phone pages them. */}
-          <ListPages listId="tps-countries" total={countries.length} phonePerPage={5} paramKey="approved" noun="approved countries" />
+          <ListPages listId="tps-countries" total={countries.length} phonePerPage={5} paramKey="approved" noun="approved countries" />{" "}
+          {none.length > 0 ? <p className="mt-3 text-base">{`None approved for ${inWords(none)}.`}</p> : null}
         </div>
       ) : null}
     </UscisFigurePart>

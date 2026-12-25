@@ -7,6 +7,7 @@ import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { formatInt, formatShare } from "@/lib/format";
+import { ScrollBox } from "@/components/ui/scroll-box";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getWageSources } from "@/lib/db/wageSources";
@@ -103,13 +104,14 @@ export default async function LcaWageSourcesPage() {
                 className="mt-4"
                 label="Share of LCAs whose prevailing wage came from a private salary survey, by fiscal year"
                 unit="Private survey share"
-                format={(n) => formatShare(n)}
+                format={(n) => formatShare(n / 100)}
                 showMax={false}
                 first={`FY${years[0]!.fy}`}
                 last={`FY${latest!.fy}`}
                 columns={years.map((y) => ({
                   key: String(y.fy),
-                  value: y.Survey / y.total,
+                  // ColumnChart's scale never goes under 1, so the share travels out of 100.
+                  value: (100 * y.Survey) / y.total,
                   label: `FY${y.fy}`,
                   top: formatShare(y.Survey / y.total),
                   tip: `FY${y.fy}: ${formatShare(y.Survey / y.total)} used a private survey\n${formatInt(y.Survey)} of ${formatInt(y.total)} LCAs`,
@@ -122,30 +124,31 @@ export default async function LcaWageSourcesPage() {
                 once this site has read the wage source on most of {pending.length === 1 ? "its" : "their"} LCAs.
               </p>
             ) : null}{" "}
-            {/* sr-only on a <table> can't shrink it below its content; a div can. */}
-            <div className="sr-only">
-              <table>
-                <caption>Prevailing wage sources by fiscal year </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Fiscal year </th>
-                    {KINDS.map((k) => (
-                      <th key={k} scope="col">{`${KIND_LABEL[k]} `}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {years.map((y) => (
-                    <tr key={y.fy}>
-                      <th scope="row">{`FY${y.fy} `}</th>
+            <FinePrint summary="Every source, by fiscal year" className="mt-4">
+              <ScrollBox label="Prevailing wage sources by fiscal year">
+                <table className="w-full min-w-[640px] border-collapse text-left text-base">
+                  <caption className="sr-only">Prevailing wage sources by fiscal year </caption>
+                  <thead>
+                    <tr className="border-b-2 border-border text-sm">
+                      <th scope="col" className="py-1.5 pr-3 font-bold">Fiscal year </th>
                       {KINDS.map((k) => (
-                        <td key={k}>{`${formatInt(y[k])} `}</td>
+                        <th key={k} scope="col" className="py-1.5 pr-3 font-bold">{`${KIND_LABEL[k]} `}</th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {years.map((y) => (
+                      <tr key={y.fy} className="border-b border-border">
+                        <th scope="row" className="py-1.5 pr-3 font-semibold">{`FY${y.fy} `}</th>
+                        {KINDS.map((k) => (
+                          <td key={k} className="py-1.5 pr-3 tabular-nums">{`${formatInt(y[k])} `}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollBox>
+            </FinePrint>
           </section>
 
           <section className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0" aria-label="Surveys">
