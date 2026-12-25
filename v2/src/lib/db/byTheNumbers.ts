@@ -116,6 +116,9 @@ export interface NewEmployers {
  * 90 days, and DOL's published files back to October 2015 hold no decided
  * case under the same name. A company that filed before under a different
  * spelling can still appear here, and the page says so.
+ *
+ * One read, the most cases first, for both the weeks and the list. As two reads side by side it held both of a web
+ * copy's database readers, 10.5 and 4.1 seconds on a cold disk (Dec 25 2026), and 107 other reads waited behind it.
  */
 const NEW_EMPLOYER_SQL =
   "FROM perm_live_only_index o WHERE o.first_filed >= ? AND o.first_filed <= ? " +
@@ -125,22 +128,16 @@ const NEW_EMPLOYER_SQL =
 export const getNewEmployers = cache(async (): Promise<NewEmployers> => {
   const through = easternDay();
   const since = daysBefore(through, NEW_EMPLOYER_DAYS - 1);
-  const [byDay, top] = await Promise.all([
-    rows<{ d: string; n: number; c: number }>(
-      `SELECT o.first_filed AS d, COUNT(*) AS n, SUM(o.cases) AS c ${NEW_EMPLOYER_SQL} GROUP BY o.first_filed`,
-      [since, through],
-    ),
-    rows<{ slug: string; name: string; cases: number }>(
-      `SELECT o.slug AS slug, o.name AS name, o.cases AS cases ${NEW_EMPLOYER_SQL} ORDER BY o.cases DESC, ${namelessTie("o")} LIMIT 8`,
-      [since, through],
-    ),
-  ]);
+  const all = await rows<{ d: string; slug: string; name: string; cases: number }>(
+    `SELECT o.first_filed AS d, o.slug AS slug, o.name AS name, o.cases AS cases ${NEW_EMPLOYER_SQL} ORDER BY o.cases DESC, ${namelessTie("o")}`,
+    [since, through],
+  );
   return {
     through,
-    employers: byDay.reduce((a, r) => a + Number(r.n), 0),
-    cases: byDay.reduce((a, r) => a + Number(r.c), 0),
-    weeks: weeklyCounts(byDay.map((r) => ({ date: r.d, count: Number(r.n) })), since, through),
-    top: top.map((r) => ({ label: r.name, cases: Number(r.cases), employers: 1, slug: r.slug })),
+    employers: all.length,
+    cases: all.reduce((a, r) => a + Number(r.cases), 0),
+    weeks: weeklyCounts(all.map((r) => ({ date: r.d, count: 1 })), since, through),
+    top: all.slice(0, 8).map((r) => ({ label: r.name, cases: Number(r.cases), employers: 1, slug: r.slug })),
   };
 });
 
