@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { PostedLineFigure } from "@/components/uscis/PostedLineFigure";
 import { failureFromError, failureFromResponse, FetchFailureError } from "@/lib/fetchFailure";
@@ -9,6 +10,41 @@ import { dataFetch } from "@/lib/net/dataFetch";
 import { isCheckedRequest } from "@/lib/net/dataRoutes";
 import type { PostedChoice, PostedLine } from "@/lib/postedHistory";
 import { cn } from "@/lib/utils";
+
+/**
+ * A select whose chosen words wrap: USCIS's category names are longer than a phone's width, and a closed select cuts
+ * them off. The words are drawn here and the select lies over them, unseen, with its own list, keys and name.
+ */
+function Chooser({
+  label,
+  value,
+  options,
+  onFocus,
+  onPick,
+}: {
+  label: string;
+  value: string;
+  options: readonly { value: string; words: string }[];
+  onFocus: () => void;
+  onPick: (value: string) => void;
+}) {
+  return (
+    <label className="grid grid-cols-1 content-start gap-1 text-base [&>*]:min-w-0">
+      <span className="font-bold">{label}</span>{" "}
+      <span className="relative flex min-h-11 items-center justify-between gap-2 border-2 border-input bg-background px-2 py-1.5 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+        <span aria-hidden="true">{options.find((o) => o.value === value)?.words}</span>{" "}
+        <CaretDownIcon aria-hidden="true" className="size-5 shrink-0" />{" "}
+        <select value={value} onFocus={onFocus} onChange={(e) => onPick(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0">
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.words}
+            </option>
+          ))}
+        </select>
+      </span>
+    </label>
+  );
+}
 
 /**
  * A form page's posted-time line with its chooser: the category, then the office where USCIS posts it at more than
@@ -91,41 +127,25 @@ export function PostedHistoryPicker({ choices, initial }: { choices: readonly Po
       {pickCategory || pickOffice ? (
         <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           {pickCategory ? (
-            <label className="grid grid-cols-1 gap-1 text-base [&>*]:min-w-0">
-              <span className="font-bold">Category</span>{" "}
-              <select
-                value={picked.key}
-                onFocus={prime}
-                onChange={(e) => {
-                  const next = choices.find((c) => choiceKey(c) === e.target.value);
-                  if (next) show(next.form, next.subtype, next.lead);
-                }}
-                className="min-h-11 w-full min-w-0 border-2 border-input bg-background px-2 text-base"
-              >
-                {choices.map((c) => (
-                  <option key={choiceKey(c)} value={choiceKey(c)}>
-                    {manyForms ? `${c.form}: ${c.label}` : c.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Chooser
+              label="Category"
+              value={picked.key}
+              options={choices.map((c) => ({ value: choiceKey(c), words: manyForms ? `${c.form}: ${c.label}` : c.label }))}
+              onFocus={prime}
+              onPick={(value) => {
+                const next = choices.find((c) => choiceKey(c) === value);
+                if (next) show(next.form, next.subtype, next.lead);
+              }}
+            />
           ) : null}{" "}
           {pickOffice && choice ? (
-            <label className="grid grid-cols-1 gap-1 text-base [&>*]:min-w-0">
-              <span className="font-bold">Office</span>{" "}
-              <select
-                value={picked.office}
-                onFocus={prime}
-                onChange={(e) => show(choice.form, choice.subtype, e.target.value)}
-                className="min-h-11 w-full min-w-0 border-2 border-input bg-background px-2 text-base"
-              >
-                {choice.offices.map((o) => (
-                  <option key={o.code} value={o.code}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Chooser
+              label="Office"
+              value={picked.office}
+              options={choice.offices.map((o) => ({ value: o.code, words: o.name }))}
+              onFocus={prime}
+              onPick={(office) => show(choice.form, choice.subtype, office)}
+            />
           ) : null}
         </div>
       ) : null}{" "}
