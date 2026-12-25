@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { closesWithShellBox } from "@/lib/stageLinks";
+
 /**
  * The order of a city's, an industry's and a country's page (one template, components/groups): the employer page's
  * pattern. The name and its answer line, the case box first on a phone, three figures, then who files here and for
- * what, the years, the rest folded, and the page ends on the case box. Nothing a reader used was removed: the fourth
+ * what, the years, and the rest folded; the frame around it draws the one closing case box. Nothing a reader used was removed: the fourth
  * figure (the span of years) is the decisions' note and the answer line, and the long lists fold.
  * The page is an async server component over several reads, so its order is held here in the source.
  */
@@ -41,11 +43,12 @@ describe("a city's, an industry's or a country's page", () => {
     expect(VIEW).not.toMatch(/bg-sage p-4 border-2/);
   });
 
-  it("runs who files, the years, then the rest folded, and ends on the case box", () => {
+  it("runs who files, the years, then the rest folded, and leaves the closing box to the frame", () => {
     const src = detailPage();
     expect(increasing(positions(src, ["<ProfileHeader", "<GroupView", "<CityReference", 'summary="Its H-1B record"', "<DataProvenance"]))).toBe(true);
-    expect(src.lastIndexOf("<CaseNextStep")).toBeGreaterThan(src.indexOf("<DataProvenance"));
-    expect(src).toMatch(/source=\{`\$\{kind\}-page-end`\}/);
+    // One box near the top, none of its own at the end.
+    expect(src.match(/<CaseNextStep/g)).toHaveLength(1);
+    expect(closesWithShellBox("/perm-cities/new-york-ny")).toBe(true);
     const view = VIEW.slice(VIEW.indexOf("export function GroupView("));
     expect(increasing(positions(view, ['<Chapter id="who"', '<Chapter id="years"', '<ChapterFold summary="More of the record"']))).toBe(true);
   });

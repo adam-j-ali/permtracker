@@ -90,7 +90,7 @@ export function FilingsSearch({ what, fixed, ask, jobs = [], employers = [], sta
         <div className="mt-4">
           <p className="text-sm font-bold">{pickJob ? "Their most-filed jobs" : "Who files it most"}</p>{" "}
           {/* The "Did you mean" chip's shape: the item may shrink to the list, and the words wrap inside the chip. */}
-          <ul className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <ul className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*]:min-w-0">
             {chips.map((c) => (
               <Fragment key={c.href}>
                 {" "}
