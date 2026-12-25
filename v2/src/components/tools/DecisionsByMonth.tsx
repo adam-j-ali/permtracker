@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { DataView, ScopeSelect } from "./DataView";
 import { formatShareOf } from "@convex/lib/format";
+import { monthFromIndex, monthIndex } from "@convex/lib/months";
 
 /**
  * How many PERM cases DOL actually decided, month by month.
@@ -34,6 +35,18 @@ export interface DecisionsByMonthProps {
 
 const DECISION_WINDOWS = [6, 12] as const;
 
+/** The months in order with none left out: one the files hold no decision for keeps its place, at zero. */
+export function everyMonth(points: readonly DecisionMonthPoint[]): DecisionMonthPoint[] {
+  const held = new Map(points.map((p) => [p.month, p.decisions]));
+  const at = [...held.keys()].map(monthIndex);
+  if (at.length === 0) return [];
+  const from = Math.min(...at);
+  return Array.from({ length: Math.max(...at) - from + 1 }, (_, i) => {
+    const month = monthFromIndex(from + i);
+    return { month, decisions: held.get(month) ?? 0 };
+  });
+}
+
 function median(values: number[]): number {
   if (values.length === 0) return 0;
   const s = [...values].sort((a, b) => a - b);
@@ -42,10 +55,7 @@ function median(values: number[]): number {
 }
 
 export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
-  const sorted = useMemo(
-    () => [...points].sort((a, b) => a.month.localeCompare(b.month)),
-    [points],
-  );
+  const sorted = useMemo(() => everyMonth(points), [points]);
 
   const [window, setWindow] = useState<string>("all");
 
@@ -74,7 +84,7 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
 
   const max = Math.max(...shown.map((p) => p.decisions), 1);
   const windowTotal = shown.reduce((s, p) => s + p.decisions, 0);
-  const med = median(sorted.map((p) => p.decisions));
+  const med = median(sorted.flatMap((p) => (p.decisions > 0 ? [p.decisions] : [])));
 
   // A month that collapses to almost nothing is a real thing in this record
   // and it looks exactly like a broken chart. Name it with both figures and
@@ -125,9 +135,16 @@ export function DecisionsByMonth({ points, className }: DecisionsByMonthProps) {
                       ]
                         .filter(Boolean)
                         .join("\n")}
-                      className="min-w-0 flex-1 border border-data-good-ink bg-chart-green"
-                      style={{ height: `${Math.max((p.decisions / max) * 100, 1)}%` }}
-                    />
+                      className="flex h-full min-w-0 flex-1 items-end"
+                    >
+                      {/* A month without a decision is left blank, never a sliver. */}
+                      {p.decisions > 0 ? (
+                        <div
+                          className="w-full border border-data-good-ink bg-chart-green"
+                          style={{ height: `${Math.max((p.decisions / max) * 100, 1)}%` }}
+                        />
+                      ) : null}
+                    </div>
                   );
                 })}
               </div>
