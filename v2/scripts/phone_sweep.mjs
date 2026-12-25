@@ -20,6 +20,8 @@
  *
  *   PT_BROWSER=webkit SHOTS=/tmp/shots node scripts/phone_sweep.mjs http://localhost:3010 / /perm-queue
  *
+ * PT_BROWSER_PATH names the browser's program, for an installed copy older than the one this Playwright asks for.
+ *
  * Read the first run as mostly a test of this script (it was, Oct 5 2026):
  * - The phone menu drawer sits off-screen on purpose; anything inside a fixed
  *   nav is skipped.
@@ -79,6 +81,10 @@ const WIDTHS = [390, 320];
 const WIDE = [768, 1024, 1440];
 // Safari's or Firefox's engine when asked for; otherwise null, and Chrome as below.
 const ENGINE = { webkit, firefox }[process.env.PT_BROWSER] ?? null;
+// Not the page's own errors: WebKit's words for one of our own requests cancelled as the page is left (a request to the
+// same site can't fail an access check), and Cloudflare's check reaching for the frame around it.
+const HOST = new URL(base).host;
+const notOurs = (text) => (text.includes("due to access control checks") && text.includes(HOST)) || text.includes("challenges.cloudflare.com");
 
 function measure() {
   const doc = document.documentElement;
@@ -213,7 +219,7 @@ function stillOpen(open) {
 // The Mac's own Chrome here; installed Chrome by its channel anywhere else (GitHub's runners carry it),
 // or Playwright's own Chromium where no Chrome is built (the deploy's ARM runner: PT_BROWSER=chromium).
 const browser = ENGINE
-  ? await ENGINE.launch({ headless: true })
+  ? await ENGINE.launch({ headless: true, executablePath: process.env.PT_BROWSER_PATH || undefined })
   : await chromium.launch(
       process.platform === "darwin"
         ? { executablePath: CHROME, headless: true }
@@ -296,7 +302,10 @@ try {
       // seven 90 s timeouts in one deploy's sweep, with nothing in the site's own log).
       const open = new Map();
       const errors = [];
-      page.on("pageerror", (x) => errors.push(String(x.message ?? x).split("\n")[0].slice(0, 160)));
+      page.on("pageerror", (x) => {
+        const text = String(x.message ?? x).split("\n")[0];
+        if (!notOurs(text)) errors.push(text.slice(0, 160));
+      });
       page.on("request", (r) => open.set(r, r.url()));
       for (const ended of ["requestfinished", "requestfailed"]) page.on(ended, (r) => open.delete(r));
       try {
