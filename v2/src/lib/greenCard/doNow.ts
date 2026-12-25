@@ -134,13 +134,17 @@ export function doNowOf(c: DoNowCase, today: string, inquiries: readonly StepInq
   );
   if (askable) return { label: `You can ask USCIS about your ${askable.form} now`, href: "/tools/uscis-case-inquiry" };
 
+  const filing = petitionDone ? i485FilingLine(c, today) : null;
+  return filing ? { label: filing.replace(/\.$/, ""), href } : null;
+}
+
+/** When a case past its petition can file its I-485, in one sentence; null once it's filed or while no day is known. */
+export function i485FilingLine(c: DoNowCase, today: string): string | null {
   // A consular case never files an I-485: its documents go to NVC, and the consulate issues the visa.
   const path = greenCardPathOf(c as never);
   // An immediate relative has no line, so nothing opens or closes.
   const opens = immediateRelative(c as never) ? today : iso(c.i485OpensOn);
-  if (petitionDone && opens && path !== "consular" && !i485Filed(c)) {
-    // Until the case says US or consulate, the I-485 is only for someone in the United States.
-    return { label: `${path ? "You" : "If you're in the United States, you"} can file your I-485 ${opens <= today ? "now" : `from ${longDate(opens)}`}`, href };
-  }
-  return null;
+  if (!opens || path === "consular" || i485Filed(c)) return null;
+  // Until the case says US or consulate, the I-485 is only for someone in the United States.
+  return `${path ? "You" : "If you're in the United States, you"} can file your I-485 ${opens <= today ? "now" : `from ${longDate(opens)}`}.`;
 }

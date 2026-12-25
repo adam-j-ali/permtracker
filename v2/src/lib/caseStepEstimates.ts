@@ -943,6 +943,14 @@ export function ownH1bPace(
   return { by: plusDays(filed, days), days, n: lane.n, premium: asked !== null };
 }
 
+/** DOL's legal limit on an LCA (20 CFR 655.740(a)(1)). */
+export const LCA_LIMIT_LINE = "DOL decides an LCA within 7 working days of receiving it.";
+
+/** That pace as a sentence up to its day, which the caller writes after it. */
+export function h1bPaceLead(own: { by: string; days: number; n: number; premium: boolean }, today: string): string {
+  return `Of ${formatInt(own.n)} people who shared their H-1B dates ${own.premium ? "with" : "without"} premium processing, half were approved within ${own.days} days. Counted from this filing, that ${own.by < today ? "was" : "is"} by`;
+}
+
 /** The step's three figures, the agency's first, each read against the case's own dates while the step is pending. */
 export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): StepEstimate[] {
   const set = figures.steps[step];

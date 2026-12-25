@@ -1,4 +1,5 @@
 import { stationName } from "@/lib/greenCard/stationName";
+import { IMMEDIATE_RELATIVE_LINE } from "@/lib/greenCard/bulletinWhen";
 import { immediateRelative, roadEstimateLines, roadStepAsks, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import { bestWindow, officialTimeFor, postedGroup, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
@@ -425,7 +426,7 @@ export function homeForecast(input: ForecastInput): Forecast {
   // Past the bulletin with no I-485 in: why the way is open. What to do about it is the to-do's (doNow.ts).
   if (!nowLine && nowId === "i485" && !i485Filed(main as FiledInput)) {
     const reading = main.visaFinalAction;
-    if (immediateRelative(main)) nowLine = "A visa number is always available to an immediate relative, so there's no line to wait in.";
+    if (immediateRelative(main)) nowLine = IMMEDIATE_RELATIVE_LINE;
     else if (reading?.isCurrent) nowLine = `Your priority date is current in the ${(reading.bulletinMonth && monthYear(reading.bulletinMonth)) ?? "newest"} bulletin.`;
   }
   // The visa step with nothing to read it by says what it needs (caseRoadView's note).
