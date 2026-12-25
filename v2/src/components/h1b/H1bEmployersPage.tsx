@@ -38,6 +38,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ShareLine } from "@/components/updates/ShareLine";
 
@@ -184,13 +185,15 @@ export async function H1bEmployersPage({ state }: { state: string }) {
         ) : null}{" "}
         {/* The answer as one line for a chat, its day and this page typed out. */}
         {year && view && listed[0] && h1bAsOf(summary) ? (
-          <ShareLine
-            className="mt-4"
-            quiet
-            line={`${listed[0].name} had the most ${view.by === "lca" ? "certified H-1B LCAs" : "H-1B approvals"} in FY${year.fy}${state === NATION ? "" : ` in ${name}`}, with ${formatInt(view.by === "lca" ? listed[0].lcas : listed[0].uscisAppr)}. permtracker.app${path}`}
-            day={h1bAsOf(summary)!}
-            event="answer_line_shared"
-          />
+          <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">Share this line</span>}>
+            <ShareLine
+              className="mt-2"
+              quiet
+              line={`${listed[0].name} had the most ${view.by === "lca" ? "certified H-1B LCAs" : "H-1B approvals"} in FY${year.fy}${state === NATION ? "" : ` in ${name}`}, with ${formatInt(view.by === "lca" ? listed[0].lcas : listed[0].uscisAppr)}. permtracker.app${path}`}
+              day={h1bAsOf(summary)!}
+              event="answer_line_shared"
+            />
+          </PhoneFold>
         ) : null}{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>{"Who files the most H-1B work each fiscal year"}</KeepWhole>

@@ -287,7 +287,7 @@ export default async function EmployersUnderReviewPage() {
         Employers under review: PERM cases on hold, at RFI or under appeal
       </h1>{" "}
       {doc ? (
-        <section aria-labelledby="hold-check" className="mt-6 border-2 border-border bg-card p-5 shadow-hard sm:p-6" data-answer>
+        <section aria-labelledby="hold-check" className="clear-right mt-6 border-2 border-border bg-card p-5 shadow-hard sm:p-6" data-answer>
           <h2 id="hold-check" className={CARD_TITLE}>
             Is your employer suspended or barred?
           </h2>{" "}

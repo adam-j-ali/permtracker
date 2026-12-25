@@ -384,7 +384,7 @@ export default async function AttorneyPage({
       ? { label: "Biggest client", value: topClient.label, href: topClient.key ? entityHref("employer", topClient.key) : undefined, note: share(topClient.n) }
       : null,
     topOcc ? { label: "Main job", value: topOcc.label, href: topOcc.key ? entityHref("occupation", topOcc.key) : undefined, note: share(topOcc.n) } : null,
-    where ? { label: "Filed from", value: where, note: "The address on its filings" } : null,
+    where ? { label: "Filed from", value: where, note: "the address on its filings" } : null,
   ] as (ProfileFact | null)[]).filter((f): f is ProfileFact => f !== null);
 
   const tags: ProfileTag[] = [];
