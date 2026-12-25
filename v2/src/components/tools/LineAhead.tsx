@@ -19,10 +19,13 @@ import { keepWhole } from "@/components/ui/keep-whole";
 export function LineAhead({
   rows,
   perDay,
+  estimated = false,
 }: {
   rows: readonly LineAheadRow[];
   /** DOL's measured decisions per calendar day, when the pace is known. */
   perDay: number | null;
+  /** The page dates the decision from this line: a second count of days beside that date would read as a different answer. */
+  estimated?: boolean;
 }) {
   const total = rows.reduce((a, r) => a + r.n, 0);
   if (total <= 0) return null;
@@ -41,7 +44,9 @@ export function LineAhead({
         <>
           Filed before yours and still in DOL&apos;s line.
           {days !== null && perDay
-            ? ` DOL decides about ${formatInt(Math.round(perDay))} a day lately, so that's about ${formatInt(days)} ${days === 1 ? "day" : "days"} of work.`
+            ? ` DOL decides about ${formatInt(Math.round(perDay))} a day lately${
+                estimated ? ". Your estimated date comes from those two numbers." : `, so that's about ${formatInt(days)} ${days === 1 ? "day" : "days"} of work.`
+              }`
             : ""}
         </>
       }

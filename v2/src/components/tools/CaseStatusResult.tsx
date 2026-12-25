@@ -414,7 +414,7 @@ export function CaseStatusResult({
       {/* The line, then the estimate built on it: the question that brought
           most readers here. Each renders nothing when it can't be answered. */}
       {!isFinal && status?.trim().toUpperCase() === "ANALYST REVIEW" && lineAhead && lineAhead.length > 0 ? (
-        <LineAhead rows={lineAhead} perDay={decisionPace?.pace ?? null} />
+        <LineAhead rows={lineAhead} perDay={decisionPace?.pace ?? null} estimated={!!estimate} />
       ) : null}{" "}
       {estimate ? <CaseEstimatePanel est={estimate} dateShownAbove={!isFinal} track={estimateTrack} /> : null}{" "}
       {estimate ? (
