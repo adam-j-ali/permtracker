@@ -98,7 +98,8 @@ export function WaitingHome(): ReactNode {
       const name = caseNameOf(c, rows);
       return {
         key: String(c._id),
-        title: name.title,
+        // A lane is named by its kind alone, as the others are ("H-1B", "DACA").
+        title: name.title.replace(/^Your (?=H-2|CW-1)/, ""),
         named: name.named,
         steps: seasonalSteps(c).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })),
       };
