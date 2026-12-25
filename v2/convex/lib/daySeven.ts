@@ -5,7 +5,8 @@
  * Three versions, worked out from the account's cases:
  * - **road**: someone waiting on their own green card who keeps a road. Its title and the step it's on, as the case's
  *   page and the Monday email name them (`digestRoadsOf`, `nowStepLabel`), what happens on that step (the planner's
- *   own words, `PLAN_STAGES`), and what we watch for it.
+ *   own words, `PLAN_STAGES`), when it was filed beside the month DOL is deciding while it waits there (`dolPlaceLine`),
+ *   and what we watch for it.
  * - **cases**: a case manager, or someone waiting who keeps no green card road (their own H-1B). How many cases they
  *   saved, the next deadline the central rules find (`extractReminderDeadlines`), and what we watch.
  * - **none**: an account with no case at all, which gets a short version asking it to add one.
@@ -22,6 +23,8 @@
 import type { Side } from "./audience";
 import { caseInSentence } from "./caseLabel";
 import { digestRoadsOf, type DigestRoadCase } from "./digestRoads";
+import type { DolLines } from "./dolCheck";
+import { dolPlaceLine } from "./dolPlace";
 import { formatDeadlineType } from "./digestHelpers";
 import { CONSULAR_STAGE, PLAN_STAGES } from "./perm/calculators/greenCardPlan";
 import { extractReminderDeadlines } from "./perm/deadlines";
@@ -76,7 +79,7 @@ export interface DaySevenDeadline {
 }
 
 export type DaySevenBody =
-  | { kind: "road"; title: string; step: string | null; normal: string | null; watch: string[]; href: string }
+  | { kind: "road"; title: string; step: string | null; normal: string | null; place?: string; watch: string[]; href: string }
   | { kind: "cases"; count: number; next: DaySevenDeadline | null; watch: string[] }
   | { kind: "none" };
 
@@ -128,13 +131,14 @@ function mondayLine(prefs: DaySevenPrefs, words: string): string[] {
 }
 
 /** The road version: the first road the person's pages show, its step, what happens on it, and what we watch. */
-function roadBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: string): DaySevenBody | null {
+function roadBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: string, dolLines: DolLines | null): DaySevenBody | null {
   // Green card roads only: this note says what happens on the road's step, which an H-1B's steps don't carry.
   const [road] = digestRoadsOf(cases, new Set<string>(), today, { ownH1b: false });
   if (!road) return null;
   const c = cases.find((x) => `/cases/${String(x._id)}` === road.href);
   if (!c) return null;
   const now = stepAt(caseRoadView(c));
+  const place = dolPlaceLine(c, dolLines, today);
   const watch: string[] = [];
   if (dolChecked(c, prefs)) {
     watch.push(
@@ -151,6 +155,7 @@ function roadBody(cases: readonly DaySevenCase[], prefs: DaySevenPrefs, today: s
     title: road.title,
     step: road.step,
     normal: now ? normalOn(now.id, c.caseBasis) : null,
+    ...(place ? { place } : {}),
     watch,
     href: road.href,
   };
@@ -208,12 +213,14 @@ export function daySevenContent(args: {
   timezone?: string;
   /** Whether an OPT case's days and the N-400's first day may be named to this account (switchedDeadlines.ts). */
   switches?: SavedFactSwitches;
+  /** Where DOL is in its lines (dolCheck.ts), for a road waiting there; unread, the line is left out. */
+  dolLines?: DolLines | null;
 }): DaySevenContent | null {
   const kept = args.cases.filter((c) => c.deletedAt === undefined);
   const real = kept.filter((c) => c.isSample !== true);
   // With no case of their own (none saved, or only the onboarding sample), the short version that invites adding one.
   if (real.length === 0) return { side: args.side, name: args.name, body: { kind: "none" } };
-  const road = args.side === "waiting" ? roadBody(real, args.prefs, args.today) : null;
+  const road = args.side === "waiting" ? roadBody(real, args.prefs, args.today, args.dolLines ?? null) : null;
   return {
     side: args.side,
     name: args.name,

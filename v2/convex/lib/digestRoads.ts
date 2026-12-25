@@ -25,6 +25,8 @@ import type { EmailedEstimate } from "./emailedEstimate";
 import { h1bSteps } from "./road/h1bSteps";
 import { caseRoadView, greenCardKindName, nowStepLabel, ownRoadNameOf, roadNameOf, stepAt, type CaseRoadStepId, type RoadCase } from "./road/caseRoadView";
 import { shortDate } from "./months";
+import type { DolLines } from "./dolCheck";
+import { dolPlaceLine } from "./dolPlace";
 import { daysBetween, formatWeekdayDay } from "./time";
 import { dacaWeekLines } from "./daca";
 import { h4WeekLines } from "./h4Road";
@@ -135,7 +137,7 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   today: string,
   posted: UscisPosted | null = null,
   news: readonly WeekNotice[] = [],
-  { ownH1b = true, roadDays = false }: { ownH1b?: boolean; roadDays?: boolean } = {},
+  { ownH1b = true, roadDays = false, dolLines = null }: { ownH1b?: boolean; roadDays?: boolean; dolLines?: DolLines | null } = {},
 ): DigestRoadRow[] {
   const live = cases.filter((c) => c.caseStatus !== "closed");
   const own = ownRoadsInOrder(live);
@@ -161,7 +163,9 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
     const moves = wasUpdated ? roadMovesThisWeek(c, today) : [];
     const number = (c as { caseNumber?: unknown }).caseNumber;
     const ask = inquiryNowLine(c as unknown as Record<string, unknown>, posted, today);
+    const place = dolPlaceLine(c, dolLines, today);
     const notes = [
+      ...(place ? [place] : []),
       ...(OWN_ROAD_WEEK_LINES[String(c.caseBasis)]?.(c, today, day) ?? []),
       // An asylum clock's days, only for an account that allows them in its emails (roadDays.ts roadDaysFor).
       ...(roadDays ? asylumWeekLines(c, today, day) : []),

@@ -91,11 +91,11 @@ import { scaled } from "./lib/emailAllowance";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { one } from "./lib/publicMirror";
-import { permLineFrom, type CensusCell } from "./lib/permLine";
+import { checkedPermLine } from "./lib/dolCheck";
 import { queueReachedLines, queueReachedSubject } from "./lib/queueReachedWords";
 import type { Scheduler } from "convex/server";
 import { QUEUE_CHANNELS_ON, TELEGRAM_ON } from "../src/lib/alertChannels";
-import { daysBetween, easternDay } from "./lib/time";
+import { easternDay } from "./lib/time";
 
 const log = createLogger("QueueAlerts");
 
@@ -1018,9 +1018,6 @@ export async function scheduleQueueChannels(
   if (TELEGRAM_ON) await ctx.scheduler.runAfter(0, internal.telegramSend.sendForQueue, args);
 }
 
-/** Our check's month is used only when the census it comes from is this fresh. */
-const CHECK_MAX_AGE_DAYS = 3;
-
 /**
  * The PERM month alerts, from our own daily check of DOL's case status.
  *
@@ -1028,7 +1025,7 @@ const CHECK_MAX_AGE_DAYS = 3;
  * dolProcessingTimes.refresh has no month to sweep against. This reads the census the sweep writes
  * (perm_docs['live_census']) and alerts everyone whose month the line has reached, with the email naming our
  * check as the source. It stands down while DOL's stored reading still carries a month (that path alerts), and
- * when the census is missing, unreadable or older than CHECK_MAX_AGE_DAYS. dueForAlert only returns rows not
+ * when the census is missing, unreadable or older than CHECK_MAX_AGE_DAYS (lib/dolCheck.ts). dueForAlert only returns rows not
  * yet told, so running it twice a day never sends one twice.
  */
 export const sweepPermFromCheck = internalAction({
@@ -1042,26 +1039,11 @@ export const sweepPermFromCheck = internalAction({
       log.warn("no live census; PERM month alerts not swept from our check");
       return { swept: false, reason: "no census" };
     }
-    let doc: { asOf?: unknown; matrix?: unknown };
-    try {
-      doc = JSON.parse(row.json) as { asOf?: unknown; matrix?: unknown };
-    } catch {
-      log.warn("live census unreadable; PERM month alerts not swept from our check");
-      return { swept: false, reason: "census unreadable" };
+    const { line, reason } = checkedPermLine(row.json, easternDay());
+    if (!line) {
+      log.warn("PERM month alerts not swept from our check", { reason });
+      return { swept: false, reason };
     }
-    const asOf = typeof doc.asOf === "string" ? doc.asOf.slice(0, 10) : null;
-    const matrix = Array.isArray(doc.matrix)
-      ? // Each row keeps its status: the line counts DOL's own decisions, never a withdrawal.
-        (doc.matrix as CensusCell[]).filter((r) => typeof r?.month === "string" && typeof r?.n === "number")
-      : [];
-    if (!asOf) return { swept: false, reason: "census undated" };
-    const ageDays = daysBetween(asOf, easternDay());
-    if (!(ageDays <= CHECK_MAX_AGE_DAYS)) {
-      log.warn("live census too old for PERM month alerts", { asOf, ageDays });
-      return { swept: false, reason: "census too old" };
-    }
-    const line = permLineFrom(matrix, asOf);
-    if (!line) return { swept: false, reason: "no line in the census" };
     const reached = { frontier: line.month, asOf: line.asOf, queue: "perm" as const, source: "check" as const };
     await scheduleQueueChannels(ctx, reached);
     await ctx.runAction(internal.queueAlerts.notifyQueueReached, reached);

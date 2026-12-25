@@ -87,7 +87,8 @@ export interface DigestRoad {
   /** What DOL did this week with the cases of the road's employer, one sentence each (digestRoads.ts
    *  employerWeekLines); left out when the employer had no move. */
   employer?: string[];
-  /** First, when the road's pending USCIS step is likely decided, in the sentence the case page shows under it
+  /** First, for a road waiting on DOL, when it was filed beside the month DOL is deciding (convex/lib/dolPlace.ts), or
+   *  when the road's pending USCIS step is likely decided, in the sentence the case page shows under it
    *  (convex/lib/digestRoads.ts roadDecisionLine). Then a TPS road's country this week (its re-registration window or
    *  its end, convex/lib/tps.ts tpsWeekLines), a DACA road's renewal window (convex/lib/daca.ts dacaWeekLines), an
    *  N-400 road's first day to file (convex/lib/naturalization.ts n400WeekLines), an O-1 road's period end
