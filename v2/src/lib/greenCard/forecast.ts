@@ -1,6 +1,6 @@
 import { holdsWageRequest } from "@convex/lib/dolCaseNumber";
 import { stationName } from "@/lib/greenCard/stationName";
-import { roadEstimateLines, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
+import { roadEstimateLines, roadStepAsks, roadStepLines, roadStepWindow, stepAt, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
 import { bestWindow, officialTimeFor, postedGroup, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
@@ -362,7 +362,7 @@ export function homeForecast(input: ForecastInput): Forecast {
   const ask = consulateAsk(main);
 
   // The step the person is at: the case page's own line where it has one, else the planner's window for its end.
-  const caseLines = { ...roadEstimateLines(dol, dayWords, today), ...roadStepLines(stepFigures, main as EstimateCaseDates, dayWords, today) };
+  const caseLines = { ...roadEstimateLines(dol, dayWords, today), ...roadStepAsks(main as EstimateCaseDates), ...roadStepLines(stepFigures, main as EstimateCaseDates, dayWords, today) };
   let nowLine: string | null = null;
   // The same window as days, for the bar under the line: read from the estimate the line reads, never a second one.
   let nowWindow: StepWindow | null = null;

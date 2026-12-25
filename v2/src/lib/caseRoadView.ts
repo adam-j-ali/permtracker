@@ -54,6 +54,14 @@ export function roadStepLines(
 }
 
 /**
+ * What a pending step needs before it can be dated, for its owner's own screens (a shared case's reader can't add it):
+ * USCIS posts an I-130's time by family category, and the categories differ by years.
+ */
+export function roadStepAsks(c: EstimateCaseDates): Partial<Record<CaseRoadStepId, string>> {
+  return estimatePending("i130", c) && !c.familyCategory ? { i130: "Add your family category to the case to see USCIS's posted time for this step." } : {};
+}
+
+/**
  * The window `roadStepLines` says for one step, as days (the bar against today, src/lib/greenCard/window.ts): the same
  * estimate the line reads, a TPS, DACA, naturalization or O-1 road's own, else USCIS's figures for an I-130, I-140 or
  * I-485. Null where the line has no window.

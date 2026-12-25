@@ -13,7 +13,7 @@ import { InlineCaseTimeline } from "./InlineCaseTimeline";
 import { CaseEstimateSection, useCaseStepEstimate } from "./CaseEstimateSection";
 import { QuickStatsPanel } from "./QuickStatsPanel";
 import { CaseRoadView } from "./CaseRoadView";
-import { caseRoadView, needsStepFigures, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
+import { caseRoadView, needsStepFigures, roadEstimateLines, roadStepAsks, roadStepLines } from "@/lib/caseRoadView";
 import { estimatePending } from "@/lib/caseStepEstimates";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
@@ -81,6 +81,7 @@ export function OverviewTab({
   const withVisa = useVisaCurrent(estimatePending("i485", caseData) ? [caseData] : null);
   const lines: Partial<Record<string, string>> = {
     ...roadEstimateLines(useCaseStepEstimate(caseData), dayOf),
+    ...roadStepAsks(withVisa(caseData)),
     ...roadStepLines(stepFigures.figures, withVisa(caseData), dayOf),
   };
   // Whether each pending USCIS step can be asked about yet, under the step it belongs to, after that step's estimate.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepFacts, roadStepLines, roadStepWindow, windowSourceWords, roadWindowWords } from "../caseRoadView";
+import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepFacts, roadStepAsks, roadStepLines, roadStepWindow, windowSourceWords, roadWindowWords } from "../caseRoadView";
 import type { StepFiguresPayload } from "../caseStepEstimates";
 import { ROAD } from "../road";
 
@@ -172,6 +172,15 @@ describe("caseRoadView: the petition's own form", () => {
     expect(eb5[0]).toMatchObject({ id: "i140", name: "I-526", events: [{ label: "I-526 filed", date: "2026-01-05" }] });
     expect(caseRoadView({ caseStatus: "i140", ebCategory: "EB-4" })[0]!.name).toBe("I-360");
     expect(caseRoadView({ caseStatus: "i140", ebCategory: "EB-2-NIW" })[0]!.name).toBe("I-140");
+  });
+});
+
+describe("roadStepAsks", () => {
+  it("asks for the family category while an I-130 waits without one, and nothing else", () => {
+    expect(roadStepAsks({ i130FilingDate: "2026-06-01" })).toEqual({ i130: "Add your family category to the case to see USCIS's posted time for this step." });
+    expect(roadStepAsks({ i130FilingDate: "2026-06-01", familyCategory: "IR" })).toEqual({});
+    expect(roadStepAsks({ i130FilingDate: "2026-06-01", i130ApprovalDate: "2026-12-01" })).toEqual({});
+    expect(roadStepAsks({ i485FilingDate: "2026-06-01" })).toEqual({});
   });
 });
 
