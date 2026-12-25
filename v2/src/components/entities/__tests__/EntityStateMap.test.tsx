@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { EntityStateMap } from "../EntityStateMap";
 import type { MapEra } from "@/lib/stateMap";
+import { US_STATES } from "@/lib/usStatesGeometry";
 
 /**
  * The employer, firm and job pages' state map: hover or focus reads a state out, a tap, a click or Enter keeps it,
@@ -38,10 +39,16 @@ const map = (props: Partial<Parameters<typeof EntityStateMap>[0]> = {}) =>
 
 
 describe("EntityStateMap", () => {
+  it("counts the states apart from DC, so every place filled never reads 51 of 50", () => {
+    const every = US_STATES.map((s) => ({ state: s.abbr, n: 2, certified: 2, denied: 0 }));
+    map({ eras: [{ ...CURRENT, total: every.length * 2, states: every }] });
+    expect(screen.getByText("In all 50 states and DC")).toBeInTheDocument();
+  });
+
   it("names the drawing, says how many states hold filings, and opens on the busiest one", () => {
     map();
     expect(screen.getByRole("group", { name: "Filings by worksite state, since FY2024" })).toBeInTheDocument();
-    expect(screen.getByText("In 3 of 50 states and DC, plus Puerto Rico")).toBeInTheDocument();
+    expect(screen.getByText("In 3 of 50 states, plus Puerto Rico")).toBeInTheDocument();
     expect(screen.getByText("Texas has the most: 741 of 1,076 filings since FY2024, or 69%.")).toBeInTheDocument();
   });
 
@@ -151,7 +158,7 @@ describe("EntityStateMap", () => {
       "83 to 246",
       "247 to 741",
       "None",
-      "In 3 of 50 states and DC, plus Puerto Rico",
+      "In 3 of 50 states, plus Puerto Rico",
     ]);
   });
 

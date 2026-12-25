@@ -284,7 +284,7 @@ export default async function EstimateScorecardPage() {
                 note={
                   rangeCheck.kind === "pace-rule"
                     ? `of ${formatInt(rangeCheck.judged)} cases dated a week or more before the end, with a case still waiting counted as a miss`
-                    : `of ${formatInt(rangeCheck.judged)} cases near the front, ${rangeCheck.kind === "out-of-sample" ? "tested on start days the range wasn't drawn from" : "on the recent cases it was measured on"}, and ${pct(rangeCheck.stuckShare)} were still waiting two weeks after their date`
+                    : `of ${formatInt(rangeCheck.judged)} cases near the front; ${pct(rangeCheck.stuckShare)} were still waiting two weeks past their date`
                 }
               />
             ) : null}
@@ -304,6 +304,9 @@ export default async function EstimateScorecardPage() {
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
             Recomputed every night. This run: {formatAsOf(easternDay(backtest.computedAt))}.
+            {rangeCheck && rangeCheck.kind !== "pace-rule"
+              ? ` The printed range was tested ${rangeCheck.kind === "out-of-sample" ? "on start days it wasn't drawn from" : "on the recent cases it was measured on"}.`
+              : ""}
           </p>
         </section>
       ) : null}

@@ -25,7 +25,6 @@ const KEEPS_UTC: Record<string, number> = {
   "convex/scheduledJobs.ts": 1,
   "src/app/api/case-changes/route.ts": 1,
   "src/app/api/decided-cases/route.ts": 1,
-  "src/app/sitemap.xml/route.ts": 1,
 };
 
 function walk(dir: string): string[] {
