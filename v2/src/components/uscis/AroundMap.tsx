@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 
 import { BarRows } from "@/components/data/BarRows";
+import { FoldCaret } from "@/components/data/Fold";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ChoiceBox } from "@/components/ui/time-frame";
 import { AroundNumbers } from "@/components/uscis/AroundNumbers";
@@ -170,8 +171,10 @@ export function AroundMap({ receipt, pack, ownForm }: { receipt: string; pack: A
         </div>
       ) : null}{" "}
       {form === null && view.forms.length > 1 ? (
-        <div className="mt-5">
-          <h3 className="font-heading text-lg font-bold">Which forms they are</h3>{" "}
+        <details className="group/fold mt-5 border-t border-border">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-2">
+            <h3 className="font-heading text-lg font-bold">Which forms they are</h3> <FoldCaret />
+          </summary>{" "}
           <BarRows
             inline
             className="mt-3"
@@ -183,7 +186,7 @@ export function AroundMap({ receipt, pack, ownForm }: { receipt: string; pack: A
               text: `${formatInt(f.n)} (${formatShareOf(f.n, view.checked)})`,
             }))}
           />
-        </div>
+        </details>
       ) : null}
     </div>
   );

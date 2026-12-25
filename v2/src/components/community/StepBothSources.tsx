@@ -81,8 +81,8 @@ const NO_FIGURE = "This step's figures can't be read right now.";
 /** Under a step people rarely report, in its fold: which figure to read until they do. */
 const GO_BY_THE_CARD = "Until then, go by the figure in the card: it covers every case.";
 
-function Days({ gate, children }: { gate: boolean; children: ReactNode }) {
-  return gate ? <ShareFirstGate shareHref={shareTimelineHref()}>{children}</ShareFirstGate> : children;
+function Days({ gate, ask, children }: { gate: boolean; ask: boolean; children: ReactNode }) {
+  return gate ? <ShareFirstGate shareHref={shareTimelineHref()} ask={ask}>{children}</ShareFirstGate> : children;
 }
 
 export async function StepBothSources({
@@ -191,7 +191,7 @@ export async function StepBothSources({
                   </div>{" "}
                   <div data-source-kind="community" className="min-w-0 flex-1">
                     {measured.length ? (
-                      <Days gate={gate}>
+                      <Days gate={gate} ask={g === keyed}>
                         <StepFigures
                           steps={measured}
                           scaleFrom={measuredAll}
@@ -231,7 +231,7 @@ export async function StepBothSources({
           })}{" "}
           {newest.length ? (
             <div data-source-kind="community">
-              <Days gate={gate}>
+              <Days gate={gate} ask={!keyed}>
                 <ReportedStepRows rows={newest.slice(0, SHOWN_ROWS)} name={groups.map((g) => STEP_GROUP_NAMES[g]).join(", ")} all={forms.length === 1 && forms[0] ? { form: forms[0] } : {}} />
               </Days>
             </div>

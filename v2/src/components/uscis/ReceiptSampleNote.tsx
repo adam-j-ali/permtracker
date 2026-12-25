@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { FoldCaret } from "@/components/data/Fold";
 import { AroundMap } from "@/components/uscis/AroundMap";
 import { SampleCaseTable } from "@/components/uscis/SampleCaseTable";
 import { packAround } from "@/lib/aroundMap";
@@ -71,12 +72,16 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
       {around.length > 0 ? (
         <div className="mt-4">
           <AroundMap key={receipt} receipt={receipt} pack={packAround(receipt, around, moves, { from, to })} ownForm={form} />{" "}
-          <h3 className="mt-6 font-heading text-lg font-bold">The nearest to yours</h3>{" "}
-          <SampleCaseTable
-            rows={[...before, ...after]}
-            phoneRows={[...before.slice(-PHONE_NEAREST), ...after.slice(0, PHONE_NEAREST)]}
-            label={`The checked numbers nearest ${receipt}`}
-          />
+          <details className="group/fold mt-3 border-t border-border">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-2">
+              <h3 className="font-heading text-lg font-bold">The nearest to yours</h3> <FoldCaret />
+            </summary>{" "}
+            <SampleCaseTable
+              rows={[...before, ...after]}
+              phoneRows={[...before.slice(-PHONE_NEAREST), ...after.slice(0, PHONE_NEAREST)]}
+              label={`The checked numbers nearest ${receipt}`}
+            />
+          </details>
         </div>
       ) : null}{" "}
       {block ? (

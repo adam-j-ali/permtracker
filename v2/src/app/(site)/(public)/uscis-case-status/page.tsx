@@ -310,49 +310,8 @@ export default async function UscisCaseStatusPage({
           today={easternDay()}
         />
       ) : null}
-      {seen ? <NextStatusCard doc={nextDoc} form={seen.form} status={seen.status} /> : null}{" "}
-      {/* How long its form is taking, from USCIS's own figure and from people's reports, and the day it can be asked
-          about: the next questions after "where is it". */}
-      {seen?.form && STEP_OF_FORM[seen.form] ? (
-        <StepBothSources gate
-          groups={[STEP_OF_FORM[seen.form]!]}
-          title={`How long the ${seen.form} is taking, from both sides`}
-          id="form-both-sources"
-        />
-      ) : seen?.form ? (
-        <OwnPostedTimeCard form={seen.form} grp={seen.grp} month={seen.month ?? null} />
-      ) : null}{" "}
-      {seen?.form ? (
-        <p className="mt-6 text-base">
-          <Link
-            href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(seen.form)}`}
-            className="link inline-flex min-h-11 items-center gap-1 font-semibold"
-          >
-            {keepWhole(`When USCIS decides ${seen.form}s like this one, and the day you can ask about it`)}{" "}
-            <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
-          </Link>
-        </p>
-      ) : null}
-      {enabled && receipt ? (
-        <div className="mt-8">
-          <UscisStatusResult receipt={receipt} />
-        </div>
-      ) : null}
-      {/* How many cases around it are still open answers the next question, so it sits with the answer. */}
-      {receipt ? <RememberReceipt receipt={receipt} /> : null}
-      {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
-      {/* Only while it's undecided: a decided case has nobody filed before it to wait on. */}
-      {seen?.form && seen.month && (seen.grp === "waiting" || seen.grp === "rfe") ? (
-        <>
-          <OddsLikeYours form={seen.form} month={seen.month} /> <FiledBeforeYours form={seen.form} month={seen.month} />
-        </>
-      ) : null}
-      {seen?.form === "I-130" && seen.month ? (
-        <>
-          <SameMonthStillOpen form="I-130" month={seen.month} />{" "}
-          <I130CategoryNote className="mt-3" />
-        </>
-      ) : null}
+      {/* How the people who filed with it did, while it waits; then the box to be told; then what usually comes next. */}
+      {seen?.form && seen.month && (seen.grp === "waiting" || seen.grp === "rfe") ? <OddsLikeYours form={seen.form} month={seen.month} /> : null}{" "}
       {/* One optional question, then the lookup's box. */}
       {watchable ? <LookupQuestion source="uscis-receipt" className="mt-10" /> : null}{" "}
       {/* The result ends with the lookup's box, where the receipt's email alert always sat (#watch): the alert, or the
@@ -372,43 +331,54 @@ export default async function UscisCaseStatusPage({
             </>
           }
         />
+      ) : null}{" "}
+      {seen ? <NextStatusCard doc={nextDoc} form={seen.form} status={seen.status} /> : null}{" "}
+      {enabled && receipt ? (
+        <div className="mt-8">
+          <UscisStatusResult receipt={receipt} />
+        </div>
       ) : null}
-
-      {receipt ? (
+      {/* How many cases around it are still open answers the next question, so it sits with the answer. */}
+      {receipt ? <RememberReceipt receipt={receipt} /> : null}
+      {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
+      {/* Only while it's undecided: a decided case has nobody filed before it to wait on. */}
+      {seen?.form && seen.month && (seen.grp === "waiting" || seen.grp === "rfe") ? (
+        <FiledBeforeYours form={seen.form} month={seen.month} />
+      ) : null}
+      {seen?.form === "I-130" && seen.month ? (
+        <>
+          <SameMonthStillOpen form="I-130" month={seen.month} />{" "}
+          <I130CategoryNote className="mt-3" />
+        </>
+      ) : null}
+      {/* How long its form is taking, from USCIS's own figure and from people's reports, and the day it can be asked
+          about: the next questions after "where is it". */}
+      {seen?.form && STEP_OF_FORM[seen.form] ? (
+        <StepBothSources
+          gate
+          foldOnPhone
+          groups={[STEP_OF_FORM[seen.form]!]}
+          title={`How long the ${seen.form} is taking, from both sides`}
+          id="form-both-sources"
+        />
+      ) : seen?.form ? (
+        <OwnPostedTimeCard form={seen.form} grp={seen.grp} month={seen.month ?? null} />
+      ) : null}{" "}
+      {seen?.form ? (
+        <p className="mt-6 text-base">
+          <Link
+            href={`/tools/uscis-case-inquiry?form=${encodeURIComponent(seen.form)}`}
+            className="link inline-flex min-h-11 items-center gap-1 font-semibold"
+          >
+            {keepWhole(`When USCIS decides ${seen.form}s like this one, and the day you can ask about it`)}{" "}
+            <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+          </Link>
+        </p>
+      ) : null}
+      {receipt && !seen ? (
         <div className="mt-8">
           <UscisStatusAlso />
         </div>
-      ) : null}
-
-      {decoded ? (
-        <section className="mt-8" aria-labelledby="decoded-heading">
-          <h2 id="decoded-heading" className="font-heading text-2xl font-bold">
-            What <span className="font-mono">{decoded.receipt}</span> encodes
-          </h2>{" "}
-          <dl className="mt-4 grid gap-x-8 gap-y-4 border-2 border-border bg-tint p-5 text-sm shadow-hard sm:grid-cols-3 sm:p-6">
-            <div>
-              <dt className="font-bold text-muted-foreground">Prefix {decoded.prefix}</dt>{" "}
-              <dd className="mt-1 text-base">
-                {decoded.office ? decoded.office.name : "An office USCIS's glossary doesn't name"}
-                {decoded.office?.source === "notices" ? " (seen on notices, missing from USCIS's glossary list)" : ""}
-              </dd>
-            </div>{" "}
-            <ReceiptDigitsRows digits={decoded.digits} />
-          </dl>{" "}
-          <p className="mt-3 text-base leading-relaxed">
-            {receiptOfficeLine(decoded.prefix)}{" "}
-            <Link href="/guides/which-uscis-office-has-your-case" className="link inline-flex min-h-11 items-center">
-              Which office has my case?
-            </Link>
-          </p>{" "}
-          <FinePrint summary="Where these readings come from" className="mt-2">
-            <p>
-              USCIS publishes what the letters mean. It doesn&apos;t publish what the digits mean,
-              so each reading here is labelled with where it comes from: practitioners&apos;
-              guides, or the numbers on real notices.
-            </p>
-          </FinePrint>
-        </section>
       ) : null}
 
       {receipt ? <TypedReceiptBeacon receipt={receipt} /> : null}
@@ -421,8 +391,35 @@ export default async function UscisCaseStatusPage({
         </div>
       )}
 
-      {/* What the prefixes name is reference: a fold, its paragraph and every prefix inside. */}
+      {/* What the letters and digits name is reference: folds. */}
       <FoldList className="mt-14 sm:mt-14">
+        {decoded ? (
+          <Fold title={<>What <span className="font-mono">{decoded.receipt}</span> encodes</>} hint="The office its letters name, and what its digits say.">
+            <dl className="mt-4 grid gap-x-8 gap-y-4 border-2 border-border bg-tint p-5 text-sm shadow-hard sm:grid-cols-3 sm:p-6">
+              <div>
+                <dt className="font-bold text-muted-foreground">Prefix {decoded.prefix}</dt>{" "}
+                <dd className="mt-1 text-base">
+                  {decoded.office ? decoded.office.name : "An office USCIS's glossary doesn't name"}
+                  {decoded.office?.source === "notices" ? " (seen on notices, missing from USCIS's glossary list)" : ""}
+                </dd>
+              </div>{" "}
+              <ReceiptDigitsRows digits={decoded.digits} />
+            </dl>{" "}
+            <p className="mt-3 text-base leading-relaxed">
+              {receiptOfficeLine(decoded.prefix)}{" "}
+              <Link href="/guides/which-uscis-office-has-your-case" className="link inline-flex min-h-11 items-center">
+                Which office has my case?
+              </Link>
+            </p>{" "}
+            <FinePrint summary="Where these readings come from" className="mt-2">
+              <p>
+                USCIS publishes what the letters mean. It doesn&apos;t publish what the digits mean,
+                so each reading here is labelled with where it comes from: practitioners&apos;
+                guides, or the numbers on real notices.
+              </p>
+            </FinePrint>
+          </Fold>
+        ) : null}{" "}
         <Fold title="The three letters" hint={"Seven office prefixes from USCIS's glossary, plus one seen on notices."}>
           <p className="max-w-2xl text-base leading-relaxed text-soft">
             USCIS&apos;s glossary names seven prefixes. One more, YSC, appears on
