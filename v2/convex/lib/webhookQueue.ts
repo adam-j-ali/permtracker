@@ -12,7 +12,7 @@ import type { MutationCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { lockedByAdmin } from "./accountLock";
-import { entitlement } from "./apiPlans";
+import { entitlementFor } from "./apiPlans";
 import { WEBHOOK_PAYLOAD_VERSION, type WebhookEvent } from "./webhookSign";
 
 /** The endpoints whose account's plan, as it applies now, carries webhooks, and whose account isn't locked by hand. */
@@ -26,7 +26,7 @@ async function withWebhooks(ctx: MutationCtx, endpoints: Doc<"webhookEndpoints">
         .query("apiAccounts")
         .withIndex("by_account", (q) => q.eq("account", e.account))
         .unique();
-      ok = entitlement(acct?.plan).plan.webhookEndpoints > 0 && !(await lockedByAdmin(ctx, e.userId));
+      ok = entitlementFor(acct).plan.webhookEndpoints > 0 && !(await lockedByAdmin(ctx, e.userId));
       allowed.set(e.account, ok);
     }
     if (ok) out.push(e);

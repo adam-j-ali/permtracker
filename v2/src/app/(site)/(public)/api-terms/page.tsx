@@ -227,9 +227,10 @@ export default function ApiTermsPage() {
 
         <Section id="suspension" title="9. Suspension and termination">
           <p>
-            We may suspend or revoke your keys, or end your access to the API, if you breach these terms or the Terms
-            of Service, or where needed to protect the API, the site, its users or the sources of its data. You may stop
-            using the API at any time by revoking your keys. Sections 5, 6 and 10 survive termination.
+            We may suspend or revoke your keys, or end your access to the API, at any time and for any reason,
+            including if you breach these terms or the Terms of Service, or where needed to protect the API, the site,
+            its users or the sources of its data. You may stop using the API at any time by revoking your keys. Sections
+            5, 6 and 10 survive termination.
           </p>
         </Section>
 

@@ -120,6 +120,24 @@ export function entitlement(accountPlan: string | null | undefined, paywall: boo
   return { plan: paywall ? own : API_PLANS.plus, accountPlan: own.id, paywall };
 }
 
+/** The most watches one account can be raised to: its share of the 5-minute check's list (WATCHED_CAP, convex/watchedCases.ts). */
+export const WATCH_LIMIT_MAX = 1_000;
+
+/** The plan with an account's own raised watch limit. It only ever raises: a plan with no webhooks still has none. */
+export function withWatchLimit(plan: ApiPlan, watchLimit: number | null | undefined): ApiPlan {
+  if (!watchLimit || plan.webhookWatches === 0 || watchLimit <= plan.webhookWatches) return plan;
+  return { ...plan, webhookWatches: watchLimit };
+}
+
+/** `entitlement` for an account's row: its plan, and the watch limit raised by hand (apiKeys.setWatchLimit). */
+export function entitlementFor(
+  account: { plan: string; watchLimit?: number } | null | undefined,
+  paywall: boolean = paywallEnforced(),
+): ApiEntitlement {
+  const ent = entitlement(account?.plan, paywall);
+  return { ...ent, plan: withWatchLimit(ent.plan, account?.watchLimit) };
+}
+
 /* ------------------------------------------------------------------ */
 /* Scopes                                                              */
 /* ------------------------------------------------------------------ */

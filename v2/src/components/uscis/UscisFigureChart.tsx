@@ -70,7 +70,7 @@ function axisLabel(label: string): string {
   return short.replace(/^(\w{3}) to (\w{3}) (\d{4})$/, "$1-$2\n$3");
 }
 
-const SHARE: FigureSeries = { key: "share", label: "Share approved" };
+const SHARE: FigureSeries = { key: "share", label: "Approval rate" };
 
 const FILLS = ["bg-chart-blue", "bg-chart-yellow", "bg-chart-green"] as const;
 

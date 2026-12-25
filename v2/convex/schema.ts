@@ -3288,6 +3288,8 @@ export default defineSchema({
     userId: v.id("users"),
     account: v.string(),
     plan: v.union(v.literal("free"), v.literal("plus")),
+    /** Watches this account may hold, when raised past its plan's by hand (apiKeys.setWatchLimit). */
+    watchLimit: v.optional(v.number()),
     createdAt: v.number(),
   })
     .index("by_user", ["userId"])

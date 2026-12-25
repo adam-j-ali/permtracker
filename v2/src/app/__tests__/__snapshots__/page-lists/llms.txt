@@ -567,7 +567,7 @@ These refresh when DOL publishes, and the premium figures each night. Cite the d
 - [USCIS RFE rates](https://permtracker.app/uscis-rfe-rates): How often USCIS sent a request for evidence before deciding an I-129 petition, per month and visa (H-1B, L-1A, L-1B, Blanket L, O, P, R-1, TN, H-2A, H-2B) since FY2015, with how many of those were approved, from USCIS's quarterly request-for-evidence files checked against their own totals. USCIS publishes no RFE counts for the I-140 or the I-485.
 - [Visa bulletin](https://permtracker.app/visa-bulletin): What every earlier bulletin for the coming month did, per employment category and country, beside USCIS's count of I-485 applications ahead of each cutoff, with a chart comparing countries' cutoffs over time. Measured from the archive and never predicted. It rolls forward when the next bulletin lands.
 - [Methodology](https://permtracker.app/methodology): Where every figure on this site comes from, how it's computed, and what it can't tell you.
-- [Site status](https://permtracker.app/status): Whether the site is running and each data source it reads is on schedule, read from our own records every 10 minutes: the late sources by name, the server's own health check, the newest check of DOL's case record, and every source with when we last read it and the newest data it holds.
+- [Site status](https://permtracker.app/status): Whether the site is running and its data is current: any source that's late by name, the server's own health check, and every source with the newest data it holds.
 
 ## Product
 

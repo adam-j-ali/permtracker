@@ -799,7 +799,7 @@ http.route({
     if (!token) return badLinkPage();
     return messagePage(
       "Confirm your receipt alerts",
-      "We&rsquo;ll check each receipt with USCIS every hour and after USCIS&rsquo;s overnight updates, and email you when its status changes.",
+      "We&rsquo;ll email you when USCIS changes the status of a receipt, usually within the hour.",
       { post: `/uscis-alert/confirm?token=${encodeURIComponent(token)}`, label: "Confirm" },
     );
   }),
@@ -833,7 +833,7 @@ http.route({
     }
     return messagePage(
       "You're on the list",
-      `We&rsquo;ll email you each time USCIS changes the status of ${list}, and for a year after a final decision. We check every hour and after USCIS&rsquo;s overnight updates, and each email says when we checked. Today&rsquo;s status isn&rsquo;t emailed: you already know it.${fullNote}`,
+      `We&rsquo;ll email you each time USCIS changes the status of ${list}, usually within the hour, and for a year after a final decision. Each email says when we checked. Today&rsquo;s status isn&rsquo;t emailed: you already know it.${fullNote}`,
       undefined,
       confirmOffers("uscis"),
       roadOfferHtml(result.receipts),
