@@ -13,6 +13,7 @@ import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
 import { SeriesLines } from "@/components/data/SeriesLines";
+import { throughFy } from "@/lib/eoirYears";
 import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
@@ -320,13 +321,16 @@ export default async function ImmigrationAppealsPage() {
               { key: "filed", label: "Filed", look: "yellow" },
               { key: "decided", label: "Decided", look: "green" },
             ]}
-            points={doc.series.map((s) => ({
+            points={throughFy(doc.series, (s) => s.fy, doc.fy).whole.map((s) => ({
               key: String(s.fy),
               label: `Fiscal year ${s.fy}`,
               tick: `FY${String(s.fy).slice(2)}`,
               values: { filed: s.filed, decided: s.decided },
             }))}
           />{" "}
+          {throughFy(doc.series, (s) => s.fy, doc.fy).later.map((s) => (
+            <p key={s.fy} className="mt-3 text-base">{`FY${s.fy} so far: ${formatInt(s.filed)} filed and ${formatInt(s.decided)} decided.`}</p>
+          ))}{" "}
           {searchOn() ? (
             <FinePrint summary="Open a year's appeals in search" className="mt-3">
               <ul className="space-y-1">

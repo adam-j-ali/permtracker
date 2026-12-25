@@ -78,7 +78,7 @@ export function ReportedI140({
           .join(", "),
         value: f.medianDays,
         text: `${formatInt(f.medianDays!)} days`,
-        tone: premium === "with filing" ? "primary" : premium === "after filing" ? "blue" : "ink",
+        tone: "blue",
       }));
     return bars.length ? [{ premium, bars }] : [];
   });

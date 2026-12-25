@@ -166,9 +166,9 @@ describe("dataset coverage", () => {
     expect(datasetLabel("no-such-dataset")).toBe("no-such-dataset");
   });
 
-  it("describes a group's shared sheet as the group's sheet, and what never leaves it", () => {
+  it("names a group's shared sheet by its kind, and says what never leaves it", () => {
     const id = "community-posts-tampa-whatsapp-sheet";
-    expect(datasetLabel(id)).toBe("A Tampa WhatsApp group's shared sheet");
+    expect(datasetLabel(id)).toBe("Cases people reported");
     expect(datasetKind(id)).toBe("community");
     expect(coverageFor(id)).toMatch(/never a name/);
   });

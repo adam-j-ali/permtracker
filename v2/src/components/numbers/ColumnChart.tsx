@@ -181,7 +181,8 @@ export function ColumnChart({
     const edge = tops === 1 && columns.length > TOPS_MAX ? edgeOf(i, columns.length) : null;
     return edge === "left" ? "left-0 translate-x-0" : edge === "right" ? "left-auto right-0 translate-x-0" : "";
   };
-  const topShown = (i: number) => cn(loneEdge(i), lastTop && i === columns.length - 1 ? "" : hiddenTop);
+  // The newest column's figure stays on a phone, where a narrow column would push it past the chart's edge: it sits flush.
+  const topShown = (i: number) => cn(loneEdge(i), lastTop && i === columns.length - 1 ? "max-sm:left-auto max-sm:right-0 max-sm:translate-x-0" : hiddenTop);
   const topRoom = lastTop ? "pt-7" : topsFrom === "sm" ? "sm:pt-7" : topsFrom === "xl" ? "xl:pt-7" : "pt-7";
   return (
     <div className={cn(grow && "flex flex-1 flex-col", className)}>

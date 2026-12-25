@@ -90,6 +90,8 @@ export function sourceStatusRows(all: Readonly<Record<string, DatasetFreshness>>
     const r = withHandRead(raw, today);
     const label = datasetLabel(r.dataset);
     if (label === r.dataset) continue;
+    // People's reports are one source to a reader, held in the merged row.
+    if (datasetKind(r.dataset) === "community" && r.dataset !== "reported-cases") continue;
     const state = sourceState(r);
     const held = byLabel.get(label);
     if (!held) {

@@ -277,7 +277,7 @@ export function premiumReallyTakes(doc: PremiumClocksDoc | null): { q: string; a
  */
 export const DHS_PREMIUM_REFUNDS = {
   asOf: "2026-12-15",
-  source: "https://www.federalregister.gov/public-inspection/2026-25482/premium-processing-timeframe",
+  source: "https://www.federalregister.gov/documents/2026/12/15/2026-25482/amending-the-premium-processing-timeframe",
   years: "fiscal 2024 and 2025",
   forms: {
     "I-129": { refunds: 1153, requests: 358647 },

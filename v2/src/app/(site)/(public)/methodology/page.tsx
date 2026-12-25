@@ -22,7 +22,6 @@ import {
   MapPinIcon,
   ShoppingCartIcon,
   StairsIcon,
-  ListNumbersIcon,
   ScalesIcon,
   SealCheckIcon,
 } from "@phosphor-icons/react/ssr";
@@ -35,7 +34,6 @@ import { SourceStatusTable } from "@/components/data/SourceStatusTable";
 import { softFail } from "@/lib/softRead";
 import { SOURCE_AGENCIES } from "@/lib/sourceAgencies";
 import { AgencyMark } from "@/components/about/AgencyMark";
-import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 import { MoreText } from "@/components/data/MoreText";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import { buttonVariants } from "@/components/ui/button";
@@ -116,7 +114,7 @@ const TRACE: {
     figure: "Analyst review queue month",
     where: { href: "/perm-queue#wait", label: "Processing times" },
     how: "No computation. The value DOL prints in that row, with the date DOL attached to it. Where DOL prints a dash, the page says so instead of substituting anything.",
-    population: "DOL's published snapshot, read daily and kept, since DOL overwrites its own.",
+    population: "DOL's published figures. DOL overwrites its own, so this site keeps each one.",
   },
   {
     figure: "Average days to a determination",
@@ -175,8 +173,8 @@ const TRACE: {
   {
     figure: "Cases pending, by filing month",
     where: { href: "/perm-queue", label: "Live queue" },
-    how: "A count of cases whose status isn't final. Pending is read off the case's own final flag. It's never read off a list of status names: sixteen statuses appear in the data, and a hardcoded list silently mis-buckets the next one DOL adds.",
-    population: `A per-case read of DOL's own case-status system. Every pending case is read ${caseChecksPerDay()}, and the ones DOL is deciding every ${DAYTIME_CHECKS.everyMinutes} minutes through its working day, so a status change is seen within hours. A different source from the quarterly files, which contain no pending cases at all.`,
+    how: "A count of cases whose status isn't final. DOL marks each case final or not, and that mark decides it.",
+    population: "Every pending case, by DOL's own case status. A different source from the quarterly files, which contain no pending cases at all.",
   },
   {
     figure: "Requests ahead of yours in the wage queue",
@@ -199,8 +197,8 @@ const TRACE: {
   {
     figure: "Visa bulletin cutoff history",
     where: { href: "/tools/i485-queue-position#bulletin", label: "Your place in the green card line" },
-    how: "Parsed from the published charts. A cell reading C means the category was open to every priority date. U means it was shut to all of them. Those are opposites, so they're drawn as two different states.",
-    population: "Both charts, employment and family, as the State Department published them, read from its own pages each month as a bulletin appears. Months before the direct read came from the Internet Archive's copies of the same pages.",
+    how: "Taken from the published charts. A cell reading C means the category was open to every priority date. U means it was shut to all of them. Those are opposites, so they're drawn as two different states.",
+    population: "Both charts, employment and family, as the State Department published them.",
   },
 ];
 
@@ -208,11 +206,11 @@ const SOURCES = [
   {
     name: "DOL FLAG processing times",
     short: "DOL's queue months and average days",
-    every: "Daily",
+    every: "Monthly",
     seal: "/agency/dol-seal.png",
     sealAlt: "Seal of the US Department of Labor",
     what: "Queue positions and average days, the figures on the processing times page.",
-    cadence: "Checked daily. A new snapshot is stored only when the figures change.",
+    cadence: "DOL posts new figures about once a month.",
     href: "https://flag.dol.gov/processingtimes",
   },
   {
@@ -241,8 +239,8 @@ const SOURCES = [
     every: "Quarterly",
     seal: "/agency/dhs-seal.png",
     sealAlt: "Seal of the US Department of Homeland Security",
-    what: "Every form's median months to a decision, and the I-485 by field office. Approved I-140s awaiting a visa number by category and country, and I-140 approvals by class and country. The net backlog by form, premium processing requests by form, and pending work permits by days waited. Each sheet is reconciled against USCIS's own totals before it's written.",
-    cadence: "Quarterly, when USCIS publishes. Each file's address is taken from USCIS's own listing.",
+    what: "Every form's median months to a decision, and the I-485 by field office. Approved I-140s awaiting a visa number by category and country, and I-140 approvals by class and country. The net backlog by form, premium processing requests by form, and pending work permits by days waited. Each is checked against USCIS's own totals first.",
+    cadence: "Quarterly, when USCIS publishes.",
     href: "https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data",
   },
   {
@@ -256,13 +254,13 @@ const SOURCES = [
     href: "https://www.uscis.gov/tools/reports-and-studies/h-2a-employer-data-hub",
   },
   {
-    name: "USCIS Case Status API",
+    name: "USCIS case status",
     short: "One receipt number's status",
     every: "Per lookup",
     seal: "/agency/dhs-seal.png",
     sealAlt: "Seal of the US Department of Homeland Security",
-    what: `USCIS's own status text and dated history for one receipt number, read at lookup time under credentials USCIS issues to us. Off until USCIS grants access, and the lookup page says so.`,
-    cadence: "On demand, per lookup.",
+    what: `USCIS's own status text and dated history for one receipt number, read when you look it up. Off until USCIS grants access, and the lookup page says so.`,
+    cadence: "One receipt at a time.",
     href: "https://developer.uscis.gov/api/case-status",
   },
   {
@@ -271,7 +269,7 @@ const SOURCES = [
     every: "Monthly",
     seal: "/agency/dos-seal.png",
     sealAlt: "Seal of the US Department of State",
-    what: "Cutoff dates from every bulletin since October 2014 and most back to June 2005, read from the State Department's own pages as each one appears, with some months from the Internet Archive's copies of the same pages. A few older months are missing, where State's pages don't parse or aren't linked. Paces and backward steps are measured from October 2014. Nothing here is a forecast.",
+    what: "Cutoff dates from every bulletin since October 2014 and most back to June 2005. A few older months are missing. Paces and backward steps are measured from October 2014. Nothing here is a forecast.",
     cadence: "Monthly.",
     href: "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html",
   },
@@ -382,7 +380,7 @@ export default async function MethodologyPage() {
                   <ArrowSquareOutIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               </div>{" "}
-              <FinePrint summary="How it's read">
+              <FinePrint summary="What it covers">
                 <p className="mt-1 text-sm leading-relaxed text-soft">{keepWhole(s.what)}</p>{" "}
                 <p className="mt-2 text-sm text-soft">{s.cadence}</p>
               </FinePrint>
@@ -391,7 +389,7 @@ export default async function MethodologyPage() {
         </ul>{" "}
         {/* A phone takes the sources a few at a time; a wider screen shows them all. */}
         <ListPages listId="method-sources" total={SOURCES.length} phonePerPage={4} paramKey="sources-read" noun="sources" />{" "}
-        <h3 className="mt-8 font-heading text-lg font-bold">Every agency we read</h3>{" "}
+        <h3 className="mt-8 font-heading text-lg font-bold">Every agency whose records are here</h3>{" "}
         <ul id="method-agencies" className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 [&>*]:min-w-0">
           {SOURCE_AGENCIES.map((a) => (
             <li key={a.key} className="flex items-start gap-3 text-base leading-relaxed">
@@ -412,18 +410,12 @@ export default async function MethodologyPage() {
             Is each source current?
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Every source this site reads, when we last read it, the newest data it holds, and whether that&apos;s as new
-            as the source&apos;s own schedule says it should be.
+            Every source, the newest data it holds, and whether that&apos;s as new as the source&apos;s own schedule says it
+            should be.
           </p>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            A source past its schedule that we&apos;ve read
-            lately (in the last day, or the last five weeks for a yearly one) has posted nothing newer; one whose own
-            site is offline says so; one we haven&apos;t read is overdue.
-          </p>{" "}
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            A source that grows only when people share
-            their posts or sheets with us keeps no schedule, so it&apos;s marked when shared. Each page names the same
-            status under its figures.
+            A source can run past its schedule because it has posted nothing newer or its own site is offline, and the
+            table says which. One that has newer figures we don&apos;t hold yet is overdue.
           </p>{" "}
           <div className="mt-5">
             <SourceStatusTable freshness={freshness} />
@@ -535,7 +527,7 @@ export default async function MethodologyPage() {
               <h3 className="font-heading text-lg font-bold leading-snug">BEA, what prices are where</h3>
             </div>{" "}
             <FinePrint summary="How it's used" className="mt-3">
-              <p className="mt-1 text-sm leading-relaxed text-soft">Regional price parities from the Bureau of Economic Analysis: a metro&apos;s price level against 100 for the country, for all items and for housing rents, read through BEA&apos;s API.</p>
+              <p className="mt-1 text-sm leading-relaxed text-soft">Regional price parities from the Bureau of Economic Analysis: a metro&apos;s price level against 100 for the country, for all items and for housing rents.</p>
             </FinePrint>
           </li>{" "}
           <li className="flex flex-col bg-tint p-5">
@@ -559,41 +551,18 @@ export default async function MethodologyPage() {
         </h2>{" "}
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
           USCIS publishes how many cases it decides, but not how far it has got through the cases filed in a given month
-          or a given run of receipt numbers. To show that, we check a spread of receipt numbers on USCIS&apos;s public
-          Case Status page every day and record the status each one shows.
+          or a given run of receipt numbers. To show that, we estimate it from a sample of receipt numbers on USCIS&apos;s
+          public Case Status page.
         </p>{" "}
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
-          <div className="border-t-2 border-border pt-4">
-            <ListNumbersIcon aria-hidden="true" weight="duotone" className="size-14 text-primary-ink" />{" "}
-            <h3 className="mt-2 font-heading text-lg font-bold">Which numbers we check</h3>{" "}
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">
-            <li>
-              Each month&apos;s range of online (IOE) receipt numbers is found from the receipt dates USCIS prints. Numbers
-              in it are drawn at random, with extra draws in the blocks people ask us about.
-            </li>{" "}
-            <li>
-              A receipt number typed into the lookup joins the numbers our sample checks each week, with the numbers around
-              it, and is counted apart from the sample&apos;s random draw.
-            </li>{" "}
-            <li>A block someone asks us to check is read number by number, and its figures are then counts, with no margin.</li>{" "}
-            <li>
-              The newest stretch is also checked number by number, and that count gives the receipts USCIS issues a day. A
-              number in it is read once, so it keeps the status it had that day.
-            </li>
-            </ul>
-          </div>{" "}
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
           <div className="border-t-2 border-border pt-4">
             <ScalesIcon aria-hidden="true" weight="duotone" className="size-14 text-primary-ink" />{" "}
             <h3 className="mt-2 font-heading text-lg font-bold">How a share is worked out</h3>{" "}
             <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed">
-            <li>
-              A pending case from the random draw is checked again each week. Each case counts once, at the newest status
-              the sample has for it.
-            </li>{" "}
-            <li>
-              Each share is weighted to the size of the part it stands for. The counted stretch counts as it is, and the rest
-              is scaled up from the draw.
-            </li>{" "}
+            <li>Each case counts once, at the newest status the sample has for it.</li>{" "}
+            <li>Each share is weighted to the size of the range it stands for.</li>{" "}
+            <li>A block whose every number we checked is a count, with no margin.</li>{" "}
+            <li>A receipt number typed into the lookup can join the sample, and it&apos;s counted apart.</li>{" "}
             <li>Every share comes with a 95% margin worked out from the cases behind it, so a small group shows a wide one.</li>{" "}
             <li>Paper filings at the service centers aren&apos;t in these shares yet. They&apos;re online filings only.</li>
             </ul>

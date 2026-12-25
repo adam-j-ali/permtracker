@@ -2336,5 +2336,17 @@
     },
     "credit": "Screenshot of permtracker.app, December 25, 2026",
     "alt": "PERM Tracker's chart of the EB-2 final action date from January 2024 to January 2027: India's moved forward 2 years, to March 1, 2014, and all other countries' 3 years and 2 months, to January 1, 2026"
+  },
+  "guides/visa-integrity-unit": {
+    "photo": {
+      "file": "us-embassy-rome.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Photo: Astrotrain / Wikimedia Commons, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:Roma_ambaixada_EUA.jpg",
+    "alt": "The US Embassy in Rome, a brick palace behind palm trees and an iron fence"
   }
 }

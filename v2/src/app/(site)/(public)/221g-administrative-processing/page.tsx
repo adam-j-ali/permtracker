@@ -9,6 +9,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GuidesFor } from "@/components/content/GuidesFor";
 import { ArrowSquareOutIcon, CheckCircleIcon, FilesIcon } from "@phosphor-icons/react/ssr";
 
 import { HoldFigureRow, HoldTimes } from "@/components/consular/HoldTimes";
@@ -184,7 +185,8 @@ export default async function AdministrativeProcessingPage() {
 
       <PageSection id="questions" title="Questions about 221(g)">
         <FaqList items={questions} openFirst={false} />
-      </PageSection>
+      </PageSection>{" "}
+      <GuidesFor page="/221g-administrative-processing" />
 
       <p className="mt-8 text-sm text-muted-foreground">
         Sources: the State Department&apos;s{" "}

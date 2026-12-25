@@ -1,6 +1,6 @@
 /**
- * Every source's status on /methodology and /status: how many are current, drawn as one bar, then a table of each source with when
- * we last read it, the newest data it holds and its status, worst first, a page at a time and sortable by any column.
+ * Every source's status on /methodology and /status: how many are current, said in a line, then a table of each source with
+ * its status and the newest data it holds, worst first, a page at a time and sortable by any column.
  * The rule is src/lib/sourceStatus.ts, the same one each page's source line follows. A source behind one of the open
  * files links the licence on /open-data.
  */
@@ -15,7 +15,7 @@ import { OPEN_DATA_DATASETS, OPEN_DATA_LICENCE_HREF, OPEN_DATA_LICENSE } from "@
 import type { SourceKind } from "@/lib/sourceKind";
 import { SOURCE_STATE_LABEL, sourceStateCounts, sourceStatusRows, type SourceState } from "@/lib/sourceStatus";
 import { SOURCE_VIEWS } from "@/lib/sourceView";
-import { checkedLabel, easternDay } from "@convex/lib/time";
+import { checkedLabel } from "@convex/lib/time";
 
 /**
  * Each state's colour, by meaning: current green, a quiet or offline source yellow, overdue red, undated blue, one fed when people
@@ -77,20 +77,19 @@ export function SourceStatusTable({
         tableClassName="w-full border-collapse text-left text-sm sm:min-w-[40rem]"
         noun="sources"
         phonePerPage={5}
-        caption={<caption className="sr-only">Every source, when it was last read, its newest data and its status</caption>}
+        caption={<caption className="sr-only">Every source, its status and its newest data</caption>}
         sortParam="sources"
         headClassName="border-b-2 border-border"
         columns={[
           { key: "name", label: "Source", className: "p-2.5 font-semibold", keys: rows.map((r) => r.label) },
           { key: "status", label: "Status", className: "p-2.5 font-semibold", keys: rows.map((r) => STATE_RANK[r.state]) },
-          { key: "read", label: "Last read", className: "p-2.5 font-semibold", keys: rows.map((r) => r.checkedAt || null), descending: true },
           { key: "data", label: "Newest data", className: "p-2.5 font-semibold", keys: rows.map((r) => r.asOf), descending: true },
         ]}
         rows={rows.map((r) => (
           <tr key={r.dataset} className="border-b border-border/40 last:border-b-0">
             <th scope="row" className={`${CELL} font-semibold`}>
               {keepWhole(r.label)}
-              {r.count > 1 ? <span className="font-normal text-muted-foreground">{` (${r.count})`}</span> : null}{" "}
+{" "}
               <span className="block text-sm font-normal text-muted-foreground">
                 {[r.kind ? KIND_NAME[r.kind] : null, r.cadence || null].filter(Boolean).join(", ")}
               </span>{" "}
@@ -106,7 +105,6 @@ export function SourceStatusTable({
                 {SOURCE_STATE_LABEL[r.state]}
               </span>{" "}
             </td>
-            <td className={`${CELL} tabular-nums`}>{r.checkedAt > 0 ? asOfLabel(easternDay(r.checkedAt)) : "Not recorded"}{" "}</td>
             <td className={`${CELL} tabular-nums`}>{r.asOf ? asOfQuarterLabel(asOfLabel(r.asOf)) : "Undated"}{" "}</td>
           </tr>
         ))}

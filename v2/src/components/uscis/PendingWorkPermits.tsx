@@ -72,9 +72,9 @@ export function PendingWorkPermits({ quarters, search = false }: { quarters: Pen
           <QuarterTable label={`Pending work permits by days waited on ${longDate(last.end)}`} head={["Days waited", ...PENDING_SERIES.map((s) => s.label)]}>
             {ranges.map((bucket, i) => (
               <tr key={bucket} className="border-t border-border">
-                <th scope="row" className="px-3 py-2 font-semibold">{keepWhole(bucket)}{" "}</th>
+                <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">{keepWhole(bucket)}{" "}</th>
                 {PENDING_SERIES.map((s) => (
-                  <td key={s.key} className="px-3 py-2 text-right tabular-nums">
+                  <td key={s.key} className="px-2 sm:px-3 py-2 text-right tabular-nums">
                     {formatInt(last.series[s.key]![i]?.[2] ?? 0)}{" "}
                   </td>
                 ))}

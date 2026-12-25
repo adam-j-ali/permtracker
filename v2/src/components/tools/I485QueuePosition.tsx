@@ -47,7 +47,9 @@ import { ListPages } from "@/components/ui/list-pages";
 import { Label } from "@/components/ui/label";
 import { CaveatBox } from "@/components/ui/note";
 import { cn } from "@/lib/utils";
-import { formatInt } from "@/lib/format";
+import { formatCompact, formatInt } from "@/lib/format";
+import { FinePrint } from "@/components/data/FinePrint";
+import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { buttonVariants } from "@/components/ui/button";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -676,6 +678,8 @@ export function I485QueuePosition({
             rather than your own queue. Counted cells only, which makes each
             figure a floor.
           </p>
+          <InventoryYears trend={trend} />{" "}
+          <FinePrint summary="Every release, one by one" className="mt-4">
           {(() => {
             const max = Math.max(...trend.map((x) => x.total));
             return (
@@ -707,7 +711,7 @@ export function I485QueuePosition({
                       </span>{" "}
                       <span className="flex h-6 w-full border-input bg-sage border">
                         <span
-                          className="block h-full bg-primary"
+                          className="block h-full bg-chart-green"
                           style={{ width: `${Math.max(((t.available ?? t.total) / max) * 100, 1)}%` }}
                         />{" "}
                         <span
@@ -725,10 +729,10 @@ export function I485QueuePosition({
               </ChartTips>
             );
           })()}{" "}
-          <ListPages listId="i485-releases" total={trend.length} perPage={25} phonePerPage={10} paramKey="releases" noun="releases" />{" "}
+          <ListPages listId="i485-releases" total={trend.length} perPage={25} phonePerPage={10} paramKey="releases" noun="releases" />
+          </FinePrint>{" "}
           <p className="mt-4 text-sm text-muted-foreground">
-            Lime: pending with a visa number available (USCIS&apos;s part). Yellow: waiting for a number (the
-            bulletin&apos;s part). Each release counts what was pending that day, so a month moves with both
+            Each release counts what was pending that day, so a month moves with both
             new filings and decisions. Releases USCIS no longer lists come from the Internet Archive&apos;s copies of its
             files.
           </p>{" "}
@@ -770,6 +774,54 @@ export function I485QueuePosition({
         </CaveatBox>
       </div>
     </div>
+  );
+}
+
+/** The newest release of each year: the line a reader follows, with USCIS's two statuses named on a key. */
+function InventoryYears({ trend }: { trend: readonly { asOf: string; total: number; available?: number; awaiting?: number }[] }) {
+  const newest = new Map<string, (typeof trend)[number]>();
+  for (const t of trend) newest.set(t.asOf.slice(0, 4), t);
+  const years = [...newest.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
+  const last = years[years.length - 1]![1];
+  return (
+    <>
+      <p className="mt-4 text-lg font-semibold leading-relaxed">
+        {`${formatInt(last.total)} applications were pending on ${formatAsOf(last.asOf)}, against ${formatInt(years[0]![1].total)} on ${formatAsOf(years[0]![1].asOf)}.`}
+      </p>{" "}
+      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Key">
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-4 bg-chart-green" />
+          {"A visa number is available (USCIS's part) "}
+        </li>{" "}
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-4 bg-chart-yellow" />
+          {"Waiting for a visa number (the bulletin's part)"}
+        </li>
+      </ul>{" "}
+      <ColumnChart
+        className="mt-3 max-w-3xl"
+        height="h-48"
+        label="Employment I-485s pending at the newest release of each year"
+        unit="Pending"
+        showMax={false}
+        first={years[0]![0]}
+        last={formatAsOfShort(last.asOf) ?? ""}
+        columns={years.map(([year, t]) => {
+          const available = t.available ?? t.total;
+          return {
+            key: year,
+            label: formatAsOf(t.asOf) ?? year,
+            value: t.total,
+            top: formatCompact(t.total),
+            parts: [
+              { value: available, fill: "bg-chart-green", label: "A visa number is available" },
+              { value: t.awaiting ?? 0, fill: "bg-chart-yellow", label: "Waiting for a visa number" },
+            ],
+            tip: [formatAsOf(t.asOf), `${formatInt(t.total)} pending`, t.awaiting != null ? `${formatInt(t.awaiting)} awaiting a visa number` : null].filter(Boolean).join("\n"),
+          };
+        })}
+      />
+    </>
   );
 }
 

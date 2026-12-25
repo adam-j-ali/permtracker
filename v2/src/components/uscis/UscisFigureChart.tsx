@@ -92,7 +92,7 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
   return (
     <div>
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        {timed ? <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every period held" label={`Pick the time shown: ${label}`} /> : null}{" "}
+        {timed ? <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every period" label={`Pick the time shown: ${label}`} /> : null}{" "}
         {kind !== "table" && !stacked && choices.length > 1 ? (
           <ChoiceBox label={share ? "What to show" : "Which count"} value={onShare ? SHARE.key : shown.key} onChange={setChoice}>
             {choices.map((s) => (
@@ -160,10 +160,10 @@ export function UscisFigureChart({ kind, label, periodName, noun, series, points
           <QuarterTable label={label} head={[periodName, ...(share ? [SHARE.label] : []), ...series.map((s) => s.label)]} bodyId={tablePages?.id}>
             {(timed ? [...picked].reverse() : picked).map((p) => (
               <tr key={p.key} className="border-t border-border">
-                <th scope="row" className="px-2 sm:px-3 py-2 font-semibold">{keepWhole(p.label)}{" "}</th>
+                <th scope="row" className={`px-2 sm:px-3 py-2 font-semibold ${p.label.length > 12 ? "min-w-40" : ""}`}>{keepWhole(p.label)}{" "}</th>
                 {share ? <td className="px-2 sm:px-3 py-2 text-right font-semibold tabular-nums">{shareText(p)}{" "}</td> : null}
                 {series.map((s) => (
-                  <td key={s.key} className="px-2 sm:px-3 py-2 text-right tabular-nums">
+                  <td key={s.key} className="px-2 sm:px-3 py-2 text-right tabular-nums whitespace-nowrap">
                     {/* With no chart to click, the count itself opens the rows it was read from. */}
                     {kind === "table" && p.cells[s.key]?.href ? (
                       <Link href={p.cells[s.key]!.href!} className="link inline-flex min-h-11 items-center">
