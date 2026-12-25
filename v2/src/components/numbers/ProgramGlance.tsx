@@ -81,8 +81,8 @@ export function ProgramGlance({ groups }: { groups: GlanceGroups }) {
             ) : (
               <div className="mt-8">
                 {heading} {tiles}{" "}
-                {/* A phone takes the steps six at a time; a wider screen shows them all. */}
-                <ListPages listId={`${p.id}-tiles`} total={p.tiles.length} phonePerPage={6} paramKey="steps" noun="steps" />
+                {/* A phone takes the steps four at a time; a wider screen shows them all. */}
+                <ListPages listId={`${p.id}-tiles`} total={p.tiles.length} phonePerPage={4} paramKey="steps" noun="steps" />
               </div>
             )}
           </Fragment>

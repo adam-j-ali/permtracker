@@ -83,6 +83,7 @@ export function SourceStatusTable({
         boxClassName="border-2 border-border"
         tableClassName="w-full border-collapse text-left text-sm sm:min-w-[40rem]"
         noun="sources"
+        phonePerPage={5}
         caption={<caption className="sr-only">Every source, when it was last read, its newest data and its status</caption>}
         sortParam="sources"
         headClassName="border-b-2 border-border"

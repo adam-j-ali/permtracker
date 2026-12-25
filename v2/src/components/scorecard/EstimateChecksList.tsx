@@ -22,7 +22,7 @@ export function EstimateChecksList({ rows, className = "", foldBasis = false }: 
   return (
     <ul role="list" className={`divide-y-2 divide-border border-2 border-border bg-card ${className}`}>
       {rows.map((r) => (
-        <li key={r.key} className="grid grid-cols-1 gap-x-6 gap-y-1 p-4 sm:p-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] [&>*]:min-w-0">
+        <li key={r.key} className="grid grid-cols-1 gap-x-6 gap-y-1 px-4 py-2.5 sm:p-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] [&>*]:min-w-0">
           <div className="font-heading text-base font-bold leading-snug">{`${r.estimate} `}</div>{" "}
           <div className="font-heading text-lg font-bold tabular-nums md:text-right">{`${r.result} `}</div>{" "}
           {foldBasis ? (
