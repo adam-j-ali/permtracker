@@ -2,7 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 
-import { BarRows } from "@/components/data/BarRows";
+import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { SeriesLines } from "@/components/data/SeriesLines";
 import { DateInput } from "@/components/forms/DateInput";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -35,17 +35,20 @@ export function DacaApprovedMonths({ record, note }: { record: FilingRecord; not
         <KeepWhole>{largestMonths(got)}</KeepWhole>
       </p>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed">{note}</p>{" "}
-      <BarRows
-        inline
+      <ColumnChart
         className="mt-5 max-w-3xl"
         label={`I-821Ds approved in the week of ${longDate(got.week)}, by the month they were filed`}
-        rows={[...got.months].reverse().map(([m, n, wait]) => ({
+        unit="Approved"
+        first={`Filed ${monthYear(got.months[0]![0])}`}
+        last={`Filed ${monthYear(got.months[got.months.length - 1]![0])}`}
+        showMax={false}
+        topsFrom={got.months.length > 10 ? "sm" : undefined}
+        columns={got.months.map(([m, n, wait]) => ({
           key: m,
-          label: `Filed ${monthYear(m)}`,
-          sub: `Waited a median of ${formatInt(wait)} days`,
           value: n,
-          text: `${formatShareOf(n, got.total)} (${formatInt(n)})`,
-          tone: "blue",
+          label: `Filed ${monthYear(m)}, waited a median of ${formatInt(wait)} days`,
+          top: formatShareOf(n, got.total),
+          tip: `Filed ${monthYear(m)}\n${formatShareOf(n, got.total)} (${formatInt(n)}) of the week's approvals\nWaited a median of ${formatInt(wait)} days`,
         }))}
       />
     </>
