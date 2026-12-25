@@ -12,6 +12,11 @@ import { needsStepFigures, roadEstimateWindow, type RoadWindow } from "@/lib/cas
  * caller passes the case with its bulletin reading on it (useVisaCurrent).
  */
 export function useRoadWindow(caseData: Record<string, unknown>, enabled = true): RoadWindow | null {
+  return useRoadEstimate(caseData, enabled).window;
+}
+
+/** That window with what it was read from, for a caller that says it in a sentence (src/lib/greenCard/laneWhen.ts). */
+export function useRoadEstimate(caseData: Record<string, unknown>, enabled = true) {
   const estimate = useCaseStepEstimate(caseData as never);
   // A pending I-140 or I-485, or a TPS road's pending step (dated by USCIS's posted time for its country; no country
   // leaves the page): the one rule, needsStepFigures.
@@ -19,5 +24,5 @@ export function useRoadWindow(caseData: Record<string, unknown>, enabled = true)
   const { figures } = useStepFigures(pending, typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null, caseData.caseBasis ?? null);
   const w = enabled ? roadEstimateWindow(estimate, figures, caseData) : null;
   useNoteEstimate(enabled && typeof caseData._id === "string" ? caseData._id : null, w);
-  return w;
+  return { window: w, estimate, figures };
 }

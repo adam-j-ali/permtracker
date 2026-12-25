@@ -21,6 +21,8 @@ export interface JourneyLane {
   steps: { key: string; name: string; state: LaneState; started: string | null; ended?: string | null }[];
   /** What comes next inside the step the road is at, when that's sooner than the step after it (an asylum interview). */
   next?: string | null;
+  /** When: the day to act by, or when the step is likely decided (LaneWhen). Nothing where the page says it elsewhere. */
+  when?: ReactNode;
 }
 
 const WORD: Record<LaneState, string> = { done: "done", now: "where you are", ahead: "ahead", stopped: "stopped here" };
@@ -197,7 +199,9 @@ function Lane({ lane, today, first, alone }: { lane: JourneyLane; today: string;
           </p>
         ) : null}
       </div>{" "}
-      <RoadStations steps={lane.steps} label={`${lane.title}, step by step`} className="mt-4 px-4 pb-5 [grid-area:road] sm:px-6" />{" "}
+      <div className="[grid-area:road]">
+        <RoadStations steps={lane.steps} label={`${lane.title}, step by step`} className="mt-4 px-4 pb-5 sm:px-6" /> {lane.when}
+      </div>{" "}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-2 border-foreground bg-tint px-4 py-3 [grid-area:side] sm:px-6 lg:w-64 lg:flex-col lg:items-start lg:justify-center lg:border-l-2 lg:border-t-0 lg:py-6">
         {here?.state === "stopped" ? (
           <span className="inline-flex w-fit items-center border-2 border-foreground bg-data-bad px-2 py-0.5 text-sm font-semibold text-black">

@@ -125,6 +125,7 @@ import { asyleeRelativeFiled, asyleeRelativeWindow, holdsAsyleeRelative } from "
 import { useStepDetailsOpen } from "@/hooks/useStepDetailsOpen";
 import { AsyleeRelativeNote } from "./AsyleeRelativeNote";
 import { annualFeeBy, asylumStanding } from "@convex/lib/caseOutcomes";
+import { permitFilingSentence } from "@convex/lib/roadDays";
 import { COURT_CARD_STEPS } from "@convex/lib/courtHearings";
 import { BASIS_CHOICES } from "@/lib/myCase/choices";
 import { followableOffice, officeRow } from "@convex/lib/postedAlerts";
@@ -1466,9 +1467,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
       <>
       <p className="mt-3 text-base leading-relaxed">
         <KeepWhole>
-          {clock.canApplyNow
-            ? "You can apply for your work permit now, on Form I-765 under (c)(8)."
-            : `You can apply for your work permit from ${longDate(clock.applyOn) ?? clock.applyOn}, if nothing stops the clock.`}
+          {permitFilingSentence(clock.applyOn, easternDay(), (d) => longDate(d) ?? d)}
         </KeepWhole>{" "}
         <Link href="/tools/asylum-clock" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
           How the clock counts <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
