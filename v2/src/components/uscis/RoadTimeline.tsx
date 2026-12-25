@@ -108,7 +108,7 @@ export function RoadTimeline({ stops }: { stops: readonly RoadStop[] }) {
                   <span className="block text-sm leading-snug tabular-nums text-muted-foreground">
                     {s.when}
                     {s.detail ? <CaretDownIcon className={cn("ml-1.5 inline size-3.5 transition-transform group-hover/stop:text-foreground", open === i && "rotate-180")} weight="bold" aria-hidden="true" /> : null}
-                  </span>
+                  </span>{" "}
                   <span className="sr-only">{s.state === "done" ? ", done" : s.state === "ahead" ? ", not reached" : s.ended ? ", where it ended" : ", where it is now"}</span>
                 </span>
               </Row>{" "}

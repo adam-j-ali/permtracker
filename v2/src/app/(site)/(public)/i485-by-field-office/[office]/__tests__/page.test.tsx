@@ -524,7 +524,7 @@ describe("a USCIS office's page", () => {
       expect(text).toContain("October 2026");
       expect(text).not.toContain("November 2026");
       expect(text).toContain("of 4,355 cases checked. Approved: likely 0% to 5.0%.");
-      expect(text).toContain("Online (IOE) I-485s only: paper filings aren't in the sample.");
+      expect(text).toContain("Online (IOE) I-485s only: paper filings aren't in these months.");
       expect(text).toContain("not this center's alone");
       expect(section.querySelector('a[href="/uscis-receipt-blocks"]')).not.toBeNull();
     });

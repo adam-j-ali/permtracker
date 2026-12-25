@@ -47,7 +47,7 @@ const getUscisMonthly = vi.fn(async () => null as unknown);
 const getWeeklyWaits = vi.hoisted(() => vi.fn(async () => null as unknown));
 const getFiledMonths = vi.hoisted(() => vi.fn(async () => null as unknown));
 const getFormPace = vi.hoisted(() => vi.fn(async () => null as unknown));
-vi.mock("@/lib/db/uscisDecisions", () => ({ getWeeklyWaits, getFormPace, getFiledMonths, getTwoWeeks: async () => null, getFormDecisions: async () => null }));
+vi.mock("@/lib/db/uscisDecisions", () => ({ getWeeklyWaits, getFormPace, getFiledMonths, getTwoWeeks: async () => null, getFormDecisions: async () => null, getOpenOdds: async () => null }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
 const getReportedSummary = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getCenterSummaries: async () => null, getStepPlaces: async () => null, getReportedSummary, getFamilySummary: getReportedSummary }));

@@ -17,7 +17,8 @@ const day = (iso: string) => longDate(iso) ?? iso;
 
 /**
  * "When will the National Visa Center reach mine?" Pick the step and the day yours was sent; the answer is a day, from
- * State's newest weekly page. Nothing typed here is saved or sent.
+ * State's newest weekly page. Until a day is typed it answers for one sent on the day of that page, so the box never
+ * opens empty. Nothing typed here is saved or sent.
  */
 export function NvcWhen({ readings }: { readings: readonly NvcReading[] }) {
   const id = useId();
@@ -27,7 +28,8 @@ export function NvcWhen({ readings }: { readings: readonly NvcReading[] }) {
   const [sent, setSent] = useState("");
   const step = NVC_STEPS.find((s) => s.key === picked)!;
   const today = readerToday();
-  const answer = /^\d{4}-\d{2}-\d{2}$/.test(sent) && sent <= today ? nvcReaches(step, sent, readings) : null;
+  const at = sent || newest.asOf;
+  const answer = /^\d{4}-\d{2}-\d{2}$/.test(at) && (!sent || sent <= today) ? nvcReaches(step, at, readings) : null;
   const Icon = answer?.reached ? CalendarCheckIcon : HourglassMediumIcon;
   return (
     <div className="object grid grid-cols-1 gap-6 p-5 sm:p-6 lg:grid-cols-2 [&>*]:min-w-0">
@@ -56,6 +58,7 @@ export function NvcWhen({ readings }: { readings: readonly NvcReading[] }) {
           </div>
         ) : (
           <div className="min-w-0">
+            {sent ? null : <p className="text-base font-semibold">{`If yours went in on ${day(at)}:`}</p>}{" "}
             <p className="font-heading text-2xl font-bold">{`About ${day(answer.on)}`}</p>{" "}
             <p className="mt-1 text-base">
               {answer.from === answer.to
