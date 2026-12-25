@@ -997,7 +997,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     card: "visa-bulletin",
     llms: "data",
     about:
-      "What every earlier bulletin for the coming month did, per employment category and country, beside USCIS's count of I-485 applications ahead of each cutoff. Measured from the archive and never predicted. It rolls forward when the next bulletin lands.",
+      "What every earlier bulletin for the coming month did, per employment category and country, beside USCIS's count of I-485 applications ahead of each cutoff, with a chart comparing countries' cutoffs over time. Measured from the archive and never predicted. It rolls forward when the next bulletin lands.",
   },
   {
     path: "/methodology",

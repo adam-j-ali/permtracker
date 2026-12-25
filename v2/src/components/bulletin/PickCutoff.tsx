@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
 
+import { usePickedLine } from "@/components/bulletin/PickedLine";
 import { type FigureTrend, TrendChip } from "@/components/data/FigureRow";
 import { CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
 import type { CountryKey } from "@/lib/perm";
@@ -37,8 +38,10 @@ export function PickCutoff({ rows, month }: { rows: readonly PickCutoffRow[]; mo
   const id = useId();
   const categories = [...new Set(rows.map((r) => r.category))];
   const countries = [...new Set(rows.map((r) => r.country))];
-  const [category, setCategory] = useState(categories.includes("EB2") ? "EB2" : categories[0]!);
-  const [country, setCountry] = useState<CountryKey>(countries.includes("worldwide") ? "worldwide" : countries[0]!);
+  const picked = usePickedLine();
+  const category = categories.includes(picked.category) ? picked.category : categories[0]!;
+  const country = countries.includes(picked.country) ? picked.country : countries[0]!;
+  const { setCategory, setCountry } = picked;
   const row = rows.find((r) => r.category === category && r.country === country);
   const countryName = (c: CountryKey) => (c === "worldwide" ? "All other countries" : COUNTRY_LABEL[c]);
 
@@ -89,9 +92,14 @@ export function PickCutoff({ rows, month }: { rows: readonly PickCutoffRow[]; mo
         </p>
       </div>
       {/* The next step sits under the answer, so the alert isn't a screenful of history away. */}
-      <a href="#bulletin-alert" className="link mt-2 inline-flex min-h-11 items-center">
-        Email me when the cutoff moves
-      </a>
+      <div className="mt-2 flex flex-wrap gap-x-6">
+        <a href="#bulletin-alert" className="link inline-flex min-h-11 items-center">
+          Email me when the cutoff moves
+        </a>{" "}
+        <a href="#compare" className="link inline-flex min-h-11 items-center">
+          Compare countries over time
+        </a>
+      </div>
     </div>
   );
 }
