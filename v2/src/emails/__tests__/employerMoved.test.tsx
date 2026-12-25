@@ -2,15 +2,14 @@
 import { describe, expect, it } from "vitest";
 import { render } from "react-email";
 
-import { EmployerMoved, mixSegments } from "../EmployerMoved";
+import { EmployerMoved, mixRows } from "../EmployerMoved";
 
 describe("the employer alert's pending bar", () => {
-  it("runs in the site's order, sums to 100 and keeps a tiny group visible", () => {
-    const segs = mixSegments({ pending: 1000, queue: 990, review: 9, appeal: 1 });
-    expect(segs.map((s) => s.group)).toEqual(["review", "appeal", "queue"]);
-    expect(segs.reduce((a, s) => a + s.w, 0)).toBe(100);
-    expect(segs.find((s) => s.group === "appeal")!.w).toBeGreaterThanOrEqual(2);
-    expect(mixSegments({ pending: 0, queue: 0, review: 0, appeal: 0 })).toEqual([]);
+  it("names a bar for each group with its count, in the site's order, and keeps a tiny group visible", () => {
+    const rows = mixRows({ pending: 1000, queue: 990, review: 9, appeal: 1, held: 4 });
+    expect(rows.map((r) => `${r.name} ${r.n}`)).toEqual(["on hold 4", "at RFI or other review 5", "under appeal 1", "waiting for an analyst 990"]);
+    expect(rows.every((r) => r.w >= 2 && r.w <= 100)).toBe(true);
+    expect(mixRows({ pending: 0, queue: 0, review: 0, appeal: 0, held: 0 })).toEqual([]);
   });
 
   it("names who acted and prints no reason", async () => {

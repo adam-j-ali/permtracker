@@ -6,9 +6,8 @@
  * "every case" follow's row lists the cases under it, each a link to its own
  * page, with the job title and filing month DOL holds so the reader can tell
  * whose case it is. Then
- * one bar: where the employer's pending cases sit today, in the same three
- * colours the site uses for the stage groups, so the email and the page it
- * links to read alike.
+ * a bar for each group: where the employer's pending cases sit today, each
+ * bar named with its count.
  *
  * No reason for any move appears here, and none may: DOL publishes none, and
  * an explanation from another employer's story printed beside this one's
@@ -17,6 +16,7 @@
  * @module
  */
 import { Link, Section, Text } from "react-email";
+import * as React from "react";
 import { EmailLayout } from "./components";
 import { SANS_STACK } from "./components/QueueStamp";
 import { formatInt } from "../../convex/lib/format";
@@ -54,21 +54,26 @@ export interface EmployerMovedProps {
   prefsUrl?: string;
 }
 
-/** The site's stage-group colours (globals.css, light theme). */
-export const GROUP_HEX = { queue: "#4B5563", review: "#B45309", appeal: "#B3271A" } as const;
+/** The bars' fills: the site's review amber and appeal red, and waiting yellow for the queue. */
+const FILL = { review: "#B45309", appeal: "#B3271A", queue: "#E8A33D" } as const;
 
 /**
- * Bar widths in whole percent. A group with any case gets at least 2% so it
- * is visible; the largest group absorbs the rounding so the row sums to 100.
+ * One row for each group with a case in it, each its own bar against all the pending cases, so a group is named on its
+ * bar and no colour has to be matched. In the site's ribbon order: what DOL did, what the employer did, then the queue.
+ * A group with any case gets at least 2% so it is visible.
  */
-export function mixSegments(mix: { pending: number; queue: number; review: number; appeal: number }) {
-  // The site's ribbon order: what DOL did, what the employer did, then the queue.
-  const groups = (["review", "appeal", "queue"] as const).filter((g) => mix[g] > 0);
-  if (mix.pending <= 0 || groups.length === 0) return [];
-  const widths = groups.map((g) => ({ group: g, n: mix[g], w: Math.max(2, Math.round((100 * mix[g]) / mix.pending)) }));
-  const biggest = widths.reduce((a, b) => (b.n > a.n ? b : a));
-  biggest.w += 100 - widths.reduce((a, b) => a + b.w, 0);
-  return widths;
+export function mixRows(mix: { pending: number; queue: number; review: number; appeal: number; held: number }) {
+  if (mix.pending <= 0) return [];
+  return (
+    [
+      { name: "on hold", n: mix.held, fill: FILL.review },
+      { name: "at RFI or other review", n: mix.review - mix.held, fill: FILL.review },
+      { name: "under appeal", n: mix.appeal, fill: FILL.appeal },
+      { name: "waiting for an analyst", n: mix.queue, fill: FILL.queue },
+    ]
+      .filter((r) => r.n > 0)
+      .map((r) => ({ ...r, w: Math.min(100, Math.max(2, Math.round((100 * r.n) / mix.pending))) }))
+  );
 }
 
 /** What the date beside each line is. */
@@ -85,15 +90,7 @@ export function EmployerMoved({
   unsubscribeUrl,
   prefsUrl,
 }: EmployerMovedProps) {
-  const segments = mix ? mixSegments(mix) : [];
-  const legend = mix
-    ? [
-        mix.held > 0 ? `${formatInt(mix.held)} on hold` : "",
-        mix.review - mix.held > 0 ? `${formatInt(mix.review - mix.held)} at RFI or other review` : "",
-        mix.appeal > 0 ? `${formatInt(mix.appeal)} under appeal` : "",
-        mix.queue > 0 ? `${formatInt(mix.queue)} waiting for an analyst` : "",
-      ].filter(Boolean)
-    : [];
+  const rows = mix ? mixRows(mix) : [];
   return (
     <EmailLayout
       previewText={`${employerName}: ${moves[0]?.sentence ?? "its PERM cases moved"}.`}
@@ -147,25 +144,30 @@ export function EmployerMoved({
         </Section>
       ))}
 
-      {mix && segments.length > 0 ? (
+      {mix && rows.length > 0 ? (
         <Section style={styles.mixWrap}>
           <Text className="em-text-secondary" style={styles.eyebrow}>
             {`Its ${formatInt(mix.pending)} pending cases today`}
           </Text>
-          <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0} style={styles.bar}>
-            <tbody>
-              <tr>
-                {segments.map((s) => (
-                  <td key={s.group} width={`${s.w}%`} style={{ ...styles.segment, backgroundColor: GROUP_HEX[s.group] }}>
-                    &nbsp;
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-          <Text className="em-text-body" style={styles.legend}>
-            {legend.join(", ")}
-          </Text>
+          {rows.map((r) => (
+            <React.Fragment key={r.name}>
+              <Text className="em-text-body" style={styles.legend}>{`${formatInt(r.n)} ${r.name}`}</Text>
+              <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0} style={styles.bar}>
+                <tbody>
+                  <tr>
+                    <td width={`${r.w}%`} style={{ ...styles.segment, backgroundColor: r.fill }}>
+                      &nbsp;
+                    </td>
+                    {r.w < 100 ? (
+                      <td width={`${100 - r.w}%`} style={styles.segment}>
+                        &nbsp;
+                      </td>
+                    ) : null}
+                  </tr>
+                </tbody>
+              </table>
+            </React.Fragment>
+          ))}
         </Section>
       ) : null}
 
@@ -244,7 +246,7 @@ const styles = {
     color: "#2A2A2A",
     fontSize: "14px",
     lineHeight: "21px",
-    margin: "8px 0 0 0",
+    margin: "10px 0 4px 0",
   },
   bodyText: {
     fontFamily: SANS_STACK,
