@@ -96,6 +96,24 @@ const COLUMNS: Column[] = [
   { label: "H-1B LCAs, 24 months", numeric: true, cell: (r) => formatInt(r.lca24m) },
 ];
 
+/**
+ * The bar under a phone card's figure: the approval rate over a full width, the filings against the most on the page.
+ * Both are drawings of the number printed above them, so screen readers skip them.
+ */
+function PhoneBar({ column, row, most }: { column: string; row: FinderRow; most: number }) {
+  const share =
+    column === "Approved" ? row.rate : column === "Filings" && most > 0 ? (row.filed / most) * 100 : null;
+  if (share === null) return null;
+  return (
+    <span aria-hidden="true" className="mt-1 block h-2 w-full bg-muted">
+      <span
+        className={`block h-full ${column === "Approved" ? "bg-data-good" : "bg-foreground"}`}
+        style={{ width: `${Math.max(2, Math.min(100, share))}%` }}
+      />
+    </span>
+  );
+}
+
 /** The lines under an employer's name: what it is, and anything a reader should know first. */
 function employerNotes(r: FinderRow): string[] {
   const notes: string[] = [];
@@ -253,6 +271,7 @@ export default async function SponsorFinderPage({
   const phoneFirst = f.per === null && f.page === 1;
   const narrowed = pick.kind === "job" || f.state !== null || f.city !== "";
   const jobSlug = pick.kind === "job" ? pick.slug : null;
+  const mostFiled = Math.max(0, ...(found?.rows ?? []).map((r) => r.filed));
 
   return (
     <div className={SPONSOR_FINDER_FRAME}>
@@ -444,17 +463,21 @@ export default async function SponsorFinderPage({
                     ? "Filings, approval, wage and typical decision are for this job and place, from DOL's published files. Waiting now and the newest filing are the whole employer, from DOL's live record."
                     : "Waiting now and the newest filing come from DOL's live record. The rest come from DOL's published files. Employers with no case decided yet are included."}
                 </p>{" "}
-                {/* A phone gets a card per sponsor, every figure labelled, from the same columns. */}
+                {/* A phone gets a card per sponsor, every figure labelled, from the same columns, in a small grid
+                    with the two that compare drawn as bars. */}
                 <ul className="mt-4 divide-y divide-border border-y border-border sm:hidden">
                   {found.rows.map((r, i) => (
                     <li key={r.slug} className={`py-3 text-base ${phoneFirst && i >= PHONE_PAGE ? "hidden" : ""}`}>
                       <EmployerCell r={r} jobSlug={jobSlug} />{" "}
-                      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm [&>*]:min-w-0">
+                      <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-2 text-sm [&>*]:min-w-0">
                         {COLUMNS.map((c) => (
-                          <Fragment key={c.label}>
+                          <div key={c.label}>
                             <dt className="text-muted-foreground">{keepWhole(c.label)}</dt>{" "}
-                            <dd className="text-right tabular-nums">{c.cell(r)}</dd>{" "}
-                          </Fragment>
+                            <dd className="font-bold tabular-nums">
+                              {c.cell(r)}{" "}
+                              <PhoneBar column={c.label} row={r} most={mostFiled} />
+                            </dd>
+                          </div>
                         ))}
                       </dl>
                     </li>

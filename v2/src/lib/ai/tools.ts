@@ -27,6 +27,7 @@ import { RECRUITMENT_STEPS } from '@convex/lib/perm/recruitment/steps';
 import { isSocCode } from '@convex/lib/socCode';
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS, type CaseType, type WorkVisaTextField } from '@convex/lib/perm/workVisa';
 import { LIST_PANELS, LIST_SORTS } from '@/lib/cases/caseListAddress';
+import { WHICH_CASES } from './pageForAssistant';
 import { FINDER_PROGRAMS } from '@/lib/caseFinder';
 import { FINDER_SORTS } from '@/lib/finderQuery';
 import { INPUT_LIMITS } from '@convex/lib/validation';
@@ -541,7 +542,7 @@ export type GetSettingsInput = z.infer<typeof GetSettingsInputSchema>;
  */
 const BulkFilterSchema = z.object({
   caseIds: z.array(z.string()).max(500).optional()
-    .describe('The cases to change. For "the selected cases" use selectedCaseIds from getPageContext.'),
+    .describe(`The cases to change (${WHICH_CASES}).`),
   all: z.boolean().optional()
     .describe('Only when the person means every case they have (optionally narrowed by filterByStatus). Ignored when caseIds is sent.'),
   filterByStatus: z.enum(CASE_STATUSES).optional()

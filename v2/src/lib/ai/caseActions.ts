@@ -1120,14 +1120,14 @@ async function resolveBulk(
     if (missing.length) {
       return {
         kind: 'answer',
-        response: { error: `${missing.length} of those case ids aren't among this account's cases.`, suggestion: 'Use selectedCaseIds from getPageContext, or ids from queryCases.' },
+        response: { error: `${missing.length} of those case ids aren't among this account's cases.`, suggestion: 'Use ids from queryCases.' },
       };
     }
     picked = [...new Set(params.caseIds)].map((id) => byId.get(id)!);
   } else if (params.all) {
     picked = mine;
   } else {
-    return { kind: 'answer', response: { error: 'No cases named.', suggestion: 'Send caseIds (for selected cases use getPageContext), or all: true for every case.' } };
+    return { kind: 'answer', response: { error: 'No cases named.', suggestion: 'Send caseIds from queryCases, or all: true for every case.' } };
   }
   if (picked.length === 0) return { kind: 'answer', response: { changed: false, message: 'No cases match.' } };
   if (picked.length > BULK_MAX) {
