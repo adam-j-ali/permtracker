@@ -4,8 +4,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { ToneBadge } from "@/components/ui/badge";
 import { WarningIcon as AlertTriangle } from "@phosphor-icons/react";
-import { format, parseISO, differenceInDays } from "date-fns";
-import { easternDay } from "@/lib/time";
+import { format, parseISO } from "date-fns";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
@@ -78,24 +77,6 @@ function getWindowStatus(window: FilingWindowData): WindowStatus {
   return "not_open";
 }
 
-function getProgressPercentage(window: FilingWindowData): number {
-  if (!window.opensOn || !window.closesOn) {
-    return 0;
-  }
-
-  const today = parseISO(easternDay());
-  const openDate = parseISO(window.opensOn);
-  const closeDate = parseISO(window.closesOn);
-
-  const totalDays = differenceInDays(closeDate, openDate);
-  const elapsedDays = differenceInDays(today, openDate);
-
-  if (elapsedDays < 0) return 0;
-  if (elapsedDays >= totalDays) return 100;
-
-  return Math.round((elapsedDays / totalDays) * 100);
-}
-
 /** Each state's words and tone. The tone colours only the chip and the count. */
 const STATUS: Record<WindowStatus, { label: string; tone: "good" | "warn" | "bad" | "flat"; ink: string }> = {
   recruitment_incomplete: { label: "Recruitment incomplete", tone: "flat", ink: "text-muted-foreground" },
@@ -121,7 +102,6 @@ function formatDate(dateStr: string): string {
  * FilingWindowIndicator Component
  *
  * Displays filing window status with:
- * - Visual progress bar showing position within window
  * - Window dates and days remaining
  * - A status chip in the state's tone
  * - PWD expiration warning when applicable
@@ -129,7 +109,6 @@ function formatDate(dateStr: string): string {
 export function FilingWindowIndicator({ window, label, className }: FilingWindowIndicatorProps) {
   const status = getWindowStatus(window);
   const config = STATUS[status];
-  const progress = getProgressPercentage(window);
 
   // Before the window can be drawn, one line says what it waits on.
   if (status === "recruitment_incomplete" || (!window.opensOn && !window.closesOn)) {
@@ -151,18 +130,6 @@ export function FilingWindowIndicator({ window, label, className }: FilingWindow
         <span className="text-sm font-semibold">{label}</span>
         <ToneBadge tone={config.tone}>{keepWhole(config.label)}</ToneBadge>
       </div>
-
-      {(status === "open" || status === "closing_soon") && (
-        <div>
-          <div className="h-1.5 bg-muted" role="progressbar" aria-label={`${label}, share elapsed`} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
-            <div className={cn("h-full", status === "closing_soon" ? "bg-data-warn" : "bg-primary-text")} style={{ width: `${progress}%` }} />
-          </div>
-          <p className="mt-1 flex justify-between text-sm text-muted-foreground tabular-nums">
-            <span>{progress}% elapsed</span>{" "}
-            <span>{100 - progress}% remaining</span>
-          </p>
-        </div>
-      )}
 
       <dl className="grid grid-cols-2 gap-4 text-sm">
         <div>
