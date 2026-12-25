@@ -180,7 +180,7 @@ export function WorkVisasView({
                 <th scope="row" className="px-3 py-3 font-bold sm:whitespace-nowrap sm:px-4">
                   {keepWhole(r.symbol === "K1" ? "K-1 fiancé(e)" : r.name)}{" "}
                   {/* On a phone the meaning sits under the class, so both counts stay on the screen. */}
-                  <div className="text-sm font-normal text-muted-foreground sm:hidden">{visaMeaning(r)}</div>
+                  <div className="text-sm font-normal text-muted-foreground sm:hidden">{visaMeaning(r)}</div>{" "}
                 </th>
                 <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">
                   {visaMeaning(r)}{" "}
