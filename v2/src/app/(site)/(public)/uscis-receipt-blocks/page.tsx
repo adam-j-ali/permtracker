@@ -382,6 +382,15 @@ export default async function UscisReceiptBlocksPage() {
                 <ChartTips label={`Every case the sample saw change status on ${movedOn}`} className="mt-4 max-w-3xl">
                   <BlockMixBar mix={moved.mix} label={`Every case the sample saw change status on ${movedOn}`} />
                 </ChartTips>{" "}
+                <ul className="mt-2 flex max-w-3xl flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Key">
+                  {moved.mix.groups.map((g) => (
+                    <li key={g.key} className="flex items-center gap-2">
+                      <span aria-hidden="true" className={`size-4 border-2 border-border ${g.fill}`} />
+                      <span>{keepWhole(g.label)}</span>{" "}
+                      <span className="font-mono tabular-nums">{formatInt(g.n)}</span>
+                    </li>
+                  ))}
+                </ul>{" "}
                 <ul id="moved-blocks" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
                   {movedShown.map(({ block, moves, mix, lead }) => (
                     <li key={block} className="flex flex-col gap-1">

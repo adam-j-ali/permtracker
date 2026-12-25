@@ -26,6 +26,8 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
         .filter((r) => r.value !== null)
         .sort((a, b) => b.value! - a.value!)
     : [];
+  const counted = picked.filter((q) => q.total !== null);
+  const ends = counted.length > 1 ? ([counted[0]!, counted[counted.length - 1]!] as const) : null;
   return (
     <div>
       <MonthFrameBoxes pick={pick} set={set} first={first} newest={newest} usual="Every quarter held" label="Pick the quarters shown" />{" "}
@@ -33,6 +35,11 @@ export function NetBacklog({ series, pages, search = false }: { series: BacklogS
         <p className="mt-4 text-base">{NO_QUARTER}</p>
       ) : (
         <>
+          {ends ? (
+            <p className="mt-4 max-w-3xl text-lg font-semibold leading-relaxed">
+              {`${formatInt(ends[1].total!)} cases at the end of FY${ends[1].fy} Q${ends[1].quarter}, against ${formatInt(ends[0].total!)} at the end of FY${ends[0].fy} Q${ends[0].quarter}.`}
+            </p>
+          ) : null}{" "}
           <ColumnChart
             className="mt-4 max-w-3xl"
             label="USCIS's net backlog at each quarter's end, every form"
