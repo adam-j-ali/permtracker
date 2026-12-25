@@ -36,7 +36,7 @@ export function JourneyMap({ lanes, today }: { lanes: JourneyLane[]; today: stri
   return (
     <section aria-label="Where you are on each road" className="grid grid-cols-1 gap-5 [&>*]:min-w-0">
       {lanes.map((lane, i) => (
-        <Lane key={lane.key} lane={lane} today={today} first={i === 0} />
+        <Lane key={lane.key} lane={lane} today={today} first={i === 0} alone={lanes.length === 1} />
       ))}
     </section>
   );
@@ -141,7 +141,7 @@ function atIndex(steps: readonly { key: string; state: LaneState }[]): number {
   return at ? keyed.indexOf(at) : -1;
 }
 
-function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first: boolean }) {
+function Lane({ lane, today, first, alone }: { lane: JourneyLane; today: string; first: boolean; alone: boolean }) {
   const at = atIndex(lane.steps);
   const here = at >= 0 ? lane.steps[at]! : null;
   const done = lane.steps.filter((s) => s.state === "done").length;
@@ -161,21 +161,25 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
       : span !== null
         ? { n: span, words: "days, start to finish" }
         : null;
-  // The picture is of the step the road is at, so it changes as the person moves on.
-  const picture = finished ? "certificate" : here ? stepPicture(here) : "signpost";
+  // A person's only road opens the page, so it carries the picture of the step it's at. Several roads are a list: none do.
+  const picture = !alone ? null : finished ? "certificate" : here ? stepPicture(here) : "signpost";
   return (
     <article
       aria-labelledby={`lane-${lane.key}`}
       className={cn(
-        "object object-mine grid grid-cols-[6.5rem_minmax(0,1fr)] max-[359px]:grid-cols-[4.5rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)] lg:grid-cols-[11rem_minmax(0,1fr)_auto]",
-        "[grid-template-areas:'pic_head'_'road_road'_'side_side'] sm:[grid-template-areas:'pic_head'_'pic_road'_'side_side'] lg:[grid-template-areas:'pic_head_side'_'pic_road_side'] lg:grid-rows-[auto_1fr]",
+        "object object-mine grid lg:grid-rows-[auto_1fr]",
+        picture
+          ? "grid-cols-[6.5rem_minmax(0,1fr)] [grid-template-areas:'pic_head'_'road_road'_'side_side'] max-[359px]:grid-cols-[4.5rem_minmax(0,1fr)] sm:grid-cols-[10rem_minmax(0,1fr)] sm:[grid-template-areas:'pic_head'_'pic_road'_'side_side'] lg:grid-cols-[11rem_minmax(0,1fr)_auto] lg:[grid-template-areas:'pic_head_side'_'pic_road_side']"
+          : "grid-cols-[minmax(0,1fr)] [grid-template-areas:'head'_'road'_'side'] lg:grid-cols-[minmax(0,1fr)_auto] lg:[grid-template-areas:'head_side'_'road_side']",
       )}
       {...(first ? { "data-tour": "gc-road" } : {})}
     >
-      <span className="flex items-center border-b-2 border-r-2 border-foreground bg-(--ground) p-2 [grid-area:pic] dark:bg-(--ground-dark) sm:p-4 lg:border-b-0" style={pictureGround(picture)}>
-        <BoldPicture name={picture} eager={first} className="w-full" />
-      </span>{" "}
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 border-b-2 border-foreground px-4 py-3 [grid-area:head] sm:border-b-0 sm:px-6 sm:pt-6 sm:pb-0">
+      {picture ? (
+        <span className="flex items-center border-b-2 border-r-2 border-foreground bg-(--ground) p-2 [grid-area:pic] dark:bg-(--ground-dark) sm:p-4 lg:border-b-0" style={pictureGround(picture)}>
+          <BoldPicture name={picture} eager={first} className="w-full" />
+        </span>
+      ) : null}{" "}
+      <div className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-4 [grid-area:head] sm:px-6", picture ? "border-b-2 border-foreground py-3 sm:border-b-0 sm:pt-6 sm:pb-0" : "pt-4 sm:pt-6")}>
         <div className="min-w-0">
           <p id={`lane-${lane.key}`} className="font-heading text-xl font-bold leading-tight sm:text-2xl" data-private={lane.named ? true : undefined}>
             <KeepWhole>{lane.title}</KeepWhole>
