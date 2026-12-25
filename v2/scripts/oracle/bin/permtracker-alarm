@@ -951,7 +951,8 @@ def compose(mail: list[tuple[str, str, str]], snap: dict, rate: float | None,
         lines += ["", "Done automatically:"] + [f"- {a}." for a in actions]
     keys = {k for k, _, _ in mail}
     # rate is GB an hour the disk is LOSING; say it in that direction.
-    if rate is None:
+    # An all-clear says no trend: "back to normal, falling 4.1 GB an hour" read as the disk still filling.
+    if rate is None or not starts:
         trend = ""
     elif rate >= 0:
         trend = f", falling {rate:.1f} GB an hour"
@@ -965,7 +966,7 @@ def compose(mail: list[tuple[str, str, str]], snap: dict, rate: float | None,
     if "memory" in keys:
         lines.append(f"Memory: {snap['mem_available_mb']} MB available, {snap['swap_used_mb']} MB swap.")
     headroom = snap.get("cache_headroom_gb")
-    if (keys & set(DISK_KEYS) and headroom is not None and rate is not None and rate > 0
+    if (keys & set(DISK_KEYS) and headroom is not None and headroom >= 0.5 and rate is not None and rate > 0
             and not snap.get("uncounted")):
         floor = snap["disk_free_gb"] - headroom
         lines.append(f"The page caches may grow {headroom:.1f} GB more before their cap stops them, "

@@ -169,6 +169,12 @@ def main() -> int:
     check(s["routes"] == {"inspected": 2, "indexed": 1}, f"counts our own pages indexed: {s['routes']}")
     check([d["url"] for d in s["dropped"]] == [queue], f"names a page that left the index today: {s['dropped']}")
     check([d["url"] for d in s["canonical"]] == [queue], f"names a page Google files under another address: {s['canonical']}")
+    # Dec 25 2026: five old addresses we redirect were reported as "X as X", each filed by Google under itself.
+    old = {"url": "https://permtracker.app/perm-processing-times", "day": "2026-12-21", "verdict": "PASS", "prev_verdict": "PASS",
+           "coverage": "Submitted and indexed", "google_canonical": "https://permtracker.app/perm-processing-times",
+           "user_canonical": queue}
+    check([d["url"] for d in g.summary([*rows, old], [home, queue], "2026-12-21")["canonical"]] == [queue],
+          "leaves out an old address Google still lists under itself")
     check([d["url"] for d in s["notIndexed"]] == [queue], f"lists only our own pages that aren't indexed: {s['notIndexed']}")
     print(f"{len(FAILS)} failed")
     return 1 if FAILS else 0

@@ -148,7 +148,8 @@ def as_record(url: str, day: str, result: dict) -> dict:
 
 def summary(rows: list[dict], route_urls: list[str], today: str) -> dict:
     """What the morning report names: our own pages indexed, the ones that aren't, pages that left the index on their
-    latest inspection, and pages Google files under another address."""
+    latest inspection, and pages that name themselves as the address and Google files under another. An old address we
+    redirect, still listed by Google under itself, isn't one: it reads our redirect on its next visit."""
     ours = set(route_urls)
     mine = [r for r in rows if r["url"] in ours]
     brief = lambda r: {"url": r["url"], "coverage": r.get("coverage"), "day": r["day"]}  # noqa: E731
@@ -159,8 +160,8 @@ def summary(rows: list[dict], route_urls: list[str], today: str) -> dict:
         "dropped": sorted((brief(r) for r in rows if r.get("prev_verdict") == "PASS" and r["verdict"] != "PASS"
                            and r["day"] == today), key=lambda d: d["url"]),
         "canonical": sorted(({**brief(r), "google": r["google_canonical"]} for r in rows
-                             if r.get("google_canonical") and r.get("user_canonical")
-                             and r["google_canonical"] != r["user_canonical"]), key=lambda d: d["url"]),
+                             if r.get("google_canonical") and r["google_canonical"] != r["url"]
+                             and r.get("user_canonical") == r["url"]), key=lambda d: d["url"]),
     }
 
 

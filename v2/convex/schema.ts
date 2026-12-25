@@ -371,7 +371,9 @@ export default defineSchema({
     ),
   })
     .index("by_user_id", ["userId"])
-    .index("by_count_case_dates", ["countCaseDates"]),
+    .index("by_count_case_dates", ["countCaseDates"])
+    // The locked accounts alone, for the admin security page: a read of the first 500 profiles missed newer ones.
+    .index("by_suspended_at", ["suspendedAt"]),
 
   // PERM case tracking
   cases: casesTable,

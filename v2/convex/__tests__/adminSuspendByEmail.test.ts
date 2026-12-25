@@ -46,4 +46,20 @@ describe("suspending an account by email", () => {
     const as = t.withIdentity({ subject: admin, email: ADMIN });
     await expect(as.mutation(api.adminSecurity.adminSuspendByEmail, { email: "nobody@example.com", reason: "x" })).rejects.toThrow(/No account/);
   });
+
+  it("lists a locked account however many accounts came before it", async () => {
+    const { t, admin } = await seed();
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 510; i++) {
+        const u = await ctx.db.insert("users", { email: `person${i}@example.com` });
+        await ctx.db.insert("userProfiles", buildDefaultProfile(u));
+      }
+      const last = await ctx.db.insert("users", { email: "newest@example.com" });
+      await ctx.db.insert("userProfiles", buildDefaultProfile(last));
+    });
+    const as = t.withIdentity({ subject: admin, email: ADMIN });
+    await as.mutation(api.adminSecurity.adminSuspendByEmail, { email: "newest@example.com", reason: "spam sign-ups", days: 7 });
+    expect((await as.query(api.adminSecurity.listFlaggedUsers, {})).map((u) => u.email)).toEqual(["newest@example.com"]);
+    expect((await as.query(api.adminSecurity.getSecuritySummary, {})).flaggedUsers).toBe(1);
+  });
 });

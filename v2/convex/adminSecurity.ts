@@ -6,7 +6,7 @@
  */
 
 import { v } from "convex/values";
-import { query, mutation } from "./_generated/server";
+import { query, mutation, type QueryCtx } from "./_generated/server";
 import { getAdminEmail, requireAdmin } from "./lib/admin";
 import { endSessions, recheckKeys } from "./lib/accountLock";
 import { AUTO_REASON, getUserSuspension, setSuspension, clearSuspension } from "./lib/suspension";
@@ -20,6 +20,15 @@ import { MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 const SECURITY_READ = 500;
 /** Rate-limit rows read for the last day's strike count. */
 const STRIKES_READ = 4000;
+
+/** Profiles holding a suspension, the newest first, by its own index: the accounts read never depend on how many exist. */
+async function everSuspended(ctx: QueryCtx) {
+  return await ctx.db
+    .query("userProfiles")
+    .withIndex("by_suspended_at", (q) => q.gt("suspendedAt", 0))
+    .order("desc")
+    .take(SECURITY_READ);
+}
 
 export const getSecuritySummary = query({
   args: {},
@@ -48,8 +57,7 @@ export const getSecuritySummary = query({
       .take(SECURITY_READ);
 
     // Flagged users (currently-active suspension)
-    const allProfiles = await ctx.db.query("userProfiles").take(SECURITY_READ);
-    const flaggedCount = allProfiles.filter((p) => getUserSuspension(p)).length;
+    const flaggedCount = (await everSuspended(ctx)).filter((p) => getUserSuspension(p)).length;
 
     return {
       activeBlockedIps: activeBlocks.length,
@@ -169,8 +177,7 @@ export const listFlaggedUsers = query({
   args: {},
   handler: async (ctx) => {
     await requireAdmin(ctx);
-    const profiles = await ctx.db.query("userProfiles").take(SECURITY_READ);
-    const flagged = profiles
+    const flagged = (await everSuspended(ctx))
       .map((p) => ({ profile: p, suspension: getUserSuspension(p) }))
       .filter((x): x is { profile: typeof x.profile; suspension: NonNullable<typeof x.suspension> } => x.suspension !== null);
     // Hydrate with user email
