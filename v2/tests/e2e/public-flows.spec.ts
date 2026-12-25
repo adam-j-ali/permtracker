@@ -331,10 +331,12 @@ test("the USCIS account reader lays out a paste by date and fills the timeline f
     if (r.method() !== "GET") sent.push(r.url());
   });
   await page.getByLabel("Paste what your USCIS account shows").fill("I-485  IAF   03/04/2026\nI-485  FTA0  06/01/2026");
-  const updates = page.getByRole("list", { name: /^Updates on I-485/ });
+  // The steps run newest first, each with its code, what it is and where its meaning comes from.
+  const updates = page.getByRole("region", { name: "Your steps, from your account" });
   await expect(updates.getByRole("listitem")).toHaveCount(2);
-  await expect(updates.getByText("Database checks received")).toBeVisible();
-  await expect(page.getByTestId("reading").getByText(/DATABASE CHECKS RECEIVED/)).toBeVisible();
+  await expect(updates.getByRole("listitem").first()).toContainText("Database checks received");
+  await updates.getByText("Where this comes from").first().click();
+  await expect(updates.getByText(/DATABASE CHECKS RECEIVED/)).toBeVisible();
   await page.getByRole("button", { name: "Add these to my timeline" }).click();
   // A form filled from a reading opens on its last screen, which lists every answer with a way back to its own screen.
   const timeline = page.getByRole("form", { name: "Your timeline" });
