@@ -975,6 +975,12 @@ function LineBar({ r }: { r: FinalActionReading }) {
           ) : null}{" "}
           <YouPost at={pic.you} />
         </div>{" "}
+        {pic.kind === "date" ? (
+          <div className="mt-1 flex justify-between gap-4 text-sm font-semibold">
+            <span>Reached by the cutoff</span>{" "}
+            <span>Still waiting</span>
+          </div>
+        ) : null}{" "}
         <div className="relative mt-3 h-7">
           <YouChip at={pic.you} anchor={pic.youAnchor}>
             <span className="font-mono text-sm">{shortDate(r.priorityDate) ?? r.priorityDate}</span>
