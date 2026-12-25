@@ -46,6 +46,7 @@ import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { handleOperationError } from "@/lib/errors";
 import { useOnboarding } from "@/components/onboarding/OnboardingProvider";
+import { DeletedWithAccount } from "./DeletedWithAccount";
 import DeleteNowDialog from "./DeleteNowDialog";
 import AnalyticsToggle from "./AnalyticsToggle";
 import CountCasesToggle from "./CountCasesToggle";
@@ -309,16 +310,11 @@ export default function SupportSection({ profile }: SupportSectionProps) {
               <div className="text-muted-foreground text-sm space-y-3 pt-2">
                 <p>
                   This will schedule your account for permanent deletion. You’ll
-                  have <strong>{ACCOUNT_DELETION_DAYS} days</strong> to cancel this
-                  action.
+                  have <strong>{ACCOUNT_DELETION_DAYS} days</strong> to cancel, and
+                  we’ll email you the date.
                 </p>{" "}
                 <p>After the grace period, the following will be permanently deleted:</p>
-                <ul className="list-disc space-y-1 pl-5 text-left text-sm">
-                  <li>All your cases and related data</li>{" "}
-                  <li>Notification preferences and history</li>{" "}
-                  <li>Calendar sync settings</li>{" "}
-                  <li>Your user profile</li>
-                </ul>
+                <DeletedWithAccount />{" "}
                 <p className="font-medium">
                   To confirm, type{" "}
                   <span className="bg-muted px-1.5 py-0.5 font-medium text-foreground border-2 border-border">

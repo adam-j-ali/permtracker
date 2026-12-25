@@ -534,7 +534,7 @@ export function RankedRateViews({
           empty
         ) : (
           <div>
-            <RateBars rows={shown} baseline={baseline} id={`rate-bars-${noun}`} />
+            <RateBars rows={shown} baseline={baseline} id={`rate-bars-${noun}`} />{" "}
             {/* A wide screen shows them all; a phone, five a page. */}
             <ListPages listId={`rate-bars-${noun}`} total={shown.length} phonePerPage={5} paramKey={`rate-bars-${noun}`} noun={noun} />
             <p className="mt-3 text-sm text-muted-foreground">

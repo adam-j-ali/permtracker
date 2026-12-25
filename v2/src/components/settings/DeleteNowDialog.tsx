@@ -5,6 +5,7 @@ import { useAction } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useLeave } from "@/hooks/useLeave";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
+import { DeletedWithAccount } from "./DeletedWithAccount";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -90,12 +91,7 @@ export default function DeleteNowDialog({
                 </p>
               </div>
               <p>What’s deleted for good:</p>
-              <ul className="list-disc space-y-1 pl-5 text-left text-sm">
-                <li>All your cases and related data</li>{" "}
-                <li>Notification preferences and history</li>{" "}
-                <li>Calendar sync settings</li>{" "}
-                <li>Your user profile</li>
-              </ul>
+              <DeletedWithAccount />
             </div>
           </DialogDescription>
         </DialogHeader>

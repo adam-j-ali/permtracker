@@ -30,8 +30,8 @@ export function AppBreadcrumb({
         {steps.map((step) => (
           <Fragment key={step.href}>
             <li className="min-w-0">
-              <Link href={step.href} className="link block truncate" title={step.label} data-private={step.isPrivate || undefined}>
-                {keepWhole(step.label)}
+              <Link href={step.href} className="link relative block after:absolute after:-inset-x-1 after:-inset-y-3" title={step.label} data-private={step.isPrivate || undefined}>
+                <span className="block truncate">{keepWhole(step.label)}</span>
               </Link>
             </li>{" "}
             <li aria-hidden="true" className="text-muted-foreground">
