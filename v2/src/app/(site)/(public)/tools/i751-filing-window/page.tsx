@@ -87,7 +87,7 @@ export default function I751FilingWindowPage() {
           </KeepWhole>
         </p>
       </header>
-      <section className="mt-10">
+      <section data-embed="i751-window" className="mt-10">
         <I751WindowCalculator />
       </section>
       <section className="mt-12">

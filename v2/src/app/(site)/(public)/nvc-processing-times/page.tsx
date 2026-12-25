@@ -140,7 +140,7 @@ export default async function NvcProcessingTimesPage() {
         </EmptyState>
       ) : (
         <>
-          <div data-answer="" className="mt-6 sm:mt-8">
+          <div data-answer="" data-embed="nvc-times" className="mt-6 sm:mt-8">
             <NvcNow own />
           </div>
 

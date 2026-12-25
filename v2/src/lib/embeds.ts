@@ -67,6 +67,12 @@ export const EMBEDS: readonly EmbedDef[] = [
   { slug: "reported-timelines", title: "How long each green card step took", blurb: "The typical days for each step, from people who reported their own cases, each person counted once.", href: "/green-card-timelines", height: 1000, group: "chart" },
   { slug: "estimate-checks", title: "How close the estimates land", blurb: "Each kind of date PERM Tracker gives, checked against what DOL and the State Department then did.", href: "/estimate-scorecard", height: 760, group: "chart" },
   { slug: "visa-bulletin", title: "Visa bulletin cutoffs", blurb: "Final action and filing dates by category and country, with the month's movement.", href: "/visa-bulletin", height: 820, group: "chart" },
+  { slug: "nvc-times", title: "NVC processing times", blurb: "The day the National Visa Center has reached on new cases, documents and questions, from the State Department's weekly page.", href: "/nvc-processing-times", height: 690, narrow: { at0: 1440, perVw: 72 }, group: "chart" },
+  { slug: "i751-window", title: "When to file Form I-751", blurb: "The 90-day window to remove the conditions on a two-year green card.", href: "/tools/i751-filing-window", height: 600, narrow: { at0: 700, perVw: 11 }, group: "calculator" },
+  { slug: "n400-early-filing", title: "When you can file the N-400", blurb: "The earliest day to file for citizenship, 90 days ahead of the residence requirement.", href: "/tools/n400-early-filing", height: 710, narrow: { at0: 810, perVw: 14 }, group: "calculator" },
+  { slug: "cspa-age", title: "Will your child age out?", blurb: "The CSPA age from the petition, the visa bulletin and the birth date.", href: "/tools/cspa-age-calculator", height: 860, narrow: { at0: 1480, perVw: 60 }, group: "calculator" },
+  { slug: "cap-gap", title: "How long the cap-gap lasts", blurb: "When F-1 status and work carry on while an H-1B petition is pending.", href: "/tools/cap-gap-calculator", height: 660, narrow: { at0: 1030, perVw: 37 }, group: "calculator" },
+  { slug: "uscis-rfe-deadline", title: "USCIS evidence request deadline", blurb: "The day a response to a USCIS request for evidence is due.", href: "/tools/rfe-response-deadline", height: 680, narrow: { at0: 1080, perVw: 37 }, group: "calculator" },
 ];
 
 export const EMBED_GROUP_LABEL: Record<EmbedGroup, string> = {
