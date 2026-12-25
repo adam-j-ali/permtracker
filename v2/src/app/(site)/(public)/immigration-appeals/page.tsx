@@ -34,6 +34,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 // EOIR posts its case file once a month; the page is built from the stored figures and read again daily.
 export const revalidate = 86400;
@@ -144,6 +145,7 @@ export default async function ImmigrationAppealsPage() {
     variableMeasured: ["Appeals waiting", "Appeals filed", "Appeals decided", "Share decided within a year", "Appeal outcome"],
   });
 
+  const answer = appealAnswer(doc);
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -152,8 +154,9 @@ export default async function ImmigrationAppealsPage() {
         <PagePicture name="scales" />{" "}
         <h1 className={PAGE_TITLE}>{H1}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
-          {appealAnswer(doc)}
+          {answer}
         </p>{" "}
+        <AnswerShare line={answer} path="/immigration-appeals" />{" "}
         <Link href="/guides/check-an-immigration-court-case" className={cn(buttonVariants({ size: "lg" }), "mt-5 min-h-11")}>
           Check your own appeal
         </Link>
