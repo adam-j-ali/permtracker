@@ -65,7 +65,7 @@ export default function AccessibilityPage() {
 
           <section>
             <h2 className={`mt-8 mb-4 ${SECTION_TITLE}`}>What that means here</h2>{" "}
-            <ul className="list-disc list-inside text-soft space-y-2 ml-4">
+            <ul className="list-disc pl-5 text-soft space-y-2">
               <li id="dark-mode">Body text is at least 16px and text contrast is at least 4.5:1 (3:1 for large text), in light and dark mode.</li>{" "}
               <li>Every control can be reached and operated from a keyboard, with a visible focus state, and nothing depends on hovering.</li>{" "}
               <li>Standalone tap targets are at least 44px so they work on a phone.</li>{" "}
@@ -78,7 +78,7 @@ export default function AccessibilityPage() {
 
           <section>
             <h2 className={`mt-8 mb-4 ${SECTION_TITLE}`}>Known limits</h2>{" "}
-            <ul className="list-disc list-inside text-soft space-y-2 ml-4">
+            <ul className="list-disc pl-5 text-soft space-y-2">
               <li>Some government documents are shown as the printed first page of a PDF; the text of each is linked beside the image.</li>{" "}
               <li>The bot check on the sign-up, password-reset and contact forms is a third party&apos;s widget. It renders its own markup, which this site can&apos;t change.</li>{" "}
               <li>Screenshots inside the guides describe the screen in their alt text, not every figure on it.</li>
