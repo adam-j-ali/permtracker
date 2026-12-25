@@ -449,6 +449,8 @@ export interface CalendarEvent {
   employerName?: string;
   /** The name its owner gave the case, which names it before the employer (convex/lib/caseLabel.ts) */
   roadName?: string;
+  /** The person, only on a case with no employer and no given name, whose titles end with them */
+  beneficiaryIdentifier?: string;
   /** Position title from the case */
   positionTitle?: string;
   /** Current case status */

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { caseToCalendarEvents, calculateUrgency } from "./event-mapper";
+import { caseToCalendarEvents, calculateUrgency, splitEventTitle } from "./event-mapper";
 import type { CalendarCaseData } from "./types";
 
 describe("the green card appointments on the calendar", () => {
@@ -69,6 +69,29 @@ function createTestCase(
 // ============================================================================
 // Urgency Calculation Tests
 // ============================================================================
+
+describe("a case with no employer", () => {
+  const filed = (over: Partial<CalendarCaseData>) =>
+    caseToCalendarEvents(createTestCase({ employerName: "", caseBasis: "family", caseStatus: "i140", i130FilingDate: "2026-06-01", ...over } as Partial<CalendarCaseData>))[0]!;
+
+  it("ends its titles with the person, kept apart for the privacy mask", () => {
+    const event = filed({});
+    expect(event.title).toMatch(/: Smith, John$/);
+    expect(splitEventTitle(event).employer).toBe("Smith, John");
+  });
+
+  it("keeps the owner's own name for the case first, and never prints the import's placeholder", () => {
+    expect(filed({ roadName: "Mom's green card" }).title).toMatch(/: Mom's green card$/);
+    expect(filed({ roadName: "Mom's green card" }).beneficiaryIdentifier).toBeUndefined();
+    expect(filed({ beneficiaryIdentifier: "[NEEDS ENTRY]" }).title).not.toMatch(/NEEDS|:/);
+  });
+
+  it("leaves an employer's case as it was", () => {
+    const event = caseToCalendarEvents(createTestCase({ pwdFilingDate: "2026-06-01" }))[0]!;
+    expect(event.title).toMatch(/: Acme Corp$/);
+    expect(event.beneficiaryIdentifier).toBeUndefined();
+  });
+});
 
 describe("calculateUrgency", () => {
   it("returns 'overdue' for negative days", () => {
@@ -411,7 +434,7 @@ describe("caseToCalendarEvents", () => {
       expect(events[0].title).toBe("PWD filed: Acme Corp");
     });
 
-    it("handles empty employer name", () => {
+    it("names the person when the employer is empty", () => {
       const caseData = createTestCase({
         employerName: "",
         pwdFilingDate: "2024-06-01",
@@ -419,10 +442,10 @@ describe("caseToCalendarEvents", () => {
 
       const events = caseToCalendarEvents(caseData);
 
-      expect(events[0].title).toBe("PWD filed");
+      expect(events[0].title).toBe("PWD filed: Smith, John");
     });
 
-    it("handles undefined employer name", () => {
+    it("names the person when there is no employer", () => {
       const caseData = createTestCase({
         employerName: undefined,
         pwdFilingDate: "2024-06-01",
@@ -430,7 +453,7 @@ describe("caseToCalendarEvents", () => {
 
       const events = caseToCalendarEvents(caseData);
 
-      expect(events[0].title).toBe("PWD filed");
+      expect(events[0].title).toBe("PWD filed: Smith, John");
     });
   });
 
