@@ -296,7 +296,7 @@ export default function QuietHoursSection({
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Quiet hours are disabled. You may receive notifications at any time.
+          Quiet hours are off, so notifications can arrive at any time.
         </p>
       )}
 
