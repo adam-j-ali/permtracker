@@ -198,6 +198,18 @@ export function useListSize({
   };
 }
 
+/**
+ * The page sizes worth offering for a list this long: each one shorter than the list, then "All" for the size that holds
+ * it whole. 50, 100 and 200 say the same thing about 11 rows, and none of them says it.
+ */
+export function sizeChoices(options: readonly number[], total: number, per: number) {
+  const all = per >= total ? per : options.filter((n) => n >= total).sort((a, b) => a - b)[0];
+  return [
+    ...options.filter((n) => n < total).map((n) => ({ value: String(n), label: String(n), ariaLabel: `${n} rows per page` })),
+    ...(all === undefined ? [] : [{ value: String(all), label: "All", ariaLabel: `All ${total.toLocaleString("en-US")} on one page` }]),
+  ];
+}
+
 /** "Rows per page" beside a Previous and Next pager, for `useListSize`. */
 export function RowsPerPage({
   list,
@@ -353,7 +365,7 @@ export function Pagination({
         label="Rows per page"
         labelClassName="block text-center text-sm text-muted-foreground"
         rowClassName="justify-center"
-        options={per.options.map((n) => ({ value: String(n), label: String(n), ariaLabel: `${n} rows per page` }))}
+        options={sizeChoices(per.options, total, per.per)}
         value={String(per.per)}
         onChange={(v) => {
           per.setPer(Number(v));

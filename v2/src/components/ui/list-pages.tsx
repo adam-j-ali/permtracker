@@ -72,10 +72,6 @@ export function ListPages({
   });
   useEffect(() => openLinkedItem(listId, per), [listId, per]);
   if (total <= Math.min(...options) && pageCount <= 1) return null;
-  // The pager offers only sizes that change something: those smaller than the list, the first that holds all of it,
-  // the list's own two, and one already in the address. Every size above still answers in the address.
-  const whole = options.find((n) => n >= total);
-  const offered = options.filter((n) => n < total || n === whole || n === perPage || n === narrow || (rows.chosen && n === per));
   // A wide screen whose page holds every item has nothing to page: the pager shows on a phone only.
   const phoneOnly = total <= perPage && !rows.chosen;
   const first = (page - 1) * per + 1;
@@ -102,7 +98,7 @@ export function ListPages({
         noun={noun}
         label={`Pages of ${noun}`}
         className="mt-8"
-        per={{ ...rows, options: offered }}
+        per={rows}
       />
       </div>
     </>

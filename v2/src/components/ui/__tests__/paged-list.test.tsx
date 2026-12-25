@@ -33,7 +33,7 @@ describe("PagedList", () => {
     screenIs(true);
     render(list(30));
     expect(shown()).toHaveLength(10);
-    fireEvent.click(screen.getByRole("button", { name: "50 rows per page" }));
+    fireEvent.click(screen.getByRole("button", { name: "All 30 on one page" }));
     expect(shown()).toHaveLength(30);
   });
 

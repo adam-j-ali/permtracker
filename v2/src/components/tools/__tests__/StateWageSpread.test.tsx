@@ -70,7 +70,8 @@ describe("StateWageSpread's pager", () => {
     const { container } = render(<StateWageSpread rows={ROWS} nounPlural="cases" minCases={30} />);
     const chart = () => within(container.querySelector("ol") as HTMLElement);
     expect(chart().queryByText("S15")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "30 rows per page" }));
+    // The chart's own pager comes first; the table under it has one too.
+    fireEvent.click(screen.getAllByRole("button", { name: "All 20 on one page" })[0]);
     expect(chart().getByText("S15")).toBeTruthy();
   });
 });

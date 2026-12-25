@@ -65,7 +65,7 @@ function read(longRows) {
     }
   }
 
-  const PAGER = /^(next|previous|show (more|all)|load more|more)\b|rows per page|page \d+ of/i;
+  const PAGER = /^(next|previous|show (more|all)|load more|more)\b|rows per page|on one page$|page \d+ of/i;
   for (const list of main.querySelectorAll("tbody, ul, ol")) {
     if (!seen(list) || list.closest("nav, footer, header, [role=menu], [role=listbox]")) continue;
     const rows = [...list.children].filter((c) => (c.tagName === "TR" || c.tagName === "LI") && seen(c));
