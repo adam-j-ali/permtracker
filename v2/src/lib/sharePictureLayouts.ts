@@ -52,7 +52,8 @@ export function layoutStatusPicture(spec: StatusSpec): PictureLayout {
     const lead = Math.round(size * 1.08);
     let y = top + Math.round(size * 0.8) - lead;
     for (const l of wrapWords("heading", size, status, W)) p.text(X0, (y += lead), l, "heading", size, C.ink);
-    y = p.chip(y + 44 + gap, "Status", statusFill(spec.status), 48) + gap;
+    // Whose status it is: the agency the lookup asked.
+    y = p.chip(y + 44 + gap, spec.kicker.startsWith("USCIS") ? "USCIS status" : "DOL status", statusFill(spec.status), 48) + gap;
     for (const fact of spec.facts) y = p.lines(X0, y + 80, clean(fact), "bold", 56, C.ink, W, 70);
     return { p, y };
   };
