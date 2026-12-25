@@ -21,30 +21,18 @@
  * without it. A `border-left` on a table cell renders everywhere including
  * Outlook's Word engine.
  *
- * ## Two tones, and the refusal to use red
+ * ## The status's own colour
  *
- * The new-status block takes one of two treatments, chosen by a single fact
- * from the data rather than by an opinion about the status:
- *
- * - **lime fill, ink label** when the case is still live, or ended CERTIFIED.
- *   It is still moving, or it landed.
- * - **paper fill, 3px ink border, no fill colour** for every other final
- *   status: denied, withdrawn, expired.
- *
- * Bad news is not red here and that is deliberate. Every transactional email in
- * the world paints a bad outcome red, and for someone who has waited fourteen
- * months an alarm colour adds no information to a fact they can already read.
- * The ABSENCE of the fill is the signal, and it survives an inverting client,
- * which a red fill with a light label does not.
- *
- * The two treatments differ in fill, not in opacity. Two states that differ
- * only in opacity end up sharing one caption and meaning opposite things, which
- * this codebase has already shipped once on the priority-date chart.
+ * The new-status block is filled by the site's one status rule (`caseStatusTint`, src/lib/statusTone.ts): green for
+ * certified or approved, yellow for waiting or asked for more, red for denied, purple for withdrawn, paper for
+ * anything decided another way. The status's words are inside the block, so the colour is never the only signal.
+ * Ink on every fill, and the fill stays in dark mode.
  *
  * @module
  */
 
 import { Section, Text } from "react-email";
+import type { CaseStatusTint } from "../../lib/statusTone";
 import { SANS_STACK } from "./QueueStamp";
 
 export interface StatusRailProps {
@@ -52,19 +40,24 @@ export interface StatusRailProps {
   fromStatus?: string;
   /** The status the case is in now, already display-cased. */
   toStatus: string;
-  /**
-   * Whether the new status still leaves the case somewhere to go.
-   *
-   * Drives the fill. Comes straight from `is_final` in the mirror plus the
-   * single word CERTIFIED, never from a judgement about the status text.
-   */
-  tone: "live" | "closed";
+  /** Where the new status stands, from the site's one status rule. Drives the fill. */
+  tint: CaseStatusTint;
   /** The label over the new status. "Now" unless the caller says otherwise ("Starting stage"). */
   nowLabel?: string;
 }
 
-export function StatusRail({ fromStatus, toStatus, tone, nowLabel = "Now" }: StatusRailProps) {
-  const isLive = tone === "live";
+/** Each tint's block: its class (the dark-mode sheet names it) and a fill ink reads on. */
+const BLOCK: Record<CaseStatusTint, { name: string; fill: string }> = {
+  good: { name: "live", fill: "#2ECC40" },
+  wait: { name: "wait", fill: "#E8A33D" },
+  aside: { name: "wait", fill: "#E8A33D" },
+  bad: { name: "bad", fill: "#E05A44" },
+  withdrawn: { name: "withdrawn", fill: "#C3AEEB" },
+  flat: { name: "closed", fill: "#FAFAFA" },
+};
+
+export function StatusRail({ fromStatus, toStatus, tint, nowLabel = "Now" }: StatusRailProps) {
+  const block = BLOCK[tint];
   return (
     <Section style={styles.wrap}>
       <table
@@ -101,8 +94,8 @@ export function StatusRail({ fromStatus, toStatus, tone, nowLabel = "Now" }: Sta
                 <tbody>
                   <tr>
                     <td
-                      className={isLive ? "cs-block-live" : "cs-block-closed"}
-                      style={isLive ? styles.blockLive : styles.blockClosed}
+                      className={`cs-block-${block.name}`}
+                      style={{ ...styles.block, backgroundColor: block.fill }}
                     >
                       <div className="cs-block-value" style={styles.blockValue}>
                         {toStatus}
@@ -165,19 +158,8 @@ const styles = {
   blockTable: {
     borderCollapse: "separate" as const,
   },
-  // The live status in the brand's lime with an ink label (9.8:1), a 2px ink
-  // edge and the site's 4px offset: the one solid block in the email.
-  blockLive: {
-    backgroundColor: "#2ECC40",
-    border: "2px solid #000001",
-    boxShadow: "4px 4px 0 #000001",
-    padding: "18px 24px",
-  },
-  blockClosed: {
-    // No fill. See the docstring: the absence IS the signal, and it is the one
-    // treatment that cannot be turned into a false positive by an inverting
-    // client.
-    backgroundColor: "#FAFAFA",
+  // A solid fill with a 2px ink edge and the site's 4px offset: the one solid block in the email.
+  block: {
     border: "2px solid #000001",
     boxShadow: "4px 4px 0 #000001",
     padding: "18px 24px",

@@ -15,7 +15,7 @@ export function ReceiptCadenceLine({
 }) {
   return (
     <div className={className}>
-      <p>We check each receipt about every 3 days. The public Case Status page can lag your notice. A followed receipt is checked every hour, with an email when it changes.</p>{" "}
+      <p>The public Case Status page can lag your notice. A followed receipt&apos;s change is emailed, usually within the hour.</p>{" "}
       <Link href={followHref} className="link inline-flex min-h-11 items-center font-bold">
         {followWords}
       </Link>

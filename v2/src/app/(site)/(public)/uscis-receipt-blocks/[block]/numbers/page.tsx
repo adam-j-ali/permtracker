@@ -161,7 +161,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
           <p>
             {meta
               ? `The sample hasn't checked a number in this ${noun} yet.`
-              : "The sample's first numbers load overnight."}{" "}
+              : "The sample's first numbers aren't in yet."}{" "}
             <Link href={`/uscis-receipt-blocks/${block}`} className="link">
               {isOne ? "See block" : "See the receipts starting"} {block}
             </Link>

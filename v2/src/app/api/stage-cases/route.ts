@@ -36,7 +36,7 @@ function bad(message: string, status = 400): NextResponse {
 }
 
 /** Where a wait's start came from, in words a spreadsheet reader can use. */
-const FROM_WORDS: Record<string, string> = { seen: "our daily check", denied: "DOL denial date", unknown: "" };
+const FROM_WORDS: Record<string, string> = { seen: "our check", denied: "DOL denial date", unknown: "" };
 
 /** The page's own download links' columns, unchanged: the list's order, each row stamped with the sweep's day. */
 function pageCasesCsv(slug: string, status: string, asOf: string | null): CsvSpec<StageCase> {

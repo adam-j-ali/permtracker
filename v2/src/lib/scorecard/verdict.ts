@@ -246,7 +246,7 @@ export function readOurs(
   const btLean = bt && bt.decided >= 100 ? leanWords(bt.biasDays ?? null) : null;
   if (bt && bt.typicalMissDays !== null) {
     out.push(
-      `On ${formatInt(bt.decided)} real DOL decisions (the nightly backtest), our dates were typically ${dayWord(bt.typicalMissDays)} off${bt.within7Share !== null ? `, and ${Math.round(bt.within7Share * 100)}% landed within a week` : ""}.`,
+      `On ${formatInt(bt.decided)} real DOL decisions (the backtest), our dates were typically ${dayWord(bt.typicalMissDays)} off${bt.within7Share !== null ? `, and ${Math.round(bt.within7Share * 100)}% landed within a week` : ""}.`,
     );
   }
   if (sampleLean && btLean && Math.sign(ours.biasDays!) === Math.sign(bt!.biasDays!)) {

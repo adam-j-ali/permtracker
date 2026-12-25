@@ -205,7 +205,7 @@ export function CaseAlertForm({
           ? step.byTitle
             ? `Each day we look at DOL's record for ${step.id === "perm" ? "a PERM" : step.next} the same employer files for the same job, ${until}. Three at most.`
             : `Each day we look at DOL's list of seasonal jobs for the application that names this ${step.first}, ${until}.`
-          : `${daysChecked >= RETURNING_FROM_DAYS ? `You've checked this ${noun} on ${daysChecked} days. ` : ""}We ask DOL about it every 5 minutes on weekdays, so you can stop checking.`}
+          : `${daysChecked >= RETURNING_FROM_DAYS ? `You've checked this ${noun} on ${daysChecked} days. ` : ""}A change is emailed, usually within minutes on weekdays, so you can stop checking.`}
       </p>{" "}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <EmailField

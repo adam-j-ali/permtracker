@@ -121,7 +121,7 @@ export default async function CompareEmployersPage({
     { label: "Median days to a decision", value: (s) => int(s.entity.row.medianDays) },
     { label: "Median offered wage", value: (s) => usd(s.entity.row.medianAnnualWage) },
     { label: "State", value: (s) => (s.entity.row.state ? `${s.entity.row.state}, ${stateName(s.entity.row.state)}` : "n/a") },
-    { label: "Pending with DOL now", value: (s) => (s.pending ? int(s.pending.pending) : "n/a"), note: "from the nightly status sweep" },
+    { label: "Pending with DOL now", value: (s) => (s.pending ? int(s.pending.pending) : "n/a"), note: "from DOL's case status" },
     { label: "Oldest pending filing", value: (s) => s.pending?.oldest ?? "n/a" },
     // Ranked among other sponsors with enough cases (sponsor_index).
     { label: "PERM filings in the last 12 months", value: (s) => partCell(s, "perm_recent", "none"), note: "and where it ranks among sponsors that filed any" },

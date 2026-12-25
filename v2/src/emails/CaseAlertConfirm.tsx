@@ -251,9 +251,8 @@ export function CaseAlertConfirm({
             </Text>
           ) : null}
           <Text className="em-text-secondary" style={styles.lag}>
-            We ask DOL about watched cases every 5 minutes on weekdays from 7 AM
-            to 9 PM Eastern, and every half hour otherwise. We email a change as
-            soon as we see it, and every alert says since when DOL&rsquo;s record has shown the status.
+            We email a change, usually within minutes on weekdays, and every alert says
+            since when DOL&rsquo;s record has shown the status.
           </Text>
           {listFirst ? (
             caseList
@@ -273,9 +272,8 @@ export function CaseAlertConfirm({
             enter the number again.
           </Text>
           <Text className="em-text-secondary" style={styles.lag}>
-            We ask DOL about watched cases every 5 minutes on weekdays from 7 AM
-            to 9 PM Eastern, and every half hour otherwise. We email a change as
-            soon as we see it, and every alert says since when DOL&rsquo;s record has shown the status.
+            We email a change, usually within minutes on weekdays, and every alert says
+            since when DOL&rsquo;s record has shown the status.
           </Text>
         </>
       ) : lookupFailed ? (

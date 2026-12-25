@@ -5,7 +5,6 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatInt, formatShare } from "@/lib/format";
-import { REPORTED_COMMUNITY_PLACES } from "@/lib/reportedCases";
 import { PREMIUM_LABELS } from "@/lib/reportedI140";
 import type { I140Summary, SideFigure, StepFigure } from "@/lib/reportedSummary";
 import { StepFigures, waitingLine, WaitingSteps, type AgencyMark } from "./StepFigures";
@@ -173,7 +172,7 @@ export function ReportedI140({
           <a href={VISASTATS} target="_blank" rel="noopener noreferrer" className="link">
             VisaStats&apos; community tracker
           </a>
-          {`, ${REPORTED_COMMUNITY_PLACES} and the timelines shared here, each case counted once. Premium added later is counted from the filing day too, so its bar includes the wait before premium was asked for.`}
+          {`, what people posted publicly and the timelines shared here, each case counted once. Premium added later is counted from the filing day too, so its bar includes the wait before premium was asked for.`}
         </p>
       </FinePrint>{" "}
       {rows}{" "}

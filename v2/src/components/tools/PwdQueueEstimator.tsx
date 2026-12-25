@@ -187,7 +187,7 @@ export function PwdQueueEstimator({
         </p>
         {measured ? (
           <p className="mt-3 text-sm text-muted-foreground">
-            By our daily check of DOL&apos;s case status on {longDate(measured.asOf)}, DOL is deciding
+            By our check of DOL&apos;s case status on {longDate(measured.asOf)}, DOL is deciding
             requests filed {longDate(measured.day)}. The count above is DOL&apos;s own table.
           </p>
         ) : null}

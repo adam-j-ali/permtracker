@@ -301,7 +301,7 @@ export default async function EmployersUnderReviewPage() {
         <>
           <p className="mt-10 bg-tint p-5 text-base border-2 border-border">
             The employer census hasn&apos;t been written yet, or it&apos;s more than
-            eight days old. The daily sweep of DOL&apos;s case system rebuilds it.
+            eight days old.
             Until then the{" "}
             <Link href="/perm-rfi-audit" className="link">
               stage pages

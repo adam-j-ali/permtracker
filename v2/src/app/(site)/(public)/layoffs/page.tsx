@@ -175,11 +175,8 @@ export default async function LayoffsPage() {
             checked against its own budget, so a source going quiet shows up as a stale date and never as a silent zero.
           </p>{" "}
           <p className="mt-3 text-base leading-relaxed text-soft">
-            Louisiana and New Mexico ask automated readers to stay off their files, Missouri puts a browser check in
-            front of its pages, and Nevada&apos;s site and the Texas agency&apos;s spreadsheet turn scripts away. Those
-            are read from the Internet Archive&apos;s copies (the public library of web pages), so nothing is asked of
-            the state&apos;s own site. A copy is only as new as the Archive&apos;s latest visit: about daily for
-            Louisiana and Texas, about monthly for Missouri and Nevada, and a few times a year for New Mexico. Texas&apos;s
+            A new notice can take longer to show here for some states: about a day for Louisiana and Texas, about a month
+            for Missouri and Nevada, and a few months for New Mexico. Texas&apos;s
             open data portal, last updated in July 2026, fills in its earlier years.
           </p>{" "}
           <p className="mt-3 text-base leading-relaxed text-soft">

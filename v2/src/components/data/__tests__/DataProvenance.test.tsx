@@ -103,7 +103,7 @@ describe("DataProvenance", () => {
       "perm-month-stats": row({ stale: true, ageDays: 44, maxAgeDays: 30, asOf: "2026-10-31", readRecently: true }),
     });
     expect(screen.getByText(/Pending case counts hasn't changed at its source since Oct 31, 2026\./)).toBeInTheDocument();
-    expect(screen.getByText(/We read it in the last day, so these are the newest figures it has posted\./)).toBeInTheDocument();
+    expect(screen.getByText(/These are the newest figures it has posted\./)).toBeInTheDocument();
     expect(screen.queryByText(/hasn't refreshed/)).not.toBeInTheDocument();
   });
 

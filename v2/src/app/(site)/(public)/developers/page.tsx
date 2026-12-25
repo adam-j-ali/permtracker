@@ -573,7 +573,7 @@ export default function DevelopersPage() {
           </p>{" "}
           <p>
             Add <code className="font-mono">live=1</code> to a case lookup and a number our records don&rsquo;t hold yet
-            is asked of DOL right now, then kept, so the nightly sweep follows it. A case we hold answers from our record
+            is asked of DOL right now, then kept and followed. A case we hold answers from our record
             and costs nothing.
           </p>{" "}
           <p>

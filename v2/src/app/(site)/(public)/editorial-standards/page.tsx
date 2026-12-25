@@ -26,7 +26,6 @@ import { SourcePages } from "@/components/about/SourcePages";
 import { NOT_LEGAL_SERVICES, SABRINA } from "@/lib/constants/about";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { agencyNames } from "@/lib/sourceAgencies";
-import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { MoreText } from "@/components/data/MoreText";
@@ -64,12 +63,10 @@ const STANDARDS = [
       </>
     ),
     more: {
-      gist: <>DOL&apos;s case record is read {caseChecksPerDay()}.</>,
+      gist: <>The records are from official sources.</>,
       rest: (
         <>
-          The records are from {agencyNames()}. The Department of Labor&apos;s case-status service is read {caseChecksPerDay()}{" "}
-          for every pending case, and every {DAYTIME_CHECKS.everyMinutes} minutes through DOL&apos;s working day for the
-          cases it&apos;s deciding. DOL&apos;s quarterly disclosure files give decided cases and their wages. DOL&apos;s
+          The records are from {agencyNames()}. The Department of Labor&apos;s case status gives where each case stands. DOL&apos;s quarterly disclosure files give decided cases and their wages. DOL&apos;s
           published processing times, the State Department&apos;s visa bulletins and USCIS&apos;s reports are among the
           official sources. Regulations are quoted as the eCFR prints them. The{" "}
           <Link href="/methodology" className="link">

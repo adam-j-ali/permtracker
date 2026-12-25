@@ -91,7 +91,7 @@ const TITLE = "PERM and Green Card Timeline Tracker";
 // The places in kinds, not one by one: the full list (REPORTED_PLACES, said in the questions below) passed the 155
 // characters a search result shows once Discord's servers joined it (Dec 14 2026).
 const DESCRIPTION =
-  "A PERM timeline tracker: each step's days to the card, from cases people reported in chat groups, Reddit, community sheets, VisaStats and here.";
+  "A PERM timeline tracker: each step's days to the card, from cases people posted publicly and shared here.";
 const PATH = "/green-card-timelines";
 
 export const metadata: Metadata = withSocialCard({
@@ -120,7 +120,7 @@ async function fetchBoard() {
 const FAQS = [
   {
     q: "Where do these figures come from?",
-    a: "From every place people report their own dates that we read: public Telegram groups about PERM and green cards, WhatsApp groups and Discord servers about green cards, public Facebook groups (typed in by hand from posts shared with us), public community sheets, Reddit, VisaStats' tracker and the timelines shared on this site. Each person counts once: two reports join only when three of their dates match. Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few, so older years don't outvote this one. No name, username or message is shown.",
+    a: "From what people posted publicly about their own cases and shared here. Each person counts once: two reports join only when three of their dates match. Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few, so older years don't outvote this one. No name, username or message is shown.",
   },
   {
     q: "Are these USCIS's processing times?",

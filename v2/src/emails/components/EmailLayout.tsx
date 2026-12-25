@@ -178,6 +178,8 @@ const DARK_MODE_STYLES = [
    */
   "  .cs-block-live { background-color: #2ECC40 !important; border-color: #000001 !important; box-shadow: 4px 4px 0 #78787E !important; }",
   "  .cs-block-closed { background-color: #FAFAFA !important; border-color: #000001 !important; box-shadow: 4px 4px 0 #78787E !important; }",
+  // The other status fills stay as they are; only the offset moves.
+  "  .cs-block-wait, .cs-block-bad, .cs-block-withdrawn { box-shadow: 4px 4px 0 #78787E !important; }",
   "  .cs-block-value { color: #000001 !important; }",
   // The figure table sits directly on the card. #2A2A2A would be 1.36:1 there.
   "  .cs-fig-label { color: #D4D4D8 !important; }",
@@ -218,7 +220,7 @@ const RESPONSIVE_STYLES = [
   "  .em-content { padding: 20px !important; }",
   "  .qa-stamp { padding: 16px 14px !important; }",
   "  .qa-stamp-value { font-size: 26px !important; line-height: 30px !important; }",
-  "  .cs-block-live, .cs-block-closed { padding: 14px 16px !important; }",
+  "  .cs-block-live, .cs-block-closed, .cs-block-wait, .cs-block-bad, .cs-block-withdrawn { padding: 14px 16px !important; }",
   "  .cs-block-value { font-size: 21px !important; line-height: 26px !important; }",
   "}",
   /*

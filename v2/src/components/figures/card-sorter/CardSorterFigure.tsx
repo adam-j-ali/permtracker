@@ -338,7 +338,7 @@ export default function CardSorterFigure({ run }: { run: SorterRun }) {
             role="img"
             aria-labelledby="card-sorter-title"
           >
-            <title id="card-sorter-title">{`An illustration of the nightly check as a card sorter. Case cards leave a hopper on the right, pass under a reader and drop into one of six pockets along the front, one for each place a waiting case can be: ${run.pockets.map((p) => p.label.toLowerCase()).join(", ")}. Each batch is ${run.batch} cards at tonight's shares.`}</title>
+            <title id="card-sorter-title">{`An illustration of how waiting cases are counted, as a card sorter. Case cards leave a hopper on the right, pass under a reader and drop into one of six pockets along the front, one for each place a waiting case can be: ${run.pockets.map((p) => p.label.toLowerCase()).join(", ")}. Each run is ${run.batch} cards at the latest shares.`}</title>
             {/* The markup is the kit's own paths, built from numbers in ./geometry: no outside text reaches it. */}
             <g dangerouslySetInnerHTML={{ __html: art.back }} />
             {run.pockets.map((p, i) => (

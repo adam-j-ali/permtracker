@@ -145,10 +145,9 @@ export function BulletinRelease({ rows, summary, next, measured, today: todayPro
           Each bar is the share of those {summary.months} bulletins the Internet Archive had captured by that day of the
           month before. A capture only shows the page was up by then, so the real share is at least this high.
           {summary.setAside > 0
-            ? ` ${summary.setAside} more ${summary.setAside === 1 ? "was" : "were"} first captured only after their month began, mostly because the archive didn't crawl these pages before December 2017, so they say nothing about the day and aren't counted. A bulletin published in a month's last days could be missed the same way, which makes these days read a little early.`
+            ? ` ${summary.setAside} more ${summary.setAside === 1 ? "was" : "were"} first captured only after their month began, mostly because the archive has no captures of these pages before December 2017, so they say nothing about the day and aren't counted. A bulletin published in a month's last days could be missed the same way, which makes these days read a little early.`
             : ""}{" "}
-          Measured {longDate(measured) ?? measured}. The archive has captured no bulletin since July 2026, when the State Department began
-          refusing its crawler.
+          Measured {longDate(measured) ?? measured}. The archive has captured no bulletin since July 2026.
         </p>
       </MoreText>
     </div>

@@ -39,7 +39,6 @@ import { softFail } from "@/lib/softRead";
 import { agencyNames, PROGRAM_NAMES } from "@/lib/sourceAgencies";
 import { questionsByStep } from "@/lib/search/questions";
 import { pageName } from "@/lib/siteMap";
-import { caseChecksPerDay, DAYTIME_CHECKS, proseClock } from "@/lib/sweepSchedule";
 
 const BASE_URL = SITE_URL;
 
@@ -130,12 +129,12 @@ export async function GET() {
   const lines: string[] = [
     "# PERM Tracker",
     "",
-    "> PERM Tracker (permtracker.app) is a free web app that follows the employment-based green card from the US Department of Labor's PERM (Program Electronic Review Management) labor certification to the card, for both the person waiting on a case and the attorney managing one. Without an account, you can look a case up by NUMBER for its live DOL status and a stage-aware decision estimate, with email alerts on changes. The lookup takes every DOL program: PERM (G-), prevailing wage request (P-), labor condition application for H-1B, H-1B1 or E-3 (I-200 to I-203) and H-2A, H-2B and CW-1 (H-300/H-400/C-500). With no case number at all, you can find a case by employer name and filing date (the finder under every case-number box lists what that employer filed that day), or by law firm, worksite state or occupation. Past PERM, a USCIS receipt number (an I-140, I-485 or I-765) shows the last status our daily sample of USCIS's Case Status page saw for it, and an email alert follows its changes. Each receipt block, online or paper, shows how the cases filed with it are moving. Timeline calculators cover every green-card stage (PWD, PERM, I-140, I-485), the visa bulletin and each consulate's line are tracked, and DOL's own disclosure and queue data can be browsed as searchable datasets. People's shared green card timelines are published step by step. With a free account, a person waiting follows their own green card: their road from the wage request to the card, when each step is likely, and an email the day it changes, family-based and asylum cases included. For attorneys, paralegals and HR teams, a free account is case-management software that computes every interdependent PERM deadline per case, keeps each case's USCIS receipts with one-click alerts, and puts appointments on its calendar.",
+    "> PERM Tracker (permtracker.app) is a free web app that follows the employment-based green card from the US Department of Labor's PERM (Program Electronic Review Management) labor certification to the card, for both the person waiting on a case and the attorney managing one. Without an account, you can look a case up by NUMBER for its live DOL status and a stage-aware decision estimate, with email alerts on changes. The lookup takes every DOL program: PERM (G-), prevailing wage request (P-), labor condition application for H-1B, H-1B1 or E-3 (I-200 to I-203) and H-2A, H-2B and CW-1 (H-300/H-400/C-500). With no case number at all, you can find a case by employer name and filing date (the finder under every case-number box lists what that employer filed that day), or by law firm, worksite state or occupation. Past PERM, a USCIS receipt number (an I-140, I-485 or I-765) shows the last status our sample of USCIS's Case Status page saw for it, and an email alert follows its changes. Each receipt block, online or paper, shows how the cases filed with it are moving. Timeline calculators cover every green-card stage (PWD, PERM, I-140, I-485), the visa bulletin and each consulate's line are tracked, and DOL's own disclosure and queue data can be browsed as searchable datasets. People's shared green card timelines are published step by step. With a free account, a person waiting follows their own green card: their road from the wage request to the card, when each step is likely, and an email the day it changes, family-based and asylum cases included. For attorneys, paralegals and HR teams, a free account is case-management software that computes every interdependent PERM deadline per case, keeps each case's USCIS receipts with one-click alerts, and puts appointments on its calendar.",
     "",
     DISAMBIGUATION,
     "",
     ...(newest ? [`Last updated: ${longDate(newest)}.`, ""] : []),
-    `Where the figures come from: government records, from ${agencyNames()}. They include the Department of Labor's own records (its FLAG case-status service, read ${caseChecksPerDay()} for every pending case and every ${DAYTIME_CHECKS.everyMinutes} minutes through DOL's working day for the cases it's deciding; its quarterly OFLC disclosure files; its published processing times), the State Department's visa bulletins, USCIS's published reports, the National Visa Center's dates and the immigration courts' monthly case files. Each figure carries the date or window it covers, and how each is counted is on the methodology page. Where the data can't support a number, the site says so instead of guessing one. There's no per-case denial-risk score.`,
+    `Where the figures come from: government records, from ${agencyNames()}. They include the Department of Labor's own records (its case status; its quarterly OFLC disclosure files; its published processing times), the State Department's visa bulletins, USCIS's published reports, the National Visa Center's dates and the immigration courts' monthly case files. Each figure carries the date or window it covers, and how each is counted is on the methodology page. Where the data can't support a number, the site says so instead of guessing one. There's no per-case denial-risk score.`,
     "",
     `How figures are made: ${BASE_URL}/methodology. Corrections, each dated: ${BASE_URL}/changelog/corrections. Who runs it: ${BASE_URL}/about.`,
     "",
@@ -147,7 +146,7 @@ export async function GET() {
     `- Run by: PERM Tracker. The person named on the site is ${SABRINA.name}, an ${SABRINA.jobTitle.toLowerCase()}.`,
     `- Online since: ${monthYear(LIVE_SINCE)}.`,
     "- Cost: free. A case lookup, the calculators and the data pages need no account. The case app needs a free one: a person's own road from PERM to the green card with alerts (family-based and asylum cases included), or every PERM deadline and each case's USCIS receipts for the cases a firm manages.",
-    `- Source of every case status: the Department of Labor's own FLAG case-status service, read ${caseChecksPerDay()} for every pending case and every ${DAYTIME_CHECKS.everyMinutes} minutes from ${proseClock(DAYTIME_CHECKS.first)} to ${proseClock(DAYTIME_CHECKS.last)} Eastern for the cases DOL is deciding, plus DOL's quarterly OFLC disclosure files for decided cases. A USCIS receipt's status is the one USCIS's public Case Status page showed our sample, with the day it was read.`,
+    `- Source of every case status: the Department of Labor's own case status, plus DOL's quarterly OFLC disclosure files for decided cases. A USCIS receipt's status is the one USCIS's public Case Status page showed our sample, with the day it was read.`,
     `- Programs covered: ${PROGRAM_NAMES.perm}, ${PROGRAM_NAMES.pwd}, ${PROGRAM_NAMES.lca}, H-1B1 and E-3 labor condition applications, and ${PROGRAM_NAMES.seasonal} applications. Past PERM: USCIS receipts (I-140, I-485, I-765, I-131 and the other forms on USCIS's Case Status page), the visa bulletin and the consulates.`,
     `- Not legal advice: ${NOT_LEGAL_SERVICES}`,
     `- Contact: ${PRESS_EMAIL} for the press, and corrections through ${BASE_URL}/contact.`,
@@ -168,7 +167,7 @@ export async function GET() {
       );
     } else if (line) {
       figures.push(
-        `- DOL is issuing PERM determinations for cases filed in ${fmtMonth(line.month)} (PERM Tracker's daily check of DOL's case-status service, ${line.asOf}). DOL's processing-times page has printed no filing month since October 31, 2026.`,
+        `- DOL is issuing PERM determinations for cases filed in ${fmtMonth(line.month)} (PERM Tracker's check of DOL's case-status service, ${line.asOf}). DOL's processing-times page has printed no filing month since October 31, 2026.`,
       );
     }
     const avg = (dol.permAverageDays ?? [])[0];

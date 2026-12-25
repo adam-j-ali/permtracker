@@ -381,7 +381,7 @@ describe("readQueue", () => {
     expect(pending(out)?.decidingNow).toEqual({
       month: "2026-02",
       asOf: "2026-11-12",
-      source: "PERM Tracker's daily check of DOL's case status",
+      source: "PERM Tracker's check of DOL's case status",
     });
     expect(pending(out)?.oldestOpenMonth).toBe("2026-01");
     // The whole queue, added up here so no reader has to.

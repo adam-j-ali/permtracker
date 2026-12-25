@@ -641,7 +641,7 @@ export function ChangeFeedBrowser({
             input cannot say that, so the busiest few are one tap away. */}
         {recentDays.length > 0 ? (
           <div className="sm:col-span-2 lg:col-span-4">
-            <span className={LABEL}>Days our daily check recorded a change</span>{" "}
+            <span className={LABEL}>Days with a recorded change</span>{" "}
             <div className="mt-1 flex flex-wrap gap-2">
               {recentDays.map((d) => (
                 <Fragment key={d.date}>
@@ -845,11 +845,11 @@ export function ChangeFeedBrowser({
       <details className="group/fold mt-6 bg-tint" open={!hasDecided && !hasObserved ? true : undefined}>
         <summary className="flex min-h-[44px] cursor-pointer items-center px-4 py-2 text-base font-bold gap-1.5">
           {hasDecided && hasObserved
-            ? "These dates cross DOL's published files and our own daily check"
+            ? "These dates cross DOL's published files and our own check"
             : hasDecided
               ? "DOL published these decisions: every filter works"
               : hasObserved
-                ? "Newer than DOL's last file: what our daily check saw change"
+                ? "Newer than DOL's last file: what our check saw change"
                 : "We hold nothing for these dates"}
           {" "}
           <FoldCaret />
@@ -862,7 +862,7 @@ export function ChangeFeedBrowser({
               This range crosses both records. DOL&apos;s published files cover{" "}
               <strong>{decidedWindow?.from}</strong> to{" "}
               <strong>{decidedWindow?.to}</strong>, with the wage, worksite and
-              occupation on every case. Our own daily check covers{" "}
+              occupation on every case. Our own check covers{" "}
               <strong>{cov.observed?.from}</strong> to{" "}
               <strong>{cov.observed?.to}</strong>, which is the only record of
               anything still moving. Both are below, kept apart.
@@ -875,7 +875,7 @@ export function ChangeFeedBrowser({
           ) : (
             <>
               These dates are newer than DOL&apos;s last published file, so what
-              follows is what our daily check saw change. DOL returns five
+              follows is what our check saw change. DOL returns five
               fields on a case that&apos;s still moving, so the wage, law firm,
               worksite and occupation aren&apos;t available for these dates.
             </>
@@ -1257,7 +1257,7 @@ export function ChangeFeedBrowser({
         />
       ) : !single && plan.dates.length === 0 ? (
         <p className="mt-6 bg-tint p-4 text-base border-2 border-border">
-          Our daily check recorded no change between {longDate(observedRange?.from ?? range.from)} and{" "}
+          Our check recorded no change between {longDate(observedRange?.from ?? range.from)} and{" "}
           {longDate(observedRange?.to ?? range.to)}. That&apos;s a real answer. Nothing is missing.
         </p>
       ) : (

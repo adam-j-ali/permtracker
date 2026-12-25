@@ -154,7 +154,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
             ? `USCIS met the ${lead.period}-business-day clock in ${lead.met.share}.`
             : `DHS counts ${dhsShare} of premium ${form} fees refunded for a missed clock.`
       }
-      lede={`Premium clocks our sample watched begin from ${from} to ${asOf}, read again at least every two days.`}
+      lede={`Premium clocks our sample watched begin from ${from} to ${asOf}.`}
       className={className}
     >
       <LeadFigures lead={lead} form={form} />{" "}
@@ -257,7 +257,7 @@ export function PremiumSampleView({ doc, form, className }: { doc: PremiumClocks
       <FinePrint summary="How we count the premium clocks" className="mt-3">
         <p>
           <KeepWhole>
-            {`Our sample reads a spread of USCIS receipt numbers on USCIS's case status page, every pending case at least once a week since ${from} and at least every two days since November 30, 2026. A clock begins at “Case Was Changed To A Premium Processing Case” or “Request For Premium Processing Services Was Received” (the I-129 and I-140), at “Premium Processing Clock Started for My Case”, and at each restart after an answer. The clock for an I-539 or an I-765 waits for every prerequisite, so only “Clock Started” or a restart begins theirs.`}
+            {`Our sample reads a spread of USCIS receipt numbers on USCIS's case status page, since ${from}. A clock begins at “Case Was Changed To A Premium Processing Case” or “Request For Premium Processing Services Was Received” (the I-129 and I-140), at “Premium Processing Clock Started for My Case”, and at each restart after an answer. The clock for an I-539 or an I-765 waits for every prerequisite, so only “Clock Started” or a restart begins theirs.`}
           </KeepWhole>
         </p>{" "}
         <p className="mt-2">

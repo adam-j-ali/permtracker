@@ -4,15 +4,11 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  caseChecksPerDay,
-  caseChecksSentence,
   CASE_CHECKS,
   DAYTIME_CHECKS,
   WAGE_CHECKS,
-  clockLabel,
   daytimeChecksRunning,
   nextCheckAfter,
-  nextCheckLabel,
   wageDayWhole,
   wageDayWholeAt,
 } from "@/lib/sweepSchedule";
@@ -66,15 +62,6 @@ describe("the case checks' clock", () => {
     const saturdayNight = Date.parse("2027-03-13T21:00:00-05:00");
     expect(nextCheckAfter(saturdayNight)).toBe(Date.parse("2027-03-14T08:10:00Z"));
   });
-
-  it("says the time the way a person reads it", () => {
-    expect(clockLabel("04:10")).toBe("4:10 AM");
-    expect(clockLabel("15:40")).toBe("3:40 PM");
-    expect(clockLabel("12:05")).toBe("12:05 PM");
-    expect(clockLabel("00:30")).toBe("12:30 AM");
-    expect(nextCheckLabel(est("2026-11-11", "14:00"))).toBe("3:40 PM");
-    expect(nextCheckLabel(est("2026-11-11", "21:00"))).toBe("4:10 AM tomorrow");
-  });
 });
 
 describe("the wage requests' reads", () => {
@@ -120,24 +107,5 @@ describe("the daytime reads", () => {
     expect(daytimeChecksRunning(est("2026-11-19", "06:59"))).toBe(false);
     // Saturday Nov 21 2026: DOL works Saturdays too.
     expect(daytimeChecksRunning(est("2026-11-21", "12:00"))).toBe(true);
-  });
-});
-
-describe("the schedule in words, for the articles", () => {
-  it("names every full read in order, the weekday one apart, and the daytime reads", () => {
-    // Arrange, act: the sentence the articles print.
-    const text = caseChecksSentence();
-    // Assert: the server's four reads, then the quarter-hour reads of the cases DOL is deciding now.
-    expect(text).toBe(
-      "up to four times a day: at 4:10 AM, 3:40 PM and 8:10 PM every day, and at 10:40 AM on weekdays, Eastern time. " +
-        "It also reads the cases DOL is deciding now every 15 minutes from 7 AM to 7:45 PM.",
-    );
-  });
-});
-
-describe("how many reads a day, in words", () => {
-  it("counts a weekend day and a weekday apart", () => {
-    // Arrange, act, assert: three daily reads and one weekday one.
-    expect(caseChecksPerDay()).toBe("three or four times a day");
   });
 });

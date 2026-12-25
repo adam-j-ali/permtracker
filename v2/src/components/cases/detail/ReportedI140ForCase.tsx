@@ -7,7 +7,6 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 
 import { BarRows } from "@/components/data/BarRows";
 import { formatInt, formatShare } from "@/lib/format";
-import { REPORTED_PLACES } from "@/lib/reportedPlaces";
 import { easternDay } from "@/lib/time";
 import type { Premium } from "@/lib/reportedI140";
 import { WHY_MEDIAN, windowText, type I140Summary } from "@/lib/reportedSummary";
@@ -133,7 +132,7 @@ export function ReportedI140ForCase({
         )}{" "}
         {cat ? <I140OverTime category={cat} premium={premium} /> : null}{" "}
         <p className="text-sm text-muted-foreground">
-          <KeepWhole>{`From the I-140s people reported in ${REPORTED_PLACES} and on PERM Tracker, updated each hour. USCIS posts its own processing times as well.`}</KeepWhole>{" "}
+          <KeepWhole>{`From the I-140s people posted publicly or shared on PERM Tracker. USCIS posts its own processing times as well.`}</KeepWhole>{" "}
           <Link href="/uscis-processing-times/i-140" className="link">
             USCIS&apos;s posted times and every category
           </Link>

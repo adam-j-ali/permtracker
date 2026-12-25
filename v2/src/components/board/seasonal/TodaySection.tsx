@@ -97,7 +97,7 @@ export function SeasonalTodaySection({
     .slice(-DAYS_SHOWN)
     .map(([d, n]) => ({ key: d, value: n, label: longDate(d) ?? d, tip: `Filed ${monthDay(d) ?? d}\n${formatInt(n)} ${nouns}` }));
   const filedTotal = filedCols.reduce((n, c) => n + c.value, 0);
-  const foot = `Our daily check of DOL's case status${asOf !== null ? `, read ${checkedLabel(asOf)}` : ""}.`;
+  const foot = `Our check of DOL's case status${asOf !== null ? `, read ${checkedLabel(asOf)}` : ""}.`;
   const readAt =
     reading && reading.asOf !== null
       ? `, read at ${clockLabel(reading.asOf)}${easternDay(reading.asOf) === reading.day ? " today" : ""}`
@@ -112,7 +112,7 @@ export function SeasonalTodaySection({
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
             {keepWhole(
-              `${nouns} that left DOL's line, by our check of its case status. DOL decides them through its working day, and our check reads them early the next morning, so a day's count is whole once that morning's read is in.`,
+              `${nouns} that left DOL's line, by our check of its case status. DOL decides them through its working day, so a day's count is whole the next morning.`,
             )}
           </p>{" "}
           <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">

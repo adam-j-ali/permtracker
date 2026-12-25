@@ -51,7 +51,7 @@ import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from
 import { lockedByAdmin } from "./lib/accountLock";
 import { serverDoorOpen } from "./lib/serverDoor";
 import { API_KEY_HASH_RE, randomBase62 } from "./lib/apiKeyFormat";
-import { NO_WEBHOOKS_MESSAGE, entitlement, hasScope } from "./lib/apiPlans";
+import { NO_WEBHOOKS_MESSAGE, entitlementFor, hasScope } from "./lib/apiPlans";
 import { encryptToken } from "./lib/crypto";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { easternDay, MS_PER_HOUR } from "./lib/time";
@@ -228,7 +228,7 @@ export const mine = query({
     const userId = await getCurrentUserIdOrNull(ctx);
     if (!userId) return null;
     const acct = await accountOf(ctx, userId);
-    const { plan } = entitlement(acct?.plan);
+    const { plan } = entitlementFor(acct);
     const base = { endpointsAllowed: plan.webhookEndpoints, watchesAllowed: plan.webhookWatches, planLabel: plan.label };
     if (!acct) return { ...base, endpoints: [], watches: [], deliveries: [] };
     const [endpoints, watches, deliveries] = await Promise.all([
@@ -328,7 +328,7 @@ export const insertEndpoint = internalMutation({
     } else {
       throw new Error("insertEndpoint needs a user or a key");
     }
-    const { plan } = entitlement(acct?.plan);
+    const { plan } = entitlementFor(acct);
     if (plan.webhookEndpoints === 0) return { ok: false, message: NO_WEBHOOKS_MESSAGE, code: "plan_feature" };
     if (acct) {
       const have = await endpointsOf(ctx, acct.account);
@@ -368,7 +368,7 @@ async function requireWebhookPlan(ctx: MutationCtx, account: string): Promise<vo
     .query("apiAccounts")
     .withIndex("by_account", (q) => q.eq("account", account))
     .unique();
-  if (entitlement(acct?.plan).plan.webhookEndpoints === 0) throw new ConvexError(NO_WEBHOOKS_MESSAGE);
+  if (entitlementFor(acct).plan.webhookEndpoints === 0) throw new ConvexError(NO_WEBHOOKS_MESSAGE);
 }
 
 async function removeEndpoint(ctx: MutationCtx, e: Doc<"webhookEndpoints">): Promise<void> {
@@ -540,7 +540,7 @@ export const insertWatch = internalMutation({
     } else {
       throw new Error("insertWatch needs a user or a key");
     }
-    if (entitlement(acct?.plan).plan.webhookWatches === 0) return { ok: false as const, message: NO_WEBHOOKS_MESSAGE, code: "plan_feature" as const };
+    if (entitlementFor(acct).plan.webhookWatches === 0) return { ok: false as const, message: NO_WEBHOOKS_MESSAGE, code: "plan_feature" as const };
     if (!acct) {
       const id = await ctx.db.insert("apiAccounts", { userId, account: args.newAccount, plan: "free", createdAt: Date.now() });
       acct = await ctx.db.get(id);
@@ -551,10 +551,10 @@ export const insertWatch = internalMutation({
       .withIndex("by_account_kind_target", (q) => q.eq("account", account).eq("kind", args.kind).eq("target", args.target))
       .first();
     if (existing) return { ok: true as const, id: existing._id as string, already: true };
-    const { plan } = entitlement(acct!.plan);
+    const { plan } = entitlementFor(acct);
     const count = (await watchesOf(ctx, account)).length;
     if (count >= plan.webhookWatches) {
-      return { ok: false as const, message: `The ${plan.label} plan watches ${plan.webhookWatches} cases and employers. Remove a watch to add another.`, code: "plan_room" as const };
+      return { ok: false as const, message: `Your account can watch ${plan.webhookWatches} cases and employers. Remove a watch to add another.`, code: "plan_room" as const };
     }
     const id = await ctx.db.insert("webhookWatches", {
       userId,

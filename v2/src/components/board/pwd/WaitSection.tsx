@@ -175,7 +175,7 @@ export function PwdWaitSection({ line, dayData, queue, trend, dol, others, revie
             figure={pct(mix.issuedShare) ?? formatInt(mix.issued)}
             claim="of the requests that ended got a wage"
             sub={`Every PERM wage request filed since ${longDate(mix.filedSince)}: ${formatInt(mix.closed)} ended, ${formatInt(mix.waiting)} still waiting, ${formatInt(mix.rfi)} waiting on the employer's answer to an RFI.`}
-            foot={`Our daily check of DOL's case status, ${longDate(queue!.asOf)}.`}
+            foot={`Our check of DOL's case status, ${longDate(queue!.asOf)}.`}
           >
             <StackedBar
               label="Where every PERM wage request stands now"

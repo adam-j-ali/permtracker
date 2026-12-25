@@ -94,13 +94,12 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `uscis_posted_times` (the newest posting) and, with `office=`, each row's postings since March 2022 from the
 > `uscis_posted_times` table by its key (`getPostedHistory`). `/v1/visa-bulletin/uscis-charts` reads USCIS's chart
 > answers through `getUscisChartMonths` (`src/lib/uscisChartsFetch.ts`), which the visa bulletin pages use too: the
-> table `uscis_chart_months`, read from USCIS's notice once a day since October 2026
-> (`scripts/ingest_uscis_charts.py`). Older months are pictures on USCIS's page and aren't held.
+> table `uscis_chart_months`, from USCIS's notice, since October 2026. Older months are pictures on USCIS's page and aren't held.
 >
 > **The last day to file the I-140 (1.23.0).** `/v1/cases` and `/v1/cases/{caseNumber}` give `i140FileBy` on a
 > certified PERM, and the cases export ends with `i140_file_by`, from
 > the decision day in DOL's file alone (`src/lib/i140LastDay.ts`, over `calculateI140FilingDeadline`). A certification
-> only our daily check has seen gets null: its own day can be earlier, so a deadline counted from ours could be late.
+> only our check has seen gets null: its own day can be earlier, so a deadline counted from ours could be late.
 >
 > **The H-1B six-year limit (1.22.0).** `/v1/uscis/h1b-limit` works from the caller's dates through `h1bSixYear`
 > (`src/lib/h1bSixYear.ts`), the reader the calculator page, the site's assistant and the Telegram bot's `/h1b` share.
@@ -121,14 +120,14 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > rules `/uscis-decisions/<form>` uses (`src/lib/uscisMonthPace.ts`), with USCIS's own monthly count beside it.
 >
 > **Premium processing (1.10.0).** `/v1/uscis/premium` answers from the premium page's own rows
-> (`src/lib/premiumPage.ts`: the one clock and the one fee schedule) and the nightly sample figures (perm_docs
+> (`src/lib/premiumPage.ts`: the one clock and the one fee schedule) and the sample figures (perm_docs
 > `uscis_sample_premium`). The master search lists the same rows as `programs=premium-processing`.
 >
 > **H-1B wages (1.9.0).** `/v1/wages/lca` reads `lca_cases` through the wage explorer's own spread
 > (`src/lib/db/lcaWageSpread.ts`), so its floors are the page's: nothing from fewer than 30 certified LCAs.
 >
 > **Two decision days (1.8.0).** `/v1/cases` answers `decisionDate` (DOL's own, from its files) apart from
-> `firstSeenDecided` (the day our daily check first saw the decision, for a case no file dates yet), and the cases
+> `firstSeenDecided` (the day our check first saw the decision, for a case no file dates yet), and the cases
 > export has it as `decision_first_seen`. The case index keeps both in `decided_on`, told apart by `decided_seen`.
 
 > **Seasonal estimates (1.10.0).** `/v1/estimate?case=H-300-...` (or `H-400-`, `C-500-`) answers with the date and range
@@ -144,7 +143,7 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > `shownJudges`, `judgeShares`); a share or outcome a page leaves out for too few decisions is null.
 >
 > **The interview pause (1.11.0).** `/v1/consulates` and `/v1/consulates/{slug}` answer `interviewPause` from
-> `scripts/data/consular_facts.json`, the record the consulate pages' pause note reads; null once it says resumed.
+> the same record the consulate pages' pause note reads; null once it says resumed.
 >
 > **Refusals by ground, worldwide (1.11.0).** `/v1/consulates` answers `refusalsWorldwide` from State's yearly table
 > (`visa_refusals`, the /visa-refusals page's own reads), labelled worldwide with its fiscal year.
@@ -160,20 +159,19 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > **Posted moves, I-130s by office and the week (1.15.0).** `/v1/uscis/processing-times` answers `previousMonths` from
 > the posting before (`getPostedBefore`). `/v1/uscis/i130` reads `uscis_i130_offices` (`getI130Where`,
 > `getI130Offices`, the pace by `officePace`). `/v1/uscis/month-so-far` answers `weekAgainstLast` from
-> `perm_docs['uscis_sample_two_weeks']` by the page's rule (`weekPair`): the last seven days our checks have finished with
-> (`settled_day` in `scripts/ingest_uscis_sample.py`) against the seven before.
+> `perm_docs['uscis_sample_two_weeks']` by the page's rule (`weekPair`): the last seven finished days against the seven before.
 > `/v1/uscis/decisions` reads one `perm_docs['uscis_decision_days:<form>']` and USCIS's monthly report through the
 > page's own rule (`src/lib/decisionsOverTime.ts`): two counts, never added.
 > `/v1/consulates` answers `nationalVisaCenter` from the newest reading in `perm_docs['nvc_timeframes']`. `visaStatuses` there is the list in `convex/lib/visaStatus.ts`, the one the site's page and the extension read.
 >
 > **How long a week's approvals had waited (1.24.0).** `/v1/uscis/decisions` gives `approvalWaits` from
-> `perm_docs['uscis_weekly_waits']` (`scripts/lib_weekly_waits.py`), for the weeks inside `time`. A form is in it only
+> `perm_docs['uscis_weekly_waits']`, for the weeks inside `time`. A form is in it only
 > while its approvals and median match USCIS's last four published quarters; the rest get null. `filingWeeks` is the
 > I-821D's `records` entry in the same document, there only while the form is. `paceNote` is the form's entry in
-> `perm_docs['uscis_form_pace']` (`scripts/lib_form_pace.py`), null once the document is five days old.
-> `filedMonths` (the I-130 and the I-129F) is `perm_docs['uscis_filed_months']` (`scripts/lib_filed_months.py`) with the
+> `perm_docs['uscis_form_pace']`, null once the document is five days old.
+> `filedMonths` (the I-130 and the I-129F) is `perm_docs['uscis_filed_months']` with the
 > I-130's months from the sample's own. `dailyMoves` is `perm_docs['uscis_sample_daily_moves']` through
-> `finishedMoves` (`src/lib/uscisMoves.ts`): only days our checks have finished with.
+> `finishedMoves` (`src/lib/uscisMoves.ts`): only finished days.
 > `byReceiptLetters` is `perm_docs['uscis_decision_letters']` through `decisionLetters` (`src/lib/decisionLetters.ts`), with
 > the evidence shares from `uscis_sample_rfe`'s `letters`.
 >
@@ -261,10 +259,10 @@ document is right. The event names and their one-line labels are `WEBHOOK_EVENTS
 
 | Event | When it fires | Who gets it | Queued in |
 |---|---|---|---|
-| `case.status_changed` | DOL's status changes for a case number a watch names (`POST /v1/watches` with `caseNumber`). Read when the server's 5-minute check reports a watched case moved, and twice a day as a floor. The first status a watch sees is its starting point, never an event. | The watching account's endpoints that ask for it | `webhookSweeps.recordCaseWatches` |
-| `employer.moved` | DOL moved a watched employer's cases as a group (on hold, off hold, decided), as the daily sweep records it. Each move is told to a watch once. | The watching account's endpoints that ask for it | `webhookSweeps.recordEmployerWatches` |
-| `bulletin.published` | The hourly bulletin read finds a month newer than the last one seen. No watch needed. | Every endpoint that asks for it | `webhookSweeps.bulletinSeen` |
-| `processing_times.updated` | Convex stores a new DOL processing-times snapshot (hourly on weekdays). No watch needed. | Every endpoint that asks for it | `webhookSweeps.processingTimesPublished` |
+| `case.status_changed` | DOL's status changes for a case number a watch names (`POST /v1/watches` with `caseNumber`). Sent when a watched case moves. The first status a watch sees is its starting point, never an event. | The watching account's endpoints that ask for it | `webhookSweeps.recordCaseWatches` |
+| `employer.moved` | DOL moved a watched employer's cases as a group (on hold, off hold, decided), when the move is recorded. Each move is told to a watch once. | The watching account's endpoints that ask for it | `webhookSweeps.recordEmployerWatches` |
+| `bulletin.published` | A bulletin month newer than the last one seen is out. No watch needed. | Every endpoint that asks for it | `webhookSweeps.bulletinSeen` |
+| `processing_times.updated` | A new DOL processing-times reading is stored. No watch needed. | Every endpoint that asks for it | `webhookSweeps.processingTimesPublished` |
 | `queue.moved` | The same snapshot's PERM analyst-review month differs from the last one seen. No watch needed. | Every endpoint that asks for it | `webhookSweeps.processingTimesPublished` |
 | `receipt.status_changed` | USCIS's status changes for a receipt the account gets alerts for, once the alert is confirmed from the email sent to the account's proved address. Every move after the first status found. | That account's endpoints that ask for it | `uscisAlerts.recordResults` |
 | `receipt_block.updated` | A receipt block the account follows (confirmed the same way) has news: its last number checked, the approved share passing 25, 50 or 75%, or a Monday's sum of the week. Each piece of news once. | That account's endpoints that ask for it | `blockAlerts.recordUpdate` |
@@ -371,7 +369,7 @@ Types as `/v1/openapi.json` gives them. `url` is always the permtracker.app page
 | Field | Type | Meaning |
 |---|---|---|
 | `employer` | object | `slug`, `name` and `url`, as the employer's page names it |
-| `date` | string | The day the daily sweep recorded the move, `YYYY-MM-DD` |
+| `date` | string | The day the move was recorded, `YYYY-MM-DD` |
 | `kind` | string or null | `hold-on`, `hold-off` or `decided` |
 | `to` | string or null | The status the cases moved to, in DOL's words |
 | `cases` | integer | How many of its cases moved |
@@ -1008,7 +1006,7 @@ update(args: {
 1. Merges the arguments with the stored case and recalculates the derived dates.
 2. Validates the merged case, unless every argument is a status or metadata field (`caseStatus`, `progressStatus`, `progressStatusOverride`, `notes`, `documents`, `isFavorite`, `isPinned`, `tags`, `calendarSyncEnabled`, `showOnTimeline`).
 3. Sets the stage from the dates, unless `progressStatusOverride` is true in the arguments or on the case.
-4. Carries a DOL number typed only in the ETA 9089's or the wage request's box into `caseNumber`. A different DOL number clears `liveStatus`, `liveStatusSeenAt` and `liveStatusIsFinal`, so the next sweep starts over.
+4. Carries a DOL number typed only in the ETA 9089's or the wage request's box into `caseNumber`. A different DOL number clears `liveStatus`, `liveStatusSeenAt` and `liveStatusIsFinal`.
 5. Encrypts a new FEIN. A timeline switch sent back unchanged is left as it was.
 6. A case leaving `closed` loses its `closureReason` and `closedAt`, and its unread `auto_closure` notifications are marked read. A case entering `closed` gets `closedAt` and a `closureReason` of `denied` (when an I-140 denial date closed it and the stage follows the dates) or `manual`.
 7. Writes the change log with the old and new documents.
@@ -1194,7 +1192,7 @@ togglePinned(args: {
 
 #### `setWatchEnabled` (mutation)
 
-Turns the DOL live-status watch on or off for one case. The 5-minute sweep (`convex/appCaseWatch.ts`) skips a case whose watch is off.
+Turns the DOL live-status watch on or off for one case. A case with the watch off isn't watched.
 
 ```typescript
 setWatchEnabled(args: {
@@ -2889,71 +2887,12 @@ const save = useMutation(api.userCaseOrder.saveCaseOrder);
 
 ## Scheduled Jobs
 
-> The jobs below are Convex crons. The federal-data ingests run elsewhere: they're GitHub Actions workflows
-> that the server's systemd timers start through `/api/cron/dispatch/<job>` (since the move off Vercel,
-> Sep 28 2026), and the USCIS fetches run on the server itself. See `v2/CLAUDE.md`.
+> The jobs below are Convex crons. Loading the government's data isn't one of them.
 
 Background tasks on the Convex cron scheduler.
 
 **Module location:** `convex/crons.ts` (the schedule), with the handlers in `convex/scheduledJobs.ts` and
 `convex/deadlineDigest.ts`.
-
----
-
-### Cron Configuration
-
-`convex/crons.ts` registers 41 crons in all: 18 `crons.daily`, 13 `crons.cron`, 5 `crons.hourly`,
-4 `crons.interval` and 1 `crons.weekly`, counted as the lines that start with one of those calls
-(`grep -cE "^crons\.(daily|hourly|weekly|monthly|cron|interval)\(" convex/crons.ts`). The eight below call
-functions this reference covers. The other 33 belong to modules outside it (alerts, webhooks, the bulletin,
-retention, reviews, the server watch, the recruitment stage's daily status pass).
-
-Cron times are fixed in UTC, so the Eastern time moves an hour with daylight saving.
-
-| Job | Schedule (as written) | Eastern time | Handler |
-|-----|----------------------|--------------|---------|
-| `deadline-reminders` | `crons.daily`, 14:00 UTC | 9:00 AM EST, 10:00 AM EDT | `deadlineDigest.runDeadlineReminders` |
-| `deadline-enforcement` | `crons.daily`, 10:00 UTC | 5:00 AM EST, 6:00 AM EDT | `scheduledJobs.enforceDeadlinesForAllUsers` |
-| `notification-cleanup` | `crons.hourly`, minute 30 | every hour at :30 | `scheduledJobs.cleanupOldNotifications` |
-| `weekly-digest` | `crons.weekly`, Monday 15:00 UTC | Monday 10:00 AM EST, 11:00 AM EDT | `scheduledJobs.sendWeeklyDigest` |
-| `account-deletion-cleanup` | `crons.hourly`, minute 45 | every hour at :45 | `accountDeletion.processExpiredDeletions` (reads `scheduledJobs.getUsersWithExpiredDeletions`, runs `scheduledJobs.permanentlyDeleteAccount`) |
-| `rate-limit-cleanup` | `crons.hourly`, minute 15 | every hour at :15 | `scheduledJobs.cleanupRateLimits` |
-| `conversation-ttl-cleanup` | `crons.daily`, 03:00 UTC | 10:00 PM EST, 11:00 PM EDT, the evening before | `scheduledJobs.cleanupExpiredConversations` |
-| `reengagement-check` | `crons.daily`, 16:00 UTC | 11:00 AM EST, 12:00 PM EDT | `reengagement.runReengagementCheck` (schedules `notificationActions.sendReengagementNudge`) |
-
-```typescript
-// convex/crons.ts (excerpt: the first four jobs)
-import { cronJobs } from "convex/server";
-import { internal } from "./_generated/api";
-
-const crons = cronJobs();
-
-crons.daily(
-  "deadline-reminders",
-  { hourUTC: 14, minuteUTC: 0 },
-  internal.deadlineDigest.runDeadlineReminders
-);
-
-crons.daily(
-  "deadline-enforcement",
-  { hourUTC: 10, minuteUTC: 0 },
-  internal.scheduledJobs.enforceDeadlinesForAllUsers
-);
-
-crons.hourly(
-  "notification-cleanup",
-  { minuteUTC: 30 },
-  internal.scheduledJobs.cleanupOldNotifications
-);
-
-crons.weekly(
-  "weekly-digest",
-  { dayOfWeek: "monday", hourUTC: 15, minuteUTC: 0 },
-  internal.scheduledJobs.sendWeeklyDigest
-);
-
-export default crons;
-```
 
 ---
 
@@ -3330,7 +3269,7 @@ sendAdminNotificationEmail(args: {
   body: string;
   to?: string;             // overrides the default recipient
   recipientName?: string;  // default "Admin"
-  route?: string;          // the alert's kind in scripts/data/alert_routes.json
+  route?: string;          // the alert's kind, which picks where it goes
 }): Promise<void>
 ```
 

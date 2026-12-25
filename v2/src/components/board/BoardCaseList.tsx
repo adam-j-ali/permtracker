@@ -53,7 +53,7 @@ export function BoardCaseList({
       paused={paused}
       emptyNote={
         <p>
-          Pending filings arrive from DOL&apos;s nightly check and reach back only as far as the backfill has walked.
+          Pending filings come from DOL&apos;s case status, and older ones may be missing.
           Decided ones come from DOL&apos;s quarterly files{through ? ` (through ${through})` : ""}. Have the number? The{" "}
           <IntentLink href="/perm-case-status" className="link">
             status lookup

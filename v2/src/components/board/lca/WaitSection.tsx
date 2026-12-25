@@ -26,7 +26,7 @@ export interface LcaWaitProps {
 
 export function LcaWaitSection({ waits, today, asOf }: LcaWaitProps) {
   const newest = waits.at(-1);
-  const foot = `DOL working days from filing to certification, weekends and federal holidays left out. Our daily check of DOL's case status${
+  const foot = `DOL working days from filing to certification, weekends and federal holidays left out. Our check of DOL's case status${
     asOf !== null ? `, read ${checkedLabel(asOf)}` : ""
   }.`;
   return (

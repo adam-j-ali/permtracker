@@ -20,7 +20,7 @@ const whenShort = (v: string) => (v.length === 7 ? monthYear(v) : shortDate(v));
  * at all nothing renders.
  */
 
-const SOURCE = "People's own reports, here and in public community sheets, unchecked. Never State's word.";
+const SOURCE = "People's own reports, posted publicly or shared here, unchecked. Never State's word.";
 /** The bars' scale never falls under this many reports, so one report draws as one, not as the longest bar. */
 const SCALE_FLOOR = 10;
 const PAGE = 10;

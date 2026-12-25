@@ -84,7 +84,7 @@ export function StatusChange({
         <StatusRail
           fromStatus={isNew ? undefined : previousStatus}
           toStatus={newStatus}
-          tone={ENDED.test(newStatus) ? "closed" : "live"}
+          tint={ENDED.test(newStatus) ? "flat" : "good"}
           nowLabel={isNew ? "Starting stage" : "Now"}
         />
       </Section>

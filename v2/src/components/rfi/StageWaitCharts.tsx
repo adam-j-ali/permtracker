@@ -36,7 +36,7 @@ export function StageWaitChart({
     <figure className="m-0">
       <div aria-hidden="true" className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
         <span className="inline-flex items-center gap-1.5">
-          <span className={cn("size-3 border border-foreground/40", SEEN)} /> Seen arriving by our daily check
+          <span className={cn("size-3 border border-foreground/40", SEEN)} /> Seen arriving by our check
         </span>{" "}
         {appeal && anyDenied ? (
           <span className="inline-flex items-center gap-1.5">
@@ -76,7 +76,7 @@ export function StageWaitChart({
       {unknown > 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
           {formatInt(unknown)} more {unknown === 1 ? "case has" : "cases have"} no start on record: they were already
-          here when our daily check began on August 30, 2026.
+          here when our check began on August 30, 2026.
         </p>
       ) : null}
       <div className="sr-only">

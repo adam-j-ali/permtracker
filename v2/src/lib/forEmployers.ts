@@ -6,7 +6,6 @@
  * certification. The answers are strings because they are also printed as FAQPage structured data.
  */
 
-import { CASE_CHECKS } from "./sweepSchedule";
 
 export const EMPLOYER_STEPS = [
   { title: "Find your company", body: "Search its name above." },
@@ -25,7 +24,7 @@ export const EMPLOYER_FAQS = [
   },
   {
     q: "Will I hear the day a case is certified?",
-    a: `Yes, if you follow your company with Every case too ticked. PERM Tracker reads every waiting case's status from DOL ${CASE_CHECKS.length} times each weekday, and emails you after each check that finds a change: in the morning, in the early evening, or both, Eastern time. To hear within minutes about particular cases, paste their numbers into the list box on the alerts page: one email confirms them all.`,
+    a: "Yes, if you follow your company with Every case too ticked. PERM Tracker emails you when a case's status changes: in the morning, in the early evening, or both, Eastern time. To hear within minutes about particular cases, paste their numbers into the list box on the alerts page: one email confirms them all.",
   },
   {
     q: "What happens after DOL certifies a PERM case?",

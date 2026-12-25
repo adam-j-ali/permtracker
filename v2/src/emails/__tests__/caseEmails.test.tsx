@@ -102,7 +102,7 @@ function withoutStylesheets(html: string): string {
  * true for both tones and proves nothing.
  */
 function statusBlock(html: string): { tone: string; style: string } {
-  const tag = /<td[^>]*class="cs-block-(live|closed)"[^>]*>/.exec(
+  const tag = /<td[^>]*class="cs-block-(live|closed|wait|bad|withdrawn)"[^>]*>/.exec(
     withoutStylesheets(html),
   );
   if (!tag) throw new Error("no status block found in the rendered email");
@@ -251,38 +251,21 @@ describe("case email templates", () => {
     expect(live).toContain("Now");
   });
 
-  it("gives the two tones different FILLS, not two opacities", async () => {
+  it("fills the new status with its own colour, not two opacities", async () => {
     const { live, closed } = await renderAll();
-    // Two states that differ only in opacity end up sharing one caption and
-    // meaning opposite things, which this codebase shipped once on the
-    // priority-date chart. Fill, not alpha.
-    expect(statusBlock(live).tone).toBe("live");
-    expect(statusBlock(live).style).toContain("#2ECC40");
-    expect(statusBlock(closed).tone).toBe("closed");
-    expect(statusBlock(closed).style).toContain("#FAFAFA");
-    expect(statusBlock(closed).style).not.toContain("2ECC40");
-    // No opacity anywhere on either: that is the mechanism being ruled out.
+    // An RFI waits on the employer (yellow); a denial is red.
+    expect(statusBlock(live).tone).toBe("wait");
+    expect(statusBlock(live).style).toContain("#E8A33D");
+    expect(statusBlock(closed).tone).toBe("bad");
+    expect(statusBlock(closed).style).toContain("#E05A44");
     expect(statusBlock(live).style).not.toContain("opacity");
     expect(statusBlock(closed).style).not.toContain("opacity");
   });
 
-  it("does not paint bad news red", async () => {
-    const { closed } = await renderAll();
-    // Deliberate: for someone fourteen months into a wait, an alarm colour adds
-    // no information to a fact they can already read, and a light label on a
-    // red fill is the pairing an inverting client destroys.
-    //
-    // Scoped to the template's own markup. The shared layout's dark-mode
-    // stylesheet legitimately defines `.em-alert-red` and `.em-closure-box` for
-    // other templates, and a whole-document scan reports those as this
-    // template's colours.
-    const body = withoutStylesheets(closed);
-    for (const red of ["#dc2626", "#DC2626", "#991b1b", "#fef2f2", "#b91c1c"]) {
-      expect(body, `closed tone used ${red}`).not.toContain(red);
-    }
-    // Probed: the scan must still see the template's own inline colours, or it
-    // is passing because it can no longer see anything.
-    expect(body).toContain("#FAFAFA");
+  it("fills an approval green and a withdrawal purple", async () => {
+    const at = async (toStatus: string) => statusBlock(await render(CaseStatusChanged({ ...closedProps, toStatus }))).style;
+    expect(await at("CERTIFIED")).toContain("#2ECC40");
+    expect(await at("WITHDRAWN")).toContain("#C3AEEB");
   });
 
   it("says a decided case stays watched for a year, and only when it's decided", async () => {
@@ -388,14 +371,12 @@ describe("case email templates", () => {
     expect(undated).not.toContain("since at least");
   });
 
-  it("tells a new subscriber how often the case is checked, and for how long", async () => {
+  it("tells a new subscriber how soon a change is emailed, and for how long", async () => {
     const { confirm } = await renderAll();
-    // The expectation is set where expectations are set, and it must be the
-    // true one: since Oct 7 2026 watched cases are asked about every 5 minutes
-    // on weekdays and watched for a year after DOL decides (scripts/
-    // check_watched_cases.py, caseAlerts.ts WATCH_AFTER_DECISION_MS). It had
-    // said "re-checked in batches ... a few days" and "until it's decided".
-    expect(confirm).toContain("every 5 minutes on weekdays from 7 AM");
+    // The expectation is set where expectations are set: how soon a change is
+    // emailed, and that the watch runs for a year after DOL decides
+    // (caseAlerts.ts WATCH_AFTER_DECISION_MS).
+    expect(confirm).toContain("usually within minutes on weekdays");
     expect(confirm).toContain("for a year after");
     expect(confirm).not.toContain("re-checked in batches");
     expect(confirm).toContain("has shown the status");

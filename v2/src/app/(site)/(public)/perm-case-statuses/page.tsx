@@ -568,7 +568,7 @@ export default async function PermCaseStatusesPage() {
       <section aria-labelledby="stage-ages" className="mt-14 max-sm:mt-0 max-w-3xl">
         <SectionFold headingId="stage-ages" title={"Where in a PERM case\u2019s life each status shows up"} line="How old a waiting case usually is at each status, November 1, 2026.">
         <p className="mt-3 text-base leading-relaxed text-soft">
-          This is our scan of every pending case on November 1, 2026.{" "}
+          This counts every pending case on November 1, 2026.{" "}
           <Link href="/perm-rfi-audit" className="link">
             The RFI and audit page
           </Link>{" "}

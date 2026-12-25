@@ -61,14 +61,14 @@ describe("/perm-updates and the wage determinations", () => {
     expect(html).toContain("DOL also issued 185 wage determinations on Sunday, and 4,196 in the week from Monday, November 16.");
   });
 
-  it("says a weekend day's count arrives with the next morning's read", async () => {
+  it("says a weekend day's count arrives the next day", async () => {
     // Sunday afternoon: no wage read runs until Monday's 5:40 AM.
     vi.setSystemTime(est("2026-11-22", "16:00"));
     vi.mocked(getWageDeterminations).mockResolvedValue({ ...SUNDAY, onDay: 0, week: 4011 });
     const { props, html } = await page("2026-11-22");
     expect(props.wageWhole).toBe(false);
     expect(html).toContain("Sunday&#x27;s wage determinations aren&#x27;t in yet");
-    expect(html).toContain("so Sunday&#x27;s arrive with Monday&#x27;s read.");
+    expect(html).toContain("Sunday&#x27;s count arrives on Monday.");
   });
 
   it("leaves the line off when the read fails, and the page still renders", async () => {

@@ -45,7 +45,7 @@ export function ApprovalBar({ parts }: { parts: ApprovalParts }) {
         {parts.recent ? (
           <>
             {" "}
-            Last 30 days: {parts.recent.share} of {formatInt(parts.recent.n)} certified, by our daily check.
+            Last 30 days: {parts.recent.share} of {formatInt(parts.recent.n)} certified, by our check.
           </>
         ) : null}{" "}
         <Link href="/perm-denial-risk" className="link">

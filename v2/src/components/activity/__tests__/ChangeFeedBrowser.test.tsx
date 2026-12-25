@@ -408,7 +408,7 @@ describe("a day with nothing in it", () => {
   it("leaves the explanation shut on a day a record covers", () => {
     loaded();
     render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day()} windows={WINDOWS} />);
-    const fold = screen.getByText("Newer than DOL's last file: what our daily check saw change").closest("details")!;
+    const fold = screen.getByText("Newer than DOL's last file: what our check saw change").closest("details")!;
     expect(fold.open).toBe(false);
   });
 
@@ -596,7 +596,7 @@ describe("a range of days DOL hasn't published yet", () => {
     render(<ChangeFeedBrowser calendar={{ ...CALENDAR, days: [CALENDAR.days[0]!] }} initialDay={day()} windows={windows} />);
     // Aug 30 to Sep 1: inside our record, and the calendar lists no day there.
     widenTo("2026-08-30", "2026-09-01");
-    expect(screen.getByText(/Our daily check recorded no change between Sunday, August 30, 2026 and Tuesday, September 1, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Our check recorded no change between Sunday, August 30, 2026 and Tuesday, September 1, 2026/)).toBeInTheDocument();
     expect(asked()).not.toContain("2026-08-31");
   });
 

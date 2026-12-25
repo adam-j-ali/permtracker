@@ -317,7 +317,7 @@ export default async function ConsularPostsPage() {
           />{" "}
           <FinePrint summary="How these are counted" className="mt-3">
             <p>
-              Every consulate together, from community sheets and the reports here, each person once, over the cases that
+              Every consulate together, from what people posted publicly and shared here, each person once, over the cases that
               finished each step in the last 6 months (12 when 6 hold too few). When more than half of a step&apos;s cases
               are at one consulate, the step names it. Each consulate&apos;s page has its own.
             </p>
@@ -373,8 +373,7 @@ export default async function ConsularPostsPage() {
           <Link href="/visa-bulletin" className="link">
             visa bulletin
           </Link>
-          . State updates the table monthly. Its site refuses automated readers, so it&apos;s copied in a browser each
-          month, and the Internet Archive&apos;s copies fill the months before.
+          . State updates the table monthly, and the Internet Archive&apos;s copies fill the earlier months.
         </p>
       </FinePrint>
 

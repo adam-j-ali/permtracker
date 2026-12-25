@@ -3,7 +3,6 @@ import Link from "next/link";
 import { StepFigures } from "@/components/community/StepFigures";
 import { getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
-import { REPORTED_PLACES } from "@/lib/reportedCases";
 import { averageWords, windowText, type StepFigure } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
@@ -66,7 +65,7 @@ export async function ReportedStepsNow({
     <figure className="not-prose prose-reset my-8">
       <StepFigures steps={chosen} />{" "}
       <figcaption className="mt-3 text-sm text-muted-foreground">
-        {`Self-reported, from ${formatInt(got.cases)} cases people shared in ${REPORTED_PLACES} and on PERM Tracker, each person once. Each step counts the cases that finished it in its window, updated hourly.`}{" "}
+        {`Self-reported, from ${formatInt(got.cases)} cases people posted publicly or shared on PERM Tracker, each person once. Each step counts the cases that finished it in its window.`}{" "}
         <Link href="/green-card-timelines" className="link">
           Every step, from every source
         </Link>

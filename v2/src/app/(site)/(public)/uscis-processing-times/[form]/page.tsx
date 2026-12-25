@@ -86,7 +86,6 @@ import { MONTH_NAMES } from "@convex/lib/months";
 import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatPercent, formatShare, formatShareOf } from "@/lib/format";
-import { REPORTED_PLACES } from "@/lib/reportedCases";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
@@ -247,7 +246,7 @@ const descriptionOf = (p: FormPage) =>
   (p.noTime
     ? `USCIS posts no processing time for the ${p.form}. How many are waiting, and how many it received and completed each quarter, from USCIS's quarterly data.`
     : FORM_STEPS[p.form]
-    ? `How long the ${p.form} takes and how many are waiting: USCIS's median and backlog, and each step's days from thousands of reported cases, updated hourly.`
+    ? `How long the ${p.form} takes and how many are waiting: USCIS's median and backlog, and each step's days from thousands of reported cases.`
     : p.postedOnly
       ? `How long the ${p.form} takes: the time USCIS posts for it, office by office, within which it decided 8 cases in 10, and the day it posted it.`
       : `How long USCIS took to decide the ${p.form} each quarter (its median), with forms received, decided and waiting (the backlog), from USCIS's quarterly data.`);
@@ -871,7 +870,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </section>
         ) : null}{" "}
         <FinePrint summary="Where this comes from" className="mt-3">
-          <p>Our own daily sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
+          <p>Our own sample of USCIS&apos;s Case Status page, beside USCIS&apos;s figures.</p>
         </FinePrint>{" "}
         <WeekAgainstLast doc={weeks} form={page.form} className="mt-10" />{" "}
         {waitsPart}{" "}
@@ -1061,7 +1060,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}{" "}
           <FinePrint summary="How these are counted" className="mt-3">
             <p>
-              {`${reportedSteps.length > 0 ? `From ${formatInt(summary!.headline.cases)} cases` : "From what"} people reported in ${REPORTED_PLACES} and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
+              {`${reportedSteps.length > 0 ? `From ${formatInt(summary!.headline.cases)} cases` : "From what"} people posted publicly or shared here, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
             </p>
           </FinePrint>{" "}
           {page.form === "I-485" ? (

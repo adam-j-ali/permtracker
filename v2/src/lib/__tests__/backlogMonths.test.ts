@@ -58,9 +58,9 @@ describe("queueLead", () => {
     expect(queueLead(5, null, null)).toBe("The PERM backlog: 5 cases are still waiting for DOL's decision.");
   });
 
-  it("leads with our daily check when it sees the month, in 25 words or fewer, DOL's table left to the month's note", () => {
+  it("leads with our check when it sees the month, in 25 words or fewer, DOL's table left to the month's note", () => {
     const line = { month: "2026-01", total: 9000, decided: 3800, asOf: "2026-11-02" };
-    const lead = "The PERM backlog: 97,123 cases are still waiting for DOL's decision. DOL is deciding PERM cases filed in January 2026, by our daily check of November 2, 2026.";
+    const lead = "The PERM backlog: 97,123 cases are still waiting for DOL's decision. DOL is deciding PERM cases filed in January 2026, by our check of November 2, 2026.";
     expect(queueLead(97123, "2025-12", "October 21, 2026", line)).toBe(lead);
     expect(queueLead(97123, "2026-01", "October 21, 2026", line)).toBe(lead);
     expect(lead.split(/\s+/).filter((w) => /[A-Za-z]/.test(w)).length).toBeLessThanOrEqual(25);

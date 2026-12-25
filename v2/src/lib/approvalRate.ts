@@ -98,7 +98,7 @@ export function approvalRate(meta: CasesMeta | null, days: readonly DecidedDay[]
     const c = window.reduce((s, d) => s + d.certified, 0);
     const recentShare = certifiedShareOfOutcomes(c, n);
     if (n >= RECENT_MIN_DECISIONS && recentShare !== null) {
-      recent = `In the 30 days to ${longDate(newest)}, our daily check of DOL's case status saw ${formatInt(n)} PERM decisions, and ${formatApprovalRate(recentShare)} of them were certified.`;
+      recent = `In the 30 days to ${longDate(newest)}, our check of DOL's case status saw ${formatInt(n)} PERM decisions, and ${formatApprovalRate(recentShare)} of them were certified.`;
       recentPart = { to: newest, n, share: formatApprovalRate(recentShare) };
     }
   }

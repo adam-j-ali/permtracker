@@ -104,7 +104,7 @@ export function PwdTodaySection({ reading, queue }: { reading: PwdTodaySoFar | n
               className="lg:col-span-7"
               claim="What DOL did each day"
               sub={`Requests that left the line each day, by what happened${hasRfis ? `; DOL also asked ${formatInt(rfis)} employers for more information` : ""}.`}
-              foot={`Dated by the day DOL worked. Our daily check of DOL's case status, ${longDate(queue!.asOf)}.`}
+              foot={`Dated by the day DOL worked. Our check of DOL's case status, ${longDate(queue!.asOf)}.`}
             >
               <ColumnChart
                 columns={dayCols}
@@ -122,7 +122,7 @@ export function PwdTodaySection({ reading, queue }: { reading: PwdTodaySoFar | n
               className="lg:col-span-5"
               claim="Is DOL keeping up?"
               sub="Requests that left DOL's line against new ones filed."
-              foot={`Our daily check of DOL's case status, ${longDate(queue!.asOf)}.`}
+              foot={`Our check of DOL's case status, ${longDate(queue!.asOf)}.`}
             >
               <CatchingUp day={flow.day} week={flow.week} noun="requests" />
             </Tile>
@@ -134,7 +134,7 @@ export function PwdTodaySection({ reading, queue }: { reading: PwdTodaySoFar | n
               className="lg:col-span-12"
               claim="Requests filed each day"
               sub="New PERM wage requests, by the day they were filed. Weekends and holidays run light."
-              foot={`Our daily check of DOL's case status, ${longDate(queue!.asOf)}.`}
+              foot={`Our check of DOL's case status, ${longDate(queue!.asOf)}.`}
             >
               <ColumnChart
                 columns={filedCols}

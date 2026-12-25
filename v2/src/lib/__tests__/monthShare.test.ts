@@ -22,7 +22,7 @@ describe("buildMonthShare", () => {
     expect(m.share).toBe("41%");
     expect(m.lead).toBe("8,200 of the 20,000 PERM applications filed in February 2026 have a decision.");
     expect(m.stamp).toBe("Counted Nov 5, 2026 from DOL's case-status service");
-    expect(m.line).toBe("DOL is deciding cases filed in January 2026, by our daily check.");
+    expect(m.line).toBe("DOL is deciding cases filed in January 2026, by our check.");
     expect(m.address).toBe("permtracker.app/perm-queue/2026-02");
     expect(m.title).toBe("PERM applications filed in February 2026");
     expect(m.tally).toBe("8,200 of 20,000 have a decision");

@@ -69,7 +69,6 @@ import { WaitTrendChart } from "@/components/numbers/WaitTrendChart";
 import { speedVerdict, yearChangeSentence, yearOnYear } from "@/lib/pwdNow";
 import { longDate, monthYear } from "@convex/lib/months";
 import { formatInt } from "@/lib/format";
-import { REPORTED_PLACES } from "@/lib/reportedCases";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import type { ReportedSummary } from "@/lib/reportedSummary";
 import { getEstimatorData } from "@/lib/db/estimate";
@@ -114,13 +113,13 @@ const FAQ = [
   },
   {
     question: "Which month is DOL processing PERM applications from now?",
-    answer: `${MONTH_NOW} DOL's own page printed that month until October 31, 2026, and prints only average days since. The month here is the oldest filing month DOL has decided fewer than half of, read every day from DOL's case-status service.`,
+    answer: `${MONTH_NOW} DOL's own page printed that month until October 31, 2026, and prints only average days since. The month here is the oldest filing month DOL has decided fewer than half of, from DOL's case status.`,
   },
   // From the site's own demand study (Dec 1 2026): daily decisions were asked often and answered twice.
   {
     question: "How many PERM cases did DOL decide today?",
     answer:
-      "The board's today section counts the decisions DOL publishes as they appear, read about every 15 minutes during the day, with the time of the last read and the last whole day beside it. Each day also has its own page listing every case decided that day, with a line to share in a chat.",
+      "The board's today section counts the decisions DOL publishes as they appear, with the time it's counted to and the last whole day beside it. Each day also has its own page listing every case decided that day, with a line to share in a chat.",
   },
   {
     question: "What does the analyst review priority date mean?",
@@ -140,7 +139,7 @@ const FAQ = [
   {
     question: "Where do these numbers come from?",
     answer:
-      "Directly from the Department of Labor's Office of Foreign Labor Certification, at flag.dol.gov/processingtimes, each with the date DOL attached to it. PERM Tracker reads that page daily and keeps every publication, because DOL overwrites its own and keeps no archive. Where a number is missing here, DOL didn't publish one.",
+      "Directly from the Department of Labor's Office of Foreign Labor Certification, at flag.dol.gov/processingtimes, each with the date DOL attached to it. PERM Tracker keeps every publication, because DOL overwrites its own and keeps no archive. Where a number is missing here, DOL didn't publish one.",
   },
 ];
 
@@ -219,7 +218,7 @@ export async function WaitSection() {
   // The answer as one line a writer can paste, dated by our check. DOL's own page no longer prints the month.
   const citeLine =
     ourMonth && permLine
-      ? `DOL is deciding PERM applications filed in ${ourMonth} (PERM Tracker's daily check of DOL's case status, ${longDate(permLine.asOf) ?? permLine.asOf}): ${SITE_URL}/perm-queue#wait`
+      ? `DOL is deciding PERM applications filed in ${ourMonth} (PERM Tracker's check of DOL's case status, ${longDate(permLine.asOf) ?? permLine.asOf}): ${SITE_URL}/perm-queue#wait`
       : null;
   const permAsOf = formatAsOf(snapshot?.permAsOf);
 
@@ -539,8 +538,8 @@ export async function WaitSection() {
                 <p>
                   DOL&apos;s published PERM files from {monthYear(waitTrend.months[0]?.m ?? null) ?? "October 2023"}{" "}
                   through {longDate(waitTrend.filesThrough)}. From{" "}
-                  {monthYear(waitTrend.months.find((m) => m.from === "sweep")?.m ?? null) ?? "September 2026"}, every case our
-                  daily check saw DOL decide, dated by the day DOL worked.
+                  {monthYear(waitTrend.months.find((m) => m.from === "sweep")?.m ?? null) ?? "September 2026"}, every case we
+                  saw DOL decide, dated by the day DOL worked.
                 </p>
               </FinePrint>
             </Chapter>
@@ -768,7 +767,7 @@ export async function WaitSection() {
           <p className="mt-2 max-w-2xl text-base text-muted-foreground">
             {keepWhole(
               afterPerm.length > 0
-                ? `From ${formatInt(summary.headline.cases)} cases people reported in ${REPORTED_PLACES} and on this site, each person once: the I-140, the I-485, the work permit, the consulate and the card, each step's median and range.`
+                ? `From ${formatInt(summary.headline.cases)} cases people posted publicly or shared here, each person once: the I-140, the I-485, the work permit, the consulate and the card, each step's median and range.`
                 : "Not enough reports yet for a median at any step. Add yours from a certified case's page. The PERM half is filled in from DOL's record.",
             )}
           </p>{" "}

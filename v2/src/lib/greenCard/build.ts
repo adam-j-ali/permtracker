@@ -291,11 +291,11 @@ function peersFrom(
       {
         kind: "measured",
         text: c.full
-          ? `Our daily check of USCIS's Case Status page, every one of the ${formatInt(c.counted)} cases filed that month.`
-          : `Our daily check of USCIS's Case Status page, a random daily draw of ${formatInt(c.counted)} of the cases filed that month.`,
+          ? `Our check of USCIS's Case Status page, every one of the ${formatInt(c.counted)} cases filed that month.`
+          : `Our check of USCIS's Case Status page, a random sample of ${formatInt(c.counted)} of the cases filed that month.`,
       },
     ],
-    source: "Our daily check of USCIS's Case Status page",
+    source: "Our check of USCIS's Case Status page",
     href: `/uscis-processing-times/${form.toLowerCase()}`,
   };
 }
@@ -326,8 +326,8 @@ function permPeers(c: HomeCaseInput, road: readonly RoadViewStep[], corpus: AppC
     line: `${progressShare(share, m.total)} of the PERM applications filed in ${monthYear(m.month) ?? m.month} are decided.${yoursClause(standing, m.pending / m.total, m.total)}`,
     share,
     standing,
-    rows: [{ kind: "measured", text: `Our daily read of DOL's case records: ${formatInt(m.total)} PERM applications filed that month.` }],
-    source: "Our daily read of DOL's case records",
+    rows: [{ kind: "measured", text: `DOL's case records: ${formatInt(m.total)} PERM applications filed that month.` }],
+    source: "DOL's case records",
     href: "/perm-queue",
   };
 }
@@ -366,8 +366,8 @@ function pwdPeers(c: HomeCaseInput, corpus: AppCaseCorpus | null, today: string)
         : "Yours is among the oldest wage requests DOL still has, which it works in the order they came in.",
     share: null,
     standing: "waiting",
-    rows: [{ kind: "measured", text: `Our daily read of DOL's wage request queue: ${formatInt(inProcess)} requests in process.` }],
-    source: "Our daily read of DOL's wage request queue",
+    rows: [{ kind: "measured", text: `DOL's wage request queue: ${formatInt(inProcess)} requests in process.` }],
+    source: "DOL's wage request queue",
     href: "/tools/pwd-calculator",
   };
 }

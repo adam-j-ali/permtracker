@@ -1558,14 +1558,14 @@ export const AccuracySchema = z
         decidedByEndRight: z.number().nullable().describe("The share of calls about the window (decided by the end, or not yet) that were right, 0 to 1."),
       })
       .nullable()
-      .describe("The nightly PERM backtest: real decisions, each dated as the line stood on the first day."),
+      .describe("The PERM backtest: real decisions, each dated as the line stood on the first day."),
     dailySample: z
       .looseObject({
         perm: graded.nullable(),
         pwd: graded.nullable(),
       })
       .nullable()
-      .describe("The dates recorded each day for a random sample of pending cases, graded as DOL decides them."),
+      .describe("The dates recorded for a random sample of pending cases, graded as DOL decides them."),
     unreadable,
   })
   .describe("How close PERM Tracker's estimates land, graded against what DOL and the State Department did.");

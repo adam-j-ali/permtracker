@@ -40,7 +40,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { lockedByAdmin } from "./lib/accountLock";
-import { NO_WEBHOOKS_MESSAGE, entitlement } from "./lib/apiPlans";
+import { NO_WEBHOOKS_MESSAGE, entitlementFor } from "./lib/apiPlans";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
 import { decryptToken } from "./lib/crypto";
 import { recordError } from "./lib/errorRecording";
@@ -142,7 +142,7 @@ export const claimDue = internalMutation({
           .withIndex("by_account", (q) => q.eq("account", endpoint.account))
           .unique();
         refusal =
-          entitlement(acct?.plan).plan.webhookEndpoints === 0
+          entitlementFor(acct).plan.webhookEndpoints === 0
             ? NO_WEBHOOKS_MESSAGE
             : (await lockedByAdmin(ctx, endpoint.userId))
               ? "skipped: the account was locked"

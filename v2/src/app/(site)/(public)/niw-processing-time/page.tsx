@@ -21,7 +21,6 @@ import { formatInt } from "@/lib/format";
 import { NIW_REPORTED_STEPS, NIW, niwFaqs, niwLead, niwReports, reportFigures } from "@/lib/niwTime";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { officeTimes } from "@/lib/postedOffices";
-import { REPORTED_PLACES } from "@/lib/reportedCases";
 import { howSoonFigure, withinRows, type ReportedSummary, type WorkDetailOutcomes as WorkDetailTotals } from "@/lib/reportedSummary";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
@@ -108,7 +107,7 @@ export default async function NiwProcessingTimePage() {
           <PageSection
             id="reported"
             title="What people reported about their own NIW petitions"
-            lede={`From ${formatInt(summary.headline.cases)} cases people reported in ${REPORTED_PLACES} and on this site, each person once, over the NIW petitions approved in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
+            lede={`From ${formatInt(summary.headline.cases)} cases people posted publicly or shared here, each person once, over the NIW petitions approved in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
           >
             {soon && stepChoices && niwChoices.some((c) => c.id === soon.id) ? (
               <div id="how-soon" className="mb-8 scroll-mt-24">

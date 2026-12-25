@@ -7,6 +7,7 @@ import {
   GRANTABLE_SCOPES,
   apiPlan,
   entitlement,
+  entitlementFor,
   hasScope,
   normaliseScopes,
   paywallEnforced,
@@ -41,6 +42,19 @@ describe("the paywall switch", () => {
   it("reads an unknown stored plan as Free", () => {
     expect(apiPlan("enterprise").id).toBe("free");
     expect(entitlement("enterprise", true).accountPlan).toBe("free");
+  });
+});
+
+describe("a watch limit raised for one account", () => {
+  it("raises that account's watches and nothing else", () => {
+    expect(entitlementFor({ plan: "free", watchLimit: 500 }, false).plan).toEqual({ ...API_PLANS.plus, webhookWatches: 500 });
+    expect(entitlementFor({ plan: "free" }, false).plan).toBe(API_PLANS.plus);
+    expect(entitlementFor(null, false).plan).toBe(API_PLANS.plus);
+  });
+
+  it("never lowers a plan's own limit, and gives a plan with no webhooks none", () => {
+    expect(entitlementFor({ plan: "plus", watchLimit: 20 }, true).plan.webhookWatches).toBe(API_PLANS.plus.webhookWatches);
+    expect(entitlementFor({ plan: "free", watchLimit: 500 }, true).plan.webhookWatches).toBe(0);
   });
 });
 

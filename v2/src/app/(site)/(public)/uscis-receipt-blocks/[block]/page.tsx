@@ -323,7 +323,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           <p>
             {doc || !online
               ? "The sample has no cases in this block yet. The nearest blocks with cases:"
-              : "The sample's first figures load overnight."}
+              : "The sample's first figures aren't in yet."}
           </p>{" "}
           <NeighbourLinks near={near} />
         </div>
@@ -368,7 +368,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
                   <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{formatInt(total)}</p>{" "}
                   <p className="mt-2 text-base">
                     Across {forms.length} {forms.length === 1 ? "form" : "forms"}, each counted at its newest status.
-                    {coverage.every ? null : " Only numbers checked one by one or drawn at random count here, so numbers people typed in don't bend the shares."}
+                    {coverage.every ? null : " Numbers people typed in don't count toward the shares."}
                   </p>{" "}
                   <p className="mt-3 text-base">
                     <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link inline-flex min-h-11 items-center"><span>See each number checked in {block}</span></Link>

@@ -113,7 +113,7 @@ export function DolDaysBoard({
           </p>{" "}
           <FinePrint summary="How these are counted" className="mt-1">
             <p>
-              A PERM decision is a case our daily check of DOL&apos;s case status saw certified, denied or withdrawn that
+              A PERM decision is a case our check of DOL&apos;s case status saw certified, denied or withdrawn that
               day. A wage determination is a PERM prevailing wage request DOL issued a determination on that day, from
               the same kind of check. Both read DOL&apos;s own case status, and each case counts once. A day reads
               &quot;not counted&quot; when one of the two checks hasn&apos;t reached it, which is different from DOL

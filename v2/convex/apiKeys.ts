@@ -48,7 +48,7 @@ import {
   parseApiKey,
   randomBase62,
 } from "./lib/apiKeyFormat";
-import { DEFAULT_SCOPES, entitlement, normaliseScopes, type ApiPlan } from "./lib/apiPlans";
+import { DEFAULT_SCOPES, WATCH_LIMIT_MAX, entitlementFor, normaliseScopes, type ApiPlan } from "./lib/apiPlans";
 import { SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
 import { MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
@@ -148,7 +148,7 @@ export const mine = query({
     if (!userId) return null;
     const acct = await accountFor(ctx, userId);
     const keys = await keysOf(ctx, userId);
-    const ent = entitlement(acct?.plan);
+    const ent = entitlementFor(acct);
     return {
       plan: ent.plan,
       accountPlan: ent.accountPlan,
@@ -250,7 +250,7 @@ export const insertKey = internalMutation({
     const sandbox = args.sandbox === true;
 
     let acct = await accountFor(ctx, args.userId);
-    const { plan } = entitlement(acct?.plan);
+    const { plan } = entitlementFor(acct);
     const keys = await keysOf(ctx, args.userId);
 
     let old: Doc<"apiKeys"> | null = null;
@@ -439,6 +439,8 @@ export const verify = query({
       plan: planId,
       accountPlan: planId,
       paywall: v.boolean(),
+      /** The watches the account may hold: its plan's, or the limit raised for it by hand. */
+      webhookWatches: v.number(),
       scopes: v.array(v.string()),
       sandbox: v.boolean(),
       expiresAt: v.union(v.number(), v.null()),
@@ -456,7 +458,7 @@ export const verify = query({
     const user = await ctx.db.get(key.userId);
     if (!user || user.deletedAt || (await lockedByAdmin(ctx, key.userId))) return null;
     const acct = await accountFor(ctx, key.userId);
-    const ent = entitlement(acct?.plan);
+    const ent = entitlementFor(acct);
     return {
       keyId: key.keyId,
       revoked: false as const,
@@ -464,6 +466,7 @@ export const verify = query({
       plan: ent.plan.id,
       accountPlan: ent.accountPlan,
       paywall: ent.paywall,
+      webhookWatches: ent.plan.webhookWatches,
       scopes: key.scopes ?? [...DEFAULT_SCOPES],
       sandbox: key.sandbox === true,
       expiresAt: key.expiresAt ?? null,
@@ -489,5 +492,30 @@ export const setPlan = internalMutation({
     if (!acct) return { ok: false as const, message: "that user has no API account yet: they make a key first" };
     await ctx.db.patch(acct._id, { plan: args.plan });
     return { ok: true as const, plan: args.plan };
+  },
+});
+
+/**
+ * Raise the cases and employers one account's webhooks may watch, or put it back to its plan's with null:
+ * npx convex run apiKeys:setWatchLimit '{"email":"...","watches":500}' --prod
+ * Watches already held are never removed by lowering it.
+ */
+export const setWatchLimit = internalMutation({
+  args: { email: v.string(), watches: v.union(v.number(), v.null()) },
+  returns: v.union(failure, v.object({ ok: v.literal(true), watches: v.number() })),
+  handler: async (ctx, args) => {
+    if (args.watches !== null && (!Number.isInteger(args.watches) || args.watches < 1 || args.watches > WATCH_LIMIT_MAX)) {
+      return { ok: false as const, message: `a whole number from 1 to ${WATCH_LIMIT_MAX}, or null for the plan's own` };
+    }
+    const user = await ctx.db
+      .query("users")
+      .withIndex("email", (q) => q.eq("email", args.email.trim().toLowerCase()))
+      .first();
+    if (!user) return { ok: false as const, message: "no user with that email" };
+    const acct = await accountFor(ctx, user._id);
+    if (!acct) return { ok: false as const, message: "that user has no API account yet: they make a key first" };
+    const watchLimit = args.watches ?? undefined;
+    await ctx.db.patch(acct._id, { watchLimit });
+    return { ok: true as const, watches: entitlementFor({ ...acct, watchLimit }).plan.webhookWatches };
   },
 });

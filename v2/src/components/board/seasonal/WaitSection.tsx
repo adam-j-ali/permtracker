@@ -81,7 +81,7 @@ function WaitTile({ id, list, what, foot, className }: { id: string; list: reado
 }
 
 export function SeasonalWaitSection({ wage, certified, dol, timing, asOf, withheld = null }: SeasonalWaitProps) {
-  const foot = `Calendar days from filing to DOL's decision. Our daily check of DOL's case status${asOf !== null ? `, read ${checkedLabel(asOf)}` : ""}.`;
+  const foot = `Calendar days from filing to DOL's decision. Our check of DOL's case status${asOf !== null ? `, read ${checkedLabel(asOf)}` : ""}.`;
   const queues = dol.queues.filter((q) => q.month);
   return (
     <section id="wait" aria-labelledby="wait-h" className="mt-12 scroll-mt-24">

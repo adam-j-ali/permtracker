@@ -41,7 +41,7 @@ import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { PlaceSteps } from "@/components/community/PlaceSteps";
 import { OfficeTimelines, type OfficeTimelineView } from "@/components/community/OfficeTimelines";
 import { NoteBanner } from "@/components/ui/note";
-import { REPORTED_COMMUNITY_PLACES, type ReportedCase } from "@/lib/reportedCases";
+import { type ReportedCase } from "@/lib/reportedCases";
 import { getOfficeReportedCases, getReportedCasesBuiltAt } from "@/lib/db/communityReports";
 import { queryStatic } from "@/lib/convexStatic";
 import { softFail } from "@/lib/softRead";
@@ -214,7 +214,7 @@ function reportedAnswer(o: UscisOffice, summary: PlaceSummary | null): string {
   const merged = summary?.steps.find((st) => st.id === "i485-gc");
   if (merged && merged.median !== null) {
     const window = merged.windowDays ? `, over the last ${merged.windowDays <= 183 ? 6 : 12} months` : "";
-    return `USCIS doesn't publish a wait for one office. The ${formatInt(merged.n)} people who reported a finished I-485 at ${theOffice(o)} in ${REPORTED_COMMUNITY_PLACES} and on this site report a median of ${formatInt(merged.median)} days from filing the I-485 to the green card${window}. ${caveat}`;
+    return `USCIS doesn't publish a wait for one office. The ${formatInt(merged.n)} people who reported a finished I-485 at ${theOffice(o)}, posted publicly or shared here, report a median of ${formatInt(merged.median)} days from filing the I-485 to the green card${window}. ${caveat}`;
   }
   return `USCIS doesn't publish a wait for one office. People whose I-485 was at ${theOffice(o)} can share their own dates on this page, and it shows a median once five have.`;
 }
@@ -813,7 +813,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               </div>{" "}
               <FinePrint summary="How these are counted" className="mt-3">
                 <p>
-                  {`From the ${formatInt(summary.cases)} cases people reported at ${theOffice(office)} in ${REPORTED_COMMUNITY_PLACES} and on this site, each person once.${reported && summary.cases > reported.length ? ` The list below shows ${formatInt(reported.length)} of them; the rest are timelines and saved cases from this site, counted here but never listed one by one.` : ""} Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few. Self-reported, beside USCIS's own figures above, never in place of them.`}
+                  {`From the ${formatInt(summary.cases)} cases people posted publicly or shared here about ${theOffice(office)}, each person once.${reported && summary.cases > reported.length ? ` The list below shows ${formatInt(reported.length)} of them; the rest are timelines and saved cases from this site, counted here but never listed one by one.` : ""} Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few. Self-reported, beside USCIS's own figures above, never in place of them.`}
                 </p>
               </FinePrint>{" "}
               <p className="mt-3 max-w-3xl text-base leading-relaxed">
@@ -1251,7 +1251,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             <FinePrint summary="Where this comes from" className="mt-3">
               <p>
                 <KeepWhole>
-                  {"Our own daily sample of USCIS's Case Status page, beside USCIS's counts above. It holds I-485s of every kind, family and employment."}
+                  {"Our own sample of USCIS's Case Status page, beside USCIS's counts above. It holds I-485s of every kind, family and employment."}
                 </KeepWhole>
               </p>
             </FinePrint>

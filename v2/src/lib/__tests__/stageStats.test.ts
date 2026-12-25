@@ -138,7 +138,7 @@ describe("holds", () => {
   const holds = { since: "2026-08-30", watched: 1043, released: 1, employers: 1 };
   it("says how many holds were watched and held back a length too few releases can carry", () => {
     expect(holdLine(holds)).toBe(
-      "Since August 30, 2026, our daily checks have watched DOL put 1,043 cases on hold. 1 has come off, too few to say how long a hold lasts.",
+      "Since August 30, 2026, our checks have watched DOL put 1,043 cases on hold. 1 has come off, too few to say how long a hold lasts.",
     );
     expect(holdLine({ ...holds, released: 700, employers: 12, p50: 64 })).toMatch(/700 have come off, at 12 employers, and the typical hold lasted about 64 days\.$/);
     expect(holdLine(undefined)).toBeNull();

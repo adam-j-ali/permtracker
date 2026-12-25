@@ -31,11 +31,11 @@ afterEach(() => {
 });
 
 describe("the email box on a case's page", () => {
-  it("asks in one line and says how often we check, so the reader can stop", () => {
+  it("asks in one line and says how soon a change is sent, so the reader can stop", () => {
     render(<CaseAlertForm caseNumber={CASE} />);
 
     expect(screen.getByLabelText("Email me when DOL changes this PERM case's status")).toBeInTheDocument();
-    expect(screen.getByText(/We ask DOL about it every 5 minutes on weekdays, so you can stop checking\./)).toBeInTheDocument();
+    expect(screen.getByText(/A change is emailed, usually within minutes on weekdays, so you can stop checking\./)).toBeInTheDocument();
     expect(screen.queryByText(/You've checked this/)).toBeNull();
   });
 

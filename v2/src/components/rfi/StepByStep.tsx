@@ -256,11 +256,11 @@ export function RfiJourney({
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         {path ? (
           <>
-            Decided so far, out of RFIs our sweep of every PERM case saw DOL issue
+            Decided so far, out of RFIs we saw DOL issue
             {path.since ? ` since ${formatAsOf(path.since)}` : ""}.
           </>
         ) : (
-          <>Measured over the RFIs our sweep of every PERM case saw DOL issue{clock ? ` since ${formatAsOf(clock.watchedFrom)}` : ""}.</>
+          <>Measured over the RFIs we saw DOL issue{clock ? ` since ${formatAsOf(clock.watchedFrom)}` : ""}.</>
         )}
       </p>{" "}
       <FinePrint summary="What these figures leave out" className="mt-1">
@@ -332,8 +332,7 @@ export function StageMoves({
         ))}
       </ol>{" "}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        Every status change our sweep has seen{since ? ` since ${formatAsOf(since)}` : ""}, from DOL&apos;s case-status
-        service, for every PERM case.
+        Every status change we&apos;ve seen{since ? ` since ${formatAsOf(since)}` : ""}, in DOL&apos;s case status, for every PERM case.
       </p>{" "}
       <FinePrint summary="What these moves can't tell you" className="mt-1">
         <p>

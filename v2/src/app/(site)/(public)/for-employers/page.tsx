@@ -6,7 +6,7 @@
  * the way to the company's own page, shows the email a follow sends on a day cases change, and then the pages
  * behind it as dated captures. Everything it describes is live: the search is the employers list's own, the email
  * is the follow alert's own template drawn from a sample (src/components/marketing/employerEmailSample.ts), and
- * the three figures are read from the same records the data pages print.
+ * the figures are read from the same records the data pages print.
  */
 
 import type { Metadata } from "next";
@@ -31,13 +31,12 @@ import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
-import { CASE_CHECKS } from "@/lib/sweepSchedule";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { longDate, weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
 
-/** The three figures move once a day at most. */
+/** The figures move once a day at most. */
 export const revalidate = 86400;
 
 const PATH = "/for-employers";
@@ -79,7 +78,6 @@ export default async function ForEmployersPage() {
     ...(day
       ? [{ kind: "measured" as const, label: "Decided on DOL's last working day", value: formatInt(day.total), note: `${weekdayName(day.date)}, ${longDate(day.date)}`, href: "/perm-queue#decisions" }]
       : []),
-    { kind: "measured" as const, label: "Read from DOL's case system", value: `${CASE_CHECKS.length} times a day`, note: "Every waiting case, each weekday" },
   ];
   const faqSchema = getFAQPageSchema(EMPLOYER_FAQS);
   // Who the page is for, said to machines the way the title says it to people.

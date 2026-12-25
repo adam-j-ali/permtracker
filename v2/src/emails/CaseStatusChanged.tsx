@@ -47,6 +47,7 @@ import type { FigureRow } from "./components/FigureTable";
 import { RatingRow } from "./components/RatingRow";
 import { MONO_STACK, SANS_STACK } from "./components/QueueStamp";
 import { SITE_URL } from "../../convex/lib/links";
+import { caseStatusTint } from "../lib/statusTone";
 import { roadAuthUrl } from "../../convex/lib/roadNumbers";
 import type { NextLink, NextSteps } from "../../convex/lib/alertNextSteps";
 import { stepTexts, termNotes } from "../lib/emailTerms";
@@ -63,7 +64,7 @@ export interface CaseStatusChangedProps {
   fromStatus: string;
   /** The status the case is in now. */
   toStatus: string;
-  /** Lime fill when the case is still live or ended certified, paper otherwise. */
+  /** Whether the case can still move. The block's colour comes from the status's own words. */
   tone: "live" | "closed";
   /** One sourced sentence about the new status, or null when we cannot source one. */
   meaning?: string | null;
@@ -135,7 +136,6 @@ export function CaseStatusChanged({
   jobTitle = null,
   fromStatus,
   toStatus,
-  tone,
   meaning = null,
   isFinal,
   observedAt = null,
@@ -206,7 +206,7 @@ export function CaseStatusChanged({
         ) : null}
       </Section>
 
-      <StatusRail fromStatus={fromStatus} toStatus={toStatus} tone={tone} />
+      <StatusRail fromStatus={fromStatus} toStatus={toStatus} tint={caseStatusTint(toStatus)} />
 
       {meaning ? (
         <Text className="em-text-body" style={styles.body}>
@@ -422,7 +422,7 @@ CaseStatusChanged.PreviewProps = {
     { label: "Pending cases filed earlier", value: "63,603" },
   ],
   contextProvenance:
-    "Counted from DOL's own case status, checked daily, as of August 26, 2026.",
+    "Counted from DOL's own case status, as of August 26, 2026.",
   rfiRows: [
     { label: "Resolved RFIs observed", value: "2,151" },
     { label: "Of those, ended certified", value: "1,799" },
