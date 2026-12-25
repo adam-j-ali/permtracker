@@ -81,6 +81,18 @@ describe("the O-1 period", () => {
     expect(o1PeriodLines({}, "2027-05-01", day)).toEqual([]);
   });
 
+  it("words the same days for the person managing the case", () => {
+    expect(o1PeriodLines(period, "2027-05-01", day, true).slice(0, 2)).toEqual([
+      "The client can work on the O-1 through 2029-01-31, the last day of the period on the approval notice.",
+      "USCIS generally takes an extension only while the petition is still valid, so it has to be filed by 2029-01-31. Each extension is for up to 1 year.",
+    ]);
+    expect(o1PeriodLines(period, "2029-02-01", day, true)).toEqual(["The client's O-1 period ended 2029-01-31."]);
+    const long = { o1ValidFromDate: "2026-02-01", o1ValidUntilDate: "2030-01-31", o1ExtensionFilingDate: "2027-01-05" };
+    for (const [c, today] of [[period, "2026-01-15"], [period, "2027-05-01"], [long, "2027-05-01"]] as const) {
+      expect(o1PeriodLines(c, today, day, true).join(" ")).not.toMatch(/\byou/i);
+    }
+  });
+
   it("names a period longer than 3 years (8 CFR 214.2(o)(6)(iii)(A)), and never a real one", () => {
     expect(o1PeriodTooLong({ o1ValidFromDate: "2026-02-01", o1ValidUntilDate: "2029-02-01" })).toBe(false);
     expect(o1PeriodTooLong({ o1ValidFromDate: "2026-02-01", o1ValidUntilDate: "2029-02-02" })).toBe(true);

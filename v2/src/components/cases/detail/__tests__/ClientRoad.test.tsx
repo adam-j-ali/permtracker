@@ -54,4 +54,20 @@ describe("a client's own kind of case, on the firm's page", () => {
     expect(inquiries).toHaveBeenCalledWith(CASE);
     expect(estimate.mock.calls.every(([p]: unknown[]) => (p as { client?: boolean }).client === true)).toBe(true);
   });
+
+  it("says an I-751's last day to file and an O-1's, worded for the person managing the case", () => {
+    vi.useFakeTimers({ now: new Date("2027-05-10T16:00:00Z"), toFake: ["Date"] });
+    try {
+      const i751 = show({}, { caseBasis: "i751", conditionalCardEndDate: "2027-06-30" });
+      expect(i751.container.textContent).toContain("The 90 days to file the I-751 are open: 51 days left.");
+      expect(i751.container.textContent).toContain("It has to reach USCIS by June 29, 2027");
+      expect(i751.container.textContent).not.toMatch(/\byour?\b/i);
+      i751.unmount();
+      const o1 = show({}, { caseBasis: "o1", o1FilingDate: "2026-06-01", o1ApprovalDate: "2026-08-01", o1ValidFromDate: "2026-08-15", o1ValidUntilDate: "2027-08-14" });
+      expect(o1.container.textContent).toContain("it has to be filed by August 14, 2027");
+      expect(o1.container.textContent).not.toMatch(/\byour?\b|EB-1A/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

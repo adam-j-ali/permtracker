@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseNameAlone, caseNameOf, unnamedRowName } from "./caseWhose";
+import { caseNameAlone, caseNameOf, rowNameParts, unnamedRowName } from "./caseWhose";
 
 const perm = { ownRoad: true };
 const eb5 = { ownCase: true, ebCategory: "EB-5" };
@@ -22,6 +22,16 @@ describe("which case a name points at", () => {
     expect(unnamedRowName({ beneficiaryIdentifier: "J.D." }, [perm, eb5])).toBeNull();
     expect(unnamedRowName({ ...eb5, roadName: "Mine" }, [perm, eb5])).toBeNull();
     expect(unnamedRowName(eb5, [perm, eb5])).toBe("Your EB-5 green card");
+  });
+
+  it("names a client's row by the client when it has no employer, and sends the client only then", () => {
+    const client = { beneficiaryIdentifier: "J.D.", caseBasis: "o1" };
+    expect(rowNameParts(client, [perm, client])).toEqual({ beneficiaryIdentifier: "J.D." });
+    expect(rowNameParts({ ...client, employerName: "Acme" }, [client])).toEqual({});
+    expect(rowNameParts({ ...client, roadName: "Mine" }, [client])).toEqual({ roadName: "Mine" });
+    expect(rowNameParts({ caseNumber: "G-100-1" }, [client])).toEqual({ caseNumber: "G-100-1" });
+    expect(rowNameParts({ ...client, householdRole: "spouse" }, [client])).toEqual({ roadName: "Your spouse's case" });
+    expect(rowNameParts(eb5, [perm, eb5])).toEqual({ roadName: "Your EB-5 green card" });
   });
 
   it("calls each kind what people call it", () => {

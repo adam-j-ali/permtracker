@@ -5,6 +5,7 @@ import { EXAMPLE_RECEIPTS } from "@/lib/uscis/exampleReceipts";
 
 const RECEIPT = EXAMPLE_RECEIPTS[3]!;
 
+const test = vi.hoisted(() => ({ sandbox: false }));
 vi.mock("@/lib/net/dataFetch", () => ({
   dataFetch: vi.fn(async () =>
     new Response(
@@ -24,6 +25,7 @@ vi.mock("@/lib/net/dataFetch", () => ({
         },
         source: "live",
         stale: false,
+        ...(test.sandbox ? { sandbox: true } : {}),
       }),
       { status: 200, headers: { "content-type": "application/json" } },
     ),
@@ -43,5 +45,17 @@ describe("the receipt lookup's answer", () => {
     render(<UscisStatusResult receipt={RECEIPT} />);
     expect(await screen.findByRole("heading", { name: "What this page can't show" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Read your account's updates" })).toHaveAttribute("href", "/uscis-account-reader");
+  });
+
+  it("says a test system's answer is made up and unstored, with nothing to share", async () => {
+    test.sandbox = true;
+    try {
+      const { container } = render(<UscisStatusResult receipt={RECEIPT} />);
+      expect(await screen.findByText(/from USCIS's test system, about a made-up case\. It isn't stored/)).toBeInTheDocument();
+      expect(container).not.toHaveTextContent("This lookup is stored as");
+      expect(screen.queryByRole("link", { name: "Check the same receipt at USCIS" })).not.toBeInTheDocument();
+    } finally {
+      test.sandbox = false;
+    }
   });
 });

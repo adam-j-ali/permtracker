@@ -67,17 +67,21 @@ const daysWord = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 /**
  * What an I-751 case's page says under its first step until it's filed, in sentences: when the 90 days open, or how
  * many are left, or that they've passed, and the day the I-751 has to reach USCIS by. Empty without the card's date.
- * `day` writes a date the way the page does.
+ * `day` writes a date the way the page does; `client` words the same days for the person managing the case.
  */
-export function i751WindowLines(c: I751Facts, today: string, day: (iso: string) => string): string[] {
+export function i751WindowLines(c: I751Facts, today: string, day: (iso: string) => string, client = false): string[] {
   if (i751Filed(c)) return [];
   const w = i751WindowToday(c, today);
   if (!w) return [];
-  const reach = `It has to reach USCIS by ${day(w.lastDay)}, the day before your conditional green card ends on ${day(w.expires)}.`;
-  if (w.stage === "early") return [`You can file your I-751 from ${day(w.opens)}.`, `That's 90 days before your card ends. ${reach}`];
-  if (w.stage === "open") return [`Your 90 days to file your I-751 are open: ${daysWord(w.daysLeft ?? 0)} left.`, reach];
+  const whose = client ? "the client's" : "your";
+  const reach = `It has to reach USCIS by ${day(w.lastDay)}, the day before ${whose} conditional green card ends on ${day(w.expires)}.`;
+  const the90 = client ? "The 90 days to file the I-751" : "Your 90 days to file your I-751";
+  if (w.stage === "early") {
+    return [`${client ? "The I-751 can be filed" : "You can file your I-751"} from ${day(w.opens)}.`, `That's 90 days before ${whose} card ends. ${reach}`];
+  }
+  if (w.stage === "open") return [`${the90} are open: ${daysWord(w.daysLeft ?? 0)} left.`, reach];
   return [
-    `Your 90 days to file your I-751 ended on ${day(w.lastDay)}.`,
+    `${the90} ended on ${day(w.lastDay)}.`,
     "USCIS takes a late I-751 only with a written explanation it accepts as good cause for filing late.",
   ];
 }

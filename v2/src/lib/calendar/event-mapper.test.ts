@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { format } from "date-fns";
 import { caseToCalendarEvents, calculateUrgency, splitEventTitle } from "./event-mapper";
 import type { CalendarCaseData } from "./types";
 
@@ -773,6 +774,15 @@ describe("a case off the PERM and family roads", () => {
     ]);
     expect(events.filter((e) => e.deadlineType === "eadBiometrics")).toHaveLength(1);
     expect(new Set(events.map((e) => e.id)).size).toBe(events.length);
+  });
+
+  it("names a client's O-1 and I-751 days by the client when the case has no employer", () => {
+    const client = (c: object) => caseToCalendarEvents({ _id: "c3" as never, employerName: "", beneficiaryIdentifier: "Client A", positionTitle: "", caseStatus: "i485", progressStatus: "working", ...c } as never).map((e) => `${format(e.start, "yyyy-MM-dd")} ${e.title}`);
+    expect(client({ caseBasis: "o1", ownDates: [{ field: "o1ValidUntilDate", label: "Valid until", date: "2031-04-30" }] })).toEqual(["2031-04-30 Valid until: Client A"]);
+    // Python: date(2031, 2, 20) - timedelta(90) == date(2030, 11, 22).
+    const i751 = client({ caseBasis: "i751", conditionalCardEndDate: "2031-02-20" });
+    expect(i751).toContain("2030-11-22 I-751 filing window opens: Client A");
+    expect(i751.some((t) => t.startsWith("2031-02-20 ") && t.endsWith(": Client A"))).toBe(true);
   });
 
   it("leaves a saved day to the deadline already on it", () => {

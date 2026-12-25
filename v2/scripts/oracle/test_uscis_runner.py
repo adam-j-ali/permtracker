@@ -137,6 +137,14 @@ def main() -> int:
         check("the whole build runs once an hour, and the runs between only when something shared changed",
               "flag=--if-shared-changed" in whole and '[ "$m" -ge 35 ] && [ "$m" -lt 45 ] && flag=--from-convex' in whole)
 
+        print("uscis-receipt-check")
+        rc, out, ran, recorded = run(root, "uscis-receipt-check", "")
+        check("the hand-run receipt check runs its one script, exits 0 and records no run",
+              rc == 0 and ran == ["uscis_receipt_check.py"] and not recorded, f"{rc} {ran} {recorded}")
+        rc, out, ran, recorded = run(root, "uscis-receipt-check", "uscis_receipt_check.py")
+        check("...hands on a failed check's exit without a failure row, which would email", rc == 1 and not recorded, f"{rc} {recorded}")
+        check("...and has no timer", not (HERE / "systemd" / "permtracker-uscis@uscis-receipt-check.timer").exists())
+
         print("flag-notice")
         rc, out, _, _ = run(root, "flag-notice", "")
         check("a clean read exits 0", rc == 0, out[-300:])

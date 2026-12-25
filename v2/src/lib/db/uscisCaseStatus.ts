@@ -10,6 +10,7 @@ import {
   type ClientDeps,
   type UscisCaseStatus,
 } from "@/lib/uscis/torchClient";
+import { isStagingReceipt } from "@/lib/uscis/sandboxReceipts";
 import { softFail } from "@/lib/softRead";
 
 /**
@@ -149,6 +150,8 @@ export async function touchRead(receipt: string, now: Date): Promise<void> {
  * page means USCIS changed it, not that we looked again.
  */
 export async function recordStatus(status: UscisCaseStatus, now: Date): Promise<StoredUscisStatus> {
+  // The table holds real cases. A number only USCIS's sandbox uses is refused here too, whoever calls.
+  if (isStagingReceipt(status.receipt)) throw new Error("A sandbox case is never stored.");
   await ensureUscisTable();
   const t = now.getTime();
   const historyJson = JSON.stringify(status.history);
@@ -203,6 +206,17 @@ export type UscisLookupResult =
   | Exclude<CaseStatusResult, { kind: "ok" }>;
 
 /**
+ * One of USCIS's staging numbers, asked of the sandbox. Its answer is about a made-up case, so it's handed back and
+ * kept nowhere: this never touches the table above, and nothing that alerts or counts reads from it.
+ */
+export async function lookupSandboxCase(receipt: string, now: Date, deps: ClientDeps = {}): Promise<UscisLookupResult> {
+  const live = await fetchCaseStatus(receipt, { source: "lookup", ...deps, now: () => now, env: "sandbox" });
+  if (live.kind !== "ok") return live;
+  const t = now.getTime();
+  return { kind: "ok", status: { ...live.status, seenAt: t, firstSeenAt: t, lastChangeAt: t }, source: "live" };
+}
+
+/**
  * One receipt in, the best honest answer out. Reads the stored row first;
  * asks USCIS when the row is missing or older than the freshness window;
  * never invents anything.
@@ -213,19 +227,15 @@ export async function lookupUscisCase(
   deps: ClientDeps & { freshMs?: number } = {},
 ): Promise<UscisLookupResult> {
   // A sandbox answer is about one of USCIS's staging receipts, not anyone's case: never stored or read back.
-  if (uscisEnv() === "sandbox") {
-    const live = await fetchCaseStatus(receipt, { now: () => now, fetchImpl: deps.fetchImpl });
-    if (live.kind !== "ok") return live;
-    const t = now.getTime();
-    return { kind: "ok", status: { ...live.status, seenAt: t, firstSeenAt: t, lastChangeAt: t }, source: "live" };
-  }
+  if (uscisEnv() === "sandbox") return lookupSandboxCase(receipt, now, { fetchImpl: deps.fetchImpl, source: "server" });
   const freshMs = deps.freshMs ?? FRESH_MS;
   const stored = await readStored(receipt);
   if (stored && now.getTime() - stored.seenAt < freshMs) {
     await touchRead(receipt, now);
     return { kind: "ok", status: stored, source: "stored" };
   }
-  const live = await fetchCaseStatus(receipt, { now: () => now, fetchImpl: deps.fetchImpl });
+  // Production by name, so nothing stored below can have come from the sandbox.
+  const live = await fetchCaseStatus(receipt, { now: () => now, fetchImpl: deps.fetchImpl, env: "production" });
   if (live.kind === "ok") {
     const saved = await recordStatus(live.status, now);
     return { kind: "ok", status: saved, source: "live" };

@@ -53,6 +53,9 @@ interface TimelineCaseData extends GreenCardDates {
   employerName: string;
   /** The name its owner gave the case (convex/lib/caseLabel.ts). */
   roadName?: string;
+  /** The client and DOL's case number, on a case with no name and no employer to go by (convex/lib/caseWhose.ts). */
+  beneficiaryIdentifier?: string;
+  caseNumber?: string;
   /** The kind of case, which names one with no employer. */
   caseType?: string;
   positionTitle: string;

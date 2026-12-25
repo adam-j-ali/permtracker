@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RECEIPT_PREFIXES } from '../receipt';
 import { EXAMPLE_RECEIPTS } from '../exampleReceipts';
+import { SANDBOX_KNOWN_RECEIPT, SANDBOX_UNKNOWN_RECEIPT } from '../sandboxReceipts';
 
 const ROOT = process.cwd();
 const COPY = /\.(tsx?|mdx|md|json|txt|html|mjs)$/;
@@ -28,7 +29,8 @@ function files(dir: string): string[] {
 }
 
 const SHAPE = new RegExp(`\\b(?:${Object.keys(RECEIPT_PREFIXES).join('|')})\\d{10}\\b`, 'g');
-const ALLOWED = new Set<string>(EXAMPLE_RECEIPTS);
+// USCIS's own test numbers too: each names a day that doesn't exist (sandboxReceipts.ts), so neither is anyone's.
+const ALLOWED = new Set<string>([...EXAMPLE_RECEIPTS, SANDBOX_KNOWN_RECEIPT, SANDBOX_UNKNOWN_RECEIPT]);
 
 export function receiptsOutsideExamples(text: string): string[] {
   return [...new Set(text.match(SHAPE) ?? [])].filter((r) => !ALLOWED.has(r));

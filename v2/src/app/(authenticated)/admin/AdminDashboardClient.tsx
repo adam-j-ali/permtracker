@@ -32,7 +32,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { easternDay, MS_PER_DAY } from "@/lib/time";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
-export default function AdminDashboardClient({ dolMonth = null }: { dolMonth?: string | null }) {
+export default function AdminDashboardClient({ dolMonth = null, uscisCalls = false }: { dolMonth?: string | null; uscisCalls?: boolean }) {
   const { isAdmin, isLoading: authLoading, isSigningOut } = useAdminAuth();
 
   // Server-side pagination state
@@ -180,6 +180,12 @@ export default function AdminDashboardClient({ dolMonth = null }: { dolMonth?: s
           <ShieldIcon className="h-4 w-4" aria-hidden />
           Security
         </Link>
+        {/* USCIS's demo: shown only while the server has it open (src/lib/uscis/demoOpen.ts). */}
+        {uscisCalls ? (
+          <Link href="/admin/uscis-calls" className="link inline-flex min-h-11 items-center text-sm font-bold">
+            USCIS calls
+          </Link>
+        ) : null}
       </div>
 
       <AdminTabs

@@ -71,6 +71,30 @@ describe("A case off the PERM and family roads: its own dates", () => {
   });
 });
 
+describe("A client's case with no employer", () => {
+  setupSchedulerTests();
+
+  it("carries the client's name and its road's dates to the timeline and the calendar", async () => {
+    const t = createTestContext();
+    const user = await createAuthenticatedContext(t, "User 1");
+    const put = async (who: string, more: Record<string, unknown>) => {
+      const id = await newCase(t, user, "Acme", { beneficiaryIdentifier: who });
+      await t.run((ctx) => ctx.db.patch(id, { employerName: "", ...more }));
+    };
+    await put("Client A", { caseBasis: "o1", o1FilingDate: "2030-06-01", o1ValidUntilDate: "2031-04-30" });
+    // Python: date(2031, 2, 20) - timedelta(90) == date(2030, 11, 22).
+    await put("Client B", { caseBasis: "i751", conditionalCardEndDate: "2031-02-20" });
+    const rows = await user.query(api.timeline.getCasesForTimeline, {});
+    const row = (who: string) => rows.find((c) => c.beneficiaryIdentifier === who)!;
+    expect(row("Client A").ownDates!.map((d) => d.date)).toEqual(["2030-06-01", "2031-04-30"]);
+    expect(row("Client B").ownDates!.map((d) => d.date)).toEqual(["2030-11-22", "2031-02-20"]);
+    const calendar = await user.query(api.calendar.getCalendarEvents, {});
+    const shownOn = (who: string) => calendar.find((c) => c.beneficiaryIdentifier === who)!;
+    expect(shownOn("Client A").ownDates).toContainEqual(expect.objectContaining({ field: "o1ValidUntilDate", date: "2031-04-30" }));
+    expect(shownOn("Client B")).toMatchObject({ conditionalCardEndDate: "2031-02-20" });
+  });
+});
+
 describe("Which cases the timeline shows: each case's own switch", () => {
   setupSchedulerTests();
 

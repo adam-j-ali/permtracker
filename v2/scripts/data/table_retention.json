@@ -978,6 +978,7 @@
   "uscis_monthly_forms": "dataset:uscis-monthly-forms",
   "uscis_rfe_summary": "dataset:uscis-rfe",
   "uscis_sample": "dataset:uscis-sample",
+  "uscis_sandbox_calls": "site: the newest 40 calls to USCIS's test system, on the admin page alone, written only while USCIS_DEMO_OPEN is on",
   "uscis_sample_block_mix": "dataset:uscis-sample",
   "uscis_sample_blocks": "dataset:uscis-sample",
   "uscis_sample_centers": "dataset:uscis-sample",

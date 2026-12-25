@@ -16,6 +16,7 @@ import { CaseSelectionItem, type CaseForSelection } from "./CaseSelectionItem";
 import { cn } from "@/lib/utils";
 import { CASE_STATUS_ORDER, isCaseComplete, type CaseStatus } from "@/lib/perm";
 import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
+import { caseTitle } from "@convex/lib/caseLabel";
 
 // Re-export for consumers
 export type { CaseForSelection };
@@ -54,6 +55,9 @@ const filterOptions: SelectOption[] = [
   { value: "completed", label: "Completed" },
   { value: "closed", label: "Closed" },
 ];
+
+/** What the search reads: every name the row can show, and its job title. */
+const searchedParts = (c: CaseForSelection): string[] => [c.roadName ?? "", c.employerName, c.beneficiaryIdentifier ?? "", c.caseNumber ?? "", c.positionTitle];
 
 // Status order for sorting
 const STATUS_ORDER: Record<CaseStatus, number> = CASE_STATUS_ORDER;
@@ -100,13 +104,13 @@ export function CaseSelectionModal({
     // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
-      const exact = result.filter((c) => hasEveryWord(query, [c.roadName ?? "", c.employerName, c.positionTitle]));
+      const exact = result.filter((c) => hasEveryWord(query, searchedParts(c)));
       // A misspelt name still finds its case: the closest by employer or
       // job title when no case holds the words exactly.
       result =
         exact.length > 0 || query.length < 3
           ? exact
-          : rankFuzzy(query, result, (c) => [c.roadName ?? "", c.employerName, c.positionTitle], { limit: 25 }).map((r) => r.item);
+          : rankFuzzy(query, result, (c) => searchedParts(c), { limit: 25 }).map((r) => r.item);
     }
 
     // Apply status filter
@@ -125,7 +129,7 @@ export function CaseSelectionModal({
         case "name":
           // A case without an employer (a person's own case) goes after every named one.
           if (!a.employerName.trim() !== !b.employerName.trim()) return a.employerName.trim() ? -1 : 1;
-          return a.employerName.localeCompare(b.employerName);
+          return caseTitle(a).localeCompare(caseTitle(b));
         case "status":
           return STATUS_ORDER[a.caseStatus] - STATUS_ORDER[b.caseStatus];
         case "date":

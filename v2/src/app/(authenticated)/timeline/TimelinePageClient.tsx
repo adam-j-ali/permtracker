@@ -4,7 +4,7 @@
 import { liveCases, visaTimelineOf, type AccountCase } from "@/lib/myCase/accountCalendar";
 import { roadCaseOf } from "@/lib/myCase/roadCase";
 import { caseNameOf, heldCases, type WhoseRow } from "@/lib/myCase/whose";
-import { whoseCaseTitle } from "@convex/lib/caseLabel";
+import { rowNameParts } from "@convex/lib/caseWhose";
 import { useQuery, useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
@@ -179,10 +179,11 @@ function CaseManagerTimeline() {
   // Transform raw cases to CaseForSelection format
   const allCasesForSelection: CaseForSelection[] = useMemo(() => {
     if (!allCasesRaw) return [];
+    const open = allCasesRaw.filter((c) => c.caseStatus !== "closed");
     return allCasesRaw.map((c) => ({
       _id: c._id,
       employerName: c.employerName,
-      ...(c.householdRole ? { roadName: whoseCaseTitle(c) ?? "" } : c.roadName ? { roadName: c.roadName } : {}),
+      ...rowNameParts(c, open),
       positionTitle: c.positionTitle,
       ...(c.caseType ? { caseType: c.caseType } : {}),
       ...(c.caseBasis ? { caseBasis: c.caseBasis } : {}),

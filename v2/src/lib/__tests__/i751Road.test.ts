@@ -50,6 +50,16 @@ describe("the 90 days to file (8 CFR 216.4(a)(1))", () => {
     expect(i751WindowLines({}, "2027-05-10", day)).toEqual([]);
   });
 
+  it("words the same days for the person managing the case", () => {
+    expect(i751WindowLines(card, "2027-03-01", day, true)).toEqual([
+      "The I-751 can be filed from 2027-04-01.",
+      "That's 90 days before the client's card ends. It has to reach USCIS by 2027-06-29, the day before the client's conditional green card ends on 2027-06-30.",
+    ]);
+    expect(i751WindowLines(card, "2027-05-10", day, true)[0]).toBe("The 90 days to file the I-751 are open: 51 days left.");
+    expect(i751WindowLines(card, "2027-06-30", day, true)[0]).toBe("The 90 days to file the I-751 ended on 2027-06-29.");
+    for (const today of ["2027-03-01", "2027-05-10", "2027-06-30"]) expect(i751WindowLines(card, today, day, true).join(" ")).not.toMatch(/\byou/i);
+  });
+
   it("puts the opening in the Monday email from four weeks out, and the last day while it's open", () => {
     // Python: (date(2027, 4, 1) - date(2027, 3, 4)).days == 28.
     expect(i751WeekLines(card, "2027-03-04", day)).toEqual(["Your 90 days to file your I-751 open on 2027-04-01."]);

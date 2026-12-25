@@ -119,27 +119,30 @@ export function o1RfeEvents(c: O1Facts): { label: string; date: string }[] {
 /**
  * What an O-1 case's page says under its period step, in sentences: where the period stands on `today`, that work stops
  * at its last day, when an extension has to be filed by, and a period longer than the rule allows. Empty without the
- * last day. `day` writes a date the way the page does.
+ * last day. `day` writes a date the way the page does; `client` words the same days for the person managing the case.
  */
-export function o1PeriodLines(c: O1Facts, today: string, day: (iso: string) => string): string[] {
+export function o1PeriodLines(c: O1Facts, today: string, day: (iso: string) => string, client = false): string[] {
   const p = o1Period(c);
   if (!p || !DAY.test(today)) return [];
   const extended = o1ExtensionInTime(c);
+  const period = client ? "The client's O-1 period" : "Your O-1 period";
+  const canWork = client ? "The client can work" : "You can work";
+  const notice = client ? "the approval notice" : "your approval notice";
   const out: string[] = [];
-  if (p.from && today < p.from) out.push(`Your O-1 period runs from ${day(p.from)} through ${day(p.until)}. You can work on it only within those days.`);
-  else if (today <= p.until) out.push(`You can work on your O-1 through ${day(p.until)}, the last day of the period on your approval notice.`);
-  else out.push(`Your O-1 period ended ${day(p.until)}.`);
+  if (p.from && today < p.from) out.push(`${period} runs from ${day(p.from)} through ${day(p.until)}. ${canWork} on it only within those days.`);
+  else if (today <= p.until) out.push(`${canWork} on ${client ? "the" : "your"} O-1 through ${day(p.until)}, the last day of the period on ${notice}.`);
+  else out.push(`${period} ended ${day(p.until)}.`);
   if (extended) {
-    out.push(`Your extension was filed ${day(extended)}, before the period ended.`);
+    out.push(`${client ? "The" : "Your"} extension was filed ${day(extended)}, before the period ended.`);
   } else if (today <= p.until) {
     out.push(
       `USCIS generally takes an extension only while the petition is still valid, so it has to be filed by ${day(p.until)}. Each extension is for up to ${O1_EXTENSION_MAX_YEARS} year.`,
     );
   }
   if (today <= p.until) {
-    out.push(`The rule allows admission for up to ${O1_ADMISSION_GRACE_DAYS} days after the period, with no work in them. The date on your I-94 is the one that counts.`);
+    out.push(`The rule allows admission for up to ${O1_ADMISSION_GRACE_DAYS} days after the period, with no work in them. The date on ${client ? "the client's" : "your"} I-94 is the one that counts.`);
   }
-  if (o1PeriodTooLong(c)) out.push(`That's longer than the ${O1_MAX_YEARS} years an O-1 petition can be approved for. Check the dates against your approval notice.`);
+  if (o1PeriodTooLong(c)) out.push(`That's longer than the ${O1_MAX_YEARS} years an O-1 petition can be approved for. Check the dates against ${notice}.`);
   return out;
 }
 

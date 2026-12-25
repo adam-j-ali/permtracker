@@ -44,6 +44,8 @@ interface StatusPayload {
   source: "stored" | "live";
   stale: boolean;
   failure?: string;
+  /** The answer came from USCIS's test system: the admin's demo session (src/lib/uscis/sandboxSession.ts). */
+  sandbox?: boolean;
 }
 
 interface RefusalPayload {
@@ -129,7 +131,9 @@ export function UscisStatusResult({ receipt }: { receipt: string }) {
 
   if (state.kind === "refused") {
     const title =
-      state.httpStatus === 404
+      state.data.reason === "not_staging"
+        ? "Not one of USCIS's test numbers"
+        : state.httpStatus === 404
         ? "USCIS has no case under that number"
         : state.httpStatus === 429
           ? "Too many lookups right now"
@@ -147,7 +151,7 @@ export function UscisStatusResult({ receipt }: { receipt: string }) {
     );
   }
 
-  const { status, source, stale, failure } = state.data;
+  const { status, source, stale, failure, sandbox } = state.data;
   const submitted = longDate(status.submittedAt);
   const modified = longDate(status.modifiedAt);
   // The line and its picture: the form, USCIS's status words and the day. Never the receipt number.
@@ -170,14 +174,17 @@ export function UscisStatusResult({ receipt }: { receipt: string }) {
         ) : null}
       </div>{" "}
 
-      <ShareLine
-        quiet
-        className="border-b-2 border-border p-5 sm:p-6"
-        event="lookup_line_shared"
-        line={shareLine}
-        day={shareDay}
-        picture={<LinePicture spec={share.spec} line={shareLine} file="uscis-status" event="lookup_line_shared" day={shareDay} />}
-      />{" "}
+      {/* A made-up case has nothing to share. */}
+      {sandbox ? null : (
+        <ShareLine
+          quiet
+          className="border-b-2 border-border p-5 sm:p-6"
+          event="lookup_line_shared"
+          line={shareLine}
+          day={shareDay}
+          picture={<LinePicture spec={share.spec} line={shareLine} file="uscis-status" event="lookup_line_shared" day={shareDay} />}
+        />
+      )}{" "}
 
       {stale ? (
         <p className="flex items-start gap-2 border-b-2 border-data-warn bg-data-warn/8 px-5 py-3 text-sm leading-relaxed text-soft sm:px-6">
@@ -245,16 +252,22 @@ export function UscisStatusResult({ receipt }: { receipt: string }) {
       </div>{" "}
 
       <p className="border-t-2 border-border px-5 py-3 text-sm text-muted-foreground sm:px-6">
-        USCIS&apos;s own words, from its Case Status API. Nothing on this panel is
-        estimated. This lookup is stored as{" "}
-        <a href="/privacy#uscis-case-status" className="link">
-          the privacy policy
-        </a>{" "}
-        describes.{" "}
-        <a target="_blank" href={USCIS_STATUS_URL} rel="noopener noreferrer" className="link">
-          Check the same receipt at USCIS
-        </a>
-        .
+        {sandbox ? (
+          <>This answer is from USCIS&apos;s test system, about a made-up case. It isn&apos;t stored.</>
+        ) : (
+          <>
+            USCIS&apos;s own words, from its Case Status API. Nothing on this panel is
+            estimated. This lookup is stored as{" "}
+            <a href="/privacy#uscis-case-status" className="link">
+              the privacy policy
+            </a>{" "}
+            describes.{" "}
+            <a target="_blank" href={USCIS_STATUS_URL} rel="noopener noreferrer" className="link">
+              Check the same receipt at USCIS
+            </a>
+            .
+          </>
+        )}
       </p>
     </section>
   );

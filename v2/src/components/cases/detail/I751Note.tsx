@@ -13,10 +13,10 @@ import { cn } from "@/lib/utils";
 /**
  * Under an I-751 road's first step until the I-751 is filed: when the 90 days to file open, how many are left, or that
  * they've passed, and the public calculator that counts them the same way (one rule, convex/lib/i751Road.ts). Nothing
- * until the day the conditional card ends is in.
+ * until the day the conditional card ends is in. `client` words it for the person managing the case.
  */
-export function I751WindowNote({ caseData, className }: { caseData: Record<string, unknown>; className?: string }): ReactNode {
-  const lines = i751WindowLines(caseData, readerToday(), (d) => longDate(d) ?? d);
+export function I751WindowNote({ caseData, client = false, className }: { caseData: Record<string, unknown>; client?: boolean; className?: string }): ReactNode {
+  const lines = i751WindowLines(caseData, readerToday(), (d) => longDate(d) ?? d, client);
   if (lines.length === 0) return null;
   return (
     <div className={cn("space-y-2 text-base leading-relaxed", className)}>

@@ -31,6 +31,9 @@ const APP_ALLOWED: Record<string, number> = {
   "src/app/api/extension/visa/route.ts": 1,
   // A request body that can't be read refreshes every sample page, as the route did before it took paths.
   "src/app/api/revalidate-uscis-sample/route.ts": 1,
+  // USCIS's demo: the request's own body, unread when it isn't JSON; both answer as if it were empty.
+  "src/app/api/uscis-receipt-check/route.ts": 1,
+  "src/app/api/uscis-sandbox/route.ts": 1,
 };
 
 /** Under src/components, the one deliberate kind: an error screen's own report, which must never throw a second error. */
