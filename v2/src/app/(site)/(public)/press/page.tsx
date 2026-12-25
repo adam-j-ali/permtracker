@@ -10,7 +10,19 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BuildingsIcon, EnvelopeSimpleIcon, FileCsvIcon, GlobeHemisphereWestIcon, IdentificationCardIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
+import {
+  BankIcon,
+  BuildingsIcon,
+  EnvelopeSimpleIcon,
+  FileCsvIcon,
+  GavelIcon,
+  GlobeHemisphereWestIcon,
+  IdentificationCardIcon,
+  MapPinIcon,
+  ScalesIcon,
+  ShieldIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react/ssr";
 
 import { SiteImage } from "@/components/ui/site-image";
 import { CopyButton } from "@/components/badges/BadgeCatalogue";
@@ -28,6 +40,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getEmployerStages } from "@/lib/db/employerStages";
 import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
+import { SOURCE_AGENCIES, type AgencyKey } from "@/lib/sourceAgencies";
 import { getSampleMeta } from "@/lib/db/uscisSample";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -60,10 +73,19 @@ const TOPICS: { slug: PageCardSlug; href: string; name: string; line: string }[]
   { slug: "visa-bulletin", href: "/visa-bulletin", name: "Visa bulletin history", line: "Every cutoff back to 2005" },
 ];
 
+const AGENCY_ICONS: Record<AgencyKey, typeof BuildingsIcon> = {
+  dol: BuildingsIcon,
+  uscis: IdentificationCardIcon,
+  state: GlobeHemisphereWestIcon,
+  justice: GavelIcon,
+  enforcement: ShieldIcon,
+  courts: ScalesIcon,
+  federal: BankIcon,
+  states: MapPinIcon,
+};
+
 const SOURCES = [
-  { icon: BuildingsIcon, name: "Department of Labor", what: "Case status for every pending case, and the quarterly disclosure files" },
-  { icon: GlobeHemisphereWestIcon, name: "State Department", what: "Every monthly visa bulletin" },
-  { icon: IdentificationCardIcon, name: "USCIS", what: "Quarterly processing and inventory data, posted processing times, and the case statuses we sample" },
+  ...SOURCE_AGENCIES.map((a) => ({ icon: AGENCY_ICONS[a.key], name: a.name, what: a.what })),
   { icon: UsersThreeIcon, name: "People's own reports", what: "Green card timelines people share, kept apart from the agencies' figures and marked as self-reported" },
 ];
 

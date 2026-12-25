@@ -33,6 +33,7 @@ import { AnalyticsSwitch } from "./AnalyticsSwitch";
 import { NOT_LEGAL_SERVICES } from "@/lib/constants/about";
 import { SOCIAL_LINKS } from "@/lib/constants/externalLinks";
 import { APP_FOOTER, FOOTER_COLUMNS, FOOTER_LEGAL } from "@/lib/siteMap";
+import { SOURCE_AGENCIES } from "@/lib/sourceAgencies";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { OnetMark } from "@/components/data/OnetMark";
@@ -53,12 +54,7 @@ const SOCIAL_ICONS = {
 const LINK = "text-soft transition-colors hover:text-foreground";
 
 /** The four agencies most figures come from, each linked to its own site. */
-const SOURCE_SITES = [
-  { href: "https://www.dol.gov/agencies/eta/foreign-labor", name: "Department of Labor" },
-  { href: "https://www.uscis.gov", name: "USCIS" },
-  { href: "https://travel.state.gov", name: "State Department" },
-  { href: "https://www.justice.gov/eoir", name: "Immigration courts (EOIR)" },
-] as const;
+const SOURCE_SITES = SOURCE_AGENCIES.flatMap((a) => (a.href ? [{ href: a.href, name: a.name }] : []));
 
 export default function Footer({ audience = "public" }: { audience?: "public" | "app" }) {
   const year = new Date().getFullYear();
