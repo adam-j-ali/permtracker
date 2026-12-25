@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MoreText } from "@/components/data/MoreText";
 import {
   BellRingingIcon,
   BuildingsIcon,
@@ -156,11 +157,16 @@ export default function Page() {
           <CaseLookupForm action="/perm-case-status#watch" label="Your case number" source="alerts-page" buttonLabel="Next" />{" "}
           <OwnNumberLinks own="cases" hash="#watch" className="mt-5" />
         </div>{" "}
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
-          <KeepWhole>
-            {"Wage request and H-1B LCA numbers work in the same box, and so do H-2A, H-2B and CW-1 numbers. On " +
-              "the case's page you can also have your browser notify you, with no email at all. Have several cases?"}
-          </KeepWhole>{" "}
+        <MoreText gist="Wage request, H-1B, H-2 and CW-1 numbers work too." className="mt-4">
+          <p className="text-base leading-relaxed text-soft">
+            <KeepWhole>
+              {"Wage request and H-1B LCA numbers work in the same box, and so do H-2A, H-2B and CW-1 numbers. On " +
+                "the case's page you can also have your browser notify you, with no email at all."}
+            </KeepWhole>
+          </p>
+        </MoreText>{" "}
+        <p className="mt-1 max-w-2xl text-base leading-relaxed text-soft">
+          Have several cases?{" "}
           <a href="#list" className="link">
             Paste them all at once
           </a>

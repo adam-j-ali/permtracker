@@ -44,7 +44,8 @@ export function BoardCaseList({
       preset={preset}
       path={path}
       label={`Search ${nouns} by case number, employer, law firm or job title`}
-      note="Have the number? Type it here: DOL is asked live, and the case's page can email you when it moves. Paste a list of case numbers to see them all at once."
+      note="Have the number? Type it here: DOL is asked live."
+      noteMore="The case's page can email you when it moves. Paste a list of case numbers to see them all at once."
       between={between}
       listId="browse"
       listTitle={`Browse every ${noun} DOL has confirmed`}

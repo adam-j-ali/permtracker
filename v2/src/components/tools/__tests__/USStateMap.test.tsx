@@ -55,7 +55,8 @@ describe("USStateMap", () => {
   it("shows the national summary until a state is read", () => {
     render(<USStateMap states={STATS} />);
     expect(screen.getByText("The whole country")).toBeInTheDocument();
-    expect(screen.getByText(/1,750 PERM filings/)).toBeInTheDocument();
+    // The line that stays open carries the total, and the whole sentence is one tap away.
+    expect(screen.getAllByText(/1,750 PERM filings/).length).toBeGreaterThan(0);
   });
 
   it("previews on hover and clears on leave", () => {
