@@ -36,6 +36,7 @@ import { longDate } from "@convex/lib/months";
 import { workPermitLine } from "@convex/lib/tps";
 import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /**
  * "Which countries have TPS, and until when?" Every country with a TPS designation in force at any time since January
@@ -199,7 +200,8 @@ export default async function TpsPage() {
           <p className="sm:inline">
             <KeepWhole>{`${unreadLine.trim()} ${windowAnswer}`.trim()}</KeepWhole>
           </p>
-        </div>
+        </div>{" "}
+        <AnswerShare line={`${day(today)}: ${answer}`} path="/tps" />
       </header>{" "}
       {/* The drawing leads: every country on one time line, then each in words. */}
       {dated.length > 0 ? (
