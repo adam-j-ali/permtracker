@@ -28,7 +28,7 @@ import { BlockNeighbours } from "@/components/uscis/BlockNeighbours";
 import { BlockSearch } from "@/components/uscis/BlockSearch";
 import { BlockStatusChooser } from "@/components/uscis/BlockStatusChooser";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
-import { keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { BlockFormBars } from "@/components/uscis/BlockFormBars";
@@ -280,6 +280,13 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             <p className="mt-3 text-base">
               <Link href="/uscis-receipt-blocks#receipt-months" className="link inline-flex min-h-11 items-center">
                 See these forms by the month USCIS received them
+              </Link>
+            </p>
+          ) : null}{" "}
+          {forms.some((f) => f.form === "I-485") ? (
+            <p className="text-base">
+              <Link href="/i485-by-field-office" className="link inline-flex min-h-11 items-center">
+                <KeepWhole>{"Each field office's posted I-485 time"}</KeepWhole>
               </Link>
             </p>
           ) : null}{" "}
