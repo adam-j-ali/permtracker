@@ -12,7 +12,6 @@ import type { PolicyNotice } from "@/lib/db/policyNotices";
 import { badgeFill, commentsLine, dateLine, readOn, typeLabel } from "./docText";
 import { dayLabel } from "./format";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { FoldCaret } from "@/components/data/Fold";
 
 /**
  * One document, collapsed to what a reader decides on: the stage, the day,
@@ -57,7 +56,7 @@ export function DocRowView({
   const docket = isDecision && doc.citation?.startsWith("No. ") ? doc.citation : null;
 
   return (
-    <details id={`doc-${doc.documentNumber}`} className="group/fold pol-row group">
+    <details id={`doc-${doc.documentNumber}`} className="pol-row group">
       <summary className="doc-sum">
         <span className="min-w-0 flex-1">
           <span className="pol-head">
@@ -88,8 +87,6 @@ export function DocRowView({
           {posted ? <span className="mt-1 block font-mono text-sm tabular-nums text-soft">{posted}</span> : null}
         </span>{" "}
         <span className="doc-caret mt-1" aria-hidden="true" />
-        {" "}
-        <FoldCaret />
       </summary>{" "}
       <div className="pol-body">
         {/* A ruling's passage is the court's own words, quoted with its punctuation; every other abstract stays a
