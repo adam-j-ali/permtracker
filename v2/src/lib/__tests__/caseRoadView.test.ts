@@ -60,6 +60,19 @@ describe("caseRoadView: which steps", () => {
     expect(r.find((s) => s.id === "i485")?.name).toBe("I-485 or consulate");
   });
 
+  it("dates an asylum case's travel document on the I-589 it came before the I-485 with, and its RFE beside it", () => {
+    const base = { caseBasis: "asylum", caseStatus: "i485", i589FilingDate: "2024-01-05", apFilingDate: "2025-03-03", apApprovalDate: "2025-08-04",
+      rfeEntries: [{ form: "I-131", receivedDate: "2025-05-05" }] };
+    for (const facts of [{}, { asylumDecisionDate: "2025-02-03", i485FilingDate: "2026-02-09" }]) {
+      const steps = caseRoadView({ ...base, ...facts } as never);
+      const [asylum, i485] = [steps.find((s) => s.id === "asylum")!, steps.find((s) => s.id === "i485")!].map((s) => JSON.stringify(s));
+      expect(asylum).toContain("Travel document approved");
+      expect(asylum).toContain("Travel document RFE received");
+      expect(i485).not.toContain("Travel document");
+    }
+    expect(caseRoadView(base as never).find((s) => s.id === "i485")!.state).toBe("ahead");
+  });
+
   it("never offers an asylum case the consulate: an asylee's green card is the I-485, in the US", () => {
     for (const facts of [{}, { i589FilingDate: "2026-01-05" }, { i589FilingDate: "2024-01-05", asylumDecisionDate: "2026-01-05", asylumOfficeOutcome: "granted" }]) {
       expect(caseRoadView({ caseBasis: "asylum", caseStatus: "i485", ...facts }).map((s) => s.name)).toEqual(["Asylum (I-589)", "I-485", "Green card"]);

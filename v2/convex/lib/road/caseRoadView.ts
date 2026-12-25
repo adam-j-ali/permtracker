@@ -5,7 +5,7 @@
  * case); where the case stands is the case's own computed stage (caseStatus), never worked out again here. Pure, and
  * under convex/lib so the server reads the same road the pages draw; src/lib/caseRoadView.ts re-exports it.
  */
-import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, hasNoGreenCard, isEbCategory, petitionFormOf, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
+import { bulletinCategoryOf, caseRoadShown, chargeabilityOf, greenCardPathOf, hasNoGreenCard, isEbCategory, petitionFormOf, travelDocumentOnAsylum, workPermitOnAsylum, type CaseRoad } from "../perm/greenCard";
 import { eta9089Filed, i485Filed, type FiledInput } from "../perm/filed";
 import { casePriorityDate } from "../perm/calculators/priorityDate";
 import { caseTypeOf, type CaseType } from "../perm/workVisa";
@@ -244,7 +244,17 @@ const ASYLUM_WORK_PERMIT: readonly (readonly [field: string, label: string])[] =
   ["eadDenialDate", "Work permit denied"],
   ["eadReceivedDate", "Work permit card received"],
 ];
-const isWorkPermitField = (field: string): boolean => field.startsWith("ead");
+/** The travel document's, moved the same way while it needs no I-485 (travelDocumentOnAsylum). */
+const ASYLUM_TRAVEL_DOCUMENT: readonly (readonly [field: string, label: string])[] = [
+  ["apFilingDate", "Travel document filed"],
+  ["apBiometricsDate", "Travel document biometrics"],
+  ["apApprovalDate", "Travel document approved"],
+  ["apDenialDate", "Travel document denied"],
+  ["apReceivedDate", "Travel document received"],
+];
+/** Whether this case's field is one of a work permit or travel document that sits on its I-589, never its I-485. */
+const sitsOnAsylum = (c: RoadCase, field: string): boolean =>
+  field.startsWith("ead") ? workPermitOnAsylum(c) : /^ap[A-Z]/.test(field) && travelDocumentOnAsylum(c);
 
 /** How the asylum office's decision reads once the case says which way it went (convex/lib/caseOutcomes.ts). */
 const OFFICE_DECIDED: Record<string, string> = { granted: "Asylum granted", referred: "Referred to an immigration judge", denied: "Asylum denied" };
@@ -260,15 +270,14 @@ function asylumEvents(c: RoadCase): readonly (readonly [field: string, label: st
   ];
 }
 
-/** A step's dates on this case: an asylum case's work permit sits on the I-589 it was filed with, never the I-485. */
+/** A step's dates on this case: an asylum case's work permit and travel document sit on the I-589 when they came before the I-485. */
 function eventsOf(c: RoadCase, id: CaseRoadStepId): readonly (readonly [field: string, label: string])[] {
   if (id === "consular") {
     const ground = refusalGroundLabel(c.visaRefusalGround);
     return EVENTS.consular.map(([field, label]) => [field, field === "visaRefusalDate" && ground ? `${label}: ${ground}` : label] as const);
   }
-  const asylum = id === "asylum" ? asylumEvents(c) : [];
-  if ((id !== "asylum" && id !== "i485") || !workPermitOnAsylum(c)) return id === "asylum" ? asylum : EVENTS[id];
-  return id === "asylum" ? [...asylum, ...ASYLUM_WORK_PERMIT] : EVENTS.i485.filter(([field]) => !isWorkPermitField(field));
+  if (id === "asylum") return [...asylumEvents(c), ...[...ASYLUM_WORK_PERMIT, ...ASYLUM_TRAVEL_DOCUMENT].filter(([field]) => sitsOnAsylum(c, field))];
+  return id === "i485" ? EVENTS.i485.filter(([field]) => !sitsOnAsylum(c, field)) : EVENTS[id];
 }
 
 /** A denial on these fields stops the road at its step (PERM's only with no reconsideration or appeal after it). */
@@ -319,13 +328,15 @@ function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: s
     if (e.responseSubmittedDate) out.push({ label: `${name} answered`, date: e.responseSubmittedDate });
   };
   if (id === "perm") entries(c.rfiEntries).forEach((e) => push(e, "RFI"));
-  const onAsylum = workPermitOnAsylum(c);
-  if (id === "asylum" && onAsylum) rfeEntriesOn(entries(c.rfeEntries), "I-765").forEach((e) => push(e, "Work permit RFE"));
+  const permitOnAsylum = workPermitOnAsylum(c);
+  const travelOnAsylum = travelDocumentOnAsylum(c);
+  if (id === "asylum" && permitOnAsylum) rfeEntriesOn(entries(c.rfeEntries), "I-765").forEach((e) => push(e, "Work permit RFE"));
+  if (id === "asylum" && travelOnAsylum) rfeEntriesOn(entries(c.rfeEntries), "I-131").forEach((e) => push(e, "Travel document RFE"));
   if (id === "i140" || id === "i130" || id === "i485") {
     const i485 = dateOf(c, "i485FilingDate");
     for (const e of entries(c.rfeEntries)) {
       const named = namedRfeForm(e);
-      if (onAsylum && named === "I-765") continue;
+      if ((permitOnAsylum && named === "I-765") || (travelOnAsylum && named === "I-131")) continue;
       if (named === "I-730") continue;
       const onI485 = named ? !PETITION_RFE_FORMS.has(named) : !!i485 && !!e.receivedDate && e.receivedDate >= i485;
       if ((id === "i485") === onI485) push(e, named === "I-765" ? "Work permit RFE" : named === "I-131" ? "Travel document RFE" : named === "I-129F" ? "Fiancé(e) petition RFE" : "RFE");
@@ -611,9 +622,8 @@ function greenCardStepStates(c: RoadCase, steps: readonly CaseRoadStepId[], road
     const v = c[field];
     return typeof v === "string" && v.trim() !== "";
   };
-  // An asylum applicant's work permit is filed on the I-589, so it never says an I-485 was filed.
-  const onAsylum = workPermitOnAsylum(c);
-  const own = (id: CaseRoadStepId) => (STARTS[id] ?? []).some((f) => has(f) && !(onAsylum && id === "i485" && isWorkPermitField(f))) || startedByNumber(c, id) || noticeEvents(c, id).length > 0;
+  // An asylum case's work permit or travel document that came before the I-485 never says an I-485 was filed.
+  const own = (id: CaseRoadStepId) => (STARTS[id] ?? []).some((f) => has(f) && !(id === "i485" && sitsOnAsylum(c, f))) || startedByNumber(c, id) || noticeEvents(c, id).length > 0;
   const consular = c.greenCardPath === "consular";
   const decided = new Set<CaseRoadStepId>();
   const filed = new Set<CaseRoadStepId>();

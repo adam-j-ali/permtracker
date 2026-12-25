@@ -67,6 +67,8 @@ READY = ("my case's status", "a calculator", "how long it takes")
 #: Near the top but under it, where moving up a few places brings the most new clicks for the work.
 NEAR = (4.0, 15.0)
 NEAR_TOP = 10
+#: The first three results: an average position of 3 or better.
+TOP_THREE = 3.0
 
 
 def intent_of(query: str) -> str:
@@ -152,6 +154,11 @@ def segment_rows(day: str, kind: str, api_rows: list[dict], keep: int | None = N
     return out
 
 
+def top_three(totals: dict) -> int:
+    """How many searches, each seen MIN_IMPRESSIONS times or more in the week, we averaged a place in the first three for."""
+    return sum(1 for shown, _, weighted in totals.values() if shown >= MIN_IMPRESSIONS and 0 < weighted / shown <= TOP_THREE)
+
+
 def _weeks(rows: list[dict], key: str, this_from: str, last_from: str, end: str) -> tuple[dict, dict]:
     """Each key's [impressions, clicks, impressions times position] in the week before and in this week."""
     before: dict[str, list] = {}
@@ -221,7 +228,7 @@ def weekly(pages: list[dict], end: str, queries: list[dict] = ()) -> dict:
         "impressions": [total(before, 0), total(now, 0)], "clicks": [total(before, 1), total(now, 1)],
         "lost": lost, "gained": gained, "queriesLost": queries_lost, "queriesGained": queries_gained,
         "intents": intent_groups(queries_before, queries_now), "nearWins": near_wins(queries_now),
-        "lowClickThrough": low_click_through(now),
+        "lowClickThrough": low_click_through(now), "topThree": [top_three(queries_before), top_three(queries_now)],
     }
 
 

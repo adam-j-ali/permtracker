@@ -24,7 +24,7 @@ const PARTS = [
 
 const WAGE_PARTS = [
   PARTS[0],
-  { key: "decided", word: "Closed", fill: "bg-foreground/60" },
+  { key: "decided", word: "Closed", fill: "bg-data-info" },
 ] as const;
 
 /** One day of wage requests: filed, and how many of them DOL still has. */

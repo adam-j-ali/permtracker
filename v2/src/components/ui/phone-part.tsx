@@ -19,7 +19,7 @@ export function PhonePart({ title, line, className, row = false, children }: {
       className={cn("max-sm:border-y-2 max-sm:border-border", row && "max-sm:mt-3 max-sm:border-t-0", className)}
       title={
         <span className="min-w-0 flex-1 py-2">
-          <span className="block font-heading text-lg font-bold">{title}</span>
+          <span className="block font-heading text-lg font-bold">{title}</span>{" "}
           {line ? <span className="block text-base leading-snug text-soft">{line}</span> : null}
         </span>
       }

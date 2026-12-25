@@ -34,7 +34,7 @@ import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirHearingLinks } from "@/lib/db/eoirHearingLinks";
 import { courtNames } from "@/lib/db/eoirDecisions";
 import { APPEALS_PATH } from "@/lib/eoirAppeals";
-import { COURTS_PATH, COURT_NAMED, courtAddress, courtHeading as heading, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, type ShownCourt } from "@/lib/eoirCourts";
+import { COURTS_PATH, COURT_NAMED, courtAddress, courtHeading as heading, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, waitRows, type ShownCourt } from "@/lib/eoirCourts";
 import { firstThatFits } from "@/lib/describe";
 import { hearingCourtsFor } from "@/lib/eoirHearingLinks";
 import { formatInt, formatShare } from "@/lib/format";
@@ -121,6 +121,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
   // A decided year opens in the search; the search counts decisions, so received years open nothing.
   const yearRows = (series: Record<string, number>, tone: BarRow["tone"], href?: (y: string) => string | undefined): BarRow[] =>
     years.map((y) => ({ key: y, label: `FY${y}`, value: series[y] ?? 0, text: formatInt(series[y] ?? 0), tone, href: href?.(y) }));
+  const waitingFor = waitRows(c);
   const sameState = courts.filter((x) => x.state && x.state === c.state && x.slug !== c.slug).slice(0, 6);
   const name = heading(c);
   const atCourt = judgesDoc ? judgesAt(shownJudges(judgesDoc), c.code) : [];
@@ -210,6 +211,26 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
             <CourtClock courts={[{ slug: c.slug, title: c.title, median: c.median_days }]} fy={doc.fy} fixed={c.slug} />
           </div>
         </section>
+      ) : null}{" "}
+      {waitingFor.length > 0 ? (
+        <FigurePlate
+          title="How long the cases waiting here have been open"
+          subject={`${formatInt(waitingFor.reduce((a, r) => a + r.n, 0))} cases on ${asOf}`}
+          caption="Each case waiting at this court, by the whole years since the first court received it."
+          source="Justice Department, EOIR case data"
+          className="mt-10"
+        >
+          <BarRows
+            rows={waitingFor.map((r) => ({
+              key: r.key,
+              label: r.label,
+              value: r.n,
+              text: `${formatInt(r.n)} (${formatShare(r.share)})`,
+              tone: "yellow",
+            }))}
+            label="Cases waiting, by how long each has been open"
+          />
+        </FigurePlate>
       ) : null}{" "}
       {hearings && hearingCourts.length > 0 ? (
         <HearingLinks doc={hearings} courts={hearingCourts} className="mt-12 scroll-mt-28" />

@@ -40,16 +40,16 @@ export const TYPED_MEASUREMENTS: readonly TypedMeasurement[] = [
   {
     name: "FAMILY_SIZE",
     file: "src/lib/greenCardLine.ts",
-    source: "DHS Yearbook of Immigration Statistics, Table 7, FY2023 and FY2024",
-    recheckBy: "2026-12-31",
-    next: "check for the FY2025 Yearbook's Table 7 and widen the range with it",
+    source: "DHS Yearbook of Immigration Statistics, Table 7, FY2023 and FY2024; FY2025's wasn't out when looked for on Dec 25 2026",
+    recheckBy: "2027-06-30",
+    next: "check ohss.dhs.gov for the FY2025 Yearbook's Table 7 (FY2024's file is dated June 4 2026) and widen the range with it",
   },
   {
     name: "ADJUSTMENT_SHARE",
     file: "src/lib/greenCardLine.ts",
-    source: "DHS Yearbook of Immigration Statistics, Table 7, FY2023 and FY2024",
-    recheckBy: "2026-12-31",
-    next: "check for the FY2025 Yearbook's Table 7 and widen the range with it",
+    source: "DHS Yearbook of Immigration Statistics, Table 7, FY2023 and FY2024; FY2025's wasn't out when looked for on Dec 25 2026",
+    recheckBy: "2027-06-30",
+    next: "check ohss.dhs.gov for the FY2025 Yearbook's Table 7 (FY2024's file is dated June 4 2026) and widen the range with it",
   },
   {
     name: "ESTIMATE_ACCURACY",
@@ -172,10 +172,10 @@ export const TYPED_MEASUREMENTS: readonly TypedMeasurement[] = [
     name: "FALLBACK_BASELINE_DENIAL_PCT",
     file: "src/lib/entityPage.ts",
     source:
-      "unsourced, measure by 2026-12-31: DOL's denial rate as typed in the code by Oct 1 2026 (7369a3272), with no " +
-      "period or day; shown only when the aggregate document can't be read",
-    recheckBy: "2026-12-31",
-    next: "measure the denial rate over the last 12 months of decisions (convex/lib/approval.ts's rule) and type it with its period",
+      "13,090 denied of 412,112 decided in perm_cases, Oct 1 2023 to Sep 30 2026, counted Dec 25 2026 and equal to the " +
+      "disclosure document's risk.baseline that day; shown only when that document can't be read",
+    recheckBy: "2027-02-28",
+    next: "type risk.baseline again once DOL's FY2027 Q1 file is loaded (due about February 2027), with its period",
   },
   {
     name: "WAGE_STEPS",
@@ -278,6 +278,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/lib/queueAhead.ts", CUT_OFF, "ANOMALY_RATIO"),
   ...not("src/lib/reportedCases.ts", FLOOR, "MEDIAN_FROM"),
   ...not("src/lib/scorecard/alarms.ts", OUR_WORK, "BACKTEST_DAYS"),
+  ...not("src/lib/scorecard/score.ts", CUT_OFF, "MAX_OPEN_SHARE"),
   ...not("src/lib/sponsorFinder.ts", "the approval-rate choices a search offers (90, 95 and 99%): a picker's steps", "RATE_STEPS"),
   ...not("src/lib/sponsorFinder.ts", CUT_OFF, "TRANSFER_SHARE", "SENIOR_SHARE"),
   ...not("src/lib/sponsorProfile.ts", FLOOR, "SPONSOR_SHARE_MIN"),

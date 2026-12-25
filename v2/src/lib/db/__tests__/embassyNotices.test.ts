@@ -9,8 +9,8 @@ vi.mock("../client", () => ({ rows, one: vi.fn(), exec: vi.fn() }));
 const { getEmbassyNotices } = await import("../consularPosts");
 
 describe("the embassies this site reads", () => {
-  it("names twenty, each speaking for consulates keyed as the consulate pages are", () => {
-    expect(EMBASSIES).toHaveLength(20);
+  it("names twenty-six, each speaking for consulates keyed as the consulate pages are", () => {
+    expect(EMBASSIES).toHaveLength(26);
     for (const e of EMBASSIES) {
       expect(e.posts.length).toBeGreaterThan(0);
       for (const p of e.posts) expect(p).toBe(p.trim().toLowerCase());

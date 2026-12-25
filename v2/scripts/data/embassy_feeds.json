@@ -1,5 +1,5 @@
 {
-  "about": "The embassies whose visa notices are read in a browser (ingest_embassy_notices.py), the 20 consulates that issued the most employment-based immigrant visas from March 2025 to February 2026 in State's monthly files (Manila 7,523 down to Lagos 433). Each feed is WordPress's own feed of the site's Visas category. posts: the consulate pages' keys, the issuance tables' group_key of the post's name. tz: the embassy's own time zone, for the day a notice was posted.",
+  "about": "The embassies whose visa notices are read in a browser (ingest_embassy_notices.py), the 20 consulates that issued the most employment-based immigrant visas from March 2025 to February 2026 in State's monthly files (Manila 7,523 down to Lagos 433), and six more that round out the 16 that issued the most immigrant visas of every kind in the same months (Santo Domingo 44,210 to Cairo 7,999). Each feed is WordPress's own feed of the site's Visas category. posts: the consulate pages' keys, the issuance tables' group_key of the post's name. tz: the embassy's own time zone, for the day a notice was posted.",
   "path": "/category/visas/feed/",
   "embassies": [
     {"code": "ph", "host": "ph.usembassy.gov", "name": "U.S. Embassy in the Philippines", "posts": [ "manila" ], "tz": "Asia/Manila"},
@@ -21,6 +21,12 @@
     {"code": "np", "host": "np.usembassy.gov", "name": "U.S. Embassy in Nepal", "posts": [ "kathmandu" ], "tz": "Asia/Kathmandu"},
     {"code": "tr", "host": "tr.usembassy.gov", "name": "U.S. Embassy and Consulates in Türkiye", "posts": [ "ankara" ], "tz": "Europe/Istanbul"},
     {"code": "ait", "host": "www.ait.org.tw", "name": "American Institute in Taiwan", "posts": [ "ait taipei" ], "tz": "Asia/Taipei"},
-    {"code": "ng", "host": "ng.usembassy.gov", "name": "U.S. Embassy and Consulate in Nigeria", "posts": [ "lagos" ], "tz": "Africa/Lagos"}
+    {"code": "ng", "host": "ng.usembassy.gov", "name": "U.S. Embassy and Consulate in Nigeria", "posts": [ "lagos" ], "tz": "Africa/Lagos"},
+    {"code": "do", "host": "do.usembassy.gov", "name": "U.S. Embassy in the Dominican Republic", "posts": [ "santo domingo" ], "tz": "America/Santo_Domingo"},
+    {"code": "bd", "host": "bd.usembassy.gov", "name": "U.S. Embassy in Bangladesh", "posts": [ "dhaka" ], "tz": "Asia/Dhaka"},
+    {"code": "sv", "host": "sv.usembassy.gov", "name": "U.S. Embassy in El Salvador", "posts": [ "san salvador" ], "tz": "America/El_Salvador"},
+    {"code": "jm", "host": "jm.usembassy.gov", "name": "U.S. Embassy in Jamaica", "posts": [ "kingston" ], "tz": "America/Jamaica"},
+    {"code": "et", "host": "et.usembassy.gov", "name": "U.S. Embassy in Ethiopia", "posts": [ "addis ababa" ], "tz": "Africa/Addis_Ababa"},
+    {"code": "eg", "host": "eg.usembassy.gov", "name": "U.S. Embassy in Egypt", "posts": [ "cairo" ], "tz": "Africa/Cairo"}
   ]
 }

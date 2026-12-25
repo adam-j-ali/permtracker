@@ -1547,15 +1547,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}{" "}
           {sampleSection}{" "}
           {sampleShown ? null : waitsPart}{" "}
-          {/* Read and empty for this form: say why, so a missing part never looks like none were filed. */}
-          {sample && !sampleShown && !paperDoc ? (
-            <p className="mt-6 max-w-3xl text-base leading-relaxed">
-              <KeepWhole>{`Our daily sample has no figures by filing month for the ${page.form}. It counts months for online (IOE) filings only, and paper filings by receipt block.`}</KeepWhole>{" "}
-              <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center font-bold">
-                See the receipt blocks
-              </Link>
-            </p>
-          ) : null}{" "}
           {/* People who filed theirs, right under where USCIS has got: what's around a reader's own case comes
               before the long record. */}
           {reported}{" "}
@@ -2043,7 +2034,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <KeepWhole>{`USCIS posts no processing time for the ${page.form} on its processing-times page, and its quarterly workbook gives no median for it. The counts above are what it does publish.`}</KeepWhole>
           </p>
         </FinePrint>
-      ) : (
+      ) : categories.length > 0 ? (
         <FinePrint summary="Why USCIS's own case page shows a different time" className="mt-2">
           <p className="max-w-2xl text-base leading-relaxed">
             The median is the time half of the cases USCIS finished in a quarter took, over every category together. Its
@@ -2055,7 +2046,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             <KeepWhole>{"sets them side by side for the I-140."}</KeepWhole>
           </p>
         </FinePrint>
-      )}{" "}
+      ) : null}{" "}
         </>
       }
       questions={

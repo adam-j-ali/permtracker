@@ -14,6 +14,7 @@ import {
   BuildingsIcon,
   EnvelopeSimpleIcon,
   FileCsvIcon,
+  GavelIcon,
   GlobeHemisphereWestIcon,
   IdentificationCardIcon,
   UsersThreeIcon,
@@ -105,6 +106,13 @@ const MORE_DATA: { href: string; name: string; line: string; cite: string; Icon:
     name: "Timelines people report",
     line: "How long each green card step took for the cases people shared, as medians and counts, each person once.",
     cite: "Say the figures are self-reported to PERM Tracker and unchecked, and give the number of cases behind them.",
+  },
+  {
+    href: "/immigration-courts",
+    Icon: GavelIcon,
+    name: "Immigration court figures",
+    line: "Cases waiting, received and decided at every immigration court, how the decisions ended, and each judge's record, counted from the case file the Justice Department publishes each month.",
+    cite: "Name EOIR, the Justice Department's immigration courts, as the source of the file and PERM Tracker as who counted it, and give the date of the file.",
   },
 ];
 
@@ -213,13 +221,13 @@ export default async function PressPage() {
 
       <section aria-labelledby="press-more" className="mt-20">
         <h2 id="press-more" className="font-heading text-2xl font-bold sm:text-3xl">
-          USCIS figures and people&apos;s reports
+          USCIS, the courts and people&apos;s reports
         </h2>{" "}
         <p className="mt-3 max-w-2xl text-lg leading-relaxed text-soft">
-          The site also carries USCIS&apos;s own figures and our daily check of USCIS&apos;s case pages. It carries what
-          people report about their own cases too. Each page labels its kind and dates every figure.
+          The site also carries USCIS&apos;s own figures, our daily check of USCIS&apos;s case pages and the immigration
+          courts&apos; case file. It carries what people report about their own cases too. Each page labels its kind and dates every figure.
         </p>{" "}
-        <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3 [&>*]:min-w-0">
+        <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
           {MORE_DATA.map((d) => (
             <li key={d.href} className="flex flex-col border-2 border-border bg-card p-5 shadow-hard-sm">
               <d.Icon aria-hidden="true" weight="duotone" className="mb-3 size-14 text-primary-ink" />{" "}

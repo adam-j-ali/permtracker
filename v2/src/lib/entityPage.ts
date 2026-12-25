@@ -16,8 +16,13 @@ import { listByKind, PRERENDERED_ENTITY_HEAD } from "@/lib/db/entities";
 import type { DatasetFreshness } from "@/lib/db/publicData";
 import { isNeutralPath } from "@/lib/privacy/withheld";
 
-/** DOL's own denial rate, used when the aggregate document cannot be read. */
-export const FALLBACK_BASELINE_DENIAL_PCT = 2.57;
+/**
+ * DOL's own denial rate, used when the aggregate document can't be read: denied over certified plus denied
+ * (convex/lib/approval.ts), 13,090 of 412,112, over DOL's decisions from October 1 2023 to September 30 2026. That's the
+ * window the employer, firm and job records beside it cover, and the document's own `risk.baseline`. The last 12 months
+ * alone, October 2025 to September 2026, are 5,615 of 164,892, 3.41%. Measured December 25 2026.
+ */
+export const FALLBACK_BASELINE_DENIAL_PCT = 3.18;
 
 /**
  * The slugs prerendered at build: the head of the kind's ranking, read from

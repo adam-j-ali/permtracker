@@ -8,10 +8,24 @@ import { slugify } from "@/lib/entitySlug";
 
 export type OutcomeKey = "removal" | "protection" | "relief" | "voluntary_departure" | "terminated" | "other";
 
+/** How long a pending case has waited: the loader's keys (scripts/ingest_eoir_courts.py, WAIT_BANDS), in order. */
+export const WAIT_BANDS = [
+  { key: "under_1", label: "Under a year" },
+  { key: "1_to_2", label: "1 to 2 years" },
+  { key: "2_to_3", label: "2 to 3 years" },
+  { key: "3_to_5", label: "3 to 5 years" },
+  { key: "5_plus", label: "5 years or more" },
+] as const;
+
+export type WaitBand = (typeof WAIT_BANDS)[number]["key"];
+
 export type EoirOutcomes = Record<OutcomeKey, number>;
 
 export interface EoirFigures {
   pending: number;
+  /** The pending cases by whole years since each began (WAIT_BANDS); absent before the loader counted them, null under
+   * its smallest count. */
+  pending_by_wait?: Record<WaitBand, number> | null;
   received_by_fy: Record<string, number>;
   completed_by_fy: Record<string, number>;
   /** Null under the loader's smallest count for a median. */
@@ -32,6 +46,14 @@ export interface EoirCourt extends EoirFigures {
   street?: string | null;
   zip?: string | null;
   phone?: string | null;
+}
+
+/** A court's waiting cases by how long each has been open; empty when the loaded document doesn't count them. */
+export function waitRows(c: Pick<EoirFigures, "pending_by_wait">): { key: WaitBand; label: string; n: number; share: number }[] {
+  const by = c.pending_by_wait;
+  if (!by) return [];
+  const all = WAIT_BANDS.reduce((a, b) => a + (by[b.key] ?? 0), 0);
+  return all > 0 ? WAIT_BANDS.map((b) => ({ key: b.key, label: b.label, n: by[b.key] ?? 0, share: (by[b.key] ?? 0) / all })) : [];
 }
 
 /** A court's address on one line, only when it has a street: a city alone would point the map at the city. */

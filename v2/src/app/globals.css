@@ -1341,9 +1341,10 @@ html:has(.chapter-ground) {
 .nof-calendar .nof-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .nof-calendar .nof-day:nth-child(7n+8) { border-right: none; }
 .nof-calendar .nof-day.empty { color: transparent; }
-.nof-calendar .nof-day.outside { background: var(--muted); color: var(--muted-foreground); }
+.nof-calendar .nof-day.outside { background: transparent; color: var(--muted-foreground); }
 .nof-calendar .nof-day.posted { background: var(--stage-recruitment); color: #fff; font-weight: 700; }
-.nof-calendar .nof-day.weekend { background: transparent; color: var(--muted-foreground); font-style: italic; }
+/* Greyed: a weekend or federal holiday, which the posting count leaves out. */
+.nof-calendar .nof-day.weekend { background: var(--muted); color: var(--muted-foreground); font-style: italic; }
 /* NOF calendar tooltips */
 .nof-calendar .nof-day[data-tooltip] { position: relative; cursor: default; }
 .nof-calendar .nof-day[data-tooltip]::after {

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { longDate } from "@convex/lib/months";
 import { deniedFiling, type DeniedFiling, type DeniedFilingForm, type DeniedOf } from "@convex/lib/perm/calculators/deniedFiling";
+import { caseBasisOf } from "@convex/lib/perm/greenCard";
 import { MOTION_DAYS, MOTION_MAIL_DAYS } from "@convex/lib/perm/calculators/motionDeadline";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
@@ -24,8 +25,11 @@ const STAY = "Ask a lawyer about the right to stay and work now, and before any 
 
 type Item = { title: string; body: string; link?: { href: string; text: string }; motion?: true };
 
-/** The ways on, each from the regulation deniedFiling.ts quotes. */
-function waysOn({ form, review, revoked }: DeniedFiling, over: boolean): Item[] {
+/**
+ * The ways on, each from the regulation deniedFiling.ts quotes. `onAsylum`: an asylum case's travel document is advance
+ * parole or a refugee travel document, and only the second can be appealed (8 CFR 223.2(g)), so both are said.
+ */
+function waysOn({ form, review, revoked }: DeniedFiling, over: boolean, onAsylum: boolean): Item[] {
   const items: Item[] = [];
   if (review === "hearing") {
     items.push({
@@ -55,6 +59,8 @@ function waysOn({ form, review, revoked }: DeniedFiling, over: boolean): Item[] 
   }
   if (form === "I-751") {
     items.push({ title: "There's no appeal", body: "An immigration judge can go over the denial in removal proceedings, where the government has to show it was right." });
+  } else if (form === "I-131" && onAsylum) {
+    items.push({ title: "An appeal, for a refugee travel document", body: `A denied refugee travel document can be appealed on Form I-290B, within the same ${MOTION_DAYS} days. A denied advance parole request can't be.` });
   } else if (review === "motion") {
     items.push({ title: "There's no appeal", body: form === "I-131" ? "A denied advance parole request can't be appealed. A denied reentry permit or refugee travel document can." : `A denied ${form} can't be appealed.` });
   }
@@ -97,7 +103,7 @@ export function FilingDeniedNote({ caseData, of = "case", className }: { caseDat
         </p>
       ) : null}{" "}
       <ul className="mt-3 space-y-3">
-        {waysOn(denied, over).map((i) => (
+        {waysOn(denied, over, caseBasisOf(caseData as Parameters<typeof caseBasisOf>[0]) === "asylum").map((i) => (
           <li key={i.title}>
             <span className="block font-semibold">{i.title}</span>{" "}
             <span className="block">

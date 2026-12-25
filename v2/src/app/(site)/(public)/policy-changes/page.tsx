@@ -222,8 +222,8 @@ export default async function PolicyChangesPage() {
                 <DocRow key={d.documentNumber} doc={d} today={today} comments={comments.get(d.documentNumber)} explainer={explainers.get(d.documentNumber)} />
               ))}
             </div>{" "}
-            {/* A phone pages it; a wide screen shows the lot, and every row stays in the HTML. */}
-            <ListPages listId="register-list" total={feed.register.length} perPage={Math.max(1, feed.register.length)} phonePerPage={6} paramKey="register" noun="documents" />
+            {/* Paged at every width; every row stays in the HTML. */}
+            <ListPages listId="register-list" total={feed.register.length} perPage={10} phonePerPage={6} paramKey="register" noun="documents" />
           </section>{" "}
 
           <section className="mt-12" id="agencies">
@@ -286,8 +286,8 @@ export default async function PolicyChangesPage() {
                   <DocRow key={d.documentNumber} doc={d} today={today} explainer={explainers.get(d.documentNumber)} />
                 ))}
               </div>{" "}
-              {/* A phone pages it; a wide screen shows the lot, and every row stays in the HTML. */}
-              <ListPages listId="bills-list" total={feed.bills.length} perPage={Math.max(1, feed.bills.length)} phonePerPage={6} paramKey="congress" noun="bills" />
+              {/* Paged at every width; every row stays in the HTML. */}
+              <ListPages listId="bills-list" total={feed.bills.length} perPage={10} phonePerPage={6} paramKey="congress" noun="bills" />
               </PhoneFold>
             </section>
           ) : null}

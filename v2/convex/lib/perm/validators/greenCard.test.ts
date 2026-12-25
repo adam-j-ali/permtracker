@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateGreenCard } from "./greenCard";
+import { earliestGreenCardDays, validateGreenCard } from "./greenCard";
 import { validateCase } from "./validateCase";
 import { mapToValidatorFormat } from "../utils/fieldMapper";
 
@@ -135,6 +135,21 @@ describe("dates across the green card's steps", () => {
       expect.arrayContaining(["V-GC-29:ead_filing_date", "V-GC-29:ap_filing_date"]),
     );
     expect(ids({ i485_filing_date: "2026-03-02", ead_filing_date: "2026-03-02", ap_filing_date: "2026-03-02" })).toEqual([]);
+  });
+
+  it("allows an asylee's work permit filed on the I-589, years before the I-485", () => {
+    const asylee = { case_basis: "asylum", asylum_decision_date: "2025-02-03", ead_filing_date: "2024-06-10", i485_filing_date: "2026-02-09" } as const;
+    expect(ids(asylee)).toEqual([]);
+    // The date box offers the same days a save takes.
+    expect(earliestGreenCardDays(asylee).ead_filing_date).toBeUndefined();
+    expect(ids({ ...asylee, case_basis: "family" })).toContain("V-GC-29:ead_filing_date");
+  });
+
+  it("allows an asylum case's travel document before the I-485, and still holds every other road's to it", () => {
+    const asylee = { case_basis: "asylum", asylum_decision_date: "2025-02-03", ap_filing_date: "2025-03-03", i485_filing_date: "2026-02-09" } as const;
+    expect(ids(asylee)).toEqual([]);
+    expect(earliestGreenCardDays(asylee).ap_filing_date).toBeUndefined();
+    for (const case_basis of ["family", "employment", "k1"] as const) expect(ids({ ...asylee, case_basis }), case_basis).toContain("V-GC-29:ap_filing_date");
   });
 
   it("refuses a card made before the I-485's approval or the entry on the immigrant visa", () => {

@@ -31,7 +31,7 @@ import {
   type QueueDating,
 } from "@/lib/perm";
 import { i140PremiumCounts, premiumDeadline } from "@convex/lib/perm/calculators/premiumClock";
-import { workPermitOnAsylum } from "@convex/lib/perm/greenCard";
+import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { casePlaceHref } from "@/lib/placeInLine";
 import type { PlanAnswer, PlanCategory, PlanCountry, PlanQuery } from "@/lib/planQuery";
@@ -730,7 +730,7 @@ export function receiptCompare(
         : r.form === "I-140"
           ? i140Usual(c ? fieldsOf(c) : null, filedOnCase)
           : r.form === "I-131"
-            ? apUsual(ctx.plan)
+            ? (c && travelDocumentOnAsylum(c) ? null : apUsual(ctx.plan))
             : null;
   if (!usual) return null;
   const own = ownDays(filed, decidedOnCase, ctx.today);

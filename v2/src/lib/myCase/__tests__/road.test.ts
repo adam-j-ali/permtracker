@@ -211,7 +211,28 @@ describe("an asylum road", () => {
     expect(asylum.folds?.[0]).toMatchObject({ key: "ead", title: "Work permit (I-765)" });
     expect(adjustment.state).toBe("ahead");
     expect([...adjustment.numbers, ...adjustment.dates].filter((f) => f.field.startsWith("ead"))).toEqual([]);
-    expect(adjustment.folds?.map((f) => f.key)).toEqual(["ap", "more"]);
+    expect(adjustment.folds?.map((f) => f.key)).toEqual(["more"]);
+  });
+
+  it("keeps a travel document asked for before the I-485 on the asylum step, and never lights the I-485 for it", () => {
+    const r = myCaseRoad({ caseBasis: "asylum", i589FilingDate: "2023-03-01", apReceiptNumber: "IOE0000000013", apFilingDate: "2024-08-02", apApprovalDate: "2024-12-02" });
+    const [asylum, adjustment] = [r.steps[0]!, r.steps[1]!];
+    expect([asylum.state, adjustment.state]).toEqual(["now", "ahead"]);
+    expect(asylum.numbers.map((n) => n.field)).toContain("apReceiptNumber");
+    expect(asylum.dates.find((d) => d.field === "apApprovalDate")?.value).toBe("2024-12-02");
+    expect(asylum.folds?.map((f) => f.key)).toEqual(["ead", "ap"]);
+    expect([...adjustment.numbers, ...adjustment.dates].filter((f) => /^ap[A-Z]/.test(f.field))).toEqual([]);
+  });
+
+  it("puts the travel document on the I-485 once the case holds one, unless it was filed before it, each paper by its own day", () => {
+    const base = { caseBasis: "asylum", i589FilingDate: "2023-03-01", asylumDecisionDate: "2025-01-10", i485FilingDate: "2026-02-01" };
+    const on = (c: Record<string, unknown>, field: string) => myCaseRoad(c).steps.filter((s) => s.numbers.some((n) => n.field === field)).map((s) => s.key);
+    expect(on(base, "apReceiptNumber")).toEqual(["adjustment"]);
+    expect(on({ ...base, apFilingDate: "2026-02-01" }, "apReceiptNumber")).toEqual(["adjustment"]);
+    const mixed = { ...base, apFilingDate: "2025-03-03", eadFilingDate: "2026-02-01" };
+    expect(on(mixed, "apReceiptNumber")).toEqual(["asylum"]);
+    expect(on(mixed, "eadReceiptNumber")).toEqual(["adjustment"]);
+    expect(on({ caseBasis: "employment", ebCategory: "EB-2", greenCardPath: "adjustment", apFilingDate: "2023-08-01" }, "apReceiptNumber")).toEqual(["adjustment"]);
   });
 
   it("puts the work permit on the I-485 once the case holds one, unless it was filed before it", () => {

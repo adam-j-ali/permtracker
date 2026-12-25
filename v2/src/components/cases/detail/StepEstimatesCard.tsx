@@ -18,7 +18,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { biometricsEstimate, stepEstimates, type EstimateCaseDates, type EstimateStep } from "@/lib/caseStepEstimates";
 import { readerToday } from "@/lib/readerToday";
 import { caseMonthSentence } from "@/lib/uscisMonthPace";
-import { workPermitOnAsylum } from "@convex/lib/perm/greenCard";
+import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { useStepFigures } from "@/hooks/useStepFigures";
 
 const STEPS: readonly { step: EstimateStep; title: string }[] = [
@@ -54,8 +54,8 @@ export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates & 
           <p className="text-sm text-soft">Reading the figures&hellip;</p>
         ) : (
           // The travel document only on a case that applied for one; any step the figures don't carry is left out.
-          // A work permit filed on an I-589 is another category than the one these times are for.
-          STEPS.filter(({ step }) => !(step === "ead" && workPermitOnAsylum(caseData)) && (step !== "ap" || Boolean(caseData.apFilingDate || (caseData as Record<string, unknown>).apReceiptNumber)) && Boolean(figures.steps[step])).map(({ step, title }) => (
+          // An asylum case's papers filed before its I-485 are other categories than the ones these times are for.
+          STEPS.filter(({ step }) => !(step === "ead" && workPermitOnAsylum(caseData)) && !(step === "ap" && travelDocumentOnAsylum(caseData)) && (step !== "ap" || Boolean(caseData.apFilingDate || (caseData as Record<string, unknown>).apReceiptNumber)) && Boolean(figures.steps[step])).map(({ step, title }) => (
             <div key={step} className="space-y-2">
               <h3 className="text-sm font-semibold">
                 <KeepWhole>{title}</KeepWhole>

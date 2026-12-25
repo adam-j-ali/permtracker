@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { courtAddress, courtTitle, outcomeRows, shownCourts, type EoirCourt, type EoirDoc } from "../eoirCourts";
+import { courtAddress, courtTitle, outcomeRows, waitRows, shownCourts, type EoirCourt, type EoirDoc } from "../eoirCourts";
 
 const court = (code: string, name: string, pending: number, done = 10): EoirCourt => ({
   code,
@@ -83,6 +83,15 @@ describe("shownCourts", () => {
   it("ranks by cases waiting, most first", () => {
     const got = shownCourts(doc([court("A", "A COURT", 1), court("B", "B COURT", 7), court("C", "C COURT", 3)]));
     expect(got.map((c) => [c.code, c.rank])).toEqual([["B", 1], ["C", 2], ["A", 3]]);
+  });
+});
+
+describe("waitRows", () => {
+  it("gives every band in order with its share, and nothing before the loader counts them", () => {
+    const rows = waitRows({ pending_by_wait: { under_1: 5, "1_to_2": 2, "2_to_3": 0, "3_to_5": 2, "5_plus": 1 } });
+    expect(rows.map((r) => [r.key, r.n, r.share])).toEqual([["under_1", 5, 0.5], ["1_to_2", 2, 0.2], ["2_to_3", 0, 0], ["3_to_5", 2, 0.2], ["5_plus", 1, 0.1]]);
+    expect(waitRows({})).toEqual([]);
+    expect(waitRows({ pending_by_wait: null })).toEqual([]);
   });
 });
 

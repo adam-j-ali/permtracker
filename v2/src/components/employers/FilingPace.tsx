@@ -54,7 +54,7 @@ export function FilingPace({
               <span className="w-[6ch] shrink-0 text-right font-mono text-base font-bold tabular-nums">{formatInt(row.n)}</span>{" "}
               <span aria-hidden="true" className="block h-2.5 w-full bg-sage">
                 {row.n > 0 ? (
-                  <span data-bar className={cn("block h-full", i === 0 ? "bg-chart-blue" : "bg-foreground/45")} style={{ width: `${(row.n / max) * 100}%` }} />
+                  <span data-bar className={cn("block h-full", i === 0 ? "bg-data-info" : "bg-chart-blue")} style={{ width: `${(row.n / max) * 100}%` }} />
                 ) : null}
               </span>
             </span>{" "}
