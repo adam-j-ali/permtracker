@@ -22,7 +22,7 @@ export function I130Offices({ data, form = "I-130" }: { data: OfficeCounts; form
       ? ` Of those, ${formatInt(total.immediatePending)} are for the spouse, parent or young child of a U.S. citizen, and ${formatInt(total.otherPending)} are in the family preference categories.`
       : "";
   return (
-    <PageSection id="offices" title={title}>
+    <PageSection id="offices" title={title} foldOnPhone foldLine={`${formatInt(total.pending)} ${noun} waiting on ${formatAsOf(data.quarterEnd)}, office by office.`}>
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft" data-answer="">
         <KeepWhole>
           {`${formatInt(total.pending)} ${noun} were waiting for a decision on ${formatAsOf(data.quarterEnd)}, by USCIS's count.${split}${
