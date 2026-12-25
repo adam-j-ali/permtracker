@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { FormEndingsTable } from "@/components/uscis/FormEndingsTable";
+import { headingBand } from "@/components/uscis/statusBand";
 import { I130CategoryNote } from "@/components/uscis/I130Categories";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -15,7 +16,6 @@ import { SITE_URL } from "@/lib/constants/site";
 import { getSampleMonths, getSampleNext } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
-import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import { mainPath } from "@/lib/uscisNext";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -64,12 +64,6 @@ const OTHER_ROADS = [
 
 /** The kind's colour as a bar: the full colour, so the drawing reads on paper and in the dark (the heading's band is a tint). */
 const BAR_FILL: Record<string, string> = { good: "bg-data-good", bad: "bg-data-bad", wait: "bg-data-warn", withdrawn: "bg-chart-purple" };
-
-/** A kind's heading band, by the status colour code; a kind with no colour of its own takes ink. */
-function headingBand(kind: string): string {
-  const tint = SAMPLE_GROUP_TINT[kind] ?? "flat";
-  return tint === "flat" ? "bg-foreground text-background dark:bg-muted dark:text-foreground" : CASE_STATUS_FILL[tint];
-}
 
 export default async function UscisCaseStatusesPage() {
   const [nextDoc, monthsDoc] = await Promise.all([

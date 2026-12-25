@@ -25,8 +25,6 @@ export interface StatusPage {
   also: string[];
 }
 
-const groupOfTitle = (title: string) => USCIS_STATUS_GROUPS.find((g) => g.titles.includes(title)) ?? null;
-
 const allForms = (doc: NextStatusesDoc, title: string) => doc.entries.find((e) => e.form === null && e.status === title) ?? null;
 
 /** The wording of a pair that holds the page: the one more cases left, the first when level. */
