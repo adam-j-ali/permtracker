@@ -529,7 +529,7 @@ describe('serializePageContext', () => {
     expect('someField' in serialized).toBe(false);
   });
 
-  it('preserves defined values', () => {
+  it('sends the page and the case on it, never the names the page holds', () => {
     const context: PageContext = {
       path: '/cases/abc123',
       pageType: 'case_detail',
@@ -550,12 +550,6 @@ describe('serializePageContext', () => {
       pageType: 'case_detail',
       timestamp: 1234567890,
       currentCaseId: 'abc123',
-      currentCaseData: {
-        employerName: 'Acme Corp',
-        beneficiaryIdentifier: 'John Doe',
-        caseStatus: 'pwd',
-        progressStatus: 'in_progress',
-      },
     });
   });
 });
@@ -836,6 +830,6 @@ describe('page context integration', () => {
 
     expect(parsed.path).toBe('/cases');
     expect(parsed.pageType).toBe('cases_list');
-    expect(parsed.filters.status).toBe('pwd');
+    expect(jsonString).not.toContain('pwd');
   });
 });

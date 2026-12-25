@@ -186,6 +186,7 @@ const ISOLATED_UNIT_FILES = [
   // Added 2026-11-25: the figure reads (API 1.2) mock every database reader they call.
   "src/lib/api/__tests__/figureReads.test.ts",
   "src/lib/db/__tests__/openDataArchive.test.ts",
+  "src/lib/ai/__tests__/pageForAssistant.test.ts",
   "src/lib/ai/__tests__/page-context.test.tsx",
   // Added 2026-10-12: mocks convex/nextjs per test.
   "src/lib/ai/__tests__/caseActions.test.ts",

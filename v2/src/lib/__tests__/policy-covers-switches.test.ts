@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { JOB_LEVEL_QUESTIONS_OPEN } from "@/lib/myCase/jobLevelQuestions";
 import { QUESTION_OPENED_ON, SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { UPDATES_SEEN_ON } from "@/lib/uscis/updatesSeen";
+import { CASE_LIST_CONTEXT_OPEN } from "@/lib/ai/pageForAssistant";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, SEASONAL_MATCHES_OPEN, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
@@ -393,6 +394,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: NVC_TIMELINE_OPEN,
     heading: "Timelines You Share",
     says: /For[\s"+]+a[\s"+]+case[\s"+]+finishing[\s"+]+abroad:[\s\S]{0,300}documentarily[\s"+]+complete[\s\S]{0,200}only[\s"+]+for[\s"+]+the[\s"+]+consular[\s"+]+figures/,
+  },
+  {
+    name: "CASE_LIST_CONTEXT_OPEN (the assistant told of the Cases page's search words, filters and ticked cases)",
+    on: CASE_LIST_CONTEXT_OPEN,
+    heading: "What Data Is Shared",
+    says: phrase("the words in the search box, the filters you picked, and which cases are showing or selected"),
   },
   {
     name: "BIOMETRICS_OUTCOME_OPEN (how biometrics went, on a shared timeline)",

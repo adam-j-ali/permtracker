@@ -35,6 +35,7 @@
 'use client';
 
 import { shownWorker } from '@convex/lib/caseLabel';
+import { pageForAssistant } from './pageForAssistant';
 import {
   createContext,
   useContext,
@@ -408,21 +409,9 @@ export function usePageContextUpdater(): {
 // Serialization
 // =============================================================================
 
-/**
- * Serialize page context for API request
- *
- * Removes undefined values and ensures clean JSON serialization.
- */
+/** The page as it's sent with a chat message: only what the assistant may know of it (pageForAssistant.ts). */
 export function serializePageContext(context: PageContext): Record<string, unknown> {
-  const serialized: Record<string, unknown> = {};
-
-  for (const [key, value] of Object.entries(context)) {
-    if (value !== undefined && value !== null) {
-      serialized[key] = value;
-    }
-  }
-
-  return serialized;
+  return { ...pageForAssistant(context) };
 }
 
 /**
