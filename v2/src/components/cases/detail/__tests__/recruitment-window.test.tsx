@@ -61,6 +61,20 @@ describe("the recruitment window on the case page", () => {
     expect(document.body.textContent).not.toContain("Weekends don't count");
   });
 
+  it("greys the weekends and holidays on the notice's calendar, each with its reason, and no other day", () => {
+    show({ ...DONE, noticeOfFilingStartDate: "2026-11-23", noticeOfFilingEndDate: "2026-12-08" });
+    const november = document.querySelector(".nof-calendar")!;
+    const square = (day: number) => [...november.querySelectorAll(".nof-day:not(.empty)")][day - 1]!;
+    for (const [day, why] of [[26, "Thanksgiving (Holiday)"], [28, "Saturday"], [29, "Sunday"]] as const) {
+      expect(square(day)).toHaveClass("weekend");
+      expect(square(day)).toHaveAttribute("data-tooltip", why);
+      expect(square(day)).toHaveTextContent(why);
+    }
+    expect(square(27)).toHaveClass("posted");
+    expect(square(20)).toHaveClass("outside");
+    expect(square(20)).not.toHaveClass("weekend");
+  });
+
   it("says complete once every step is done, even past the window's end", () => {
     vi.setSystemTime(new Date("2026-12-15T17:00:00Z"));
     show(DONE);
