@@ -1132,16 +1132,19 @@ def load_decision_letters(folder: str, dry_run: bool = False) -> int:
 
 def write_day_figures(db, cases_path: str | None, settled: dt.date | None) -> str:
     """Every figure counted by the day of USCIS's own notice, from the stored changes and the last loaded cases file:
-    the weekdays, this week against last, the month so far, what USCIS did each day, the decisions by receipt letters.
+    the weekdays, this week against last, the month so far, what USCIS did each day, the decisions by receipt letters,
+    and who was approved out of the cases waiting (scripts/lib_open_odds.py).
     `settled` is that file's settled_day, read once a run. Returns a line for the run's note."""
     from lib_days import today_et
+    from lib_open_odds import write_open_odds
 
     today = today_et()
     return (f"counted whole to {settled}, {write_weekdays(db, settled)} days by weekday, "
             f"{write_two_weeks(db, settled, today):,} decisions this week, "
             f"{write_month_so_far(db, cases_path, today, settled):,} approvals this month, "
             f"{write_daily_moves(db, settled, today):,} changes by day, "
-            f"{write_decision_letters(db, settled):,} decisions by receipt letters")
+            f"{write_decision_letters(db, settled):,} decisions by receipt letters, "
+            f"{write_open_odds(db, open_csv, cases_path, settled):,} approvals out of the cases waiting")
 
 
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
