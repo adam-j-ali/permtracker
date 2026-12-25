@@ -42,7 +42,7 @@ import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSumm
 import { placeName, type PlaceRow } from "@/lib/stepPlaces";
 import { parseStepAsk } from "@/lib/stepTimes";
 import { parseTimeFrame, timeFrameDays, timeFrameKey } from "@/lib/timeFrame";
-import { getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getFiledMonths, getFormDecisions, getFormPace, getMonthSoFar, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { decisionsOver, EVERY_FORM } from "@/lib/decisionsOverTime";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
@@ -69,6 +69,7 @@ import { officePace } from "@/lib/i130Moved";
 import { weekPair, type TwoWeeksDoc } from "@/lib/uscisWeeks";
 import type { FilingRecord } from "@/lib/dacaRecord";
 import { waitsOf, type WaitsShown } from "@/lib/weeklyWaits";
+import { filedRecord, isFiledForm, type FiledRecord } from "@/lib/filedMonths";
 import { paceOf, paceSentence, paceTitle } from "@/lib/formPace";
 import { monthPace, officialMonth, whoseTurn } from "@/lib/uscisMonthPace";
 import { daysBetween, easternDay } from "@convex/lib/time";
@@ -545,6 +546,39 @@ function filingWeeksOut(record: FilingRecord | null, from: string, to: string) {
   );
 }
 
+/** How many filing months the API gives: the page's picker holds the older ones. */
+const FILED_MONTHS_GIVEN = 36;
+
+/** What became of each month's filings, newest first, for the I-130 and the I-129F; null for every other form. */
+function filedMonthsOut(r: FiledRecord | null) {
+  const share = (n: number) => Math.round(n * 10_000) / 10_000;
+  return (
+    r && {
+      standingAsOf: r.asOf,
+      lately: {
+        from: r.from,
+        to: r.to,
+        approved: r.lately.total,
+        byFilingMonth: r.lately.months.slice(0, 12).map(([month, approved]) => ({ month, approved, share: share(approved / r.lately.total) })),
+        filingMonths: r.lately.months.length,
+      },
+      months: r.months.slice(0, FILED_MONTHS_GIVEN).map((m) => ({
+        month: m.month,
+        checked: m.checked,
+        approvedShare: share(m.approved),
+        endedAnotherWayShare: share(m.ended),
+        openShare: share(m.open),
+        approved: m.counts?.approved ?? null,
+        endedAnotherWay: m.counts?.ended ?? null,
+        open: m.counts?.open ?? null,
+        approvedLately: m.lately.approved,
+        endedAnotherWayLately: m.lately.ended,
+      })),
+      waitsByApprovalMonth: r.waits.map(([month, approved, medianDays]) => ({ month, approved, medianDays })).reverse(),
+    }
+  );
+}
+
 /** The month so far for one form, from the reads and rules /uscis-decisions/<form> uses. */
 export async function readUscisMonthSoFar(formInput?: string | null): Promise<ReadResult<Record<string, unknown>>> {
   const form = formInput ? formName(formInput) : "I-485";
@@ -604,8 +638,15 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
   if (!time) return bad(TIME_WORDS);
   return keep(`decisions:${form}:${timeFrameKey(time)}`, async () => {
     const unreadable: string[] = [];
-    const [held, paces, waits] = await Promise.all([
+    const softly = <T>(part: string, read: Promise<T | null>) =>
+      read.catch((err) => {
+        unreadable.push(part);
+        return softFail(`api/figureReads.readUscisDecisions.${part}`, null)(err);
+      });
+    const [held, filedDoc, sample, paces, waits] = await Promise.all([
       getFormDecisions(form),
+      isFiledForm(form) ? softly("filedMonths", getFiledMonths()) : null,
+      form === "I-130" ? softly("filedMonths", getSampleMonths()) : null,
       getFormPace().catch((err) => {
         unreadable.push("paceNote");
         return softFail("api/figureReads.readUscisDecisions.pace", null)(err);
@@ -642,7 +683,8 @@ export async function readUscisDecisions(formInput?: string | null, timeInput?: 
         },
         approvalWaits: asked ? waitsOut(shown, asked.from, asked.to) : null,
         filingWeeks: asked ? filingWeeksOut(waits?.records?.[form] ?? null, asked.from, asked.to) : null,
-        unreadable,
+        filedMonths: filedMonthsOut(filedRecord(filedDoc, sample, form)),
+        unreadable: [...new Set(unreadable)],
       },
       meta: { source: SAMPLE_SOURCE, asOf: held.days?.to ?? null, url: `${SITE_URL}/uscis-decisions${isMonthForm(form) ? `/${form.toLowerCase()}` : ""}#any-time` },
     });

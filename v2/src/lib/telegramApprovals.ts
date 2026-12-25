@@ -15,6 +15,8 @@ import type { ApprovalsAsk } from "@convex/lib/telegramApprovals";
 import type { LookupFound } from "@convex/lib/telegramLookup";
 import { daySpan, decisionsOver, EVERY_FORM, monthlyWords, startsLaterSentence, type FormDecisions } from "@/lib/decisionsOverTime";
 import { monthSpanWords, parseTimeFrame, timeFrameWords, type TimeFrame } from "@/lib/timeFrame";
+import { decidingLine, filedRecord, isFiledForm, monthLines, newestWaitLine, type FiledMonthsDoc, type FiledRecord } from "@/lib/filedMonths";
+import type { SampleMonthsDoc } from "@/lib/uscisSample";
 import { paceOf, paceSentence as stopSentence, paceTitle, type FormPaceDoc } from "@/lib/formPace";
 import { newestWithheld, waitSentence, waitsOf, weekBeforeSentence, weekWait, type WeeklyWaitsDoc } from "@/lib/weeklyWaits";
 import { monthPace, paceSentence, turnSentence, whoseTurn, WHOSE_TURN_ID, type MonthSoFarDoc, type WhoseTurn } from "@/lib/uscisMonthPace";
@@ -30,6 +32,8 @@ export interface ApprovalsRead {
   waits: () => Promise<WeeklyWaitsDoc | null>;
   /** The forms USCIS has stopped, slowed or started on again; null when it can't be read, and the answer goes without it. */
   pace: () => Promise<FormPaceDoc | null>;
+  /** What became of each month's I-130s and I-129Fs; null when it can't be read, and the answer goes without it. */
+  filed: () => Promise<{ doc: FiledMonthsDoc | null; sample: SampleMonthsDoc | null }>;
   today: string;
 }
 
@@ -37,6 +41,12 @@ export interface ApprovalsRead {
 async function paceLines(read: ApprovalsRead, form: string): Promise<string[]> {
   const pace = paceOf(await read.pace(), form, read.today);
   return pace ? [`${paceTitle(form, pace)}. ${stopSentence(form, pace)}`] : [];
+}
+
+/** What happened to the month asked about, or which months are being approved, for the forms that have the record. */
+function filedLines(r: FiledRecord, filed: ApprovalsAsk["filed"]): string[] {
+  const one = filed && filed.from === filed.to ? r.months.find((m) => m.month === filed.from) : undefined;
+  return one ? monthLines(r, one) : [decidingLine(r), newestWaitLine(r)].filter((line) => line !== null);
 }
 
 /** The newest week's wait beside the week before's, for the forms that have one. */
@@ -114,9 +124,20 @@ export async function approvalsAnswer(ask: ApprovalsAsk, read: ApprovalsRead): P
   const doc = ours && (!pick || ask.byFiling) ? await read.month() : null;
   // The month's document is written every night: none at all is a failed read, never an empty month.
   if (ours && !pick && !doc) throw new Error("the month so far isn't there to read");
+  const got = isFiledForm(form) && !pick ? await read.filed() : null;
+  const record = got && filedRecord(got.doc, got.sample, form);
   if (ours && !pick) {
-    const now = monthAnswer(form, doc!, ask.filed, waitLines(await read.waits(), form));
+    const now = monthAnswer(form, doc!, ask.filed, [...(record ? filedLines(record, ask.filed) : []), ...waitLines(await read.waits(), form)]);
     if (now) return { ...now, lines: [...(await paceLines(read, form)), ...now.lines] };
+  }
+  // The I-129F has no month page: its record is the answer, on its processing time page.
+  if (record && !ours) {
+    return {
+      found: true,
+      title: `${form} approvals`,
+      lines: [...(await paceLines(read, form)), ...filedLines(record, ask.filed), "From the paper receipt numbers we check on USCIS's Case Status page."],
+      link: { label: `Every filing month of the ${form}`, path: `/uscis-processing-times/${form.toLowerCase()}#your-month` },
+    };
   }
 
   const held = await read.decisions(form);

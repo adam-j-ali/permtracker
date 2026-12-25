@@ -4,6 +4,7 @@ import { readApprovalsAsk } from "@convex/lib/telegramApprovals";
 import { readLookupAnswer } from "@convex/lib/telegramLookup";
 import type { FormDecisions } from "@/lib/decisionsOverTime";
 import { approvalsAnswer } from "@/lib/telegramApprovals";
+import type { FiledMonthsDoc } from "@/lib/filedMonths";
 import type { FormPaceDoc } from "@/lib/formPace";
 import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
 import type { WeeklyWaitsDoc } from "@/lib/weeklyWaits";
@@ -19,12 +20,13 @@ const held = (form: string, official: boolean): FormDecisions => ({
   days: { from: "2026-12-01", to: "2026-12-21", days: Array.from({ length: 21 }, () => [50, 5] as const) },
   official: official ? { months: [{ month: "2026-09", decided: [900, 90] }, { month: "2026-10", decided: [1000, 100] }] } : null,
 });
-const answer = async (words: string, over: { doc?: MonthSoFarDoc | null; official?: boolean; waits?: WeeklyWaitsDoc; pace?: FormPaceDoc } = {}) => {
+const answer = async (words: string, over: { doc?: MonthSoFarDoc | null; official?: boolean; waits?: WeeklyWaitsDoc; pace?: FormPaceDoc; filed?: FiledMonthsDoc } = {}) => {
   const got = await approvalsAnswer(readApprovalsAsk(words, "2026-12-22")!, {
     month: async () => (over.doc === undefined ? DOC : over.doc),
     decisions: async (form) => held(form, over.official ?? true),
     waits: async () => over.waits ?? null,
     pace: async () => over.pace ?? null,
+    filed: async () => ({ doc: over.filed ?? null, sample: null }),
     today: "2026-12-22",
   });
   // Every answer passes the check Convex makes before it sends.
@@ -49,6 +51,18 @@ describe("what the bot says USCIS is approving", () => {
     const said = "I-485s approved in the week of December 14, 2026 had waited a median of 210 days, give or take 10, since USCIS received them. The week before, it was 230 days, give or take 10.";
     expect((await answer("I-485", { waits })).lines).toContain(said);
     expect((await answer("I-485 October", { waits })).lines).not.toContain(said);
+  });
+
+  it("answers the I-129F from its filing months, or the one month asked about", async () => {
+    const filed: FiledMonthsDoc = {
+      as_of: "2026-12-24", to: "2026-12-19", recent_days: 28,
+      forms: { "I-130": { recent: {} }, "I-129F": { months: [["2025-12", 2_824, 1_794, 125, 70, 835]], recent: { "2025-12": [426, 76] }, dated_within: 2, waits: [["2026-12", 1_269, 363]] } },
+    };
+    const now = await answer("I-129F", { filed });
+    expect(now.lines[0]).toBe("In the 4 weeks to December 19, 2026, USCIS approved 426 of the I-129Fs we check. The most were filed in December 2025 (100%).");
+    expect(now.lines[1]).toBe("The I-129Fs approved in December 2026 (to Dec 19) had waited a median of 363 days, over 1,269 approvals.");
+    expect(now.link!.path).toBe("/uscis-processing-times/i-129f#your-month");
+    expect((await answer("I-129F filed in December 2025", { filed })).lines[0]).toContain("1,794 (64%) were approved");
   });
 
   it("opens on the note when USCIS has stopped on the form, for now alone", async () => {

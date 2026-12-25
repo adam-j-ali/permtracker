@@ -15,7 +15,8 @@ import { readApprovalsAsk } from "@convex/lib/telegramApprovals";
 import { readRecordsAsk } from "@convex/lib/telegramRecords";
 import { LOOKUP_KINDS, lookupWordsMax, readMonthWords, takesNoWords, type LookupKind } from "@convex/lib/telegramLookup";
 import { doc } from "@/lib/db/publicData";
-import { getFormDecisions, getFormPace, getMonthSoFar, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getSampleMonths } from "@/lib/db/uscisSample";
+import { getFiledMonths, getFormDecisions, getFormPace, getMonthSoFar, getWeeklyWaits } from "@/lib/db/uscisDecisions";
 import { h1bAnswer } from "@/lib/h1bSixYear";
 import { answerNamed, court, filingMonth, records, refusals, tps } from "@/lib/namedLookups";
 import { secretMatches } from "@/lib/secretMatch";
@@ -44,6 +45,11 @@ async function readAsk(request: Request): Promise<{ kind: LookupKind; q: string 
   return { kind: kind as LookupKind, q: words };
 }
 
+async function filedReads() {
+  const [doc, sample] = await Promise.all([getFiledMonths().catch(softFail("telegram-lookup.filed", null)), getSampleMonths().catch(softFail("telegram-lookup.sample", null))]);
+  return { doc, sample };
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
   if (!(await secretMatches(request.headers.get("x-revalidate-secret"), process.env.REVALIDATE_SECRET))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -58,7 +64,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (ask.kind === "records" && !list) return NextResponse.json({ error: "A record list is its name and a month." }, { status: 400 });
   try {
     const answer = approvals
-      ? await approvalsAnswer(approvals, { month: getMonthSoFar, decisions: getFormDecisions, waits: () => getWeeklyWaits().catch(softFail("telegram-lookup.waits", null)), pace: () => getFormPace().catch(softFail("telegram-lookup.pace", null)), today: easternDay() })
+      ? await approvalsAnswer(approvals, { month: getMonthSoFar, decisions: getFormDecisions, waits: () => getWeeklyWaits().catch(softFail("telegram-lookup.waits", null)), filed: filedReads, pace: () => getFormPace().catch(softFail("telegram-lookup.pace", null)), today: easternDay() })
       : ask.kind === "h1b"
         ? h1bAnswer(ask.q, easternDay())
         : month
