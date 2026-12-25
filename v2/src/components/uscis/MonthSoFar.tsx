@@ -6,7 +6,7 @@ import { FiledBars } from "@/components/uscis/FiledBars";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { ordinal } from "@/lib/bulletinRelease";
 import { formatInt } from "@/lib/format";
-import { FILED_BARS, noticeDays, turnSentence, turnShare, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
+import { COUNTED_CASES, FILED_BARS, noticeDays, turnSentence, turnShare, WHOSE_TURN_ID, type MonthPace, type OfficialMonth, type WhoseTurn } from "@/lib/uscisMonthPace";
 import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
 import { longDate, monthDay, monthYear, weekdayName } from "@convex/lib/months";
 
@@ -35,7 +35,7 @@ export function MonthAnswer({ pace, official }: { pace: MonthPace; official: Off
         <p className="mt-2 text-lg font-semibold">
           <KeepWhole>{`${pace.form}s approved in ${monthYear(pace.month)}, through the ${ordinal(Number(pace.to.slice(8)))}`}</KeepWhole>
         </p>{" "}
-        <p className="mt-1 text-base text-soft">{`${formatInt(pace.denied)} denied. USCIS's true total is higher: this counts the online cases we check one by one.`}</p>
+        <p className="mt-1 text-base text-soft">{`${formatInt(pace.denied)} denied. USCIS's true total is higher: this counts ${COUNTED_CASES}.`}</p>
       </div>{" "}
       {facts.length > 0 ? (
         <dl className="mt-5 grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
@@ -79,7 +79,7 @@ export function MonthDays({ pace, official }: { pace: MonthPace; official: Offic
       </h2>{" "}
       <p className="mt-2 text-base leading-relaxed">
         {official
-          ? `Compare working days, not dates: ${monthYear(pace.month)} has ${pace.workdays}, and ${monthYear(official.month)} had ${official.workdays}. USCIS's own count works out to ${formatInt(Math.round(official.approved / official.workdays))} each working day that month${pace.perWorkday ? `, and we've counted ${formatInt(pace.perWorkday)} this month without the paper cases` : ""}.`
+          ? `Compare working days, not dates: ${monthYear(pace.month)} has ${pace.workdays}, and ${monthYear(official.month)} had ${official.workdays}. USCIS's own count works out to ${formatInt(Math.round(official.approved / official.workdays))} each working day that month${pace.perWorkday ? `, and we've counted ${formatInt(pace.perWorkday)} this month among the cases we check` : ""}.`
           : `${monthYear(pace.month)} has ${pace.workdays} working days.`}
       </p>{" "}
       <ColumnChart

@@ -49,5 +49,5 @@ export function paceTitle(form: string, p: FormPace): string {
 
 export function paceSentence(form: string, p: FormPace): string {
   const was = p.again ? `They had ${p.kind === "stopped" ? "almost stopped" : "slowed"} for ${p.days} working days. From` : `In the ${p.days} working days from`;
-  return `${was} ${day(p.since)} to ${day(p.through)}, our sample saw ${formatInt(p.approved)} online ${form}s approved. Those days usually bring about ${about(p.usual)}.${p.again ? "" : " The days since are still being counted."}`;
+  return `${was} ${day(p.since)} to ${day(p.through)}, our sample saw ${formatInt(p.approved)} ${form}s approved. Those days usually bring about ${about(p.usual)}.${p.again ? "" : " The days since are still being counted."}`;
 }

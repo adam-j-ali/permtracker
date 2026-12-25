@@ -2,7 +2,7 @@
  * How many of a form's cases USCIS approved and denied over any time frame a reader picks (src/lib/timeFrame.ts), from
  * two counts that are never added together:
  *
- *  - Ours, by the day: online cases the sample saw decided, each on the day USCIS's own notice gives, once a month at
+ *  - Ours, by the day: the cases the sample saw decided, online and paper numbers alike, each on the day USCIS's own notice gives, once a month at
  *    most (`uscis_decision_days:<form>`, scripts/ingest_uscis_sample.py write_decision_days). It starts December 1
  *    2026, the first month the sample watched whole; the newest days are still filling.
  *  - USCIS's own, by the month: every case, paper included, for the six forms in its monthly report

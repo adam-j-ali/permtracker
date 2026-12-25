@@ -10,6 +10,8 @@
  */
 import { z } from "zod";
 
+import { COUNTED_CASES } from "@/lib/uscisMonthPace";
+
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_RE = /^\d{4}-\d{2}$/;
 
@@ -465,8 +467,8 @@ export const UscisMonthSoFarSchema = z
     form: z.string().describe("The form counted, e.g. I-485."),
     month: z.string().describe("The month counted, as YYYY-MM."),
     countedTo: z.string().describe("The newest day counted, as YYYY-MM-DD. The newest days are still filling: see stillBeingCounted."),
-    approved: count("Online cases approved in the month so far, by the date on USCIS's notice. USCIS's own total is higher: paper cases aren't here."),
-    denied: count("Online cases denied in the month so far."),
+    approved: count(`Approvals in the month so far among ${COUNTED_CASES}, by the date on USCIS's notice. USCIS's own total is higher: we don't check every case.`),
+    denied: count("Denials in the month so far, among the same cases."),
     workingDaysInMonth: count("Weekdays in the month that aren't federal holidays."),
     approvedPerWorkingDay: z.number().int().nullable().describe("Approvals per working day over the finished days. Null early in a month."),
     estimatedApprovedInMonth: z.number().int().nullable().describe("An estimate of the whole month if that pace holds, to the nearest hundred. Null early in a month."),
@@ -481,7 +483,7 @@ export const UscisMonthSoFarSchema = z
       .looseObject({
         from: z.string().describe("The first of the newest seven days we have finished counting, as YYYY-MM-DD."),
         to: z.string().describe("The last of them, as YYYY-MM-DD."),
-        approved: count("Online cases our sample saw approved in those seven days."),
+        approved: count("Cases our sample saw approved in those seven days."),
         approvedWeekBefore: count("Approved in the seven days before, also finished, so the two compare."),
         denied: count("Denied in the seven days."),
         deniedWeekBefore: count("Denied in the seven days before, counted the same way."),
@@ -511,8 +513,8 @@ export const UscisDecisionsSchema = z
       .looseObject({
         from: day("The first day counted"),
         to: day("The last day counted"),
-        approved: count("Online cases our sample saw approved, by the date on USCIS's notice. Paper cases aren't here."),
-        denied: count("Online cases our sample saw denied."),
+        approved: count(`Approvals among ${COUNTED_CASES}, by the date on USCIS's notice. We don't check every case.`),
+        denied: count("Denials among the same cases."),
         stillBeingCounted: z.boolean().describe("True when days still being counted are in it: their decisions are still turning up."),
       })
       .nullable()
@@ -536,7 +538,7 @@ export const UscisDecisionsSchema = z
         slowFrom: day("The first working day of the stop or slowdown"),
         slowTo: day("The last working day counted in it"),
         workingDays: count("The working days in it: federal holidays and days every form was near nothing are left out."),
-        approved: count("Online cases our sample saw approved on those days."),
+        approved: count("Cases our sample saw approved on those days."),
         usual: count("What those days usually bring: the median of the same weekday over the 20 working days before."),
       })
       .nullable()
@@ -592,7 +594,7 @@ export const UscisDecisionsSchema = z
           .describe("The most decided first. It isn't a ranking of offices."),
       })
       .nullable()
-      .describe("The form's decisions in the last 28 finished days by the letters on the receipt, whatever the time frame. The letters show how a case came in, never which office has it. Null when the form has under 100 decisions or only one set of letters."),
+      .describe("The form's decisions in the last 28 finished days by the letters on the receipt, whatever the time frame. The letters show where the receipt number came from, never which office has it. Null when the form has under 100 decisions or only one set of letters."),
     dailyMoves: z
       .looseObject({
         from: day("The first finished day counted"),

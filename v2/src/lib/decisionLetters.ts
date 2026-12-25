@@ -74,7 +74,7 @@ export function decisionLetters(doc: DecisionLettersDoc | null, rfe: SampleRfeDo
 /** "From December 1, 2026 to December 19, 2026, ..." with the one thing a reader could get wrong. */
 export function lettersIntro(got: DecisionLetters): string {
   const total = got.rows.reduce((n, r) => n + r.decided, 0);
-  return `From ${longDate(got.from) ?? got.from} to ${longDate(got.to) ?? got.to}, we saw USCIS decide ${formatInt(total)} ${got.form ? `${got.form}s` : "cases"}. The letters show how a case came in, and they don't tell you which office has it now.`;
+  return `From ${longDate(got.from) ?? got.from} to ${longDate(got.to) ?? got.to}, we saw USCIS decide ${formatInt(total)} ${got.form ? `${got.form}s` : "cases"}. The letters show where the receipt number came from, and they don't tell you which office has the case now.`;
 }
 
 /** A row under its name: the approved share with its margin, then the evidence share. */

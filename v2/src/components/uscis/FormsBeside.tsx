@@ -6,6 +6,7 @@ import { daySpan, EVERY_FORM, type FormDecisions } from "@/lib/decisionsOverTime
 import { formatInt } from "@/lib/format";
 import { besideFigures, RUN_DAYS, runningShares, type Beside, type BesideCount } from "@/lib/formsBeside";
 import { monthSpanWords, type TimeFrame } from "@/lib/timeFrame";
+import { COUNTED_CASES } from "@/lib/uscisMonthPace";
 import { longDate, monthDay } from "@convex/lib/months";
 
 const nameOf = (form: string) => (form === EVERY_FORM ? "Every form" : form);
@@ -102,7 +103,7 @@ export function FormsBeside({ a, b, pick, evidence }: { a: FormDecisions; b: For
         </p>
       )}{" "}
       <div className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0">
-        {got.daily ? <BesideTable title="Our daily count" when={`Online cases we saw decided ${daySpan(got.daily)}`} names={names} got={got.daily} evidence={ev} /> : null}{" "}
+        {got.daily ? <BesideTable title="Our daily count" when={`Decided ${daySpan(got.daily)}, among ${COUNTED_CASES}`} names={names} got={got.daily} evidence={ev} /> : null}{" "}
         {got.monthly ? <BesideTable title="USCIS's own report" when={`Every case, paper included, ${monthSpanWords(got.monthly)}`} names={names} got={got.monthly} evidence={got.daily ? null : ev} /> : null}
       </div>{" "}
       {runs.length > 1 ? (
