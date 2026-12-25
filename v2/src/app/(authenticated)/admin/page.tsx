@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getPermLine } from "@/lib/db/permLine";
+import { softFail } from "@/lib/softRead";
 import AdminDashboardClient from "./AdminDashboardClient";
 
 export const metadata: Metadata = {
@@ -7,6 +9,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminPage() {
-  return <AdminDashboardClient />;
+// DOL's month moves with the daily check, so the page is never older than an hour.
+export const revalidate = 3600;
+
+export default async function AdminPage() {
+  const line = await getPermLine().catch(softFail("admin.permLine", null));
+  return <AdminDashboardClient dolMonth={line?.month ?? null} />;
 }

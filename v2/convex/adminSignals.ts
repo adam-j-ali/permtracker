@@ -126,6 +126,8 @@ const caseAdditionValidator = v.object({
   employerName: v.string(),
   caseNumber: v.union(v.string(), v.null()),
   createdAt: v.number(),
+  /** DOL's status as the watch last saw it for the case, or null. */
+  liveStatus: v.union(v.string(), v.null()),
   /** Which side the owner's account opens on. */
   side: v.union(v.literal("waiting"), v.literal("managing")),
   /** What the case is: its green card road's kind, or its visa. */
@@ -166,6 +168,7 @@ async function caseAdditions(ctx: QueryCtx, cases: Doc<"cases">[]) {
       employerName: c.employerName,
       caseNumber: c.caseNumber ?? null,
       createdAt: c._creationTime,
+      liveStatus: c.liveStatus ?? null,
       side,
       kind: green ? greenCardKindName(c.caseBasis) : String(c.caseType).toUpperCase().replace(/^H(\d)/, "H-$1"),
       step: green ? nowStepLabel(c as never) : null,
