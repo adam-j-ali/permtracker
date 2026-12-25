@@ -107,20 +107,24 @@ export function periodMove(cells: readonly string[]): number | null {
   return first?.kind === "date" && last?.kind === "date" ? daysBetween(first.iso, last.iso) : null;
 }
 
-/** The bulletins in the period that moved a line back or shut it, each against the last one that printed it. */
-export function timesBack(cells: readonly string[]): number {
+/**
+ * The bulletins in the period that moved a line back, and those that shut it, each against the last one that printed
+ * the line.
+ */
+export function timesBackOrShut(cells: readonly string[]): { back: number; shut: number } {
   let before: Cutoff | null = null;
-  let count = 0;
+  let back = 0;
+  let shut = 0;
   for (const cell of cells) {
     const now = parseCutoff(cell);
     if (!now) continue;
     if (before) {
-      if (now.kind === "unavailable") count += before.kind === "unavailable" ? 0 : 1;
-      else if (now.kind === "date" && (before.kind === "current" || (before.kind === "date" && now.iso < before.iso))) count += 1;
+      if (now.kind === "unavailable") shut += before.kind === "unavailable" ? 0 : 1;
+      else if (now.kind === "date" && (before.kind === "current" || (before.kind === "date" && now.iso < before.iso))) back += 1;
     }
     before = now;
   }
-  return count;
+  return { back, shut };
 }
 
 /** A step: from the month at `start` to the month at `end` (exclusive) at one height. `iso` null is Current. */
