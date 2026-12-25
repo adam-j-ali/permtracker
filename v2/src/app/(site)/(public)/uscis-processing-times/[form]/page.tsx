@@ -1547,15 +1547,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}{" "}
           {sampleSection}{" "}
           {sampleShown ? null : waitsPart}{" "}
-          {/* Read and empty for this form: say why, so a missing part never looks like none were filed. */}
-          {sample && !sampleShown && !paperDoc ? (
-            <p className="mt-6 max-w-3xl text-base leading-relaxed">
-              <KeepWhole>{`Our daily sample has no figures by filing month for the ${page.form}. It counts months for online (IOE) filings only, and paper filings by receipt block.`}</KeepWhole>{" "}
-              <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center font-bold">
-                See the receipt blocks
-              </Link>
-            </p>
-          ) : null}{" "}
           {/* People who filed theirs, right under where USCIS has got: what's around a reader's own case comes
               before the long record. */}
           {reported}{" "}
