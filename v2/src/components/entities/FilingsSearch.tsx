@@ -90,14 +90,14 @@ export function FilingsSearch({ what, fixed, ask, jobs = [], employers = [], sta
         <div className="mt-4">
           <p className="text-sm font-bold">{pickJob ? "Their most-filed jobs" : "Who files it most"}</p>{" "}
           {/* The "Did you mean" chip's shape: the item may shrink to the list, and the words wrap inside the chip. */}
-          <ul className="mt-2 flex flex-wrap gap-2">
+          <ul className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {chips.map((c) => (
               <Fragment key={c.href}>
                 {" "}
                 <li className="min-w-0 max-w-full">
                   <Link
                     href={c.href}
-                    className="inline-flex min-h-11 max-w-full flex-wrap items-baseline gap-x-2 gap-y-0.5 border-2 border-border bg-tint px-3 py-2 text-left text-sm font-semibold [overflow-wrap:anywhere] hover:border-foreground focus-visible:ring-2 focus-visible:ring-primary"
+                    className="inline-flex min-h-11 max-w-full flex-wrap items-baseline gap-x-2 max-sm:h-full max-sm:w-full max-sm:content-center gap-y-0.5 border-2 border-border bg-tint px-3 py-2 text-left text-sm font-semibold [overflow-wrap:anywhere] hover:border-foreground focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="min-w-0">{keepWhole(c.label)}</span>{" "}
                     <span className="shrink-0 font-mono tabular-nums text-muted-foreground">{formatInt(c.n)}</span>

@@ -8,6 +8,7 @@ import { entityHref, shownApprovalRate } from "@/lib/entityPayload";
 import { BarRows } from "@/components/data/BarRows";
 import { LEAD_BANDS } from "@/lib/recruitmentRecord";
 import { PlateLabel } from "@/components/tools/FigurePlate";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import type { FacetRow } from "@/lib/db/entityDetail";
 import { cleanPapers, realCities } from "@/lib/facetClean";
 import { ROW_LINK } from "@/components/entities/caseRows";
@@ -337,23 +338,24 @@ export function PartyMix({
       }
       className={className}
     >
-      <ol className="space-y-3">
+      <ol className="space-y-3 max-sm:space-y-0">
         {rows.map((r, i) => {
           return (
             <Fragment key={r.key ?? r.label}>{" "}
               <li
-                
-                className={cn(i > 0 && "border-t border-border/40 pt-3")}
+                className={cn(i > 0 && "border-t border-border/40 pt-3 max-sm:pt-0")}
               >
                 <span className="min-w-0 flex-1">
                   {r.key ? (
-                    <IntentLink href={`${hrefBase}/${r.key}`} className={`${ROW_LINK} leading-snug`}>
+                    // On a phone the two 44px targets meet: the name sits at the foot of its own, the figures at the
+                    // head of theirs, so each pair reads as one row.
+                    <IntentLink href={`${hrefBase}/${r.key}`} className={`${ROW_LINK} leading-snug max-sm:items-end`}>
                       {keepWhole(r.label)}
                     </IntentLink>
                   ) : (
                     <span className="font-bold leading-snug">{keepWhole(r.label)}</span>
                   )}{" "}
-                  <span className="mt-0.5 block font-mono text-sm tabular-nums text-muted-foreground">
+                  <span className="mt-0.5 block font-mono text-sm tabular-nums text-muted-foreground max-sm:mt-0 max-sm:[&>a]:items-start">
                     <Count row={r} href={filingsHref} />
                     {approvedNote(r)}
                   </span>
@@ -540,11 +542,14 @@ export function RecruitmentMix({
   steps = [],
   lead = [],
   className,
+  foldOnPhone = false,
 }: {
   papers?: FacetRow[];
   steps?: FacetRow[];
   lead?: FacetRow[];
   className?: string;
+  /** Each box closes on a phone to one line with its leading figure. */
+  foldOnPhone?: boolean;
 }) {
   const paperRows = cleanPapers(papers);
   if (!paperRows.length && !steps.length && !lead.length) return null;
@@ -556,6 +561,23 @@ export function RecruitmentMix({
   const onePaper = paperRows.length === 1 ? paperRows[0]! : null;
   // As many columns as boxes, so two boxes share the row and one box takes it whole.
   const boxes = (paperRows.length > 1 ? 1 : 0) + (steps.length ? 1 : 0) + (recorded > 0 ? 1 : 0);
+  const most = (rows: FacetRow[]) => rows.reduce<FacetRow | null>((a, r) => (a && a.n >= r.n ? a : r), null);
+  const paper = most(paperRows);
+  const step = most(steps);
+  const band = LEAD_BANDS.reduce((a, b) => ((byBand.get(b.id) ?? 0) > (byBand.get(a.id) ?? 0) ? b : a), LEAD_BANDS[0]!);
+  const box = (line: string, shell: ReactNode) =>
+    foldOnPhone ? (
+      // `h-full` on the details and its content keeps a wide screen's boxes one height.
+      <PhoneFold
+        phoneOnly
+        className="h-full [&::details-content]:h-full"
+        title={<span className="min-w-0 py-1 font-heading text-base font-bold leading-snug">{keepWhole(line)}</span>}
+      >
+        {shell}
+      </PhoneFold>
+    ) : (
+      shell
+    );
   return (
     <div
       className={cn(
@@ -573,40 +595,49 @@ export function RecruitmentMix({
           </span>
         </p>
       ) : null}{" "}
-      {paperRows.length > 1 ? (
-        <Shell
-          title="Newspapers it advertised in"
-          note="The newspaper or professional journal named for each case's two print ads, one count per paper per case, however the filer spelled it."
-        >
-          <BarRows
-            label="Cases by newspaper"
-            rows={paperRows.map((r) => ({ key: r.key ?? r.label, label: r.label, value: r.n, text: `${formatInt(r.n)} cases` }))}
-          />
-        </Shell>
+      {paperRows.length > 1 && paper ? (
+        box(
+          `Newspapers: ${paper.label} most often, ${formatInt(paper.n)} cases`,
+          <Shell
+            title="Newspapers it advertised in"
+            note="The newspaper or professional journal named for each case's two print ads, one count per paper per case, however the filer spelled it."
+          >
+            <BarRows
+              label="Cases by newspaper"
+              rows={paperRows.map((r) => ({ key: r.key ?? r.label, label: r.label, value: r.n, text: `${formatInt(r.n)} cases` }))}
+            />
+          </Shell>,
+        )
       ) : null}{" "}
-      {steps.length ? (
-        <Shell
-          title="Additional steps it used"
-          note="The steps a professional job needs beyond the job order and the ads, by the number of cases that name each."
-        >
-          <BarRows
-            label="Additional recruitment steps"
-            rows={steps.map((r) => ({
-              key: r.key ?? r.label,
-              label: r.label,
-              value: r.n,
-              text: `${formatInt(r.n)} cases`,
-            }))}
-          />
-        </Shell>
+      {step ? (
+        box(
+          `Extra steps: ${step.label} most often, ${formatInt(step.n)} cases`,
+          <Shell
+            title="Additional steps it used"
+            note="The steps a professional job needs beyond the job order and the ads, by the number of cases that name each."
+          >
+            <BarRows
+              label="Additional recruitment steps"
+              rows={steps.map((r) => ({
+                key: r.key ?? r.label,
+                label: r.label,
+                value: r.n,
+                text: `${formatInt(r.n)} cases`,
+              }))}
+            />
+          </Shell>,
+        )
       ) : null}{" "}
       {recorded > 0 ? (
-        <Shell
-          title="How long before filing it began"
-          note="Days from the first recruitment step to the filing. 20 C.F.R. § 656.17(e) puts the job order and ads 30 to 180 days before filing."
-        >
-          <LeadColumns byBand={byBand} recorded={recorded} />
-        </Shell>
+        box(
+          `${formatShareOf(byBand.get(band.id) ?? 0, recorded)} began ${band.label.replace(/^Under/, "under")} before filing`,
+          <Shell
+            title="How long before filing it began"
+            note="Days from the first recruitment step to the filing. 20 C.F.R. § 656.17(e) puts the job order and ads 30 to 180 days before filing."
+          >
+            <LeadColumns byBand={byBand} recorded={recorded} />
+          </Shell>,
+        )
       ) : null}{" "}
       <p className="col-span-full text-sm">
         <IntentLink href="/perm-recruitment" className="link font-semibold inline-flex min-h-11 items-center">
