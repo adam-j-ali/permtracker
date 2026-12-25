@@ -2,6 +2,12 @@
   "_why": "Pairs that scripts/audit_articles.py reads as answering the same question, each named with its verdict: distinct (two different jobs, with them), or retitle or merge (agreed to be one question, waiting on the change). A new pair fails the audit until it is named here or given its own job.",
   "pairs": [
     {
+      "a": "/blog/what-an-employers-perm-record-shows",
+      "b": "/guides/ability-to-pay-for-an-i140",
+      "verdict": "distinct",
+      "reason": "The post reads an employer's past filings; the guide is the proof of money an I-140 needs."
+    },
+    {
       "a": "/after-perm",
       "b": "/guides/uscis-silent-updates",
       "verdict": "distinct",
