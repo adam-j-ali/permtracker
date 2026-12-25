@@ -120,7 +120,7 @@ const HORIZON_LABEL: Record<(typeof HORIZONS)[number], string> = {
 
 function SampleCells({ cell, since }: { cell: Cell; since: string | null }) {
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 [&>*]:min-w-0">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 [&>*]:min-w-0 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
       <Figure kind="measured"
         label="Recorded"
         icon={<NotePencilIcon weight="bold" className="text-primary-text" />}
