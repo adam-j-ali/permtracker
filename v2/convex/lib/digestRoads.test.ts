@@ -329,7 +329,7 @@ describe("roadDecisionLine: when a road's pending USCIS step is likely decided, 
     const { road, line } = emailed(i130);
     expect(road.step).toBe("Now: I-130");
     // 29.5 and 51.5 months (field offices, the National Benefits Center) of 30.44 days from Jul 15 2026.
-    expect(line).toBe("USCIS's posted time (as of Dec 1, 2026) puts the decision between Dec 29, 2028 and Oct 30, 2030.");
+    expect(line).toBe("By USCIS's posted time (as of Dec 1, 2026), 8 in 10 are decided by Dec 29, 2028 at the quickest office and by Oct 30, 2030 at the slowest.");
     expect(line).toBe(onScreen(i130));
     // Without its category the two kinds' times differ too much to name one.
     expect(emailed({ ...i130, familyCategory: undefined }).line).toBeNull();
@@ -337,7 +337,7 @@ describe("roadDecisionLine: when a road's pending USCIS step is likely decided, 
 
   it("dates a regular EB-1A I-140 by USCIS's posted time for its kind, as the case page does", () => {
     const eb1a = row("eb1a", 1, { ownRoad: true, caseBasis: "employment", ebCategory: "EB-1A", i140FilingDate: "2026-07-15" });
-    expect(emailed(eb1a).line).toBe("USCIS's posted time (as of Dec 1, 2026) puts the decision around Jul 15, 2029.");
+    expect(emailed(eb1a).line).toBe("By USCIS's posted time (as of Dec 1, 2026), 8 in 10 are decided by Jul 15, 2029.");
     expect(emailed(eb1a).line).toBe(onScreen(eb1a));
   });
 

@@ -171,10 +171,10 @@ describe("SupportSection", () => {
       const user = userEvent.setup();
       renderWithProviders(<SupportSection profile={defaultProfile} />);
       await user.click(screen.getByRole("button", { name: /Delete account/i }));
-      expect(screen.getByText(/All your cases and related data/)).toBeInTheDocument();
-      expect(screen.getByText(/Notification preferences and history/)).toBeInTheDocument();
-      expect(screen.getByText(/Calendar sync settings/)).toBeInTheDocument();
-      expect(screen.getByText(/Your user profile/)).toBeInTheDocument();
+      expect(screen.getByText("Your cases, with their dates, notes and documents")).toBeInTheDocument();
+      expect(screen.getByText("Your chats with the assistant")).toBeInTheDocument();
+      expect(screen.getByText("What you saved from your USCIS account")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "What stays and why" })).toHaveAttribute("href", "/privacy#data-retention-deletion");
     });
 
     it("opens DeleteNowDialog when Delete Now clicked", async () => {

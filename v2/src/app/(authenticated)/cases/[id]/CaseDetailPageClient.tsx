@@ -665,7 +665,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 target="_blank"
                 rel="noopener"
                 title={`${caseData.caseNumber}: check DOL's live status`}
-                className="link max-w-[220px] truncate font-mono text-sm border-2 hover:bg-primary px-3 py-1 border-border"
+                className="link inline-block max-w-[220px] truncate font-mono text-sm leading-10 border-2 hover:bg-primary px-3 border-border"
                 data-private
               >
                 {caseData.caseNumber}

@@ -1245,7 +1245,7 @@ html:has(.chapter-ground) {
 .doc-row:first-child { border-top: none; }
 .doc-icon { width: 40px; height: 40px; border: 1px solid var(--border); background: var(--muted); display: grid; place-items: center; flex-shrink: 0; font-size: 0.75rem; font-weight: 600; }
 .doc-info { flex: 1; min-width: 0; }
-.doc-name { font-weight: 600; font-size: 1rem; display: flex; align-items: center; gap: 8px; color: var(--foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-name { font-weight: 600; font-size: 1rem; display: flex; align-items: center; gap: 8px; color: var(--foreground); overflow-wrap: anywhere; }
 .doc-meta { font-size: 0.875rem; color: var(--muted-foreground); margin-top: 2px; }
 .doc-row.selected, .note.selected { background: var(--tint); }
 .doc-row.selected:hover, .note.selected:hover { background: var(--tint); }

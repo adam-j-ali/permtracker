@@ -650,7 +650,7 @@ export default function CalendarSyncSection({
       <div className="flex flex-col gap-3 bg-tint p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground">Google Calendar</p>{" "}
-          <p className="truncate text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
             {isConnected
               ? connectedEmail
                 ? <span data-private>{connectedEmail}</span>

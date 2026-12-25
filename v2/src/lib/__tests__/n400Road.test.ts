@@ -175,7 +175,7 @@ describe("the N-400's estimate, by the case's field office", () => {
 
   it("says the window once, under the step the person is at", () => {
     const c = n400({ n400FilingDate: "2026-01-01", n400BiometricsDate: "2026-02-01", i485FieldOffice: "ATL" });
-    expect(roadStepLines(atlanta, c, (d) => d, "2026-12-22")).toEqual({ n400Interview: "USCIS's posted time (as of 2026-12-09) puts the decision around 2027-04-18." });
+    expect(roadStepLines(atlanta, c, (d) => d, "2026-12-22")).toEqual({ n400Interview: "By USCIS's posted time (as of 2026-12-09), 8 in 10 are decided by 2027-04-18." });
     expect(roadStepLines(atlanta, c, (d) => d, "2027-04-18")).toEqual({ n400Interview: "By USCIS's posted time (as of 2026-12-09), the decision is likely any day now." });
     expect(roadStepLines(atlanta, c, (d) => d, "2027-04-19")).toEqual({ n400Interview: "By USCIS's posted time (as of 2026-12-09), the decision was likely by 2027-04-18. That day has passed." });
   });

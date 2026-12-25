@@ -445,7 +445,7 @@ describe("the home's line under the step the person is at is the Monday email's"
     const c = { _id: "c1", _creationTime: 1, ownRoad: true, caseBasis: "family", caseStatus: "i130", familyCategory: "IR", i130FilingDate: "2026-07-15" } as unknown as HomeCaseInput;
     const home = homeForecast({ main: c, road: caseRoadView(c), stepFigures: figuresFor(c), today: TODAY });
     const [road] = digestRoadRowsOf([c] as never, new Set<string>(), TODAY);
-    expect(home.nowLine).toBe("USCIS's posted time (as of Dec 1, 2026) puts the decision between Dec 29, 2028 and Oct 30, 2030.");
+    expect(home.nowLine).toBe("By USCIS's posted time (as of Dec 1, 2026), 8 in 10 are decided by Dec 29, 2028 at the quickest office and by Oct 30, 2030 at the slowest.");
     expect(roadDecisionLine(figuresFor(c), road!.decision!, TODAY)).toBe(home.nowLine);
   });
 });

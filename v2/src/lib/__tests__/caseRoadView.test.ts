@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepFacts, roadStepLines, roadStepWindow, windowSourceWords, roadWindowWords } from "../caseRoadView";
+import { caseRoadView, nowStepLabel, roadEstimateLines, roadEstimateWindow, roadStepFacts, roadStepAsks, roadStepLines, roadStepWindow, windowSourceWords, roadWindowWords } from "../caseRoadView";
 import type { StepFiguresPayload } from "../caseStepEstimates";
 import { ROAD } from "../road";
 
@@ -175,6 +175,15 @@ describe("caseRoadView: the petition's own form", () => {
   });
 });
 
+describe("roadStepAsks", () => {
+  it("asks for the family category while an I-130 waits without one, and nothing else", () => {
+    expect(roadStepAsks({ i130FilingDate: "2026-06-01" })).toEqual({ i130: "Add your family category to the case to see USCIS's posted time for this step." });
+    expect(roadStepAsks({ i130FilingDate: "2026-06-01", familyCategory: "IR" })).toEqual({});
+    expect(roadStepAsks({ i130FilingDate: "2026-06-01", i130ApprovalDate: "2026-12-01" })).toEqual({});
+    expect(roadStepAsks({ i485FilingDate: "2026-06-01" })).toEqual({});
+  });
+});
+
 describe("roadStepLines", () => {
   const official = { min: 9.5, max: 24, postedOn: "2026-11-03", where: "field offices" };
   const figures = {
@@ -185,7 +194,7 @@ describe("roadStepLines", () => {
 
   it("puts USCIS's posted window under a pending I-485, counted from its filing", () => {
     expect(roadStepLines(figures, { i485FilingDate: "2026-07-15" }, day)).toEqual({
-      i485: "USCIS's posted time (as of 2026-11-03) puts the decision between 2027-04-30 and 2028-07-15.",
+      i485: "By USCIS's posted time (as of 2026-11-03), 8 in 10 are decided by 2027-04-30 at the quickest office and by 2028-07-15 at the slowest.",
     });
   });
 
@@ -387,6 +396,19 @@ describe("roadStepFacts: USCIS's quarterly counts beside a road's pending step",
     });
     expect(roadStepFacts(figures, { ...renewal, dacaRequestType: "initial" })).toEqual({});
     expect(roadStepFacts(null, renewal)).toEqual({});
+  });
+
+  it("gives a waiting I-130 the median USCIS printed for its own kind of relative, and none without the category", () => {
+    const figures = { ...base, i130Quarter: { fy: 2026, quarter: 4, immediate: 9, other: 28.5 } } as StepFiguresPayload;
+    const waiting = { caseBasis: "family", familyCategory: "IR", i130FilingDate: "2026-06-01" };
+    expect(roadStepFacts(figures, waiting)).toEqual({
+      i130: "Half of the I-130s it decided in Jul to Sep 2026 for a citizen's spouse, parent or child under 21 had taken 9 months or less.",
+    });
+    expect(roadStepFacts(figures, { ...waiting, familyCategory: "F2A" }).i130).toBe(
+      "Half of the I-130s it decided in Jul to Sep 2026 for every other relative had taken 28.5 months or less.",
+    );
+    expect(roadStepFacts(figures, { ...waiting, familyCategory: null })).toEqual({});
+    expect(roadStepFacts(figures, { ...waiting, i130ApprovalDate: "2026-12-01" })).toEqual({});
   });
 });
 

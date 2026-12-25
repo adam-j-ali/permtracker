@@ -549,7 +549,7 @@ export function DocumentsTab({
                               data-row={doc.id}
                               onClick={() => setSelectedId(doc.id)}
                               aria-current={doc.id === selectedId ? "true" : undefined}
-                              className="min-w-0 truncate text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                              className="min-w-0 text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
                             >
                               {doc.name}
                             </button>

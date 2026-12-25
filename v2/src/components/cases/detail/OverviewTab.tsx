@@ -13,7 +13,7 @@ import { InlineCaseTimeline } from "./InlineCaseTimeline";
 import { CaseEstimateSection, useCaseStepEstimate } from "./CaseEstimateSection";
 import { QuickStatsPanel } from "./QuickStatsPanel";
 import { CaseRoadView } from "./CaseRoadView";
-import { caseRoadView, needsStepFigures, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
+import { caseRoadView, needsStepFigures, roadEstimateLines, roadStepAsks, roadStepFacts, roadStepLines } from "@/lib/caseRoadView";
 import { estimatePending } from "@/lib/caseStepEstimates";
 import { withAccountNotices } from "@/lib/uscis/accountNotices";
 import { useAccountNotices } from "@/components/cases/useAccountNotices";
@@ -81,8 +81,11 @@ export function OverviewTab({
   const withVisa = useVisaCurrent(estimatePending("i485", caseData) ? [caseData] : null);
   const lines: Partial<Record<string, string>> = {
     ...roadEstimateLines(useCaseStepEstimate(caseData), dayOf),
+    ...roadStepAsks(withVisa(caseData)),
     ...roadStepLines(stepFigures.figures, withVisa(caseData), dayOf),
   };
+  // Beside a line, USCIS's quarterly figure for the same step (roadStepFacts).
+  for (const [id, fact] of Object.entries(roadStepFacts(stepFigures.figures, caseData))) lines[id] = [lines[id], fact].filter(Boolean).join(" ");
   // Whether each pending USCIS step can be asked about yet, under the step it belongs to, after that step's estimate.
   // The client's office and the dates from their receipt are marked for the privacy mask.
   const inquiries = useCaseInquiries(caseData as unknown as Record<string, unknown>);

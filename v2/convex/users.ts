@@ -16,6 +16,7 @@ import { isLegacyHash } from "./lib/passwordHash";
 import { formatDateForNotification } from "./lib/formatDate";
 import { CALENDAR_SYNC_PREFERENCES, calendarPreferencesOf, slotsForPreference } from "./lib/calendarTypes";
 import { MS_PER_DAY } from "./lib/time";
+import { ACCOUNT_DELETION_DAYS } from "../src/lib/auth/session";
 import { isPushServiceUrl } from "./lib/pushHosts";
 import { asylumReminderChoice } from "./lib/asylumInterview";
 import { passwordForGoogleOnlyReset } from "./lib/accountLinks";
@@ -939,8 +940,7 @@ export const requestAccountDeletion = mutation({
     // Capture old doc for audit
     const oldDoc = { ...profile } as Record<string, unknown>;
 
-    // Calculate grace period (30 days from now)
-    const gracePeriodMs = 30 * MS_PER_DAY;
+    const gracePeriodMs = ACCOUNT_DELETION_DAYS * MS_PER_DAY;
     const deletionDate = Date.now() + gracePeriodMs;
 
     // Asked again while one is waiting: the earlier job goes, so an account never holds two.

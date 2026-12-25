@@ -54,6 +54,14 @@ export function roadStepLines(
 }
 
 /**
+ * What a pending step needs before it can be dated, for its owner's own screens (a shared case's reader can't add it):
+ * USCIS posts an I-130's time by family category, and the categories differ by years.
+ */
+export function roadStepAsks(c: EstimateCaseDates): Partial<Record<CaseRoadStepId, string>> {
+  return estimatePending("i130", c) && !c.familyCategory ? { i130: "Add your family category to the case to see USCIS's posted time for this step." } : {};
+}
+
+/**
  * The window `roadStepLines` says for one step, as days (the bar against today, src/lib/greenCard/window.ts): the same
  * estimate the line reads, a TPS, DACA, naturalization or O-1 road's own, else USCIS's figures for an I-130, I-140 or
  * I-485. Null where the line has no window.
@@ -80,13 +88,18 @@ export function roadStepWindow(
 /**
  * USCIS's quarterly counts beside a road's pending step, under the step its estimate goes under: a naturalization road's
  * field office's N-400s in USCIS's newest quarter (what it received, approved and denied, and how many waited at the
- * quarter's end against the quarter before), and a DACA road's medians for the I-821D and its work permit while each waits.
+ * quarter's end against the quarter before), a DACA road's medians for the I-821D and its work permit while each waits, and
+ * a family road's I-130 median for its kind of relative.
  * Nothing without the figures, for another office's counts, or once the step is decided. A cell USCIS withheld is left
  * out, never read as zero.
  */
 export function roadStepFacts(figures: StepFiguresPayload | null, c: EstimateCaseDates): Partial<Record<CaseRoadStepId, string>> {
+  if (!figures) return {};
   const own = ownEstimatesOf(c);
-  if (!figures || !own) return {};
+  if (!own) {
+    const line = estimatePending("i130", c) ? i130QuarterLine(figures.i130Quarter, c.familyCategory) : null;
+    return line ? { i130: line } : {};
+  }
   const states = ownRoadStepStates(c as unknown as RoadCase) ?? {};
   const office = typeof c.i485FieldOffice === "string" ? c.i485FieldOffice.trim().toUpperCase() : "";
   const out: Partial<Record<CaseRoadStepId, string>> = {};
@@ -105,6 +118,14 @@ export function roadStepFacts(figures: StepFiguresPayload | null, c: EstimateCas
     if (line) out[step] = line;
   }
   return out;
+}
+
+/** Half of the I-130s USCIS completed in its newest quarter for the same kind of relative; nothing without the category. */
+function i130QuarterLine(q: StepFiguresPayload["i130Quarter"], category: string | null | undefined): string | null {
+  const months = category === "IR" ? q?.immediate : category ? q?.other : null;
+  if (!q || typeof months !== "number") return null;
+  const whose = category === "IR" ? "a citizen's spouse, parent or child under 21" : "every other relative";
+  return `Half of the I-130s it decided in ${quarterMonths(q.fy, q.quarter)} for ${whose} had taken ${monthsPhrase(months)} or less.`;
 }
 
 /** A field office's quarter of N-400s in two sentences: what it did, then how many waited. */
@@ -131,7 +152,16 @@ function ownWindowLine(w: BestWindow, words: string, day: (iso: string) => strin
   const posted = postedTimeWords(w.postedOn, day);
   if (w.to < today) return `By ${posted}, ${words} was likely by ${day(w.to)}. That day has passed.`;
   if (w.from <= today) return `By ${posted}, ${words} is likely any day now${w.from < w.to ? `, and by ${day(w.to)}` : ""}.`;
-  return `${posted} puts ${words} ${w.from === w.to ? `around ${day(w.from)}` : `between ${day(w.from)} and ${day(w.to)}`}.`;
+  return postedAhead(w, words, day, posted);
+}
+
+/**
+ * A posted time still ahead, said as what it is: the time 8 in 10 of USCIS's decisions took, so most people hear before
+ * that day. A span is its quickest office's figure and its slowest's.
+ */
+function postedAhead(w: BestWindow, words: string, day: (iso: string) => string, posted: string): string {
+  const done = words === "the decision" ? "are decided" : `have ${words}`;
+  return `By ${posted}, 8 in 10 ${done} by ${day(w.from)}${w.from === w.to ? "" : ` at the quickest office and by ${day(w.to)} at the slowest`}.`;
 }
 
 /** A best window in one sentence under its step. Once it has begun, its first day is behind the reader and isn't said. */
@@ -147,7 +177,7 @@ function windowLine(w: BestWindow, day: (iso: string) => string, today: string):
   // One posted figure is one day, in the words a road of its own uses.
   if (w.basis === "posted" && w.from === w.to) return ownWindowLine(w, "the decision", day, today);
   if (w.basis === "posted") {
-    return begun ? `By ${posted}, a decision is likely any day now, and by ${day(w.to)}.` : `${posted} puts the decision between ${day(w.from)} and ${day(w.to)}.`;
+    return begun ? `By ${posted}, a decision is likely any day now, and by ${day(w.to)}.` : postedAhead(w, "the decision", day, posted);
   }
   if (w.basis === "premium") return `Likely decided by ${day(w.to)}. ${w.note}.`;
   if (begun) return `A decision is likely any day now, and by ${day(w.to)}, based on ${lowerFirst(w.note)}.`;

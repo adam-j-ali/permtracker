@@ -146,6 +146,21 @@ describe("bestWindow: the best figure with enough people dates a pending I-485",
     expect(bestWindow("i485", figures({ i485: step(13, 113, 90, 150), transfer: step(3, 43, 30, 70) } as never), moved)?.basis).toBe("office");
   });
 
+  it("leaves an office's own reports for USCIS's figure when USCIS's own time for that office is longer than nearly all of them", () => {
+    // Seattle, Dec 25 2026: nine in ten of 11 family I-485s reported by day 326, and USCIS's own time there 35.5 months.
+    const at = (posted: object) => ({
+      ...(figures({ i485: { ...step(11, 188, 119, 268), p90: 326 } as never }) as object),
+      steps: { i485: { official: null, measured: null, community: { ...step(431, 159, 108, 274), p90: 472 } }, ead: { official: null, measured: null, community: null } },
+      i485Posted: posted,
+    }) as never;
+    const family = { ...pending, caseBasis: "family", familyCategory: "IR", i485FieldOffice: "SEA" };
+    const time = (min: number) => ({ min, max: min, postedOn: "2026-12-15", where: "Seattle" });
+    expect(bestWindow("i485", at({ "131A-FAM|SEA": time(35.5) }), family, "2026-12-25")).toMatchObject({ basis: "posted", from: "2029-05-17" });
+    expect(bestWindow("i485", at({ "131A-FAM|SEA": time(10) }), family, "2026-12-25")?.basis).toBe("office");
+    // A time USCIS posts for every field office together says nothing against one quick office.
+    expect(bestWindow("i485", at({ "131A|FOD": time(11), "131A": time(11) }), { ...pending, i485FieldOffice: "SEA" }, "2026-12-25")?.basis).toBe("office");
+  });
+
   it("dates nothing once the I-485 is decided", () => {
     expect(bestWindow("i485", figures({ i485: step(13, 113, 90, 150) }), { ...pending, i485ApprovalDate: "2026-11-01" })).toBeNull();
   });
@@ -226,7 +241,7 @@ describe("bestWindow: a family road's pending I-130", () => {
     "I-130|134A-IR": { min: 29.5, max: 51.5, postedOn: "2026-12-09", where: "field offices and the National Benefits Center" },
     "I-130|134B-F41": { min: 66.5, max: 164, postedOn: "2026-12-09", where: "field offices and the National Benefits Center" },
   };
-  const figures = (community: { median: number; p25: number; p75: number; n: number; windowDays: number } | null) =>
+  const figures = (community: { median: number; p25: number; p75: number; p90?: number; n: number; windowDays: number } | null) =>
     ({ ...FIGURES, steps: { ...FIGURES.steps, i130: { official: null, measured: null, community } }, petitions }) as StepFiguresPayload;
   const pending = { caseBasis: "family", familyCategory: "IR", i130FilingDate: "2026-03-02" };
 
@@ -244,6 +259,20 @@ describe("bestWindow: a family road's pending I-130", () => {
       to: "2030-06-17",
     });
     expect(bestWindow("i130", figures(null), { ...pending, familyCategory: "F4" }, "2026-12-05")?.to > "2035-01-01").toBe(true);
+  });
+
+  // Dec 25 2026, the live figures: three in four of 104 people had a decision by day 245, and nine in ten by day 505. In our
+  // receipt sample 34% were decided at that age, and USCIS had 8 in 10 decided in 27.5 months at its quickest.
+  const REPORTED = { median: 150, p25: 105, p75: 245, p90: 505, n: 104, windowDays: 183 };
+
+  it("doesn't let quick cases' reports date one USCIS says takes longer", () => {
+    expect(bestWindow("i130", figures(REPORTED), { ...pending, i130FilingDate: "2026-06-01" }, "2026-12-25")).toMatchObject({ basis: "posted", from: "2028-11-15" });
+    // The same reports would date it if nine in ten of those people had waited as long as USCIS's figure.
+    expect(bestWindow("i130", figures({ ...REPORTED, p90: 900 }), pending, "2026-12-25")?.basis).toBe("reported");
+  });
+
+  it("never dates one from a mix of categories when its own isn't saved", () => {
+    expect(bestWindow("i130", figures({ ...REPORTED, p90: 900 }), { ...pending, familyCategory: undefined }, "2026-12-25")).toBeNull();
   });
 
   it("says nothing without the category, before the filing, or once decided", () => {
