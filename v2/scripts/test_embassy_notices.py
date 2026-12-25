@@ -48,9 +48,9 @@ def main() -> int:
     plan = e.embassies()
 
     # --- the list ---------------------------------------------------------------
-    check("twenty embassies, each with a code, a host, a name, a consulate and a time zone",
-          len(plan) == 20 and all(x.get("code") and x.get("host") and x.get("name") and x.get("posts") and x.get("tz") for x in plan))
-    check("each code is used once", len({x["code"] for x in plan}) == 20)
+    check("twenty-six embassies, each with a code, a host, a name, a consulate and a time zone",
+          len(plan) == 26 and all(x.get("code") and x.get("host") and x.get("name") and x.get("posts") and x.get("tz") for x in plan))
+    check("each code is used once", len({x["code"] for x in plan}) == 26)
     check("posts are the issuance tables' keys (lower case, no stray spaces)",
           all(p == " ".join(p.split()).casefold() for x in plan for p in x["posts"]))
 
