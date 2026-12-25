@@ -16,6 +16,7 @@
  * USCIS's, with USCIS's own dates.
  */
 
+import { MoreText } from "@/components/data/MoreText";
 import { PhonePart } from "@/components/ui/phone-part";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import type { Metadata } from "next";
@@ -357,11 +358,13 @@ export default async function UscisProcessingTimesPage() {
               </ul>
             ) : null}{" "}
             <FormIndex forms={FORM_PAGES.map((f) => ({ form: f.form, slug: f.slug, figure: figureOf(f) }))} />{" "}
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            <MoreText gist="Half take less than USCIS's median, and 8 in 10 less than its longer time." className="mt-4">
+<p className="text-sm leading-relaxed text-muted-foreground">
               <KeepWhole>
                 {`Half take less: USCIS's median, for cases decided in ${quarterLabel(quarter.fy, quarter.quarter)}. 8 in 10 take less: the longer time it posts${fresh ? `, ${formatAsOf(fresh.published)}` : ""}, shown where it prints no median.`}
               </KeepWhole>
             </p>
+</MoreText>
           </section>{" "}
           <section id="green-card-forms" className="mt-12 scroll-mt-24">
             <FigurePlate

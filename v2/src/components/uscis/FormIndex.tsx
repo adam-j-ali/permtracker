@@ -36,11 +36,12 @@ function closedLine(forms: readonly string[], byForm: ReadonlyMap<string, FormRo
  */
 export function FormIndex({ forms }: { forms: ReadonlyArray<FormRow> }) {
   const byForm = new Map(forms.map((f) => [f.form, f]));
+  // A phone sees the eight groups as one framed list; from 640px up each is its own card.
   return (
-    <ul className="gap-4 lg:columns-2">
+    <ul className="gap-4 max-sm:divide-y-2 max-sm:divide-border max-sm:border-2 max-sm:border-[var(--object-border)] max-sm:bg-card max-sm:shadow-[var(--object-shadow)] lg:columns-2">
       {FORM_GROUPS.map((g) => (
         <Fragment key={g.name}>
-          <li className="object mb-3 break-inside-avoid overflow-clip sm:mb-4">
+          <li className="break-inside-avoid overflow-clip sm:mb-4 sm:border-2 sm:border-[var(--object-border)] sm:bg-card sm:shadow-[var(--object-shadow)]">
             <PhoneFold
               className="[&>summary]:pr-4"
               title={
