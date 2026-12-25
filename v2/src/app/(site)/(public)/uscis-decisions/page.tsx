@@ -175,25 +175,13 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
         </p>
       ) : (
         <>
-          <nav aria-label="Days" className="mt-8">
-            <ul className="flex flex-wrap gap-2">
-              {days.map((d) => (
-                <li key={d}>
-                  {" "}
-                  <Choice href={href({ day: d })} picked={d === ask.day}>
-                    {finished && d > finished && d !== today ? `${dayName(d)}, so far` : dayName(d)}
-                  </Choice>
-                </li>
-              ))}
-            </ul>
-          </nav>{" "}
           {gone ? (
             <p role="status" className="mt-4 max-w-2xl border-2 border-border bg-soft-wait p-3 text-base">
               {`${dayWords(gone)} is older than the days listed here, so this shows ${dayName(ask.day)}.`}
             </p>
           ) : null}{" "}
           {/* The day's totals are the page's answer: how many USCIS approved, denied or asked about that day. */}
-          <section aria-labelledby="day-totals" className="mt-6" data-answer="">
+          <section aria-labelledby="day-totals" className="mt-8" data-answer="">
             {/* The figures carry their day in words, so the tiles read on their own. */}
             <h2 id="day-totals" className="font-heading text-xl font-bold">
               {ask.day === today ? "Decisions today so far" : `Decisions on ${dayName(ask.day)}`}
@@ -209,7 +197,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                 ) : null}
               </p>
             ) : null}{" "}
-            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+            <ul className="mt-3 grid grid-cols-1 gap-2 min-[380px]:grid-cols-3 sm:gap-3 [&>*]:min-w-0">
               {TILES.map((t) => {
                 const n = got.counts.group[t.group] ?? 0;
                 const picked = ask.group === t.group;
@@ -219,13 +207,13 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                     <Link
                       href={href({ group: t.group })}
                       aria-current={picked ? "true" : undefined}
-                      className={`block border-2 p-4 ${picked ? "border-foreground bg-primary text-primary-foreground shadow-[4px_4px_0_0_var(--foreground)]" : "border-border bg-card hover:bg-tint"}`}
+                      className={`block h-full border-2 p-2.5 sm:p-4 ${picked ? "border-foreground bg-primary text-primary-foreground shadow-[4px_4px_0_0_var(--foreground)]" : "border-border bg-card hover:bg-tint"}`}
                     >
-                      <span className="flex items-center gap-2 text-base font-semibold">
+                      <span className="flex items-baseline gap-1.5 text-base font-semibold leading-tight sm:items-center sm:gap-2">
                         <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[t.group] ?? "flat"]}`} />
                         {t.word}
                       </span>{" "}
-                      <span className="mt-1 block font-mono text-4xl font-bold tabular-nums">{formatInt(n)}</span>
+                      <span className="mt-1 block font-mono text-2xl font-bold tabular-nums sm:text-4xl">{formatInt(n)}</span>
                     </Link>
                   </li>
                 );
@@ -257,6 +245,22 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                 </a>
               </p>
             ) : null}{" "}
+            {/* The other days come after this one's answer, so a phone opens on the figures. */}
+            <nav aria-labelledby="other-days" className="mt-6">
+              <h3 id="other-days" className="text-base font-semibold">
+                Another day
+              </h3>{" "}
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {days.map((d) => (
+                  <li key={d}>
+                    {" "}
+                    <Choice href={href({ day: d })} picked={d === ask.day}>
+                      {finished && d > finished && d !== today ? `${dayName(d)}, so far` : dayName(d)}
+                    </Choice>
+                  </li>
+                ))}
+              </ul>
+            </nav>{" "}
             {/* The day picker lists only days with a decision: a weekend or a holiday between them is said, never
                 skipped. Under the day's totals, so the answer keeps its place on a phone's first screen. */}
             {quiet ? <p className="mt-3 text-base text-soft">{quiet}</p> : null}

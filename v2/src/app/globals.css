@@ -2883,7 +2883,7 @@ a:focus-visible .u-title,
 @layer base {
   :has(> [data-page-picture]), :has(> [data-card-picture]) { display: flow-root; }
 }
-[data-page-picture] ~ :not(h1, p, span) { clear: right; }
+[data-page-picture] ~ :not(h1, p, span, [data-answer]) { clear: right; }
 /* A title word too long to fit beside the picture moves under it, never breaks inside itself (the body's
    break-word would split it first). */
 [data-page-picture] ~ h1 { overflow-wrap: normal; }
