@@ -1,4 +1,4 @@
-import { BarRows } from "@/components/data/BarRows";
+import { ColumnChart } from "@/components/numbers/ColumnChart";
 import { formatInt } from "@/lib/format";
 import table from "../../../scripts/data/immigration_suits.json";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -23,15 +23,19 @@ export function ImmigrationSuits() {
         {"Lawsuits over a USCIS delay are among them. The courts don't count those apart from lawsuits over a denial."}
       </p>{" "}
       <div className="mt-5 max-w-3xl">
-        <BarRows
+        <ColumnChart
           label="Immigration lawsuits filed in the federal district courts, by court year"
-          rows={rows.map((r) => ({
+          unit="Lawsuits"
+          first={`Year to Sep ${first.year}`}
+          last={`Year to Sep ${newest.year}`}
+          columns={table.years.map((r) => ({
             key: String(r.year),
             label: `Year to September ${r.year}`,
             value: r.suits,
-            text: formatInt(r.suits),
-            tone: "blue" as const,
+            top: formatInt(r.suits),
+            tip: `Year to September ${r.year}\n${formatInt(r.suits)} lawsuits`,
           }))}
+          topsFrom="sm"
         />
       </div>{" "}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
