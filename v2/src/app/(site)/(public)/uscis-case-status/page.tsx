@@ -23,6 +23,7 @@ import { PremiumStatusCard } from "@/components/uscis/PremiumStatusCard";
 import { easternDay } from "@/lib/time";
 import { OwnPostedTimeCard } from "@/components/uscis/OwnPostedTime";
 import { ApprovedNow } from "@/components/uscis/ApprovedNow";
+import { OddsLikeYours } from "@/components/uscis/OddsLikeYours";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { ReceiptStatusCard } from "@/components/uscis/ReceiptStatusCard";
 import { statusHref } from "@/lib/uscisStatusPages";
@@ -342,7 +343,9 @@ export default async function UscisCaseStatusPage({
       {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
       {/* Only while it's undecided: a decided case has nobody filed before it to wait on. */}
       {seen?.form && seen.month && (seen.grp === "waiting" || seen.grp === "rfe") ? (
-        <FiledBeforeYours form={seen.form} month={seen.month} />
+        <>
+          <OddsLikeYours form={seen.form} month={seen.month} /> <FiledBeforeYours form={seen.form} month={seen.month} />
+        </>
       ) : null}
       {seen?.form === "I-130" && seen.month ? (
         <>

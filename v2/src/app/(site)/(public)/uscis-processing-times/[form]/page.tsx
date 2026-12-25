@@ -125,7 +125,8 @@ import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
 import { decisionsReach } from "@/lib/decisionsOverTime";
-import { getFiledMonths, getFormDecisions, getFormPace, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { getFiledMonths, getFormDecisions, getFormPace, getOpenOdds, getTwoWeeks, getWeeklyWaits } from "@/lib/db/uscisDecisions";
+import { bestLine, formOdds, OPEN_ODDS_PATH } from "@/lib/openOdds";
 import { officeByCode, placeHref } from "@/lib/uscisOffices";
 import { getSampleCenters, getSampleMonths, getSamplePremium, getSampleSteps } from "@/lib/db/uscisSample";
 import { ServiceCenters } from "@/components/uscis/ServiceCenters";
@@ -565,6 +566,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   // Which filing month USCIS has reached, answered under the lead as well as in the sample's section below.
   const byMonth = sample ? monthReached(monthProgress(sample, page.form)) : null;
   const waitedLong = sample ? longWaits(sample, page.form) : null;
+  const odds = formOdds(await getOpenOdds().catch(softFail("uscis-processing-times/[form]/page.odds", null)), page.form);
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);
   const sideSteps = (FORM_SIDE[page.form] ?? []).flatMap((id) => summary?.side?.find((st) => st.id === id) ?? []);
   // A step too few people reported is named with its count, never left out.
@@ -795,6 +797,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           <p className="mt-4 text-base">
             <Link href={`/uscis-decisions/${page.slug}`} className="link inline-flex min-h-11 items-center font-bold">
               <KeepWhole>{`${page.form} approvals this month, and which filing months they came from`}</KeepWhole>
+            </Link>
+          </p>
+        ) : null}{" "}
+        {odds ? (
+          <p className="text-base">
+            <Link href={`${OPEN_ODDS_PATH}?form=${page.form}`} className="link inline-flex min-h-11 items-center font-bold">
+              <KeepWhole>{`${bestLine(odds)}. See your own month`}</KeepWhole>
             </Link>
           </p>
         ) : null}{" "}

@@ -18,7 +18,7 @@ const { getDayDecisions, getDecisionDays } = decisions;
 beforeEach(() => {
   rows.mockReset();
   getBlockReceivedSpans.mockReset();
-  decisions.resetDecisionReadsForTests();
+  decisions.forgetDecisions();
 });
 afterEach(() => {
   vi.useRealTimers();

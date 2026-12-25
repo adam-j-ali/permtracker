@@ -1831,12 +1831,34 @@
   "mask": "figures"
  },
  {
+  "slug": "uscis-first-in-first-out",
+  "path": "/uscis-first-in-first-out",
+  "title": "Is USCIS first in, first out?",
+  "label": "Pick your form and the month you filed: how many of the people who filed with you and were still waiting were just approved.",
+  "shot": "uscis-first-in-first-out.png",
+  "mask": "figures",
+  "crop": [
+   0,
+   0,
+   1504,
+   1028
+  ]
+ },
+ {
   "slug": "opt-tracker",
   "path": "/opt-tracker",
   "title": "OPT tracker",
   "label": "USCIS's posted time for OPT and STEM OPT work permits, and how many are filed, approved and waiting each quarter.",
   "shot": "opt-tracker.png",
-  "mask": "figures"
+  "fromEl": "#track",
+  "css": "main header, main header ~ *:not(#track){display:none!important} #track form ~ *{display:none!important}",
+  "mask": "figures",
+  "crop": [
+   0,
+   0,
+   1504,
+   1182
+  ]
  },
  {
   "slug": "niw-processing-time",

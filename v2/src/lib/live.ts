@@ -77,6 +77,7 @@ export const LIVE_SOURCE: Readonly<Record<string, LiveSource>> = {
   "/uscis-case-statuses": "uscis",
   "/uscis-case-statuses/[status]": "uscis",
   "/uscis-decisions": "uscis",
+  "/uscis-first-in-first-out": "uscis",
   "/uscis-decisions/[form]": "uscis",
   "/uscis-processing-times": "uscis",
   "/uscis-processing-times/[form]": "uscis",

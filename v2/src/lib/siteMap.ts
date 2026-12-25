@@ -67,6 +67,7 @@ export type DataSection =
   | "case-alerts"
   | "opt-employers"
   | "opt-tracker"
+  | "first-in"
   | "employers-under-review"
   | "layoffs"
   | "debarments"
@@ -264,6 +265,7 @@ export const SECTIONS: DataNavSection[] = [
   s("ead-time", "I-485", "I-765 processing time", "/uscis-processing-times/i-765"),
   s("ap-time", "I-485", "I-131 processing time", "/uscis-processing-times/i-131"),
   s("uscis-decisions", "I-485", "USCIS decisions by day", "/uscis-decisions"),
+  s("first-in", "I-485", "First in, first out?", "/uscis-first-in-first-out"),
   // The work permit rides on the I-485, so the check of its extension sits with the I-765's time.
   t("ead-extension", "I-485", "Was my work permit extended?", "/tools/ead-extension", "Whether a renewal keeps work authorization."),
   s("uscis-account-reader", "I-485", "Your USCIS account updates", "/uscis-account-reader"),

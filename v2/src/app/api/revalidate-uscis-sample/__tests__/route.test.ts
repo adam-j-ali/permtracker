@@ -13,6 +13,9 @@ vi.setConfig({ testTimeout: 30_000 });
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath, revalidateTag: vi.fn() }));
 
+const forgetDecisions = vi.fn();
+vi.mock("@/lib/db/uscisDecisions", () => ({ forgetDecisions }));
+
 const { POST } = await import("../route");
 const { USCIS_SAMPLE_PAGES, USCIS_SAMPLE_PAGE_FAMILIES } = await import("../paths");
 
@@ -25,11 +28,12 @@ const post = (secret: string | null = SECRET) =>
     headers: secret === null ? {} : { "x-revalidate-secret": secret },
   });
 
-// The weekly waits and the DACA record are written by the same load.
-const READS = either(modules("lib/db/uscisSample"), source(/\bgetWeeklyWaits\b/));
+// The documents in lib/db/uscisDecisions are written by the same load.
+const READS = either(modules("lib/db/uscisSample"), source(/\bget(WeeklyWaits|OpenOdds|FiledMonths|FormPace|DailyMoves|TwoWeeks|MonthSoFar|FormDecisions)\b/));
 
 beforeEach(() => {
   revalidatePath.mockReset();
+  forgetDecisions.mockReset();
   process.env.REVALIDATE_SECRET = SECRET;
 });
 
@@ -47,6 +51,8 @@ describe("POST /api/revalidate-uscis-sample", () => {
     for (const p of USCIS_SAMPLE_PAGES) expect(revalidatePath).toHaveBeenCalledWith(p);
     for (const f of USCIS_SAMPLE_PAGE_FAMILIES) expect(revalidatePath).toHaveBeenCalledWith(f, "page");
     expect(revalidatePath).toHaveBeenCalledTimes(USCIS_SAMPLE_PAGES.length + USCIS_SAMPLE_PAGE_FAMILIES.length);
+    // The pages are drawn from the new documents, never from the ones this copy still holds.
+    expect(forgetDecisions.mock.invocationCallOrder[0]!).toBeLessThan(revalidatePath.mock.invocationCallOrder[0]!);
   });
 
   it("an asked block's load expires its own pages and nothing else, and refuses any other path", async () => {

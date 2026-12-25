@@ -225,6 +225,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/221g-administrative-processing": "refusals",
 
   "/uscis-decisions/[form]": "uscisSample",
+  "/uscis-first-in-first-out": "uscisSample",
   "/uscis-case-statuses/[status]": "uscisSample",
   "/uscis-processing-times/[form]": "uscisSample",
   "/green-card-timelines": "reported",

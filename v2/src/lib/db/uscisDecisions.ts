@@ -11,6 +11,7 @@ import type { DecisionLettersDoc } from "@/lib/decisionLetters";
 import type { FiledMonthsDoc } from "@/lib/filedMonths";
 import type { FormPaceDoc } from "@/lib/formPace";
 import type { WeekdaysDoc } from "@/lib/uscisWeekdays";
+import type { OpenOddsDoc } from "@/lib/openOdds";
 import type { MonthSoFarDoc } from "@/lib/uscisMonthPace";
 import type { DailyMovesDoc } from "@/lib/uscisMoves";
 import type { TwoWeeksDoc } from "@/lib/uscisWeeks";
@@ -37,6 +38,19 @@ import { getBlockReceivedSpans } from "./uscisSample";
 /** The newest days listed. */
 export const DECISION_DAYS = 7;
 
+const KEPT: { clear(): void }[] = [];
+function kept<V>(ttlMs: number, max: number): ListCache<V> {
+  const cache = new ListCache<V>(ttlMs, max);
+  KEPT.push(cache);
+  return cache;
+}
+
+/**
+ * Forget every figure this copy holds, so the pages a load has just expired are drawn from what it wrote. Without it a
+ * page redrawn in the next half hour takes the old document from memory and then keeps it for a day (Dec 24 2026).
+ */
+export const forgetDecisions = (): void => KEPT.forEach((cache) => cache.clear());
+
 /*
  * The page is rendered per request, and crawlers walk every filter, order and page address it links (Dec 14 2026:
  * 209,578 requests in 38 hours, a fifth of the site's app time). Read per request, the days list (60 ms alone on the
@@ -47,7 +61,7 @@ export const DECISION_DAYS = 7;
  * day (Eastern), so a new day lists as soon as the day turns; the day's own rows keep every listed day, so a walk
  * across the days reads each one once. An empty answer is never kept: the next visit reads again.
  */
-const DAY_LIST = new ListCache<string[]>(10 * 60_000, 2);
+const DAY_LIST = kept<string[]>(10 * 60_000, 2);
 
 export const getDecisionDays = cache(async (): Promise<string[]> => {
   // Each of the last 22 calendar days asked of the index once: a decision that day, or an event with no decision day of
@@ -70,7 +84,7 @@ export const getDecisionDays = cache(async (): Promise<string[]> => {
   return days;
 });
 
-const SPANS = new ListCache<Record<string, BlockFigures>>(30 * 60_000, 1);
+const SPANS = kept<Record<string, BlockFigures>>(30 * 60_000, 1);
 
 /** Each block's received days for the month filter and order, read once per copy per half hour. */
 export async function getDecisionSpans(): Promise<Record<string, BlockFigures>> {
@@ -80,9 +94,9 @@ export async function getDecisionSpans(): Promise<Record<string, BlockFigures>> 
 }
 
 // Every listed day, and one more for a shared link to an older day.
-const DAYS = new ListCache<DecisionRow[]>(30 * 60_000, DECISION_DAYS + 1);
+const DAYS = kept<DecisionRow[]>(30 * 60_000, DECISION_DAYS + 1);
 
-const WEEKDAYS = new ListCache<WeekdaysDoc | null>(30 * 60_000, 1);
+const WEEKDAYS = kept<WeekdaysDoc | null>(30 * 60_000, 1);
 
 /** Decisions by weekday, counted by the nightly history load; null before the first. */
 export async function getWeekdays(): Promise<WeekdaysDoc | null> {
@@ -94,7 +108,7 @@ export async function getWeekdays(): Promise<WeekdaysDoc | null> {
   return got;
 }
 
-const TWO_WEEKS = new ListCache<TwoWeeksDoc | null>(30 * 60_000, 1);
+const TWO_WEEKS = kept<TwoWeeksDoc | null>(30 * 60_000, 1);
 
 /** This week's approvals against last week's, counted by the nightly history load; null before the first. */
 export async function getTwoWeeks(): Promise<TwoWeeksDoc | null> {
@@ -106,7 +120,7 @@ export async function getTwoWeeks(): Promise<TwoWeeksDoc | null> {
   return got;
 }
 
-const WEEKLY_WAITS = new ListCache<WeeklyWaitsDoc | null>(30 * 60_000, 1);
+const WEEKLY_WAITS = kept<WeeklyWaitsDoc | null>(30 * 60_000, 1);
 
 /** How long each week's approvals had waited, by form, counted by the nightly history load; null before the first. */
 export async function getWeeklyWaits(): Promise<WeeklyWaitsDoc | null> {
@@ -118,7 +132,7 @@ export async function getWeeklyWaits(): Promise<WeeklyWaitsDoc | null> {
   return got;
 }
 
-const FORM_PACE = new ListCache<FormPaceDoc | null>(30 * 60_000, 1);
+const FORM_PACE = kept<FormPaceDoc | null>(30 * 60_000, 1);
 
 /** The forms USCIS has stopped, slowed or started approving again, by the nightly history load; null before the first. */
 export async function getFormPace(): Promise<FormPaceDoc | null> {
@@ -130,7 +144,19 @@ export async function getFormPace(): Promise<FormPaceDoc | null> {
   return got;
 }
 
-const FILED_MONTHS = new ListCache<FiledMonthsDoc | null>(30 * 60_000, 1);
+const OPEN_ODDS = kept<OpenOddsDoc | null>(30 * 60_000, 1);
+
+/** Who was approved out of the cases still waiting, by the month they were filed, counted nightly; null before the first. */
+export async function getOpenOdds(): Promise<OpenOddsDoc | null> {
+  const got = await OPEN_ODDS.get("odds", async () => {
+    const row = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'uscis_open_odds'");
+    return row ? (JSON.parse(String(row.json)) as OpenOddsDoc) : null;
+  });
+  if (!got) OPEN_ODDS.delete("odds");
+  return got;
+}
+
+const FILED_MONTHS = kept<FiledMonthsDoc | null>(30 * 60_000, 1);
 
 /** What became of each month's I-130s and I-129Fs, by the nightly history load; null before the first. */
 export async function getFiledMonths(): Promise<FiledMonthsDoc | null> {
@@ -142,7 +168,7 @@ export async function getFiledMonths(): Promise<FiledMonthsDoc | null> {
   return got;
 }
 
-const LETTERS = new ListCache<DecisionLettersDoc | null>(30 * 60_000, 1);
+const LETTERS = kept<DecisionLettersDoc | null>(30 * 60_000, 1);
 
 /** Each form's decisions by the letters on the receipt, counted by the nightly history load; null before the first. */
 export async function getDecisionLetters(): Promise<DecisionLettersDoc | null> {
@@ -154,7 +180,7 @@ export async function getDecisionLetters(): Promise<DecisionLettersDoc | null> {
   return got;
 }
 
-const DAILY_MOVES = new ListCache<DailyMovesDoc | null>(30 * 60_000, 1);
+const DAILY_MOVES = kept<DailyMovesDoc | null>(30 * 60_000, 1);
 
 /** What USCIS did each day by kind of change, counted by the nightly history load; null before the first. */
 export async function getDailyMoves(): Promise<DailyMovesDoc | null> {
@@ -166,7 +192,7 @@ export async function getDailyMoves(): Promise<DailyMovesDoc | null> {
   return got;
 }
 
-const MONTH_SO_FAR = new ListCache<MonthSoFarDoc | null>(30 * 60_000, 1);
+const MONTH_SO_FAR = kept<MonthSoFarDoc | null>(30 * 60_000, 1);
 
 /** The month's approvals by day and by filing month, counted by the nightly history load; null before the first. */
 export async function getMonthSoFar(): Promise<MonthSoFarDoc | null> {
@@ -180,8 +206,8 @@ export async function getMonthSoFar(): Promise<MonthSoFarDoc | null> {
 
 // Each form's own document (scripts/ingest_uscis_sample.py write_decision_days), written with the month so far.
 const DAYS_KEY = "uscis_decision_days:";
-const FORM_DAYS = new ListCache<FormDays | null>(30 * 60_000, 24);
-const FORM_NAMES = new ListCache<string[]>(30 * 60_000, 1);
+const FORM_DAYS = kept<FormDays | null>(30 * 60_000, 24);
+const FORM_NAMES = kept<string[]>(30 * 60_000, 1);
 
 /** One form's approvals and denials by the day, and USCIS's own by the month; throws when either can't be read. */
 export async function getFormDecisions(form: string): Promise<FormDecisions> {
@@ -206,23 +232,6 @@ export async function getDecisionForms(): Promise<string[]> {
   );
   if (got.length === 0) FORM_NAMES.delete("forms");
   return got;
-}
-
-/** Test hook: forget what this copy keeps. */
-export function resetDecisionReadsForTests(): void {
-  DAY_LIST.clear();
-  TWO_WEEKS.clear();
-  WEEKLY_WAITS.clear();
-  FORM_PACE.clear();
-  DAILY_MOVES.clear();
-  FILED_MONTHS.clear();
-  LETTERS.clear();
-  FORM_DAYS.clear();
-  FORM_NAMES.clear();
-  MONTH_SO_FAR.clear();
-  SPANS.clear();
-  DAYS.clear();
-  WEEKDAYS.clear();
 }
 
 export function getDayDecisions(day: string): Promise<DecisionRow[]> {

@@ -105,6 +105,7 @@ export const PAGE_LINES: Readonly<Record<string, string>> = {
   "/uscis-processing-times/i-485": "USCIS's median months for the I-485.",
   "/uscis-processing-times/i-765": "The work permit's median months at USCIS.",
   "/uscis-processing-times/i-131": "The travel document's median months at USCIS.",
+  "/uscis-first-in-first-out": "Of everyone filed in your month and still waiting, how many were just approved.",
   "/uscis-decisions": "The cases our sample saw USCIS approve, deny or ask for evidence each day.",
   "/nvc-processing-times": "How far behind the National Visa Center is this week, and when it should reach your day.",
   "/nvc-waiting-list": "Immigrant visa applicants waiting at the National Visa Center.",

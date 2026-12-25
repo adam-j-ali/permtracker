@@ -92,7 +92,7 @@ export function AroundMap({ receipt, pack, ownForm }: { receipt: string; pack: A
   const others = movedAll - named.reduce((n, m) => n + m.n, 0);
   const movedParts = [...named.map((m) => `${formatInt(m.n)} ${MOVED_WORD[m.grp]}`), ...(others > 0 ? [`${formatInt(others)} to another step`] : [])];
   const draw = (list: [number, number][]) => (
-    <div className="grid grid-cols-1 gap-x-3 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-3 [&>*]:min-w-0 lg:grid-cols-2">
       {list.map(([from]) => (
         <Row key={from} pack={pack} byPlace={byPlace} from={from} form={form} at={one ? one[0] : null} onPick={setAsked} />
       ))}
