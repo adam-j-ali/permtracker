@@ -138,7 +138,7 @@ export function MyReceiptRow({
         // The receipt's history, the way its public page draws it: closed by default, so the list stays short.
         <details className="group/fold sm:col-span-3">
           <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold gap-1.5">
-            {`Its road so far: ${road.visits.length} statuses since ${formatAsOf(road.visits[0]!.firstSeen) ?? road.visits[0]!.firstSeen}`}
+            {`Its timeline: ${road.visits.length} statuses since ${formatAsOf(road.visits[0]!.firstSeen) ?? road.visits[0]!.firstSeen}`}
             {" "}
             <FoldCaret />
           </summary>
@@ -147,7 +147,7 @@ export function MyReceiptRow({
             form={figures?.form ?? item.form}
             source={road.source}
             steps={steps ?? null}
-            title="Its road so far"
+            title="Its timeline"
             headingAs="h3"
           />
         </details>

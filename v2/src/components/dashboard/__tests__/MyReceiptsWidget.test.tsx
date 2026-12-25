@@ -141,11 +141,11 @@ describe("MyReceiptsWidget", () => {
     };
     fetchMock.mockImplementation(async () => new Response(JSON.stringify(withRoad), { status: 200 }));
     render(<MyReceiptsWidget />);
-    const summary = await screen.findByText(/Its road so far: 2 statuses since November 2, 2026/);
+    const summary = await screen.findByText(/Its timeline: 2 statuses since November 2, 2026/);
     expect(summary.closest("details")).not.toHaveAttribute("open");
     expect(screen.getByText("Case Was Received")).toBeInTheDocument();
     // A receipt the sample never saw has no road to open.
-    expect(screen.getAllByText(/Its road so far: /)).toHaveLength(1);
+    expect(screen.getAllByText(/Its timeline: /)).toHaveLength(1);
   });
 
   it("says how far USCIS has got for each receipt's form", async () => {

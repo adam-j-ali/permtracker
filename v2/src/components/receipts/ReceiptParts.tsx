@@ -300,7 +300,7 @@ export function ReceiptPanel({
         <ReceiptAlertControl item={item} canWatch={canWatch} />{" "}
         {beside}{" "}
         {road ? (
-          <ReceiptRoad road={receiptRoad(road.visits)} form={figures?.form ?? item.form} source={road.source} steps={steps ?? null} title="Its road so far, and how long the next step takes" headingAs="h4" />
+          <ReceiptRoad road={receiptRoad(road.visits)} form={figures?.form ?? item.form} source={road.source} steps={steps ?? null} title="Its timeline" headingAs="h4" />
         ) : null}{" "}
         {around ? (
           <div>

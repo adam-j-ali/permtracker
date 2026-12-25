@@ -648,8 +648,8 @@ function NumberTile({
       ) : null}{" "}
       <div className="mt-1">
         {visits.length > 1 ? (
-          <Fold name="road" summary={`Its road so far: ${visits.length} statuses`}>
-            <ReceiptRoad road={receiptRoad(visits)} form={n.form} source={n.road!.source} steps={steps} title="Its road so far" headingAs={roadHeading} />
+          <Fold name="road" summary={`Its timeline: ${visits.length} statuses`}>
+            <ReceiptRoad road={receiptRoad(visits)} form={n.form} source={n.road!.source} steps={steps} title="Its timeline" headingAs={roadHeading} />
           </Fold>
         ) : null}{" "}
         {n.block ? (
