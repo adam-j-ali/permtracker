@@ -143,7 +143,8 @@ release replaces the idle slot minutes later, so nothing is lost. A first versio
 budget (`--keep-free 40`): that walks the live caches, 8 to 13 minutes at midday, and ran past the step's 5-minute
 limit, so it's gone. A cap that fails never stops a deploy.
 
-A deploy copies the release to `<release>.w2`, starts BOTH copies of the idle slot, checks both, warms them
+A deploy copies the release to `<release>.w2` (hard links, the built pages included since Dec 25 2026; only the cache
+folder is a real copy, and the refreshed pages' folder, `.next/server/route-cache`, starts empty), starts BOTH copies of the idle slot, checks both, warms them
 (the core pages and the 300 busiest employers, two at a time, 4 minutes at most), points nginx at both, asks the
 site through nginx (127.0.0.1:8081: the health route and the homepage, up to six rounds 10 s apart), then stops the
 old slot's second copy. If no round answers, it switches back to the old slot (both its copies are still running)

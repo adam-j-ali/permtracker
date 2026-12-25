@@ -207,8 +207,8 @@ def _groups_under(root: str, deployed: float):
                 meta = os.stat(stem + ".meta")
             except OSError:
                 continue
-            if meta.st_ctime <= deployed:
-                continue            # the build's own page: never removed
+            if meta.st_ctime <= deployed or meta.st_nlink > 1:
+                continue            # the build's own page, which the two copies share: never removed
             size, used = 0, meta.st_mtime
             for ext in PIECES:
                 try:

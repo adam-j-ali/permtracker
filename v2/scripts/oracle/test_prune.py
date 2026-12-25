@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import importlib.machinery
 import importlib.util
+import os
 import pathlib
 import sys
 import tempfile
@@ -67,6 +68,12 @@ with tempfile.TemporaryDirectory() as tmp:
     left = [p for p in rel.rglob("*") if p.is_file() and p.name != "server.js"]
     check("removing frees both folders", left == [], str(left))
     check("remove reports the bytes it actually freed", freed == [4000, 4000], str(freed))
+    page(rel / ".next/server/app/shared")
+    os.link(rel / ".next/server/app/shared.meta", pathlib.Path(tmp) / "second-copy.meta")
+    check("a built page both copies share is never counted or removed",
+          not any(s.endswith("shared") for _u, _s, s in prune.groups(str(rel))))
+    os.remove(pathlib.Path(tmp) / "second-copy.meta")
+    check("PROBE: the same page unshared is counted", any(s.endswith("shared") for _u, _s, s in prune.groups(str(rel))))
     check("a page that's already gone frees nothing", prune.remove(str(rel / ".next/server/app/perm-queue")) == 0)
 
 # The whole run: roles from the slots, least recently used out first, the
