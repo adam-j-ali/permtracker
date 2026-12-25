@@ -114,7 +114,7 @@ describe("DecisionsByMonth", () => {
   });
 
   it("does not invent an outlier when the record has none", () => {
-    render(<DecisionsByMonth points={DECISIONS.filter((d) => d.decisions > 1000)} />);
+    render(<DecisionsByMonth points={DECISIONS.slice(0, 4)} />);
     expect(screen.queryByText(/the files do(n.t| not) say why/)).not.toBeInTheDocument();
   });
 
