@@ -276,6 +276,13 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             blockNumbers={parsed.size}
             estimated={forms.length > 0}
           />{" "}
+          {online ? (
+            <p className="mt-3 text-base">
+              <Link href="/uscis-receipt-blocks#receipt-months" className="link inline-flex min-h-11 items-center">
+                See these forms by the month USCIS received them
+              </Link>
+            </p>
+          ) : null}{" "}
           <BlockFollowAndCheck block={block} again={coverage.every} source="uscis-block-page" />
         </section>
       ) : null}
