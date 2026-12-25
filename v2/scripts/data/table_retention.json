@@ -946,6 +946,7 @@
   "eoir_hearing_links": "dataset:eoir-hearing-links",
   "filings_month:": "doc:filing_months",
   "flag_disclosure_summary_pw": "dataset:pw-disclosure",
+  "wage_codes_set": "dataset:pw-disclosure",
   "flag_disclosure_summary_lca": "dataset:lca-disclosure",
   "flag_disclosure_summary_lca_history": "once: LCAs of FY2008 to FY2019, files DOL finished; loaded once",
   "flag_disclosure_summary_h2a": "dataset:h2a-disclosure",
