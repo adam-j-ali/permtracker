@@ -37,6 +37,9 @@ are read from the zip's own lookup tables at every run, since the key predates c
   AOC, WHO, key 79), the five EOIR's own pending count covers (its footnote 1). An administratively closed case isn't
   pending until a new proceeding puts it back on the calendar. At the file date for every court; at each fiscal year's
   end (Sep 30) for the national series, by the same rule against the dates.
+- How long the pending cases have waited: each pending case of a court by the whole years from its first proceeding's
+  start (as for the median days, so a transferred case keeps its whole wait) to the file's date, in WAIT_BANDS. A case
+  with no start date is left out, so the bands can add up to a few less than the pending count.
 - Received: each case once, in the fiscal year and at the court of its first proceeding of those five kinds (EOIR's
   "initial receipts", footnote 2).
 - Completed: proceedings decided in the fiscal year, of every case type: EOIR's "total completions" are initial plus
@@ -515,6 +518,18 @@ def put(arr: array, i: int, value: int) -> None:
     arr[i] = value
 
 
+# How long a pending case has waited, in whole years since its first proceeding began: each band's key and the first year
+# count past it. The page names the same keys (src/lib/eoirCourts.ts, WAIT_BANDS).
+WAIT_BANDS: tuple[tuple[str, int], ...] = (("under_1", 1), ("1_to_2", 2), ("2_to_3", 3), ("3_to_5", 5), ("5_plus", 999))
+
+
+def wait_band(start: int, as_of: int) -> str:
+    """The band of a case that began on `start` and is open on `as_of` (both ordinals), by calendar years."""
+    a, b = dt.date.fromordinal(start), dt.date.fromordinal(as_of)
+    years = max(0, b.year - a.year - ((b.month, b.day) < (a.month, a.day)))
+    return next(key for key, under in WAIT_BANDS if years < under)
+
+
 class Court:
     def __init__(self, code: str, years: list[int]) -> None:
         self.code = code
@@ -556,6 +571,7 @@ class Tally:
         self.case_start = array("i")       # by IDNCASE: the first proceeding's start (ordinal), 0 for none
         self.case_court = array("H")       # by IDNCASE: that proceeding's court, plus one
         self.pending_now = Bits()
+        self.open_case, self.open_court = array("i"), array("H")  # each pending case once, and the court holding it
         self.pending_end = {y: Bits() for y in self.years}
         self.completed = dict.fromkeys(self.years, 0)
         self.decisions = dict.fromkeys(self.years, 0)
@@ -637,6 +653,8 @@ def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
                     pending_end[y].add(case)
             if not comp and not dec and not other and t.pending_now.add(case):
                 court.pending += 1
+                t.open_case.append(case)
+                t.open_court.append(c)
         if not comp or not is_decision(dec, other):
             continue
         year = comp[1]
@@ -894,10 +912,28 @@ def outcome_counts(counter: Counter) -> dict[str, int]:
     return {k: counter.get(k, 0) for k in OUTCOME_KEYS}
 
 
-def figures(t: Tally, places: dict[str, dict]) -> tuple[dict, list[dict], list[dict]]:
+def open_waits(t: Tally, as_of: str) -> dict[int, Counter]:
+    """Each court's pending cases by how long they've waited (wait_band), keyed by the court's place in t.courts."""
+    end = dt.date.fromisoformat(as_of).toordinal()
+    got: dict[int, Counter] = {}
+    bands: dict[int, str] = {}
+    for case, c in zip(t.open_case, t.open_court, strict=True):
+        start = t.case_start[case] if case < len(t.case_start) else 0
+        if not 0 < start <= end:
+            continue
+        band = bands.get(start) or bands.setdefault(start, wait_band(start, end))
+        got.setdefault(c, Counter())[band] += 1
+    return got
+
+
+def wait_counts(counter: Counter) -> dict[str, int] | None:
+    return {key: counter.get(key, 0) for key, _ in WAIT_BANDS} if sum(counter.values()) >= MIN_CELL else None
+
+
+def figures(t: Tally, places: dict[str, dict], waiting: dict[int, Counter]) -> tuple[dict, list[dict], list[dict]]:
     """The national figures, the courts and the series."""
     courts = []
-    for court in t.courts:
+    for slot, court in enumerate(t.courts):
         if not (court.pending or any(court.received.values()) or any(court.completed.values())):
             continue
         place = places.get(court.code)
@@ -909,6 +945,7 @@ def figures(t: Tally, places: dict[str, dict]) -> tuple[dict, list[dict], list[d
             place = {"name": court.code, "city": None, "state": None, "street": None, "zip": None, "phone": None}
         courts.append({
             "code": court.code, **place, "pending": court.pending,
+            "pending_by_wait": wait_counts(waiting.get(slot, Counter())),
             "received_by_fy": by_year(court.received), "completed_by_fy": by_year(court.completed),
             "median_days": median_days(court.days), "outcomes": outcome_counts(court.outcomes),
             "in_absentia": share(court.absentia, court.decisions),
@@ -919,6 +956,7 @@ def figures(t: Tally, places: dict[str, dict]) -> tuple[dict, list[dict], list[d
     fy = t.fy
     national = {
         "pending": t.pending_now.n,
+        "pending_by_wait": wait_counts(sum(waiting.values(), Counter())),
         "received_by_fy": by_year(t.received), "completed_by_fy": by_year(t.completed),
         "median_days": median_days([d for c in t.courts for d in c.days]),
         "decisions": t.decisions[fy], "outcomes": outcome_counts(t.outcomes[fy]),
@@ -975,13 +1013,15 @@ def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict
     t.first_e28 = array("i")
     count_received(t)
     count_waits(t)
+    waiting = open_waits(t, as_of)
+    t.open_case, t.open_court = array("i"), array("H")
     t.case_start = t.case_court = array("i")   # done with the per-case arrays
     log(f"  reading {TABLES['applications']}")
     count_applications(t, table(zf, paths["applications"], ["IDNPROCEEDING", "APPL_CODE", "APPL_DEC"], counts,
                                 max_rows))
     t.proc_court = array("H")
     t.proc_judge = array("I")
-    national, courts, series = figures(t, places)
+    national, courts, series = figures(t, places, waiting)
     doc = {"as_of": as_of, "source": source, "fy": t.fy, "national": national, "courts": courts, "series": series}
     checks = reconcile(doc, published, applied=max_rows is None)
     checks["unmapped_codes"] = {f"{kind} {code}": {"count": n, "described": described.get((kind, code), "")}

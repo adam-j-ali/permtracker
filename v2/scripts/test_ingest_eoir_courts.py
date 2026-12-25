@@ -380,8 +380,21 @@ def test_figures(tmp: pathlib.Path) -> None:
           courts["ATL"]["state"]), ("ATLANTA, GEORGIA", "ATLANTA", "GA"))
     check("a court with no hearing location of its code", courts["MIA"]["name"], "MIAMI, FL")
     check("the court's fields, as the brief names them", sorted(courts["ATL"]),
-          sorted(["code", "name", "city", "state", "pending", "received_by_fy", "completed_by_fy", "median_days",
+          sorted(["code", "name", "city", "state", "pending", "pending_by_wait", "received_by_fy", "completed_by_fy", "median_days",
                   "outcomes", "in_absentia", "represented_share", "asylum", "street", "zip", "phone"]))
+
+    # How long the pending cases have waited: whole years to the file's day, Nov 1 2026, from the case's first
+    # proceeding (case 111 began in January 2021, closed, and came back in 2025).
+    check("each pending case once, by its whole wait", courts["ATL"]["pending_by_wait"],
+          {"under_1": 1, "1_to_2": 1, "2_to_3": 1, "3_to_5": 0, "5_plus": 1})
+    check("too few pending cases give no bands", eoir.wait_counts(eoir.Counter(under_1=eoir.MIN_CELL - 1)), None)
+    check("the nation is the courts' sum", nat["pending_by_wait"],
+          {"under_1": 2, "1_to_2": 1, "2_to_3": 1, "3_to_5": 0, "5_plus": 1})
+    ordinal = lambda s: dt.date.fromisoformat(s).toordinal()  # noqa: E731
+    check("a year is up on its own day, never the day before",
+          [eoir.wait_band(ordinal(a), ordinal("2026-11-01")) for a in
+           ("2026-11-01", "2025-11-02", "2025-11-01", "2023-11-02", "2023-11-01", "2021-11-02", "2021-11-01")],
+          ["under_1", "under_1", "1_to_2", "2_to_3", "3_to_5", "3_to_5", "5_plus"])
 
     checks = doc["checks"]
     check("the check passed", (checks["applied"], checks["ok"]), (True, True))
