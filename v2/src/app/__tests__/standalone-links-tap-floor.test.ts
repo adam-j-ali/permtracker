@@ -54,10 +54,10 @@ describe("a link alone on its line has the phone tap floor", () => {
     const list = read("components/groups/Ranked.tsx");
     const cls = /const RANKED_LINK = "([^"]+)"/.exec(list)?.[1] ?? "";
     for (const c of ["link", "max-sm:py-3", "max-sm:-my-3"]) expect(cls.split(" "), cls).toContain(c);
-    // No ranked link is left on the bare style, and the clip sits on the name itself, never around its tap box.
+    // No ranked link is left on the bare style, and a long name wraps on the name itself.
     expect(src).not.toContain('className="link"');
     expect(src.match(/className=\{RANKED_LINK\}/g)?.length).toBe(5);
-    expect(list).toContain("[&>*]:block [&>*]:truncate");
+    expect(list).toContain("[&>*]:block [&>*]:break-words");
     expect(list).toContain('typeof it.label === "string" ? <span>{keepWhole(it.label)}</span> : it.label');
   });
 });

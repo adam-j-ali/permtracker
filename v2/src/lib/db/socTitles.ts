@@ -12,6 +12,7 @@ import {
   type SocTitleRow,
   type TitleAnswer,
 } from "@/lib/socFinder";
+import { plainPunctuation } from "@/lib/htmlEntities";
 import { titleKey } from "@/lib/socTitleKey";
 import { socGroup } from "@/lib/socCode";
 import { SUGGEST_MAX_LENGTH } from "@/lib/search/limits";
@@ -90,7 +91,7 @@ async function loadTitlePages(): Promise<SocTitlePagesDoc | null> {
     pageMin: d.pageMin,
     pages: (d.pages ?? []).map(([slug, title, filings, topSoc, topFilings]) => ({
       slug,
-      title,
+      title: plainPunctuation(title),
       filings,
       topSoc: topSoc ?? null,
       topFilings: Number(topFilings) || 0,
@@ -143,7 +144,7 @@ async function loadKeys(): Promise<FuzzyIndex<KeyRow>> {
        WHERE title_key >= ?${hi ? " AND title_key < ?" : ""} GROUP BY title_key`,
       hi ? [lo, hi] : [lo],
     );
-    for (const r of part) all.push({ key: r.title_key, title: r.title, total: Number(r.total) || 0 });
+    for (const r of part) all.push({ key: r.title_key, title: plainPunctuation(r.title), total: Number(r.total) || 0 });
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
   return FuzzyIndex.build(all, (r) => r.title, (r) => r.total);
@@ -185,7 +186,7 @@ function toRow(r: DbTitleRow): SocTitleRow {
   return {
     key: r.title_key,
     soc: r.soc7,
-    title: r.title,
+    title: plainPunctuation(r.title),
     source: (["dol", "onet", "both"].includes(r.source) ? r.source : "dol") as SocSource,
     filings: Number(r.filings) || 0,
     perm: Number(r.perm) || 0,
