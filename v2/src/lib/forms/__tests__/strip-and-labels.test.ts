@@ -4,6 +4,7 @@ import {
   getFieldLabel,
   validateCaseForm,
   FIELD_LABELS,
+  caseFormSchema,
   type CaseFormData,
 } from '../case-form-schema';
 import { mapFieldToInputName } from '../../../components/forms/case-form.helpers';
@@ -142,6 +143,14 @@ describe('getFieldLabel', () => {
     expect(getFieldLabel('pwdFilingDate')).toBe('PWD Filing Date');
     expect(getFieldLabel('eta9089FilingDate')).toBe('ETA 9089 Filing Date');
     expect(getFieldLabel('i140FilingDate')).toBe('I-140 Filing Date');
+  });
+
+  it('never prints a form or a request by its code name', () => {
+    // A field nobody named falls back to its code name split at the capitals: "Pwd Case Number", "Eta9089 Case Number".
+    const codeNamed = Object.keys(caseFormSchema.shape).filter((k) => /\b(Pwd|Nvc|Eta\d*|I\d{3}\w*|Ds\d+|Rfi|Rfe|Balca|Uscis)\b/.test(getFieldLabel(k)));
+    expect(codeNamed).toEqual([]);
+    expect(getFieldLabel('nvcCaseNumber')).toBe('NVC case number');
+    expect(getFieldLabel('pwdBalcaAskedDate')).toBe('BALCA review, asked');
   });
 
   it('returns label for all entries in FIELD_LABELS', () => {

@@ -97,7 +97,11 @@ export function BlockPremium({ block, split }: { block: string; split: Split }) 
           {keepWhole("EB-2")}
           {" or "}
           {keepWhole("EB-3")}
-          {"."}
+          {", or whether a petition rests on "}
+          {keepWhole("PERM")}
+          {" or is a "}
+          {keepWhole("NIW")}
+          {": USCIS's status page names only the form."}
         </p>
       </FinePrint>
     </section>

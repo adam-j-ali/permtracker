@@ -22,7 +22,11 @@ import {
 } from '@convex/lib/perm/greenCard';
 import { POST_SLUG } from '@convex/lib/consularReport';
 import { NVC_NUMBER_ASK, isNvcCaseNumber } from '@convex/lib/nvcNumber';
-import { adjournmentCode } from '@convex/lib/asylumCourt';
+import { ASYLUM_COURT_LABELS, adjournmentCode } from '@convex/lib/asylumCourt';
+import { CASE_OUTCOME_LABELS } from '@convex/lib/caseOutcomes';
+import { CITIZENSHIP_LABEL } from '@convex/lib/citizenship';
+import { PWD_REVIEW_STEPS, SUPERVISED_LABELS } from '@convex/lib/dolReviewSteps';
+import { VISA_REFUSAL_LABELS } from '@convex/lib/visaRefusal';
 import { COURT_SLUG, HEARINGS_MAX, HEARING_KINDS } from '@convex/lib/courtHearings';
 import {
   CASE_TYPES,
@@ -735,6 +739,15 @@ export interface CaseFormErrors {
  * Human-readable field labels for validation error messages.
  * Used by ErrorSummary and validation logging.
  */
+/** A wage review's three fields, each named for its review: "BALCA review, asked". */
+const WAGE_REVIEW_LABELS: Record<string, string> = Object.fromEntries(
+  PWD_REVIEW_STEPS.flatMap((s) => [
+    [s.asked, `${s.name}, asked`],
+    [s.answered, `${s.name}, answered`],
+    [s.outcome, `${s.name}, outcome`],
+  ]),
+);
+
 export const FIELD_LABELS: Record<string, string> = {
   // Required
   employerName: 'Employer Name',
@@ -760,6 +773,12 @@ export const FIELD_LABELS: Record<string, string> = {
   pwdRfiReceivedDate: 'Wage Request RFI Received',
   pwdRfiDueDate: 'Wage Request RFI Due',
   pwdRfiSubmittedDate: 'Wage Request RFI Answered',
+  pwdCaseNumber: 'PWD case number',
+  pwdWageAmount: 'Prevailing wage',
+  offeredWageAmount: 'Offered wage',
+  pwdWageLevel: 'Wage level',
+  ...WAGE_REVIEW_LABELS,
+  ...SUPERVISED_LABELS,
 
   // Recruitment - Job Order
   jobOrderStartDate: 'Job Order Start Date',
@@ -788,6 +807,7 @@ export const FIELD_LABELS: Record<string, string> = {
   eta9089ReconsiderationDate: 'Reconsideration Requested',
   eta9089ReconsiderationDeniedDate: 'Reconsideration Denied',
   eta9089BalcaRequestDate: 'BALCA Review Requested',
+  eta9089CaseNumber: 'ETA 9089 case number',
 
   // I-140
   i140FilingDate: 'I-140 Filing Date',
@@ -796,6 +816,17 @@ export const FIELD_LABELS: Record<string, string> = {
   i140I907ReceivedDate: 'I-907 received (premium asked for after filing)',
   retainedPriorityDate: 'Priority date kept from an earlier I-140',
   i140DenialDate: 'I-140 Denial Date',
+  i140ReceiptNumber: 'I-140 receipt number',
+  i140Category: 'I-140 category',
+  i140ServiceCenter: 'I-140 service center',
+  i140PremiumProcessing: 'I-140 premium processing',
+
+  // At a consulate, and in court
+  nvcCaseNumber: 'NVC case number',
+  citizenshipCountry: CITIZENSHIP_LABEL,
+  ...VISA_REFUSAL_LABELS,
+  ...ASYLUM_COURT_LABELS,
+  ...CASE_OUTCOME_LABELS,
 
   // An H-1B or H-2 case
   ...WORK_VISA_FIELD_LABELS,

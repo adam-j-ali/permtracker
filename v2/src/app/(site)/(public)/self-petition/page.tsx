@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { ReportedI140 } from "@/components/community/ReportedI140";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { StackedBar } from "@/components/data/BarRows";
@@ -246,10 +247,10 @@ export default async function SelfPetitionPage() {
         </div>
       ) : null}{" "}
 
-      <section aria-labelledby="founder-h" className="mt-12 max-w-3xl" id="founders">
-        <h2 id="founder-h" className="font-heading text-2xl font-bold sm:text-3xl">
+      <section aria-labelledby="founder-h" className="mt-12 max-w-3xl max-sm:mt-3" id="founders">
+        <PhoneFold row title={<h2 id="founder-h" className="font-heading text-2xl font-bold sm:text-3xl">
           Your own company sponsoring you
-        </h2>{" "}
+        </h2>}>
         <p className="mt-3 text-base leading-relaxed">
           {keepWhole(
             "A founder can be sponsored through PERM by a company they own, but DOL treats it as a case where the worker may control the job. When the worker has an ownership interest, is related to the owners or officers, or is one of a few employees, the employer must show a real opening available to any US worker: its formation papers, its owners and their ties to the worker, its finances and the worker's investment, and who makes hiring decisions (20 CFR 656.17(l)). Expect an audit. For many founders, the national interest waiver or EB-1A is the simpler road.",
@@ -260,12 +261,13 @@ export default async function SelfPetitionPage() {
             PERM or the national interest waiver: how they compare
           </Link>
         </p>
+      </PhoneFold>{" "}
       </section>{" "}
 
-      <section aria-labelledby="o1-h" className="mt-12 max-w-3xl" id="o1">
-        <h2 id="o1-h" className="font-heading text-2xl font-bold sm:text-3xl">
+      <section aria-labelledby="o1-h" className="mt-12 max-w-3xl max-sm:mt-3" id="o1">
+        <PhoneFold row title={<h2 id="o1-h" className="font-heading text-2xl font-bold sm:text-3xl">
           <KeepWhole>{"O-1: the visa, not the green card"}</KeepWhole>
-        </h2>{" "}
+        </h2>}>
         <p className="mt-3 text-base leading-relaxed">
           {keepWhole(
             "O-1 is a temporary work visa for extraordinary ability, filed by a US employer or an agent, not by you. Its evidence overlaps with EB-1A's, so it's a common bridge, but the green card is the separate I-140 above.",
@@ -276,6 +278,7 @@ export default async function SelfPetitionPage() {
             <KeepWhole>{"How long an O-1 petition takes at USCIS, and with premium processing"}</KeepWhole>
           </Link>
         </p>
+      </PhoneFold>{" "}
       </section>{" "}
 
       <section aria-labelledby="next-h" className="mt-12 border-2 border-border bg-tint p-6 shadow-hard sm:p-8">
