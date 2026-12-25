@@ -7,10 +7,13 @@ import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { WageLevelsTool } from "@/components/tools/WageLevelsTool";
+import { CodesDolSet } from "@/components/tools/CodesDolSet";
 import { SameWageArea } from "@/components/tools/SameWageArea";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { SOC_CODE_RE, socGroup } from "@/lib/socCode";
 import { withSocialCard } from "@/lib/socialCard";
+import { getWageCodesTotals } from "@/lib/db/wageCodes";
+import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 
 /**
@@ -60,6 +63,7 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
   const initialSoc = soc && SOC_CODE_RE.test(soc) ? socGroup(soc) ?? "" : "";
   // A state a link names (a case's job card passes its job state): only a real two-letter code, else none.
   const initialState = typeof state === "string" && /^[A-Za-z]{2}$/.test(state) && US_STATE_NAMES[state.toUpperCase()] ? state.toUpperCase() : "";
+  const codes = await getWageCodesTotals().catch(softFail("wageLevels.codes", null));
   const faqSchema = getFAQPageSchema(FAQS);
   return (
     <div className={WAGE_LEVELS_FRAME}>
@@ -73,6 +77,12 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
         The four figures are DOL&apos;s. The level for your job is our estimate by DOL&apos;s written steps, and only DOL
         sets it, after reading the job&apos;s duties.
       </p>{" "}
+      {codes ? (
+        <section id="codes-dol-set" className="mt-12 scroll-mt-24" aria-labelledby="codes-dol-set-h">
+          <h2 id="codes-dol-set-h" className="font-heading text-2xl font-bold">What DOL set when employers suggested your job code</h2>{" "}
+          <CodesDolSet requests={codes.requests} kept={codes.kept} initialSoc={initialSoc} />
+        </section>
+      ) : null}{" "}
       <SameWageArea className="mt-12" />{" "}
       <StepBothSources here="/tools/wage-levels" groups={["pwd"]} />{" "}
       <section className="mt-12">
