@@ -55,7 +55,7 @@ const TITLE = "PERM Tracker for Chrome: Cases and Sponsors";
 const DESCRIPTION =
   "A free Chrome extension: look up PERM, wage, H-1B and USCIS receipt cases and the visa bulletin, follow your cases, and see a job posting's sponsor record.";
 
-// The card pictures this page with "On the Chrome Web Store soon": render it again when CHROME_STORE_URL is set.
+// The card pictures this page with "Not on the Chrome Web Store yet": render it again when CHROME_STORE_URL is set.
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
   description: DESCRIPTION,
@@ -226,7 +226,7 @@ export default async function ExtensionPage() {
             ) : (
               <p className="inline-flex items-center gap-2 bg-tint px-4 py-3 text-base font-bold border-2 border-border">
                 <PuzzlePieceIcon weight="bold" className="size-5 shrink-0" aria-hidden="true" />{" "}
-                On the Chrome Web Store soon, free.
+                Free. Not on the Chrome Web Store yet.
               </p>
             )}
           </div>
