@@ -343,7 +343,7 @@ export default async function ImmigrationAppealsPage() {
                     </Link>{" "}
                     <Link href={inSearch({ fy_decided: String(s.fy) })!} className="link inline-flex min-h-11 items-center">
                       {`${formatInt(s.decided)} decided`}
-                    </Link>
+                    </Link>{" "}
                   </li>
                 ))}
               </ul>

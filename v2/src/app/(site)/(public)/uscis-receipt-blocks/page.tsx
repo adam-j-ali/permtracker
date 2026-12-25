@@ -387,7 +387,7 @@ export default async function UscisReceiptBlocksPage() {
                     <li key={g.key} className="flex items-center gap-2">
                       <span aria-hidden="true" className={`size-4 border-2 border-border ${g.fill}`} />
                       <span>{keepWhole(g.label)}</span>{" "}
-                      <span className="font-mono tabular-nums">{formatInt(g.n)}</span>
+                      <span className="font-mono tabular-nums">{formatInt(g.n)}</span>{" "}
                     </li>
                   ))}
                 </ul>{" "}
