@@ -5,10 +5,8 @@ import Link from "next/link";
 import { EnvelopeSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
-import { AccountCodeReading } from "@/components/uscis/AccountCodeReading";
 import { AccountEstimate } from "@/components/uscis/AccountEstimate";
 import { AccountSteps } from "@/components/uscis/AccountSteps";
-import { NOT_LISTED, accountCode } from "@/lib/uscis/accountCodes";
 import { accountSteps } from "@/lib/uscis/accountReader";
 import type { PastedCase, PastedLetter, PastedRequest } from "@/lib/uscis/pastedInput";
 import { officeByCode, officeHref, theOffice } from "@/lib/uscisOffices";
@@ -121,33 +119,6 @@ function Letters({ letters, id }: { letters: readonly PastedLetter[]; id: string
   );
 }
 
-/**
- * Each distinct code on a case, its full reading once: where its meaning comes from, the meaning, what to do, any
- * caution. A code we don't have yet says so, once.
- */
-function CodeReadings({ codes }: { codes: readonly (string | null)[] }) {
-  const distinct = [...new Set(codes)].filter((c): c is string => c !== null);
-  if (distinct.length === 0) return null;
-  return (
-    <dl className="mt-4 grid grid-cols-1 gap-3 text-base leading-relaxed [&>*]:min-w-0">
-      {distinct.map((code) => {
-        const info = accountCode(code);
-        return (
-          <div key={code} className="border-l-4 border-data-info-ink bg-tint px-4 py-3">
-            <dt>
-              <span className="font-mono font-bold">{code}</span>{" "}
-              <span className="font-semibold">{keepWhole(info ? info.short : NOT_LISTED)}</span>{" "}
-            </dt>{" "}
-            <dd className="m-0 mt-1">
-              {info ? <AccountCodeReading info={info} /> : <p className="m-0">It isn&apos;t in USCIS&apos;s lists or in the updates people have shared with us so far.</p>}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
-  );
-}
-
 export function AccountFindings({ found, today }: { found: readonly PastedCase[]; today: string }) {
   const uid = useId();
   return (
@@ -162,8 +133,7 @@ export function AccountFindings({ found, today }: { found: readonly PastedCase[]
             <Facts c={c} today={today} />{" "}
             <Requests requests={c.requests} today={today} />{" "}
             {c.estimate ? <AccountEstimate estimate={c.estimate} today={today} /> : null}{" "}
-            {c.read && updates.length > 0 ? <AccountSteps steps={accountSteps(c.read, c.touched?.silent ? c.touched.on : null)} name={caseName(c)} /> : null}{" "}
-            <CodeReadings codes={updates.map((u) => u.code)} />{" "}
+            {c.read && updates.length > 0 ? <AccountSteps steps={accountSteps(c.read, c.touched?.silent ? c.touched.on : null, c.touched?.at)} name={caseName(c)} /> : null}{" "}
             <Letters letters={c.letters} id={`${uid}-letters-${i}`} />
           </section>
         );

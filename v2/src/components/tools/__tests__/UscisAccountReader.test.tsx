@@ -40,19 +40,38 @@ describe("the USCIS account reader", () => {
     expect(heading.textContent).toContain("I-485");
     expect(heading.textContent).toContain("MSC••••••2345");
     expect(heading.textContent).toContain("National Benefits Center");
-    const items = within(screen.getByRole("list", { name: /^Updates on / })).getAllByRole("listitem");
-    expect(items[0]!.textContent).toContain("Received by USCIS");
+    const items = within(screen.getByRole("region", { name: "Your steps, from your account" })).getAllByRole("listitem");
+    // Newest first: each row with its day, code, what kind it is and what it means; the received day last.
+    expect(items[0]!.textContent).toContain("Not in our list yet");
     expect(items[1]!.textContent).toContain("June 1, 2026");
     expect(items[1]!.textContent).toContain("FTA0");
     expect(items[1]!.textContent).toContain("Database checks received");
-    expect(items[2]!.textContent).toContain("Not in our list yet");
-    // Each code's full reading once, below the list.
+    expect(items[1]!.textContent).toContain("Database checks");
+    expect(items[1]!.textContent).toContain("USCIS's words");
+    expect(items[2]!.textContent).toContain("Received by USCIS");
+    // Where the meaning is written down sits with its row.
     expect(screen.getAllByText(/DATABASE CHECKS RECEIVED/)).toHaveLength(1);
     // Beyond the box the person pasted into, the number never appears whole.
     expect(screen.getByTestId("reading").textContent).not.toContain("2690012345");
     expect(container.textContent).toMatch(/digits\.\s+2 updates on 1 case/);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(beaconSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows the Eastern time where the account gives a moment, and none for a bare day or a midnight", () => {
+    render(<UscisAccountReader />);
+    const paste = JSON.stringify({
+      receiptNumber: "IOE0000000001",
+      formType: "I-485",
+      events: [
+        { eventCode: "IAF", eventDateTime: "2026-03-04T00:00:00Z" },
+        { eventCode: "FTA0", eventDateTime: "2026-06-01T19:15:00Z" },
+        { eventCode: "FJ", eventDateTime: "2026-07-01" },
+      ],
+    });
+    fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: paste } });
+    const items = within(screen.getByRole("region", { name: "Your steps, from your account" })).getAllByRole("listitem");
+    expect(items.map((i) => i.textContent?.match(/\d{1,2}:\d{2} [AP]M ET/)?.[0] ?? null)).toEqual([null, "3:15 PM ET", null]);
   });
 
   it("is marked so analytics never records the paste or the results", () => {

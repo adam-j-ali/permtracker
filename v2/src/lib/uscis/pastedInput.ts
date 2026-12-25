@@ -15,7 +15,7 @@ import { estimateDays as days, estimateStep as stepName } from "@convex/lib/usci
 
 import { appointmentsIn, caseStamp, estimateIn, evidenceIn, noticesIn, noticesInDocuments } from "@/lib/extension/uscisRequest";
 
-import { easternDay, readSplit, type PastedRead, type ReadCase } from "./accountReader";
+import { easternDay, momentOf, readSplit, type PastedRead, type ReadCase } from "./accountReader";
 import { MAX_SOURCE, problemOf, splitAnswers, type FoundAnswer, type PasteProblem, type PasteSource, type SplitSource } from "./pastedAnswers";
 import { withDetails, type EstimateFound } from "./pastedDetails";
 import { PASTE_OFFICE_SAVE, officesFound, savesFound } from "./pastedOffice";
@@ -63,7 +63,7 @@ export interface PastedCase {
   /** Its updates, status and received day, when a case answer or copied lines gave them. */
   read: ReadCase | null;
   /** The day USCIS last touched it, and whether that's newer than its newest update. */
-  touched: { on: string; silent: boolean } | null;
+  touched: { on: string; silent: boolean; at?: number | null } | null;
   office: string | null;
   estimate: PastedEstimate | null;
   requests: PastedRequest[];
@@ -155,17 +155,18 @@ export function readPaste(sources: readonly PasteSource[], copiedOn: string): Pa
   });
   const answers = splits.flatMap((s, i) => s.answers.map((a) => ({ ...a, on: sources[i]!.on ?? copiedOn })));
   const values = answers.map((a) => a.value);
-  const shown = readSplit(splits).cases;
+  const shown = readSplit(splits, { times: true }).cases;
   const bodies = values.flatMap((v) => caseBody(v) ?? []);
   const full = readSplit(splits, { fullReceipts: true }).cases;
 
-  const touched = new Map<string, { on: string; silent: boolean }>();
+  const touched = new Map<string, { on: string; silent: boolean; at: number | null }>();
   for (const c of full) {
     if (!c.receiptNumber) continue;
     const stamps = bodies.flatMap((b) => caseStamp(b, c.receiptNumber!) ?? []);
-    const on = easternDay(stamps.reduce<string | undefined>((last, s) => (last && Date.parse(last) >= Date.parse(s) ? last : s), undefined));
+    const stamp = stamps.reduce<string | undefined>((last, s) => (last && Date.parse(last) >= Date.parse(s) ? last : s), undefined);
+    const on = easternDay(stamp);
     const newest = c.updates.at(-1)?.on ?? null;
-    if (on) touched.set(mask(c.receiptNumber), { on, silent: newest !== null && on > newest });
+    if (on) touched.set(mask(c.receiptNumber), { on, silent: newest !== null && on > newest, at: momentOf(stamp) });
   }
 
   // An estimate names no receipt. Its address or file name does, or the one case pasted with it, when both started the
