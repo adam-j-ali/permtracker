@@ -1850,8 +1850,7 @@
   "title": "OPT tracker",
   "label": "USCIS's posted time for OPT and STEM OPT work permits, and how many are filed, approved and waiting each quarter.",
   "shot": "opt-tracker.png",
-  "fromEl": "#track",
-  "css": "main header, main header ~ *:not(#track){display:none!important} #track form ~ *{display:none!important}",
+  "css": "main header ~ .shadow-hard-sm, main header p{display:none!important}",
   "mask": "figures",
   "crop": [
    0,
