@@ -12,6 +12,7 @@ import { AppWindow } from "@/components/marketing/AppWindow";
 import { TOUR_SHOTS, type TourSurface } from "@/components/marketing/tourShots";
 import { TourStage } from "@/components/home/TourStage";
 import { BandFacts } from "@/components/scroll/BandFacts";
+import { PhoneFold } from "@/components/ui/phone-fold";
 import { buttonVariants } from "@/components/ui/button";
 import { STAGE_BAND_NO_SCRIPT_CSS, StageBand } from "@/components/scroll/StageBand";
 
@@ -155,6 +156,18 @@ const SECTIONS: TourSection[] = [
     : []),
 ];
 
+/**
+ * A band's three lines. On a phone they wait closed under the lead: seven bands of them, open, were most of what made
+ * the page long. The pictures stay.
+ */
+function Facts({ facts, ink }: { facts: string[]; ink?: boolean }) {
+  return (
+    <PhoneFold phoneOnly plain className="max-sm:mt-4" title={<span className="font-semibold">What it does</span>}>
+      <BandFacts facts={facts} ink={ink} />
+    </PhoneFold>
+  );
+}
+
 /** One of the six pages as a band of the stage (StageBand, shared with the calculators page). */
 function Section({ s, index, flip, ink }: { s: TourSection; index: number; flip: boolean; ink: boolean }) {
   return (
@@ -172,7 +185,7 @@ function Section({ s, index, flip, ink }: { s: TourSection; index: number; flip:
       picture={<AppWindow url={s.url} shots={TOUR_SHOTS[s.surface]} alt={s.alt} caption="Sample cases." onBand={ink} className="max-lg:mx-auto max-lg:max-w-md max-sm:[&_img]:max-h-[26rem] max-sm:[&_img]:object-cover max-sm:[&_img]:object-top" />}
       extra={s.extra}
     >
-      <BandFacts facts={s.facts} ink={ink} />
+      <Facts facts={s.facts} ink={ink} />
     </StageBand>
   );
 }
@@ -227,7 +240,7 @@ function AssistantSection() {
             The assistant reads your cases and answers in plain words. It can update a case or sync a calendar, and asks
             before it changes anything, unless you switch it to Auto.
           </p>{" "}
-          <BandFacts
+          <Facts
             facts={[
               "Finds cases by stage, deadline or employer",
               "Asks first, unless you choose Auto",
