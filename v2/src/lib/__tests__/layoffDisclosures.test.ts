@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   newestAnswer,
   parseLayoffDoc,
-  shareSquares,
+  perHundred,
   yearComplete,
   yesBand,
   type LayoffYear,
@@ -37,11 +37,11 @@ describe("layoff disclosures", () => {
   });
 
   it("splits 100 squares by the largest remainder, and never hides a real share", () => {
-    expect(shareSquares(1470, 3286)).toEqual({ top: 45, rest: 55 });
-    expect(shareSquares(1, 3286)).toEqual({ top: 1, rest: 99 });
-    expect(shareSquares(3285, 3286)).toEqual({ top: 99, rest: 1 });
-    expect(shareSquares(10, 10)).toEqual({ top: 100, rest: 0 });
-    expect(shareSquares(0, 10)).toEqual({ top: 0, rest: 100 });
+    expect(perHundred(1470, 3286)).toBe(45);
+    expect(perHundred(1, 3286)).toBe(1);
+    expect(perHundred(3285, 3286)).toBe(99);
+    expect(perHundred(10, 10)).toBe(100);
+    expect(perHundred(0, 10)).toBe(0);
   });
 
   it("names how much of an employer's filing said yes", () => {

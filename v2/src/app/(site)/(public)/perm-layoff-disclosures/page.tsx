@@ -11,7 +11,6 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { LayoffAnswersTable } from "@/components/layoffs/LayoffAnswersTable";
 import { LayoffOutcomes } from "@/components/layoffs/LayoffOutcomes";
-import { LayoffShareGrid } from "@/components/layoffs/LayoffShareGrid";
 import { LayoffMonthsPick } from "@/components/layoffs/LayoffMonthsPick";
 import { LayoffYearEmployers } from "@/components/layoffs/LayoffYearEmployers";
 import { LayoffYears } from "@/components/layoffs/LayoffYears";
@@ -26,7 +25,7 @@ import { firstThatFits } from "@/lib/describe";
 import { longDate } from "@/lib/employerStages";
 import { entityHref } from "@/lib/entityPayload";
 import { formatInt, formatShareOf } from "@/lib/format";
-import { newestYear, outcomeTotal, yearComplete, type LayoffDoc, type LayoffEmployer } from "@/lib/layoffDisclosures";
+import { newestYear, outcomeTotal, perHundred, yearComplete, type LayoffDoc, type LayoffEmployer } from "@/lib/layoffDisclosures";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -231,7 +230,13 @@ export default async function Page() {
               title="Whose applications said yes"
               lede={`The applications that said yes in ${fyLabel(doc)}, by employer.`}
             >
-              <LayoffShareGrid topName={top.name} topSlug={top.slug} topYes={top.yes} totalYes={y.yes} fyLabel={fyLabel(doc)} />{" "}
+              <p className="font-heading text-5xl font-bold leading-none tabular-nums sm:text-6xl">
+                {perHundred(top.yes, y.yes)} <span className="text-2xl font-bold sm:text-3xl">of every 100</span>
+              </p>{" "}
+              <p className="mt-3 max-w-2xl text-lg leading-relaxed" data-answer="">
+                applications that reported a layoff in {fyLabel(doc)} were filed by {employerLabel(top)}: {formatInt(top.yes)} of{" "}
+                {formatInt(y.yes)}.
+              </p>{" "}
               <h3 className="mt-12 font-heading text-lg font-bold">The {Math.min(SHOWN, doc.employers.length)} with the most</h3>{" "}
               <BarRows
                 className="mt-4"
