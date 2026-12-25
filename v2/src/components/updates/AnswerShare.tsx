@@ -1,22 +1,14 @@
-import { ShareLine } from "@/components/updates/ShareLine";
-import { PhoneFold } from "@/components/ui/phone-fold";
-import { easternDay } from "@convex/lib/time";
+import ShareButtons from "@/components/content/ShareButtons";
+import { cn } from "@/lib/utils";
 
 /**
- * The page's own answer as one line for a chat, with this page typed out after it: folded on a phone, open beside
- * the answer on a wider screen. Pass the sentence the page renders, never a second wording of it.
+ * The page's own answer, ready to send: one row of apps and a copy button, never the sentence printed twice. Pass the
+ * sentence the page renders, never a second wording of it.
  */
-export function AnswerShare({ line, path, apps = true }: { line: string; path: string; apps?: boolean }) {
+export function AnswerShare({ line, path, className }: { line: string; path: string; className?: string }) {
   return (
-    <PhoneFold phoneOnly plain className="mt-2" title={<span className="font-bold">Share this line</span>}>
-      <ShareLine
-        className="mt-2"
-        quiet
-        apps={apps}
-        line={`${line} permtracker.app${path}`}
-        day={easternDay()}
-        event="answer_line_shared"
-      />
-    </PhoneFold>
+    <div className={cn("mt-4", className)}>
+      <ShareButtons title={line} url={path} sentence />
+    </div>
   );
 }

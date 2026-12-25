@@ -4,7 +4,8 @@
  * ShareButtons
  *
  * Share a page: WhatsApp, Telegram, X, LinkedIn, or copy the link. A copied link shows a
- * tick for two seconds.
+ * tick for two seconds. With `sentence`, the title is the page's own answer: it goes with the
+ * link when copied too.
  */
 
 import * as React from "react";
@@ -14,9 +15,10 @@ import { SITE_URL } from "@/lib/constants/site";
 interface ShareButtonsProps {
   title: string;
   url: string;
+  sentence?: boolean;
 }
 
-export default function ShareButtons({ title, url }: ShareButtonsProps) {
+export default function ShareButtons({ title, url, sentence = false }: ShareButtonsProps) {
   const [copied, setCopied] = React.useState(false);
 
   // The canonical origin on both server and client. Reading
@@ -28,7 +30,7 @@ export default function ShareButtons({ title, url }: ShareButtonsProps) {
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(fullUrl);
+      await navigator.clipboard.writeText(sentence ? `${title} ${fullUrl}` : fullUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -94,7 +96,7 @@ export default function ShareButtons({ title, url }: ShareButtonsProps) {
         type="button"
         onClick={handleCopy}
         className={buttonClass}
-        aria-label={copied ? "Link copied" : "Copy link"}
+        aria-label={copied ? "Copied" : sentence ? "Copy the answer and its link" : "Copy link"}
       >
         {copied ? (
           <CheckIcon className="size-4 text-primary-text" aria-hidden="true" />

@@ -225,8 +225,11 @@ export default async function PermRfiAuditPage() {
           </div>
         ) : null}
         <div className="mt-4">
-          <ShareButtons title="PERM RFIs, audits and appeals" url="/perm-rfi-audit" />{" "}
-          {pending > 0 ? <AnswerShare line={censusAsOf ? `${monthDay(censusAsOf) ?? censusAsOf}: ${answer}` : answer} path="/perm-rfi-audit" apps={false} /> : null}
+          {pending > 0 ? (
+            <AnswerShare line={censusAsOf ? `${monthDay(censusAsOf) ?? censusAsOf}: ${answer}` : answer} path="/perm-rfi-audit" className="mt-0" />
+          ) : (
+            <ShareButtons title="PERM RFIs, audits and appeals" url="/perm-rfi-audit" />
+          )}
         </div>
 
         {/* 1. THE CENSUS ------------------------------------------------- */}

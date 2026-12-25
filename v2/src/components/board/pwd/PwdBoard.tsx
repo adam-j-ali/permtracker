@@ -361,9 +361,11 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
               { href: "/perm-queue", label: "The step after: where the PERM backlog stands" },
             ]}
           />{" "}
-          <div className="mt-8">
-            <ShareButtons title="Prevailing wage requests at DOL" url="/pwd-cases" />
-          </div>
+          {where ? null : (
+            <div className="mt-8">
+              <ShareButtons title="Prevailing wage requests at DOL" url="/pwd-cases" />
+            </div>
+          )}
         </>
       }
       how={
