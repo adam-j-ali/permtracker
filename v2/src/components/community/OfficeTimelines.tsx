@@ -145,7 +145,13 @@ export function OfficeTimelines({
     },
   ];
   return (
-    <PageSection id="timelines" title={`Timelines people shared from ${place(office)}`} className="scroll-mt-24">
+    <PageSection
+      id="timelines"
+      title={`Timelines people shared from ${place(office)}`}
+      className="scroll-mt-24"
+      foldOnPhone
+      foldLine={view === null ? undefined : view.total === 0 ? "None shared yet." : `${formatInt(view.total)} ${view.total === 1 ? "timeline" : "timelines"} so far.`}
+    >
       {view === null ? (
         <NoteBanner alert className="max-w-2xl">
           <p>The shared timelines can&apos;t be read right now. Try again in a few minutes.</p>

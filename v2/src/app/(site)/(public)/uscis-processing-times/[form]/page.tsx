@@ -10,6 +10,8 @@
  * `src/lib/uscisForms.ts`.
  */
 
+import { measureName, SampleStepTimes } from "@/components/uscis/SampleStepTimes";
+import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { PhonePart } from "@/components/ui/phone-part";
 import { searchOn } from "@/lib/search/switch";
 import { LinePicture } from "@/components/tools/LinePicture";
@@ -82,7 +84,7 @@ import { toCsv } from "@/lib/lists/csv";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
-import { formatInt, formatShare, formatShareOf } from "@/lib/format";
+import { formatDays, formatInt, formatPercent, formatShare, formatShareOf } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
@@ -115,7 +117,6 @@ import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { packQuarters } from "@/lib/quarterPick";
 import { PendingWorkPermits } from "@/components/uscis/PendingWorkPermits";
 import { OptWorkPermits } from "@/components/uscis/OptWorkPermits";
-import { SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { LONG_WAIT_DAYS, OPT_SUBTYPE, optLede, optPostedLine, packOpt, packPendingDays, pendingTotals } from "@/lib/uscisLoads";
 import { STEP_FORMS } from "@/lib/uscisSteps";
 import { waitAnswers, waitFaqs, waitSection } from "@/lib/uscisWaits";
@@ -539,6 +540,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     // How long each step takes in the receipts our sample watches, on the forms the timelines page draws them for.
     STEP_FORMS.some((f) => f === page.form) ? getSampleSteps().catch(softFail("uscis-processing-times/[form]/page.sampleSteps", null)) : null,
   ]);
+  // The I-140 queue's own count, for its closed line: the same read the section makes. A failed read loses only the line.
+  const queue = page.form === "I-140" ? await getI140Snapshot(86400).catch(softFail("uscis-processing-times/[form]/page.queueLine", null)) : null;
   const newestBacklog = backlogRows.at(-1)?.asOf;
   const owed = backlogRows.filter((r) => r.asOf === newestBacklog && r.measure === "net_backlog" && r.form === page.form && r.value !== null);
   const pending = packPendingDays(pendingRows);
@@ -563,6 +566,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const overTime = sample ? await getFormDecisions(page.form).catch(softFail("uscis-processing-times/[form]/page.overTime", null)) : null;
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
   const answerStep = ANSWER_STEP[page.form];
+  // A closed part's line holds its answer. The step most people ask about is the wait for the decision.
+  const stepFigures = sampleSteps?.figures.filter((f) => f.form === page.form && f.office === null && f.median !== null) ?? [];
+  const stepKey = ["biometrics", "received"].flatMap((from) => stepFigures.filter((f) => f.from === from && f.to === "decided"))[0] ?? stepFigures[0];
+  const stepLine = stepKey ? `${measureName(stepKey)}: half within ${formatDays(stepKey.median!)}.` : undefined;
   const isI130 = page.form === "I-130";
   // The queue by category and when premium is worth paying for, once a calculator page of their own.
   const isI140 = page.form === "I-140";
@@ -673,6 +680,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const moves = i140Read ? null : postedMoves(await getPostedPair(page.form).catch(softFail("uscis-processing-times/[form]/page.postedPair", null)));
   // Where the waiting I-130s are held, and the quarter they left the service centers.
   const i130Moved = page.form === "I-130" ? i130Move(await getI130Where().catch(softFail("uscis-processing-times/[form]/page.i130Where", []))) : null;
+  const movedNow = i130Moved?.quarters.at(-1);
+  const movedLine = movedNow ? `${formatPercent(movedNow.field / movedNow.total, 0)} of waiting I-130s were at field offices on ${formatAsOf(movedNow.quarterEnd) ?? movedNow.quarterEnd}.` : undefined;
   // What someone who filed the marked month reads under its count: whether premium cases are in it, what people who
   // filed without premium reported, and where to work out their own day to ask.
   const regular = REGULAR_STEP[page.form];
@@ -1502,7 +1511,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               before the long record. */}
           {reported}{" "}
           {sampleSteps ? (
-            <PhonePart row title="How long each step takes" line="Measured from the receipts we watch.">
+            <PhonePart row title="How long each step takes" line={stepLine}>
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
                 <SampleStepTimes doc={sampleSteps} reported={summary?.steps} forms={[page.form]} />
               </div>
@@ -1543,7 +1552,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         // The chapter bar's "Pick a period": USCIS reports this form by fiscal quarter, so a quarter is the finest pick.
         <div id="pick" className="scroll-mt-24">
           {quarters.length > 0 && pickNewest ? (
-            <PhonePart row title="Pick a quarter" line="Any recent quarter, beside the one before and a year before.">
+            <PhonePart row title="Pick a quarter" line={newest?.completed != null ? `${formatInt(newest.completed)} decided in ${quarterLabel(newest.slot.fy, newest.slot.quarter)}.` : undefined}>
               <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
             <section className="mt-12" aria-labelledby="pick-title">
               <h2 id="pick-title" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
@@ -1586,7 +1595,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {postedSection}{" "}
               {irOrF2a}{" "}
               {isI140 ? (
-                <PhonePart row title="The I-140 queue by category" line="Petitions pending, beside the posted time.">
+                <PhonePart row title="The I-140 queue by category" line={queue?.subtypes.length ? `${formatInt(queue.subtypes.reduce((n, s) => n + s.pending, 0))} pending, USCIS's count for ${queue.asOfQuarter}.` : undefined}>
                   <div className="max-sm:[&>section]:mt-4">
                     <I140Queue />
                   </div>
@@ -1594,7 +1603,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               ) : null}{" "}
               <WaitAnswers form={page.form} />{" "}
               {isI140 ? (
-                <PhonePart row title={`When premium processing is worth $${formatInt(FEE_SCHEDULE.i907I140)}`} line="Three situations where it tends to pay for itself.">
+                <PhonePart row title={`When premium processing is worth $${formatInt(FEE_SCHEDULE.i907I140)}`} line="It tends to pay when H-1B time is running out, a job change is likely, or the date is nearly current.">
                   <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
                     <I140PremiumWorth />
                   </div>
@@ -1905,7 +1914,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       {eb5Form ? <Eb5Investment /> : null}{" "}
       {eb5Form ? <Eb5Figures form={eb5Form} data={eb5} /> : null}{" "}
       {i130Moved ? (
-        <PhonePart row title={I130_MOVED_QUESTION} line="Service centers and field offices, quarter by quarter.">
+        <PhonePart row title={I130_MOVED_QUESTION} line={movedLine}>
           <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h3]:sr-only">
             <I130Moved move={i130Moved} />
           </div>
