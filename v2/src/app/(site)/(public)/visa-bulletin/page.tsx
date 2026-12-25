@@ -20,6 +20,9 @@
 import { EarlierMonthFolds, cutoffLabel, datedMove, moveLabel } from "@/components/bulletin/EarlierMonthFolds";
 import { CountryColumns } from "@/components/bulletin/CountryColumns";
 import { PickCutoff } from "@/components/bulletin/PickCutoff";
+import { CutoffsOverTime } from "@/components/bulletin/CutoffsOverTime";
+import { PickedLineProvider } from "@/components/bulletin/PickedLine";
+import { cellsOf, LINE_COUNTRIES, lineOf, packLine } from "@/lib/bulletinLineHistory";
 import { TwoCountries } from "@/components/bulletin/TwoCountries";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
@@ -94,6 +97,10 @@ export async function generateMetadata(): Promise<Metadata> {
     "visa-bulletin",
   );
 }
+
+const SERVED_CATEGORY = "EB2";
+/** Three years and the month they're measured from. */
+const SERVED_MONTHS = 37;
 
 // The bulletin changes monthly and the inventory monthly; a day bounds the
 // staleness far below either, and the bulletin ingest revalidates on demand.
@@ -262,6 +269,11 @@ export default async function VisaBulletinPage() {
 
   const said = cutoffSentences(board);
 
+  // The chart's first drawing: the card's starting category, every country, the last three years. The rest is fetched.
+  const servedLines = Object.fromEntries(
+    LINE_COUNTRIES.map((country) => [country, packLine(cellsOf(lineOf("employment", SERVED_CATEGORY, country, series), SERVED_MONTHS))]),
+  ) as Record<CountryKey, ReturnType<typeof packLine>>;
+
   const pickRows = twoCountries.map((r) => {
     const move = latestMoves.find((s) => s.key === r.category)?.rows.find((m) => m.country === r.country)?.move ?? null;
     return { category: r.category, country: r.country, finalAction: r.finalAction, datesForFiling: r.datesForFiling, trend: move ? trendOfMove(move.kind, move.movedDays) : null, held: move?.kind === "held" };
@@ -285,15 +297,24 @@ export default async function VisaBulletinPage() {
         </Link>
         .
       </p>{" "}
-      {pickRows.length > 0 ? <PickCutoff month={monthLabel(last.bulletinMonth)} rows={pickRows} /> : null}{" "}
-      {/* The same answer in words, for a reader who wants the bulletin and not one line of it. */}
-      {said ? (
-        <MoreText gist="The main cutoffs in words." className="mt-5">
-          <p className="max-w-3xl text-base leading-relaxed">
-            <KeepWhole>{said}</KeepWhole>
-          </p>
-        </MoreText>
-      ) : null}{" "}
+      <PickedLineProvider>
+        {pickRows.length > 0 ? <PickCutoff month={monthLabel(last.bulletinMonth)} rows={pickRows} /> : null}{" "}
+        {/* The same answer in words, for a reader who wants the bulletin and not one line of it. */}
+        {said ? (
+          <MoreText gist="The main cutoffs in words." className="mt-5">
+            <p className="max-w-3xl text-base leading-relaxed">
+              <KeepWhole>{said}</KeepWhole>
+            </p>
+          </MoreText>
+        ) : null}{" "}
+        {pickRows.length > 0 ? (
+          <CutoffsOverTime
+            categories={[...new Set(pickRows.map((r) => r.category))]}
+            served={{ category: SERVED_CATEGORY, lines: servedLines }}
+            newest={last.bulletinMonth}
+          />
+        ) : null}
+      </PickedLineProvider>{" "}
 
       {latestMoves.some((s) => s.rows.some((r) => r.move)) ? (
         <>

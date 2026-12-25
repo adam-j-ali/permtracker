@@ -155,7 +155,7 @@ import { MoreText } from "@/components/data/MoreText";
 import { PostedMoves, postedMovesAnswer, postedMovesQuestion } from "@/components/uscis/PostedMoves";
 import { postedMoves } from "@/lib/postedMoves";
 import { formMonthTitle, monthRowId } from "@/lib/uscisMonthShare";
-import { monthRowLine, SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
+import { monthHasRow, monthRowLine, SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { MonthFollowForm } from "@/components/uscis/MonthFollowForm";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
 import { PostedFollowForm } from "@/components/uscis/PostedFollowForm";
@@ -979,8 +979,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         />
       </SearchParamsBoundary>
     ) : null;
-  // A shared month's figures on the first screen, linked to its marked row below.
+  // A shared month's figures on the first screen, linked to its marked row below, or to the listed months when its own
+  // row is older than them.
   const markedLine = marked && sampleSection && sample ? monthRowLine(sample, page.form, marked) : null;
+  const markedListed = !!marked && !!sample && monthHasRow(sample, page.form, marked);
   // How soon people without premium had an I-140 decided, from the same figure as the block it links to, and only
   // where that block shows.
   const soonLine =
@@ -1363,8 +1365,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 <p>
                   <KeepWhole>{markedLine}</KeepWhole>
                 </p>{" "}
-                <a href={`#${monthRowId(marked)}`} className="link inline-flex min-h-11 items-center font-bold">
-                  See the row
+                <a href={`#${markedListed ? monthRowId(marked) : "sample"}`} className="link inline-flex min-h-11 items-center font-bold">
+                  {markedListed ? "See the row" : "See the newer months"}
                 </a>
               </div>
             ) : null}{" "}

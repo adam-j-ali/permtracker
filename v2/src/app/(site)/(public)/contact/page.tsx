@@ -26,7 +26,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = withSocialCard({
   title: "Contact",
   description:
-    "Write to PERM Tracker about a case lookup, an alert, your account, the data or a problem with the site.",
+    "Write to PERM Tracker about a case lookup, an email alert, your account, a figure that looks wrong, our data or a problem with the site.",
   alternates: {
     canonical: "/contact",
   },
@@ -34,7 +34,7 @@ export const metadata: Metadata = withSocialCard({
     ...openGraphBase,
     title: "Contact PERM Tracker",
     description:
-      "Write to PERM Tracker about a case lookup, an alert, your account, the data or a problem with the site.",
+      "Write to PERM Tracker about a case lookup, an email alert, your account, a figure that looks wrong, our data or a problem with the site.",
     url: "/contact",
   },
 }, "contact");
