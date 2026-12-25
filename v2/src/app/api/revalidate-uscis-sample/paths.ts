@@ -53,6 +53,8 @@ export const USCIS_SAMPLE_PAGES = [
   "/green-card-timelines",
   "/ceac-visa-status",
   "/nvc-processing-times",
+  // Its weekly approvals by filing month, and what became of each filing week.
+  "/daca",
   "/uscis-case-status",
   "/uscis-receipt-blocks",
   // The badge catalogue prints each badge's figure from one read, the sample's among them (lib/badgeData).

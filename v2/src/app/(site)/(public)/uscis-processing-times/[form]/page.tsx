@@ -681,7 +681,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const waitsPart = weeklyWaits ? (
     <section id={WEEKLY_WAITS_ID} aria-labelledby={`${WEEKLY_WAITS_ID}-title`} className="mt-10 scroll-mt-24">
       <SearchParamsBoundary>
-        <WeeklyWaits waits={weeklyWaits} heading={sampleShown ? "h3" : "h2"} />
+        <WeeklyWaits waits={weeklyWaits} heading={sampleShown ? "h3" : "h2"} />{" "}
+        {page.form === "I-821D" ? (
+          <p className="mt-3">
+            <Link href="/daca#approvals" className="link inline-flex min-h-11 items-center font-bold">
+              Which filing months these came from, and how your own week is doing
+            </Link>
+          </p>
+        ) : null}
       </SearchParamsBoundary>
     </section>
   ) : null;

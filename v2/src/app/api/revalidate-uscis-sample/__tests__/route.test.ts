@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { statSync } from "node:fs";
 import { join } from "node:path";
 
-import { explain, missingFrom, modules, notReaders, readersOf, excusedFromSteps, SHARED_EXCUSES } from "../../../../../test-utils/pageReads";
+import { either, explain, missingFrom, modules, notReaders, readersOf, source, excusedFromSteps, SHARED_EXCUSES } from "../../../../../test-utils/pageReads";
 
 // These tests walk every public page's imports (test-utils/pageReads.ts): seconds of work that passed the 10 s
 // limit twice on Dec 7 2026 with the Mac's load near 30. The rest of the suite keeps the strict limit.
@@ -25,7 +25,8 @@ const post = (secret: string | null = SECRET) =>
     headers: secret === null ? {} : { "x-revalidate-secret": secret },
   });
 
-const READS = modules("lib/db/uscisSample");
+// The weekly waits and the DACA record are written by the same load.
+const READS = either(modules("lib/db/uscisSample"), source(/\bgetWeeklyWaits\b/));
 
 beforeEach(() => {
   revalidatePath.mockReset();

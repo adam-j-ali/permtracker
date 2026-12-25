@@ -914,7 +914,7 @@ export const PAGE_RECORD: readonly PageRecord[] = [
     sitemap: 125,
     llms: "data",
     about:
-      "When to file a DACA renewal (Form I-821D): USCIS recommends 120 to 150 days before the current DACA ends, worked out from the reader's own end date; USCIS's posted time for a renewal and its quarterly I-821D median; and where the courts leave DACA, in USCIS's own words: renewals accepted and processed, first requests accepted but not processed. From USCIS's quarterly reports, how many people have DACA, by where they were born and where they live, and how many renewals and first requests were approved and denied each fiscal year.",
+      "When to file a DACA renewal (Form I-821D): USCIS recommends 120 to 150 days before the current DACA ends, worked out from the reader's own end date; USCIS's posted time for a renewal and its quarterly I-821D median; and where the courts leave DACA, in USCIS's own words: renewals accepted and processed, first requests accepted but not processed. From USCIS's quarterly reports, how many people have DACA, by where they were born and where they live, and how many renewals and first requests were approved and denied each fiscal year. From our own sample of USCIS's Case Status page, which filing months each week's approvals came from, how many of the requests received any week since July 2025 are approved and how long they took, and the median wait of each week's approvals. It gives no predicted date.",
   },
   {
     path: "/visa-wait-times",

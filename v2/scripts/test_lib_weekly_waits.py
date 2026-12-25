@@ -120,6 +120,24 @@ check(read(mixed, official, checked)["forms"] == {}, "a median the weights move 
 
 check(not any(p in json.dumps(read(cases, official)) for p in ("IOE", "EAC")), "no receipt number is kept")
 
+# What became of each week's filings: only for a form in RECORDS, and only while it's shown.
+daca = [approved(d + dt.timedelta(days=i), 60, form="I-821D") for d in mondays for i in range(3)]
+sept = dt.date(2026, 9, 7)
+got = lambda day: ("Case Was Received", WAIT, day.isoformat())
+daca += [case(got(sept), form="I-821D"), case(got(sept), ("Case Was Denied", "denied", "2026-10-01"), form="I-821D"),
+         case(got(sept), ("Case Was Rejected", "rejected", "2026-09-09"), form="I-821D"),
+         case(got(sept), ("Case Approved", APPROVED, (sept + dt.timedelta(days=30)).isoformat()), form="I-821D"),
+         case(got(sept), ("Case Approved", APPROVED, (sept + dt.timedelta(days=31)).isoformat()), form="I-821D")]
+m.MONTH_FLOOR = 1
+doc = read(daca, {"I-821D": official["I-140"]})
+rec = doc["records"]["I-821D"]
+week = next(w for w in rec["filed"] if w[0] == "2026-09-07")
+check(week[1:5] == [4, 2, 1, None], f"four accepted: two approved (too few for a median), one denied, one waiting; the rejected one never filed: {week}")
+check(week[5] == [0, 1, 2, 2, 2, 2], f"approved within 15, 30, 45 days, only as far as the whole week has had: {week[5]}")
+check(rec["months"][mondays[0].isoformat()] == [3, [["2025-09", 3, 60]]], f"an approval week's filing months: {rec['months']}")
+check(read(cases, official)["records"] == {}, "no record for a form that isn't followed whole")
+check("records" in (gone := read(daca, {"I-821D": {(2026, q): (300, 4.0) for q in (1, 2, 3, 4)}})) and gone["records"] == {}, "a form that isn't shown has no record")
+
 # What the load stores: a form that left is in the run's words, and a read that failed changes nothing.
 import ingest_uscis_sample  # noqa: E402
 import lib_db  # noqa: E402

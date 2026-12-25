@@ -41,6 +41,13 @@ SETTLE_DAYS = 3
 MONTH_DAYS = 365.25 / 12
 SINCE = "2023-10-01"
 
+# The forms whose filings are followed whole, for /daca: each week's filings with what became of them (`_record`).
+RECORDS = frozenset({"I-821D"})
+STEP_DAYS = 15  # a filing week's approvals are counted within 15, 30, 45 days of being received
+STEPS = 28  # as far as 420 days
+MONTH_FLOOR = 10  # a filing month with fewer of a week's approvals is counted with the others
+WAITING, APPROVED, ENDED = 0, 1, 2
+
 Pair = tuple[int, float]  # a wait in days, and the case's weight
 
 
@@ -143,6 +150,8 @@ class WeeklyWaits:
         # {form: {approval day, range and own received day packed in one number: cases}}
         self._approved: dict[str, Counter] = defaultdict(Counter)
         self._days: dict[str, int] = {}
+        # {form in RECORDS: {what became of it, approval day, range and own received day in one number: cases}}
+        self._filed: dict[str, Counter] = defaultdict(Counter)
 
     def _on(self, iso: str) -> int:
         got = self._days.get(iso)
@@ -150,8 +159,8 @@ class WeeklyWaits:
             got = self._days[iso] = _day(iso)
         return got
 
-    def _close(self, receipt: str | None, form: str, received: str, approved: tuple[str, str]) -> None:
-        if not receipt or not (received or approved[0]):
+    def _close(self, receipt: str | None, form: str, received: str, approved: tuple[str, str], last: str) -> None:
+        if not receipt or not (received or approved[0] or form in RECORDS):
             return
         at = self._ranges.setdefault(receipt[:RANGE], len(self._ranges))
         if received:
@@ -160,16 +169,21 @@ class WeeklyWaits:
         if form and status in APPROVAL and self._on(day) >= self._since:
             own = self._on(received) if received and received <= day else 0
             self._approved[form][self._on(day) << 44 | at << 20 | own] += 1
+        if form in RECORDS and last != "rejected" and (not approved[0] or status in APPROVAL):
+            end = APPROVED if approved[0] else ENDED if last in ("denied", "withdrawn", "closed") else WAITING
+            on = self._on(day) if approved[0] else 0
+            own = self._on(received) if received and (not on or received <= day) else 0
+            self._filed[form][end << 64 | on << 44 | at << 20 | own] += 1
 
     def watch(self, rows: Iterable[tuple]) -> Iterator[tuple]:
         """Pass the history's rows through (receipt, form, status, grp, usc_on, ...), counting each receipt as it ends.
         The first approved status decides: one that opens on a card or a transfer was approved before we looked."""
-        cur, form, received, first = None, "", "", ("", "")
+        cur, form, received, first, last = None, "", "", ("", ""), ""
         for row in rows:
             if row[0] != cur:
-                self._close(cur, form, received, first)
+                self._close(cur, form, received, first, last)
                 cur, form, received, first = row[0], "", "", ("", "")
-            form, day = row[1] or form, row[4]
+            form, day, last = row[1] or form, row[4], row[3]
             if row[3] == "approved":
                 # With no day of its own it keeps the place it was seen in, and never counts as an approval's day.
                 if not first[0] or (day or row[5]) < first[0]:
@@ -177,7 +191,7 @@ class WeeklyWaits:
             elif day and row[3] == "waiting" and row[2].startswith(RECEIVED) and (not received or day < received):
                 received = day
             yield row
-        self._close(cur, form, received, first)
+        self._close(cur, form, received, first, last)
 
     def _spans(self) -> dict[int, tuple[int, int]]:
         """{range: (median received day, how many days its middle half covers)}."""
@@ -205,7 +219,50 @@ class WeeklyWaits:
                 withheld[form] = got
             else:
                 forms[form] = got
-        return {"as_of": as_of, "min_week": MIN_WEEK, "soon_days": SOON_DAYS, "forms": forms, "withheld": withheld}
+        # Only while the form is shown, so a form that drops out takes its record with it.
+        records = {form: self._record(form, spans, last, forms[form]) for form in sorted(RECORDS & forms.keys())}
+        return {"as_of": as_of, "min_week": MIN_WEEK, "soon_days": SOON_DAYS, "forms": forms, "withheld": withheld, "records": records}
+
+    def _record(self, form: str, spans: dict, last: int, shown: dict) -> dict:
+        """What became of each week's filings, and each listed week's approvals by the month they were filed: counts of the
+        cases we checked, never weighted. `filed` is [[Monday, filed, approved, ended without approval, median days of the
+        approved, [approved within 15 days, 30, ...]]], for the filing weeks since the form's own weeks begin."""
+        groups: dict[int, list[int]] = defaultdict(lambda: [0, 0])
+        waits: dict[int, Counter] = defaultdict(Counter)
+        months: dict[int, dict[str, Counter]] = defaultdict(lambda: defaultdict(Counter))
+        since = _day(shown["from"])
+        listed = {_day(w[0]) for w in shown["weeks"]}
+        for packed, n in self._filed[form].items():
+            end, on, at, own = packed >> 64, packed >> 44 & 0xFFFFF, packed >> 20 & 0xFFFFFF, packed & 0xFFFFF
+            span = spans.get(at)
+            if not own and not span:
+                continue
+            filed = own or span[0]
+            if filed > last or (on and on < filed):
+                continue
+            week = filed - (filed - 1) % 7
+            if on and on - (on - 1) % 7 in listed:
+                months[on - (on - 1) % 7][dt.date.fromordinal(filed).isoformat()[:7]][on - filed] += n
+            if week < since or week + 6 > last:
+                continue
+            groups[week][0] += n
+            if end == ENDED:
+                groups[week][1] += n
+            elif on and on <= last:
+                waits[week][on - filed] += n
+        filed_weeks = []
+        for week, (n, ended) in sorted(groups.items()):
+            if n < MIN_WEEK:
+                continue
+            got = waits[week]
+            within = [sum(k for w, k in got.items() if w <= STEP_DAYS * s) for s in range(1, STEPS + 1) if week + 6 + STEP_DAYS * s <= last]
+            mid = quantile([(w, float(k)) for w, k in sorted(got.items())], 0.5) if sum(got.values()) >= RANGE_FLOOR else None
+            filed_weeks.append([dt.date.fromordinal(week).isoformat(), n, sum(got.values()), ended, mid, within])
+        by_month = {}
+        for week, held in sorted(months.items()):
+            rows = [[m, sum(c.values()), quantile([(w, float(k)) for w, k in sorted(c.items())], 0.5)] for m, c in sorted(held.items())]
+            by_month[dt.date.fromordinal(week).isoformat()] = [sum(r[1] for r in rows), [r for r in rows if r[1] >= MONTH_FLOOR]]
+        return {"to": dt.date.fromordinal(last).isoformat(), "step": STEP_DAYS, "filed": filed_weeks, "months": by_month}
 
     def _form(self, cases: Counter, published: dict, spans: dict, names: array, last: int) -> dict | str:
         weeks: dict[int, list[Pair]] = defaultdict(list)

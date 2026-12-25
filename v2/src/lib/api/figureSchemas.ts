@@ -549,6 +549,40 @@ export const UscisDecisionsSchema = z
       })
       .nullable()
       .describe("How long each week's approvals had waited. Null for most forms: it's given only where our sample matches USCIS's own quarterly counts."),
+    filingWeeks: z
+      .looseObject({
+        countedTo: day("The last day an approval is counted to"),
+        weeks: z
+          .array(
+            z
+              .looseObject({
+                weekOf: day("The Monday of the week USCIS received them"),
+                filed: count("Requests our sample checked that USCIS received that week."),
+                approved: count("How many of them are approved."),
+                endedAnotherWay: count("How many were denied, withdrawn or closed."),
+                stillWaiting: count("How many are undecided. A first request counts here: the status page doesn't tell it from a renewal, and USCIS isn't processing them."),
+                medianDaysOfApproved: count("The median days the approved ones took. The ones still waiting aren't in it.").nullable(),
+                approvedWithin: z
+                  .array(z.looseObject({ days: count("Days since USCIS received them."), approved: count("Approved within that many days.") }))
+                  .describe("How many were approved within 30, 60, 90 days, as far as the week has had."),
+              })
+              .describe("One week's filings."),
+          )
+          .describe("Whole filing weeks that start inside the time frame, newest first."),
+        approvedByFilingMonth: z
+          .array(
+            z
+              .looseObject({
+                weekOf: day("The Monday of the week they were approved"),
+                approved: count("Approvals that week with a filing month."),
+                months: z.array(z.looseObject({ month: month("The month they were filed"), approved: count("Approvals filed that month."), medianDays: count("The median days they had waited.") })).describe("The filing months with 10 or more of that week's approvals, oldest first."),
+              })
+              .describe("One approval week."),
+          )
+          .describe("Which filing months each week's approvals came from. USCIS works recent and old filings in the same week."),
+      })
+      .nullable()
+      .describe("For the I-821D (DACA) only: what became of each week's filings. A record of what happened, never a forecast. Null for every other form."),
     unreadable: z.array(z.string()).describe("Parts that couldn't be read just now, so a null there doesn't mean none."),
   })
   .describe("One form's approvals and denials over a time frame, from two counts kept apart.");
