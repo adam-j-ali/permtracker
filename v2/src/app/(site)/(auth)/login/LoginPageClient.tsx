@@ -41,7 +41,8 @@ import { authRateLimitText, REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
 import { SignedOutNote } from "@/components/auth/SignedOutNote";
-import { signedOutReason } from "@/lib/auth/signedOut";
+import { sessionOf, signedOutReason } from "@/lib/auth/signedOut";
+import { maySendOn, sendOn } from "@/lib/auth/sendOn";
 import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
 import { takeHandedEmail } from "@/lib/auth/handedEmail";
 import { loginHrefWithReturn } from "@/lib/auth/signInFrom";
@@ -120,10 +121,12 @@ export function LoginPageClient() {
   }, [signedOutWhy]);
 
   // Signed in again from another tab: this one goes back to its page too, unless a sign-in is under way here.
-  const signedInElsewhere = useAuthToken() !== null && step === "login" && password === "" && !isLoading && !isGoogleLoading && !google.waiting;
+  // Once for each session: one the server has ended would come straight back here (src/lib/auth/sendOn.ts).
+  const token = useAuthToken();
+  const signedInElsewhere = token !== null && step === "login" && password === "" && !isLoading && !isGoogleLoading && !google.waiting;
   useEffect(() => {
-    if (signedInElsewhere) window.location.assign(afterSignIn("login"));
-  }, [signedInElsewhere]);
+    if (signedInElsewhere && maySendOn(sessionOf(token))) sendOn(afterSignIn("login"));
+  }, [signedInElsewhere, token]);
 
   const refusalReported = useRef(false);
   // Refusals in a row for one address on this visit (REFUSED_BEFORE_WAIT).

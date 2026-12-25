@@ -7,15 +7,18 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
  * says there's a wait, since the server then refuses the right password in the words it uses for a wrong one.
  */
 
-const { signIn, lockOf, push, toastError, search } = vi.hoisted(() => ({
+const { signIn, lockOf, push, toastError, search, held, sendOn } = vi.hoisted(() => ({
   search: { value: "" },
+  held: { token: null as string | null },
+  sendOn: vi.fn(),
   signIn: vi.fn(),
   lockOf: vi.fn(),
   push: vi.fn(),
   toastError: vi.fn(),
 }));
 
-vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }), useAuthToken: () => null }));
+vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }), useAuthToken: () => held.token }));
+vi.mock("@/lib/auth/sendOn", async (real) => ({ ...(await real<typeof import("@/lib/auth/sendOn")>()), sendOn }));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: lockOf }),
   useMutation: () => vi.fn().mockResolvedValue(null),
@@ -57,6 +60,25 @@ beforeEach(() => {
   vi.clearAllMocks();
   lockOf.mockResolvedValue({ suspended: false, reason: null });
   search.value = "";
+  held.token = null;
+  sessionStorage.clear();
+});
+
+describe("a browser that still holds a session", () => {
+  const tokenFor = (session: string) => `h.${btoa(JSON.stringify({ sub: `user|${session}` }))}.s`;
+
+  it("is sent on once, and finds the form when the server sends it back", () => {
+    search.value = "next=%2Fdashboard";
+    held.token = tokenFor("ended");
+    render(<LoginPageClient />).unmount();
+    expect(sendOn).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 3; i += 1) render(<LoginPageClient />).unmount();
+    expect(sendOn).toHaveBeenCalledTimes(1);
+    // A new sign-in in another tab is a new session, so it is sent on.
+    held.token = tokenFor("new");
+    render(<LoginPageClient />);
+    expect(sendOn).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("a locked account", () => {
