@@ -129,6 +129,11 @@ export function moveSincePrior(
 ): { dir: "up" | "down"; tone: "good" | "bad"; text: string } | null {
   if (cell.latestMonth !== lastMonth) return null;
   const { kind, movedDays } = classify(cell.states.find((s) => s.month === shiftMonth(lastMonth, -1))?.cutoff ?? null, cell.latest);
+  return trendOfMove(kind, movedDays);
+}
+
+/** A move in the figure trend's terms (moveSincePrior), or null when the line stayed where it was. */
+export function trendOfMove(kind: MoveKind, movedDays: number | null): { dir: "up" | "down"; tone: "good" | "bad"; text: string } | null {
   const days = Math.abs(movedDays ?? 0);
   const count = `${formatInt(days)} ${days === 1 ? "day" : "days"}`;
   switch (kind) {

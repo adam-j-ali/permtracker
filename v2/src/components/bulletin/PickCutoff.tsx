@@ -2,16 +2,19 @@
 
 import { useId, useState } from "react";
 
+import { type FigureTrend, TrendChip } from "@/components/data/FigureRow";
 import { CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/bulletinNext";
 import type { CountryKey } from "@/lib/perm";
 
 export interface PickCutoffRow {
   category: string;
   country: CountryKey;
-  /** The newest bulletin's cutoffs and its move from the month before, already in words. */
+  /** The newest bulletin's cutoffs, already in words. */
   finalAction: string;
   datesForFiling: string;
-  move: string | null;
+  /** The final action date's move from the month before; null when it stayed where it was or either month lacks the line. */
+  trend: FigureTrend | null;
+  held: boolean;
 }
 
 /** What the cutoff means for a priority date, by what the bulletin prints in the cell. */
@@ -69,7 +72,14 @@ export function PickCutoff({ rows, month }: { rows: readonly PickCutoffRow[]; mo
       <div aria-live="polite" className="mt-4">
         <p className="text-sm font-bold text-muted-foreground">Final action date, {month} bulletin</p>{" "}
         <p className="mt-1 font-mono text-4xl font-bold leading-tight tabular-nums sm:text-5xl">{row?.finalAction ?? "not listed"}</p>{" "}
-        {row?.move ? <p className="mt-1 text-base">{`Since last month: ${row.move}`}</p> : null}{" "}
+        {row?.trend ? (
+          <p className="mt-2 text-base">
+            <TrendChip trend={row.trend} className="mr-1" />{" "}
+            since last month
+          </p>
+        ) : row?.held ? (
+          <p className="mt-2 text-base">The same as last month</p>
+        ) : null}{" "}
         <p className="mt-2 text-base leading-relaxed text-soft">
           {explain(row?.finalAction)}
         </p>{" "}

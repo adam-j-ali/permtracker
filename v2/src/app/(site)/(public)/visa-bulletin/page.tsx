@@ -58,7 +58,7 @@ import { getBulletinRead } from "@/lib/db/bulletinReadCheck";
 import { emailStamp } from "@/lib/time";
 import {
   sameMonthMoves,
-  type SameMonthMove, cutoffFaqs, cutoffSentences } from "@/lib/bulletinNext";
+  type SameMonthMove, cutoffFaqs, cutoffSentences, trendOfMove } from "@/lib/bulletinNext";
 import type { CountryKey } from "@/lib/perm";
 import { MoreText } from "@/components/data/MoreText";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -264,7 +264,7 @@ export default async function VisaBulletinPage() {
 
   const pickRows = twoCountries.map((r) => {
     const move = latestMoves.find((s) => s.key === r.category)?.rows.find((m) => m.country === r.country)?.move ?? null;
-    return { category: r.category, country: r.country, finalAction: r.finalAction, datesForFiling: r.datesForFiling, move: move ? moveLabel(move) : null };
+    return { category: r.category, country: r.country, finalAction: r.finalAction, datesForFiling: r.datesForFiling, trend: move ? trendOfMove(move.kind, move.movedDays) : null, held: move?.kind === "held" };
   });
 
   return (
