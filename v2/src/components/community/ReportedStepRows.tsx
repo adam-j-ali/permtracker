@@ -17,6 +17,8 @@ const none = "Not given";
 const kindOf = (r: ReportedStepRow) => [r.category, r.premium === "premium" ? "premium" : null].filter(Boolean).join(", ");
 /** Reports a page on a phone, where each row is two or three lines. */
 const PHONE_ROWS = 4;
+/** A wider screen's: the rows sit under medians a reader came for, so the list stays one screen tall. */
+const WIDE_ROWS = 10;
 /** A row's other columns as a phone's one line under the step: "From Oct 6, 2026, EB-2 NIW, San Fernando Valley". */
 const phoneLine = (r: ReportedStepRow) => {
   const from = shortDate(r.started);
@@ -41,6 +43,7 @@ export function ReportedStepRows({ rows, name, all }: {
         className="mt-4"
         label={`The newest ${name} steps people reported, each with its days and dates`}
         noun="reported steps"
+        perPage={WIDE_ROWS}
         phonePerPage={PHONE_ROWS}
         tableClassName="w-full border-collapse text-left text-base"
         headClassName="border-b-2 border-border text-sm text-muted-foreground"
