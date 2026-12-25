@@ -91,4 +91,13 @@ describe("page social cards", () => {
     expect(route).toContain('"og", "home.jpg"');
     expect(existsSync(path.join(ROOT, "public", "og-image-base.png"))).toBe(false);
   });
+
+  // X and Telegram read the twitter: tags first. A title or picture set at the root was carried by every page that
+  // didn't set its own, so a shared I-485 link showed the homepage's old words and picture.
+  it("the root layout names no title, description or picture for X and Telegram, so each page's own is used", () => {
+    const layout = readFileSync(path.join(ROOT, "src/app/layout.tsx"), "utf8");
+    const twitter = /\n {2}twitter: \{([\s\S]*?)\n {2}\},/.exec(layout)?.[1];
+    expect(twitter).toContain("summary_large_image");
+    expect(twitter).not.toMatch(/\b(title|description|images)\s*:/);
+  });
 });

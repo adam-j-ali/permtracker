@@ -4,7 +4,7 @@ import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SharedProviders } from "./shared-providers";
 import { getSiteGraph } from "@/lib/structuredData";
-import { openGraphBase, socialCardImage } from "@/lib/openGraphBase";
+import { openGraphBase } from "@/lib/openGraphBase";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -118,16 +118,11 @@ export const metadata: Metadata = {
     description:
       "Live DOL and USCIS case status and email alerts, for your own case or your clients'. Free.",
   },
+  // No title, description or images here: X and Telegram read these tags first, so one set at the root beats
+  // the page's own. Left out, the framework fills them from each page's Open Graph tags
+  // (social-cards.test.ts holds it).
   twitter: {
     card: "summary_large_image",
-    title: "PERM Tracker - Free Case Tracking",
-    description: "Live DOL and USCIS case status and email alerts, for your own case or your clients'. Free.",
-    // Object form, not a bare URL string: a string emits twitter:image alone and
-    // silently drops twitter:image:alt, which is what screen readers announce
-    // for a shared link. url + alt only, because Twitter's card spec defines no
-    // twitter:image:type/width/height, so passing the full descriptor would emit
-    // three tags no consumer reads.
-    images: [{ url: socialCardImage.url, alt: socialCardImage.alt }],
     creator: "@permtracker",
     site: "@permtracker",
   },
