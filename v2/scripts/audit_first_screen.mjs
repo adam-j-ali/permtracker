@@ -17,6 +17,9 @@
  *   node scripts/audit_first_screen.mjs http://localhost:3000 /perm-queue /consular-posts
  *   node scripts/audit_first_screen.mjs http://localhost:3000            # every static page in known-routes.json
  *
+ * It also reports how long a page is on that phone, against the page shape's budgets (a list page 8 screens or fewer,
+ * an answer page 8), in the same run. Reported only: a long page prints `long` and fails nothing.
+ *
  * Prints one line a page: `ok` or `late`, the heading's and the answer's top in pixels, and what the answer is.
  * Exits 1 when a page is late (the deploy's gate), 2 when the script itself failed, 0 otherwise.
  */
@@ -28,6 +31,12 @@ const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const WIDTH = 390;
 const HEIGHT = 844;
 /** Pages that are writing, not answers: an article's answer is its text. */
+/** Phone screens a page may run to, by address (the page shape's budgets). Entity pages have no fixed address here. */
+const BUDGETS = new Map([
+  ...["/perm-cases", "/pwd-cases", "/lca-cases", "/seasonal-cases", "/case-search"].map((p) => [p, 8]),
+  ...["/perm-queue", "/perm-processing-times", "/visa-bulletin", "/today", "/uscis-processing-times"].map((p) => [p, 8]),
+]);
+
 const WRITING = /^\/(blog|guides|changelog|legal|privacy|terms|api-terms|accessibility|about|press|editorial-standards|glossary|methodology)(\/|$)/;
 
 function pagesFrom(args) {
@@ -98,6 +107,13 @@ async function main() {
         if (!ok) late += 1;
         const answer = m.answer ? `${m.answer.kind} at ${m.answer.top}px` : "no answer found";
         console.log(`${ok ? "ok  " : "late"} ${path}: heading at ${m.h1 ?? "none"}px, ${answer}`);
+        const budget = BUDGETS.get(path);
+        if (budget !== undefined) {
+          // Lists are fetched by the browser, so give them a moment before measuring the page.
+          await page.waitForTimeout(2500);
+          const screens = (await page.evaluate(() => (document.querySelector("main") ?? document.body).scrollHeight)) / HEIGHT;
+          if (screens > budget) console.log(`long ${path}: ${screens.toFixed(1)} screens against ${budget} (reported only)`);
+        }
       } catch (e) {
         console.log(`skip ${path}: ${String(e).split("\n")[0]}`);
       }
