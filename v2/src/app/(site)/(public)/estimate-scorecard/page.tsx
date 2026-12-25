@@ -152,12 +152,12 @@ const UNGRADED: readonly { name: string; href: string; why: string }[] = [
   {
     name: "The I-140 queue",
     href: "/uscis-processing-times/i-140#queue",
-    why: "Built from USCIS's published counts. Grading it needs the decision days of the petitions it was made for, which our USCIS sample starts to record from November 29.",
+    why: "Built from USCIS's published counts. Grading it needs the decision days of the petitions it was made for, which our USCIS sample has recorded only since November 29, 2026.",
   },
   {
     name: "When will USCIS decide my case?",
     href: "/tools/uscis-case-inquiry",
-    why: "USCIS's own posted time, and the day you can ask. The same sample's rechecks will show how often a decision came by then.",
+    why: "USCIS's own posted time, which it says covers 80% of cases. On December 22, 2026 we set it against cases people reported to us: 84% of 141 EB-2 petitions (I-140) were decided within the time posted when they were filed, and 30% of 61 with a national interest waiver. Decided cases get reported more often, so both shares read high.",
   },
   {
     name: "Your place in the green card line",
@@ -552,8 +552,8 @@ export default async function EstimateScorecardPage() {
       <section aria-labelledby="ungraded-h" className="mt-12">
         <h2 id="ungraded-h" className="font-heading text-2xl font-bold sm:text-3xl">Estimates we don&apos;t grade yet</h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">
-          These show on the site but aren&apos;t scored here, because the outcome that would grade them hasn&apos;t
-          happened yet or isn&apos;t published.
+          These show on the site but aren&apos;t scored case by case, because the outcome that would grade them
+          hasn&apos;t happened yet or isn&apos;t published.
         </p>{" "}
         <ul className="mt-4 grid max-w-3xl grid-cols-1 gap-3 [&>*]:min-w-0">
           {UNGRADED.map((u) => (
