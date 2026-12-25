@@ -85,6 +85,7 @@ describe("the newest day read on its own", () => {
   });
 
   it("never runs the boards' heavier reads", async () => {
+    h.fetchedAt = at("2026-12-24");
     h.sql.length = 0;
     await getLcaNewestReads(at("2026-12-24") + 2);
     await getSeasonalNewestReads(at("2026-12-24") + 2);
