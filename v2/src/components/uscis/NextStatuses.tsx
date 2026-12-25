@@ -16,6 +16,7 @@ import {
   type NextEntry,
   type NextStatusesDoc,
 } from "@/lib/uscisNext";
+import { statusHref } from "@/lib/uscisStatusPages";
 import { FoldCaret } from "@/components/data/Fold";
 
 /**
@@ -121,7 +122,7 @@ export function NextStatusCard({ doc, form, status }: { doc: NextStatusesDoc | n
       {kind ? (
         <p className="mt-1 text-sm">
           <Link
-            href={`/uscis-case-statuses#${kind}`}
+            href={statusHref(doc, entry.status) ?? `/uscis-case-statuses#${kind}`}
             className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
           >
             {keepWhole(`What “${entry.status}” means`)}

@@ -18,6 +18,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
 import { mainPath } from "@/lib/uscisNext";
+import { statusHref } from "@/lib/uscisStatusPages";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { OpenOnHash } from "@/components/legal/OpenOnHash";
@@ -89,6 +90,17 @@ export default async function UscisCaseStatusesPage() {
     ),
   };
   const total = USCIS_STATUS_GROUPS.reduce((n, g) => n + g.titles.length, 0);
+  // A title with a page of its own is a link to it; the rest are words.
+  const titled = (t: string) => {
+    const href = statusHref(nextDoc, t);
+    return href ? (
+      <Link href={href} className="link inline-flex min-h-11 items-center">
+        {keepWhole(t)}
+      </Link>
+    ) : (
+      keepWhole(t)
+    );
+  };
   // The I-130's usual road from its receipt, from the moves the sample watched: asked as a picture, step by step.
   const i130Road = mainPath(nextDoc, "I-130", "Case Was Received and A Receipt Notice Was Sent");
 
@@ -168,7 +180,7 @@ export default async function UscisCaseStatusesPage() {
                     <li key={a.next} className="border-l-4 border-border pl-3 text-base">
                       {a.titles.map((t) => (
                         <b key={t} id={statusAnchor(t)} className="block scroll-mt-24">
-                          {keepWhole(t)}{" "}
+                          {titled(t)}{" "}
                         </b>
                       ))}{" "}
                       <span className="mt-0.5 block text-soft">{keepWhole(a.next)}</span>{" "}
@@ -188,7 +200,7 @@ export default async function UscisCaseStatusesPage() {
                 <ul id={`${g.key}-wordings`} className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2 [&>*]:min-w-0">
                   {rest.map((t) => (
                     <li key={t} id={statusAnchor(t)} className="scroll-mt-24 text-base">
-                      {keepWhole(t)}{" "}
+                      {titled(t)}{" "}
                     </li>
                   ))}
                 </ul>{" "}

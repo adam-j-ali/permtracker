@@ -24,6 +24,7 @@ import { easternDay } from "@/lib/time";
 import { OwnPostedTimeCard } from "@/components/uscis/OwnPostedTime";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { ReceiptStatusCard } from "@/components/uscis/ReceiptStatusCard";
+import { statusHref } from "@/lib/uscisStatusPages";
 import { getReceiptLastStatus, getReceiptVisits, getSampleNext, getSampleSteps } from "@/lib/db/uscisSample";
 import { softFail } from "@/lib/softRead";
 import { receiptRoad } from "@/lib/uscisSteps";
@@ -292,7 +293,7 @@ export default async function UscisCaseStatusPage({
         </div>
       ) : null}
 
-      {showSample && watchable ? <ReceiptStatusCard receipt={watchable} seen={seen} uscisUrl={USCIS_STATUS_URL} /> : null}
+      {showSample && watchable ? <ReceiptStatusCard receipt={watchable} seen={seen} uscisUrl={USCIS_STATUS_URL} meaningHref={seen ? statusHref(nextDoc, seen.status) : null} /> : null}
       {road && visits ? <ReceiptRoad road={road} form={seen?.form ?? null} source={visits.source} steps={stepTimes} /> : null}
       {/* A premium status: what it means and where its clock stands, from every status the sample saw. */}
       {seen ? (

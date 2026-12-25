@@ -25,10 +25,13 @@ export function ReceiptStatusCard({
   receipt,
   seen,
   uscisUrl,
+  meaningHref,
 }: {
   receipt: string;
   seen: ReceiptLastStatus | null;
   uscisUrl: string;
+  /** The status's own page, when it has one; else its place on the statuses page. */
+  meaningHref?: string | null;
 }) {
   const external = (
     <a
@@ -116,7 +119,7 @@ export function ReceiptStatusCard({
       <SilentUpdateLine className="mt-2 max-w-2xl text-base leading-relaxed" />{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Link
-          href={title ? `/uscis-case-statuses#${statusAnchor(title)}` : "/uscis-case-statuses"}
+          href={meaningHref ?? (title ? `/uscis-case-statuses#${statusAnchor(title)}` : "/uscis-case-statuses")}
           className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
         >
           What this status means

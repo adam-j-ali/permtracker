@@ -78,7 +78,10 @@ export const FAMILY_HUBS: Readonly<Record<string, FamilyHub>> = {
   },
   "/uscis-processing-times/[form]": { hub: "/uscis-processing-times", owed: UNTESTED },
   "/uscis-decisions/[form]": { hub: "/uscis-decisions", owed: UNTESTED },
-  "/uscis-case-statuses/[status]": { hub: "/uscis-case-statuses", owed: UNTESTED },
+  "/uscis-case-statuses/[status]": {
+    hub: "/uscis-case-statuses",
+    proof: { test: "src/app/__tests__/uscisStatusLinks.test.tsx", mark: "links every status page the rule makes" },
+  },
   "/i485-by-field-office/[office]": { hub: "/i485-by-field-office", owed: UNTESTED },
   "/immigration-courts/[court]": {
     hub: "/immigration-courts",
