@@ -15,6 +15,7 @@ Kept only where the folder exists: PT_KEPT_READS, or `health/kept-reads` beside 
 """
 from __future__ import annotations
 
+import functools
 import gzip
 import hashlib
 import json
@@ -98,8 +99,14 @@ def kept_rows(db, name: str, statement: str, read: Callable[[], list]) -> list:
     return rows
 
 
+@functools.lru_cache(maxsize=1)
 def code_in_use() -> str:
-    """One checksum over every script this run has loaded, so a change to a shared rule rebuilds too."""
+    """One checksum over every script this run has loaded, so a change to a shared rule rebuilds too.
+
+    Taken once, when a build first asks whether the last one stands. The first database read loads lib_local_db.py, so
+    a checksum taken again at the end never matched the next run's start, and no build was ever kept (Dec 25 2026: the
+    H-1B cities were rebuilt 14 times in two days, 4 minutes each, for no change).
+    """
     here = pathlib.Path(__file__).resolve().parent
     files = {pathlib.Path(f).resolve() for m in list(sys.modules.values()) if (f := getattr(m, "__file__", None))}
     h = hashlib.sha1()

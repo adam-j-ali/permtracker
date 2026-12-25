@@ -4,6 +4,7 @@ and the code are the same, and it's under a day old; and the employer map is the
 from __future__ import annotations
 
 import gzip
+import importlib.util
 import json
 import os
 import pathlib
@@ -88,6 +89,17 @@ def main() -> int:
         check("no build is remembered yet", kept.kept_build(db, "b"), False)
         kept.remember_build("b", time.time())
         check("the same code and no load: it stands", kept.kept_build(db, "b"), True)
+        # A run loads more scripts as it goes (the first database read brings one in): the fingerprint it ends with is
+        # the one it began with, or the next run would never find the build standing.
+        kept.code_in_use.cache_clear()
+        kept.kept_build(db, "late")
+        late = pathlib.Path(kept.__file__).with_name("lib_wilson.py")
+        spec = importlib.util.spec_from_file_location("loaded_late", late)
+        sys.modules["loaded_late"] = importlib.util.module_from_spec(spec)
+        kept.remember_build("late", time.time())
+        del sys.modules["loaded_late"]
+        kept.code_in_use.cache_clear()
+        check("a script loaded part way leaves the build standing", kept.kept_build(db, "late"), True)
         real, kept.code_in_use = kept.code_in_use, lambda: "other"
         check("changed code rebuilds", kept.kept_build(db, "b"), False)
         kept.code_in_use = real
