@@ -173,6 +173,13 @@ work so the server and every browser print the same day
   colour marks the reader's own thing (their case, DOL's current month). Status and
   stage colours appear only where they mean something. A readout shows on hover, focus
   and tap (`ChartTips`). SVG `<text>` carries a trailing space so labels don't glue.
+- **Which chart** (`retired-charts.test.ts` keeps the replaced ones out). The first line is the takeaway, its number worked out from the data; nothing worth saying means no chart.
+  - **How long:** one bar from day zero to the day half were done (`WaitBars`). **Pay:** a green bar from $0 on a dollar scale (`PayBars`).
+  - **How many, by month or by days taken:** columns, the count on the tallest, now in lime (`ColumnChart`, `DaysColumns`).
+  - **How something moved:** a plain line, up to four points named on it, the newest in lime (`QueueReadings`).
+  - **Where:** the state map; a list beside it shares its pick and shows a second figure, never the same one.
+  - Figures and names sit on the marks at 390px; a key only where a label can't. `data-tip` on every mark, a table behind.
+  - No middle-half bands, box plots, notches or squares to count: quartiles and percentiles go in words, the readout or the table.
 - **A month tick says it's a month:** "Jun ’25" from `monthTick` (`convex/lib/months.ts`);
   "Jun 25" reads as a day. A readout names a day with `shortDate`.
 - **Every figure carries its date** and names its source (`DataProvenance`).
