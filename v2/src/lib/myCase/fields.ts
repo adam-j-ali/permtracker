@@ -12,4 +12,6 @@ export interface MyCaseField {
   label: string;
   kind: MyCaseFieldKind;
   value: string | null;
+  /** How the value reads on this case, where its choice's own name is wrong for it (an H-4 case with no work permit). */
+  reads?: string;
 }

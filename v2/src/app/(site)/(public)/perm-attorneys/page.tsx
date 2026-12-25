@@ -118,7 +118,7 @@ export default async function PermAttorneysPage() {
             footer={
               <>
                 Looking for a sponsor instead?{" "}
-                <PendingLink href="/perm-employers" className="link">
+                <PendingLink href="/perm-employers" className="link inline-flex min-h-11 items-center">
                   Every employer
                 </PendingLink>
               </>

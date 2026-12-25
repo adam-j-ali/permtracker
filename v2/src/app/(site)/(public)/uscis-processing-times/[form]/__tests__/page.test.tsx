@@ -555,7 +555,8 @@ describe("a shared receipt month's address, /uscis-processing-times/<form>/<mont
 
   it("opens the form's own page with that month's row marked and named, and only that row", async () => {
     const { container } = render(await MonthPage(params("i-765", "2026-04")));
-    expect(container.querySelector("h1")?.textContent).toBe("I-765 processing time");
+    // Headed by the month, the trail's last name (scripts/audit_headings.py).
+    expect(container.querySelector("h1")?.textContent).toBe("I-765 cases filed online in April 2026");
     const marked = [...container.querySelectorAll("[data-marked]")];
     expect(marked.map((el) => el.id)).toEqual(["month-2026-04"]);
     expect(marked[0]!.textContent).toContain("The month you opened");

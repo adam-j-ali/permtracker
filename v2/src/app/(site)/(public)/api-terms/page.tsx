@@ -148,7 +148,7 @@ export default function ApiTermsPage() {
         </Section>
 
         <Section id="restrictions" title="5. What you may not do">
-          <ul className="ml-4 list-inside list-disc space-y-2">
+          <ul className="list-disc space-y-2 pl-5">
             <li>
               Use the API to copy, compile or redistribute all or a substantial part of PERM Tracker&rsquo;s
               compilation as a dataset, or to build a substitute for it. The files on{" "}

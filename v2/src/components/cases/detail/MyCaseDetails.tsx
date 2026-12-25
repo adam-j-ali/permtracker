@@ -182,8 +182,9 @@ export function cleanValue(f: Pick<MyCaseField, "field" | "kind">, raw: string):
 }
 
 /** How a saved value reads. */
-function shown(f: Pick<MyCaseField, "kind" | "value"> & { field?: string }): string | null {
+function shown(f: Pick<MyCaseField, "kind" | "value" | "reads"> & { field?: string }): string | null {
   if (!f.value) return null;
+  if (f.reads) return f.reads;
   if (f.kind === "date") return longDate(f.value) ?? f.value;
   if (f.kind === "country") return countryName(f.value);
   if (f.kind === "category") return (EB_CATEGORY_LABELS as Record<string, string>)[f.value] ?? f.value;

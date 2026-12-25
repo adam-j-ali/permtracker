@@ -6,7 +6,8 @@ import { ANY, SORTS, finderSql, parseFinder } from "../sponsorFinder";
 
 /**
  * The finder reads each sponsor from `sponsor_index_find` (scripts/build_sponsor_index.py), never its own row, which
- * carries two long documents: 2.7 to 3.5 s a search on Dec 22 and 23 2026. A column the finder starts to use and the
+ * carries two long documents: 2.7 to 3.5 s a search on Dec 22 and 23 2026, and 7.6 s for the count of every job in
+ * every state on Dec 25, when it alone still opened those rows. A column the finder starts to use and the
  * index lacks fails here.
  */
 const builder = readFileSync(join(process.cwd(), "scripts/build_sponsor_index.py"), "utf8");
@@ -32,7 +33,7 @@ describe("the sponsor finder's reads", () => {
         const f = parseFinder({ ...params, sort }, new Set(["CA"]));
         if ("rate" in params) expect(f).toMatchObject({ minRecent: 25, minRate: 0.95, minWage: 100000, withinMonths: 14, sector: "54" });
         const q = finderSql(f, soc);
-        const reads = [...sponsorReads(q.page, q.pageArgs), ...(soc === ANY && !f.state ? [] : sponsorReads(q.count, q.args))];
+        const reads = [...sponsorReads(q.page, q.pageArgs), ...sponsorReads(q.count, q.args)];
         expect(reads.length).toBeGreaterThan(0);
         for (const r of reads) expect(r).toContain("USING COVERING INDEX sponsor_index_find");
       }
