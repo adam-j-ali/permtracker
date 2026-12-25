@@ -1,5 +1,4 @@
 import { Fragment } from "react";
-import Link from "next/link";
 
 import type { DayTally } from "@/lib/filingDay";
 import { dayHref } from "@/lib/filingsByDay";
@@ -7,6 +6,7 @@ import { formatCompact, formatInt } from "@/lib/format";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { cn } from "@/lib/utils";
 import { MONTH_NAMES, WEEKDAY_NAMES } from "@convex/lib/months";
+import { IntentLink } from "@/components/ui/intent-link";
 import { LinkPending } from "@/components/ui/pending-link";
 
 /**
@@ -110,7 +110,7 @@ export function MonthDays({ month, days, today, program = "perm" }: MonthDaysPro
           return (
             <li key={iso}>
               {t.filed! > 0 && iso <= today ? (
-                <Link
+                <IntentLink
                   href={dayHref(iso, program)}
                   className={cn(
                     CELL,
@@ -119,7 +119,7 @@ export function MonthDays({ month, days, today, program = "perm" }: MonthDaysPro
                 >
                   {linked}
                   <LinkPending />
-                </Link>
+                </IntentLink>
               ) : (
                 <span className={cn(CELL, "text-soft")}>{inner}</span>
               )}{" "}

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
@@ -14,6 +13,7 @@ import { FILING_PROGRAMS, type FilingProgram } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
 import { easternDay, MS_PER_DAY } from "@convex/lib/time";
 import { longDate, monthYear, weekdayName } from "@convex/lib/months";
+import { IntentLink } from "@/components/ui/intent-link";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
@@ -98,17 +98,17 @@ export default async function FiledOnDayPage({ params }: { params: Promise<Param
         {capped ? <p className="mt-4 text-sm text-soft">This day holds more cases than the list shows. The list has the first of them, by employer.</p> : null}
       </section>{" "}
       <nav aria-label="Other days" className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t-2 border-border pt-6">
-        <Link href={href(before)} className="link inline-flex min-h-11 items-center gap-1.5">
+        <IntentLink href={href(before)} className="link inline-flex min-h-11 items-center gap-1.5">
           <ArrowLeftIcon aria-hidden="true" className="size-4" weight="bold" /> {longDate(before)}
-        </Link>{" "}
+        </IntentLink>{" "}
         {after <= easternDay() ? (
-          <Link href={href(after)} className="link inline-flex min-h-11 items-center gap-1.5">
+          <IntentLink href={href(after)} className="link inline-flex min-h-11 items-center gap-1.5">
             {longDate(after)} <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
-          </Link>
+          </IntentLink>
         ) : null}{" "}
-        <Link href={`/perm-queue/${day.slice(0, 7)}`} className="link inline-flex min-h-11 items-center sm:ml-auto">
+        <IntentLink href={`/perm-queue/${day.slice(0, 7)}`} className="link inline-flex min-h-11 items-center sm:ml-auto">
           All of {monthYear(day.slice(0, 7))}
-        </Link>
+        </IntentLink>
       </nav>
       <DataProvenance datasets={["perm-case-status", "pwd-status", "lca-status", "seasonal-status", "perm-cases", "pw-disclosure", "lca-disclosure"]} />
     </div>

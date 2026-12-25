@@ -147,14 +147,15 @@ function weekColumns(weeks: readonly WeekCount[], noun: string, unitOne: string)
 export default async function PermByTheNumbersPage() {
   // Every other program's figure, read beside the board's own reads.
   const glanceOf = getProgramGlance();
-  const [census, observed, coverage, stages, filings, newEmployers, rfiWeeks, rfiClock, pwdAll, snapshot, readings, bulletins, decidedByMonth, pwdLine, waitTrend, series, sizeWaits, filingMonths] =
+  const [census, observed, coverage, stages, { filings, newEmployers }, rfiWeeks, rfiClock, pwdAll, snapshot, readings, bulletins, decidedByMonth, pwdLine, waitTrend, series, sizeWaits, filingMonths] =
     await Promise.all([
       getBacklogCensus(),
       getObservedDays(),
       getSweepCoverage(),
       getEmployerStages(),
-      getRecentFilings(),
-      getNewEmployers(),
+      // The page's two heaviest reads, one after the other: a web copy has two database readers, and together they'd
+      // hold both while every other page waited.
+      getRecentFilings().then(async (filings) => ({ filings, newEmployers: await getNewEmployers() })),
       getRfiWeeks(),
       getRfiClock(),
       getPwdSummary(),
