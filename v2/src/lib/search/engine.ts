@@ -26,6 +26,7 @@ import {
   planFacets,
   planList,
   planListed,
+  planOtherDate,
   planSeries,
   planWordCount,
   sortedHere,
@@ -235,7 +236,7 @@ class SortNotBuilt extends Error {}
 const SORT_NOT_BUILT =
   "Sorting a list this long in that order is being added to search, so it's listed newest first for now. Narrow the search to sort it that way";
 
-async function listFor(
+export async function listFor(
   asked: SearchQuery,
   table: IndexTable,
   read: Reader,
@@ -244,13 +245,19 @@ async function listFor(
   const q = forTable(asked, table);
   if (bySortIndex(q, table)) {
     // Counted first, through the filters' own indexes: the count says whether the matches are few enough to sort.
-    const fetched = planList(q, table);
+    const names = built?.[table];
+    const fetched = planList(q, table, false, false, false, false, names);
     const total = num((await read(fetched.countSql, fetched.countArgs, table))[0]?.n ?? 0);
     const walk = total > (walkTestsFromIndex(q, table) ? SORT_WALK_FROM : SORT_FETCH_MAX);
     // Walking an index that isn't built would sort every match: the search keeps its default order instead.
-    const names = built?.[table];
     if (walk && names && !sortWalkBuilt(q, table, names)) throw new SortNotBuilt(SORT_NOT_BUILT);
-    return { plan: walk ? planList(q, table, false, false, false, true) : fetched, total };
+    return { plan: walk ? planList(q, table, false, false, false, true, names) : fetched, total };
+  }
+  const other = planOtherDate(q, table);
+  if (other && (built?.[table]?.has(other.index) ?? true)) {
+    const got = (await read(other.days.sql, other.days.args, table))[0];
+    const n = num(got?.n ?? 0);
+    if (other.fits(n, got?.own === null || got?.own === undefined ? null : num(got.own))) return { plan: other.plan, total: other.exact ? n : null };
   }
   const [words, attrs] = await Promise.all([broadWordsIn(q, table, read), broadAttrsIn(q, table, read)]);
   if (!words || !narrowedBeyondWords(q)) return { plan: planList(q, table, words, attrs), total: null };

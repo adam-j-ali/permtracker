@@ -113,6 +113,11 @@ DDL = [
         latest_filed TEXT)""",
     f"CREATE INDEX IF NOT EXISTS {TABLE}_recent ON {TABLE} (perm_recent DESC)",
     f"CREATE INDEX IF NOT EXISTS {TABLE}_state ON {TABLE} (state, perm_recent DESC)",
+    # Everything the sponsor finder filters, sorts and lists (src/lib/sponsorFinder.ts), beside the slug it joins on. A
+    # sponsor's own row carries its long `parts` and `facts`, and the finder opened one for every sponsor of a job or a
+    # state: 2.7 to 3.5 s a search on Dec 22 and 23 2026.
+    f"CREATE INDEX IF NOT EXISTS {TABLE}_find ON {TABLE} (slug, perm_recent, debarred, pending_now, latest_filed, "
+    "lca_24m, transfer_share, senior_share, cap_exempt, live_only, sector, state, sector_label, name)",
 ]
 
 JOB_TABLE = "sponsor_jobs"

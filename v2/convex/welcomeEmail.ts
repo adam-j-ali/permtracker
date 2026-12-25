@@ -65,20 +65,30 @@ export const sendWelcomeEmail = internalAction({
   },
   handler: async (ctx, args) => {
     const side = args.userId ? await ctx.runQuery(internal.welcomeEmail.sideOfUser, { userId: args.userId }) : "managing";
+    if (side === null) {
+      log.info("welcome email not sent: the account was deleted or suspended after it was scheduled");
+      return;
+    }
     await renderAndSend(ctx, args.to, args.userName, "welcome email", side);
   },
 });
 
 
-/** Which side an account is on, from the role its setup saved (convex/lib/audience.ts). */
+/**
+ * Which side an account is on, from the role its setup saved (convex/lib/audience.ts). Null when the account is gone,
+ * being deleted or suspended, so it gets no welcome.
+ */
 export const sideOfUser = internalQuery({
   args: { userId: v.id("users") },
-  returns: v.union(v.literal("waiting"), v.literal("managing")),
+  returns: v.union(v.literal("waiting"), v.literal("managing"), v.null()),
   handler: async (ctx, { userId }) => {
+    const user = await ctx.db.get(userId);
+    if (!user || user.deletedAt !== undefined) return null;
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .first();
+    if (!profile || profile.deletedAt !== undefined || profile.suspendedAt !== undefined) return null;
     return sideOf(profile);
   },
 });

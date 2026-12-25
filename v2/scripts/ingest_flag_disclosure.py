@@ -569,6 +569,11 @@ def index_ddl(table: str) -> list[str]:
         # the biggest filers' (Google 68,417, Microsoft 59,628, Amazon 97,924) passed the 20 s deadline 168 times
         # from Dec 10 to Dec 13 2026, so their pages lost the ledger's H-1B and wage request lines.
         f"CREATE INDEX IF NOT EXISTS {table}_emp_wage ON {table} (employer_slug, wage_unit, wage)",
+        # One occupation's yearly wages, with a state or a fiscal year or neither (`where`, src/lib/db/lcaWages.ts): from
+        # the index alone. A selection under the stored views' 5,000 filings opened each one for its wage, and passed the
+        # 20 s deadline five times from Dec 23 to Dec 25 2026, so the occupation's page lost its H-1B wages.
+        f"CREATE INDEX IF NOT EXISTS {table}_soc_wage ON {table} "
+        "(substr(soc_code, 1, 7), case_status, worksite_state, fiscal_year, wage_unit, wage)",
     ] if table == "lca_cases" else []) + ([
         # A name with a job title (`disclosureByTitleIndex`, and `disclosureHistoryByTitleIndex` for the older
         # files): the title is in the index, so the search tests it without opening each filing. "EMC" holds 2,204

@@ -75,6 +75,8 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
     // The two a list of programs and statuses names (plan.ts planByKind), as scripts/build_case_index.py index_ddl makes them.
     db.exec(`CREATE INDEX ${t}_prog_grp_filed ON ${t} (program, status_group, filed_on)`);
     db.exec(`CREATE INDEX ${t}_prog_grp_decided ON ${t} (program, status_group, decided_on)`);
+    // The two a date's range is read through (plan.ts throughDate).
+    for (const d of ["filed", "decided"]) db.exec(`CREATE INDEX ${t}_walk_${d} ON ${t} (${d}_on, case_number, program, status_group, state, soc_group, visa_class)`);
     db.exec(`CREATE VIRTUAL TABLE ${t}_text USING fts5(employer, job_title, firm, employer_slug, content='${t}')`);
   }
   db.exec(`CREATE TABLE uscis_search (${RECEIPT_COLUMNS})`);

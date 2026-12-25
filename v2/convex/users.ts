@@ -339,7 +339,9 @@ export const welcomeIfUnreported = internalMutation({
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .unique();
     if (!profile || profile.postSignupEmailsSent || profile.deletedAt !== undefined || profile.suspendedAt !== undefined) return false;
-    if (Date.now() - profile._creationTime > WELCOME_FALLBACK_MAX_AGE_MS) return false;
+    // The account's age, from its user: a profile can be made long after it.
+    const user = await ctx.db.get(userId);
+    if (!user || Date.now() - user._creationTime > WELCOME_FALLBACK_MAX_AGE_MS) return false;
     const accounts = await ctx.db
       .query("authAccounts")
       .withIndex("userIdAndProvider", (q) => q.eq("userId", userId))
@@ -412,6 +414,7 @@ export const recordMyLogin = mutation({
       // Mark immediately (idempotency — concurrent logins won't double-send)
       await ctx.db.patch(profile._id, { postSignupEmailsSent: true });
 
+      // No age limit here, on purpose: someone who enters their code days after signing up still gets their welcome.
       // Welcome email, two minutes on, so the side picked at sign-up has been saved as the role by the time it's read.
       try {
         await claimWelcome(ctx, profile);

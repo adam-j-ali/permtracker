@@ -2,7 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createAuthenticatedContext, createTestContext, setupSchedulerTests } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
+import { sendOrQueue } from "../lib/email";
 import type { Id } from "../_generated/dataModel";
+
+vi.mock("../lib/email", async (original) => ({
+  ...(await original<typeof import("../lib/email")>()),
+  getResend: vi.fn(),
+  sendOrQueue: vi.fn(async () => ({ data: { id: "sent" }, error: null })),
+}));
 
 // The welcome email hangs on a browser reporting the first sign-in. When none does (a Google sign-in that lands on a
 // public page, a tab closed at once), the server sends it, once, and only to a proven address.
@@ -74,5 +81,36 @@ describe("the welcome email no browser asked for", () => {
       });
       expect(await u.mutation(internal.users.welcomeIfUnreported, { userId: id })).toBe(false);
     }
+  });
+
+  it("reads the age from the account, never from a profile made later", async () => {
+    const t = createTestContext();
+    const userId = await t.run((ctx) => ctx.db.insert("users", { email: "old@example.com", name: "Old" }));
+    await t.run((ctx) => ctx.db.insert("authAccounts", { userId, provider: "google", providerAccountId: "x" }));
+    vi.setSystemTime(Date.now() + 90 * 24 * 60 * 60 * 1000);
+    await t.mutation(internal.users.ensureUserProfileInternal, { userId });
+    expect(await t.mutation(internal.users.welcomeIfUnreported, { userId })).toBe(false);
+    expect(await welcomes(t)).toBe(0);
+  });
+
+  it("looks at the account again as it sends: none for one deleted, suspended or gone since", async () => {
+    const send = async (change: (t: T, userId: Id<"users">) => Promise<unknown>) => {
+      const t = createTestContext();
+      const userId = await account(t, "google");
+      expect(await t.mutation(internal.users.welcomeIfUnreported, { userId })).toBe(true);
+      await change(t, userId);
+      vi.mocked(sendOrQueue).mockClear();
+      await t.action(internal.welcomeEmail.sendWelcomeEmail, { to: "new@example.com", userName: "New", userId });
+      const jobs = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+      expect(jobs.filter((j) => j.name.includes("systemErrors"))).toEqual([]);
+      return vi.mocked(sendOrQueue).mock.calls.length;
+    };
+    const patchProfile = (field: "deletedAt" | "suspendedAt") => (t: T) =>
+      t.run(async (ctx) => ctx.db.patch((await ctx.db.query("userProfiles").first())!._id, { [field]: Date.now() }));
+    expect(await send(async () => null)).toBe(1);
+    expect(await send(patchProfile("deletedAt"))).toBe(0);
+    expect(await send(patchProfile("suspendedAt"))).toBe(0);
+    expect(await send((t, id) => t.run((ctx) => ctx.db.patch(id, { deletedAt: Date.now() })))).toBe(0);
+    expect(await send((t, id) => t.run((ctx) => ctx.db.delete(id)))).toBe(0);
   });
 });

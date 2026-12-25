@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 // Where each pasted receipt ends up: on the case that holds it, on the person's own road when its form can only be one
 // thing, asked about when it could be two, and saved to the account when no road has a step for it. Never guessed.
 
-const world: { side: string; clientOpen: boolean; holds: Record<string, string>; clash?: boolean } = { side: "waiting", clientOpen: false, holds: {} };
+const world: { side: string; clientOpen: boolean; holds: Record<string, string>; clash?: boolean; wizard?: boolean } = { side: "waiting", clientOpen: false, holds: {} };
 type Read = { receipt: string; form: string | null };
 const save = vi.fn(async ({ reads, on }: { reads: Read[]; on?: { receipt: string; caseId: string }[] }) => ({
   ok: true,
@@ -36,9 +36,10 @@ vi.mock("convex/react", async () => {
   };
 });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/components/onboarding/OnboardingProvider", () => ({ useOnboardingOptional: () => ({ side: world.side, showWizard: false }) }));
+vi.mock("@/components/onboarding/OnboardingProvider", () => ({ useOnboardingOptional: () => ({ side: world.side, showWizard: world.wizard === true }) }));
 
 import { carriedPasted, CARRY_FOR_MS, carryPasted, PASTED_KEY } from "@/lib/uscis/pastedCarry";
+import { UscisAccountReader } from "@/components/tools/UscisAccountReader";
 import { PastedReadsSaver } from "../PastedReadsSaver";
 
 const read = (n: number, form: string) => ({ receipt: `IOE000000000${n}`, form, status: "Case Was Received", receivedOn: "2026-08-03", updates: [{ on: "2026-08-05", code: "IAF" }] });
@@ -47,7 +48,7 @@ const left = () => carriedPasted().map((r) => r.receipt);
 const press = () => fireEvent.click(screen.getByRole("button", { name: "Save to my case" }));
 
 beforeEach(() => {
-  Object.assign(world, { side: "waiting", clientOpen: false, holds: {}, clash: false });
+  Object.assign(world, { side: "waiting", clientOpen: false, holds: {}, clash: false, wizard: false });
   save.mockClear();
   add.mockClear();
 });
@@ -127,5 +128,56 @@ describe("saving a pasted account", () => {
     press();
     expect((await screen.findByRole("alert")).textContent).toContain("still here");
     expect(left()).toEqual(["IOE0000000002"]);
+  });
+});
+
+describe("a paste made signed out, carried through sign-up", () => {
+  // One answer as an account gives it, with what must never travel: who the person is and where they live.
+  const ANSWER = {
+    data: {
+      receiptNumber: "IOE0000000002",
+      formType: "I-485",
+      submissionDate: "2026-08-03",
+      applicantName: "EXAMPLE, JANE",
+      alienNumber: "A000000000",
+      dateOfBirth: "1990-01-02",
+      mailingAddress: { street: "1 Sample Street" },
+      events: [{ eventCode: "IAF", eventDateTime: "2026-08-05T15:00:00Z" }],
+    },
+  };
+  const PRIVATE = /EXAMPLE|JANE|A000000000|1990|Sample Street|applicantName|alienNumber/;
+
+  it("waits in this tab without the raw paste, stays under setup, and lands on the new road once Save is pressed", async () => {
+    const reader = render(<UscisAccountReader />);
+    fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: JSON.stringify(ANSWER) } });
+    press();
+    // What crosses the sign-up: this tab's storage, holding the reading and nothing of the answer around it.
+    const held = sessionStorage.getItem(PASTED_KEY)!;
+    expect(left()).toEqual(["IOE0000000002"]);
+    expect(held).not.toMatch(PRIVATE);
+    expect(localStorage.length).toBe(0);
+    expect(save).not.toHaveBeenCalled();
+    reader.unmount();
+
+    // Signed in, with setup still open: nothing is asked and nothing is lost.
+    world.wizard = true;
+    const during = render(<PastedReadsSaver />);
+    expect(during.container.textContent).toBe("");
+    during.unmount();
+    expect(sessionStorage.getItem(PASTED_KEY)).toBe(held);
+
+    // Setup done: one question, and nothing reaches the server before its Save.
+    world.wizard = false;
+    render(<PastedReadsSaver />);
+    expect(screen.getByRole("heading", { name: "Save what you pasted to your case?" })).toBeTruthy();
+    expect(save).not.toHaveBeenCalled();
+    press();
+    expect((await screen.findByRole("link", { name: "See it on the case" })).getAttribute("href")).toBe("/cases/road1");
+    expect(add).toHaveBeenCalledWith({ number: "IOE0000000002", form: "I-485" });
+    const sent = save.mock.calls.flatMap(([a]) => a.reads);
+    expect(sent.length).toBeGreaterThan(0);
+    expect(JSON.stringify(sent)).not.toMatch(PRIVATE);
+    expect(sent[0]).toMatchObject({ receipt: "IOE0000000002", form: "I-485", receivedOn: "2026-08-03", updates: [{ on: "2026-08-05", code: "IAF" }] });
+    expect(sessionStorage.getItem(PASTED_KEY)).toBeNull();
   });
 });
