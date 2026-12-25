@@ -34,6 +34,7 @@ import { isQuickWork, postWaitMoved, quickMoved } from "@/lib/visaWaitTrends";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 const TITLE = "Visa Interview and Appointment Wait Times";
 const DESCRIPTION =
@@ -272,6 +273,7 @@ export default async function VisaWaitTimesPage() {
           </li>
         </ul>
       </FinePrint>{" "}
+      <GuidesFor page="/visa-wait-times" />{" "}
       <DataProvenance datasets={["visa-wait-times"]} />
     </div>
   );

@@ -27,6 +27,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhonePart } from "@/components/ui/phone-part";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 export const revalidate = 86400;
 
@@ -263,6 +264,7 @@ export default async function BulletinCategoriesPage() {
         </section>
       ) : null}
 
+      <GuidesFor page="/visa-bulletin/categories" skip={["approved-i140-no-visa-number-eb2-india", "eb3-other-workers"]} />{" "}
       <DataProvenance datasets={["visa-bulletin"]} />
 
       <ToolPageFooter

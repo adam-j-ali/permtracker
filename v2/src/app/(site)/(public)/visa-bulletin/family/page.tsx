@@ -32,6 +32,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * Family-sponsored cutoff history from the bulletin archive.
@@ -322,6 +323,7 @@ export default async function FamilyBulletinPage() {
         </p>
       </section>
       <GuideNext slug="marrying-a-us-citizen">{"Marrying a US citizen or permanent resident"}</GuideNext>{" "}
+      <GuidesFor page="/visa-bulletin/family" skip={["marrying-a-us-citizen"]} />{" "}
       {awaiting ? <DataProvenance datasets={["visa-bulletin", "uscis-family-awaiting-visa"]} /> : null}
     </div>
   );

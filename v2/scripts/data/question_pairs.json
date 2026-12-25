@@ -1,0 +1,275 @@
+{
+  "_why": "Pairs that scripts/audit_articles.py reads as answering the same question, each named with its verdict: distinct (two different jobs, with them), or retitle or merge (agreed to be one question, waiting on the change). A new pair fails the audit until it is named here or given its own job.",
+  "pairs": [
+    {
+      "a": "/after-perm",
+      "b": "/guides/uscis-silent-updates",
+      "verdict": "distinct",
+      "reason": "The page is every step after PERM; the guide is the one thing, a silent update."
+    },
+    {
+      "a": "/blog/best-immigration-case-management-tools",
+      "b": "/blog/free-immigration-case-management-software",
+      "verdict": "distinct",
+      "reason": "One compares the tools by price and fit; the other lists only what's free."
+    },
+    {
+      "a": "/blog/companies-sponsoring-most-green-cards",
+      "b": "/guides/green-card-sponsors-for-your-job",
+      "verdict": "distinct",
+      "reason": "A dated top ten of all sponsors; the guide finds the sponsors of the reader's own occupation."
+    },
+    {
+      "a": "/blog/companies-sponsoring-most-green-cards",
+      "b": "/perm-employers",
+      "verdict": "retitle",
+      "reason": "The post's title is the page's question, over a table of one day. The post's title should carry its date."
+    },
+    {
+      "a": "/blog/eb2-vs-eb3-by-the-numbers",
+      "b": "/guides/eb2-vs-eb3-perm",
+      "verdict": "retitle",
+      "reason": "The guide gives the rules and the note the live figures, but both titles open on 'EB-2 or EB-3'. The note's should open on its figures."
+    },
+    {
+      "a": "/blog/h1b-sponsors-layoff-notices-october-2026",
+      "b": "/layoffs",
+      "verdict": "distinct",
+      "reason": "One month's notices written up; the page is the search over all of them."
+    },
+    {
+      "a": "/blog/how-perm-wage-data-is-published",
+      "b": "/blog/perm-salary-data-by-occupation",
+      "verdict": "distinct",
+      "reason": "Where the wage figures come from, and what the figures are."
+    },
+    {
+      "a": "/blog/how-perm-wage-data-is-published",
+      "b": "/guides/explore-perm-wages",
+      "verdict": "distinct",
+      "reason": "Where the wage figures come from, and how to filter them."
+    },
+    {
+      "a": "/blog/is-my-company-still-filing-perm",
+      "b": "/guides/employer-barred-from-perm",
+      "verdict": "distinct",
+      "reason": "Whether an employer still files, and what a bar on filing means."
+    },
+    {
+      "a": "/blog/perm-audit-what-it-means",
+      "b": "/guides/perm-audit-file-index",
+      "verdict": "distinct",
+      "reason": "A worker reading an audit letter, and an employer keeping the file."
+    },
+    {
+      "a": "/blog/perm-processing-times-2026",
+      "b": "/guides/dol-average-vs-your-wait",
+      "verdict": "distinct",
+      "reason": "How long PERM takes, and why DOL's average differs from one case's wait."
+    },
+    {
+      "a": "/blog/perm-processing-times-2026",
+      "b": "/guides/where-your-filing-month-sits",
+      "verdict": "retitle",
+      "reason": "The guide's search title, 'PERM Processing Times', is the post's subject. It should say it's about the reader's filing month."
+    },
+    {
+      "a": "/blog/perm-processing-times-2026",
+      "b": "/perm-queue#wait",
+      "verdict": "distinct",
+      "reason": "The post explains the wait and what adds months; the page shows the month DOL is on today."
+    },
+    {
+      "a": "/blog/perm-salary-data-by-occupation",
+      "b": "/guides/explore-perm-wages",
+      "verdict": "merge",
+      "reason": "Both are titled PERM salary data. One page: the occupation table, then how to filter it."
+    },
+    {
+      "a": "/blog/uscis-monthly-report-2026-10",
+      "b": "/blog/uscis-monthly-report-2026-11",
+      "verdict": "distinct",
+      "reason": "A report a month."
+    },
+    {
+      "a": "/blog/what-is-perm-labor-certification",
+      "b": "/guides/perm-certified-what-next",
+      "verdict": "distinct",
+      "reason": "What PERM is, and what to do once it's certified."
+    },
+    {
+      "a": "/case-search",
+      "b": "/guides/check-perm-received-without-receipt",
+      "verdict": "distinct",
+      "reason": "The search itself; the guide is the order of checks and what each result means."
+    },
+    {
+      "a": "/case-search",
+      "b": "/guides/find-your-lca-without-the-number",
+      "verdict": "distinct",
+      "reason": "The search itself; the guide walks an LCA through it."
+    },
+    {
+      "a": "/estimate-scorecard",
+      "b": "/guides/how-accurate-are-perm-estimates",
+      "verdict": "distinct",
+      "reason": "The running grades, and what an estimate can and can't know."
+    },
+    {
+      "a": "/guides/approved-i140-no-visa-number-eb2-india",
+      "b": "/guides/eb2-india-forecasts-how-close",
+      "verdict": "distinct",
+      "reason": "How many are waiting, and how far a forecast has missed."
+    },
+    {
+      "a": "/guides/check-perm-received-without-receipt",
+      "b": "/guides/find-your-lca-without-the-number",
+      "verdict": "distinct",
+      "reason": "A PERM filing and an LCA are different filings."
+    },
+    {
+      "a": "/guides/dol-average-vs-your-wait",
+      "b": "/guides/where-your-filing-month-sits",
+      "verdict": "merge",
+      "reason": "Both sort out which of the queue's figures answers one filing month. One guide."
+    },
+    {
+      "a": "/guides/dol-average-vs-your-wait",
+      "b": "/perm-queue#wait",
+      "verdict": "distinct",
+      "reason": "Why the figures differ, and the live month."
+    },
+    {
+      "a": "/guides/employer-barred-from-perm",
+      "b": "/guides/employer-stopped-filing-perms",
+      "verdict": "distinct",
+      "reason": "Barred from filing, and simply not filing."
+    },
+    {
+      "a": "/guides/employer-barred-from-perm",
+      "b": "/guides/where-to-file-perm-worksite",
+      "verdict": "distinct",
+      "reason": "A bar on filing, and which worksite a filing names."
+    },
+    {
+      "a": "/guides/employer-layoffs-and-your-perm",
+      "b": "/guides/perm-layoff-rule-for-employers",
+      "verdict": "distinct",
+      "reason": "Written for the worker, and for the employer."
+    },
+    {
+      "a": "/guides/eta-9089-expiration-and-i140-deadline",
+      "b": "/guides/perm-certified-what-next",
+      "verdict": "distinct",
+      "reason": "The one deadline and why sources differ on it; the other is every step after certification."
+    },
+    {
+      "a": "/guides/explore-perm-wages",
+      "b": "/perm-wages",
+      "verdict": "distinct",
+      "reason": "The guide walks the page and warns about one median."
+    },
+    {
+      "a": "/guides/find-your-dol-case-number",
+      "b": "/guides/find-your-lca-without-the-number",
+      "verdict": "distinct",
+      "reason": "Getting a number for any of three filings; the other works without one, for an LCA."
+    },
+    {
+      "a": "/guides/find-your-dol-case-number",
+      "b": "/guides/look-up-an-lca-by-number",
+      "verdict": "distinct",
+      "reason": "Getting the number, and using it."
+    },
+    {
+      "a": "/guides/find-your-dol-case-number",
+      "b": "/guides/track-a-prevailing-wage-request",
+      "verdict": "distinct",
+      "reason": "Getting the number, and reading a wage request's status."
+    },
+    {
+      "a": "/guides/find-your-lca-without-the-number",
+      "b": "/guides/look-up-an-lca-by-number",
+      "verdict": "distinct",
+      "reason": "Without the number, and with it."
+    },
+    {
+      "a": "/guides/green-card-sponsors-for-your-job",
+      "b": "/perm-employers",
+      "verdict": "distinct",
+      "reason": "By the reader's occupation, and every employer."
+    },
+    {
+      "a": "/guides/h2a-case-status-and-timing",
+      "b": "/guides/h2b-and-cw1-case-status-and-timing",
+      "verdict": "distinct",
+      "reason": "Different visas with different status words."
+    },
+    {
+      "a": "/guides/h2a-case-status-and-timing",
+      "b": "/guides/how-long-lca-certification-takes",
+      "verdict": "distinct",
+      "reason": "H-2A filings and LCAs."
+    },
+    {
+      "a": "/guides/h2b-and-cw1-case-status-and-timing",
+      "b": "/perm-queue#today",
+      "verdict": "distinct",
+      "reason": "H-2B status words, and PERM decisions today."
+    },
+    {
+      "a": "/guides/i140-processing-times-and-premium",
+      "b": "/premium-processing",
+      "verdict": "distinct",
+      "reason": "The I-140's own clocks; the page covers every form and its fee."
+    },
+    {
+      "a": "/guides/i485-timeline-each-step",
+      "b": "/guides/ultimate-perm-guide-2026",
+      "verdict": "distinct",
+      "reason": "The I-485's steps, and PERM's."
+    },
+    {
+      "a": "/guides/i485-transferred-to-field-office",
+      "b": "/i485-by-field-office",
+      "verdict": "distinct",
+      "reason": "What a transfer means, and each office's figures."
+    },
+    {
+      "a": "/guides/look-up-a-law-firm",
+      "b": "/perm-attorneys",
+      "verdict": "distinct",
+      "reason": "How to read a firm's record, and the list of firms."
+    },
+    {
+      "a": "/guides/perm-employer-questionnaire",
+      "b": "/pwd-cases",
+      "verdict": "distinct",
+      "reason": "What to ask an employer, and where a filed wage request is."
+    },
+    {
+      "a": "/guides/perm-employer-questionnaire",
+      "b": "/tools/pwd-calculator",
+      "verdict": "distinct",
+      "reason": "What to ask an employer, and how long the request will take."
+    },
+    {
+      "a": "/guides/tracking-perm-deadlines",
+      "b": "/tools/perm-deadline-calculator",
+      "verdict": "distinct",
+      "reason": "Keeping every case's dates in the app, and working out one case's."
+    },
+    {
+      "a": "/guides/visa-interview-wait-at-your-consulate",
+      "b": "/visa-wait-times",
+      "verdict": "retitle",
+      "reason": "The guide is titled with the page's question and sends the reader there for the figure. Its title should say it explains what the wait counts."
+    },
+    {
+      "a": "/guides/where-your-filing-month-sits",
+      "b": "/perm-queue#wait",
+      "verdict": "distinct",
+      "reason": "The guide says which page answers what; the page shows the month."
+    }
+  ]
+}

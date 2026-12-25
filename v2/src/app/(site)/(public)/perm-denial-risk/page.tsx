@@ -56,6 +56,7 @@ import { longDate } from "@convex/lib/months";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ShareLine } from "@/components/updates/ShareLine";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -777,6 +778,7 @@ export default async function PermDenialRiskPage() {
         </div>
       </section>
       <GuideNext slug="read-the-denial-and-audit-rates">{"How to read the denial and audit rates"}</GuideNext>{" "}
+      <GuidesFor page="/perm-denial-risk" skip={["read-the-denial-and-audit-rates"]} />{" "}
       <DataProvenance datasets={DATASETS} />
     </div>
   );

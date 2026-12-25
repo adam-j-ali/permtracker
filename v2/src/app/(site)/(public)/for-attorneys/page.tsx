@@ -9,6 +9,7 @@ import { FirmSiteSection } from "@/components/home/FirmSiteSection";
 import { JobLookupBand } from "@/components/home/JobLookupBand";
 import { SectionDivider } from "@/components/home/SectionDivider";
 import { openGraphBase } from "@/lib/openGraphBase";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * The practitioner pitch, on its own page: the app itself, page by page, then
@@ -58,6 +59,9 @@ export default function ForAttorneysPage() {
         <SecuritySection />
       </PhonePart>
       <SectionDivider kind="notch" above="#141414" fill="var(--primary)" />
+      <div className="mx-auto max-w-3xl px-4 pb-10 sm:px-8">
+        <GuidesFor page="/for-attorneys" />
+      </div>{" "}
       <CTASection lead="app" />
     </>
   );

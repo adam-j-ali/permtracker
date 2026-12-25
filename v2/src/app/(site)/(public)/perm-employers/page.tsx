@@ -39,6 +39,7 @@ import { entityHref } from "@/lib/entityPayload";
 import { softFail } from "@/lib/softRead";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { GuideNext } from "@/components/content/GuideNext";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities", "perm-case-status"] as const;
@@ -330,6 +331,7 @@ export default async function PermEmployersPage() {
       </section>
       <PageBasics page="perm-employers" />{" "}
       <GuideNext slug="look-up-a-sponsor">{"How to look up an employer before you take the job"}</GuideNext>{" "}
+      <GuidesFor page="/perm-employers" skip={["look-up-a-sponsor"]} />{" "}
       <DataProvenance datasets={DATASETS} />
     </div>
   );

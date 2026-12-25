@@ -9,6 +9,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * The RFI and audit response deadline as a calculator.
@@ -74,6 +75,7 @@ export default function RfiDeadlinePage() {
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
         <FaqList items={FAQS} />
       </section>
+      <GuidesFor page="/tools/rfi-deadline" />{" "}
       <ToolPageFooter
         guide={{ href: "/guides/perm-rfi-response-time", label: "PERM RFI response time and what happens next" }}
         currentHref="/tools/rfi-deadline"

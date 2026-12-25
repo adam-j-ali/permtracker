@@ -9,7 +9,11 @@ violation the site gates elsewhere.
 Prints its counts BEFORE its verdict, and carries a control, so a run that
 silently scanned nothing cannot read as a pass.
 """
-import pathlib, re, sys, json
+import json
+import math
+import pathlib
+import re
+import sys
 
 ROOT = pathlib.Path(".")
 GUIDES = ROOT / "content/guides"
@@ -105,6 +109,160 @@ def frontmatter(text):
             fm[m.group(1)] = m.group(2).strip().strip('"')
     return fm, text[end + 4:]
 
+# ONE QUESTION, ONE PLACE. Each article, and each page in the question map and the page record, answers one question.
+# Two that answer the same one compete for the same search and leave a reader choosing between them. A question is
+# read from an article's title and search title, a page's line in scripts/data/question_map.json, and the question
+# that opens a page's reason in scripts/data/page_routes.json; each clause counts on its own, and words are weighed
+# by how rare they are across all of them. A pair at or over SAME_QUESTION fails unless scripts/data/question_pairs.json
+# names it with its reason.
+SAME_QUESTION = 0.5
+PAIRS = "scripts/data/question_pairs.json"
+_STOP = set("""a an and are as at be by can could did do does for from has have how i if in is it its me my of on or our s t
+ that the their them there they this to was we what when where which who why will with would you your about after before
+ between each every get gets means mean should than then so much many difference happen happens next""".split())
+_SAME = {w: to for to, words in {
+    "long": "wait waits waiting time times take takes timeline timelines processing",
+    "sponsor": "sponsors sponsoring", "employer": "employers company companies", "approve": "approved approval",
+    "certify": "certified certification", "deny": "denied denial denials", "file": "filing filed files",
+    "wage": "salary pay wages", "fee": "cost fees price prices pricing", "check": "checking track tracking find look",
+    "date": "dates", "deadline": "deadlines", "firm": "firms lawyers attorney attorneys", "case": "cases",
+}.items() for w in words.split()}
+
+
+def tokens(text: str) -> frozenset:
+    text = text.lower()
+    for phrase, one in (("green card", "greencard"), ("visa bulletin", "bulletin"), ("priority date", "prioritydate"),
+                        ("prevailing wage", "pwd")):
+        text = text.replace(phrase, one)
+    out = set()
+    for w in re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", text):
+        if w in _STOP or re.fullmatch(r"20\d\d", w):
+            continue
+        w = _SAME.get(w, w)
+        if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+            w = w[:-1]
+        if w not in _STOP:
+            out.add(w)
+    return frozenset(out)
+
+
+def clauses(texts: list) -> list:
+    """Each title whole, and each of its clauses that still says something alone."""
+    out = list(texts)
+    for t in texts:
+        parts = re.split(r"[:?]\s+|,\s+and\s+|,\s+(?=what|how)", t)
+        out += [x for x in parts if len(parts) > 1 and len(tokens(x)) >= 2]
+    return [(t, tokens(t)) for t in out]
+
+
+def asked(files: list, drafts: set) -> list:
+    """(kind, path, its questions) for every published article and every page that names its question."""
+    items = []
+    for f in files:
+        if f.stem in drafts:
+            continue
+        fm, _ = frontmatter(f.read_text())
+        items.append(("article", f"/{f.parent.name}/{f.stem}", [fm.get("title", ""), fm.get("seoTitle", "")]))
+    for q in json.load(open("scripts/data/question_map.json"))["questions"]:
+        items.append(("page", q["page"], [q["question"]]))
+    for page, v in json.load(open("scripts/data/page_routes.json"))["added"].items():
+        m = re.match(r"^([^.?]{8,}\?)", v["reason"])
+        if m and not page.startswith("/embed") and "[" not in page:
+            items.append(("page", page, [m.group(1)]))
+    return items
+
+
+def same_questions(items: list) -> dict:
+    """{(path, path): (score, question, question)} for every pair that answers the same one."""
+    items = [(kind, path, clauses(texts)) for kind, path, texts in items]
+    seen: dict = {}
+    total = 0
+    for _, _, qs in items:
+        for _, words in qs:
+            total += 1
+            for w in words:
+                seen[w] = seen.get(w, 0) + 1
+    weight = lambda w: math.log(total / seen.get(w, 1))
+    found: dict = {}
+    for i, (kind, path, qs) in enumerate(items):
+        for kind2, path2, qs2 in items[i + 1:]:
+            # Two pages are the question map's business; a page and its own section are one place.
+            if kind == kind2 == "page" or path.split("#")[0] == path2.split("#")[0]:
+                continue
+            score, a, b = max(
+                (sum(map(weight, x & y)) / (sum(map(weight, x | y)) or 1), s, t) for s, x in qs for t, y in qs2)
+            key = tuple(sorted((path, path2)))
+            if score >= SAME_QUESTION and score > found.get(key, (0,))[0]:
+                found[key] = (score, a, b)
+    return found
+
+
+def question_problems(files: list, drafts: set) -> list:
+    items = asked(files, drafts)
+    allowed_pairs = {tuple(sorted((e["a"], e["b"]))): e for e in json.load(open(PAIRS))["pairs"]}
+    found = same_questions(items)
+    places = {path for _, path, _ in items}
+    print(f"compared {len(items)} questions: {len(found)} pairs answer the same one, {len(allowed_pairs)} are named")
+    problems = [(f"{a} and {b}", f"answer the same question ({score:.2f}): {x!r} / {y!r}. Give each its own job, "
+                                 f"or name the pair in {PAIRS} with the reason")
+                for (a, b), (score, x, y) in sorted(found.items()) if (a, b) not in allowed_pairs]
+    problems += [(PAIRS, f"names a place that isn't there: {p}")
+                 for e in allowed_pairs.values() for p in (e["a"], e["b"]) if p not in places]
+    problems += [(PAIRS, f"no reason for {e['a']} and {e['b']}")
+                 for e in allowed_pairs.values() if not e.get("reason", "").strip()]
+    # Control: a question asked twice must be seen.
+    twice = [("article", f"/control/{n}", ["How long does a planted control question take to answer?"]) for n in "ab"]
+    print(f"control: a doubled question is {'seen (ok)' if same_questions(items + twice).get(('/control/a', '/control/b')) else 'MISSED (DETECTOR BROKEN)'}")
+    return problems
+
+
+# A GUIDE AND THE PAGE IT EXPLAINS LINK EACH OTHER (scripts/data/guide_pages.json names the page).
+GUIDE_PAGES = "scripts/data/guide_pages.json"
+APP = ROOT / "src/app/(site)/(public)"
+IMPORTED = re.compile(r"""from ["'](@/(?:components|lib)/[^"']+|\.{1,2}/[^"']+)["']""")
+
+
+def page_source(route: str) -> str:
+    """A route's page file and what it imports directly: the text a link to its guide would be written in."""
+    # A page file of the route's own name wins over a [param] one that would also match it.
+    page = APP / route.lstrip("/") / "page.tsx"
+    if not page.is_file():
+        for page in APP.rglob("page.tsx"):
+            shape = "/" + str(page.parent.relative_to(APP))
+            if re.fullmatch(re.sub(r"\\\[[^/]+?\\\]", "[^/]+", re.escape(shape)), route):
+                break
+        else:
+            return ""
+    texts = [page.read_text()]
+    for spec in IMPORTED.findall(texts[0]):
+        base = ROOT / "src" / spec[2:] if spec.startswith("@/") else page.parent / spec
+        for ext in (".tsx", ".ts"):
+            if base.with_name(base.name + ext).is_file():
+                texts.append(base.with_name(base.name + ext).read_text())
+                break
+    return "\n".join(texts)
+
+
+def guide_link_problems(drafts: set) -> list:
+    pages = json.load(open(GUIDE_PAGES))["pages"]
+    guides = {p.stem: p.read_text() for p in sorted(GUIDES.glob("*.mdx")) if p.stem not in drafts}
+    problems = [(GUIDE_PAGES, f"names a guide that isn't there: {g}") for g in pages if g not in guides]
+    for slug, body in guides.items():
+        page = pages.get(slug)
+        if not page:
+            problems.append((slug, f"name the page this guide explains in {GUIDE_PAGES}"))
+            continue
+        if not re.search(rf"""[("]{re.escape(page)}(?=[)"#?])""", body):
+            problems.append((slug, f"doesn't link {page}, the page it explains"))
+        source = page_source(page)
+        if not source:
+            problems.append((slug, f"explains {page}, which has no page file"))
+        elif not (re.search(rf"""(/guides/|slug=["']|["']){re.escape(slug)}(?![a-z0-9-])""", source)
+                  or re.search(rf"""<GuidesFor page=(["']{re.escape(page)}["']|\{{)""", source)):
+            problems.append((slug, f"{page} doesn't link it back: add <GuidesFor page=\"{page}\" />"))
+    return problems
+
+
 def main():
     # Both content sections: six pieces moved guides -> blog on 2026-09-03, and
     # a gate that only knew one of them reported every cross-link as broken.
@@ -167,6 +325,10 @@ def main():
                                       "or list a screenshot that is the point in HERO_SCREENSHOTS with its reason"))
             if not re.search(r"\]\((/[\w\-/#?=&.]*)\)", body):
                 problems.append((rel, "links to nothing of ours: name the page or article that does the step"))
+            # One closing box an article: the layout draws it, so the body ends on words and a link, never a second box.
+            last = body.rfind("<ProductCTA")
+            if last != -1 and not re.search(r"^## ", body[last:], re.M):
+                problems.append((rel, "ends on a ProductCTA box over the layout's closing box: say it in a sentence with its link"))
             if not inbound.get(f.stem):
                 problems.append((rel, "no other article or page links to it: add a sentence in the closest article"))
 
@@ -200,6 +362,9 @@ def main():
     seen = sum(1 for pat, _ in BANNED if re.search(pat, bodyp, re.I))
     print(f"control: a planted line trips {seen} of {len(BANNED)} rules "
           f"({'ok' if seen >= 3 else 'DETECTOR BROKEN'})")
+
+    problems += question_problems(files, drafts)
+    problems += guide_link_problems(drafts)
 
     if problems:
         print(f"\n{len(problems)} problem(s):")

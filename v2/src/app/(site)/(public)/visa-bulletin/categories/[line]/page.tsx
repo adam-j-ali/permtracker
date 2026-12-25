@@ -61,6 +61,7 @@ import { cn } from "@/lib/utils";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 // A bulletin changes once a month and USCIS's counts monthly or quarterly.
 export const revalidate = 86400;
@@ -500,6 +501,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
         <BulletinTelegramAlert category={category} country={country} />
       </section>
 
+      <GuidesFor page={`/visa-bulletin/categories/${slug}`} />{" "}
       <DataProvenance
         datasets={family ? ["visa-bulletin", "uscis-family-awaiting-visa"] : ["visa-bulletin", "uscis-eb-awaiting-visa", "i485-inventory", "visa-issuances"]}
       />

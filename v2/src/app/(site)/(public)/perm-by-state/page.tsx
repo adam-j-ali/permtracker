@@ -38,6 +38,7 @@ import { formatShareOf } from "@convex/lib/format";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -298,6 +299,7 @@ export default async function PermByStatePage() {
         Filings newer than DOL&apos;s last published file aren&apos;t in these figures: DOL reports the worksite state only when it publishes the decided case. Those are on the <Link href="/perm-cases#live" className="link">live list</Link>, by employer.
       </p>{" "}
       <GuideNext slug="reading-the-perm-data">{"How to read the PERM data"}</GuideNext>{" "}
+      <GuidesFor page="/perm-by-state" />{" "}
       <DataProvenance datasets={DATASETS} />
     </div>
   );

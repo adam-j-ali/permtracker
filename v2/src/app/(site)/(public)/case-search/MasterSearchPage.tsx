@@ -20,6 +20,7 @@ import { searchOn } from "@/lib/search/switch";
 import { checkedLabel } from "@/lib/time";
 import { longDate } from "@convex/lib/months";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * /case-search as the master search (U1, Dec 2026): "Search every case". With SEARCH_API off, the box still opens a
@@ -171,6 +172,7 @@ export async function MasterSearchPage() {
           },
         ]}
       />
+      <GuidesFor page="/case-search" />{" "}
     </div>
   );
 }

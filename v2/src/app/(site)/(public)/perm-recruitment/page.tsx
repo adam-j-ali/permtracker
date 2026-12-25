@@ -25,6 +25,7 @@ import { PhoneFold } from "@/components/ui/phone-fold";
 import { FoldCaret } from "@/components/data/Fold";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ShareLine } from "@/components/updates/ShareLine";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * Where and when PERM employers recruit, nationally: DOL's Form 9089 Section H
@@ -378,6 +379,7 @@ export default async function PermRecruitmentPage() {
       )}
 
       <StepBothSources here="/perm-recruitment" groups={["pwd", "perm"]} />{" "}
+      <GuidesFor page="/perm-recruitment" skip={["how-long-perm-recruitment-stays-valid", "perm-sunday-ads-additional-recruitment-steps"]} />{" "}
       <DataProvenance datasets={["perm-cases"]} />
     </div>
   );

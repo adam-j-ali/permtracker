@@ -56,6 +56,7 @@ import { Sparkline } from "@/components/data/Sparkline";
 import { PagePicture } from "@/components/ui/page-picture";
 import { Spark } from "@/components/data/FigureVisual";
 import { countTrend, sparkInk } from "@/lib/figureTrend";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 export const revalidate = 86400;
 
@@ -410,6 +411,7 @@ export default async function ConsularPostsPage() {
           { href: "/ceac-visa-status", label: "CEAC visa status", note: "what each word on State's status page means" },
         ]}
       />
+      <GuidesFor page="/consular-posts" skip={["immigrant-visa-interview-pause"]} />{" "}
       <DataProvenance datasets={["iv-scheduling", "visa-issuances", "niv-issuances", "nvc-timeframes"]} />
     </div>
   );

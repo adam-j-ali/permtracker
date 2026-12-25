@@ -3,7 +3,7 @@ import { ArrowDownIcon, ArrowRightIcon, BellSimpleIcon, CalculatorIcon, UserPlus
 
 import { choiceVariants } from "@/components/ui/choice";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import type { SitePage } from "@/lib/siteMap";
+import { CALCULATOR_PAGES, type SitePage } from "@/lib/siteMap";
 import { STAGE_LINKS, linksFor, type Stage, type StageLinks } from "@/lib/stageLinks";
 import { cn } from "@/lib/utils";
 import { CaseNextStep } from "./CaseNextStep";
@@ -100,7 +100,8 @@ function PageLink({ page }: { page: SitePage }) {
 
 /**
  * The step before, this step and the next, drawn as a short road, then the step's tool, its alert where the box above
- * doesn't carry it, and the pages one step over.
+ * doesn't carry it, and the pages one step over. The calculators index lists every calculator, so its foot names none
+ * a second time.
  */
 export function StageRoad({ stage, pathname, className, alertSaid = false }: { stage: Stage; pathname: string; className?: string; alertSaid?: boolean }) {
   const links = STAGE_LINKS[stage];
@@ -111,7 +112,7 @@ export function StageRoad({ stage, pathname, className, alertSaid = false }: { s
     ...(tool ? [{ ...tool, icon: "tool" as const }] : []),
     ...(alert ? [{ href: alert.href, name: alert.label, icon: "alert" as const }] : []),
     ...also,
-  ];
+  ].filter((m) => !(pathname === "/calculators" && CALCULATOR_PAGES.some((c) => c.href === m.href)));
   return (
     <nav aria-label="Where this step leads" className={cn("print:hidden", className)} data-stage={stage}>
       <h2 className="font-heading text-xl font-bold leading-tight">Where this step leads</h2>{" "}

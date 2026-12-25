@@ -18,6 +18,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
+import { GuidesFor } from "@/components/content/GuidesFor";
 
 /**
  * Changing jobs or laid off: what happens to the priority date, the I-140, the PERM and wage request, the I-485 and
@@ -171,6 +172,7 @@ export default function JobChangeCheckPage() {
         <FaqList items={FAQS} />
       </section>{" "}
 
+      <GuidesFor page="/tools/job-change-check" skip={["three-180-day-clocks"]} />{" "}
       <ToolPageFooter
         currentHref={PATH}
         reading={[
