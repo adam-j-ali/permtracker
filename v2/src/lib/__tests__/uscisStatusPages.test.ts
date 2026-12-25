@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
 import type { NextStatusesDoc } from "@/lib/uscisNext";
-import { OWN_MEANING, SAME_STATUS, statusAt, statusHref, statusPages, statusPageTitle, statusSlugs } from "@/lib/uscisStatusPages";
+import { OLD_WORDINGS, OWN_MEANING, SAME_STATUS, statusAt, statusHref, statusPages, statusPageTitle, statusSlugs } from "@/lib/uscisStatusPages";
 
 const entry = (status: string, moves: number, form: string | null = null) => ({ form, status, moves, timed: 0, next: [] });
 const doc = (...entries: ReturnType<typeof entry>[]): NextStatusesDoc => ({ as_of: "2026-12-24", from: "2026-11-23", days: 31, window: 90, floor: 30, entries });
@@ -26,8 +26,19 @@ describe("which statuses have a page", () => {
     expect(statusSlugs(d)).toHaveLength(2);
   });
 
+  it("gives an old wording a page on the current one's figures, only while the current one has a page", () => {
+    const [old] = OLD_WORDINGS;
+    const d = doc(entry(old!.standIn, 900));
+    const page = statusPages(d).find((p) => p.title === old!.title);
+    expect(page?.standIn).toEqual({ title: old!.standIn, seen: false });
+    expect(page?.slug).not.toBe(statusPages(d)[0]!.slug);
+    expect(statusPages(doc(entry(old!.standIn, 900), entry(old!.title, 40)))[1]?.standIn?.seen).toBe(true);
+    expect(statusPages(doc(entry(old!.standIn, 900), entry(old!.title, 400))).find((p) => p.title === old!.title)?.standIn).toBeUndefined();
+    expect(statusPages(doc(entry(old!.standIn, 299)))).toEqual([]);
+  });
+
   it("names only listed titles in its pairs and its own lines, and fits every title", () => {
-    for (const t of [...SAME_STATUS.flat(), ...Object.keys(OWN_MEANING)]) expect(titles).toContain(t);
+    for (const t of [...SAME_STATUS.flat(), ...Object.keys(OWN_MEANING), ...OLD_WORDINGS.flatMap((w) => [w.title, w.standIn])]) expect(titles).toContain(t);
     for (const t of titles) expect(`${statusPageTitle(t)} | PERM Tracker`.length, t).toBeLessThanOrEqual(60);
   });
 });

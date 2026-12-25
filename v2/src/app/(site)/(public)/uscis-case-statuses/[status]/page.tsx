@@ -62,7 +62,9 @@ export async function generateMetadata({ params }: { params: Promise<{ status: s
   const { page } = await statusFor(params);
   const title = statusPageTitle(page.title);
   const path = `${INDEX}/${page.slug}`;
-  const description = `What “${page.title}” means on a USCIS case, what to do, and what came next, form by form.`;
+  const description = page.standIn
+    ? `What “${page.title}” means on a USCIS case, what to do, and figures for the wording cases show now.`
+    : `What “${page.title}” means on a USCIS case, what to do, and what came next, form by form.`;
   return withSocialCard(
     { title, description, alternates: { canonical: path }, openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, description, url: path } },
     "uscis-case-statuses",
@@ -99,7 +101,10 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
   const { title, group, entry } = page;
   const path = `${INDEX}/${page.slug}`;
   const own = OWN_MEANING[title];
-  const forms = entriesFor(doc, [title]);
+  // An old wording's figures are the current wording's, and every heading over them says so.
+  const stand = page.standIn;
+  const counted = stand?.title ?? title;
+  const forms = entriesFor(doc, [counted]);
   const sentence = nextSentence(entry, false);
   const bars: BarRow[] = forms.flatMap((f): BarRow[] => {
     const top = f.next[0];
@@ -150,21 +155,35 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
           <p className="mt-2 text-sm text-muted-foreground">{keepWhole(`USCIS also words it “${page.also.join("”, “")}”.`)}</p>
         ) : null}
       </header>{" "}
+      {stand ? (
+        <p className="mt-6 border-l-4 border-foreground pl-4 text-base leading-relaxed" data-stand-in="">
+          {keepWhole(
+            stand.seen
+              ? "Very few of the cases we check show this wording now."
+              : "None of the cases we check show this wording now.",
+          )}{" "}
+          {keepWhole("The figures below are for the current wording, ")}
+          <Link href={`${INDEX}/${statusAnchor(stand.title)}`} className="link font-bold">
+            {keepWhole(`“${stand.title}”`)}
+          </Link>
+          {", not this one."}
+        </p>
+      ) : null}{" "}
       <section className="mt-10" aria-labelledby="next-title">
         <h2 id="next-title" className="font-heading text-2xl font-bold">
-          What came next
+          {stand ? keepWhole(`What came next after “${stand.title}”`) : "What came next"}
         </h2>{" "}
         {sentence ? <p className="mt-2 text-lg leading-relaxed">{keepWhole(sentence)}</p> : null}{" "}
         <SplitStrip entry={entry} />{" "}
         <NextList entry={entry} />{" "}
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-          {`Every form together, from ${formatInt(entry.moves)} cases. ${windowLine(doc)}`}
+          {`${stand ? `For “${stand.title}”, every` : "Every"} form together, from ${formatInt(entry.moves)} cases. ${windowLine(doc)}`}
         </p>
       </section>{" "}
       {forms.length ? (
         <section className="mt-10" aria-labelledby="forms-title">
           <h2 id="forms-title" className="font-heading text-2xl font-bold">
-            By form
+            {stand ? keepWhole(`By form, for “${stand.title}”`) : "By form"}
           </h2>{" "}
           <ul className="mt-3 flex flex-wrap gap-2" aria-label="Jump to a form">
             {forms.map((f) => (
@@ -214,10 +233,10 @@ export default async function UscisStatusPage({ params }: { params: Promise<{ st
       {bars.length ? (
         <section className="mt-10" aria-labelledby="sat-title">
           <h2 id="sat-title" className="font-heading text-2xl font-bold">
-            How long people sat at it
+            {stand ? keepWhole(`How long cases sat at “${stand.title}”`) : "How long people sat at it"}
           </h2>{" "}
           <p className="mt-2 text-base text-soft">The median days to each form&apos;s commonest next status.</p>{" "}
-          <BarRows rows={bars} label="Median days at this status, by form" className="mt-4" />
+          <BarRows rows={bars} label={stand ? `Median days at “${stand.title}”, by form` : "Median days at this status, by form"} className="mt-4" />
         </section>
       ) : null}{" "}
       {onRoad ? (

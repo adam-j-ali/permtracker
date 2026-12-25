@@ -15,12 +15,22 @@ export const SAME_STATUS: readonly (readonly [string, string])[] = [
   ["Case Approved", "Case Was Approved"],
 ];
 
+/**
+ * A title USCIS's list still has that the cases we check no longer show, with the current wording whose figures stand
+ * in on its page. It isn't one of SAME_STATUS's spellings: we don't know the two mean the same, so both keep a page.
+ */
+export const OLD_WORDINGS: readonly { title: string; standIn: string }[] = [
+  { title: "Case Is Being Actively Reviewed By USCIS", standIn: "USCIS Is currently Processing the Case" },
+];
+
 export interface StatusPage {
   title: string;
   slug: string;
   group: UscisStatusGroup;
-  /** Its all-forms figures: what came next, and how many cases left it. */
+  /** Its all-forms figures: what came next, and how many cases left it. A stand-in page carries the other's. */
   entry: NextEntry;
+  /** On an old wording's page, the current wording the figures are for, and whether any case still shows the old one. */
+  standIn?: { title: string; seen: boolean };
   /** Other wordings that answer here. */
   also: string[];
 }
@@ -32,11 +42,22 @@ function commoner(doc: NextStatusesDoc, pair: readonly [string, string]): string
   return (allForms(doc, pair[1])?.moves ?? 0) > (allForms(doc, pair[0])?.moves ?? 0) ? pair[1] : pair[0];
 }
 
-/** Every status with a page, the most moves first. */
+/** An old wording's page, built while the current wording has one and the old one hasn't earned its own. */
+function oldPages(doc: NextStatusesDoc, own: readonly StatusPage[]): StatusPage[] {
+  return OLD_WORDINGS.flatMap(({ title, standIn }): StatusPage[] => {
+    const group = USCIS_STATUS_GROUPS.find((g) => g.titles.includes(title));
+    const now = own.find((p) => p.title === standIn);
+    if (!group || !now || own.some((p) => p.title === title)) return [];
+    const seen = doc.entries.some((e) => e.status === title);
+    return [{ title, slug: statusAnchor(title), group, entry: now.entry, also: [], standIn: { title: standIn, seen } }];
+  });
+}
+
+/** Every status with a page: those with their own figures, the most moves first, then the old wordings. */
 export function statusPages(doc: NextStatusesDoc | null): StatusPage[] {
   if (!doc) return [];
   const spare = new Set(SAME_STATUS.map((p) => (commoner(doc, p) === p[0] ? p[1] : p[0])));
-  return USCIS_STATUS_GROUPS.flatMap((group) =>
+  const own = USCIS_STATUS_GROUPS.flatMap((group) =>
     group.titles.flatMap((title): StatusPage[] => {
       const entry = allForms(doc, title);
       if (spare.has(title) || !entry || entry.moves < STATUS_PAGE_FLOOR) return [];
@@ -44,6 +65,7 @@ export function statusPages(doc: NextStatusesDoc | null): StatusPage[] {
       return [{ title, slug: statusAnchor(title), group, entry, also }];
     }),
   ).sort((a, b) => b.entry.moves - a.entry.moves || a.title.localeCompare(b.title));
+  return [...own, ...oldPages(doc, own)];
 }
 
 /** The page that answers a title, its own or the commoner wording's; null when neither has one. */
