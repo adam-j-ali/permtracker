@@ -154,6 +154,7 @@ export default async function PermEmployersPage() {
     </div>
   );
 
+  const busiestLine = busiest && throughMonth ? `${busiest.name} files the most: ${formatInt(busiest.total)} through ${throughMonth}.` : null;
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={datasetSchema} />
@@ -165,10 +166,10 @@ export default async function PermEmployersPage() {
           <>
             Each employer&apos;s PERM filings, approval rate and cases waiting today, from DOL&apos;s own
             records.
-            {busiest && throughMonth ? (
+            {busiestLine ? (
               <>
                 {" "}
-                {busiest.name} files the most: {formatInt(busiest.total)} through {throughMonth}.
+                {busiestLine}
               </>
             ) : null}
           </>
