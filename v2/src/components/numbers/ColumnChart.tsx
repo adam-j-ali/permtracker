@@ -149,7 +149,8 @@ export function ColumnChart({
   const tops = columns.filter((c) => c.top).length;
   const labelled = tops === 1 || (tops > 0 && (lastTop || columns.length <= TOPS_MAX));
   const hiddenTop = topsFrom === "sm" ? "hidden sm:block" : topsFrom === "xl" ? "hidden xl:block" : "";
-  const topShown = (i: number) => (lastTop && i === columns.length - 1 ? "" : hiddenTop);
+  // The newest column's figure stays on a phone, where a narrow column would push it past the chart's edge: it sits flush.
+  const topShown = (i: number) => (lastTop && i === columns.length - 1 ? "max-sm:left-auto max-sm:right-0 max-sm:translate-x-0" : hiddenTop);
   const topRoom = lastTop ? "pt-7" : topsFrom === "sm" ? "sm:pt-7" : topsFrom === "xl" ? "xl:pt-7" : "pt-7";
   return (
     <div className={cn(grow && "flex flex-1 flex-col", className)}>
