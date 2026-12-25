@@ -106,7 +106,7 @@ export function SupremeCourtCases({ cases, today }: { cases: readonly CourtCase[
           <CaseRow key={c.docket} c={c} today={today} />
         ))}
       </div>{" "}
-      <ListPages listId="court-list" total={lead.length} perPage={10} phonePerPage={8} paramKey="court" noun="cases" />{" "}
+      <ListPages listId="court-list" total={lead.length} perPage={6} phonePerPage={6} paramKey="court" noun="cases" />{" "}
       {older.length > 0 ? (
         <details className="group/fold mt-6 border border-border bg-card">
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-5 py-3 font-heading text-lg font-bold sm:px-6">

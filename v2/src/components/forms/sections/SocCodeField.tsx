@@ -87,7 +87,7 @@ export function SocCodeField({
           suggestFrom={positionTitle}
           showPicked={false}
           placeholder={positionTitle.trim() ? `Codes for ${positionTitle.trim()}, or 15-1252` : "Software developers, or 15-1252"}
-          className="flex h-11 w-full min-w-0 border-2 border-input bg-card px-3 py-2 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-11 w-full min-w-0 border-2 border-input bg-card px-3 py-2 text-base shadow-hard-sm outline-none transition-[border-color,box-shadow] duration-150 focus:border-ring focus:shadow-hard focus:ring-2 focus:ring-ring"
         />
       </FormField>{" "}
       {stored ? <SocProfileState result={profile} brief /> : null}

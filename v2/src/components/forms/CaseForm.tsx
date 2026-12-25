@@ -84,7 +84,7 @@ import { useH2AppealOpen, useWorkVisaDetailsOpen } from "@/hooks/useWorkVisaDeta
 import { I130Section } from "./sections/I130Section";
 import { CaseBasisChoice } from "./sections/CaseBasisChoice";
 import { FormRoad } from "@/components/forms/FormRoad";
-import { holdsValue, LaterSections, laterSections } from "@/components/forms/LaterSections";
+import { holdsValue, laterHeading, LaterSections, laterSections } from "@/components/forms/LaterSections";
 import { useFocusNext } from "@/components/ui/use-focus-next";
 import { useFirmRoads } from "@/hooks/useFirmRoads";
 import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
@@ -699,7 +699,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     const section = holdsValue(value) && field !== "ebCategory" ? getFieldSection(field) : null;
     if (section) held.add(section);
   }
-  const later = workVisa || ownSteps ? [] : laterSections([...baseStages, "greenCard"], sectionStates, held);
+  const roadSections: SectionName[] = [...baseStages, "greenCard"];
+  const later = workVisa || ownSteps ? [] : laterSections(roadSections, sectionStates, held);
   // A section with an error in it never reads as done: no green check, and no summary of what needs fixing.
   const inError = new Set(Object.keys(mergedErrors).map((f) => getFieldSection(f)));
   const shownState = (name: SectionName) =>
@@ -876,6 +877,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         )}
 
         <LaterSections
+          heading={laterHeading(roadSections, later, held)}
           sections={later.map((name) => ({ name, title: name === "i140" ? petitionFormOf(formData) : (LATER_TITLE[name] ?? name) }))}
           onOpen={(name) => {
             focusNext(() => document.querySelector<HTMLElement>(`[data-section="${name}"] h2 button`));

@@ -223,7 +223,7 @@ export default async function PolicyChangesPage() {
               ))}
             </div>{" "}
             {/* Paged at every width; every row stays in the HTML. */}
-            <ListPages listId="register-list" total={feed.register.length} perPage={10} phonePerPage={6} paramKey="register" noun="documents" />
+            <ListPages listId="register-list" total={feed.register.length} perPage={6} phonePerPage={6} paramKey="register" noun="documents" />
           </section>{" "}
 
           <section className="mt-12" id="agencies">
@@ -287,7 +287,7 @@ export default async function PolicyChangesPage() {
                 ))}
               </div>{" "}
               {/* Paged at every width; every row stays in the HTML. */}
-              <ListPages listId="bills-list" total={feed.bills.length} perPage={10} phonePerPage={6} paramKey="congress" noun="bills" />
+              <ListPages listId="bills-list" total={feed.bills.length} perPage={6} phonePerPage={6} paramKey="congress" noun="bills" />
               </PhoneFold>
             </section>
           ) : null}
