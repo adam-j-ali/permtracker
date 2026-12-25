@@ -658,7 +658,8 @@
   "main:sweep_runs": {
    "kind": "pruned",
    "rule": "run rows older than 400 days are deleted nightly",
-   "by": "scripts/lib_housekeeping.py"
+   "by": "scripts/lib_housekeeping.py",
+   "fresh": "dataset:pwd-status,lca-status,seasonal-status"
   },
   "main:taa_petitions": {
    "kind": "mirror",
