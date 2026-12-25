@@ -44,11 +44,30 @@ export function DateTimeline({ rows, today, noun, label }: { rows: readonly Time
       <p aria-hidden="true" className="flex items-center gap-2 text-sm text-muted-foreground">
         <span className="h-4 w-0 border-l-2 border-dashed border-foreground" /> Today
       </p>{" "}
+      {/* Above the rows: under them it would sit below the pager, away from what it measures. */}
+      <div aria-hidden="true" className="mt-3 grid grid-cols-1 gap-x-4 sm:grid-cols-[18rem_minmax(0,1fr)]">
+        <span className="hidden sm:block" />
+        <div className="relative h-6">
+          {years.map((y, i) => (
+            <Fragment key={y}>
+              {i % every === 0 && i !== crowded ? (
+                <span
+                  // On a long scale the last year sits too near the edge for its label to run right, so it runs left.
+                  className={`absolute top-0 whitespace-nowrap border-input text-sm tabular-nums text-muted-foreground ${years.length > 5 && i === years.length - 1 ? "-translate-x-full border-r-2 pr-1" : "border-l-2 pl-1"}`}
+                  style={{ left: x(`${y}-01-01`) }}
+                >
+                  {y}{" "}
+                </span>
+              ) : null}
+            </Fragment>
+          ))}
+        </div>
+      </div>{" "}
       <PagedList
         items={rows}
         noun={noun}
         label={label}
-        listClassName="mt-2 divide-y divide-border border-y-2 border-border"
+        listClassName="divide-y divide-border border-y-2 border-border"
         render={(r) => (
           <li key={r.key} className="grid grid-cols-1 gap-x-4 gap-y-1 py-3 sm:grid-cols-[18rem_minmax(0,1fr)] sm:items-center [&>*]:min-w-0">
             <div>
@@ -84,25 +103,7 @@ export function DateTimeline({ rows, today, noun, label }: { rows: readonly Time
             </div>
           </li>
         )}
-      />{" "}
-      <div aria-hidden="true" className="mt-1 grid grid-cols-1 gap-x-4 sm:grid-cols-[18rem_minmax(0,1fr)]">
-        <span className="hidden sm:block" />
-        <div className="relative h-6">
-          {years.map((y, i) => (
-            <Fragment key={y}>
-              {i % every === 0 && i !== crowded ? (
-                <span
-                  // On a long scale the last year sits too near the edge for its label to run right, so it runs left.
-                  className={`absolute top-0 whitespace-nowrap border-input text-sm tabular-nums text-muted-foreground ${years.length > 5 && i === years.length - 1 ? "-translate-x-full border-r-2 pr-1" : "border-l-2 pl-1"}`}
-                  style={{ left: x(`${y}-01-01`) }}
-                >
-                  {y}{" "}
-                </span>
-              ) : null}
-            </Fragment>
-          ))}
-        </div>
-      </div>
+      />
     </div>
   );
 }
