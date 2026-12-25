@@ -35,11 +35,12 @@ describe("ReceiptRoad", () => {
     );
     const text = container.textContent ?? "";
     expect(getByRole("heading", { level: 2 }).textContent).toBe("This receipt's road");
-    expect(text).toContain("November 3, 2026, the day USCIS gives");
+    expect(text).toContain("November 3, 2026");
     expect(text).toContain("Between our checks on November 24, 2026 and December 1, 2026");
     expect(text).toContain("About 24 days after USCIS received it");
     expect(text).toContain("At this step for about 18 days by our last check");
     expect(container.querySelectorAll("ol > li .bg-soft-wait").length).toBe(2);
+    expect(container.querySelector("[aria-current=step]")?.textContent).toContain("Biometrics");
   });
 
   it("dims the next step with its median, range and count, and says the measurement is young", () => {
@@ -56,6 +57,6 @@ describe("ReceiptRoad", () => {
     const text = container.textContent ?? "";
     expect(text).not.toContain("Next, usually");
     expect(text).not.toContain("so far");
-    expect(text).toContain("Every status our sample saw this receipt hold");
+    expect(text).toContain("Every status we've seen on this receipt");
   });
 });

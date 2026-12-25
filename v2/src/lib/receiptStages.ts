@@ -36,24 +36,36 @@ const STAGE_OF: Partial<Record<StepKey, StageKey>> = {
   "interview-done": "interview",
 };
 
+const CARD: readonly [RegExp, string][] = [
+  [/delivered|picked up by the applicant/i, "Card delivered"],
+  [/picked up|mailed|usps|postal/i, "Card in the mail"],
+  [/produced|production/i, "Card made"],
+];
+
+/** A step by the name a reader would give it: three of USCIS's statuses are one step, the card, and each is its own news. */
+export const stepName = (step: StepKey, status: string): string =>
+  step === "other" ? "In progress" : step === "card" ? (CARD.find(([re]) => re.test(status))?.[1] ?? STEP_LABEL.card) : STEP_LABEL[step];
+
 const stageOf = (step: StepKey): StageKey | undefined => (FINAL_STEPS.has(step) ? "decision" : STAGE_OF[step]);
 
 export interface ReceiptStage {
   key: StageKey;
   label: string;
-  /** "seen": we saw it there. "unseen": it's past this stop and we never saw it there. "ahead": not reached. */
-  state: "seen" | "unseen" | "ahead";
+  /** "now": it's here. "seen": we saw it there and it's past. "unseen": it's past and we never saw it there. "ahead": not reached. */
+  state: "now" | "seen" | "unseen" | "ahead";
+  /** The day it reached the stop, USCIS's own; null when nothing gives the day itself. */
+  on: string | null;
 }
 
 export interface ReceiptLine {
   stages: ReceiptStage[];
-  /** The case's place along the line, 0 at the first stop and 1 at the last. */
-  at: number;
-  /** The newest step's name, for the marker, and its status group, for the marker's colour. */
+  /** What the case is at now, its status group (for the colour), the day it began and the days since USCIS received it. */
   now: string;
   grp: string;
-  /** The line in words. */
-  said: string;
+  on: string | null;
+  afterDays: number | null;
+  /** At something between two stops: the stop it comes after. Null when it's at a stop. */
+  after: string | null;
 }
 
 export function receiptLine(road: Road, form: string | null): ReceiptLine | null {
@@ -70,8 +82,22 @@ export function receiptLine(road: Road, form: string | null): ReceiptLine | null
   }
   const reached = kinds.reduce((far, k, i) => (seen.has(k) ? i : far), 0);
   const between = stageOf(last.step) === undefined && reached < kinds.length - 1;
-  const stages = kinds.map((key, i): ReceiptStage => ({ key, label: STAGE_LABEL[key], state: i > reached ? "ahead" : seen.has(key) ? "seen" : "unseen" }));
-  const now = last.step === "other" ? "In progress" : STEP_LABEL[last.step];
-  const place = between ? `between ${STAGE_LABEL[kinds[reached]!].toLowerCase()} and ${STAGE_LABEL[kinds[reached + 1]!].toLowerCase()}` : `at stop ${reached + 1} of ${kinds.length}`;
-  return { stages, at: (reached + (between ? 0.5 : 0)) / (kinds.length - 1), now, grp: last.grp, said: `${now}, ${place}` };
+  const onOf = (key: StageKey) => {
+    const step = road.steps.find((s) => stageOf(s.step) === key);
+    return key === "received" ? (road.receivedOn ?? step?.on ?? null) : step?.exact ? step.on : null;
+  };
+  const stages = kinds.map((key, i): ReceiptStage => ({
+    key,
+    label: STAGE_LABEL[key],
+    state: i > reached ? "ahead" : i === reached && !between ? "now" : seen.has(key) ? "seen" : "unseen",
+    on: i > reached ? null : onOf(key),
+  }));
+  return {
+    stages,
+    now: stepName(last.step, last.status),
+    grp: last.grp,
+    on: last.exact ? last.on : null,
+    afterDays: last.afterDays,
+    after: between ? STAGE_LABEL[kinds[reached]!] : null,
+  };
 }
