@@ -1,3 +1,4 @@
+import { keepWhole } from "@/components/ui/keep-whole";
 import { PhoneFold, type ShutOn } from "@/components/ui/phone-fold";
 import { cn } from "@/lib/utils";
 
@@ -26,8 +27,8 @@ export function PhonePart({ title, line, className, row = false, shutOn = "phone
       )}
       title={
         <span className="min-w-0 flex-1 py-2">
-          <span className="block font-heading text-lg font-bold">{title}</span>{" "}
-          {line ? <span className="block text-base leading-snug text-soft">{line}</span> : null}
+          <span className="block font-heading text-lg font-bold">{keepWhole(title)}</span>{" "}
+          {line ? <span className="block text-base leading-snug text-soft">{keepWhole(line)}</span> : null}
         </span>
       }
     >

@@ -79,4 +79,15 @@ describe("a part that folds on a computer too", () => {
     );
     expect(container.querySelector("details")!.open).toBe(true);
   });
+
+  it("keeps a form's name on one line in the closed title and line", () => {
+    screenOf(COMPUTER);
+    const { container } = render(
+      <PhonePart shutOn="wide" title="Where I-130s wait" line="Filed your I-485 by that day.">
+        <p>Rows</p>
+      </PhonePart>,
+    );
+    const kept = [...container.querySelectorAll("summary .whitespace-nowrap")].map((n) => n.textContent);
+    expect(kept).toEqual(["I-130s", "I-485"]);
+  });
 });
