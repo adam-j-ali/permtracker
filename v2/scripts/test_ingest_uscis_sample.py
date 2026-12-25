@@ -1575,7 +1575,8 @@ def main() -> int:
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
                test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
                test_a_decision_takes_the_day_uscis_dates_it, test_a_case_is_approved_once, test_frozen_estimates_kept_only_when_sent,
-               test_the_last_load_is_kept_compressed, test_a_timed_out_request_goes_again_in_smaller_parts):
+               test_the_last_load_is_kept_compressed, test_a_timed_out_request_goes_again_in_smaller_parts,
+               test_the_newest_finished_day, test_what_uscis_did_each_day):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0
