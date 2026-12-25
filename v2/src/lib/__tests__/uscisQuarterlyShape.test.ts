@@ -53,6 +53,7 @@ describe("labels", () => {
     expect(monthLabel("2026-06")).toBe("June 2026");
     expect(monthLabel("June 2026")).toBe("June 2026");
     expect(asOfQuarterLabel("2026-Q3")).toBe("FY2026 Q3");
+    expect(asOfQuarterLabel("2026Q4")).toBe("FY2026 Q4");
   });
 
   it("prints months the way USCIS does, and N/A for a withheld figure", () => {

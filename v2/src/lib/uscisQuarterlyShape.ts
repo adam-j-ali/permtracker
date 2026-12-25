@@ -53,9 +53,9 @@ export function monthLabel(asOf: string): string {
   return monthYear(asOf) ?? asOf;
 }
 
-/** "2026-Q3" -> "FY2026 Q3". */
+/** "2026-Q3" or "2026Q3" -> "FY2026 Q3". */
 export function asOfQuarterLabel(asOf: string): string {
-  const m = /^(\d{4})-Q(\d)$/.exec(asOf);
+  const m = /^(\d{4})-?Q(\d)$/.exec(asOf);
   return m ? `FY${m[1]} Q${m[2]}` : asOf;
 }
 

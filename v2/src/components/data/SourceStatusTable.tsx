@@ -7,6 +7,7 @@
 import Link from "next/link";
 
 import { asOfLabel } from "@/components/data/DataProvenance";
+import { asOfQuarterLabel } from "@/lib/uscisQuarterlyShape";
 import { StackedBar } from "@/components/data/BarRows";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
@@ -114,7 +115,7 @@ export function SourceStatusTable({
               </span>{" "}
             </td>
             <td className={`${CELL} tabular-nums`}>{r.checkedAt > 0 ? asOfLabel(easternDay(r.checkedAt)) : "Not recorded"}{" "}</td>
-            <td className={`${CELL} tabular-nums`}>{r.asOf ? asOfLabel(r.asOf) : "Undated"}{" "}</td>
+            <td className={`${CELL} tabular-nums`}>{r.asOf ? asOfQuarterLabel(asOfLabel(r.asOf)) : "Undated"}{" "}</td>
           </tr>
         ))}
       />
