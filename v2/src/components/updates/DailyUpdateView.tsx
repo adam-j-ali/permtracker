@@ -214,7 +214,7 @@ export function DailyUpdateView({
       ) : (
         <>
           <header>
-            <p className="text-base text-soft">
+            <p className="mb-2 text-base text-soft">
               {weekday}
               {closed ? `. ${closed}: DOL ${final ? "was" : "is"} closed` : final ? "" : ". DOL is still working this day"}
             </p>{" "}
