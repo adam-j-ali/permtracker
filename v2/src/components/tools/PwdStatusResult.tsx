@@ -34,7 +34,7 @@ import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
 import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
 import { cleanCarriedNumber } from "@/lib/carriedCase";
-import { AnswerNext } from "@/components/tools/AnswerNext";
+import { AnswerDate, AnswerNext } from "@/components/tools/AnswerNext";
 import { AnswerPanel } from "@/components/tools/Insight";
 import { PageSection } from "@/components/data/PageSection";
 import { FinePrint } from "@/components/data/FinePrint";
@@ -422,32 +422,25 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             Wage request <span translate="no">{row.caseNumber}</span>
           </>
         }
+        lead={
+          pending && !notPerm && (dated || fallbackMonth) ? (
+            <AnswerDate
+              label={dated ? "Likely determined around" : "Likely determined in"}
+              date={dated ? formatDay(dated.date) : formatMonth(fallbackMonth!)}
+              note={
+                <a href="#wage-queue" className="link inline-flex min-h-11 items-center">
+                  How this is worked out
+                </a>
+              }
+            />
+          ) : undefined
+        }
         source={span && !span.own ? undefined : statusSourceLine(statusRow, formatDay)}
         picture={span ? <DecidedPath span={span} status={row.status} /> : undefined}
         pictureFirst
         actions={
           pending ? (
-            <AnswerNext
-              caseNumber={row.caseNumber}
-              program="pwd"
-              dateLabel="Estimated determination"
-              date={
-                notPerm
-                  ? null
-                  : dated
-                    ? `Around ${formatDay(dated.date)}`
-                    : fallbackMonth
-                      ? formatMonth(fallbackMonth)
-                      : null
-              }
-              note={
-                !notPerm && (dated || fallbackMonth) ? (
-                  <a href="#wage-queue" className="link inline-flex min-h-11 items-center">
-                    How this is worked out
-                  </a>
-                ) : null
-              }
-            />
+            <AnswerNext caseNumber={row.caseNumber} program="pwd" />
           ) : matchWatch ? (
             <div className="-mx-5 border-l-4 border-primary bg-tint px-5 py-5 sm:mx-0">
               <WatchThisNumber caseNumber={row.caseNumber} program="pwd" variant="inline" afterIssue expires={expires} />
@@ -459,9 +452,11 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         <b className="font-semibold" translate="no">
           {prettyStatus(row.status)}
         </b>
-        .{filed && !span ? ` It was filed ${filed}.` : ""} {statusSummary}
+        .{filed && !span ? ` It was filed ${filed}.` : ""}{" "}
+        {/* "In process" under a date says itself; any other word keeps what it means. */}
+        {pending && !notPerm && (dated || fallbackMonth) && upper.trim() === "IN PROCESS" ? "" : statusSummary}
         {pending && !notPerm && line
-          ? ` By our daily check of DOL's case status, DOL is deciding requests filed ${longDate(line.day)}.`
+          ? ` DOL is deciding requests filed ${longDate(line.day)}, by our daily check of its records.`
           : pending && !notPerm && oews
             ? ` DOL is working requests received in ${formatMonth(oews)} where the wage comes from the OEWS survey.`
             : ""}{" "}

@@ -20,12 +20,15 @@ export function LineAhead({
   rows,
   perDay,
   estimated = false,
+  percentBehind = null,
 }: {
   rows: readonly LineAheadRow[];
   /** DOL's measured decisions per calendar day, when the pace is known. */
   perDay: number | null;
   /** The page dates the decision from this line: a second count of days beside that date would read as a different answer. */
   estimated?: boolean;
+  /** The share of DOL's line filed after this case, when it can be counted. */
+  percentBehind?: number | null;
 }) {
   const total = rows.reduce((a, r) => a + r.n, 0);
   if (total <= 0) return null;
@@ -42,7 +45,7 @@ export function LineAhead({
       }
       lede={
         <>
-          Filed before yours and still in DOL&apos;s line.
+          Filed before yours and still in DOL&apos;s line.{percentBehind !== null ? ` ${percentBehind}% of the line was filed after yours.` : ""}
           {days !== null && perDay
             ? ` DOL decides about ${formatInt(Math.round(perDay))} a day lately${
                 estimated ? ". Your estimated date comes from those two numbers." : `, so that's about ${formatInt(days)} ${days === 1 ? "day" : "days"} of work.`
@@ -77,6 +80,7 @@ export function LineAhead({
       </ChartTips>{" "}
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
         {rows.some((r) => r.own) ? "The last bar is your own filing month, counting only the days before yours. " : ""}
+        The line leaves out cases on hold, at an RFI (a request for information) or on appeal.
       </p>
     </PageSection>
   );

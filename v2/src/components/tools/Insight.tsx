@@ -66,6 +66,7 @@ export function AnswerPanel({
   verdict,
   direction,
   label,
+  lead,
   children,
   source,
   picture,
@@ -78,6 +79,8 @@ export function AnswerPanel({
   direction?: Direction;
   /** Beside the chip: what the answer is about (a case number, a month). */
   label?: ReactNode;
+  /** The answer people came for, above the claim (a pending case's likely date). On a computer the claim sits beside it. */
+  lead?: ReactNode;
   children: ReactNode;
   source?: ReactNode;
   /** A picture of the answer, under the claim (the queue with the case on it). */
@@ -105,7 +108,14 @@ export function AnswerPanel({
       ) : null}
       <div className="p-5 sm:p-8">
         {picture && pictureFirst ? <div className="mb-6">{picture}</div> : null}{" "}
-        <p className="max-w-3xl text-lg leading-relaxed text-foreground sm:text-xl">{children}</p>{" "}
+        {lead ? (
+          <div className="grid grid-cols-1 gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start [&>*]:min-w-0">
+            <div>{lead}</div>{" "}
+            <p className="text-lg leading-relaxed text-foreground">{children}</p>
+          </div>
+        ) : (
+          <p className="max-w-3xl text-lg leading-relaxed text-foreground sm:text-xl">{children}</p>
+        )}{" "}
         {actionsFirst ? (actions ?? null) : null}{" "}
         {picture && !pictureFirst ? <div className="mt-6">{picture}</div> : null}{" "}
         {actionsFirst ? null : (actions ?? null)}{" "}

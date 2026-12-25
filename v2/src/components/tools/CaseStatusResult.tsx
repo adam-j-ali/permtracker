@@ -39,7 +39,7 @@ import { DecidedShare } from "@/components/data/FigureVisual";
 import { Fold, FoldList } from "@/components/data/Fold";
 import { buttonVariants } from "@/components/ui/button";
 import { CaseMilestones } from "@/components/tools/CaseMilestones";
-import { AnswerNext, WATCH_ANCHOR } from "@/components/tools/AnswerNext";
+import { AnswerDate, AnswerNext, WATCH_ANCHOR } from "@/components/tools/AnswerNext";
 import { CertifiedNextWatch } from "@/components/tools/CertifiedNextWatch";
 import { RecordList, type RecordRow } from "@/components/data/RecordList";
 import { AddToMyCases } from "@/components/tools/AddToMyCases";
@@ -339,7 +339,6 @@ export function CaseStatusResult({
         publishedAsOf={publishedAsOf}
         deciding={deciding}
         casesAhead={casesAhead}
-        percentBehind={percentBehind}
         estimate={estimate}
         progress={progress}
         seenFinal={seenFinal}
@@ -414,7 +413,7 @@ export function CaseStatusResult({
       {/* The line, then the estimate built on it: the question that brought
           most readers here. Each renders nothing when it can't be answered. */}
       {!isFinal && status?.trim().toUpperCase() === "ANALYST REVIEW" && lineAhead && lineAhead.length > 0 ? (
-        <LineAhead rows={lineAhead} perDay={decisionPace?.pace ?? null} estimated={!!estimate} />
+        <LineAhead rows={lineAhead} perDay={decisionPace?.pace ?? null} estimated={!!estimate} percentBehind={percentBehind} />
       ) : null}{" "}
       {estimate ? <CaseEstimatePanel est={estimate} dateShownAbove={!isFinal} track={estimateTrack} /> : null}{" "}
       {estimate ? (
@@ -565,7 +564,6 @@ function Answer({
   publishedAsOf,
   deciding,
   casesAhead,
-  percentBehind,
   estimate,
   progress,
   seenFinal = null,
@@ -584,7 +582,6 @@ function Answer({
    * and the estimate below must give one number.
    */
   casesAhead: number | null;
-  percentBehind: number | null;
   decided: CaseLookupResult["decided"];
   check: ReturnType<typeof statusCheckAge>;
   publishedFront: string | null;
@@ -599,8 +596,6 @@ function Answer({
 }) {
   const finished = isFinal && status ? statusVerdict(status) : null;
   const verdict = finished ? finished.verdict : meaning ? KIND_LABEL[meaning.kind] : "Pending";
-  // Only a case in the line has a share of it behind it.
-  const after = percentBehind !== null && status?.trim().toUpperCase() === "ANALYST REVIEW" ? `, and ${percentBehind}% of the line was filed after it.` : ".";
 
   /*
    * A DENIAL IS NOT GOOD NEWS.
@@ -662,6 +657,19 @@ function Answer({
           </>
         ) : undefined
       }
+      lead={
+        !isFinal && estimate?.kind === "date" ? (
+          <AnswerDate
+            date={formatAsOf(estimate.estimatedDate) ?? estimate.estimatedDate}
+            progress={progress}
+            note={
+              <a href={`#${ESTIMATE_ANCHOR}`} className="link inline-flex min-h-11 items-center">
+                How this is worked out
+              </a>
+            }
+          />
+        ) : undefined
+      }
       picture={span && status ? <DecidedPath span={span} status={span.own ? (decided?.status ?? status) : status} /> : tape}
       pictureFirst={span !== null}
       // A pending case's date and its email box come before the picture of the line: the email is what a
@@ -674,18 +682,8 @@ function Answer({
           <AnswerNext
             caseNumber={caseNumber}
             program="perm"
-            date={
-              estimate?.kind === "date"
-                ? `Around ${formatAsOf(estimate.estimatedDate) ?? estimate.estimatedDate}`
-                : null
-            }
-            progress={progress}
             note={
-              estimate?.kind === "date" ? (
-                <a href={`#${ESTIMATE_ANCHOR}`} className="link inline-flex min-h-11 items-center">
-                  How this is worked out
-                </a>
-              ) : estimate?.kind === "no-date" ? (
+              estimate?.kind === "no-date" ? (
                 <>
                   No date can honestly be put on this case yet.{" "}
                   <a href={`#${ESTIMATE_ANCHOR}`} className="link">
@@ -735,7 +733,8 @@ function Answer({
               in only without it. */}
           {deciding ? (
             <>
-              DOL is deciding cases filed in {formatMonth(deciding.month)}, by our check of {formatAsOf(deciding.asOf)}.{" "}
+              DOL is deciding cases filed in {formatMonth(deciding.month)}
+              {deciding.asOf === check?.date ? null : <>, by our check of {formatAsOf(deciding.asOf)}</>}.{" "}
             </>
           ) : publishedFront ? (
             <>
@@ -745,8 +744,7 @@ function Answer({
           ) : null}
           <b className="font-semibold">{formatInt(casesAhead ?? wall.ahead)}</b>{" "}
           {(casesAhead ?? wall.ahead) === 1 ? "case filed before this one is" : "cases filed before this one are"} still
-          waiting in DOL&apos;s line{after} The line leaves out cases on hold, at an RFI (a request for information) or on
-          appeal.
+          waiting in DOL&apos;s line.
         </>
       ) : wall ? (
         <>DOL has already moved past this filing month, so filing order isn&apos;t what it&apos;s waiting on.</>

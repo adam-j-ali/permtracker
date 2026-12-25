@@ -243,16 +243,22 @@ describe("CaseStatusResult, pending case", () => {
   it("names the estimate's date once, on the answer card, with the window in the panel", () => {
     const { container } = renderPending({}, ESTIMATOR);
     const text = container.textContent ?? "";
-    expect(text).toMatch(/Estimated decision/);
+    expect(text).toMatch(/Likely decided around/);
     // Built once by the page; the card names the day and the panel under it
     // explains the window, so the same date isn't printed twice in a row.
-    const days = [...text.matchAll(/Around ([A-Z][a-z]+ \d{1,2}, \d{4})/g)].map((m) => m[1]);
+    const days = [...text.matchAll(/Likely decided around ([A-Z][a-z]+ \d{1,2}, \d{4})/g)].map((m) => m[1]);
     expect(days).toHaveLength(1);
     expect(container.querySelector("section#estimate")?.textContent).toMatch(/When this case could be decided/);
     expect(container.querySelector("section#estimate")?.textContent).toMatch(/days from\s+filing/);
     // Its "how" link lands on the panel, which carries that anchor.
     expect(container.querySelector('a[href="#estimate"]')).not.toBeNull();
     expect(container.querySelector("section#estimate")).not.toBeNull();
+  });
+
+  it("opens on the date, before a word of status", () => {
+    const { container } = renderPending({}, ESTIMATOR);
+    const answer = container.querySelector("section")!.textContent ?? "";
+    expect(answer.indexOf("Likely decided around")).toBeLessThan(answer.indexOf("DOL's status for this case"));
   });
 
   it("puts the alert form inside the answer, not a button that jumps to it", () => {
@@ -271,7 +277,7 @@ describe("CaseStatusResult, pending case", () => {
     expect(html).toContain("DOL is here");
     expect(html.indexOf('id="watch"')).toBeGreaterThan(-1);
     expect(html.indexOf('id="watch"')).toBeLessThan(html.indexOf("DOL is here"));
-    expect(html.indexOf("Estimated decision")).toBeLessThan(html.indexOf("DOL is here"));
+    expect(html.indexOf("Likely decided around")).toBeLessThan(html.indexOf("DOL is here"));
   });
 
   it("marks DOL where our daily check says it's deciding, the month the homepage names, and keeps the oldest open month as its own fact", () => {
@@ -326,7 +332,7 @@ describe("CaseStatusResult, pending case", () => {
     );
     const text = container.textContent ?? "";
     expect(text).toMatch(/No date can honestly be put on this case yet/);
-    expect(text).not.toMatch(/Estimated decision/);
+    expect(text).not.toMatch(/Likely decided around/);
   });
 
   it("refuses a date for an appeal and shows the measured age instead", () => {
