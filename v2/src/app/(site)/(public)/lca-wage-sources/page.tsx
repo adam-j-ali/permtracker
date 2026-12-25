@@ -17,6 +17,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { ListPages } from "@/components/ui/list-pages";
+import { AnswerShare } from "@/components/updates/AnswerShare";
 
 /**
  * Where an H-1B's prevailing wage comes from. Under 20 CFR 655.731(a)(2) a
@@ -74,6 +75,9 @@ export default async function LcaWageSourcesPage() {
   const { shown: years, pending } = splitYears(doc?.years ?? []);
   const latest = years[years.length - 1];
 
+  const answer = latest
+    ? `In FY${latest.fy}, ${formatShare(latest.OES / latest.total)} of LCAs set their prevailing wage from DOL's OES data and ${formatShare(latest.Survey / latest.total)} from a private salary survey.`
+    : "Each H-1B labor condition application names where its prevailing wage came from: DOL's OES data, a private survey or a union contract.";
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
@@ -81,10 +85,9 @@ export default async function LcaWageSourcesPage() {
         <PagePicture name="coins" />{" "}
         <h1 className={PAGE_TITLE}><KeepWhole>{"H-1B wage sources: where prevailing wages come from"}</KeepWhole></h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer={latest ? "" : undefined}>
-          {keepWhole(latest
-            ? `In FY${latest.fy}, ${formatShare(latest.OES / latest.total)} of LCAs set their prevailing wage from DOL's OES data and ${formatShare(latest.Survey / latest.total)} from a private salary survey.`
-            : "Each H-1B labor condition application names where its prevailing wage came from: DOL's OES data, a private survey or a union contract.")}
+          {keepWhole(answer)}
         </p>{" "}
+        {latest ? <AnswerShare line={answer} path="/lca-wage-sources" /> : null}{" "}
         {latest ? (
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             A union contract&apos;s rate applies where one covers the job. Otherwise the employer picks the source, and
