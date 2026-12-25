@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
-import { internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
+import { api, internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
 import { BUDGETS, windowFor } from "../lib/alertBudgets";
 import { inquiryNews } from "../lib/inquiryReminder";
+import { withoutPersonalOnlyDetails } from "../lib/perm/greenCard";
 import { LATER_DATES_VERSION, SAVED_FACTS_VERSION } from "../lib/policyConsent";
 import { checkAndRecordRateLimit } from "../lib/rateLimit";
 
@@ -21,6 +22,7 @@ const { POSTING } = vi.hoisted(() => ({
     newest: [
       { form: "I-140", subtype: "136A-E21", office: "SCD", requestDate: "2026-05-01", officeLabel: "Service Center Operations", posted: 7, postedText: "7 Months", label: null },
       { form: "I-485", subtype: "131A", office: "FOD", requestDate: "2026-02-01", officeLabel: "Field Office Directorate", posted: 11, postedText: "11 Months", label: null },
+      { form: "I-485", subtype: "131A-FAM", office: "FOD", requestDate: "2026-02-01", officeLabel: "Field Office Directorate", posted: 11, postedText: "11 Months", label: null },
       { form: "I-485", subtype: "131A", office: "SCD", requestDate: "2023-01-01", officeLabel: "Service Center Operations", posted: 47, postedText: "47 Months", label: null },
     ],
   },
@@ -125,6 +127,29 @@ describe("the inquiry reminder", () => {
     expect(mail!.to).toBe(email);
     expect(mail!.content.items.map((i) => i.what)).toEqual(["your I-140"]);
     expect(await t.run(async (ctx) => (await ctx.db.get(ids[0]!))?.inquiryReminders)).toEqual({ i140: "2026-05-20 told" });
+  });
+
+  it("leaves nothing for the assistant: an I-485 mark on a family case says a field office is saved", async () => {
+    const t = createTestContext();
+    const FAMILY = { caseStatus: "i485", progressStatus: "filed", caseBasis: "family", familyCategory: "IR", i485FilingDate: "2026-06-01" };
+    const { userId, ids } = await makeAccount(t, "Jordan Lee", [{ ...FAMILY, i485FieldOffice: "SNA" }, FAMILY]);
+    await runOn(t, "2026-12-18");
+    const [held, without] = (await t.run((ctx) => Promise.all(ids.map((id) => ctx.db.get(id))))) as Doc<"cases">[];
+    // Only the case with an office saved is marked, so the mark alone would say so.
+    expect(held!.inquiryReminders).toEqual({ i485: "2026-06-01 waiting" });
+    expect(without!.inquiryReminders?.i485).toBeUndefined();
+    const me = t.withIdentity({ subject: userId });
+    const reads = {
+      "the case on screen": withoutPersonalOnlyDetails(held!),
+      "the usual fields": await me.query(api.chatCaseData.queryCases, {}),
+      "every field": await me.query(api.chatCaseData.queryCases, { returnAllFields: true }),
+      "both by name": await me.query(api.chatCaseData.queryCases, { fields: ["employerName", "inquiryReminders", "i485FieldOffice"] }),
+    };
+    for (const [asked, answer] of Object.entries(reads)) {
+      const text = JSON.stringify(answer);
+      expect(text, asked).toContain("Acme Corp");
+      for (const kept of ["inquiryReminders", "2026-06-01 waiting", "i485FieldOffice", "SNA"]) expect(text, `${asked}: ${kept}`).not.toContain(kept);
+    }
   });
 
   it("neither writes to an account that hasn't accepted the policy naming it nor marks its case, then goes once it has", async () => {

@@ -495,9 +495,15 @@ export type PersonalOnlyField = (typeof PERSONAL_ONLY_FIELDS)[number];
 /**
  * What a case keeps beside its fields that repeats personal-only ones (lib/receiptReconcile.ts, the calendar sync, and
  * the marks of the reminders already told: `noticesTold` holds the day a passport or an I-94 ends, and
- * `earlyReminderFor` says which of the two the person saved).
+ * `earlyReminderFor` says which of the two the person saved; `premiumRemindersSent` holds the last day of a premium
+ * period, counted from `premiumStartDate` on every form but the I-140; and an "i485" in a family case's
+ * `inquiryReminders` says a field office is saved, since that step is asked about only at its own office).
+ * `nvcDaysTold` isn't one: it names two steps, worked out from the days NVC got the case and the DS-260 went in, which
+ * the assistant reads.
  */
-export const PERSONAL_ONLY_COPIES = ["receiptChecks", "calendarEventIds", "noticesTold", "earlyReminderFor"] as const;
+export const PERSONAL_ONLY_COPIES = [
+  "receiptChecks", "calendarEventIds", "noticesTold", "earlyReminderFor", "premiumRemindersSent", "inquiryReminders",
+] as const;
 
 /**
  * USCIS's requests for evidence as the assistant may read them on a case whose kind is the person's own business
@@ -518,7 +524,7 @@ export function withoutPersonalOnlyDetails<T extends object>(c: T): T {
   const out = { ...c } as Record<string, unknown>;
   for (const f of PERSONAL_ONLY_FIELDS) delete out[f];
   // And the records that repeat them: each receipt check holds its receipt's number and status under the field's name,
-  // the calendar's event ids are keyed by the kind of day, and a told reminder's mark holds the day itself.
+  // the calendar's event ids are keyed by the kind of day, and a told reminder's mark holds the day itself or gives it away.
   for (const f of PERSONAL_ONLY_COPIES) delete out[f];
   if ("rfeEntries" in out) out.rfeEntries = requestsInDates(out.caseBasis, out.rfeEntries);
   if (isCaseBasis(out.caseBasis) && PERSONAL_ONLY_BASES.has(out.caseBasis)) {
