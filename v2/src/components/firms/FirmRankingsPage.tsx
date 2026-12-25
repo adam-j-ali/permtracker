@@ -390,6 +390,13 @@ export async function FirmRankingsPage({ state }: { state: string }) {
               {`Ranked by the PERM and H-1B cases DOL decided ${firmRanksWhere(state)}, from DOL's files. Each firm ` +
                 "links to its full record."}
             </KeepWhole>
+          </p>{" "}
+          {/* This page's readers are mostly firms, so its step beside the answer is theirs; the frame's case box ends it. */}
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-base">
+            <span>Do you file PERM cases?</span>{" "}
+            <Link href="/for-attorneys" className={buttonVariants()}>
+              See the free deadline tracker
+            </Link>
           </p>
         </header>{" "}
         {/* The way in comes first: another state's ranking is one press away, before the figures. */}
