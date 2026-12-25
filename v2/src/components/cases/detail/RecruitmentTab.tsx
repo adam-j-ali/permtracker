@@ -90,7 +90,15 @@ function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
     return { cls: "nof-day" };
   }
 
+  // A hover tooltip reaches no keyboard or touch, so the holidays in the months drawn are also written out.
+  const shownHolidays = months.flatMap((m) =>
+    [...(holidaysByYear.get(m.getFullYear()) ?? [])]
+      .filter(([date]) => date.startsWith(format(m, "yyyy-MM")))
+      .map(([date, name]) => `${name}, ${format(parseISO(date), "MMM d")}`),
+  );
+
   return (
+    <>
     <div className="nof-months">
       {months.map((m) => {
         const yr = m.getFullYear();
@@ -114,6 +122,7 @@ function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
                     {...(info.tooltip ? { "data-tooltip": info.tooltip } : {})}
                   >
                     {i + 1}
+                    {info.tooltip ? <span className="sr-only">, {info.tooltip}</span> : null}
                   </div>
                 );
               })}
@@ -122,6 +131,8 @@ function NOFMiniCalendar({ start, end }: { start: string; end: string }) {
         );
       })}
     </div>
+    {shownHolidays.length ? <p className="mt-2 text-sm text-muted-foreground">Holidays: {shownHolidays.join("; ")}.</p> : null}
+    </>
   );
 }
 
