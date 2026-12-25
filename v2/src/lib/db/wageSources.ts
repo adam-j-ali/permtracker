@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { plainAmpersands } from "@/lib/htmlEntities";
 import type { WageSourceYear } from "@/lib/wageSourceYears";
 
 import { one } from "./client";
@@ -29,7 +30,8 @@ export const getWageSources = cache(async (): Promise<WageSourcesDoc | null> => 
   const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'lca_wage_sources'").catch(softFail("wageSources.one", null));
   if (!r) return null;
   try {
-    return JSON.parse(String(r.json)) as WageSourcesDoc;
+    const doc = JSON.parse(String(r.json)) as WageSourcesDoc;
+    return { ...doc, employers: doc.employers.map((e) => ({ ...e, name: plainAmpersands(e.name) })) };
   } catch {
     return null;
   }

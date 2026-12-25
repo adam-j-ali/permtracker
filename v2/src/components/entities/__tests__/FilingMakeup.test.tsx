@@ -112,6 +112,20 @@ describe("PartyMix", () => {
     expect(screen.getByText(/2,800 of 4,000 filings, 70% of the\s+total/)).toBeInTheDocument();
   });
 
+  it("counts one filing as one", () => {
+    render(
+      <PartyMix
+        rows={[facet({ key: "apple-inc", label: "APPLE INC.", code: null, n: 2 }), facet({ key: null, label: "SOME EMPLOYER", code: null, n: 1 })]}
+        total={3}
+        title="Who they file for"
+        note="Note."
+        hrefBase="/perm-employers"
+      />,
+    );
+    expect(screen.getByText(/^1 filing(?!s)/)).toBeInTheDocument();
+    expect(screen.queryByText(/1 filings/)).not.toBeInTheDocument();
+  });
+
   it("renders a plain name when the party has no page to link to", () => {
     render(
       <PartyMix

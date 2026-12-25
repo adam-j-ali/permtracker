@@ -731,7 +731,7 @@ def employer_page_slugs(db) -> set[str]:
     """Every slug an employer page answers to: the published entities and the
     live-only employers. A history row's fallback slug is neither."""
     return {str(r[0]) for r in rows_of(db.execute(
-        "SELECT slug FROM perm_entities WHERE kind = 'employer'"))} | live_only_slugs(db)
+        "SELECT slug FROM perm_entities WHERE kind = 'employer'"))} | set(live_only_names(db))
 
 
 def build_history_facets(db, occ_slug_by_code: dict[str, str]) -> int:
@@ -937,8 +937,10 @@ class EntityPages:
             if key:
                 keys[str(kind)].setdefault(str(key), str(slug))
         self.by_name = {k: SpacedKeyMap(v) for k, v in keys.items()}
+        for slug, name in live_only_names(db).items():
+            self.names.setdefault(("employer", slug), name)
         self.pages = {
-            "employer": {s for (k, s) in self.names if k == "employer"} | live_only_slugs(db),
+            "employer": {s for (k, s) in self.names if k == "employer"},
             "attorney": {s for (k, s) in self.names if k == "attorney"},
         }
         self.alias: dict[tuple[str, str], str] = {}
@@ -983,13 +985,15 @@ class EntityPages:
         return self.names.get((kind, slug))
 
 
-def live_only_slugs(db) -> set[str]:
+def live_only_names(db) -> dict[str, str]:
+    """The employers whose only page is their live-record one, by address, with the name that page shows."""
     try:
-        return {str(r[0]) for r in rows_of(db.execute("SELECT slug FROM perm_live_only_index"))}
+        return {str(slug): str(name or slug) for slug, name in rows_of(db.execute(
+            "SELECT slug, name FROM perm_live_only_index"))}
     except Exception as exc:  # noqa: BLE001 - a database without the live table
         if "no such table" not in str(exc).lower():
             raise
-        return set()
+        return {}
 
 
 def require_index(db, name: str) -> None:

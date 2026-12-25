@@ -129,6 +129,18 @@ def seed() -> Watched:
     return db
 
 
+def live_only_page_is_named() -> None:
+    """An employer whose only page is its live-record one is listed by its name, never by the page's address."""
+    db = seed()
+    db.conn.execute("CREATE TABLE perm_live_only_index (slug TEXT PRIMARY KEY, name TEXT NOT NULL)")
+    db.conn.execute("INSERT INTO perm_live_only_index VALUES ('epsilon-inc', 'Epsilon Inc.'), ('acme-inc', 'Acme, live')")
+    pages = iph.EntityPages(db)
+    check("a live-only page is found by its slug", pages.page("employer", "epsilon-inc", None) == "epsilon-inc")
+    check("a live-only page carries its name", pages.label("employer", "epsilon-inc") == "Epsilon Inc.",
+          repr(pages.label("employer", "epsilon-inc")))
+    check("a page in both keeps the published files' name", pages.label("employer", "acme-inc") == "ACME INC")
+
+
 def facets(db) -> dict:
     out: dict = {}
     for kind, slug, facet, pos, key, label, code, n, cert, den, total, fy_from, fy_to in db.conn.execute(
@@ -402,6 +414,8 @@ check("the busiest page wins a shared spelling, whatever its slug sorts like",
       pages.by_name["employer"].get(entity_key("ZETA INC")) == "zeta-inc",
       str(pages.by_name["employer"].get(entity_key("ZETA INC"))))
 check("every page is still known", ("employer", "aaa-zeta") in pages.names and ("attorney", "law-firm-llp") in pages.names)
+
+live_only_page_is_named()
 
 print(f"\n{len(FAILURES)} failed")
 raise SystemExit(1 if FAILURES else 0)

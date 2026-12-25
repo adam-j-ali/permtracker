@@ -70,6 +70,7 @@ export const FACILITY_TYPES: Record<string, string> = {
   FAMILY: "Family residential center",
   "FAMILY STAGING": "Family staging center",
   BOP: "Federal prison",
+  STATE: "State-run facility",
   OTHER: "Other",
 };
 
@@ -97,7 +98,7 @@ export function peakMonth(doc: IceDetentionDoc): IceMonth | null {
 const KEEP_UPPER = new Set([
   "ICE", "ERO", "CBP", "DHS", "US", "USA", "USMS", "BOP", "CDF", "SPC", "IPC", "CCA", "GEO", "CI", "CF", "CC", "CCF",
   "CDC", "DC", "FCI", "FDC", "MDC", "MCC", "USP", "IAH", "ICDC", "PD", "SO", "JDC", "LLC", "II", "III", "IV", "NW",
-  "NE", "SW", "SE", "STSI", "CBDC", "RGV", "DCJ",
+  "NE", "SW", "SE", "STSI", "CBDC", "CLIPC", "RGV", "DCJ",
 ]);
 const SMALL = new Set(["of", "and", "the", "at", "in", "for", "on", "de", "la", "del"]);
 
