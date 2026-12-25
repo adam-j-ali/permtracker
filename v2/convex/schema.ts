@@ -1939,6 +1939,8 @@ export default defineSchema({
     interview: v.optional(v.union(v.literal("held"), v.literal("waived"))),
     /** Who a held interview was for (lib INTERVIEW_FOR). Every save refuses it while INTERVIEW_FOR_OPEN is off. */
     interviewFor: v.optional(v.union(v.literal("own"), v.literal("family"))),
+    /** One interview covered the I-130 and the I-485 (lib INTERVIEW_COVERED). Every save refuses it while INTERVIEW_COVERED_OPEN is off. */
+    interviewCovered: v.optional(v.literal("both")),
     /** How biometrics went (lib BIOMETRICS_OUTCOMES). Every save refuses it while BIOMETRICS_OUTCOME_OPEN is off. */
     biometrics: v.optional(v.union(v.literal("attended"), v.literal("reused"), v.literal("waived"))),
     /** What the person did to move the case, sorted by day; each kind is checked against lib CONTACT_KINDS on save. */

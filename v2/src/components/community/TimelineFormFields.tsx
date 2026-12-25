@@ -7,6 +7,7 @@ import { PlusIcon, XIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { DateInput } from "@/components/forms/DateInput";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import {
   ACCOUNT_CODES,
   CATEGORIES,
@@ -28,8 +29,11 @@ import {
   H4_DATES,
   H4_EAD_ROUTES,
   I485_CENTERS,
+  INTERVIEW_COVERED,
+  INTERVIEW_COVERED_OPEN,
   INTERVIEW_FOR,
   INTERVIEW_FOR_OPEN,
+  takesInterviewCovered,
   INTERVIEW_OUTCOMES,
   MAX_CONTACTS,
   MAX_MORE_RFES,
@@ -612,6 +616,24 @@ function pickBiometrics(form: TimelineInput, set: Set, v: string): void {
 export function pickInterview(form: TimelineInput, set: Set, v: string | null): void {
   set("interview", v || null);
   if (v !== "held" && form.interviewFor) set("interviewFor", null);
+  if (v !== "held" && form.interviewCovered) set("interviewCovered", null);
+}
+
+/** One interview for the I-130 and the I-485: a tick on a held interview of a family-based case finishing in the US. */
+export function InterviewCoveredTick({ form, set, className }: { form: TimelineInput; set: Set; className?: string }) {
+  if (!INTERVIEW_COVERED_OPEN || !takesInterviewCovered(form)) return null;
+  const [both] = INTERVIEW_COVERED;
+  return (
+    <label className={cn("flex min-h-11 items-start gap-3 text-base", className)}>
+      <input
+        type="checkbox"
+        className="mt-1 size-5 shrink-0 accent-primary"
+        checked={form.interviewCovered === both.id}
+        onChange={(e) => set("interviewCovered", e.target.checked ? both.id : null)}
+      />{" "}
+      <span>{keepWhole(both.label)}</span>
+    </label>
+  );
 }
 
 /** Who a held interview was for: one person, or a whole family at one appointment. */
@@ -657,6 +679,7 @@ function Details({ uid, form, set, route }: { uid: string; form: TimelineInput; 
         onChange={(v) => pickInterview(form, set, v)}
       />{" "}
       <InterviewForPick uid={uid} form={form} set={set} />{" "}
+      <InterviewCoveredTick form={form} set={set} className="sm:col-span-2" />{" "}
       {route === "adjustment" ? <DetailDate uid={uid} id="officeMovedOn" form={form} set={set} /> : null}{" "}
       {route === "adjustment" ? <DetailDate uid={uid} id="cardArrivedOn" form={form} set={set} /> : null}
     </>

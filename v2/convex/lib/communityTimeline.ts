@@ -323,6 +323,17 @@ export type InterviewForId = (typeof INTERVIEW_FOR)[number]["id"];
  */
 export const INTERVIEW_FOR_OPEN = false as boolean;
 
+/** A tick on a held interview: USCIS often sees a marriage or family case's I-130 and I-485 at one appointment. */
+export const INTERVIEW_COVERED = [{ id: "both", label: "One interview covered both the I-130 and the I-485" }] as const;
+export type InterviewCoveredId = (typeof INTERVIEW_COVERED)[number]["id"];
+
+/** Whether a shared timeline may keep that tick. The Privacy Policy's "Timelines You Share" names it; on once that text is live. */
+export const INTERVIEW_COVERED_OPEN = false as boolean;
+
+/** Where the tick belongs: a family-based timeline finishing in the US whose interview was held. */
+export const takesInterviewCovered = (t: { category?: string | null; route?: string | null; interview?: string | null }): boolean =>
+  isFamilyCategory(t.category) && t.route !== "consular" && t.interview === "held";
+
 /**
  * How biometrics went, beside its date: only an appointment that was attended has one. USCIS can also waive the
  * appointment, or reuse fingerprints and a photo it already holds.
@@ -613,6 +624,8 @@ export interface TimelineInput {
   holdReason?: string | null;
   /** Who a held interview was for (INTERVIEW_FOR), taken only while INTERVIEW_FOR_OPEN is on. */
   interviewFor?: string | null;
+  /** One interview for the I-130 and the I-485 (INTERVIEW_COVERED), taken only while INTERVIEW_COVERED_OPEN is on. */
+  interviewCovered?: string | null;
   /** How biometrics went (BIOMETRICS_OUTCOMES), taken only while BIOMETRICS_OUTCOME_OPEN is on. */
   biometrics?: string | null;
   /** What the person did to move the case, as the form sends it. */
@@ -678,6 +691,7 @@ export interface TimelineFields {
   holdReason?: HoldReasonId;
   interview?: InterviewOutcomeId;
   interviewFor?: InterviewForId;
+  interviewCovered?: InterviewCoveredId;
   biometrics?: BiometricsOutcomeId;
   /** Sorted by day, exact repeats dropped. */
   contacts?: Contact[];
@@ -709,16 +723,16 @@ export const TIMELINE_TEXT_FIELDS = [
   "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome",
 ] as const satisfies readonly (keyof TimelineFields & keyof TimelineInput)[];
 
-export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | FigureDateId | WorkDetailField | "biometrics" | "interviewFor" | "holdReason";
+export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | FigureDateId | WorkDetailField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
 
 /**
  * The text fields a save takes, an edit reads back and the HTTP layer narrows: TIMELINE_TEXT_FIELDS, and the National
  * Visa Center's steps, how biometrics went, who the interview was for, an NIW or EB-1 timeline's details and the figure dates, each once its switch is on. The caller
  * passes the switch it imported, so a test can turn it.
  */
-export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates()): readonly TimelineTextField[] {
-  if (!open && !biometricsOpen && !workOpen && !interviewForOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
-  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : [])];
+export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN): readonly TimelineTextField[] {
+  if (!open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
+  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : [])];
 }
 
 /** The choice fields, each checked against its own list. */
@@ -730,6 +744,7 @@ export type TimelineChoiceField =
   | WorkDetailField
   | "interview"
   | "interviewFor"
+  | "interviewCovered"
   | "holdReason"
   | "biometrics"
   | "h4EadRoute"
@@ -770,6 +785,7 @@ export type TimelineProblem =
   | { code: "biometrics-held" }
   | { code: "interview-for-held" }
   | { code: "interview-for-waived" }
+  | { code: "interview-covered-held" }
   | { code: "biometrics-consular" }
   | { code: "contact-date" }
   | { code: "contact-kind" }
@@ -829,7 +845,7 @@ export function isoToday(now: number = Date.now()): string {
  * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
  * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates()): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN): ValidationResult {
   const out: TimelineFields = { public: input.public === true };
 
   const choices: [TimelineChoiceField, readonly { id: string }[], unknown, string][] = [
@@ -842,6 +858,7 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
     ["filedBy", FILERS, input.filedBy, "answer about who filed"],
     ["interview", INTERVIEW_OUTCOMES, input.interview, "interview answer"],
     ["interviewFor", INTERVIEW_FOR, input.interviewFor, "answer about who the interview was for"],
+    ["interviewCovered", INTERVIEW_COVERED, input.interviewCovered, "answer about what the interview covered"],
     ["holdReason", HOLD_REASONS, input.holdReason, "221(g) reason"],
     ["biometrics", BIOMETRICS_OUTCOMES, input.biometrics, "biometrics answer"],
     ["h4EadRoute", H4_EAD_ROUTES, input.h4EadRoute, "H-4 work permit route"],
@@ -865,6 +882,11 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   if (out.interviewFor !== undefined && !interviewForOpen) {
     return { ok: false, code: "interview-for-held", message: "A timeline can't keep who the interview was for yet." };
   }
+  if (out.interviewCovered !== undefined && !coveredOpen) {
+    return { ok: false, code: "interview-covered-held", message: "A timeline can't keep what the interview covered yet." };
+  }
+  // The tick is hidden once the road or the interview's answer changes, so one left from before is dropped, not refused.
+  if (!takesInterviewCovered(out)) delete out.interviewCovered;
   if (out.holdReason !== undefined && !takesHoldReason(figures)) {
     return { ok: false, code: "hold-reason-held", message: "A timeline can't keep a 221(g)'s reason yet." };
   }
@@ -1483,6 +1505,10 @@ export function familyInterviewShare(records: readonly TimelineRecord[]): { answ
   const told = records.filter((r) => r.hiddenAt === undefined && r.interview === "held" && r.interviewFor !== undefined);
   return { answered: told.length, family: told.filter((r) => r.interviewFor === "family").length };
 }
+
+/** How many timelines say one interview covered the I-130 and the I-485. A count alone: no tick says nothing. */
+export const coveredInterviews = (records: readonly TimelineRecord[]): number =>
+  records.filter((r) => r.hiddenAt === undefined && r.interviewCovered === "both").length;
 
 /**
  * Of the I-485s whose timeline says how biometrics went (an answer or a date), how many had none taken: a count of its

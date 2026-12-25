@@ -453,6 +453,16 @@ export function FamilyInterviewLine({ r }: { r: { answered: number; family: numb
   );
 }
 
+/** How many timelines say one interview covered the I-130 and the I-485, once METRIC_MIN_N do. */
+export function CoveredInterviewLine({ n }: { n: number | undefined }) {
+  if (!n || n < METRIC_MIN_N) return null;
+  return (
+    <p className="mt-3 max-w-3xl text-base leading-relaxed">
+      {keepWhole(`On ${n.toLocaleString("en-US")} family-based timelines, one interview covered both the I-130 and the I-485.`)}
+    </p>
+  );
+}
+
 /** Of the green cards that say how the interview went, how many came without one, once METRIC_MIN_N say. */
 export function InterviewLine({ r }: { r: { answered: number; waived: number } | null }) {
   if (!r || r.answered < METRIC_MIN_N) return null;

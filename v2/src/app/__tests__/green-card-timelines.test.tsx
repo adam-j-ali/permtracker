@@ -96,6 +96,14 @@ describe("/green-card-timelines", () => {
     expect(out).not.toContain("<table");
   });
 
+  it("counts the family timelines whose one interview covered both forms, only past the floor", async () => {
+    const board = boardOf(Array.from({ length: 26 }, (_, i) => rec(i)));
+    vi.mocked(queryStatic).mockResolvedValue({ ...board, coveredInterviews: 7 } as never);
+    expect(htmlText(await html())).toContain("On 7 family-based timelines, one interview covered both the I-130 and the I-485.");
+    vi.mocked(queryStatic).mockResolvedValue({ ...board, coveredInterviews: 2 } as never);
+    expect(htmlText(await html())).not.toContain("one interview covered both");
+  });
+
   it("opens with rows at the threshold and prints no exact PERM date", async () => {
     vi.mocked(queryStatic).mockResolvedValue(boardOf(Array.from({ length: 25 }, (_, i) => rec(i))) as never);
     const out = await html();

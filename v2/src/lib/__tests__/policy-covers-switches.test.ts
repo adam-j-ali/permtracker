@@ -415,6 +415,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("and whether biometrics or an interview was held, waived or reused"),
   },
   {
+    name: "INTERVIEW_COVERED_OPEN (one interview for the I-130 and the I-485, on a shared timeline)",
+    // Written before the switch is on, so the text stays whatever it says.
+    on: true,
+    heading: "Timelines You Share",
+    says: phrase("whether the interview was held or waived, and whether one interview covered both the I-130 and the I-485"),
+  },
+  {
     name: "INTERVIEW_FOR_OPEN (whether one interview saw a whole family, on a shared timeline)",
     on: INTERVIEW_FOR_OPEN,
     heading: "Timelines You Share",
