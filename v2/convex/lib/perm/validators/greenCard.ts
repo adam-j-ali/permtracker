@@ -279,11 +279,14 @@ function judge(input: GreenCardValidationInput): { result: ValidationResult; ear
   // card made only once the I-485 is approved or the person has entered on the immigrant visa; an asylee's I-485 only
   // after the grant.
   // A K-1 can ask for a work permit on arrival, before the I-485. An asylum applicant's is filed on the pending I-589
-  // or the grant (8 CFR 274a.12(a)(5), (c)(8); workPermitOnAsylum), and stays on the case once the I-485 is filed.
+  // or the grant (8 CFR 274a.12(a)(5), (c)(8); workPermitOnAsylum), and stays on the case once the I-485 is filed. Nor
+  // does their travel document need an I-485 (travelDocumentOnAsylum).
   if (input.case_basis !== 'k1' && input.case_basis !== 'asylum') {
     notBefore('V-GC-29', 'ead_filing_date', input.ead_filing_date, input.i485_filing_date, 'The work permit cannot be filed before the I-485 it rides on');
   }
-  notBefore('V-GC-29', 'ap_filing_date', input.ap_filing_date, input.i485_filing_date, 'The travel document cannot be filed before the I-485 it rides on');
+  if (input.case_basis !== 'asylum') {
+    notBefore('V-GC-29', 'ap_filing_date', input.ap_filing_date, input.i485_filing_date, 'The travel document cannot be filed before the I-485 it rides on');
+  }
   notBefore('V-GC-30', 'card_produced_date', input.card_produced_date, latest(input.i485_approval_date, input.us_entry_date), 'The card cannot be made before the I-485 was approved or before the entry to the US');
   if (input.case_basis === 'asylum') {
     notBefore('V-GC-31', 'i485_filing_date', input.i485_filing_date, input.asylum_decision_date, 'An asylee files the I-485 after asylum is granted, not before');

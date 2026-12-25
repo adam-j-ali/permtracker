@@ -119,6 +119,8 @@ describe("inquiryAsks: the posting each pending step reads", () => {
     const c = { caseBasis: "asylum", i589FilingDate: "2026-01-05", asylumOffice: "newark" };
     // Its work permit is category (c)(8): the (c)(9) posting is never asked for it.
     expect(inquiryAsks({ ...c, eadFilingDate: "2026-07-05" }, TODAY)).toEqual([]);
+    // Nor is the posting for a travel document asked for with an I-485.
+    expect(inquiryAsks({ ...c, apFilingDate: "2026-07-05" }, TODAY)).toEqual([]);
     expect(inquiryAsks(c, TODAY)).toEqual([]);
     expect(inquiryAsks({ caseBasis: "asylum", i589FilingDate: "2026-01-05", immigrationCourt: "newark" }, TODAY)).toEqual([]);
   });

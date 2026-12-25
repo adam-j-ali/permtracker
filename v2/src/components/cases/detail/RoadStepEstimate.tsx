@@ -7,6 +7,7 @@ import { longDate } from "@convex/lib/months";
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
 import { StepDaysTable } from "@/components/data/StepDaysTable";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { travelDocumentOnAsylum, workPermitOnAsylum } from "@convex/lib/perm/greenCard";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { needsStepFigures, roadStepFacts, roadStepLines } from "@/lib/caseRoadView";
 import { stepDayRows, type EstimateCaseDates, type ReportedGroupStep } from "@/lib/caseStepEstimates";
@@ -44,7 +45,9 @@ export function RoadStepEstimate({
   const fact = roadStepFacts(figures, caseData)[step];
   // The person's days so far beside people's, for a step people report: the I-485 brings its two permits.
   const theirs = client || Boolean(caseData.householdRole);
-  const rows = stepDayRows(REPORTED_AT[step] ?? [], figures, caseData as EstimateCaseDates, readerToday());
+  // What people reported is for papers filed with an I-485, never an asylum case's that came before it.
+  const reported = (REPORTED_AT[step] ?? []).filter((s) => !(s === "ead" && workPermitOnAsylum(caseData)) && !(s === "ap" && travelDocumentOnAsylum(caseData)));
+  const rows = stepDayRows(reported, figures, caseData as EstimateCaseDates, readerToday());
   if (!line && !fact && rows.length === 0) return null;
   return (
     <div className={cn("space-y-2 text-base", className)}>

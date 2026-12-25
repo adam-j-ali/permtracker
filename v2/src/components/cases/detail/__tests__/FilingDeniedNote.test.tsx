@@ -36,4 +36,16 @@ describe("what a denied filing says", () => {
     expect(said).toContain("The 30 days to file a request for a hearing ended on December 7, 2026");
     expect(said).not.toContain("has to receive");
   });
+
+  it("says a refugee travel document can be appealed on an asylum case, and that advance parole can't", () => {
+    const read = (caseBasis: string) => {
+      const { container, unmount } = render(<FilingDeniedNote caseData={{ caseBasis, apFilingDate: "2026-08-03", apDenialDate: "2026-12-10" }} of="ap" />);
+      const said = container.textContent ?? "";
+      unmount();
+      return said;
+    };
+    expect(read("asylum")).toContain("A denied refugee travel document can be appealed");
+    expect(read("asylum")).not.toContain("There's no appeal");
+    expect(read("employment")).toContain("There's no appeal");
+  });
 });

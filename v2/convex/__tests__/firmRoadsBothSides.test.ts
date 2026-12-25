@@ -37,7 +37,8 @@ const STAGES: Record<CaseBasis, readonly Facts[]> = {
   asylum: [
     { i589FilingDate: "2024-01-08", i589ReceiptNumber: "IOE0000000004" },
     { eadFilingDate: "2024-06-10", asylumInterviewDate: "2025-01-06" },
-    { asylumDecisionDate: "2025-02-03", i485FilingDate: "2026-02-09" },
+    { asylumDecisionDate: "2025-02-03", apFilingDate: "2025-03-03", apReceiptNumber: "IOE0000000013" },
+    { apApprovalDate: "2025-08-04", i485FilingDate: "2026-02-09" },
   ],
   tps: [
     { i821FilingDate: "2025-05-05", i821ReceiptNumber: "IOE0000000005", eadFilingDate: "2025-05-05" },

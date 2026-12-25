@@ -203,7 +203,7 @@ describe("/policy-changes", () => {
     const html = await render();
     expect(html).toMatch(/<h2[^>]*>Rules in the pipeline<\/h2>/);
     // The title is plain text, never a heading: published, it's also a heading in the Register list.
-    expect(html).toMatch(/<p[^>]*>Modernizing the Labor Market Test and Improving Protections for U\.S\. Workers in the PERM Immigrant Visa Program<\/p>/);
+    expect(html).toMatch(/<span[^>]*>Modernizing the Labor Market Test and Improving Protections for U\.S\. Workers in the PERM Immigrant Visa Program<\/span>/);
     expect(html).not.toMatch(/<h[1-6][^>]*>Modernizing the Labor Market Test/);
     expect(html).toContain("OIRA finished its review on Oct 23, 2026: &quot;Consistent with Change&quot;. Not yet in the Federal Register.");
     expect(html).toContain("Sep 14, 2026");
