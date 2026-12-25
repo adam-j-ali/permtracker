@@ -20,7 +20,7 @@ const STEP_MEANS: Record<string, string> = {
   Received: "USCIS has it, and its page shows no later step.",
   "Being processed": "USCIS's page says it's processing or “actively reviewing” it, without saying what that involves.",
   "Interview scheduled": "USCIS has set an interview.",
-  "Evidence sent back": "USCIS got the answer to its request for more evidence.",
+  "Evidence answered": "USCIS got the answer to its request for more evidence.",
   "Other waiting steps": "Fingerprints taken, a move to another office and other steps on the way.",
 };
 
@@ -29,7 +29,7 @@ export const STEP_TITLES: Readonly<Record<string, string>> = {
   Received: "Case Was Received and A Receipt Notice Was Sent",
   "Being processed": "USCIS Is currently Processing the Case",
   "Interview scheduled": "Interview Was Scheduled",
-  "Evidence sent back": "Response To USCIS' Request For Evidence Was Received",
+  "Evidence answered": "Response To USCIS' Request For Evidence Was Received",
 };
 
 /**

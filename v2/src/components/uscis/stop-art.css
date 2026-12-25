@@ -1,0 +1,42 @@
+/* The colours of a stop's flat picture (StopArt.tsx). A stop still ahead is the same drawing in grey. */
+.stop-art {
+  --art-ink: #141414;
+  --art-paper: #ffffff;
+  --art-blue: #0066ff;
+  --art-sky: #7db3ff;
+  --art-lime: #2ecc40;
+  --art-amber: #f2a531;
+  --art-sun: #ffd84d;
+  --art-red: #e8604a;
+  --art-stone: #d5d2c8;
+  --art-skin: #e9b68f;
+  --art-skin2: #8f5f43;
+}
+
+.stop-art-idle {
+  --art-ink: #8c8c8c;
+  --art-paper: #ffffff;
+  --art-blue: #dcdcdc;
+  --art-sky: #ececec;
+  --art-lime: #e2e2e2;
+  --art-amber: #e2e2e2;
+  --art-sun: #f0f0f0;
+  --art-red: #e2e2e2;
+  --art-stone: #ececec;
+  --art-skin: #f3f3f3;
+  --art-skin2: #dcdcdc;
+}
+
+.dark .stop-art-idle {
+  --art-ink: #8a8a8a;
+  --art-paper: #1a1a1a;
+  --art-blue: #3a3a3a;
+  --art-sky: #2c2c2c;
+  --art-lime: #383838;
+  --art-amber: #383838;
+  --art-sun: #2a2a2a;
+  --art-red: #383838;
+  --art-stone: #2c2c2c;
+  --art-skin: #262626;
+  --art-skin2: #3a3a3a;
+}

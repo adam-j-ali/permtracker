@@ -244,6 +244,7 @@ const STATUS_NEXT: Readonly<Record<string, string>> = {
   "Biometrics Appointment Was Scheduled": "Go on the day and time the notice gives, with the notice and a photo ID. If you can't, ask to move it in your USCIS online account at least 12 hours before.",
   "Interview Was Scheduled": "Go on the day and time the notice gives, with the notice, a photo ID and the original papers it lists.",
   "Case Was Updated To Show That No One Appeared for In-Person Processing": "Contact USCIS right away: a missed appointment can end the case. Write to the office on the notice to say why you missed it, with papers that show it.",
+  "Card Was Delivered To Me By The Post Office": "Check the name, the dates and the category on it. If anything is wrong, contact the USCIS Contact Center.",
   "Interview Cancelled": "Wait for USCIS to schedule the interview again. A new notice comes in the mail.",
   "Eligibility Notice Was Mailed": "Read the notice. The status alone doesn't say what it covers, and it isn't an approval.",
   "Interview Cancelled And Notice Ordered": "Watch the mail and your USCIS online account for the notice. It says what happens next.",

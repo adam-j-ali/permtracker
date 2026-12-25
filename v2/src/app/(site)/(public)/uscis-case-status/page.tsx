@@ -222,7 +222,12 @@ export default async function UscisCaseStatusPage({
         ])
       : [null, null, null];
   const monthDoc = asked ? null : await getMonthSoFar().catch(softFail("getMonthSoFar", null));
-  const road = visits && visits.visits.length > 1 ? receiptRoad(visits.visits) : null;
+  // A receipt we've seen at one status only has a timeline too: received, where it is, and what's ahead.
+  const road = visits && visits.visits.length > 1
+    ? receiptRoad(visits.visits)
+    : seen
+      ? receiptRoad([{ status: seen.status, grp: seen.grp, firstSeen: seen.since_on || null, lastSeen: seen.checked_on || null, uscOn: null }])
+      : null;
   // What "Save it to my road" carries: the receipt, with the form the sample read when it's one of the road's.
   const roadReceipt = watchable ? carriedReceipt(watchable, seen?.form) : null;
 
@@ -300,7 +305,7 @@ export default async function UscisCaseStatusPage({
       ) : null}
 
       {showSample && watchable ? <ReceiptStatusCard receipt={watchable} seen={seen} uscisUrl={USCIS_STATUS_URL} meaningHref={seen ? statusHref(nextDoc, seen.status) : null} /> : null}
-      {road && visits ? <ReceiptRoad road={road} form={seen?.form ?? null} source={visits.source} steps={stepTimes} /> : null}
+      {road ? <ReceiptRoad road={road} form={seen?.form ?? null} source={visits?.source ?? "moves"} steps={stepTimes} month={seen?.month || null} /> : null}
       {/* A premium status: what it means and where its clock stands, from every status the sample saw. */}
       {seen ? (
         <PremiumStatusCard
