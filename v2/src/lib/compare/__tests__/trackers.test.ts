@@ -202,7 +202,7 @@ describe("the PERM tracker comparison", () => {
 
     it("names the extension's reading of your own USCIS account only while it's switched on, as not in the store yet", () => {
       expect(/your own USCIS account/i.test(ours.uscis.note ?? "")).toBe(USCIS_READING_ENABLED);
-      if (USCIS_READING_ENABLED) expect(ours.uscis.note).toMatch(/Chrome Web Store soon/);
+      if (USCIS_READING_ENABLED) expect(ours.uscis.note).toMatch(/not on the Chrome Web Store yet/);
       expect(ours.uscis.note).toMatch(/decisions/);
     });
 

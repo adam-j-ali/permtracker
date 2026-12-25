@@ -33,7 +33,7 @@ const increasing = (xs: number[]) => xs.every((x, i) => i === 0 || x > xs[i - 1]
 describe("a city's, an industry's or a country's page", () => {
   it("opens on the name, its answer line, the case box, and three figures", () => {
     const src = detailPage();
-    expect(increasing(positions(src, ["<ProfileHeader", "answer={groupAnswer(", "<CaseNextStep", "<EntityStatCards"]))).toBe(true);
+    expect(increasing(positions(src, ["groupAnswer(", "<ProfileHeader", "answer={answerLine}", "<CaseNextStep", "<EntityStatCards"]))).toBe(true);
     expect(src).toContain('aria-label="Its record in three figures"');
     expect(src).toContain("groupFigures(g, series, partialFy)");
     // The old fourth figure (the years) and the grey tiles are gone from the view.
