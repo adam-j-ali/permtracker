@@ -10,7 +10,7 @@
 import "server-only";
 
 import { SITE_URL } from "@/lib/constants/site";
-import { normaliseFlagCaseNumber, normaliseRecordCaseNumber, type FlagProgram } from "@/lib/flagCaseNumber";
+import { normaliseFlagCaseNumber, normaliseRecordCaseNumber, type FlagCaseRef, type FlagProgram } from "@/lib/flagCaseNumber";
 import { isEntityKind, type EntityKind } from "@/lib/entityPayload";
 import { getEmployerMonths } from "@/lib/db/employerWait";
 import { spanFigures } from "@/lib/employerMonths";
@@ -19,7 +19,8 @@ import { withheldBySlug } from "@/lib/privacy/withheld";
 import { parseTimeFrame, type TimeFrame } from "@/lib/timeFrame";
 import { TIME_WORDS, monthsAsked } from "./timeAsked";
 import { summariseDays } from "@/lib/waitSummary";
-import { lookupCase } from "@/lib/db/caseLookup";
+import { lookupCase, lookupHeldCases, type HeldCase } from "@/lib/db/caseLookup";
+import type { FlagCaseRow, FlagDisclosedRow } from "@/lib/db/flagCases";
 import { one } from "@/lib/db/client";
 import { getEntityBySlug, getFreshness, getLiveBacklog } from "@/lib/db/publicData";
 import { entityPending } from "@/lib/db/entityDetail";
@@ -38,7 +39,15 @@ import { certifiedShare } from "./share";
 import { LOOKS_YEARLY_NOTE, looksYearly } from "@/lib/wageFormat";
 import { pwd } from "@/lib/db/pwdCases";
 import { lca } from "@/lib/db/lcaCases";
-import { lookupSeasonalPosting, lookupSeasonalRecord, seasonal } from "@/lib/db/seasonalCases";
+import {
+  lookupSeasonalPosting,
+  lookupSeasonalPostings,
+  lookupSeasonalRecord,
+  lookupSeasonalRecords,
+  seasonal,
+  type SeasonalPosting,
+  type SeasonalRecord,
+} from "@/lib/db/seasonalCases";
 import { getSeasonalWaiting } from "@/lib/db/seasonalBoard";
 import { getSeasonalCheck, getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { getH2bGroupTiming, h2bGroupOf } from "@/lib/db/h2bGroups";
@@ -127,88 +136,82 @@ export interface CaseRecord {
   } | null;
 }
 
-export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
-  if (input.length > 40) return bad("That isn't a case number.");
-  const ref = normaliseRecordCaseNumber(input);
-  if (!ref) {
-    return bad("That isn't a case number. PERM numbers look like G-100-26045-123456, prevailing wage P-100-..., H-1B I-200-....");
-  }
-  const url = `${SITE_URL}/perm-case-status?case=${encodeURIComponent(ref.caseNumber)}`;
-  const notFound: ReadResult<never> = {
+const caseUrl = (caseNumber: string) => `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
+
+const noRecordYet = (caseNumber: string): Extract<ReadResult<never>, { ok: false }> => ({
+  ok: false,
+  status: 404,
+  code: "not_found",
+  message:
+    "No record of this case yet. New filings are found nightly, and the case page on the site can ask DOL right now.",
+  url: caseUrl(caseNumber),
+});
+
+/** What a caller sent as a case number, read as one; or the refusal that says it isn't. */
+export function caseAsked(input: string): { ok: true; ref: FlagCaseRef } | Extract<ReadResult<never>, { ok: false }> {
+  const ref = input.length > 40 ? null : normaliseRecordCaseNumber(input);
+  if (ref) return { ok: true, ref };
+  return {
     ok: false,
-    status: 404,
-    code: "not_found",
+    status: 400,
+    code: "bad_request",
     message:
-      "No record of this case yet. New filings are found nightly, and the case page on the site can ask DOL right now.",
-    url,
+      input.length > 40
+        ? "That isn't a case number."
+        : "That isn't a case number. PERM numbers look like G-100-26045-123456, prevailing wage P-100-..., H-1B I-200-....",
   };
+}
 
-  if (ref.program === "perm") {
-    const r = await lookupCase(ref.caseNumber, { discover: false });
-    if (!r || (!r.live && !r.decided)) return notFound;
-    const d = r.decided;
-    return {
-      ok: true,
-      data: {
-        caseNumber: r.caseNumber,
-        program: "perm",
-        programName: PROGRAM_NAMES.perm,
-        status: r.live?.status ?? d?.status ?? null,
-        isFinal: r.live ? r.live.isFinal : true,
-        filingDate: r.live?.filingDate ?? d?.receivedDate ?? null,
-        employer: r.live?.employerName ?? d?.employerName ?? null,
-        jobTitle: r.live?.jobTitle ?? d?.jobTitle ?? null,
-        statusCheckedOn: stampDay(r.live?.lastCheckedAt),
-        decision: d
-          ? {
-              status: d.status,
-              receivedDate: d.receivedDate,
-              decisionDate: d.decisionDate,
-              daysToDecision: d.days,
-              occupation: d.socTitle,
-              worksiteState: d.state,
-              offeredWage: d.wage,
-            }
-          : null,
-        i140FileBy: i140LastDay(d?.status, d?.decisionDate),
-        queue: r.cohort
-          ? {
-              filingMonth: r.cohort.month,
-              casesFiledThatMonth: r.cohort.total,
-              decidedFromThatMonth: r.cohort.decided,
-              pendingFromThatMonth: r.cohort.sameMonthPending,
-              pendingFromEarlierMonths: r.cohort.aheadOfMonth,
-            }
-          : null,
-      },
-      meta: { source: DOL_SOURCE, asOf: stampDay(r.live?.lastCheckedAt) ?? d?.decisionDate ?? null, url },
-    };
-  }
+function permAnswer(r: HeldCase): ReadResult<CaseRecord> {
+  const d = r.decided;
+  return {
+    ok: true,
+    data: {
+      caseNumber: r.caseNumber,
+      program: "perm",
+      programName: PROGRAM_NAMES.perm,
+      status: r.live?.status ?? d?.status ?? null,
+      isFinal: r.live ? r.live.isFinal : true,
+      filingDate: r.live?.filingDate ?? d?.receivedDate ?? null,
+      employer: r.live?.employerName ?? d?.employerName ?? null,
+      jobTitle: r.live?.jobTitle ?? d?.jobTitle ?? null,
+      statusCheckedOn: stampDay(r.live?.lastCheckedAt),
+      decision: d
+        ? {
+            status: d.status,
+            receivedDate: d.receivedDate,
+            decisionDate: d.decisionDate,
+            daysToDecision: d.days,
+            occupation: d.socTitle,
+            worksiteState: d.state,
+            offeredWage: d.wage,
+          }
+        : null,
+      i140FileBy: i140LastDay(d?.status, d?.decisionDate),
+      queue: r.cohort
+        ? {
+            filingMonth: r.cohort.month,
+            casesFiledThatMonth: r.cohort.total,
+            decidedFromThatMonth: r.cohort.decided,
+            pendingFromThatMonth: r.cohort.sameMonthPending,
+            pendingFromEarlierMonths: r.cohort.aheadOfMonth,
+          }
+        : null,
+    },
+    meta: { source: DOL_SOURCE, asOf: stampDay(r.live?.lastCheckedAt) ?? d?.decisionDate ?? null, url: caseUrl(r.caseNumber) },
+  };
+}
 
-  const program = FLAG_PROGRAMS[ref.program];
+interface FlagParts {
+  row: FlagCaseRow | null;
+  disc: Omit<FlagDisclosedRow, "fiscalYear"> | null;
+  extra: SeasonalRecord | null;
+  posting: SeasonalPosting | null;
+}
+
+/** A wage request's, LCA's or seasonal case's answer, from the parts our records hold (at least one of them). */
+function flagAnswer(ref: FlagCaseRef & { program: Exclude<FlagProgram, "perm"> }, { row, disc, extra, posting }: FlagParts): ReadResult<CaseRecord> {
   const isSeasonal = ref.program === "seasonal";
-  // The published halves may fail on their own and the answer still stands on
-  // what was read, but a failure is never a 404: with nothing found and a read
-  // failed, this throws (a 500 the caller isn't charged for).
-  const failed: unknown[] = [];
-  const soft = <T,>(p: Promise<T>): Promise<T | null> =>
-    p.catch((err: unknown) => {
-      failed.push(err);
-      return null;
-    });
-  const [row, disc, extra, posting] = await Promise.all([
-    program.lookup(ref.caseNumber, { discover: false }),
-    soft(program.lookupDisclosed(ref.caseNumber)),
-    // The seasonal record adds what the shared reader doesn't select (the
-    // workers, the work period, the county) and covers the H-2B and CW-1 wage
-    // requests, which DOL publishes in its prevailing wage file instead.
-    isSeasonal ? soft(lookupSeasonalRecord(ref.caseNumber)) : Promise.resolve(null),
-    isSeasonal ? soft(lookupSeasonalPosting(ref.caseNumber)) : Promise.resolve(null),
-  ]);
-  if (!row && !disc && !extra && !posting) {
-    if (failed.length > 0) throw failed[0];
-    return notFound;
-  }
   return {
     ok: true,
     data: {
@@ -283,8 +286,97 @@ export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
         : {}),
       queue: null,
     },
-    meta: { source: DOL_SOURCE, asOf: stampDay(row?.lastCheckedAt) ?? disc?.decisionDate ?? null, url },
+    meta: { source: DOL_SOURCE, asOf: stampDay(row?.lastCheckedAt) ?? disc?.decisionDate ?? null, url: caseUrl(ref.caseNumber) },
   };
+}
+
+export async function readCase(input: string): Promise<ReadResult<CaseRecord>> {
+  const asked = caseAsked(input);
+  if (!asked.ok) return asked;
+  const { ref } = asked;
+  if (ref.program === "perm") {
+    const r = await lookupCase(ref.caseNumber, { discover: false });
+    return r && (r.live || r.decided) ? permAnswer(r) : noRecordYet(ref.caseNumber);
+  }
+
+  const program = FLAG_PROGRAMS[ref.program];
+  const isSeasonal = ref.program === "seasonal";
+  // The published halves may fail on their own and the answer still stands on
+  // what was read, but a failure is never a 404: with nothing found and a read
+  // failed, this throws (a 500 the caller isn't charged for).
+  const failed: unknown[] = [];
+  const soft = <T,>(p: Promise<T>): Promise<T | null> =>
+    p.catch((err: unknown) => {
+      failed.push(err);
+      return null;
+    });
+  const [row, disc, extra, posting] = await Promise.all([
+    program.lookup(ref.caseNumber, { discover: false }),
+    soft(program.lookupDisclosed(ref.caseNumber)),
+    // The seasonal record adds what the shared reader doesn't select (the
+    // workers, the work period, the county) and covers the H-2B and CW-1 wage
+    // requests, which DOL publishes in its prevailing wage file instead.
+    isSeasonal ? soft(lookupSeasonalRecord(ref.caseNumber)) : Promise.resolve(null),
+    isSeasonal ? soft(lookupSeasonalPosting(ref.caseNumber)) : Promise.resolve(null),
+  ]);
+  if (!row && !disc && !extra && !posting) {
+    if (failed.length > 0) throw failed[0];
+    return noRecordYet(ref.caseNumber);
+  }
+  return flagAnswer({ caseNumber: ref.caseNumber, program: ref.program }, { row, disc, extra, posting });
+}
+
+/**
+ * `readCase` for a short list of case numbers (the API's batch): the same answer for each, with every table read once
+ * for the whole list and DOL never asked. A number any failed read covers answers "unavailable", so a decision or a
+ * record is never left out in silence.
+ */
+export async function readCases(refs: readonly FlagCaseRef[]): Promise<Map<string, ReadResult<CaseRecord>>> {
+  const of = (program: FlagProgram) => refs.filter((r) => r.program === program).map((r) => r.caseNumber);
+  const none = { found: new Map<string, never>(), failed: new Set<string>() };
+  const seasonalOnes = of("seasonal");
+  const flag = async (program: "pwd" | "lca") => {
+    const numbers = of(program);
+    const [live, published] = await Promise.all([
+      FLAG_PROGRAMS[program].lookupMany(numbers),
+      FLAG_PROGRAMS[program].lookupDisclosedMany(numbers),
+    ]);
+    return { live, published };
+  };
+  const [permCases, pwdRead, lcaRead, seasonalLive, records, postings] = await Promise.all([
+    lookupHeldCases(of("perm")),
+    flag("pwd"),
+    flag("lca"),
+    seasonal.lookupMany(seasonalOnes),
+    // The one published row a seasonal case has is both halves of readCase's answer: `disc` and `extra`.
+    seasonalOnes.length ? lookupSeasonalRecords(seasonalOnes) : none,
+    seasonalOnes.length ? lookupSeasonalPostings(seasonalOnes) : none,
+  ]);
+  const flags = { pwd: pwdRead, lca: lcaRead, seasonal: { live: seasonalLive, published: records } };
+  const answer = ({ caseNumber: n, program }: FlagCaseRef): ReadResult<CaseRecord> => {
+    const reads = program === "perm" ? [permCases] : [flags[program].live, flags[program].published, postings];
+    if (reads.some((r) => r.failed.has(n))) {
+      return {
+        ok: false,
+        status: 503,
+        code: "unavailable",
+        message: "Our records couldn't be read for this number just now. Try it again in a minute.",
+        url: caseUrl(n),
+      };
+    }
+    if (program === "perm") {
+      const held = permCases.found.get(n);
+      return held ? permAnswer(held) : noRecordYet(n);
+    }
+    const parts: FlagParts = {
+      row: flags[program].live.found.get(n) ?? null,
+      disc: flags[program].published.found.get(n) ?? null,
+      extra: records.found.get(n) ?? null,
+      posting: postings.found.get(n) ?? null,
+    };
+    return parts.row || parts.disc || parts.extra || parts.posting ? flagAnswer({ caseNumber: n, program }, parts) : noRecordYet(n);
+  };
+  return new Map(refs.map((ref) => [ref.caseNumber, answer(ref)]));
 }
 
 /* ------------------------------------------------------------------ */

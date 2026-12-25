@@ -195,10 +195,10 @@ export async function usageFor(account: string, now = new Date()): Promise<{ tod
   return { today: t.today + u.today, month: t.month + u.month };
 }
 
-/** Count one call. Returns at once; the write happens within a few seconds. */
-export function countCall(account: string, keyId: string, now = new Date()): void {
+/** Count one call, or several at once (a negative number gives calls back). The write happens within a few seconds. */
+export function countCall(account: string, keyId: string, now = new Date(), calls = 1): void {
   const k = `${account}\t${keyId}\t${utcDay(now)}`;
-  pending.set(k, (pending.get(k) ?? 0) + 1);
+  pending.set(k, (pending.get(k) ?? 0) + calls);
   pendingLast.set(k, Math.max(pendingLast.get(k) ?? 0, now.getTime()));
   schedule();
 }
@@ -214,6 +214,28 @@ export async function checkAllowance(account: string, plan: ApiPlan, now = new D
   if (u.month >= plan.perMonth) return { ok: false, which: "month", ...u, retryAfter: reset.month };
   if (u.today >= plan.perDay) return { ok: false, which: "day", ...u, retryAfter: reset.day };
   return { ok: true, ...u };
+}
+
+export type ChargeVerdict =
+  | { ok: true; today: number; month: number }
+  | { ok: false; which: "day" | "month"; left: number; retryAfter: number };
+
+/**
+ * Charge several calls at once, all or none: refused, and nothing counted, when the plan's month or day has fewer left.
+ * The check and the count run with nothing awaited between them, so two requests in this copy can't spend the same calls.
+ */
+export async function chargeCalls(account: string, keyId: string, plan: ApiPlan, calls: number, now = new Date()): Promise<ChargeVerdict> {
+  await usageFor(account, now);
+  const day = utcDay(now);
+  const t = totals.get(account);
+  const u = unwritten(account, day);
+  const today = (t?.day === day ? t.today : 0) + u.today;
+  const month = (t?.day === day ? t.month : 0) + u.month;
+  const reset = resetsIn(now);
+  if (month + calls > plan.perMonth) return { ok: false, which: "month", left: Math.max(0, plan.perMonth - month), retryAfter: reset.month };
+  if (today + calls > plan.perDay) return { ok: false, which: "day", left: Math.max(0, plan.perDay - today), retryAfter: reset.day };
+  countCall(account, keyId, now, calls);
+  return { ok: true, today: today + calls, month: month + calls };
 }
 
 /** Per key and calendar minute, in this copy of the site. */

@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, Sequence
 
 __all__ = ["PermTracker", "PermTrackerError", "Answer", "CsvExport", "Usage", "verify_webhook", "WEBHOOK_EVENTS",
            "EXPORT_KINDS", "DEFAULT_BASE_URL", "__version__"]
@@ -177,6 +177,12 @@ class PermTracker:
         if not CASE_RE.match(n):
             raise PermTrackerError(400, "bad_case_number", f'"{case_number}" isn\'t a DOL case number (like G-100-26045-123456).')
         return self.get("/cases/" + urllib.parse.quote(n), {"live": 1} if live else None)
+
+    def cases(self, case_numbers: Sequence[str]) -> Answer:
+        """Up to 25 DOL cases in one request, any mix of programs: data["cases"] has one entry a number, in the order
+        sent, each with the case or its own error. A number sent twice is answered once (repeatOf). Each different
+        number counts as one call against the day and the month. DOL is never asked live."""
+        return self.request("/cases/batch", method="POST", payload={"caseNumbers": list(case_numbers)})
 
     def estimate(self, case: Optional[str] = None, filed: Optional[str] = None) -> Answer:
         """When a pending PERM case is likely to be decided: by case number or filing date (YYYY-MM-DD)."""

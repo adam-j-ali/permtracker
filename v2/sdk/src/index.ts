@@ -260,6 +260,26 @@ export const WEBHOOK_EVENTS = [
 ] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
 
+/** Several cases asked for at once: one entry a number, in the order sent. */
+export interface CaseBatch {
+  cases: {
+    /** The number as sent. */
+    asked: string;
+    /** The case number it was read as; null when it isn't one. */
+    caseNumber: string | null;
+    case: CaseRecord | null;
+    /** The day this case's data is true for. */
+    asOf: string | null;
+    url: string | null;
+    /** Why this number has no case: bad_request, not_found or unavailable (try that one again). */
+    error: { code: string; message: string } | null;
+    /** A number sent twice: the place in this list, from 0, of the entry that answers it. */
+    repeatOf: number | null;
+  }[];
+  /** Calls this request used. */
+  counted: number;
+}
+
 /** The last status PERM Tracker saw for one USCIS receipt number. The number itself isn't repeated. */
 export interface ReceiptStatus {
   /** False when the number hasn't been checked, which says nothing about whether the case exists. */
@@ -511,6 +531,15 @@ export class PermTracker {
       return Promise.reject(new PermTrackerError(400, "bad_case_number", `"${caseNumber}" isn't a DOL case number (like G-100-26045-123456).`, null, null));
     }
     return this.get(`/cases/${encodeURIComponent(n)}`, options.live ? { live: 1 } : {});
+  }
+
+  /**
+   * Up to 25 DOL cases in one request, any mix of programs: one entry a number, in the order sent, each the case or
+   * its own `error`. A number sent twice is answered once (`repeatOf`). Each different number counts as one call
+   * against the day and the month. DOL is never asked live.
+   */
+  cases(caseNumbers: readonly string[]): Promise<Answer<CaseBatch>> {
+    return this.request("/cases/batch", { method: "POST", body: { caseNumbers } });
   }
 
   /** When a pending PERM case is likely to be decided: by case number, or by filing date. */

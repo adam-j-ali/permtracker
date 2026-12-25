@@ -9,6 +9,7 @@ import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { flagFilingDay } from "@convex/lib/filingDay";
 import { LIVE_SEARCH_MAX, narrowingClauses } from "./cases";
 import { askDol, logBudgetRefusal, underDailyBudget, type DiscoveryMiss } from "./caseDiscovery";
+import type { ManyRead } from "./caseLookup";
 import { withFirmPages } from "./entityLinks";
 import { laterDate } from "./sweepCoverage";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
@@ -541,6 +542,10 @@ export interface FlagProgram {
   getSummary: () => Promise<FlagSummary | null>;
   /** DOL's decided record from the quarterly file, or null (no file, or not in it). */
   lookupDisclosed: (input: string) => Promise<FlagDisclosedRow | null>;
+  /** `lookup` without asking DOL, for a short list of normalised numbers in one read. */
+  lookupMany: (numbers: readonly string[]) => Promise<ManyRead<FlagCaseRow>>;
+  /** `lookupDisclosed` for a short list of normalised numbers, each table read once. */
+  lookupDisclosedMany: (numbers: readonly string[]) => Promise<ManyRead<FlagDisclosedRow>>;
   /** Decided cases under an employer prefix, newest received first. Empty without a file. */
   searchDisclosed: (args: SearchFlagArgs) => Promise<FlagDisclosedRow[]>;
   getDisclosureSummary: () => Promise<FlagDisclosureSummary | null>;
@@ -775,6 +780,44 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
     return old ? (await withFirmPages([toDisclosed(old)]))[0]! : null;
   };
 
+  const among = (numbers: readonly string[]) => `case_number IN (${numbers.map(() => "?").join(", ")})`;
+  const unread = <T,>(what: string, numbers: readonly string[], err: unknown): ManyRead<T> => {
+    console.error(`[${config.key}Cases] ${what} not read for a list:`, err instanceof Error ? err.message : err);
+    return { found: new Map(), failed: new Set(numbers) };
+  };
+
+  const lookupMany = async (numbers: readonly string[]): Promise<ManyRead<FlagCaseRow>> => {
+    if (numbers.length === 0) return { found: new Map(), failed: new Set() };
+    try {
+      const got = await rows<FlagDbRow>(`SELECT ${FLAG_COLS} FROM ${table} WHERE ${among(numbers)}`, [...numbers]);
+      return { found: new Map((await datedBySweep(got.map(toFlagRow))).map((r) => [r.caseNumber, r])), failed: new Set() };
+    } catch (err) {
+      return unread("live rows", numbers, err);
+    }
+  };
+
+  // The order lookupDisclosed reads in: the current file, the program's rows in its other file, then the older files,
+  // each asked only for the numbers still missing.
+  const lookupDisclosedMany = async (numbers: readonly string[]): Promise<ManyRead<FlagDisclosedRow>> => {
+    const found = new Map<string, FlagDisclosedRow>();
+    if (!disclosureTable || numbers.length === 0) return { found, failed: new Set() };
+    const missing = () => numbers.filter((n) => !found.has(n));
+    const read = async (from: string, own?: string) => {
+      const ask = missing();
+      if (ask.length === 0) return;
+      const got = await rows<DisclosedDbRow>(`SELECT ${DISCLOSED_COLS} FROM ${from} WHERE ${among(ask)}${own ? ` AND ${own}` : ""}`, [...ask]);
+      for (const r of await withFirmPages(got.map(toDisclosed))) found.set(r.caseNumber, r);
+    };
+    try {
+      await read(disclosureTable);
+      if (config.disclosureExtra) await read(config.disclosureExtra.table, config.disclosureExtra.own());
+      if (historyTable) await fromHistory(() => read(historyTable), undefined);
+      return { found, failed: new Set() };
+    } catch (err) {
+      return { found, failed: unread("published rows", missing(), err).failed };
+    }
+  };
+
   const searchDisclosed = async (args: SearchFlagArgs): Promise<FlagDisclosedRow[]> => {
     if (!disclosureTable) return [];
     const scope = employerScope(args);
@@ -912,7 +955,9 @@ export function makeFlagProgram(config: FlagProgramConfig): FlagProgram {
     search,
     list,
     getSummary,
+    lookupMany,
     lookupDisclosed,
+    lookupDisclosedMany,
     searchDisclosed,
     getDisclosureSummary,
   };

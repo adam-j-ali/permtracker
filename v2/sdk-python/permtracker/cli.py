@@ -19,6 +19,7 @@ from . import EXPORT_KINDS, WEBHOOK_EVENTS, PermTracker, PermTrackerError, __ver
 
 COMMANDS = {
     "case": "one case: PERM (G-), wage request (P-), LCA (I-), H-2A, H-2B, CW-1",
+    "cases": "up to 25 cases in one request, each counted as one call",
     "receipt": "the last status we saw for one USCIS receipt: your own case, or one whose owner asked you to check it",
     "estimate": "when a pending PERM case is likely to be decided (a number, or --filed YYYY-MM-DD)",
     "find": "a case without its number, from any of: an employer, --job <words>, --firm <name>, --filed YYYY-MM-DD for one day or --from and --to for a range (--program pwd, lca or seasonal)",
@@ -135,6 +136,9 @@ def run(argv: list) -> int:
     if c == "export":
         return run_export(pt, a)
     if c == "case": ans = pt.case(need("a case number"), live=a.live)
+    elif c == "cases":
+        need("one or more case numbers")
+        ans = pt.cases(a.args)
     elif c == "receipt": ans = pt.receipt_status(need("a USCIS receipt number"))
     elif c == "estimate": ans = pt.estimate(filed=a.filed) if a.filed else pt.estimate(case=need("a case number, or --filed YYYY-MM-DD"))
     elif c == "find":

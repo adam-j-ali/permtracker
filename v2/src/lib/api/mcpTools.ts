@@ -78,7 +78,7 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     name: "get_case",
     title: "Get a case by its number",
     description:
-      `${W.getCase} A pending PERM case adds its place in the queue. Not for USCIS receipt numbers${RECEIPTS ? ": those are get_receipt_status" : ""}.`,
+      `${W.getCase} One number a call. A pending PERM case adds its queue place. Not for USCIS receipts${RECEIPTS ? ": those are get_receipt_status" : ""}.`,
     ops: { getCase: {} },
     example: { caseNumber: "G-100-26045-123456" },
   },

@@ -41,6 +41,7 @@ import { PermTracker } from "permtracker";
 
 const pt = new PermTracker({ apiKey: process.env.PERMTRACKER_API_KEY });
 const { data } = await pt.case("G-100-26045-123456");
+const many = await pt.cases(["G-100-26045-123456", "P-100-26045-123456"]); // up to 25 in one request
 console.log(data.status);
 
 await pt.wageLevels("15-1252", "TX");

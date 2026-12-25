@@ -97,6 +97,14 @@ webhook modules send are, under [Webhook events](#webhook-events).
 > table `uscis_chart_months`, read from USCIS's notice once a day since October 2026
 > (`scripts/ingest_uscis_charts.py`). Older months are pictures on USCIS's page and aren't held.
 >
+> **Many case numbers at once (1.25.0).** `POST /v1/cases/batch` with `{"caseNumbers": [...]}`, 1 to 25 of any program
+> (`src/lib/api/caseBatch.ts`), answers one entry a number in the order sent: the case `GET /v1/cases/{caseNumber}`
+> gives, or that endpoint's own error. Both are shaped by the same functions in `src/lib/api/reads.ts`, and
+> `caseBatch.test.ts` compares them. Each distinct case number is one call against the day and month, charged before the
+> read, all or none (`chargeCalls` in `src/lib/api/usage.ts`); the request is one call against the minute. A number a
+> failed read covers answers `unavailable` and is given back. The reads are key lists, so a batch of 25 sends the same
+> number of statements as a batch of one of each program. It never asks DOL live, and there's no assistants' tool.
+>
 > **One receipt number's last status (built, not offered yet).** `POST /v1/uscis/receipt-status` with
 > `{"receipt": "..."}` answers through `getReceiptLastStatus` (`src/lib/api/receiptStatus.ts`), and so does the
 > assistants' `get_receipt_status`, with a key. The number is never in an address, a log line, an error, the answer or a

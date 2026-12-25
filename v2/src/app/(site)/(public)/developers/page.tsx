@@ -416,7 +416,7 @@ export default function DevelopersPage() {
                           <span className="mt-1 block">{keepWhole(e.description)}</span>{" "}
                           <span className="mt-1 block text-soft">
                             {e.keyless ? "No key." : e.scope ? `Needs the ${e.scope} scope.` : "Needs a key."}{" "}
-                            {e.counted ? "Counted." : "Not counted."}
+                            {e.counted ? (e.countedAs ?? "Counted.") : "Not counted."}
                           </span>{" "}
                         </td>
                         {/* An example is an address to copy, so a form name in it (I-485) can't break at its hyphen, and a

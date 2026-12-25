@@ -177,6 +177,7 @@ const ISOLATED_UNIT_FILES = [
   // Added 2026-10-02. The API layer's tests mock the database client, the
   // key check and the reads; isolated so no neighbour inherits those mocks.
   // Added 2026-12-25: the receipt lookup with its switch on and off; the registry reads the switch as it loads.
+  "src/lib/api/__tests__/caseBatch.test.ts",
   "src/lib/api/__tests__/receiptStatus.test.ts",
   "src/lib/api/__tests__/receiptStatusClosed.test.ts",
   "src/lib/api/__tests__/usage.test.ts",

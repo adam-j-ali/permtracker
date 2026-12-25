@@ -45,6 +45,7 @@ from permtracker import PermTracker
 
 pt = PermTracker()    # reads PERMTRACKER_API_KEY
 answer = pt.case("G-100-26045-123456")
+many = pt.cases(["G-100-26045-123456", "P-100-26045-123456"])  # up to 25 in one request
 print(answer.data["status"])
 
 pt.wage_levels("15-1252", "TX")

@@ -33,6 +33,7 @@ Usage: permtracker <command> [arguments] [--json] [--key <key>]
   find [employer]          a case without its number, from any of: the employer, --job <words>, --firm <name>,
                            and --filed <date> for one day or --from <date> --to <date> for a range;
                            --program pwd, lca or seasonal (perm by default)
+  cases <number> ...       up to 25 cases in one request, each counted as one call
   receipt <number>         the last status we saw for one USCIS receipt: your own case,
                            or one whose owner asked you to check it
   queue                    DOL's processing times and the pending queue
@@ -222,6 +223,7 @@ export async function run(argv: string[]): Promise<number> {
   let answer: Answer<unknown>;
   switch (p.command) {
     case "case": answer = await pt.case(need(a, "a case number"), { live: p.live }); break;
+    case "cases": need(a, "one or more case numbers"); answer = await pt.cases(a); break;
     case "receipt": answer = await pt.receiptStatus(need(a, "a USCIS receipt number")); break;
     case "estimate":
       answer = p.filed ? await pt.estimate({ filed: p.filed }) : await pt.estimate({ case: need(a, "a case number, or --filed YYYY-MM-DD") });

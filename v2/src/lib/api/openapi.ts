@@ -36,6 +36,7 @@ import { FINDER_PROGRAMS } from "@/lib/caseFinder";
 import { FINDER_SORTS } from "@/lib/finderQuery";
 
 import { API_BASE, DEVELOPERS_URL, MCP_URL, STATUS_URL } from "./addresses";
+import { CASE_BATCH_MAX, CaseBatchBody, CaseBatchSchema, batchEntries } from "./caseBatchShape";
 import { API_ERRORS, errorAnchor, errorsWithStatus } from "./errors";
 import {
   AccuracySchema,
@@ -69,7 +70,7 @@ import {
 } from "./figureSchemas";
 import { receiptLookupOpen } from "./receiptLookupOpen";
 import { SAMPLE_RECEIPT_META, SAMPLE_RECEIPT_STATUS } from "./receiptStatusWords";
-import { sandboxAnswer } from "./sandbox";
+import { SANDBOX_SOURCE, sandboxAnswer, sandboxCase } from "./sandbox";
 import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import {
   CaseSchema,
@@ -94,7 +95,7 @@ import {
 import { ASSISTANT_TOOLS, toolFor } from "./mcpTools";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.24.0";
+export const API_VERSION = "1.25.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -169,6 +170,8 @@ export interface EndpointDoc {
   scope?: "export" | "live_lookup" | "webhooks";
   /** Its route gives a sandbox key its own answer rather than the shared samples. */
   sandboxOwn?: boolean;
+  /** How the call is counted, when it isn't "one call". */
+  countedAs?: string;
   /** A POST's JSON body. */
   body?: { description: string; schema: z.ZodType; example: Record<string, unknown> };
   /** The answer's `data`: its schema, and an example that the tests hold to the schema. */
@@ -195,6 +198,16 @@ function sample(pathAndQuery: string, params: Record<string, string> = {}): { ex
   if (!r.ok) throw new Error(`openapi: the sandbox has no sample for ${pathAndQuery}`);
   return { example: r.data, meta: r.meta };
 }
+
+/** The batch's example: a pending case, the same number again, and a number the sandbox doesn't hold. */
+const BATCH_SAMPLE = ["G-100-26000-000101", "G-100-26000-000101", "G-100-26000-000999"];
+const batchSample = {
+  cases: batchEntries(
+    BATCH_SAMPLE.map((n) => ({ asked: n, ref: { caseNumber: n, program: "perm" as const }, refusal: null })),
+    new Map(BATCH_SAMPLE.map((n) => [n, sandboxCase(n)])),
+  ),
+  counted: 0,
+};
 
 const NAME_Q: ParamDoc = { name: "q", in: "query", required: true, description: "2 to 120 characters of the name.", example: "acme", minLength: 2, maxLength: 120 };
 const LIMIT: ParamDoc = { name: "limit", in: "query", required: false, description: "Results to return, 1 to 100.", example: 25, type: "integer", minimum: 1, maximum: 100, default: 25 };
@@ -478,6 +491,29 @@ export const ALL_ENDPOINTS: readonly EndpointDoc[] = [
     counted: true,
     response: { schema: CaseSchema, schemaName: "Case", ...sample("/cases/G-100-26000-000101", { caseNumber: "G-100-26000-000101" }) },
     tool: { title: "Get a case by its number" },
+  },
+  {
+    id: "getCases",
+    tag: "Cases",
+    path: "/cases/batch",
+    method: "POST",
+    summary: "Get up to 25 cases by their numbers",
+    description:
+      `Up to ${CASE_BATCH_MAX} DOL case numbers in one request, any mix of PERM, prevailing wage, H-1B LCA, H-2A, H-2B and CW-1. The answer has one entry for each number, in the order sent: the case exactly as GET /cases/{caseNumber} gives it, or that endpoint's own error for that number, so one bad number doesn't fail the rest. A number sent twice is answered once, and the second entry's repeatOf points to the first. A batch reads our records only and never asks DOL live: for a number we don't hold yet, use GET /cases/{caseNumber}?live=1.`,
+    example: "/cases/batch",
+    params: [
+      { name: "caseNumbers", in: "body", required: true, description: `1 to ${CASE_BATCH_MAX} case numbers, as DOL prints them.`, example: `["G-100-26045-123456", "P-100-26045-123456"]` },
+    ],
+    counted: true,
+    countedAs:
+      "Each different case number counts as one call against the day and the month, and the request as one call against the minute. With fewer calls left than numbers sent, the whole request is refused and nothing is counted. A number that isn't a case number, or that couldn't be read, isn't counted.",
+    sandboxOwn: true,
+    body: {
+      description: `caseNumbers: 1 to ${CASE_BATCH_MAX} DOL case numbers, and nothing else.`,
+      schema: CaseBatchBody,
+      example: { caseNumbers: BATCH_SAMPLE },
+    },
+    response: { schema: CaseBatchSchema, schemaName: "CaseBatch", example: batchSample, meta: { source: SANDBOX_SOURCE, asOf: null, url: "https://permtracker.app/perm-case-status" } },
   },
   {
     id: "findCases",
@@ -1453,7 +1489,7 @@ export function openApiDocument(): Record<string, unknown> {
     const isHealth = e.id === "getHealth";
     const notes = [
       e.keyless ? "No key needed." : e.scope ? `Needs a key with the ${e.scope} scope.` : "Needs a key.",
-      e.counted ? "Counted as one call." : "Not counted against the plan's allowance.",
+      e.counted ? (e.countedAs ?? "Counted as one call.") : "Not counted against the plan's allowance.",
       e.tool ? `Also offered to AI assistants as ${toolCallWords(e.id)} at ${MCP_URL}.` : "",
     ].filter(Boolean);
     const op = {

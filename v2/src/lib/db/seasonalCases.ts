@@ -2,7 +2,8 @@ import "server-only";
 import { SEASONAL_NUMBER_RE } from "@/lib/flagCaseNumber";
 import { isSeasonalApplication, isSeasonalWageRequest } from "@/lib/seasonalForms";
 import { seasonalWageRequestSql } from "@/lib/wageRequestRanges";
-import { one } from "./client";
+import type { ManyRead } from "./caseLookup";
+import { one, rows } from "./client";
 import { makeFlagProgram, parseDisclosureSummaryDoc, type FlagDisclosureSummary } from "./flagCases";
 import { softFail } from "@/lib/softRead";
 import { SEASONAL_FINAL_STATUSES } from "@/lib/seasonalStatuses";
@@ -97,6 +98,34 @@ const BASE_COLS =
   "soc_code, soc_title, naics, wage, wage_unit, worksite_city, worksite_state, attorney_name, attorney_slug, " +
   "visa_class, source_file";
 
+const APPLICATION_COLS = `${BASE_COLS}, workers, workers_certified, begin_date, end_date, worksite_county`;
+
+const toSeasonalRecord = (r: RecordRow): SeasonalRecord => ({
+  caseNumber: String(r.case_number),
+  status: String(r.case_status ?? ""),
+  receivedDate: str(r.received_date),
+  decisionDate: str(r.decision_date),
+  employerName: str(r.employer_name),
+  employerSlug: str(r.employer_slug),
+  jobTitle: str(r.job_title),
+  socCode: str(r.soc_code),
+  socTitle: str(r.soc_title),
+  naics: str(r.naics),
+  wage: num(r.wage),
+  wageUnit: str(r.wage_unit),
+  workers: num(r.workers),
+  workersCertified: num(r.workers_certified),
+  beginDate: str(r.begin_date),
+  endDate: str(r.end_date),
+  worksiteCity: str(r.worksite_city),
+  worksiteCounty: str(r.worksite_county),
+  worksiteState: str(r.worksite_state),
+  attorneyName: str(r.attorney_name),
+  attorneySlug: str(r.attorney_slug),
+  visaClass: str(r.visa_class),
+  sourceFile: str(r.source_file),
+});
+
 export async function lookupSeasonalRecord(caseNumber: string): Promise<SeasonalRecord | null> {
   const cn = normaliseSeasonalCaseNumber(caseNumber);
   if (!cn) return null;
@@ -105,37 +134,11 @@ export async function lookupSeasonalRecord(caseNumber: string): Promise<Seasonal
   if (!application && !wageRequest) return null;
   const r = application
     ? await one<RecordRow>(
-        `SELECT ${BASE_COLS}, workers, workers_certified, begin_date, end_date, worksite_county ` +
-          "FROM seasonal_cases WHERE case_number = ?",
+        `SELECT ${APPLICATION_COLS} FROM seasonal_cases WHERE case_number = ?`,
         [cn],
       ).catch(softFail("seasonalCases.one", null))
     : await one<RecordRow>(`SELECT ${BASE_COLS} FROM pwd_cases WHERE case_number = ?`, [cn]).catch(softFail("seasonalCases.one", null));
-  if (!r) return null;
-  return {
-    caseNumber: String(r.case_number),
-    status: String(r.case_status ?? ""),
-    receivedDate: str(r.received_date),
-    decisionDate: str(r.decision_date),
-    employerName: str(r.employer_name),
-    employerSlug: str(r.employer_slug),
-    jobTitle: str(r.job_title),
-    socCode: str(r.soc_code),
-    socTitle: str(r.soc_title),
-    naics: str(r.naics),
-    wage: num(r.wage),
-    wageUnit: str(r.wage_unit),
-    workers: num(r.workers),
-    workersCertified: num(r.workers_certified),
-    beginDate: str(r.begin_date),
-    endDate: str(r.end_date),
-    worksiteCity: str(r.worksite_city),
-    worksiteCounty: str(r.worksite_county),
-    worksiteState: str(r.worksite_state),
-    attorneyName: str(r.attorney_name),
-    attorneySlug: str(r.attorney_slug),
-    visaClass: str(r.visa_class),
-    sourceFile: str(r.source_file),
-  };
+  return r ? toSeasonalRecord(r) : null;
 }
 
 /**
@@ -172,41 +175,74 @@ export interface SeasonalPosting {
   acceptedDate: string | null;
 }
 
+const POSTING_COLS =
+  "case_number, feed, employer_name, employer_city, employer_state, job_title, soc_code, soc_title, naics, " +
+  "workers, workers_foreign, begin_date, end_date, wage, wage_unit, " +
+  "worksite_city, worksite_county, worksite_state, job_order_number, pwd_number, submitted_date, accepted_date";
+const POSTED_RE = /^(?:H-300|H-400|JO-A-300)-/;
+
+const toSeasonalPosting = (r: RecordRow): SeasonalPosting => ({
+  caseNumber: String(r.case_number),
+  feed: String(r.feed ?? ""),
+  employerName: str(r.employer_name),
+  employerCity: str(r.employer_city),
+  employerState: str(r.employer_state),
+  jobTitle: str(r.job_title),
+  socCode: str(r.soc_code),
+  socTitle: str(r.soc_title),
+  naics: str(r.naics),
+  workers: num(r.workers),
+  workersForeign: num(r.workers_foreign),
+  beginDate: str(r.begin_date),
+  endDate: str(r.end_date),
+  wage: num(r.wage),
+  wageUnit: str(r.wage_unit),
+  worksiteCity: str(r.worksite_city),
+  worksiteCounty: str(r.worksite_county),
+  worksiteState: str(r.worksite_state),
+  jobOrderNumber: str(r.job_order_number),
+  pwdNumber: str(r.pwd_number),
+  submittedDate: str(r.submitted_date),
+  acceptedDate: str(r.accepted_date),
+});
+
 export async function lookupSeasonalPosting(caseNumber: string): Promise<SeasonalPosting | null> {
   const cn = normaliseSeasonalCaseNumber(caseNumber);
-  if (!cn || !/^(?:H-300|H-400|JO-A-300)-/.test(cn)) return null;
+  if (!cn || !POSTED_RE.test(cn)) return null;
   const r = await one<RecordRow>(
-    "SELECT case_number, feed, employer_name, employer_city, employer_state, job_title, soc_code, soc_title, naics, " +
-      "workers, workers_foreign, begin_date, end_date, wage, wage_unit, " +
-      "worksite_city, worksite_county, worksite_state, job_order_number, pwd_number, submitted_date, accepted_date " +
-      "FROM seasonal_postings WHERE case_number = ?",
+    `SELECT ${POSTING_COLS} FROM seasonal_postings WHERE case_number = ?`,
     [cn],
   ).catch(softFail("seasonalCases.one", null));
-  if (!r) return null;
-  return {
-    caseNumber: String(r.case_number),
-    feed: String(r.feed ?? ""),
-    employerName: str(r.employer_name),
-    employerCity: str(r.employer_city),
-    employerState: str(r.employer_state),
-    jobTitle: str(r.job_title),
-    socCode: str(r.soc_code),
-    socTitle: str(r.soc_title),
-    naics: str(r.naics),
-    workers: num(r.workers),
-    workersForeign: num(r.workers_foreign),
-    beginDate: str(r.begin_date),
-    endDate: str(r.end_date),
-    wage: num(r.wage),
-    wageUnit: str(r.wage_unit),
-    worksiteCity: str(r.worksite_city),
-    worksiteCounty: str(r.worksite_county),
-    worksiteState: str(r.worksite_state),
-    jobOrderNumber: str(r.job_order_number),
-    pwdNumber: str(r.pwd_number),
-    submittedDate: str(r.submitted_date),
-    acceptedDate: str(r.accepted_date),
-  };
+  return r ? toSeasonalPosting(r) : null;
+}
+
+/** One read of a table for the numbers in a short list it can hold. */
+async function readList<T extends { caseNumber: string }>(cols: string, table: string, numbers: readonly string[], shape: (r: RecordRow) => T, out: ManyRead<T>) {
+  if (numbers.length === 0) return;
+  try {
+    const got = await rows<RecordRow>(`SELECT ${cols} FROM ${table} WHERE case_number IN (${numbers.map(() => "?").join(", ")})`, [...numbers]);
+    for (const r of got.map(shape)) out.found.set(r.caseNumber, r);
+  } catch (err) {
+    console.error(`[seasonalCases] ${table} not read for a list:`, err instanceof Error ? err.message : err);
+    for (const n of numbers) out.failed.add(n);
+  }
+}
+
+/** `lookupSeasonalRecord` for a short list of normalised numbers. A failed read is named, not read as "none". */
+export async function lookupSeasonalRecords(numbers: readonly string[]): Promise<ManyRead<SeasonalRecord>> {
+  const out: ManyRead<SeasonalRecord> = { found: new Map(), failed: new Set() };
+  await Promise.all([
+    readList(APPLICATION_COLS, "seasonal_cases", numbers.filter(isSeasonalApplication), toSeasonalRecord, out),
+    readList(BASE_COLS, "pwd_cases", numbers.filter(isSeasonalWageRequest), toSeasonalRecord, out),
+  ]);
+  return out;
+}
+
+/** `lookupSeasonalPosting` for a short list of normalised numbers, the same way. */
+export async function lookupSeasonalPostings(numbers: readonly string[]): Promise<ManyRead<SeasonalPosting>> {
+  const out: ManyRead<SeasonalPosting> = { found: new Map(), failed: new Set() };
+  await readList(POSTING_COLS, "seasonal_postings", numbers.filter((n) => POSTED_RE.test(n)), toSeasonalPosting, out);
+  return out;
 }
 
 /** An H-2A application and the job order DOL accepted it on. */

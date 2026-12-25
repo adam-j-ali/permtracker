@@ -35,6 +35,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   lookupAnswer: { js: "lookupAnswer", py: "lookup_answer" },
   getReceiptBlocks: { js: "receiptBlocks", py: "receipt_blocks" },
   getReceiptBlock: { js: "receiptBlock", py: "receipt_block" },
+  getCases: { js: "cases", py: "cases" },
   getReceiptStatus: { js: "receiptStatus", py: "receipt_status" },
   getReceiptMonths: { js: "receiptMonths", py: "receipt_months" },
   getUscisPetitions: { js: "i140Figures", py: "i140_figures" },
