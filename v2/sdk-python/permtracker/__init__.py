@@ -293,7 +293,7 @@ class PermTracker:
 
     def decisions(self, form: Optional[str] = None, time: Optional[str] = None) -> Answer:
         """A form's approvals and denials over a time ("3" months, "2026-11", "2026-12-01..2026-12-15" or "all"; the
-        last three months unless time says): our daily count and USCIS's own monthly report, never to be added."""
+        last three months unless time says): the count on each day and USCIS's own monthly report, never to be added."""
         return self.get("/uscis/decisions", {"form": form, "time": time})
 
     def i130_figures(self) -> Answer:
