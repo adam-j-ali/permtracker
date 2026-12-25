@@ -65,6 +65,7 @@ const REGULAR_STEP: Partial<Record<string, { step: string; who: string }>> = {
   "I-129": { step: "h1b-regular", who: "an H-1B petition" },
 };
 
+import { getFormEditions } from "@/lib/db/formEditions";
 import { getPostedHistory, getPostedPair, getPostedReadings, getUscisPosted } from "@/lib/db/uscisPosted";
 import { getUscisMonthly } from "@/lib/db/uscisMonthly";
 import { getEb5Receipts, getHumanitarianPetitions, getSijTiming, getWaiverApplications } from "@/lib/db/uscisFigures";
@@ -557,6 +558,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const filed = filedRecord(filedDoc, sample, page.form);
   // How each filing month empties out, week by week. A failed read loses only that part.
   const monthEmpties = sample ? monthLinesOf(await getMonthLines().catch(softFail("uscis-processing-times/[form]/page.monthLines", null)), page.form) : null;
+  // The edition USCIS takes, from its list of form updates; without it, the one read by hand, with its own day.
+  const editions = await getFormEditions().catch(softFail("uscis-processing-times/[form]/page.formEditions", null));
   // The same decisions over any time a reader picks, beside the week's comparison.
   const overTime = sample ? await getFormDecisions(page.form).catch(softFail("uscis-processing-times/[form]/page.overTime", null)) : null;
   const premiumDataset = premium && isPremiumForm(page.form) ? premiumDatasetSchema(SITE_URL, premium, page.form, path) : null;
@@ -1475,7 +1478,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </>
           ) : null}{" "}
           {/* Under the answer: the fee, the edition and where to file, each from USCIS's own pages. */}
-          <FormFacts form={page.form} />{" "}
+          <FormFacts form={page.form} editions={editions} today={easternDay()} />{" "}
           {counted ? (
             <p className="mt-6 max-w-3xl text-base leading-relaxed">
               <KeepWhole>{counted.text}</KeepWhole>{" "}

@@ -585,6 +585,7 @@ PRECOMPUTED_DOCS = {
     "uscis_form_pace": (5, "the notes on USCIS stopping or slowing on a form, on /uscis-decisions/[form]"),
     "uscis_filed_months": (5, "what became of each month's I-130s and I-129Fs, on /uscis-processing-times/[form]"),
     "uscis_month_lines": (5, "how each filing month empties out, on /uscis-processing-times/[form]"),
+    "uscis_form_editions": (4, "each form's edition, and the day USCIS takes only that one, on /uscis-processing-times/[form]"),
     "uscis_decision_letters": (5, "decisions by the letters on the receipt, on /uscis-decisions"),
     "uscis_open_odds": (5, "who was approved out of the cases still waiting, on /uscis-first-in-first-out"),
     # Rebuilt twice a day by ingest_uscis_posted_times.py; the pages fall back to the typed I-140 figures without it.
@@ -622,7 +623,7 @@ PRECOMPUTED_DOCS = {
 # names it, never a failure; once stored, it's held to its age like the rest.
 FIRST_LOAD_DOCS = frozenset({"denial_years", "state_months", "entity_times", "h1b_metros", "uscis_weekly_waits", "uscis_form_pace",
                              "uscis_filed_months", "uscis_decision_letters", "uscis_open_odds",
-                             "uscis_month_lines"})
+                             "uscis_month_lines", "uscis_form_editions"})
 
 # A doc under this many bytes carries nothing ("{}", "null", a bare stamp).
 MIN_DOC_BYTES = 100
@@ -1634,6 +1635,39 @@ def check_hand_read_figures(today: datetime.date | None = None) -> int:
     return 0
 
 
+# Every fee on the site is typed from one edition of USCIS's fee schedule (Form G-1055), which USCIS reissued 28 times in
+# 2025 and 2026. A newer one means a person has to read it: no script changes a fee.
+FEE_SCHEDULE = pathlib.Path(__file__).resolve().parent.parent / "convex" / "lib" / "perm" / "calculators" / "greenCardFees.ts"
+
+
+def check_fee_schedule(db, path: pathlib.Path = FEE_SCHEDULE) -> int:
+    """Fail when USCIS's form updates page names a fee schedule newer than the one our fees were read from."""
+    from ingest_uscis_news import FORMS_KEY, edition_day  # noqa: PLC0415
+    from lib_db import read_doc  # noqa: PLC0415
+    src = path.read_text(encoding="utf8") if path.is_file() else ""
+    typed = re.search(r'\bedition: "(\d{2}/\d{2}/\d{2})"', src)
+    read = re.search(r'\breadIso: "(\d{4}-\d{2}-\d{2})"', src)
+    if not (typed and read):
+        print("FEE SCHEDULE: the edition our fees were read from is unreadable in greenCardFees.ts")
+        return 1
+    try:
+        held = ((read_doc(db, FORMS_KEY) or {}).get("forms") or {}).get("G-1055")
+    except Exception as e:  # noqa: BLE001 - a probe failing is itself a finding
+        return unreadable("fee schedule", e)
+    if not held:
+        print("fee schedule      : USCIS's newest edition isn't stored yet")
+        return 0
+    newest = edition_day(held.get("edition"))
+    behind = newest > edition_day(typed[1]) if newest else held["day"] >= read[1]
+    if not behind:
+        print(f"fee schedule      : our fees are from USCIS's newest edition, {typed[1]}  ok")
+        return 0
+    which = f"edition {held['edition']}" if newest else "a new edition whose date couldn't be read"
+    print(f"FEE SCHEDULE: USCIS posted {which} of Form G-1055 on {held['day']}; our fees are from {typed[1]}. Read each fee "
+          "again at https://www.uscis.gov/g-1055 and update convex/lib/perm/calculators/greenCardFees.ts")
+    return 1
+
+
 # The green card line's PERM medians by the quarter DOL decided them are typed in src/lib/greenCardLine.ts from the
 # loaded files, and a receipt after the newest row takes that row: FY2026 Q4's file was loaded while the table stopped
 # at Q3, so recent receipts used Q3's 440 days for Q4's 336 (found Nov 25 2026). A warning, never a failure.
@@ -1817,6 +1851,7 @@ def main() -> int:
     lca_numbers_bad = check_lca_numbers(db)
     lca_years_bad = check_lca_years(db)
     handread_bad = check_hand_read_figures()
+    fees_bad = check_fee_schedule(db)
     check_i140_split()                # a warning only; see its docstring
     check_typed_perm_quarters(db)     # a warning only; see its docstring
 
@@ -1865,7 +1900,7 @@ def main() -> int:
     # compute an age either, so the page silently stops warning about that row.
     if (runs_bad or frontier_bad or yield_bad or backfill_bad or demand_bad
             or coverage_bad or gapsweep_bad or builders_bad or watched_bad or daytime_bad or docs_bad or views_bad
-            or lca_numbers_bad or lca_years_bad or handread_bad or intervals_bad or index_bad or listed_bad or unparseable):
+            or lca_numbers_bad or lca_years_bad or handread_bad or fees_bad or intervals_bad or index_bad or listed_bad or unparseable):
         return 1
     print("All datasets within their declared freshness budgets, every ingest's "
           "most recent run finished clean, the discovery frontier is moving, the "

@@ -2232,6 +2232,7 @@ const POLICY_NOTICES: RecordSet = {
         oflc: "DOL's foreign labor office",
         "uscis-news": "USCIS news",
         "uscis-policy-manual": "USCIS Policy Manual",
+        "uscis-form-updates": "USCIS form updates",
         "dol-news": "DOL news",
         "dol-oig": "DOL's Inspector General",
         "ice-news": "ICE news",

@@ -30,7 +30,14 @@ export interface FormFacts {
   /** USCIS's page for the form: the form, its instructions and how to file. */
   page: { href: string; read: string };
   /** The edition date USCIS prints for the form, mm/dd/yy as printed, read on its page. */
-  edition?: { printed: string; source: string; read: string; note?: string };
+  edition?: {
+    printed: string;
+    source: string;
+    read: string;
+    note?: string;
+    /** The first day USCIS takes only this edition, and the older ones it takes until then, where its page says so. */
+    only?: { from: string; until: readonly string[] };
+  };
   fee?: {
     lines: readonly FeeLine[];
     /** Other fees that go with it, in a few words. */
@@ -209,8 +216,9 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
   "N-400": {
     page: page("n-400"),
     edition: {
-      ...edition("n-400", "01/30/26", "Published December 17, 2026. From January 19, 2027 USCIS takes only this edition, sent or postmarked. It asks for your social media usernames from the last five years.")!,
+      ...edition("n-400", "01/30/26", "USCIS goes by the day you send it or its postmark. It asks for your social media usernames from the last five years.")!,
       read: "2026-12-22",
+      only: { from: "2027-01-19", until: ["01/20/25"] },
     },
     fee: fee(97352, [
       { paper: S.n400Paper, online: S.n400Online },
@@ -326,11 +334,7 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
   },
   "I-829": {
     page: page("i-829"),
-    edition: edition(
-      "i-829",
-      "11/30/26",
-      "Printed at the foot of each page. From January 4, 2027, USCIS takes only this edition; before then, the 01/20/25 edition too.",
-    ),
+    edition: { ...edition("i-829", "11/30/26")!, only: { from: "2027-01-04", until: ["01/20/25"] } },
     fee: fee(97324, [{ paper: S.i829Paper }]),
     // USCIS prints the I-829's address on the form's own page, under Where to File.
     whereToFile: filing("i-829", "/i-829", "Where to File, on USCIS's I-829 page"),

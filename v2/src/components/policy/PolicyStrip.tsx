@@ -11,6 +11,7 @@ import {
   PRESIDENTIAL_TYPE,
   STRIP_PAD,
   STRIP_W,
+  FORM_TYPE,
   USCIS_TYPE,
   type Strip,
 } from "@/lib/policyFeed";
@@ -60,6 +61,7 @@ function typeWord(type: string): string {
 function postWord(type: string): string {
   if (type === USCIS_TYPE) return "USCIS announcement";
   if (type === PM_TYPE) return "USCIS Policy Manual update";
+  if (type === FORM_TYPE) return "USCIS form update";
   if (type === DOL_TYPE) return "DOL news release";
   if (type === OIG_TYPE) return "DOL Inspector General release";
   if (type === ICE_TYPE) return "ICE news release";

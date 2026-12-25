@@ -257,6 +257,7 @@ const NOTICE_KIND: Record<string, string> = {
   "OFLC announcement": "OFLC",
   "USCIS announcement": "USCIS",
   "Policy Manual update": "USCIS Policy Manual",
+  "Form update": "USCIS form",
   "DOL news release": "DOL",
   "DOL OIG release": "DOL Inspector General",
   "ICE news release": "ICE",

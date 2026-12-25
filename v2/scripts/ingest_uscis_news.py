@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""USCIS's newsroom and Policy Manual updates, into the policy feed.
+"""USCIS's newsroom, Policy Manual updates, office closings and form editions, into the policy feed.
 
     python3 scripts/ingest_uscis_news.py                        # fetch and write
     python3 scripts/ingest_uscis_news.py --dry-run              # fetch and print, write nothing
     python3 scripts/ingest_uscis_news.py --from-file feed.rss   # parse a saved copy, then write
 
-WHAT THIS IS. Three USCIS lists, read whole, one request each:
+WHAT THIS IS. Four USCIS lists, the first three read whole, one request each:
 - The All News feed, `www.uscis.gov/news/rss-feed/59144`, the RSS the newsroom
   page itself links to: its newest 250 news releases and alerts, back to late
   2024 when read on Oct 27 2026. If the feed is gone or reads as nothing, the
@@ -23,6 +23,12 @@ WHAT THIS IS. Three USCIS lists, read whole, one request each:
   `uscis-closing-<day>-<asc|field|asylum|international>`, so a day is one row however often the page is edited. One
   office's closing (weather, mostly) isn't a policy notice: those rows are held in `uscis_office_closings`, which is
   exactly what the page lists now.
+- The form updates page, `www.uscis.gov/forms/forms-updates`, ten entries a page, newest first: each new edition of a
+  form, the day it was posted, and from when USCIS takes only that edition. Read once an Eastern day, two pages and on
+  back to what's already held (the first read goes back to January 2025). Every form's newest entry is kept in
+  perm_docs['uscis_form_editions'], which the form pages read; the forms with a page here, G-28 and G-1055 become
+  notices, type "Form update", source `uscis-form-updates`. An entry whose words aren't the ones `parse_form_updates`
+  knows is marked unread and named in the run's note, so no page prints a day that was guessed.
 
 Kept (`keep_news`, `keep_policy_manual`): anything that changes a case on a road
 the site follows: work visas and employment-based green cards, family, asylum,
@@ -60,7 +66,7 @@ import urllib.error
 from dataclasses import dataclass, field
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib_db import Database, et_today, query_dicts, record_run, stamp_freshness  # noqa: E402
+from lib_db import Database, et_today, query_dicts, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
 from lib_gov_data import RobotsDisallowed, fetch as gov_fetch  # noqa: E402
 from lib_policy_feed import ensure_table, eastern_day, expire_policy_page, record_quiet_run, topics_of, write_notices  # noqa: E402
 from lib_warn import is_unreachable  # noqa: E402
@@ -71,6 +77,8 @@ FEED_URL = f"{HOST}/news/rss-feed/59144"
 NEWS_URL = f"{HOST}/newsroom/all-news"
 PM_URL = f"{HOST}/policy-manual/updates"
 CLOSINGS_URL = f"{HOST}/about-us/uscis-office-closings"
+FORMS_URL = f"{HOST}/forms/forms-updates"
+FORM_PAGES_ROUTE = "/api/revalidate-form-pages"
 AGENCIES = ["U.S. Citizenship and Immigration Services"]
 CRAWL_DELAY_S = 10  # robots.txt, read Oct 27 2026
 FETCH_ATTEMPTS = 2  # lib_gov_data waits 20 s before the second
@@ -78,8 +86,10 @@ FETCH_ATTEMPTS = 2  # lib_gov_data waits 20 s before the second
 NEWS_DATASET = "policy-notices-uscis"
 PM_DATASET = "policy-notices-uscis-pm"
 CLOSINGS_DATASET = "policy-notices-uscis-closings"
+FORMS_DATASET = "policy-notices-uscis-forms"
 NEWS_TYPE = "USCIS announcement"
 PM_TYPE = "Policy Manual update"
+FORM_TYPE = "Form update"
 CADENCE = "Every 30 minutes"
 
 # BUDGETS, FROM USCIS'S OWN POSTING GAPS (measured Oct 27 2026 on the lists
@@ -93,6 +103,7 @@ NEWS_MAX_AGE_DAYS = 24
 PM_MAX_AGE_DAYS = 101
 # The closings page can stand for weeks with every office open, so its freshness is the day it was read, not its own date.
 CLOSINGS_MAX_AGE_DAYS = 4
+FORMS_MAX_AGE_DAYS = 4  # the same: weeks can pass with no new edition
 
 ABSTRACT_CHARS = 600
 # Nothing on either list is older than 2013 or dated ahead of today by more
@@ -381,6 +392,145 @@ def parse_closings(text: str) -> dict:
     return {"updated": updated, "nationwide": nationwide, "offices": offices}
 
 
+# --- the form updates page
+
+FORMS_KEY = "uscis_form_editions"
+FORMS_FIRST_PAGES = 13  # back to January 2025, read Dec 25 2026; our pages' typed editions were read after that
+FORMS_PAGES = 2
+# The forms with a page here (FORM_FACTS in src/lib/uscisFormFacts.ts; test_uscis_news.py holds the two together), and
+# the two every filer meets: the attorney's notice of appearance and the fee schedule.
+FEED_FORMS = frozenset("""I-140 I-485 I-765 I-131 I-129 I-539 I-130 I-360 I-526 I-824 I-290B I-751 I-90 I-129F N-400 I-821
+    I-821D I-129CW I-212 I-407 I-600A I-601 I-612 I-765V I-800A N-600K I-829 I-526E I-601A I-730 I-914 I-918 N-565 N-600
+    I-102 I-600 I-800 I-817 I-929 I-956 I-956F G-325A G-28 G-1055""".split())
+FORM_NAME = re.compile(r"^Updates? to (?:the )?Form ([A-Z]{1,4}-\d+[A-Z]*(?: Supplement(?: [A-Z\d]+)?)?)(?=[,.\s]|$)")
+EDITION = r"\d{1,2}/\d{1,2}/\d{2}"
+LONG_DAY = rf"{MONTH_NAME}\.? \d{{1,2}}, \d{{4}}"
+ONLY_FROM = re.compile(rf"Starting ({LONG_DAY}), we will (?:accept only|only accept) the ({EDITION}) edition\.", re.I)
+UNTIL_THEN = re.compile(
+    rf"Until (?:then|that date), (?:you can (?:also )?use|we will (?:continue to|also|still) accept) the "
+    rf"(?:({EDITION}(?:(?:, and|,| and) {EDITION})*) editions?|(prior edition\(s\)|prior editions?))\.", re.I)
+# Sentences that say nothing about which edition is taken when.
+FORM_ASIDE = re.compile(rf"(?:You can find the edition date|The edition date is) at the bottom of the page[^.]*\."
+                        rf"|As of {LONG_DAY}, the currently effective version is the {EDITION} edition\."
+                        r"|We will also accept (?:the \d+/\d+/\d+ edition|prior editions(?: \(or a written request\))?)\.", re.I)
+# An only-this-edition day further from the posting day than this is a typing slip.
+ONLY_FROM_WITHIN = (-31, 400)
+
+
+def edition_day(printed: str | None) -> dt.date | None:
+    """An edition's date as USCIS prints it (mm/dd/yy)."""
+    try:
+        return dt.datetime.strptime(printed or "", "%m/%d/%y").date()
+    except ValueError:
+        return None
+
+
+def _edition(printed: str) -> str | None:
+    d = edition_day(printed)
+    return f"{d:%m/%d/%y}" if d else None
+
+
+def acceptance(words: str, edition: str, posted: dt.date) -> dict:
+    """What an entry's words say about older editions: the day USCIS starts taking only this one, the older ones it takes
+    until then (`until`, or `until_prior` when it only says "prior edition(s)"). `unread` when any of it isn't a sentence
+    this knows, or its days don't fit: then none of it is used."""
+    none = {"only_from": None, "until": [], "until_prior": False}
+    only, until = ONLY_FROM.search(words), UNTIL_THEN.search(words)
+    rest = FORM_ASIDE.sub(" ", UNTIL_THEN.sub(" ", ONLY_FROM.sub(" ", words, count=1), count=1)).strip()
+    if rest or (until and not only):
+        return {**none, "unread": True}
+    if not only:
+        return {**none, "unread": False}
+    m = ONE_DAY.fullmatch(only[1])
+    day = _day(m[6], MONTHS[m[4].lower()], int(m[5]), posted) if m else None
+    older = [_edition(e) for e in re.findall(EDITION, until[1])] if until and until[1] else []
+    if (not day or not ONLY_FROM_WITHIN[0] <= (day - posted).days <= ONLY_FROM_WITHIN[1]
+            or _edition(only[only.lastindex]) != edition or None in older or edition in older):
+        return {**none, "unread": True}
+    return {"only_from": day.isoformat(), "until": older, "until_prior": bool(until and until[2]), "unread": False}
+
+
+def parse_form_updates(text: str) -> tuple[list[dict], list[str]]:
+    """The page's entries, newest first, and the titles of those that name no form. An entry whose edition can't be read,
+    or reads two ways, keeps its form with `edition` None: it's newer than what's held, so what's held isn't current."""
+    blocks = re.split(r'<div class="views-row[ "]', text)[1:]
+    items: list[dict] = []
+    nameless: list[str] = []
+    for b in blocks:
+        head = re.search(r'(?is)views-field-title">.*?<a href="([^"]+)"[^>]*>(.*?)</a>', b)
+        when = re.search(r'<time datetime="([^"]+)"', b)
+        day = eastern_day(when.group(1)) if when else None
+        if not (head and plausible_day(day)):
+            continue
+        title = listing_text(head.group(2)).rstrip(".")
+        body = re.search(r'(?is)views-field-field-description">\s*<div class="field-content">(.*?)</div>', b)
+        said = listing_text(body.group(1)) if body else ""
+        name = FORM_NAME.match(title)
+        if not name:
+            nameless.append(title)
+        printed = re.match(rf"Edition Date: ({EDITION})\.", said)
+        in_title = re.search(rf"New Edition Dated ({EDITION})$", title)
+        edition = _edition(printed[1]) if printed else None
+        if in_title and _edition(in_title[1]) != edition:
+            edition = None
+        words = said[printed.end():].strip() if printed else said
+        href = htmllib.unescape(head.group(1))
+        items.append({
+            "form": name[1] if name else None, "title": title, "href": href if href.startswith("http") else HOST + href,
+            "posted": when.group(1), "day": day, "edition": edition, "words": words,
+            **(acceptance(words, edition, dt.date.fromisoformat(day)) if edition
+               else {"only_from": None, "until": [], "until_prior": False, "unread": True}),
+        })
+    check_rows(len(blocks), items, "form updates", "a linked title and a plausible date")
+    return items, nameless
+
+
+def newest_by_form(items: list[dict]) -> dict[str, dict]:
+    """Each form's newest entry, as the document keeps it."""
+    out: dict[str, dict] = {}
+    for i in items:
+        if i["form"] and (i["form"] not in out or i["posted"] > out[i["form"]]["posted"]):
+            out[i["form"]] = {k: v for k, v in i.items() if k not in ("form", "words")}
+    return out
+
+
+def form_rows(items: list[dict]) -> list[dict]:
+    rows = []
+    for i in items:
+        if i["form"] not in FEED_FORMS:
+            continue
+        rows.append({
+            "document_number": f"uscis-form-{i['form'].lower()}-{i['posted'][:10]}",
+            "publication_date": i["day"],
+            "type": FORM_TYPE,
+            "title": i["title"],
+            "abstract": cut_at_word(i["words"]),
+            "html_url": i["href"],
+            "agencies": AGENCIES,
+            "topics": topics_of(i["title"]),
+            "action": "New edition",
+            "effective_on": i["only_from"],
+        })
+    return rows
+
+
+ONLY_LINE_DAYS = 60  # how long a form page says "only this edition" once it's true (src/lib/formEditions.ts)
+
+
+def forms_to_refresh(held: dict | None, doc: dict, today: str) -> list[str]:
+    """The forms whose page prints something else now: a new or changed entry, or a day passed since the last read on
+    which the page's own line changes."""
+    before = (held or {}).get("forms") or {}
+    since = (held or {}).get("read_on") or ""
+
+    def turned(e: dict) -> bool:
+        if not e["only_from"]:
+            return False
+        first = dt.date.fromisoformat(e["only_from"])
+        return any(since < d.isoformat() <= today for d in (first, first + dt.timedelta(days=ONLY_LINE_DAYS)))
+    return sorted(f for f, e in doc["forms"].items() if f in FEED_FORMS and (before.get(f) != e or turned(e)))
+
+
 # ---------------------------------------------------------------------------
 # What's kept (pure)
 # ---------------------------------------------------------------------------
@@ -572,6 +722,8 @@ class Outcome:
     rows: list[dict] = field(default_factory=list)   # what's kept
     offices: list[dict] = field(default_factory=list)  # the closings page's single offices
     written: int = 0
+    doc: dict | None = None  # the form editions, as they'll be stored
+    refresh: list[str] = field(default_factory=list)  # the forms whose pages changed
 
 
 def read_news(fetch=fetch_url, sleep=time.sleep) -> Outcome:
@@ -641,6 +793,48 @@ def read_closings(fetch=fetch_url) -> Outcome:
     return out
 
 
+def read_forms(held: dict | None, fetch=fetch_url, sleep=time.sleep, *, most: int = FORMS_FIRST_PAGES) -> Outcome:
+    """The form updates page: its newest entries, back to one already held (all of FORMS_FIRST_PAGES the first time, and
+    when an entry we hold has gone from the page). One page unread leaves the whole list for the next run."""
+    out = Outcome("form updates", FORMS_DATASET)
+    before = (held or {}).get("forms") or {}
+    newest_held = max((e["posted"] for e in before.values()), default=None)
+    nameless: list[str] = []
+    page = 0
+    try:
+        while page < most:
+            if page:
+                sleep(CRAWL_DELAY_S)
+            items, odd = parse_form_updates(fetch(f"{FORMS_URL}?page={page}"))
+            out.items += items
+            nameless += odd
+            page += 1
+            oldest = min(i["posted"] for i in out.items)
+            read = newest_by_form(out.items)
+            gone = [f for f, e in before.items() if e["posted"] >= oldest and f not in read]
+            if newest_held and page >= FORMS_PAGES and oldest <= newest_held and not gone:
+                break
+    except LostStructure as e:
+        out.status, out.note, out.items = "broken", str(e), []
+        return out
+    except Exception as e:  # noqa: BLE001
+        kind = trouble(e)
+        if kind is None:
+            raise
+        out.status, out.items = "refused" if kind == "refused" else "broken", []
+        out.note = f"form updates unread ({describe(e)})"
+        return out
+    today = et_today()
+    # What an earlier run couldn't have the site refresh is still owed.
+    out.doc = {"read_on": today, "forms": {**{f: e for f, e in before.items() if e["posted"] < oldest}, **read}}
+    out.rows = form_rows(out.items)
+    out.refresh = sorted({*forms_to_refresh(held, out.doc, today), *((held or {}).get("owed") or [])})
+    unread = nameless + [i["title"] for i in out.items if i["form"] and i["unread"]]
+    if unread:
+        out.note = f"{len(unread)} not fully read: " + "; ".join(re.sub(r"^Update to ", "", t)[:60] for t in unread)
+    return out
+
+
 def take_closings(out: Outcome, page: dict) -> None:
     out.rows, unread = closing_rows(page)
     out.items = [{"day": page["updated"], **x} for x in page["nationwide"] + page["offices"]]
@@ -651,7 +845,7 @@ def take_closings(out: Outcome, page: dict) -> None:
 
 
 def build_rows(o: Outcome) -> None:
-    if o.status == "ok" and o.dataset != CLOSINGS_DATASET:  # the closings' rows are made as they're read
+    if o.status == "ok" and o.dataset in (NEWS_DATASET, PM_DATASET):  # the others' rows are made as they're read
         o.rows = news_rows(o.items) if o.dataset == NEWS_DATASET else pm_rows(o.items)
 
 
@@ -673,9 +867,10 @@ def detect(raw: str) -> str:
 # Writing
 # ---------------------------------------------------------------------------
 
-SOURCE_OF = {NEWS_DATASET: "uscis-news", PM_DATASET: "uscis-policy-manual", CLOSINGS_DATASET: "uscis-news"}
+SOURCE_OF = {NEWS_DATASET: "uscis-news", PM_DATASET: "uscis-policy-manual", CLOSINGS_DATASET: "uscis-news",
+             FORMS_DATASET: "uscis-form-updates"}
 LABEL_OF = {NEWS_DATASET: "USCIS newsroom", PM_DATASET: "USCIS Policy Manual updates",
-            CLOSINGS_DATASET: "USCIS office closings"}
+            CLOSINGS_DATASET: "USCIS office closings", FORMS_DATASET: "USCIS form updates"}
 BUDGET_OF = {NEWS_DATASET: NEWS_MAX_AGE_DAYS, PM_DATASET: PM_MAX_AGE_DAYS, CLOSINGS_DATASET: CLOSINGS_MAX_AGE_DAYS}
 
 
@@ -706,6 +901,18 @@ def store_closings(db, o: Outcome) -> None:
     stamp_freshness(db, o.dataset, as_of=today, source=LABEL_OF[o.dataset], cadence=CADENCE,
                     note=f"{len(o.rows)} nationwide closing days, {len(o.offices)} single offices",
                     max_age_days=BUDGET_OF[o.dataset])
+
+
+def store_forms(db, o: Outcome) -> None:
+    """The notices, then the editions document, then its freshness: the day it was read, since weeks pass with no new one."""
+    o.written = write_notices(db, o.rows, source=SOURCE_OF[o.dataset]).written
+    write_doc(db, FORMS_KEY, o.doc)
+    stamp_freshness(db, o.dataset, as_of=o.doc["read_on"], source=LABEL_OF[o.dataset], cadence="Daily",
+                    note=f"{len(o.items)} entries read, {len(o.doc['forms'])} forms held, {o.written} written",
+                    max_age_days=FORMS_MAX_AGE_DAYS)
+    if o.refresh and expire_policy_page(log, route=FORM_PAGES_ROUTE, body={"forms": o.refresh}) is False:
+        write_doc(db, FORMS_KEY, {**o.doc, "owed": o.refresh})
+        o.note = "; ".join(x for x in (o.note, "form pages refresh refused") if x)
 
 
 def store(db, o: Outcome) -> None:
@@ -739,7 +946,7 @@ def finish(db, outcomes: list[Outcome], started: float, dry_run: bool) -> int:
 
     for o in outcomes:
         if o.status == "ok":
-            (store_closings if o.dataset == CLOSINGS_DATASET else store)(db, o)
+            {CLOSINGS_DATASET: store_closings, FORMS_DATASET: store_forms}.get(o.dataset, store)(db, o)
     written = sum(o.written for o in outcomes)
     parts = [f"{o.name}: {len(o.rows)} kept of {len(o.items)}, {o.written} written" + (f" ({o.note})" if o.note else "")
              if o.status == "ok" else f"{o.name}: {o.note}" for o in outcomes]
@@ -765,6 +972,8 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, dry_run: bool = False,
         from_file: str | None = None, only: str | None = None) -> int:
     started = time.time()
     outcomes: list[Outcome] = []
+    if db is None and not dry_run:
+        db = Database()
     if from_file:
         raw = open(from_file, encoding="utf-8", errors="replace").read()
         kind = detect(raw)
@@ -789,16 +998,22 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, dry_run: bool = False,
             if outcomes:
                 sleep(CRAWL_DELAY_S)
             outcomes.append(read_closings(fetch))
+        held = read_doc(db, FORMS_KEY) if db is not None else None
+        # Once an Eastern day: a run that couldn't read it stores nothing, so the next one tries again.
+        if only == "forms" or (only is None and (held or {}).get("read_on") != et_today()):
+            if outcomes:
+                sleep(CRAWL_DELAY_S)
+            outcomes.append(read_forms(held, fetch, sleep, most=FORMS_PAGES if dry_run else FORMS_FIRST_PAGES))
     for o in outcomes:
         build_rows(o)
-    return finish(None if dry_run else (db if db is not None else Database()), outcomes, started, dry_run)
+    return finish(None if dry_run else db, outcomes, started, dry_run)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="fetch and print, write nothing")
     ap.add_argument("--from-file", help="a saved copy of the feed, the newsroom page, the Policy Manual updates page or the office closings page")
-    ap.add_argument("--only", choices=["news", "pm", "closings"], help="read one list")
+    ap.add_argument("--only", choices=["news", "pm", "closings", "forms"], help="read one list")
     a = ap.parse_args()
     return run(dry_run=a.dry_run, from_file=a.from_file, only=a.only)
 

@@ -23,6 +23,7 @@ import {
   PM_TYPE,
   PRESIDENTIAL_TYPE,
   STATE_TYPE,
+  FORM_TYPE,
   USCIS_TYPE,
   WH_TYPE,
 } from "@/lib/policyFeed";
@@ -39,6 +40,7 @@ export function typeLabel(type: string): string {
   if (type === OFLC_TYPE) return "OFLC";
   if (type === USCIS_TYPE) return "USCIS";
   if (type === PM_TYPE) return "Policy Manual";
+  if (type === FORM_TYPE) return "USCIS form";
   if (type === DOL_TYPE) return "DOL";
   if (type === OIG_TYPE) return "DOL OIG";
   if (type === ICE_TYPE) return "ICE";
@@ -70,7 +72,7 @@ export function badgeFill(type: string): string {
 export function readOn(doc: PolicyNotice): string {
   if (doc.status === "public-inspection") return "Read the filed copy on the Federal Register";
   if (doc.type === WH_TYPE) return "Read it on whitehouse.gov";
-  if (doc.type === USCIS_TYPE || doc.type === PM_TYPE) return "Read it on uscis.gov";
+  if (doc.type === USCIS_TYPE || doc.type === PM_TYPE || doc.type === FORM_TYPE) return "Read it on uscis.gov";
   if (doc.type === STATE_TYPE) return "Read it on travel.state.gov";
   if (doc.type === DOJ_TYPE) return "Read it on justice.gov";
   if (doc.type === EMBASSY_TYPE) return "Read it on the embassy's site";

@@ -37,6 +37,7 @@ from lib_days import today_et  # noqa: E402 - the code's own Eastern day
 
 import check_ingest_health as health  # noqa: E402
 import daily_monitor as dm  # noqa: E402
+import lib_db  # noqa: E402
 
 failures: list[str] = []
 H = 3_600_000
@@ -671,6 +672,7 @@ def main() -> int:
     check_frequent_reader_one_partial_is_a_watch()
     check_one_source_of_many_is_a_watch()
     check_hand_read_figures()
+    check_the_fee_schedule_edition()
     check_consular_record()
     check_browser_timer_heartbeats()
     check_main_combines_every_check()
@@ -721,6 +723,32 @@ def check_hand_read_figures() -> None:
 
 
 # --- The hand-kept consular pause record --------------------
+def check_the_fee_schedule_edition() -> None:
+    """A fee schedule newer than our typed fees fails and names it; the same one, an older one or none yet doesn't."""
+    typed = re.search(r'edition: "([^"]+)"', health.FEE_SCHEDULE.read_text())[1]
+
+    def said(entry) -> tuple[int, str]:
+        class DB:
+            def query(self, sql, params=()):  # noqa: ARG002
+                return []
+        real = lib_db.read_doc
+        lib_db.read_doc = lambda db, key: {"forms": {"G-1055": entry} if entry else {}}
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                return health.check_fee_schedule(DB()), out.getvalue()
+        finally:
+            lib_db.read_doc = real
+    entry = lambda edition: {"edition": edition, "day": "2099-01-02"}  # noqa: E731
+    check("our own edition passes", said(entry(typed))[0] == 0, said(entry(typed))[1])
+    code, out = said(entry("01/01/68"))
+    check("a newer fee schedule fails, named", code == 1 and "edition 01/01/68" in out and typed in out, out)
+    check("an older one passes", said(entry("01/06/25"))[0] == 0)
+    code, out = said(entry(None))
+    check("one whose date couldn't be read fails", code == 1 and "couldn't be read" in out, out)
+    check("before the first read it passes", said(None)[0] == 0)
+
+
 def check_consular_record() -> None:
     import contextlib
     import io

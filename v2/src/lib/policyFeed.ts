@@ -19,6 +19,8 @@ export const OFLC_TYPE = "OFLC announcement";
 export const WH_TYPE = "Presidential action";
 export const USCIS_TYPE = "USCIS announcement";
 export const PM_TYPE = "Policy Manual update";
+/** A new edition of a USCIS form, from its form updates page (ingest_uscis_news.py). */
+export const FORM_TYPE = "Form update";
 export const DOL_TYPE = "DOL news release";
 /** A release of DOL's Inspector General, its watchdog, on foreign labor or a visa (ingest_oig_news.py). */
 export const OIG_TYPE = "DOL OIG release";
@@ -51,7 +53,7 @@ export function isRefugeeRuling(n: PolicyNotice): boolean {
 }
 
 /** Posts an agency made on its own site, which aren't Register documents. */
-export const ANNOUNCEMENT_TYPES: readonly string[] = [OFLC_TYPE, USCIS_TYPE, PM_TYPE, DOL_TYPE, OIG_TYPE, ICE_TYPE, STATE_TYPE, DOJ_TYPE, EMBASSY_TYPE];
+export const ANNOUNCEMENT_TYPES: readonly string[] = [OFLC_TYPE, USCIS_TYPE, PM_TYPE, FORM_TYPE, DOL_TYPE, OIG_TYPE, ICE_TYPE, STATE_TYPE, DOJ_TYPE, EMBASSY_TYPE];
 
 export interface FeedDoc extends PolicyNotice {
   /** Corrections the Register published to this document, newest first. */

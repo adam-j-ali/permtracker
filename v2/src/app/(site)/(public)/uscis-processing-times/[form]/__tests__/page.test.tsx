@@ -50,6 +50,8 @@ const getMonthLines = vi.hoisted(() => vi.fn(async () => null as unknown));
 const getFormPace = vi.hoisted(() => vi.fn(async () => null as unknown));
 vi.mock("@/lib/db/uscisDecisions", () => ({ getWeeklyWaits, getFormPace, getFiledMonths, getMonthLines, getOpenOdds: async () => null, getTwoWeeks: async () => null, getFormDecisions: async () => null }));
 vi.mock("@/lib/db/uscisMonthly", () => ({ getUscisMonthly }));
+const getFormEditions = vi.hoisted(() => vi.fn(async () => null as unknown));
+vi.mock("@/lib/db/formEditions", () => ({ getFormEditions }));
 const getReportedSummary = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/reportedSummary", () => ({ getStepChoices: vi.fn(async () => null), getCenterSummaries: async () => null, getStepPlaces: async () => null, getReportedSummary, getFamilySummary: getReportedSummary }));
 const getSampleMonths = vi.fn(async () => null as unknown);
@@ -101,6 +103,20 @@ describe("the note when USCIS stops on a form", () => {
     getFormPace.mockResolvedValue({ as_of: "2026-11-01", judged_to: "2026-10-28", forms });
     expect(await page("i-130")).not.toContain("almost stopped");
     getFormPace.mockResolvedValue(null);
+  });
+});
+
+describe("the edition USCIS takes", () => {
+  it("is on the form's page, from USCIS's list once it's newer, and the typed one when the read fails", async () => {
+    const entry = { title: "", href: "", day: "2026-12-20", edition: "12/03/26", only_from: "2027-01-21", until: ["01/20/25"], until_prior: false, unread: false };
+    getFormEditions.mockResolvedValueOnce({ read_on: "2026-12-21", forms: { "I-601": entry } });
+    const text = await page("i-601");
+    expect(text).toContain("From January 21, 2027, USCIS takes only the 12/03/26 edition. Until then the 01/20/25 edition also works.");
+    expect(text).toContain("checked against USCIS's list of form updates on December 21, 2026");
+    getFormEditions.mockRejectedValueOnce(new Error("busy"));
+    const typed = await page("n-400");
+    expect(typed).toContain("From January 19, 2027, USCIS takes only the 01/30/26 edition. Until then the 01/20/25 edition also works.");
+    expect(typed).not.toContain("checked against");
   });
 });
 

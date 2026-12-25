@@ -4,19 +4,23 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { formatAsOf } from "@/lib/dolFormat";
+import { editionNow, type EditionsDoc } from "@/lib/formEditions";
 import { feeWords, formFacts } from "@/lib/uscisFormFacts";
 
 /**
  * A form page's filing facts in one row, under its answer: the fee in USCIS's fee schedule, the edition USCIS prints,
  * where to file and USCIS's own page for the form. Every value is read from USCIS's pages and carries the day it was
- * read (src/lib/uscisFormFacts.ts); a value never confirmed there isn't drawn. Links only: no address is copied and
- * no form is kept here.
+ * read (src/lib/uscisFormFacts.ts); a value never confirmed there isn't drawn. The edition follows USCIS's list of form
+ * updates, read daily (`editions`), with what a filer has to know about older ones on `today`, the Eastern day. Links
+ * only: no address is copied and no form is kept here.
  */
-export function FormFacts({ form }: { form: string }) {
+export function FormFacts({ form, editions, today }: { form: string; editions: EditionsDoc | null; today: string }) {
   const f = formFacts(form);
   if (!f) return null;
+  const edition = editionNow(form, f.edition, editions, today);
   const read = [f.edition?.read, f.fee?.read, f.whereToFile?.read, f.page.read].filter((d): d is string => !!d).sort();
   const newest = read[read.length - 1] ?? null;
+  const again = edition && newest && edition.read > newest ? edition.read : null;
   // Five cells don't fill four columns: three then two on a wide screen, the last one full width on a tablet.
   const five = [f.fee, f.edition, f.whereToFile, f.checklist].every(Boolean);
   const cell = (wide = "lg:col-span-2") => `bg-tint px-4 py-3${five ? ` ${wide}` : ""}`;
@@ -48,12 +52,13 @@ export function FormFacts({ form }: { form: string }) {
             </dd>
           </div>
         ) : null}{" "}
-        {f.edition ? (
+        {edition ? (
           <div className={cell()}>
             <dt className="text-sm font-bold text-muted-foreground">Edition date{" "}</dt>{" "}
-            <dd className="mt-1 font-mono text-xl font-bold tabular-nums">{f.edition.printed}{" "}</dd>{" "}
+            {edition.printed ? <dd className="mt-1 font-mono text-xl font-bold tabular-nums">{edition.printed}{" "}</dd> : null}{" "}
+            {edition.line ? <dd className="mt-1 text-base leading-snug">{edition.line}{" "}</dd> : null}{" "}
             <dd className="mt-1 text-sm leading-snug text-muted-foreground">
-              {f.edition.note ?? "As printed at the foot of each page of the form and its instructions."}
+              {edition.note ?? "As printed at the foot of each page of the form and its instructions."}
             </dd>
           </div>
         ) : null}{" "}
@@ -99,7 +104,7 @@ export function FormFacts({ form }: { form: string }) {
         <p>
           {`Read on USCIS's own pages${newest ? ` on ${formatAsOf(newest)}` : ""}: the edition and where to file on its page for the form${
             f.fee ? `, and the fee in its fee schedule (Form G-1055), edition ${f.fee.edition}` : ""
-          }. USCIS can change any of them, so check its page before you file.`}
+          }.${again ? ` The edition was checked against USCIS's list of form updates on ${formatAsOf(again)}.` : ""} USCIS can change any of them, so check its page before you file.`}
         </p>
       </FinePrint>
     </section>

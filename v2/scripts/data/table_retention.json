@@ -971,6 +971,7 @@
   "uscis_decision_days:": "dataset:uscis-sample",
   "uscis_decision_letters": "run:ingest_uscis_sample.py:history:4",
   "uscis_open_odds": "run:ingest_uscis_sample.py:history:4",
+  "uscis_form_editions": "dataset:policy-notices-uscis-forms",
   "uscis_historical_pt": "once: USCIS's FY2016 to FY2024 medians, a finished factsheet",
   "uscis_i140": "dataset:uscis-i140-counts",
   "uscis_month_lines": "run:ingest_uscis_sample.py:history:4",

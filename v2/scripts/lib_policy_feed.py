@@ -75,6 +75,7 @@ POLICY_DATASETS = (
     "policy-notices-uscis",     # USCIS's newsroom (ingest_uscis_news.py)
     "policy-notices-uscis-pm",  # USCIS's Policy Manual updates (the same)
     "policy-notices-uscis-closings",    # USCIS's office closings page (the same)
+    "policy-notices-uscis-forms",       # USCIS's form updates page (the same)
     "policy-notices-state",     # the State Department's newsroom (ingest_state_news.py)
     "policy-notices-dol",       # DOL's newsroom (ingest_dol_news.py)
     "policy-notices-oig",       # DOL's Inspector General's press releases (ingest_oig_news.py)
@@ -93,7 +94,7 @@ POLICY_DATASETS = (
 
 # Where a row came from. Stored, so the page and the checks never guess from a type.
 SOURCES = ("federal-register", "public-inspection", "white-house", "oflc", "uscis-news",
-           "uscis-policy-manual", "dol-news", "dol-oig", "ice-news", "state-news", "congress", "courtlistener", "courtlistener-dockets", "balca", "doj",
+           "uscis-policy-manual", "uscis-form-updates", "dol-news", "dol-oig", "ice-news", "state-news", "congress", "courtlistener", "courtlistener-dockets", "balca", "doj",
            "embassies")
 # A Register document's stage: on public inspection, published, or taken off
 # public inspection without being published.

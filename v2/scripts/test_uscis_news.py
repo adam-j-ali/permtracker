@@ -90,7 +90,138 @@ def fresh(db, dataset: str) -> dict | None:
     return got[0] if got else None
 
 
+def read_today():
+    """A database whose form editions were read today: the other lists are what's tested."""
+    db = empty_db()
+    u.write_doc(db, u.FORMS_KEY, {"read_on": u.et_today(), "forms": {}})
+    return db
+
+
+def empty_db():
+    db = SqliteTurso()
+    db.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    return db
+
+
 GOOD = {u.FEED_URL: FEED, u.NEWS_URL: PAGE, u.PM_URL: PM}
+
+
+def check_form_updates() -> None:
+    """USCIS's list of form editions: real rows, two short pages (Dec 25 2026)."""
+    import datetime as dt
+    import re
+    one, two = read("uscis_form_updates_1.html"), read("uscis_form_updates_2.html")
+    items, nameless = u.parse_form_updates(one)
+    older, _ = u.parse_form_updates(two)
+    new = u.newest_by_form(items + older)
+
+    def said(e: dict) -> tuple:
+        return e["day"], e["edition"], e["only_from"], e["until"], e["until_prior"], e["unread"]
+    check("N-400, Dec 17 2026: its edition, the day only it is taken, and the one taken until then",
+          said(new["N-400"]) == ("2026-12-17", "01/30/26", "2027-01-19", ["01/20/25"], False, False), str(new["N-400"]))
+    check("I-131, Nov 19 2026: 'until that date, we will continue to accept'",
+          said(new["I-131"]) == ("2026-11-19", "04/22/26", "2026-12-21", ["01/20/25"], False, False), str(new["I-131"]))
+    prior = [i for i in older if i["form"] == "N-400" and i["day"] == "2025-03-08"][0]
+    check("'prior edition(s)' is kept as said, with no edition named",
+          said(prior) == ("2025-03-08", "01/20/25", "2025-04-04", [], True, False), str(prior))
+    check("two older editions are both kept", new["G-1566"]["until"] == ["07/19/22", "04/01/24"], str(new["G-1566"]))
+    check("a supplement is its own form", {"I-485", "I-485 Supplement J"} <= set(new) and not nameless, str(sorted(new)))
+    check("a title with no date takes the entry's own", new["I-698"]["edition"] == "01/20/25")
+    check("wording it doesn't know is marked unread, with no day",
+          [f for f, e in sorted(new.items()) if e["unread"]] == ["EOIR-29", "I-693"]
+          and new["I-693"]["only_from"] is None, str([f for f, e in new.items() if e["unread"]]))
+
+    posted = dt.date(2026, 12, 17)
+    for label, words in {
+        "a day a year off": "Starting Jan. 19, 2025, we will accept only the 01/30/26 edition.",
+        "another edition's rule": "Starting Jan. 19, 2027, we will accept only the 01/20/25 edition.",
+        "a day that isn't one": "Starting Feb. 30, 2027, we will accept only the 01/30/26 edition.",
+        "a sentence more": "Starting Jan. 19, 2027, we will accept only the 01/30/26 edition. Paper filers may use any edition.",
+        "until, with no day": "Until then, you can use the 01/20/25 edition.",
+    }.items():
+        got = u.acceptance(words, "01/30/26", posted)
+        check(f"{label} is unread, never guessed", got["unread"] and not got["only_from"] and not got["until"], str(got))
+    clash = u.parse_form_updates(one.replace("New Edition Dated 01/30/26", "New Edition Dated 01/31/26"))[0]
+    check("a title and an entry that disagree leave the edition unknown",
+          [(i["edition"], i["unread"]) for i in clash if i["form"] == "N-400"] == [(None, True)])
+
+    facts = open(os.path.join(os.path.dirname(HERE), "src/lib/uscisFormFacts.ts"), encoding="utf8").read()
+    pages = set(re.findall(r'^  "([A-Z]+-[0-9A-Z]+)": \{', facts.split("export const FORM_FACTS", 1)[1], re.M))
+    check("the feed takes every form with a page here, G-28 and G-1055", u.FEED_FORMS == pages | {"G-28", "G-1055"},
+          str(u.FEED_FORMS ^ (pages | {"G-28", "G-1055"})))
+
+    # --- a run ---
+    page = lambda n: f"{u.FORMS_URL}?page={n}"  # noqa: E731
+    sent: list = []
+    real_expire, real_first, real_today = u.expire_policy_page, u.FORMS_FIRST_PAGES, u.et_today
+    answer = [True]
+
+    def expire(log=print, route="", body=None):
+        sent.append((route, body))
+        return answer[0]
+    u.expire_policy_page = expire
+    try:
+        db = empty_db()
+        u.et_today = lambda: "2026-12-25"
+
+        def go(answers: dict, only: str | None = "forms", most: int = 2):
+            sent.clear()
+            f = fetcher(answers)
+            slept: list = []
+            real = u.read_forms
+            u.read_forms = lambda held, fetch, sleep, most=most, _m=most: real(held, fetch, sleep, most=_m)
+            try:
+                return u.run(db, fetch=f, sleep=slept.append, only=only), f.calls, slept
+            finally:
+                u.read_forms = real
+        code, calls, slept = go({page(0): one, page(1): two})
+        doc = u.read_doc(db, u.FORMS_KEY)
+        got = rows(db, "source = 'uscis-form-updates'")
+        check("the first read goes back page by page, ten seconds apart",
+              code == 0 and calls == [page(0), page(1)] and slept == [10], f"{code} {calls} {slept}")
+        check("every form is held, ones with no page here too",
+              doc["read_on"] == "2026-12-25" and {"G-1566", "EOIR-29", "N-400"} <= set(doc["forms"]), str(sorted(doc["forms"])))
+        check("notices are only for the forms the site follows",
+              {r["document_number"].rsplit("-", 3)[0] for r in got}
+              == {"uscis-form-n-400", "uscis-form-i-829", "uscis-form-g-1055", "uscis-form-i-131", "uscis-form-i-485"}
+              and all(r["type"] == "Form update" for r in got), str([r["document_number"] for r in got]))
+        check("the forms' own pages are refreshed",
+              (u.FORM_PAGES_ROUTE, {"forms": ["G-1055", "I-131", "I-485", "I-829", "N-400"]}) in sent, str(sent))
+        check("its freshness is the day it was read, four days' budget",
+              (fresh(db, u.FORMS_DATASET) or {}).get("max_age_days") == 4 and fresh(db, u.FORMS_DATASET)["as_of"] == "2026-12-25")
+        check("the run names what it couldn't read", "2 not fully read: Form EOIR-29" in str(runs(db)[-1]["note"]), str(runs(db)[-1]))
+        _, calls, _ = go(GOOD, only=None)
+        check("the same day's later runs don't ask again", page(0) not in calls, str(calls))
+
+        # The day a line changes, with nothing new posted: the day before, the day, the day after, then the 60 days' end.
+        def next_day(day: str) -> list:
+            u.et_today = lambda: day
+            go({page(0): one, page(1): two})
+            return [b["forms"] for r, b in sent if r == u.FORM_PAGES_ROUTE]
+        check("the day before, nothing is refreshed for the N-400", next_day("2027-01-18") == [["I-829"]], str(sent))
+        check("the day USCIS takes only the new edition, its page is", next_day("2027-01-19") == [["N-400"]], str(sent))
+        check("the day after, nothing is", next_day("2027-01-20") == [], str(sent))
+        check("a run days late still refreshes what turned", next_day("2027-03-25") == [["I-131", "I-829", "N-400"]], str(sent))
+
+        # A refresh the site refused is owed to the next read.
+        fresh_one = one.replace("01/30/26", "02/28/27").replace("2026-12-17T", "2027-03-26T").replace("Jan. 19, 2027", "May 1, 2027")
+        answer[0] = False
+        u.et_today = lambda: "2027-03-27"
+        go({page(0): fresh_one, page(1): two})
+        answer[0] = True
+        check("a new edition replaces the one held", u.read_doc(db, u.FORMS_KEY)["forms"]["N-400"]["edition"] == "02/28/27")
+        u.et_today = lambda: "2027-03-28"
+        go({page(0): fresh_one, page(1): two})
+        check("a refused refresh is asked again", (u.FORM_PAGES_ROUTE, {"forms": ["N-400"]}) in sent, str(sent))
+        check("and only once", "owed" not in u.read_doc(db, u.FORMS_KEY))
+
+        u.et_today = lambda: "2027-03-29"
+        before = u.read_doc(db, u.FORMS_KEY)
+        code, _, _ = go({page(0): one, page(1): EMPTY_PAGE})
+        check("a page that lost its rows keeps what's held", code == 1 and u.read_doc(db, u.FORMS_KEY) == before, str(code))
+    finally:
+        u.expire_policy_page, u.et_today = real_expire, real_today
+        assert u.FORMS_FIRST_PAGES == real_first
 
 
 def main() -> int:
@@ -221,7 +352,7 @@ def main() -> int:
     check("a saved copy is told apart", (u.detect(FEED), u.detect(PAGE), u.detect(PM)) == ("feed", "page", "pm"))
 
     # --- a run, written twice ----------------------------------------------
-    db = SqliteTurso()
+    db = read_today()
     quiet: list[dict] = []
     real_quiet = u.record_quiet_run
 
@@ -270,14 +401,14 @@ def main() -> int:
         u.record_quiet_run = real_quiet
 
     # --- the feed gone: the newsroom page instead ---------------------------
-    db = SqliteTurso()
+    db = read_today()
     f = fetcher({u.FEED_URL: EMPTY_FEED, u.NEWS_URL: PAGE, u.PM_URL: PM})
     code = u.run(db, fetch=f, sleep=no_sleep, only="news")
     check("an empty feed falls back to the newsroom page", code == 0 and f.calls == [u.FEED_URL, u.NEWS_URL], str(f.calls))
     check("and the run's note says so", "newsroom page read" in (runs(db) or [{}])[-1].get("note", ""), str(runs(db)))
 
     # --- nothing to read: refuse, write nothing, exit 1 --------------------
-    db = SqliteTurso()
+    db = read_today()
     code = u.run(db, fetch=fetcher({u.FEED_URL: EMPTY_FEED, u.NEWS_URL: EMPTY_PAGE, u.PM_URL: EMPTY_PAGE, u.CLOSINGS_URL: EMPTY_PAGE}), sleep=no_sleep)
     r = runs(db)
     check("lists that read as nothing exit 1", code == 1, str(code))
@@ -286,7 +417,7 @@ def main() -> int:
     check("and record a failed run naming what was missing",
           len(r) == 1 and r[0]["status"] == "failed" and "no rows" in r[0]["note"], str(r))
 
-    db = SqliteTurso()
+    db = read_today()
     lost = PM.replace("pm-resource__update_header", "pm-resource__heading")
     code = u.run(db, fetch=fetcher({u.FEED_URL: FEED, u.NEWS_URL: PAGE, u.PM_URL: lost}), sleep=no_sleep)
     r = runs(db)
@@ -296,7 +427,7 @@ def main() -> int:
     check("and is recorded partial", r and r[-1]["status"] == "partial" and "Policy Manual" in r[-1]["note"], str(r))
 
     # --- refused: a warning, nothing written, an ok run with the reason -----
-    db = SqliteTurso()
+    db = read_today()
     quiet.clear()
     u.record_quiet_run = spy_quiet
     try:
@@ -310,13 +441,13 @@ def main() -> int:
           len(r) == 1 and r[0]["status"] == "ok" and "HTTP 403" in r[0]["note"] and "HTTP 503" in r[0]["note"]
           and not quiet, str(r))
 
-    db = SqliteTurso()
+    db = read_today()
     code = u.run(db, fetch=fetcher({u.FEED_URL: http(429), u.NEWS_URL: PAGE, u.PM_URL: PM}), sleep=no_sleep)
     check("the news refused, the Policy Manual still read",
           code == 0 and not rows(db, "source = 'uscis-news'") and len(rows(db, "source = 'uscis-policy-manual'")) == 19,
           f"{code} {len(rows(db))}")
 
-    db = SqliteTurso()
+    db = read_today()
     code = u.run(db, fetch=fetcher({u.FEED_URL: http(404), u.NEWS_URL: PAGE, u.PM_URL: PM}), sleep=no_sleep, only="news")
     check("a feed that answers 404 (moved) falls back to the newsroom page", code == 0 and len(rows(db)) == 1
           and "HTTP 404" in runs(db)[-1]["note"], str(runs(db)))
@@ -330,7 +461,7 @@ def main() -> int:
           and days("Closed Jan. 4", "2026-12-30") == ["2027-01-04"]
           and days("Closed Dec. 24 to 9 a.m.", "2026-12-23") == ["2026-12-24"]
           and days("Closed until further notice; reopens Jan. 4.", "2026-12-30") == [], "")
-    db = SqliteTurso()
+    db = read_today()
     only = lambda text: u.run(db, fetch=fetcher({u.CLOSINGS_URL: text}), sleep=no_sleep, only="closings")  # noqa: E731
     held = lambda: query_dicts(db, "SELECT kind, state, office, words FROM uscis_office_closings ORDER BY kind", typed=True)  # noqa: E731
     code = only(CLOSINGS)
@@ -353,9 +484,11 @@ def main() -> int:
     check("a section that went missing is broken, never all open", only(ALL_OPEN.replace("Asylum Offices", "Asylum")) == 1)
     check("its freshness is the day it was read", (fresh(db, u.CLOSINGS_DATASET) or {}).get("max_age_days") == 4)
 
+    check_form_updates()
+
     # --- a defect here crashes ----------------------------------------------
     try:
-        u.run(SqliteTurso(), fetch=fetcher({u.FEED_URL: KeyError("bug"), u.PM_URL: PM}), sleep=no_sleep)
+        u.run(read_today(), fetch=fetcher({u.FEED_URL: KeyError("bug"), u.PM_URL: PM}), sleep=no_sleep)
         check("a code error crashes", False)
     except KeyError:
         check("a code error crashes", True)
