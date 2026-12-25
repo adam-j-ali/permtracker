@@ -1,18 +1,8 @@
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
 
-import {
-  MIN_DECIDED_FOR_BAND_RATE,
-  coarsenBands,
-  fiscalYearSpan,
-  reversals,
-  worstBand,
-  type WageBandRate,
-  type WageBandSeries,
-} from "@/lib/wageLadder";
-import { FinePrint } from "@/components/data/FinePrint";
-import { WageBandPanel } from "./WageBandPanel";
-import { WageBandYearPicker } from "./WageBandYearPicker";
+import { MIN_DECIDED_FOR_BAND_RATE, fiscalYearSpan, reversals, worstBand, type WageBandRate, type WageBandSeries } from "@/lib/wageLadder";
 import { MoreText } from "@/components/data/MoreText";
+import { WageBandYearPicker } from "./WageBandYearPicker";
 
 /**
  * Denial rate by wage band, at the resolution the data actually supports.
@@ -25,10 +15,6 @@ import { MoreText } from "@/components/data/MoreText";
  * it does not fall at every step, it never did, and the claim was a property of
  * where the edges were drawn rather than of the filings.
  *
- * So the coarse view is no longer a finding. It is a SUMMARY, drawn second,
- * derived by summing the fine buckets so it cannot disagree with them, and
- * labelled as the thing that hides the structure above it.
- *
  * WHAT SURVIVES EVERY RESOLUTION, and is therefore all this figure claims:
  *   - the rate broadly falls as the wage rises, roughly 5% to roughly 1.4%
  *   - it does not fall smoothly, at any binning tried
@@ -36,11 +22,10 @@ import { MoreText } from "@/components/data/MoreText";
  *     each of FY2024 to FY2026 (1.63 vs 1.37, 0.91 vs 0.74, 2.38 vs 2.11), on
  *     tens of thousands of cases each, which a single "over $130k" band erases
  *
- * THE OLDER FILES' YEARS (FY2008 to FY2023, `history` on the series) sit in a
- * closed block of their own, on their own scale: their wages are as offered
- * then, so a band holds a different part of each year's range, and their
- * rates would otherwise set the scale the recent years are read on. The pooled
- * panel pools the recent years only, and its title says which.
+ * THE OLDER FILES' YEARS (FY2008 to FY2023, `history` on the series) are choices of the same picker on a scale of their
+ * own: their wages are as offered then, so a band holds a different part of each year's range, and their rates would
+ * otherwise set the scale the recent years are read on. The pooled set pools the recent years only, and its name says
+ * which.
  *
  * NO CAUSE IS OFFERED, and the reason is the same one the site gives for
  * refusing a blended risk score: wage, occupation and employer are entangled,
@@ -56,26 +41,8 @@ export interface DenialByWageBandProps {
   className?: string;
 }
 
-const yearSpan = (series: readonly WageBandSeries[]) => fiscalYearSpan(series.map((s) => s.fiscalYear));
-
-/** The bar scale for a block: its highest rate. */
-const scaleOf = (bands: readonly WageBandRate[]) => Math.max(1, ...bands.map((b) => b.deniedPct ?? 0));
-
-export function DenialByWageBand({
-  byYear,
-  pooled,
-  className,
-}: DenialByWageBandProps) {
-  const recent = byYear.filter((s) => !s.history);
-  const earlier = byYear.filter((s) => s.history);
-  const max = scaleOf([...recent.flatMap((s) => s.bands), ...pooled]);
-  const earlierMax = scaleOf(earlier.flatMap((s) => s.bands));
-  const pooledYears = yearSpan(recent);
-  const earlierYears = yearSpan(earlier);
-  // Summed from the fine bands rather than queried, so the summary and the
-  // structure are the same numbers at two resolutions by construction.
-  const coarse = coarsenBands(pooled);
-  const coarseMax = Math.max(1, ...coarse.map((b) => b.deniedPct ?? 0));
+export function DenialByWageBand({ byYear, pooled, className }: DenialByWageBandProps) {
+  const pooledName = fiscalYearSpan(byYear.filter((s) => !s.history).map((s) => s.fiscalYear)) ?? "Recent years";
 
   const known = pooled.filter((b) => b.deniedPct !== null);
   const lowest = known[0];
@@ -118,77 +85,21 @@ export function DenialByWageBand({
           separates them.
         </p>
       </MoreText>{" "}
-      <p className="mt-6 text-sm font-bold text-muted-foreground">
-        Eleven bands, by fiscal year and pooled
-      </p>
-      {/* One year at a time beside the pooled window: every year stacked ran past a hundred rows on a phone. */}
-      <WageBandYearPicker
-        years={recent}
-        max={max}
-        className="mt-3"
-        beside={
-          <WageBandPanel
-            title={pooledYears ? `${pooledYears}, pooled` : "Pooled"}
-            bands={pooled}
-            max={max}
-            note="The pooled window"
-          />
-        }
-      />
-
-      {/* The summary comes SECOND and says what it costs. */}
-      <div className="mt-8 bg-sage p-4 border-2 border-border">
-        <p className="text-sm font-bold text-muted-foreground">
-          The same cases in five wide bands
-        </p>{" "}
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-          It&apos;s summed from the eleven above. It averages the{" "}
-          {peak ? peak.band.toLowerCase() : "peak"} band with its quieter
-          neighbours, so a plateau appears where the finer view has a peak.
-        </p>
-        <div className="mt-4">
-          <WageBandPanel
-            title="Pooled summary"
-            bands={coarse}
-            max={coarseMax}
-            note="Derived from the eleven-band view"
-          />
-        </div>
-      </div>
-
-      {earlier.length > 0 ? (
-        <details data-earlier-years className="group mt-8">
-          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-base font-bold transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-            <CaretDownIcon
-              className="h-4 w-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none"
-              weight="bold"
-              aria-hidden="true"
-            />{" "}
-            Earlier years, {earlierYears}, from DOL&apos;s older files
-          </summary>{" "}
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            Wages are as offered in each year, with no adjustment for inflation. A band therefore holds a
-            different part of each year&apos;s range, so compare a year&apos;s bands with each other. These bars
-            have a scale of their own.
-          </p>{" "}
-          <WageBandYearPicker years={earlier} max={earlierMax} className="mt-3" />
-        </details>
-      ) : null}
-
-      {/* The denominator changes how every rate reads, so it stays visible.
-          How the drawing works is provenance, and collapses. */}
-      <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+      <div className="mt-6">
+        <WageBandYearPicker years={byYear} pooled={pooled} pooledName={pooledName} />
+      </div>{" "}
+      {/* The denominator changes how every rate reads, so it stays visible. */}
+      <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
         Withdrawn cases are excluded, because a withdrawal is the employer stopping.
         It isn&apos;t a decision going against anyone. A band with fewer than{" "}
         {MIN_DECIDED_FOR_BAND_RATE.toLocaleString("en-US")} decided cases is
         withheld rather than drawn.
       </p>{" "}
-      <FinePrint summary="Reading the bars" className="mt-2">
-        <p>
-          Bars share one scale within each block. The figure on the right of
-          each bar is the number of decided cases behind it.
-        </p>
-      </FinePrint>
+      <p className="mt-2">
+        <Link href="/perm-denial-risk" className="link inline-flex min-h-11 items-center font-semibold">
+          Denial rates by job, state and what was declared
+        </Link>
+      </p>
     </div>
   );
 }
