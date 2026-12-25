@@ -693,7 +693,7 @@ function LeadColumns({ byBand, recorded }: { byBand: Map<string | null, number>;
                   )}
                 />{" "}
                 <span className="order-1 whitespace-nowrap text-muted-foreground @min-[28rem]:order-3 @min-[28rem]:border-t-2 @min-[28rem]:border-border @min-[28rem]:pt-1">
-                  {bandTick(b)}
+                  {bandTick(b)}{" "}
                 </span>
               </span>
             );
