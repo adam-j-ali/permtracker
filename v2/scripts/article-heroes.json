@@ -2126,5 +2126,17 @@
     "credit": "Photo: Donna Burton, U.S. Customs and Border Protection / Wikimedia Commons, public domain",
     "source": "https://commons.wikimedia.org/wiki/File:CBP_San_Diego_Operations_-_San_Ysidro_(28555925151).jpg",
     "alt": "Cars lined up at the inspection lanes of the San Ysidro port of entry on the Mexican border"
+  },
+  "guides/section-245k-green-card-after-a-status-gap": {
+    "photo": {
+      "file": "alarm-clock-on-a-table-unsplash-cc0.jpg",
+      "focus": [
+        0.55,
+        0.45
+      ]
+    },
+    "credit": "Photo: Szűcs László / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Alarm_clock_on_a_chair_(Unsplash).jpg",
+    "alt": "A black alarm clock standing on a wooden table outdoors"
   }
 }
