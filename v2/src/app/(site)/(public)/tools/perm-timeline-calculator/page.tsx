@@ -1,3 +1,5 @@
+import { longDate } from "@convex/lib/months";
+import { publicSource } from "@/lib/sourceWords";
 import type { Metadata } from "next";
 import { getPermLine } from "@/lib/db/permLine";
 import Link from "next/link";
@@ -157,7 +159,12 @@ export default async function PermTimelineCalculatorPage() {
           stragglers={stragglers}
           rangeCoverage={rangeCoverage}
           activeRange={queue ? queue.activeRange : null}
-          queueSource={queue ? queue.source : null}
+          // Whose counts they are and their day, never the stored address they came from.
+          queueSource={
+            queue
+              ? [publicSource("perm-case-status", queue.source), sweep ? `as of ${longDate(sweep.finishedOn)}` : null].filter(Boolean).join(", ")
+              : null
+          }
           alertAnchor="queue-alert"
         />
       </section>
