@@ -411,9 +411,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
               <FinePrint summary="Why a zero is a zero" className="mt-3">
                 <p>
                   Each of these is a day DOL decided nothing, and none is a gap in
-                  the record. The series is counted from the case corpus, so a day
-                  with no cases decided produces no row, and that day is read as
-                  zero.
+                  the record.
                 </p>
               </FinePrint>
             </>

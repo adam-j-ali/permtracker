@@ -12,6 +12,11 @@
  * scripts/article-figures.json (the pictures inside an article's text), or of the file CAPTURE_SPEC names. One headless
  * Chrome, pages one after another.
  * scripts/make_article_heroes.py turns the PNGs into the 1600x1200 WebPs.
+ *
+ * PHONE=1 takes the pictures inside an article's text again as a phone shows them: the same part of the same page, 390
+ * wide, so its words can be read there (a computer-wide picture on a phone prints them about 6px tall). A figure's
+ * `phone` entry in article-figures.json changes any part of its `capture` for the phone, and `"phone": false` leaves
+ * the wide picture on both. `make_article_heroes.py --phone` turns these into the `-phone.webp` files.
  */
 import { chromium } from "playwright-core";
 import fs from "node:fs";
@@ -31,7 +36,12 @@ const spec = process.env.CAPTURE_SPEC
       ...JSON.parse(fs.readFileSync("scripts/article-heroes.json", "utf8")),
       ...JSON.parse(fs.readFileSync("scripts/article-figures.json", "utf8")),
     };
-const jobs = Object.entries(spec).filter(([slug, s]) => s.capture && (only.length === 0 || only.includes(slug)));
+const PHONE = Boolean(process.env.PHONE);
+const figures = JSON.parse(fs.readFileSync("scripts/article-figures.json", "utf8"));
+const jobs = Object.entries(PHONE ? figures : spec)
+  .filter(([slug, s]) => s.capture && (only.length === 0 || only.includes(slug)))
+  .filter(([, s]) => !PHONE || (s.phone !== false && !s.capture.url.startsWith("http")))
+  .map(([slug, s]) => [slug, PHONE ? { ...s, capture: { ...s.capture, width: 390, height: 844, maxHeight: 700, ...s.phone } } : s]);
 fs.mkdirSync(out, { recursive: true });
 
 const HIDE = `
@@ -67,8 +77,9 @@ const browser = await chromium.launch({ executablePath: CHROME, headless: true }
 let failed = 0;
 try {
   const ctx = await browser.newContext({
-    viewport: { width: 1200, height: 900 },
+    viewport: PHONE ? { width: 390, height: 844 } : { width: 1200, height: 900 },
     deviceScaleFactor: 2,
+    ...(PHONE ? { isMobile: true, hasTouch: true } : {}),
     reducedMotion: "reduce",
     // CAPTURE_DARK=1 takes the dark theme (a page that shows the site in both themes needs both).
     colorScheme: process.env.CAPTURE_DARK ? "dark" : "light",
@@ -198,13 +209,16 @@ try {
             el = document.querySelector(c.slice(4));
           }
           if (!el) throw new Error(`no element ${c}`);
+          // On a phone a part of a page can sit shut in a fold, or be one: the picture shows what it holds.
+          for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
+          el.querySelector(":scope > details")?.setAttribute("open", "");
           el.scrollIntoView({ block: "start" });
           const r = el.getBoundingClientRect();
           return { x: r.left + window.scrollX, y: r.top + window.scrollY, width: r.width, height: r.height };
         }, clip);
         // A section that mounts its contents when scrolled into view needs a moment.
         await page.waitForTimeout(settle ?? 800);
-        const pad = 16;
+        const pad = PHONE ? 8 : 16;
         await page.screenshot({
           path: `${out}/${slug}.png`,
           fullPage: !box.onScreen,

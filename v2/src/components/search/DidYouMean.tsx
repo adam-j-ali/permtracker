@@ -127,13 +127,13 @@ export function DidYouMean({
             <li>
               {s.href ? (
                 <Link href={s.href} className={chip}>
-                  {keepWhole(s.label)}
-                  {s.note ? <span className="whitespace-nowrap text-sm font-normal text-muted-foreground"><KeepWhole>{` ${s.note}`}</KeepWhole></span> : null}
+                  {keepWhole(s.label)}{" "}
+                  {s.note ? <span className="whitespace-nowrap text-sm font-normal text-muted-foreground"><KeepWhole>{s.note}</KeepWhole></span> : null}
                 </Link>
               ) : (
                 <button type="button" onClick={s.onPick} className={chip}>
-                  {keepWhole(s.label)}
-                  {s.note ? <span className="whitespace-nowrap text-sm font-normal text-muted-foreground"><KeepWhole>{` ${s.note}`}</KeepWhole></span> : null}
+                  {keepWhole(s.label)}{" "}
+                  {s.note ? <span className="whitespace-nowrap text-sm font-normal text-muted-foreground"><KeepWhole>{s.note}</KeepWhole></span> : null}
                 </button>
               )}
             </li>{" "}

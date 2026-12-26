@@ -7,9 +7,10 @@ import { cn } from "@/lib/utils";
 
 type More = "" | "start" | "end" | "both";
 
-/** A small button inside the faded edge (5rem, globals.css), so it covers only the part that's already faded. */
+/** A small button inside the faded edge (5rem, globals.css), so it covers only the part that's already faded. On a phone
+    it's the arrow alone: with its word it covered the heading of the column coming into view. */
 const CHIP =
-  "absolute top-2 z-10 inline-flex h-11 items-center gap-1 border-2 border-foreground bg-card px-2 text-sm font-semibold text-foreground hover:bg-tint print:hidden";
+  "absolute top-2 z-10 inline-flex h-11 min-w-11 items-center justify-center gap-1 border-2 border-foreground bg-card px-2 text-sm font-semibold text-foreground hover:bg-tint print:hidden";
 
 /**
  * ScrollBox's `cue`: a box whose table is wider than it shows that it scrolls. The side with more fades out
@@ -73,12 +74,12 @@ export function ScrollCueBox({ label, className, children }: { label: string; cl
       {more === "start" || more === "both" ? (
         <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => go("start")} className={cn(CHIP, "left-0")}>
           <ArrowLeftIcon aria-hidden="true" className="size-4" />{" "}
-          <span>Back</span>
+          <span className="max-sm:hidden">Back</span>
         </button>
       ) : null}
       {more === "end" || more === "both" ? (
         <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => go("end")} className={cn(CHIP, "right-0")}>
-          <span>More</span>{" "}
+          <span className="max-sm:hidden">More</span>{" "}
           <ArrowRightIcon aria-hidden="true" className="size-4" />
         </button>
       ) : null}

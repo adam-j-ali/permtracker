@@ -143,7 +143,7 @@ const TRACE: {
   {
     figure: "Share of denials",
     where: { href: "/perm-denial-risk", label: "Denial rates" },
-    how: "A group's denials divided by every denial in the corpus. It's published beside the rate and never multiplied with it into an expected count.",
+    how: "A group's denials divided by every denial we hold. It's published beside the rate and never multiplied with it into an expected count.",
     population: "The same decided cases the rate runs over.",
   },
   {
@@ -432,7 +432,7 @@ export default async function MethodologyPage() {
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {corpus !== null && window ? (
             <>
-              Most of these run over the same corpus: {corpus.toLocaleString("en-US")}{" "}
+              Most of these run over the same cases: {corpus.toLocaleString("en-US")}{" "}
               unique cases from {window}, merged and de-duplicated by case
               number.{" "}
             </>

@@ -11,7 +11,7 @@ const usePublicQuery = vi.fn();
 vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/case-search" }));
 const useNameSuggestions = vi.fn((..._args: unknown[]) => ({ suggestions: [] as unknown[], loading: false, settled: true }));
-vi.mock("@/components/search/DidYouMean", () => ({ useNameSuggestions, DidYouMean: () => null }));
+vi.mock("@/components/search/DidYouMean", async (original) => ({ ...(await original<typeof import("../DidYouMean")>()), useNameSuggestions }));
 
 const { MasterSearch } = await import("../MasterSearch");
 const { FilterSheet } = await import("../FilterSheet");
@@ -195,6 +195,19 @@ describe("MasterSearch", () => {
     fireEvent.click(screen.getByRole("button", { name: /USCIS H-1B approvals by petitioner 3 for Gamma Inc/ }));
     expect(window.location.search).toBe("?programs=h1b-approvals&h1b-approvals.page=gamma-inc&h1b-approvals.by=fy&h1b-approvals.sort=fy-desc");
     expect(screen.getAllByText("Employer page: Gamma Inc").length).toBeGreaterThan(0);
+    useNameSuggestions.mockImplementation(() => ({ suggestions: [], loading: false, settled: true }));
+  });
+
+  it("offers the closest names when a list of records holds nothing under the words", () => {
+    useNameSuggestions.mockImplementation((kind: unknown) => ({
+      suggestions: kind === "employer" ? [{ kind: "employer", name: "Gamma Inc", slug: "gamma-inc", href: "/perm-employers/gamma-inc", cases: 42, score: 1, published: true }] : [],
+      loading: false,
+      settled: true,
+    }));
+    setAddress("?programs=h1b-approvals&q=gama");
+    render(<MasterSearch />);
+    expect(screen.getByText(/^No .* matches this view\.$/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Gamma Inc 42 filings/ })).toHaveAttribute("href", "/perm-employers/gamma-inc");
     useNameSuggestions.mockImplementation(() => ({ suggestions: [], loading: false, settled: true }));
   });
 
