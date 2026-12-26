@@ -4,7 +4,7 @@
  * (the (c)(9) work permit, advance parole), from USCIS's newest posting with its change over a year, and no other
  * form's page carries that sentence.
  */
-import { render } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -535,6 +535,62 @@ describe("our USCIS sample's share approved, on the form pages", () => {
     expect(section.querySelector("#month-2026-10")).not.toBeNull();
     expect(section.querySelector("[data-marked]")).toBeNull();
     expect(section.textContent).not.toContain("The month you opened");
+  });
+});
+
+describe("the I-129 page, titled for the H-1B", () => {
+  const SCOPS = "Service Center Operations (SCOPS)";
+  const h1b = (change: number, extension: number, abroad: number) => [
+    row("I-129", "137-H1B1", "SCD", abroad, "H-1B - Specialty occupation - Visa to be issued abroad", SCOPS),
+    row("I-129", "137-H1B2", "SCD", change, "H-1B - Specialty occupation - Change of status in the U.S.", SCOPS),
+    row("I-129", "137-H1B3", "SCD", extension, "H-1B - Specialty occupation - Extension of stay in the U.S.", SCOPS),
+    row("I-129", "137-L1", "SCD", 21.5, "L-1", SCOPS),
+  ];
+  const quarter = (q: number, quarterEnd: string, medianMonths: number) => ({ fy: 2026, quarter: q, quarterEnd, title: "Petition for a Nonimmigrant Worker", received: 160_000, approved: 120_000, denied: 5_000, completed: 125_000, pending: 200_000, medianMonths });
+  beforeEach(() => getUscisFormRows.mockResolvedValue([quarter(3, "2026-06-30", 9.5), quarter(4, "2026-09-30", 3.5)] as never));
+  afterEach(() => getUscisFormRows.mockResolvedValue([]));
+  const open = async (params: Record<string, string> = {}) => render(await UscisFormPage({ params: Promise.resolve({ form: "i-129", ...params }) })).container;
+
+  it("answers with the H-1B's posted times and premium's days, and names the median under them as every kind", async () => {
+    getUscisPosted.mockResolvedValue({ ...POSTED, newest: h1b(6, 12, 16) });
+    // The extension's year is read; the other two rows' failed reads cost only their own lines.
+    const year: [string, number][] = [["2025-10-20", 7.5], ["2026-03-16", 9], ["2026-10-19", 12]];
+    getPostedHistory.mockImplementation((async (_form: string, subtype: string) => {
+      if (subtype === "137-H1B3") return year;
+      throw new Error("busy");
+    }) as never);
+    const c = await open();
+    expect(c.querySelector("[data-answer]")!.textContent).toBe("USCIS posts 6 months for an H-1B change of status, 12 for an extension and 16 for a visa issued abroad. Posted October 19, 2026.");
+    const card = c.querySelector("[data-h1b-answer]")!;
+    expect([...card.querySelectorAll("li")].map((li) => li.textContent!.replace(/\s+/g, " ").trim())).toEqual([
+      "Change of status in the US 6 months",
+      expect.stringMatching(/^Extension of stay in the US 12 months .*4\.5 months slower than a year ago$/),
+      "Visa issued abroad 16 months",
+    ]);
+    expect(card.textContent).toContain("With premium processing 15 business days");
+    // Whether the posted times count premium cases isn't ours to say.
+    expect(card.textContent).not.toMatch(/without premium|regular processing/i);
+    const median = c.querySelector("[data-form-answer]")!;
+    expect(median.textContent).toContain("Every kind of I-129 together");
+    expect(median.textContent).toContain("3.5 months");
+    expect(card.compareDocumentPosition(median) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("goes back to the median when USCIS's posting is out of date or names no H-1B row", async () => {
+    for (const doc of [{ ...POSTED, published: "2026-01-14", newest: h1b(6, 12, 16) }, POSTED, null]) {
+      getUscisPosted.mockResolvedValue(doc);
+        const c = await open();
+      expect(c.querySelector("[data-h1b-answer]")).toBeNull();
+      expect(c.querySelector("[data-answer]")!.textContent).toContain("USCIS decided half its I-129s within 3.5 months");
+      cleanup();
+    }
+  });
+
+  it("describes itself to a search with the same times, inside what a result shows", async () => {
+    getUscisPosted.mockResolvedValue({ ...POSTED, newest: h1b(6, 12, 16) });
+    const { description } = await formMetadata({ params: Promise.resolve({ form: "i-129" }) });
+    expect(description).toBe("USCIS posts 6 months for an H-1B change of status, 12 for an extension and 16 for a visa issued abroad (October 19, 2026). Premium: 15 business days.");
+    expect(description!.length).toBeLessThanOrEqual(155);
   });
 });
 

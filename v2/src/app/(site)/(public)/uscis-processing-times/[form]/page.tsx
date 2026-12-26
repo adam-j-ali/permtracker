@@ -107,7 +107,7 @@ import {
   type LinePoint,
   type Slot,
 } from "@/lib/uscisForms";
-import { changeWords, i140ReadIsNewer, isCurrent, postedByCategory, waitPapers, yearChange, type PostedCategory, h4EadTimes, leadRowsWords } from "@/lib/uscisPosted";
+import { changeWords, i140ReadIsNewer, isCurrent, postedByCategory, waitPapers, yearChange, type PostedCategory, h1bTimes, h4EadTimes, leadRowsWords } from "@/lib/uscisPosted";
 import { keyRow, officeMove, officeTimes, postedAtCenters, postedAtOffices, postedCategoryWords, postedLead, postedSpan, type PostedAtOffice } from "@/lib/postedOffices";
 import { postedChoices, postedLine, startRow } from "@/lib/postedHistory";
 import { PostedHistoryPicker } from "@/components/uscis/PostedHistoryPicker";
@@ -126,6 +126,7 @@ import { waitAnswers, waitFaqs, waitSection } from "@/lib/uscisWaits";
 import { monthsLabel, monthsPhrase, quarterLabel, quarterMonths } from "@/lib/uscisQuarterlyShape";
 import { FORM_FACES } from "@/lib/uscisFormFaces";
 import { FormAnswer, type AnswerBar } from "@/components/uscis/FormAnswer";
+import { H1bAnswer, h1bPicture } from "@/components/uscis/H1bAnswer";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
 import { DecisionsOverTime } from "@/components/uscis/DecisionsOverTime";
@@ -192,7 +193,7 @@ import { PremiumSpeedLine } from "@/components/uscis/PremiumSpeed";
 import { I140Queue, I140_QUEUE_FAQS } from "@/components/uscis/I140Queue";
 import { I140PremiumWorth } from "@/components/uscis/I140PremiumWorth";
 import { FaqList } from "@/components/tools/FaqList";
-import { FEE_SCHEDULE, isPremiumForm } from "@convex/lib/perm";
+import { FEE_SCHEDULE, isPremiumForm, PREMIUM_BUSINESS_DAYS } from "@convex/lib/perm";
 import { longDate } from "@convex/lib/months";
 import { Spark } from "@/components/data/FigureVisual";
 import { countTrend, sparkInk } from "@/lib/figureTrend";
@@ -285,6 +286,15 @@ async function describe(p: FormPage): Promise<string> {
     return said ? withTail(said, REPORT_TAILS[p.form] ?? ["Check your own receipt there too."]) : descriptionOf(p);
   }
   if (!p.lines[0]) return descriptionOf(p);
+  if (p.form === "I-129") {
+    // Titled for the H-1B, so described by the H-1B's own times.
+    const h1b = h1bTimes(await getUscisPosted().catch(softFail("uscis-processing-times/[form]/page.describeH1b", null)), easternDay());
+    if (h1b) {
+      return withTail(`${h1b.sentence.slice(0, -1)} (${formatAsOf(h1b.published) ?? h1b.published}).`, [
+        `Premium: ${PREMIUM_BUSINESS_DAYS["I-129"]} business days.`,
+      ]);
+    }
+  }
   const rows = await getUscisFormRows(p.form).catch(softFail("uscis-processing-times/[form]/page.describe", []));
   if (p.noTime) {
     // No time to give: the newest quarter's count of the ones still waiting is the page's figure.
@@ -707,6 +717,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   const h4 = page.form === "I-765" ? h4EadTimes(posted, easternDay()) : null;
   // The H-1B and H-4 rows people ask about most, said first on the I-129 and I-539 pages.
   const askedRows = leadRowsWords(posted, easternDay(), page.form);
+  // The I-129 page is titled and searched for the H-1B, and the form's median covers every kind of petition on it, so its
+  // first screen leads with the H-1B's posted times. A shared month's page is about every I-129 filed that month.
+  const h1b = page.form === "I-129" && !marked ? h1bTimes(posted, easternDay()) : null;
+  const h1bHistories = h1b
+    ? await Promise.all(
+        h1b.rows.map((r) =>
+          r.office ? getPostedHistory(page.form, r.subtype, r.office).catch(softFail<[string, number][]>("uscis-processing-times/[form]/page.h1bHistory", [])) : [],
+        ),
+      )
+    : [];
   // USCIS's posted time at every posting since the first, one row at a time: the rows the bars list, opening on the one
   // the page leads with. The hand-read I-140 figures are newer than any posting held, so no line is drawn beside them.
   const choices = fresh && !i140Read ? postedChoices(fresh, postedForms, busiest) : [];
@@ -1364,8 +1384,9 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       ? `USCIS posts no processing time for the ${page.form}. At the end of ${quarterLabel(newest.slot.fy, newest.slot.quarter)}, ${formatInt(newest.pending)} were waiting, and in that quarter it completed ${formatInt(newest.completed)}.`
       : null;
   // The page's answer as a line for a group chat; only a dated answer is shared.
-  const shareWords =
-    lead && leadNow?.row?.medianMonths != null
+  const shareWords = h1b
+    ? `${h1b.sentence.slice(0, -1)}, as of its ${formatAsOf(h1b.published) ?? h1b.published} posting.`
+    : lead && leadNow?.row?.medianMonths != null
       ? medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter))
       : (postedFirst ?? pileWords);
 
@@ -1391,6 +1412,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     lead && leadNow?.row?.medianMonths != null ? (
       <FormAnswer
         form={page.form}
+        called={h1b ? "Every kind of I-129 together: H-1B, L-1, O-1 and more" : undefined}
         value={monthsLabel(leadNow.row.medianMonths)}
         unit={leadNow.row.medianMonths === 1 ? "month" : "months"}
         says={`Half of ${lead.line.inSentence} were decided sooner${isI140 ? ", premium included" : ""}`}
@@ -1448,6 +1470,14 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 Check my receipt
               </a>
             ) : null}{" "}
+            {h1b ? (
+              <H1bAnswer
+                times={h1b}
+                histories={h1bHistories}
+                premiumDays={PREMIUM_BUSINESS_DAYS["I-129"]}
+                premiumHere={premium !== null}
+              />
+            ) : null}{" "}
             {formAnswer}{" "}
             {answerStep || waitingNow || byMonth ? (
               <div className="grid grid-cols-1 content-start gap-4 [&>*]:mt-0 [&>*]:min-w-0 [&>*]:max-w-none">
@@ -1476,7 +1506,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
                 {byMonth && sample ? (
                   <div className="object p-4 sm:p-5">
                     <p className="text-base leading-relaxed">
-                      <KeepWhole>{`By filing month: USCIS has decided at least half the online ${page.form}s filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}.${page.form === "I-140" ? " Premium cases are counted too." : ""}`}</KeepWhole>
+                      <KeepWhole>{`By filing month: USCIS has decided at least half the online ${page.form}s filed through ${monthWords(byMonth.reached.month)}, ${progressShare(byMonth.reached.decided, byMonth.reached.counted)} of that month's cases in our sample on ${formatAsOf(sample.as_of) ?? sample.as_of}.${page.form === "I-140" ? " Premium cases are counted too." : h1b ? " Every kind of I-129 is counted." : ""}`}</KeepWhole>
                     </p>{" "}
                     <a href="#sample" className="link inline-flex min-h-11 items-center font-bold">
                       Every filing month
@@ -1498,7 +1528,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       // A shared month's page is headed by its month, as its title and its trail name it.
       title={keepWhole(marked ? formMonthTitle(page.form, marked) : OWN_TITLES[page.form]?.h1 ?? `${page.form} processing time`)}
       lead={
-        lead && leadNow?.row?.medianMonths != null
+        h1b ? (
+          <>
+            <span className="block text-balance">{keepWhole(h1b.sentence)}</span>{" "}
+            <span className="block max-sm:mt-1 max-sm:text-sm">{`Posted ${formatAsOf(h1b.published) ?? h1b.published}.`}</span>
+          </>
+        ) : lead && leadNow?.row?.medianMonths != null
           ? answerThenDate(medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter))
           : postedFirst
             ? keepWhole(postedFirst)
@@ -1693,16 +1728,20 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               day={fresh?.published ?? ""}
               picture={
                 <LinePicture
-                  spec={{
-                    kind: "figure",
-                    kicker: "USCIS processing time",
-                    title: `Form ${page.form}`,
-                    value: lead && leadNow?.row?.medianMonths != null ? monthsPhrase(leadNow.row.medianMonths) : undefined,
-                    under:
-                      lead && leadNow?.row?.medianMonths != null
-                        ? [`USCIS decided half its ${lead.line.inSentence} within this`, `Its median, ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}`]
-                        : [shareWords],
-                  }}
+                  spec={
+                    h1b
+                      ? h1bPicture(h1b)
+                      : {
+                          kind: "figure",
+                          kicker: "USCIS processing time",
+                          title: `Form ${page.form}`,
+                          value: lead && leadNow?.row?.medianMonths != null ? monthsPhrase(leadNow.row.medianMonths) : undefined,
+                          under:
+                            lead && leadNow?.row?.medianMonths != null
+                              ? [`USCIS decided half its ${lead.line.inSentence} within this`, `Its median, ${quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)}`]
+                              : [shareWords],
+                        }
+                  }
                   line={shareWords}
                   file={`uscis-${page.slug}-time`}
                   event="board_line_shared"

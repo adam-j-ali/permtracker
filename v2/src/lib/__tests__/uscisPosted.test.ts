@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF } from "@/lib/processing-times/i140ProcessingTimes";
-import { h4EadTimes, i140Code, i140Figures, i140ReadIsNewer, i140Series, isCurrent, ownPostedTime, parseUscisPosted, postedByCategory, type UscisPosted } from "@/lib/uscisPosted";
+import { h1bTimes, h4EadTimes, i140Code, i140Figures, i140ReadIsNewer, i140Series, isCurrent, ownPostedTime, parseUscisPosted, postedByCategory, type UscisPosted } from "@/lib/uscisPosted";
 
 /** USCIS's posted figures take the place of the typed ones only while they're current, code by code. */
 
@@ -204,5 +204,29 @@ describe("ownPostedTime", () => {
     expect(read("I-130", "2026-08")).toBeNull();
     expect(read("I-730", "2026-08")).toBeNull();
     expect(read("I-129F", "2026-08", "waiting", "2027-06-01")).toBeNull();
+  });
+});
+
+describe("h1bTimes", () => {
+  const row = (subtype: string, posted: number | null, office = "SCD", form = "I-129") => ({ form, subtype, office, posted, postedText: null, requestDate: null, label: null, officeLabel: null });
+  const read = (newest: unknown[], today = "2026-12-22") => h1bTimes({ published: "2026-12-15", postings: ["2026-12-15"], series: [], longestGapDays: 40, project: "", newest } as unknown as UscisPosted, today);
+
+  it("reads the three kinds in one sentence, whatever order USCIS lists them in", () => {
+    const got = read([row("137-H1B1", 16), row("137-L1", 21.5), row("137-H1B3", 12), row("137-H1B2", 6)])!;
+    expect(got.sentence).toBe("USCIS posts 6 months for an H-1B change of status, 12 for an extension and 16 for a visa issued abroad.");
+    expect(got.rows.map((r) => [r.subtype, r.office, r.max])).toEqual([["137-H1B2", "SCD", 6], ["137-H1B3", "SCD", 12], ["137-H1B1", "SCD", 16]]);
+  });
+
+  it("names the H-1B first when a kind has no figure, and gives a span where offices differ", () => {
+    expect(read([row("137-H1B2", null), row("137-H1B3", 1), row("137-H1B1", 4, "CSC"), row("137-H1B1", 6.5, "NSC")])).toMatchObject({
+      sentence: "USCIS posts 1 month for an H-1B extension and 4 to 6.5 for a visa issued abroad.",
+      rows: [{ subtype: "137-H1B3", office: "SCD" }, { subtype: "137-H1B1", office: null, min: 4, max: 6.5 }],
+    });
+  });
+
+  it("gives none once the posting is out of date, or without a row for it", () => {
+    expect(read([row("137-H1B2", 6)], "2027-06-01")).toBeNull();
+    expect(read([row("137-L1", 21.5), row("137-H1B2", 6, "SCD", "I-539")])).toBeNull();
+    expect(h1bTimes(null, "2026-12-22")).toBeNull();
   });
 });

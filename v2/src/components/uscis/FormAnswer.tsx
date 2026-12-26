@@ -29,8 +29,11 @@ export function FormAnswer({
   bars = [],
   trend,
   line,
+  called,
 }: {
   form: string;
+  /** The heading, where the form's own everyday name would leave out what the figure covers. */
+  called?: string;
   value: string;
   /** "months", set smaller beside the figure; none for a count. */
   unit?: string;
@@ -43,15 +46,15 @@ export function FormAnswer({
   /** The figure over the quarters held, oldest first, each with what it reads out. */
   line?: { values: readonly number[]; tips: readonly string[]; label: string };
 }) {
-  const face = FORM_FACES[form];
+  const heading = called ?? FORM_FACES[form]?.called;
   const longest = Math.max(0, ...bars.map((b) => b.to));
   return (
     <div className="object p-4 sm:p-5" data-form-answer="">
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
-          {face ? (
+          {heading ? (
             <p className="text-base font-semibold leading-snug">
-              <KeepWhole>{face.called}</KeepWhole>
+              <KeepWhole>{heading}</KeepWhole>
             </p>
           ) : null}{" "}
           <p className="mt-2 font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">
