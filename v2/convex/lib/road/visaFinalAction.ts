@@ -5,7 +5,7 @@
  * the Dates for Filing chart, and a filer can then wait years for Final Action.
  */
 
-import { bulletinLineOf, type GreenCardFields } from "../perm/greenCard";
+import { bulletinLineOf, caseBasisOf, type GreenCardFields } from "../perm/greenCard";
 import { casePriorityDate, parseCutoff } from "../perm/calculators/priorityDate";
 import { daysBetween } from "../time";
 
@@ -27,8 +27,26 @@ export function finalActionCurrent(c: object, chart: FinalActionChart | null): b
   return daysBetween(pd.date, cutoff.iso) > 0;
 }
 
-/** Each case with the visa step read, when the chart was read; unread, the cases as they were (the step stays open). */
+/** Whether the case's I-485 takes a visa number: every employment road, and a family one but an immediate relative's. */
+export function takesVisaNumber(c: object): boolean {
+  const f = c as GreenCardFields;
+  const basis = caseBasisOf(f);
+  return basis === "employment" || (basis === "family" && f.familyCategory !== "IR");
+}
+
+/** Whether the bulletin has a cutoff to read for the case: it stands in a line and has a priority date. */
+export function hasBulletinPlace(c: object): boolean {
+  return bulletinLineOf(c as GreenCardFields) !== null && casePriorityDate(c as Parameters<typeof casePriorityDate>[0]) !== null;
+}
+
+/**
+ * Each case with the visa step read (`visaCurrent`). A case with a place in the bulletin that couldn't be read for it
+ * carries `visaUnread`, as on the site: its visa step stays open and a pending I-485 is never dated.
+ */
 export function withFinalAction<T extends object>(cases: readonly T[], chart: FinalActionChart | null): T[] {
-  if (!chart) return [...cases];
-  return cases.map((c) => ({ ...c, visaCurrent: finalActionCurrent(c, chart) }));
+  return cases.map((c) => {
+    const current = finalActionCurrent(c, chart);
+    if (current !== null) return { ...c, visaCurrent: current };
+    return hasBulletinPlace(c) ? { ...c, visaUnread: true } : c;
+  });
 }

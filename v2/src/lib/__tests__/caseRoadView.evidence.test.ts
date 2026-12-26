@@ -153,6 +153,14 @@ describe("which chart decides the visa step", () => {
     expect(at(null, "2012-06-01")).toMatchObject({ visaCurrent: true, i485OpensOn: null });
   });
 
+  it("marks a case the bulletin couldn't be read for as unread, and leaves one with no place in it alone", () => {
+    const empty = { line: null, uscisChart: null } as unknown as LineReading;
+    for (const reading of [null, empty]) {
+      expect(withVisaCurrent(c, reading, "2026-12-25")).toEqual({ ...c, visaUnread: true });
+      for (const other of [{ ...c, countryOfBirth: undefined }, { ...c, eta9089FilingDate: undefined }]) expect(withVisaCurrent(other, reading, "2026-12-25")).toEqual(other);
+    }
+  });
+
   it("can't read a case with no priority date or no line", () => {
     const reading = { line: line("C", "C"), uscisChart: null };
     expect(visaCurrentOf({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN" }, reading)).toBeNull();
