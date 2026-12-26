@@ -54,6 +54,9 @@ const STOPS = [
   { id: "permFiledOn", short: "PERM filed" },
   { id: "permCertifiedOn", short: "PERM certified" },
   ...DATE_FIELDS.map((f) => ({ id: f.id as string, short: f.short as string })),
+  { id: "i140DeniedOn", short: "I-140 denied" },
+  { id: "i485DeniedOn", short: "I-485 denied" },
+  { id: "i130InterviewOn", short: "I-130 interview" },
   // A case finishing abroad: what comes after its interview (the visa's own mark is the green card's).
   { id: "consularAdminProcessingOn", short: "On hold under 221(g)" },
   { id: "consularDocumentsSentOn", short: "Documents sent" },
@@ -64,7 +67,7 @@ const STOPS = [
 /**
  * Tones by stage family (round 3, Oct 15 2026: no black or grey marks). A
  * decision is green, dark for DOL's certification and lime for USCIS's
- * approvals; a filing is the waiting yellow; the work and travel papers are
+ * approvals, and a denial red; a filing is the waiting yellow; the work and travel papers are
  * blue; the interview stays an open ring and biometrics an open square. The
  * key names every one, and the green card is a diamond, so no mark depends on
  * its colour alone.
@@ -83,14 +86,17 @@ const DOT: Record<string, string> = {
   i485jApprovedOn: "bg-chart-blue",
   interviewOn: "bg-card",
   greenCardOn: "bg-primary",
+  i140DeniedOn: "bg-data-bad",
+  i485DeniedOn: "bg-data-bad",
+  i130InterviewOn: "bg-card",
   consularAdminProcessingOn: "bg-chart-yellow",
   consularDocumentsSentOn: "bg-chart-blue",
   passportReturnedOn: "bg-chart-blue",
   usEntryOn: "bg-data-good-ink",
 };
 
-/** A mark's outline: the green card a diamond, biometrics a square, every other step a circle. */
-const shape = (id: string) => (id === "greenCardOn" ? "rotate-45" : id === "biometricsOn" ? "" : "rounded-full");
+/** A mark's outline: the green card a diamond, biometrics and a denial a square, every other step a circle. */
+const shape = (id: string) => (id === "greenCardOn" ? "rotate-45" : id === "biometricsOn" || id.endsWith("DeniedOn") ? "" : "rounded-full");
 
 /**
  * The figures beside the case: each form's RFEs, the I-485's Supplement J, a student's OPT work permits and the I-539s,

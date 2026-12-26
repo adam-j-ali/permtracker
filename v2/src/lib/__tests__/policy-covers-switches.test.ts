@@ -473,13 +473,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "DENIED_DATES_OPEN (the day USCIS denied an I-140 or I-485, on a shared timeline)",
     on: DENIED_DATES_OPEN,
     heading: "Timelines You Share",
-    says: passage("the day USCIS denied your I-140 or I-485", "is on no public list", 300),
+    says: passage("the day USCIS denied your I-140 or I-485", "its row shows the denial too, as days from filing, never the date", 400),
   },
   {
     name: "I130_INTERVIEW_OPEN (an interview on the I-130, on a shared timeline)",
     on: I130_INTERVIEW_OPEN,
     heading: "Timelines You Share",
-    says: passage("the day of an interview on your I-130", "never on a public list", 300),
+    says: passage("the day of an interview on your I-130", "its row shows it too, as days from filing, never the date", 400),
   },
   {
     name: "CONSULATE_STEPS_OPEN (a 221(g), its reason, the documents sent, the passport back and the entry, on a shared timeline)",

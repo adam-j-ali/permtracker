@@ -574,7 +574,7 @@ export function FigureDates({ uid, form, set, route, basis, kind }: { uid: strin
         </Fragment>
       ))}
       <p id={`${uid}-figure-dates-hint`} className="text-sm text-muted-foreground sm:col-span-2">
-        {denial ? "A denial counts only in the figures. A timeline with one is never on a public list." : "This day counts only in the figures. It's never on a public list."}
+        {denial ? DENIAL_HINT : I130_INTERVIEW_HINT}
       </p>
     </>
   );
@@ -600,6 +600,8 @@ export function ConsulateSteps({ uid, form, set, route, basis }: { uid: string; 
   );
 }
 
+const DENIAL_HINT = "A denial counts in the figures. If your timeline is in the public lists, its row shows the denial too, as days from filing: never the date.";
+const I130_INTERVIEW_HINT = "This day counts in the figures. If your timeline is in the public lists, its row shows it too, as days from filing: never the date.";
 export const CONSULATE_HINT = "These days count in the consulate figures. If your timeline is in the public lists, its row shows them too, as days from filing: never the dates or the reason.";
 
 /** Why the consulate held the visa, asked beside the day of its 221(g). */

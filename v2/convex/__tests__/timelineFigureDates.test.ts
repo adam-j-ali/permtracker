@@ -1,7 +1,7 @@
 /**
  * A denied I-140 or I-485, and an I-130's own interview, on a shared timeline (lib FIGURE_DATES). While a switch is off a
- * save that carries its day is refused and nothing is written. While on, the day reaches the figures alone: a timeline
- * with a denial is on no list, and its author isn't counted as still waiting.
+ * save that carries its day is refused and nothing is written. While on, a listed timeline's row shows the day as
+ * days from its first step, never the date, and an author with a denial isn't counted as still waiting.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,7 +48,7 @@ afterEach(async () => {
   global.fetch = originalFetch;
 });
 
-describe("the days that count only in the figures", () => {
+describe("the days with a rule of their own", () => {
   it("show the consulate's steps on the board as days, only for a timeline its author listed", async () => {
     flag.open = true;
     const t = createTestContext();
@@ -77,7 +77,7 @@ describe("the days that count only in the figures", () => {
     expect(await t.run((ctx) => ctx.db.query("communityTimelines").take(5))).toHaveLength(0);
   });
 
-  it("send a denial to the figures as one nobody listed, and keep it off the board and out of who's waiting", async () => {
+  it("list a denied timeline like any other, its denial as days, and keep it out of who's waiting", async () => {
     flag.open = true;
     const t = createTestContext();
     expect(await t.mutation(internal.communityTimelines.save, args(1, DENIED))).toMatchObject({ ok: true });
@@ -87,10 +87,11 @@ describe("the days that count only in the figures", () => {
     await approveAll(t);
     const rows = await t.query(internal.communityTimelines.exportForMerge, {});
     const denied = rows.filter((r) => r.i140DeniedOn !== undefined);
-    expect(denied).toMatchObject([{ public: false, i140DeniedOn: "2025-09-01" }]);
+    expect(denied).toMatchObject([{ public: true, i140DeniedOn: "2025-09-01" }]);
     const page = await t.query(api.communityTimelines.board, {});
-    expect(page).toMatchObject({ total: 12, shared: 11 });
-    expect(page.rows).toHaveLength(11);
+    expect(page).toMatchObject({ total: 12, shared: 12 });
+    expect(page.rows).toHaveLength(12);
+    expect(page.rows.flatMap((r) => r.stops.filter((s) => s.id === "i140DeniedOn").map((s) => s.fromStart))).toEqual([234]);
     expect(page.waiting.byStage.reduce((a, s) => a + s.count, 0)).toBe(11);
     expect(JSON.stringify(page)).not.toContain("2025-09-01");
   });

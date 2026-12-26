@@ -1117,15 +1117,16 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
-                  {"If you give it, the day USCIS denied your I-140 or I-485. We use it only in figures, such as how " +
-                    "long a denial takes and how many petitions were denied, and a timeline with a denial is on no public " +
-                    "list"}
+                  {"If you give it, the day USCIS denied your I-140 or I-485. We use it in figures, such as how " +
+                    "long a denial takes and how many petitions were denied. If you chose to show your timeline in the public " +
+                    "lists, its row shows the denial too, as days from filing, never the date."}
                 </KeepWhole>
               </li>{" "}
               <li>
                 <KeepWhole>
-                  {"If you give it, the day of an interview on your I-130. We use it only for a figure of how long that " +
-                    "interview takes to come, and the day is never on a public list"}
+                  {"If you give it, the day of an interview on your I-130. We use it for a figure of how long that " +
+                    "interview takes to come. If you chose to show your timeline in the public lists, its row shows it too, as " +
+                    "days from filing, never the date."}
                 </KeepWhole>
               </li>{" "}
               <li>

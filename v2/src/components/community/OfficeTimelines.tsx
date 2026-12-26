@@ -5,7 +5,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { NoteBanner } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { basisOf, CATEGORIES, COUNTRIES, DATE_FIELDS, OFFICE_STOPS, shareProgress, TIMELINE_LAG } from "@/lib/communityTimeline";
+import { basisOf, CATEGORIES, COUNTRIES, DATE_FIELDS, FIGURE_DATES, OFFICE_STOPS, shareProgress, TIMELINE_LAG } from "@/lib/communityTimeline";
 import type { StepFigure } from "@/lib/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
@@ -80,7 +80,13 @@ function TimelineRows({ office, name, rows }: { office: UscisOffice; name: strin
                   <span className="block text-sm text-muted-foreground">
                     <KeepWhole>{`RFE on the I-485${r.rfe.outcome === "approved" ? ", approved after it" : r.rfe.outcome === "denied" ? ", denied" : ""} `}</KeepWhole>
                   </span>
-                ) : null}
+                ) : null}{" "}
+                {/* Optional: a backend older than Dec 26 2026 sends none. */}
+                {(r.figures ?? []).map((f) => (
+                  <span key={f.id} className="block text-sm text-muted-foreground">
+                    <KeepWhole>{`${label(FIGURE_DATES, f.id)}, day ${formatInt(f.day)} `}</KeepWhole>
+                  </span>
+                ))}
               </th>
               <td className="px-3 py-3">
                 {`${label(CATEGORIES, r.category)} `}

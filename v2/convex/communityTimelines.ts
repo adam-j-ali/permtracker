@@ -33,7 +33,6 @@ import {
   CONTACT_KINDS,
   CONSULATE_STEPS_OPEN,
   DENIED_DATES_OPEN,
-  deniedIn,
   DETAIL_DATES,
   figureDates,
   I130_INTERVIEW_OPEN,
@@ -598,8 +597,8 @@ const shows = (r: Doc<"communityTimelines">) => isShown({ status: statusOf(r), h
 /** A shown green card timeline: what the public lists, their counts and the merged export hold. Asylum is in none. */
 const showsGreenCard = (r: Doc<"communityTimelines">) => shows(r) && isGreenCardTimeline(r);
 
-/** A shown timeline its author chose to list. One with a denial counts in the figures and is on no list. */
-const listed = (r: Doc<"communityTimelines">) => r.public && !deniedIn(r) && isGreenCardTimeline(r);
+/** A shown timeline its author chose to list. */
+const listed = (r: Doc<"communityTimelines">) => r.public && isGreenCardTimeline(r);
 
 /** Whether a list may show the timeline today: shown, listed by its author, and not waiting for its first month to end. */
 const listable = (r: Doc<"communityTimelines">) => shows(r) && listed(r) && !waitsForMonth(asRecord(r));
@@ -741,7 +740,7 @@ export const board = query({
     const perCenter = byPlace(ready, (r) => r.i485Center);
     const centerNamed = (code: string | undefined) => code !== undefined && peopleIn(perCenter.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
     const onList = open ? ready.sort((x, y) => y._creationTime - x._creationTime).slice(0, BOARD_ROWS) : [];
-    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, CONSULATE_STEPS_OPEN)));
+    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, openFigureDates())));
     // What the counts read (countApart): the rows above one by one, every other timeline by fives.
     const said = onList.map((r) => asListed(asRecord(r)));
     const rest = all.filter((r) => !onList.includes(r)).map(asRecord);
@@ -783,6 +782,7 @@ const officeRowV = v.object({
   contacts: contactsV,
   h4: h4V,
   stops: v.array(v.object({ id: v.string(), day: v.union(v.number(), v.null()), month: v.union(v.string(), v.null()) })),
+  figures: v.array(v.object({ id: v.string(), day: v.number() })),
   rfe: v.union(v.null(), v.object({ outcome: v.union(v.string(), v.null()) })),
   updates: updatesV,
 });
@@ -829,7 +829,7 @@ export const office = query({
       open,
       capped: read.length >= PER_OFFICE_READ,
       codes: tallyCodes(onList.map((r) => asListed(asRecord(r))), all.filter((r) => !onList.includes(r)).map(asRecord)),
-      rows: inListOrder(onList.map((r) => toOfficeRow(asRecord(r)))),
+      rows: inListOrder(onList.map((r) => toOfficeRow(asRecord(r), undefined, openFigureDates()))),
     };
   },
 });

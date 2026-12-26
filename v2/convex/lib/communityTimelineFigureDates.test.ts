@@ -52,6 +52,31 @@ describe("a denial and an I-130's interview on a shared timeline", () => {
   });
 });
 
+describe("a listed row with a denial or an I-130's interview", () => {
+  const rec = (r: object) => ({ public: true, updatedAt: 0, route: "adjustment", ...r }) as unknown as TimelineRecord;
+  const drawn = (r: TimelineRecord, today = TODAY) => toBoardRow(r, false, false, today).stops.flatMap((s) => (typeof s.fromStart === "number" ? [[s.id, s.fromStart]] : []));
+
+  it("says each as days, never its date, and draws no green card beside a denial", () => {
+    const denied = rec({ category: "eb2-niw", i140FiledOn: "2025-01-10", i485FiledOn: "2025-01-20", i140DeniedOn: "2025-09-01", greenCardOn: "2026-02-01" });
+    expect(drawn(denied)).toEqual([["i140FiledOn", 0], ["i485FiledOn", 10], ["i140DeniedOn", 234]]);
+    expect(toOfficeRow(denied, TODAY)).toMatchObject({ figures: [{ id: "i140DeniedOn", day: 224 }] });
+    expect(toOfficeRow(denied, TODAY).stops.find((s) => s.id === "greenCardOn")?.day).toBeNull();
+    const family = rec({ category: "f2a", i130FiledOn: "2025-01-10", i130InterviewOn: "2025-09-01" });
+    expect(drawn(family)).toEqual([["i130FiledOn", 0], ["i130InterviewOn", 234]]);
+    expect(JSON.stringify([denied, family].flatMap((r) => [toBoardRow(r, true, true, TODAY), toOfficeRow(r, TODAY)]))).not.toMatch(/20\d\d-\d\d-\d\d/);
+  });
+
+  it("waits until the row's month can't date it, with what an RFE's end would say", () => {
+    const r = rec({ category: "eb2-niw", i485FiledOn: "2025-01-10", i485DeniedOn: "2025-09-01", rfeForm: "i485", rfeOutcome: "denied" });
+    // 234 days after January 31, 2025 is September 22.
+    expect(drawn(r, "2025-09-21")).toEqual([["i485FiledOn", 0]]);
+    expect(toBoardRow(r, false, false, "2025-09-21").rfe?.outcome).toBeNull();
+    expect(toOfficeRow(r, "2025-09-21")).toMatchObject({ figures: [], rfe: { outcome: null } });
+    expect(drawn(r, "2025-09-22")).toEqual([["i485FiledOn", 0], ["i485DeniedOn", 234]]);
+    expect(toBoardRow(r, false, false, "2025-09-22").rfe?.outcome).toBe("denied");
+  });
+});
+
 describe("the consulate's steps after its interview", () => {
   const open = figureDates(false, false, true);
   const check = (input: TimelineInput) => checkTimeline(input, TODAY, true, undefined, undefined, open);
@@ -106,7 +131,7 @@ describe("the consulate's steps after its interview", () => {
 
   it("are on a listed timeline's row as days from its first step, never a date or the reason", () => {
     const rec = { ...whole, i140FiledOn: "2025-01-10", public: true, updatedAt: 0 } as unknown as TimelineRecord;
-    const steps = (r: TimelineRecord, today: string, on = true) =>
+    const steps = (r: TimelineRecord, today: string, on = open) =>
       toBoardRow(r, false, false, today, on).stops.flatMap((s) => (open.some((f) => f.id === s.id) ? [[s.id, s.fromStart]] : []));
     expect(steps(rec, "2026-12-24")).toEqual([
       ["consularAdminProcessingOn", 416],
@@ -119,7 +144,7 @@ describe("the consulate's steps after its interview", () => {
     // The I-140's month is still open when it could hide which day a step fell on: 516 days after January 31, 2025 is July 1.
     expect(steps(rec, "2026-06-30").slice(-1)[0]).toEqual(["usEntryOn", null]);
     expect(steps(rec, "2026-07-01").slice(-1)[0]).toEqual(["usEntryOn", 516]);
-    expect(steps(rec, "2026-12-24", false)).toEqual([]);
+    expect(steps(rec, "2026-12-24", [])).toEqual([]);
     expect(steps({ ...rec, route: "adjustment" }, "2026-12-24")).toEqual([]);
   });
 

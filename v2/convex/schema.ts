@@ -1987,7 +1987,7 @@ export default defineSchema({
     nvcFeesPaidOn: v.optional(v.string()),
     ds260SubmittedOn: v.optional(v.string()),
     nvcDocumentarilyCompleteOn: v.optional(v.string()),
-    /** Days with a rule of their own: some count only in the figures (lib FIGURE_DATES). Every save refuses each while its switch is off. */
+    /** Days with a rule of their own: in the figures, and as days on a listed row (lib FIGURE_DATES). Every save refuses each while its switch is off. */
     i140DeniedOn: v.optional(v.string()),
     i485DeniedOn: v.optional(v.string()),
     i130InterviewOn: v.optional(v.string()),

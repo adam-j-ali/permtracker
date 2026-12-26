@@ -41,7 +41,7 @@ afterEach(() => {
   flag.open = false;
 });
 
-describe("the days that count only in the figures, on the share form", () => {
+describe("the days with a rule of their own, on the share form", () => {
   it("aren't asked while their switches are off", () => {
     render(<Form start={NIW} />);
     render(<Form start={NIW} guided />);
@@ -61,12 +61,12 @@ describe("the days that count only in the figures, on the share form", () => {
     expect(screen.queryByLabelText("I-485 denied")).toBeNull();
   });
 
-  it("gives a denial its own screen among the extras, saying it's never listed", () => {
+  it("gives a denial its own screen among the extras, saying what a listed row shows", () => {
     flag.open = true;
     const { container } = render(<Form start={{ ...NIW, i140DeniedOn: "2025-09-01" }} guided />);
     expect(container.textContent).toContain("A denial from USCIS");
     expect(container.textContent).toContain("When did USCIS deny it?");
-    expect(container.textContent).toContain("A timeline with one is never on a public list.");
+    expect(container.textContent).toContain("its row shows the denial too, as days from filing: never the date.");
   });
 
   it("asks the consulate's steps abroad alone, and clears them when the road turns", () => {

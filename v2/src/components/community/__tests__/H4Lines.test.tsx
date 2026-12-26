@@ -55,6 +55,25 @@ describe("a case finishing abroad, in a board row", () => {
   });
 });
 
+describe("a denied case and an I-130's interview, on the lists", () => {
+  const denied = rec({ category: "eb2-niw", route: "adjustment", i485FiledOn: "2025-01-10", i485DeniedOn: "2025-09-01", greenCardOn: "2026-02-01", fieldOffice: "HAR" });
+
+  it("names each in days on the board, with no green card beside a denial", () => {
+    const family = rec({ category: "f2a", i130FiledOn: "2025-01-10", i130InterviewOn: "2025-09-01" });
+    const out = text(renderToStaticMarkup(<BoardTable rows={[denied, family].map((r) => toBoardRow(r, false, false, "2026-12-24"))} />));
+    expect(out).toContain("I-485 denied day 234");
+    expect(out).toContain("I-130 interview day 234");
+    expect(out).not.toMatch(/Green card|No later step yet|\d{4}-\d\d-\d\d/);
+  });
+
+  it("says the denial under the filing month on an office's list", () => {
+    const rows = Array.from({ length: OFFICE_LIST_OPENS_AT }, () => toOfficeRow(denied, "2026-12-24"));
+    const view = { total: rows.length, shared: rows.length, opensAt: OFFICE_LIST_OPENS_AT, open: true, capped: false, rows, codes: [] };
+    const out = text(renderToStaticMarkup(<OfficeTimelines office={officeByCode("HAR")!} view={view} />));
+    expect(out).toContain("Jan 2025 I-485 denied, day 234");
+  });
+});
+
 describe("the H-4 line on an office's list", () => {
   it("follows the row's other lines with a space between", () => {
     const records = Array.from({ length: OFFICE_LIST_OPENS_AT }, (_, i) =>
