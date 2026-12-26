@@ -177,9 +177,10 @@ it("the browser recognises the refusal", () => {
 });
 
 it("the browser finds the server's own sentence inside Convex's wrapping", () => {
-  for (const said of [AUTH_MAIL_NOT_SENT, ADDRESS_HELD]) {
-    expect(serverSentence(`[CONVEX A(auth:signIn)] [Request ID: 1a2b3c] Server Error Uncaught ConvexError: ${said} Called by client`)).toBe(said);
-  }
+  const wrapped = (said: string) => `[CONVEX A(auth:signIn)] [Request ID: 1a2b3c] Server Error Uncaught ConvexError: ${said} Called by client`;
+  expect(serverSentence(wrapped(AUTH_MAIL_NOT_SENT))).toBe(AUTH_MAIL_NOT_SENT);
+  // It would tell whoever typed the address that an account used it.
+  expect(serverSentence(wrapped(ADDRESS_HELD))).toBeNull();
   expect(serverSentence("[Request ID: 1a2b3c] Server Error")).toBeNull();
 });
 

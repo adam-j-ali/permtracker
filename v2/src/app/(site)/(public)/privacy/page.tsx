@@ -1561,6 +1561,13 @@ export default function PrivacyPage() {
               </li>
             </ul>{" "}
             <p className="text-soft leading-relaxed mt-4">
+              If you sign in with Google, Google can tell us when it has ended your Google sessions, found that your
+              Google account was taken over, or been told to remove our access. We then sign you out of PERM Tracker, and
+              you can sign in again. If our access was removed, we also delete the Google tokens for your calendar. We use
+              these notices only to protect accounts, share them with nobody, and keep each notice&apos;s number for 30
+              days so we never act on it twice.
+            </p>{" "}
+            <p className="text-soft leading-relaxed mt-4">
               Our use of Google user data complies with the{" "}
               <a
                 href="https://developers.google.com/terms/api-services-user-data-policy"

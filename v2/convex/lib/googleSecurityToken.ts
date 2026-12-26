@@ -46,8 +46,8 @@ export interface SecurityNews {
   events: GoogleEvent[];
 }
 
-/** Why a token was refused. The last three are only said of a token Google really signed. */
-export type Refusal = "malformed" | "unknown key" | "bad signature" | "wrong issuer" | "wrong audience" | "too old";
+/** Why a token was refused. The last four are only said of a token Google really signed. */
+export type Refusal = "malformed" | "unknown key" | "bad signature" | "no events" | "wrong issuer" | "wrong audience" | "too old";
 export type TokenRead = { ok: true; news: SecurityNews } | { ok: false; why: Refusal };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -62,10 +62,23 @@ const record = (part: string): Record<string, unknown> | null => {
   return isRecord(value) ? value : null;
 };
 
-function eventsOf(claims: Record<string, unknown>): GoogleEvent[] {
-  if (!isRecord(claims.events)) return [];
+/**
+ * The key a token names, or null for anything that can't be one of Google's. The algorithm is ours to say, never the
+ * token's: "none" or a shared-secret one would let anybody sign. The site asks this first, so junk never reaches Convex.
+ */
+export function keyNamedBy(token: string): string | null {
+  if (token.length > TOKEN_MAX_CHARS || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return null;
+  try {
+    const header = record(token.slice(0, token.indexOf(".")));
+    return header?.alg === "RS256" ? text(header.kid) : null;
+  } catch {
+    return null;
+  }
+}
+
+function eventsOf(events: Record<string, unknown>): GoogleEvent[] {
   const out: GoogleEvent[] = [];
-  for (const [address, body] of Object.entries(claims.events)) {
+  for (const [address, body] of Object.entries(events)) {
     // One we never asked for is taken and left alone: a refusal would only have Google send it again.
     const kind = EVENTS_ASKED.get(address);
     if (!kind) continue;
@@ -88,20 +101,17 @@ export async function readSecurityToken(
   { ours, now, keyFor }: { ours: string[]; now: number; keyFor: (kid: string) => Promise<JsonWebKey | null> },
 ): Promise<TokenRead> {
   const refuse = (why: Refusal): TokenRead => ({ ok: false, why });
-  const parts = token.split(".");
-  if (token.length > TOKEN_MAX_CHARS || parts.length !== 3) return refuse("malformed");
-  const [head, body, seal] = parts as [string, string, string];
-  let header: Record<string, unknown> | null, claims: Record<string, unknown> | null, signature: Uint8Array<ArrayBuffer>;
+  const kid = keyNamedBy(token);
+  if (!kid) return refuse("malformed");
+  const [head, body, seal] = token.split(".") as [string, string, string];
+  let claims: Record<string, unknown> | null, signature: Uint8Array<ArrayBuffer>;
   try {
-    header = record(head);
     claims = record(body);
     signature = bytes(seal);
   } catch {
     return refuse("malformed");
   }
-  // The algorithm is ours to say, never the token's: "none" or a shared-secret one would let anybody sign.
-  const kid = text(header?.kid);
-  if (!claims || header?.alg !== "RS256" || !kid) return refuse("malformed");
+  if (!claims) return refuse("malformed");
 
   const jwk = await keyFor(kid);
   if (!jwk || jwk.kty !== "RSA") return refuse("unknown key");
@@ -110,6 +120,8 @@ export async function readSecurityToken(
   const real = await crypto.subtle.verify(algorithm.name, key, signature, new TextEncoder().encode(`${head}.${body}`));
   if (!real) return refuse("bad signature");
 
+  // Google signs sign-ins with these same keys, so anybody can hold a token of this kind: only an event tells of one.
+  if (!isRecord(claims.events) || Object.keys(claims.events).length === 0) return refuse("no events");
   if (!ISSUERS.has(String(claims.iss))) return refuse("wrong issuer");
   const aud = (Array.isArray(claims.aud) ? claims.aud : [claims.aud]).filter((a): a is string => typeof a === "string" && ours.includes(a));
   if (aud.length === 0) return refuse("wrong audience");
@@ -117,5 +129,5 @@ export async function readSecurityToken(
   const iat = claims.iat;
   if (!jti || typeof iat !== "number" || !Number.isFinite(iat) || iat > now / 1000 + CLOCK_SLACK_S) return refuse("malformed");
   if (iat < now / 1000 - TOKEN_MAX_AGE_DAYS * 86_400) return refuse("too old");
-  return { ok: true, news: { jti, iat, aud, events: eventsOf(claims) } };
+  return { ok: true, news: { jti, iat, aud, events: eventsOf(claims.events) } };
 }
