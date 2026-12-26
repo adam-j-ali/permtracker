@@ -64,7 +64,7 @@ export function badgeFill(type: string): string {
   // Soft purple carries its own ink in each theme, so the text follows the theme.
   if (type === BILL_TYPE) return "border-foreground bg-soft-purple text-foreground";
   // Sage darkens in dark mode, so its text follows the theme too.
-  if (type === COURT_TYPE || type === BALCA_TYPE || type === FILING_TYPE) return "border-foreground bg-chart-sage text-foreground";
+  if (type === COURT_TYPE || type === BALCA_TYPE || type === FILING_TYPE) return "border-foreground bg-chart-sage text-black";
   return "border-foreground bg-chart-blue text-black";
 }
 

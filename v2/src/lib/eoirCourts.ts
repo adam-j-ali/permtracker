@@ -128,7 +128,7 @@ export const COURTS_PATH = "/immigration-courts";
  */
 export const OUTCOMES: readonly { key: OutcomeKey; label: string; tone: string }[] = [
   { key: "removal", label: "Ordered removed", tone: "bg-chart-red" },
-  { key: "protection", label: "Protection granted", tone: "bg-chart-purple" },
+  { key: "protection", label: "Protection granted", tone: "bg-chart-sage" },
   { key: "relief", label: "Relief granted", tone: "bg-chart-green" },
   { key: "voluntary_departure", label: "Voluntary departure", tone: "bg-chart-yellow" },
   { key: "terminated", label: "Terminated or dismissed", tone: "bg-chart-blue" },
