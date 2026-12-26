@@ -225,15 +225,17 @@ function StepRow({
           {s.months.length ? (
             <>
               <p className="font-bold text-foreground">By the month each case finished</p>{" "}
-              {/* Two columns at most: a month's line stays on one line ("Jan 2026: 120 days, 7 cases"), where three
-                  columns broke it before its count. */}
-              <ul className="grid grid-cols-1 gap-x-8 tabular-nums sm:w-fit sm:grid-cols-2 [&>li]:sm:whitespace-nowrap">
-                {s.months.map((m) => (
-                  <li key={m.month}>
-                    {monthLine(m)}{" "}
-                  </li>
-                ))}
-              </ul>
+              {/* Two columns at most, and only where the box holds two whole lines side by side ("Jan 2026: 3 cases, too few
+                  for a median"): in a narrower box they printed over each other. */}
+              <div className="@container">
+                <ul className="grid grid-cols-1 gap-x-8 tabular-nums @[37rem]:w-fit @[37rem]:grid-cols-2">
+                  {s.months.map((m) => (
+                    <li key={m.month}>
+                      {monthLine(m)}{" "}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </>
           ) : null}
         </div>
