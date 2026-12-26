@@ -13,7 +13,7 @@ import {
   stageProblems,
   type Stage,
 } from "@/lib/stageLinks";
-import { CONSULATE_BOX_LINKS, consulateBoxLinks } from "@/lib/stageLinks";
+import { CONSULATE_BOX_LINKS, consulateBoxLinks, linksToItsOwnPage } from "@/lib/stageLinks";
 
 /**
  * The gate over every step's links (N27 section B, Nov 29 2026): every data page ends with the box for its step and
@@ -175,5 +175,15 @@ describe("the consulate box", () => {
     const shown = consulateBoxLinks(`${href}#top`).map((l) => l.href);
     expect(shown).not.toContain(href);
     expect(shown).toHaveLength(CONSULATE_BOX_LINKS.length - 1);
+  });
+});
+
+describe("a box on the page its own link names", () => {
+  it("drops the consulate search on a consulate's page", () => {
+    expect(consulateBoxLinks("/consular-posts/manila").map((l) => l.href)).toEqual(["/nvc-waiting-list"]);
+  });
+  it.each([["/perm-queue#month-alert", "/perm-queue"], ["/pwd-cases#month-alert", "/pwd-cases"]])("knows %s is on %s", (href, page) => {
+    expect(linksToItsOwnPage(href, page)).toBe(true);
+    expect(linksToItsOwnPage(href, `${page}/2025-11`)).toBe(false);
   });
 });

@@ -490,7 +490,7 @@ export async function PermBoard({
                 </>, true)
             : null}{" "}
 
-          {fold("Decided each working day", pace, <StepPicturesBoundary scheme={PERM_STEP} records={records} today={stepToday} />, true)}{" "}
+          {fold("Decided each working day", pace, <StepPicturesBoundary scheme={PERM_STEP} records={records} today={stepToday} />)}{" "}
 
           {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
           {decisions ? longFold("Every decision, by month and year", yearSaid, <PermRecordProvider record={records[0]}>{decisions}</PermRecordProvider>) : null}{" "}

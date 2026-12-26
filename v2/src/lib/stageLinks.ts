@@ -313,7 +313,7 @@ export function closesWithShellBox(pathname: string): boolean {
   return stageForPath(pathname) !== null && !OWN_LOOKUP.some((re) => re.test(pathname));
 }
 
-/** The consulate box's two ways on. A box never links to the page it's on. */
+/** The consulate box's two ways on. A box never links to the page it stands on, a part of it included. */
 export const CONSULATE_BOX_LINKS: readonly AlertLink[] = [
   { href: "/consular-posts", label: "Find your consulate" },
   { href: "/nvc-waiting-list", label: "The National Visa Center's backlog" },
@@ -321,5 +321,12 @@ export const CONSULATE_BOX_LINKS: readonly AlertLink[] = [
 
 export function consulateBoxLinks(pathname: string): AlertLink[] {
   const here = pathname.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
-  return CONSULATE_BOX_LINKS.filter((l) => l.href !== here);
+  // A consulate's own page is where "Find your consulate" leads, so that page counts as standing on it.
+  return CONSULATE_BOX_LINKS.filter((l) => l.href !== here && !(l.href === "/consular-posts" && here.startsWith("/consular-posts/")));
+}
+
+/** Whether a box's link (with or without its #part) is to the page the box stands on. */
+export function linksToItsOwnPage(href: string, pathname: string): boolean {
+  const page = (p: string) => p.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
+  return page(href) === page(pathname);
 }
