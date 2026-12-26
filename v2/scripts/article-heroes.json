@@ -2114,5 +2114,17 @@
     "credit": "Photo: U.S. Customs and Border Protection / Wikimedia Commons, public domain",
     "source": "https://commons.wikimedia.org/wiki/File:200313-H-NI589-371_(49656143321).jpg",
     "alt": "Gloved hands stamping a passport at a border officer's counter"
+  },
+  "guides/automatic-visa-revalidation": {
+    "photo": {
+      "file": "san-ysidro-vehicle-lanes-cbp.jpg",
+      "focus": [
+        0.4,
+        0.5
+      ]
+    },
+    "credit": "Photo: Donna Burton, U.S. Customs and Border Protection / Wikimedia Commons, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:CBP_San_Diego_Operations_-_San_Ysidro_(28555925151).jpg",
+    "alt": "Cars lined up at the inspection lanes of the San Ysidro port of entry on the Mexican border"
   }
 }
