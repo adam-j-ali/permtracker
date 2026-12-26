@@ -105,7 +105,32 @@ describe("a window for the step the person is at and every step ahead", () => {
     const noCategory = home({ cases: [{ ...I140_CASE, ebCategory: undefined }], plan: PLAN });
     expect(noCategory.nowLine).toBeNull();
     expect(noCategory.next.every((s) => s.window === null)).toBe(true);
-    expect(noCategory.next[0]!.note).toBe("Add your preference category to the case to date this step.");
+    expect(noCategory.next[0]).toMatchObject({ asks: "ebCategory", note: "Add your preference category to the case to date this step." });
+    expect(noCountry.next[0]).toMatchObject({ asks: "countryOfBirth", usual: null });
+  });
+
+  it("gives a step it can't date its usual time, whose and as of when, and a dated one only its window", () => {
+    const filed: HomeCaseInput = { _id: "p", caseStatus: "eta9089", caseBasis: "employment", eta9089FilingDate: "2026-06-01" };
+    const usual = (extra: Partial<HomeCaseInput>, over: Partial<HomeInput> = {}) => home({ cases: [{ ...filed, ...extra }], plan: PLAN, ...over }).next.map((s) => s.usual ?? null);
+    const [petition, line, green] = usual({});
+    // No category yet: both kinds a PERM can end in, and the bulletin's line has no usual time.
+    expect(petition).toMatchObject({ figure: expect.stringMatching(/^within [\d.]+ to [\d.]+ months$/), source: expect.stringMatching(/^For 8 in 10 EB-2 and EB-3 I-140s \(USCIS's posted time, \w+ \d+, 20\d\d\)$/) });
+    expect(line).toBeNull();
+    expect(green).toMatchObject({ source: "USCIS's employment-based medians, the last four quarters" });
+    // A Schedule A nurse needs no PERM, so that petition's long wait never stretches this road's range.
+    const nurse = getI140ProcessingTime("EB-3")!.subtypes.find((k) => k.code === "NUR")!.months80;
+    expect(petition!.figure).not.toContain(` ${nurse} `);
+    const eb2 = getI140ProcessingTime("EB-2")!.subtypes[0]!.months80;
+    expect(usual({ ebCategory: "EB-2" }, { plan: null })[0]).toMatchObject({ figure: `within ${eb2} months`, source: expect.stringMatching(/^For 8 in 10 EB-2 I-140s/) });
+    // Nothing read, nothing said; a step with a window says that and no more.
+    expect(usual({}, { plan: null })[2]).toBeNull();
+    expect(home({ plan: PLAN }).next.every((s) => s.window && !s.usual)).toBe(true);
+  });
+
+  it("asks for the day the first form was filed only once the road has reached that form", () => {
+    const ask = (c: Partial<HomeCaseInput>) => home({ cases: [{ _id: "p", caseBasis: "employment", ebCategory: "EB-2", ...c } as HomeCaseInput], plan: PLAN }).places?.find((p) => p.key === "line")?.asks;
+    expect(ask({ caseStatus: "pwd", pwdFilingDate: "2026-06-01" })).toBe("later");
+    expect(ask({ caseStatus: "eta9089", pwdDeterminationDate: "2026-06-01", caseNumber: "G-100-26015-000000" })).toBe("filed");
   });
 
   it("says a step running past its usual end is taking longer than most, and dates the steps after it from today", () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { composeStories } from "@storybook/react";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { tourPhasesFor } from "@/lib/onboarding/constants";
@@ -13,6 +13,10 @@ import { nvcOwnDay } from "@/lib/nvcOwnDay";
 import { I140_REGULAR, I485_FIELD_OFFICE } from "../samples";
 import { YourGreenCard } from "../YourGreenCard";
 import * as stories from "../YourGreenCard.stories";
+
+const save = vi.hoisted(() => vi.fn(async () => null));
+vi.mock("convex/react", async (real) => ({ ...(await real<typeof import("convex/react")>()), useMutation: () => save, useQuery: () => undefined }));
+vi.mock("next/navigation", async (real) => ({ ...(await real<typeof import("next/navigation")>()), useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
 
 const { WaitingAtDol, RegularI140, I485AtFieldOffice, ConsulatePaused, SampleOnly } = composeStories(stories);
 
@@ -219,31 +223,45 @@ describe("Your green card, dated", () => {
     expect(within(line).getByRole("link", { name: "Visa availability, in full" })).toHaveAttribute("href", "/tools/i485-queue-position");
   });
 
-  it("asks once for the fact a line and the next steps both want, with the button that adds it, and draws no empty card", () => {
+  it("asks once, in place, for the fact a line and the next steps both want, and draws no empty card", async () => {
     render(<YourGreenCard data={I140_REGULAR} roadKey="c1" />);
     expect(within(screen.getByRole("region", { name: "How you compare" })).queryByRole("heading", { name: "Visa availability" })).not.toBeInTheDocument();
     const next = screen.getByRole("region", { name: "What's next" });
-    expect(next.textContent!.match(/Add your country of birth/g)).toHaveLength(1);
-    expect(within(next).getByRole("link", { name: "Add it" })).toHaveAttribute("href", "/cases/c1?edit=1");
+    // Its box loads when a case needs it.
+    expect(await within(next).findAllByRole("combobox", {}, { timeout: 20_000 })).toHaveLength(1);
+    fireEvent.click(within(next).getByRole("button", { name: "Save" }));
+    expect(within(next).getByText("Choose one first.")).toBeInTheDocument();
+    fireEvent.change(within(next).getByRole("combobox", { name: "Your country of birth" }), { target: { value: "IN" } });
+    fireEvent.click(within(next).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ id: "c1", countryOfBirth: "IN" }));
+    expect(await within(next).findByText("Saved to your case.")).toBeInTheDocument();
+    expect(within(next).getByRole("heading", { name: "What's next" })).toHaveFocus();
   });
 
-  it("asks for each missing fact when they differ", () => {
+  it("adds the day the first form was filed on the case itself, and offers no button while it isn't in yet", () => {
     const lines = ["Your priority date is the day your I-140 is filed. Once that date is on your case, this shows whether your date is current."];
-    render(<YourGreenCard data={{ ...I140_REGULAR, places: [{ ...I140_REGULAR.places![0]!, lines }] }} roadKey="c1" />);
+    const home = (asks: "filed" | "later") => <YourGreenCard data={{ ...I140_REGULAR, places: [{ ...I140_REGULAR.places![0]!, lines, asks }] }} roadKey="c1" />;
+    const { rerender } = render(home("filed"));
     const next = screen.getByRole("region", { name: "What's next" });
-    expect(whole("Add your country of birth to the case to date these steps.", next)).toBeInTheDocument();
     expect(whole(lines[0]!, next)).toBeInTheDocument();
-    expect(within(next).getByRole("link", { name: "Add them" })).toBeInTheDocument();
+    expect(within(next).getByRole("link", { name: "Add the date" })).toHaveAttribute("href", "/cases/c1?edit=1");
+    rerender(home("later"));
+    expect(whole(lines[0]!, next)).toBeInTheDocument();
+    expect(within(next).queryByRole("link", { name: "Add the date" })).not.toBeInTheDocument();
   });
 
-  it("says what each step ahead's window rests on, or why there's none", () => {
+  it("says when each step ahead is likely, else how long it usually takes, else what it depends on", () => {
     render(<WaitingAtDol />);
     const next = screen.getByRole("region", { name: "What's next" });
     expect(whole("USCIS's medians and its 80% figure", next)).toBeInTheDocument();
     cleanup();
     render(<RegularI140 />);
-    // The same note under every step ahead is said once, under the list.
-    expect(whole("Add your country of birth to the case to date these steps.", screen.getByRole("region", { name: "What's next" }))).toBeInTheDocument();
+    const undated = screen.getByRole("region", { name: "What's next" });
+    expect(whole("Depends on your country of birth", undated)).toBeInTheDocument();
+    expect(whole("Usually 6 to 8 months", undated)).toBeInTheDocument();
+    expect(whole("USCIS's employment-based medians, the last four quarters", undated)).toBeInTheDocument();
+    // A sample has no case to save to, so it asks for nothing.
+    expect(within(undated).queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
   });
 
   it("sets each number's own days against the usual for its form, the usual dated", () => {
