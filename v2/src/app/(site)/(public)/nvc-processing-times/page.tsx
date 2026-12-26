@@ -24,6 +24,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { PagePicture } from "@/components/ui/page-picture";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { getNvcReadings } from "@/lib/db/nvcTimes";
 import type { NvcReading } from "@/lib/nvcTimes";
@@ -213,19 +214,29 @@ export default async function NvcProcessingTimesPage() {
                   <tr>
                     <th scope="col" className="px-3 py-3">Week{" "}</th>
                     {steps.map((s) => (
-                      <th key={s.key} scope="col" className="min-w-44 px-3 py-3">{s.doing}{" "}</th>
+                      <th key={s.key} scope="col" className="min-w-44 px-3 py-3 max-sm:hidden">{s.doing}{" "}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {readings.map((r) => (
                     <tr key={r.asOf} className="border-t border-border">
-                      <th scope="row" className="whitespace-nowrap px-3 py-3 font-semibold">{day(r.asOf)}{" "}</th>
+                      <th scope="row" className="px-3 py-3 font-semibold sm:whitespace-nowrap">
+                        {day(r.asOf)}{" "}
+                        <FoldedFigures
+                          className="font-normal"
+                          items={steps.map((s) => {
+                            const through = s.through(r);
+                            const lag = s.lag(r);
+                            return { key: s.key, label: s.doing, value: through ? `${day(through)}${lag === undefined ? "" : `, ${formatDays(lag)} behind`}` : "Not kept" };
+                          })}
+                        />
+                      </th>
                       {steps.map((s) => {
                         const through = s.through(r);
                         const lag = s.lag(r);
                         return (
-                          <td key={s.key} className="px-3 py-3 tabular-nums">
+                          <td key={s.key} className="px-3 py-3 tabular-nums max-sm:hidden">
                             {through ? (
                               <>
                                 <span className="block whitespace-nowrap font-semibold">{day(through)}</span>{" "}

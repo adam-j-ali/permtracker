@@ -75,11 +75,9 @@ export function TipBox({
       onPointerDownCapture={() => {
         pressed.current = true;
       }}
-      // The same tap's mousedown would move the focus off the chart to the link, and a chart that loses the focus puts
-      // its pop-up away.
-      onMouseDownCapture={(e) => {
-        if (!pressed.current) e.preventDefault();
-      }}
+      // A press here never moves the focus: a chart that loses it puts its pop-up away, and the link would be gone
+      // before its click. The chart can't tell where the focus went, since Safari names no link a tap lands on.
+      onMouseDownCapture={(e) => e.preventDefault()}
       onClickCapture={(e) => {
         if (!pressed.current) {
           e.preventDefault();

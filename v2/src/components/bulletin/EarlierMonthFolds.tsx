@@ -86,7 +86,7 @@ export function EarlierMonthFolds({
             </span>
           </summary>{" "}
           <ScrollBox cue label={`${s.label} in earlier bulletins`} className="overscroll-x-none border-t border-border/40 p-3 sm:p-4">
-            <table className="w-full border-t-2 border-[var(--object-border)] text-sm sm:min-w-[720px]">
+            <table className="w-full border-t-2 border-[var(--object-border)] text-sm xl:min-w-[720px]">
               <thead className="dark border-b border-black bg-[#141414] text-foreground">
                 <tr>
                   <th className="p-3 text-left text-sm">Country{" "}</th>

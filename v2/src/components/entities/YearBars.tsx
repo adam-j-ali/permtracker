@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { ChartTips } from "@/components/data/ChartTips";
 import { MoreText, firstSentence, plainText, wordCount } from "@/components/data/MoreText";
 import { formatInt } from "@/lib/format";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { FoldCaret } from "@/components/data/Fold";
 
@@ -166,16 +167,19 @@ export function YearBars({
                 <th className="py-1.5 pr-4 font-bold">Fiscal year{" "}</th>
                 <th className="py-1.5 pr-4 text-right font-bold">Certified{" "}</th>
                 <th className="py-1.5 pr-4 text-right font-bold">Denied{" "}</th>
-                <th className="py-1.5 text-right font-bold">Withdrawn{" "}</th>
+                <th className="py-1.5 text-right font-bold max-[359px]:hidden">Withdrawn{" "}</th>
               </tr>
             </thead>
             <tbody>
               {series.map((y) => (
                 <tr key={y.fy} className="border-b border-border/30">
-                  <td className="py-1 pr-4">FY{y.fy}{" "}</td>
+                  <td className="py-1 pr-4">
+                    FY{y.fy}
+                    <FoldedFigures className="min-[360px]:hidden" items={[{ key: "withdrawn", label: "Withdrawn", value: formatInt(y.withdrawn) }]} />
+                  </td>
                   <td className="py-1 pr-4 text-right">{formatInt(y.certified)}{" "}</td>
                   <td className="py-1 pr-4 text-right">{formatInt(y.denied)}{" "}</td>
-                  <td className="py-1 text-right">{formatInt(y.withdrawn)}{" "}</td>
+                  <td className="py-1 text-right max-[359px]:hidden">{formatInt(y.withdrawn)}{" "}</td>
                 </tr>
               ))}
             </tbody>

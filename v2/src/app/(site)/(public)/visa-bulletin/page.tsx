@@ -521,7 +521,7 @@ export default async function VisaBulletinPage() {
             {spill.perCountry !== null ? ` No single country can take more than ${formatInt(spill.perCountry)} of the employment total.` : ""}
           </p>{" "}
           <ScrollBox cue label="The spillover by category" className="mt-4 max-w-3xl">
-            <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
+            <table className="w-full sm:min-w-[28rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b-2 border-border">
                   <th scope="col" className="py-2 pr-3 font-bold">Category, fiscal year {spill.fiscalYear}{" "}</th>

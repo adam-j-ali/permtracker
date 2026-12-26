@@ -144,42 +144,46 @@ export function PlanCosts({
           <CaretDownIcon aria-hidden="true" className="ml-auto size-4 shrink-0 group-open:rotate-180 transition-transform duration-200 motion-reduce:transition-none" weight="bold" />
         </summary>{" "}
         <div className="grid grid-cols-1 gap-8 pb-6 lg:grid-cols-2 [&>*]:min-w-0">
-          <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-            <legend className="mb-2 text-sm text-soft">The government fees depend on these</legend>
-            <NumberBox id={ids("adults")} label="People 14 and over" value={fees.adults} min={1} max={MAX_PEOPLE} step={1} onChange={(n) => setFees({ ...fees, adults: people(n, 1) })} />{" "}
-            <NumberBox id={ids("kids")} label="Children under 14" value={fees.kids} min={0} max={MAX_PEOPLE} step={1} onChange={(n) => setFees({ ...fees, kids: people(n, 0) })} />{" "}
-            <div className="space-y-1 self-end sm:col-span-2">
-              {plan.route === "aos" ? (
-                <label htmlFor={ids("extras")} className="flex min-h-11 items-center gap-3 text-base">
-                  <input id={ids("extras")} type="checkbox" checked={fees.extras} onChange={(e) => setFees({ ...fees, extras: e.target.checked })} className={CHECK} /> Work permit and travel document
+          <fieldset>
+            <legend className="mb-2 text-sm text-soft">The government fees depend on these</legend>{" "}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+              <NumberBox id={ids("adults")} label="People 14 and over" value={fees.adults} min={1} max={MAX_PEOPLE} step={1} onChange={(n) => setFees({ ...fees, adults: people(n, 1) })} />{" "}
+              <NumberBox id={ids("kids")} label="Children under 14" value={fees.kids} min={0} max={MAX_PEOPLE} step={1} onChange={(n) => setFees({ ...fees, kids: people(n, 0) })} />{" "}
+              <div className="space-y-1 self-end sm:col-span-2">
+                {plan.route === "aos" ? (
+                  <label htmlFor={ids("extras")} className="flex min-h-11 items-center gap-3 text-base">
+                    <input id={ids("extras")} type="checkbox" checked={fees.extras} onChange={(e) => setFees({ ...fees, extras: e.target.checked })} className={CHECK} /> Work permit and travel document
+                  </label>
+                ) : null}{" "}
+                <label htmlFor={ids("online")} className="flex min-h-11 items-center gap-3 text-base">
+                  <input id={ids("online")} type="checkbox" checked={fees.online} onChange={(e) => setFees({ ...fees, online: e.target.checked })} className={CHECK} />{" "}
+                  {keepWhole(plan.route === "aos" ? "Filed online where USCIS allows (I-140, I-485, I-131)" : "I-140 filed online")}
                 </label>
-              ) : null}{" "}
-              <label htmlFor={ids("online")} className="flex min-h-11 items-center gap-3 text-base">
-                <input id={ids("online")} type="checkbox" checked={fees.online} onChange={(e) => setFees({ ...fees, online: e.target.checked })} className={CHECK} />{" "}
-                {keepWhole(plan.route === "aos" ? "Filed online where USCIS allows (I-140, I-485, I-131)" : "I-140 filed online")}
-              </label>
+              </div>
             </div>
           </fieldset>{" "}
-          <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-            <legend className="mb-2 text-sm text-soft">No schedule fixes these. Each lands on its step&apos;s day</legend>
-            {OWN_FIELDS.map((f) => (
-              <NumberBox
-                key={f.key}
-                id={ids(f.key)}
-                label={plan.route === "cp" ? (f.cpLabel ?? f.label) : f.label}
-                prefix="$"
-                value={own[f.key] ?? null}
-                max={MAX_OWN_COST}
-                step={1}
-                placeholder="0"
-                onChange={(n) => {
-                  const next = { ...own };
-                  if (n === null || n === 0) delete next[f.key];
-                  else next[f.key] = n;
-                  setOwn(next);
-                }}
-              />
-            ))}
+          <fieldset>
+            <legend className="mb-2 text-sm text-soft">No schedule fixes these. Each lands on its step&apos;s day</legend>{" "}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+              {OWN_FIELDS.map((f) => (
+                <NumberBox
+                  key={f.key}
+                  id={ids(f.key)}
+                  label={plan.route === "cp" ? (f.cpLabel ?? f.label) : f.label}
+                  prefix="$"
+                  value={own[f.key] ?? null}
+                  max={MAX_OWN_COST}
+                  step={1}
+                  placeholder="0"
+                  onChange={(n) => {
+                    const next = { ...own };
+                    if (n === null || n === 0) delete next[f.key];
+                    else next[f.key] = n;
+                    setOwn(next);
+                  }}
+                />
+              ))}
+            </div>
           </fieldset>
         </div>
       </details>{" "}

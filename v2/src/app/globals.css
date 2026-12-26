@@ -2159,7 +2159,12 @@ html.privacy-mask [data-private] ::placeholder {
   /* The columns a phone prints under a row's name (FoldedFigures), and the table of every DOL update: one short class a
      row, so /perm-queue stays under the size guard (Dec 22 2026). */
   .folded { @apply mt-1 flex gap-y-0.5 text-sm font-normal sm:hidden; }
-  .folded a { @apply inline-block py-[13px]; }
+  /* A finger's height reached past the words, so a linked figure keeps its line. */
+  .folded a { @apply relative after:absolute after:inset-x-0 after:-inset-y-3; }
+  /* The figures left in the row sit on its name's line, not halfway down what's printed under it. */
+  @media (width < 40rem) {
+    tr:has(> * > .folded) > * { vertical-align: baseline; }
+  }
   .dol-rows > tr { @apply border-b border-border/60; }
   .dol-rows > tr > * { @apply py-2.5 pr-3 align-top; }
   .dol-rows > tr > th { @apply text-base font-bold max-sm:w-full sm:whitespace-nowrap; }
@@ -2191,9 +2196,10 @@ html.privacy-mask [data-private] ::placeholder {
   .figure-rows > tr > * { @apply max-[359px]:px-1.5; }
   .figure-rows > tr > td { @apply text-right tabular-nums; }
   .report-rows > tr { @apply border-b border-border; }
-  .report-rows > tr > * { @apply py-1.5 pr-3 tabular-nums max-sm:align-top sm:whitespace-nowrap; }
+  .report-rows > tr > * { @apply py-1.5 pr-3 tabular-nums align-top xl:whitespace-nowrap; }
   .report-rows > tr > th { @apply text-left font-semibold max-sm:w-full; }
-  .report-rows > tr > td { @apply whitespace-nowrap; }
+  /* One line a cell on a phone and on a wide screen; between them the columns wrap, so all six fit. */
+  .report-rows > tr > td { @apply max-sm:whitespace-nowrap; }
   .report-rows > tr > td:nth-child(n + 4) { @apply hidden sm:table-cell; }
   .report-rows > tr > td:last-child { @apply whitespace-normal pr-0; }
   .day-col { @apply relative flex h-full flex-1 items-end; }

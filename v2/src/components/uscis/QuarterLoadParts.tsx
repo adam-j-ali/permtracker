@@ -19,7 +19,7 @@ export function QuarterTable({ label, head, textColumns = 1, bodyId, phone, chil
   const narrow = head.length <= 3;
   return (
     <ScrollBox className="mt-4 border-2 border-border" label={label}>
-      <table className={`w-full border-collapse text-left text-base ${narrow ? "" : phone ? `sm:min-w-[420px] ${PHONE[phone]}` : "min-w-[420px]"}`}>
+      <table className={`w-full border-collapse text-left text-base ${phone ? `${narrow ? "" : "sm:min-w-[420px]"} ${PHONE[phone]}` : narrow ? "" : "min-w-[420px]"}`}>
         <caption className="sr-only">{label}</caption>
         <thead>
           <tr className="border-b-2 border-border">

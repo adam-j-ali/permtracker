@@ -50,6 +50,8 @@ describe("EmployerYears", () => {
 
   it("draws every year from the first to the last, a missing year as zero", () => {
     const { container } = render(<EmployerYears years={YEARS} cases={[]} />);
+    // The figure a narrow phone prints under the year is the same one its own column holds.
+    container.querySelectorAll("[data-folded]").forEach((e) => e.remove());
     const rows = [...container.querySelectorAll("tbody tr")].map((r) => r.textContent?.trim().split(/\s+/)[0]);
     expect(rows).toEqual(Array.from({ length: 14 }, (_, i) => `FY${2008 + i}`));
     const fy2009 = [...container.querySelectorAll("tbody tr")][1]!;
