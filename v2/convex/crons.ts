@@ -712,6 +712,11 @@ crons.interval(
 /** Every 15 minutes: the USCIS receipts people follow are still being checked (convex/lib/receiptWatch.ts). */
 crons.interval("receipt-watch", { minutes: 15 }, internal.serverWatch.checkReceipts, {});
 
+/** The admin's Analytics tab (convex/growth.ts): today's counts, PostHog's page views, and at the day's end who came back. */
+crons.interval("growth-today", { minutes: 10 }, internal.growth.countToday, {});
+crons.hourly("growth-visits", { minuteUTC: 50 }, internal.growth.readVisits, {});
+crons.daily("growth-people", { hourUTC: 3, minuteUTC: 40 }, internal.growth.countPeople, {});
+
 /** Every 5 minutes: does the public site answer, asked from outside it, for /status's history (convex/uptime.ts). */
 crons.interval("uptime-check", { minutes: 5 }, internal.uptime.check, {});
 

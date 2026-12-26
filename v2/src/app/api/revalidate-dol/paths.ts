@@ -44,6 +44,8 @@ export const DOL_PAGES = [
   "/tools/pwd-calculator",
   // Each status's line names DOL's own published month beside the census.
   "/perm-case-statuses",
+  // Works back from a start date with DOL's own times for a wage request and a PERM.
+  "/for-employers",
   // The seasonal programs' board prints DOL's processing months for H-2A and H-2B.
   "/seasonal-cases",
   // The embeds other sites carry draw the same figures as the pages they come from.

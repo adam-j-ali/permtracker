@@ -181,6 +181,12 @@
    "rule": "Google's figures by day; days older than 490 (Google keeps 16 months) are deleted by each pull",
    "by": "scripts/gsc_pull.py"
   },
+  "main:gsc_days": {
+   "kind": "pruned",
+   "rule": "one row per day, that day's clicks and showings on Google, 490 days kept",
+   "by": "scripts/gsc_pull.py",
+   "fresh": "run:gsc_pull.py:3"
+  },
   "main:gsc_page_segments": {
    "kind": "pruned",
    "rule": "Google's figures by day for each page split by country and by device, a page's countries past its busiest 5 kept as one 'other' row; days older than 490 (Google keeps 16 months) are deleted by each pull",

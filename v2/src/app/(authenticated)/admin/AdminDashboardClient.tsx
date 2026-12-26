@@ -6,6 +6,7 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useAdminAuth } from "@/lib/admin/adminAuth";
 import { ShieldIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
+import type { GoogleDay } from "@/lib/db/googleDays";
 import { AdminStatsGrid } from "@/components/admin/AdminStatsGrid";
 import { UsersTable } from "@/components/admin/UsersTable";
 import { useListSize } from "@/components/ui/pagination";
@@ -32,7 +33,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { easternDay, MS_PER_DAY } from "@/lib/time";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
 
-export default function AdminDashboardClient({ dolMonth = null, uscisCalls = false }: { dolMonth?: string | null; uscisCalls?: boolean }) {
+export default function AdminDashboardClient({ dolMonth = null, uscisCalls = false }: { dolMonth?: string | null; uscisCalls?: boolean; google?: GoogleDay[] }) {
   const { isAdmin, isLoading: authLoading, isSigningOut } = useAdminAuth();
 
   // Server-side pagination state
