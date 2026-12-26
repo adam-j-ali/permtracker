@@ -1106,6 +1106,19 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"If you give it, the day USCIS denied your I-140 or I-485. We use it only in figures, such as how " +
+                    "long a denial takes and how many petitions were denied, and a timeline with a denial is on no public " +
+                    "list"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"If you give it, the day of an interview on your I-130. We use it only for a figure of how long that " +
+                    "interview takes to come, and the day is never on a public list"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"For a shared timeline, whether your biometrics appointment was attended, waived, or reused from " +
                     "earlier fingerprints and photo, if you say so. We show it only as a count"}
                 </KeepWhole>

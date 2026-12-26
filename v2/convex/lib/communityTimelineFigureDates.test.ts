@@ -8,12 +8,13 @@ const save = (input: TimelineInput, open = figureDates(true, true)) =>
   validateTimeline(input, TODAY, undefined, undefined, undefined, undefined, undefined, undefined, open);
 
 describe("a denial and an I-130's interview on a shared timeline", () => {
-  it("each waits for its own switch", () => {
-    expect([DENIED_DATES_OPEN, I130_INTERVIEW_OPEN]).toEqual([false, false]);
+  it("each has its own switch, and is kept nowhere while it's off", () => {
+    expect([DENIED_DATES_OPEN, I130_INTERVIEW_OPEN]).toEqual([true, true]);
     expect(figureDates(true, false).map((f) => f.id)).toEqual(["i140DeniedOn", "i485DeniedOn"]);
     expect(figureDates(false, true).map((f) => f.id)).toEqual(["i130InterviewOn"]);
     for (const f of FIGURE_DATES) {
-      expect(timelineTextFields()).not.toContain(f.id);
+      expect(timelineTextFields(true, true, true, true, [])).not.toContain(f.id);
+      expect(timelineTextFields().includes(f.id)).toBe(f.kind !== "consulate");
       expect(save({ i485FiledOn: "2025-01-02", [f.id]: "2026-01-02" }, [])).toMatchObject({ ok: false, code: "figure-date-held", field: f.id });
       expect(save({ i485FiledOn: "2025-01-02", [f.id]: null }, [])).toMatchObject({ ok: true });
     }
