@@ -220,6 +220,9 @@ jobs:
           # The full search (src/lib/search/switch.ts): a prerendered page draws it only when its build sees the
           # switch on, as the server's copies do.
           SEARCH_API: ${{ vars.SEARCH_API }}
+          # The API's receipt lookup (src/lib/api/receiptLookupOpen.ts): the developer pages are drawn here, so they
+          # say it's open only when the build sees the switch the server's copies have.
+          RECEIPT_LOOKUP_API_OPEN: "on"
           DATABASE_AUTH_TOKEN: ${{ secrets.ORACLE_DB_RO_TOKEN }}
           # Names withheld at their owner's request (src/lib/privacy/withheld.ts):
           # the build prerenders pages too, so it needs the lists the server has.
@@ -345,6 +348,7 @@ jobs:
           # The full search (src/lib/search/switch.ts): a prerendered page draws it only when its build sees the
           # switch on, as the server's copies do.
           SEARCH_API: ${{ vars.SEARCH_API }}
+          RECEIPT_LOOKUP_API_OPEN: "on"
           DATABASE_AUTH_TOKEN: ${{ secrets.ORACLE_DB_RO_TOKEN }}
           WITHHELD_EMPLOYERS: ${{ secrets.WITHHELD_EMPLOYERS }}
           WITHHELD_FIRMS: ${{ secrets.WITHHELD_FIRMS }}
