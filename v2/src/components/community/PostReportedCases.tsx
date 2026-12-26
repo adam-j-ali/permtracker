@@ -45,16 +45,19 @@ export function postCaseCells(c: PostReportedCase): string[] {
   ];
 }
 
-export function PostReportedCases({ cases, builtAt, postName }: { cases: readonly PostReportedCase[]; builtAt: number | null; postName: string }) {
+export function PostReportedCases({ cases, builtAt, postName, foldOnWide = false }: { cases: readonly PostReportedCase[]; builtAt: number | null; postName: string; foldOnWide?: boolean }) {
   if (cases.length === 0) return null;
   const interviewed = cases.filter((c) => c.interviewDate).length;
   const many = cases.length === 1 ? "1 immigrant visa case" : `${formatInt(cases.length)} immigrant visa cases`;
+  const newest = cases.reduce<string | null>((a, c) => (c.interviewDate && (a === null || c.interviewDate > a) ? c.interviewDate : a), null);
   return (
     <PageSection
       id="reported-cases"
       title="Cases people reported here"
       foldOnPhone
-      foldLine={`${many}.`}
+      foldOnWide={foldOnWide}
+      // Said apart from the lede, which shows under it once the part is open.
+      foldLine={newest ? `${many}, the newest interview ${shortDate(newest)}.` : `${many}, each with its dates.`}
       lede={`${many} at ${postName}, reported by the people themselves.${interviewed > 0 ? ` ${formatInt(interviewed)} gave an interview day.` : ""}`}
     >
       <ReportedCaseSources cases={cases} builtAt={builtAt} />{" "}

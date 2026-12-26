@@ -1,4 +1,6 @@
 import { WorkVisasPick } from "@/components/consular/WorkVisasPick";
+import { monthName } from "@/lib/db/visaIssuances";
+import { formatInt } from "@/lib/format";
 import { postNiv, PICKABLE_MONTHS } from "@/lib/db/nivIssuances";
 import { PhonePart } from "@/components/ui/phone-part";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
@@ -19,12 +21,15 @@ export async function WorkVisasAtPost({
   name,
   className,
   foldOnPhone = false,
+  foldOnWide = false,
 }: {
   postKey: string;
   name: string;
   className?: string;
   /** On a phone one handle opens it: for a page whose answer is something else. */
   foldOnPhone?: boolean;
+  /** With `foldOnPhone`: shut on a computer too, under a line with the newest month's count. */
+  foldOnWide?: boolean;
 }) {
   const data = await postNiv(postKey, PICKABLE_MONTHS);
   if (!data) return null;
@@ -33,8 +38,15 @@ export async function WorkVisasAtPost({
       <WorkVisasPick data={data} name={name} className={className} />
     </SearchParamsBoundary>
   );
+  const newest = data.held.at(-1);
+  const issued = newest ? Object.values(data.byMonth.get(newest) ?? {}).reduce((a, n) => a + n, 0) : 0;
   return foldOnPhone ? (
-    <PhonePart title="Work visas issued here, H-1B and L-1 first" row>
+    <PhonePart
+      shutOn={foldOnWide ? "both" : "phone"}
+      title="Work visas issued here, H-1B and L-1 first"
+      line={newest ? `${formatInt(issued)} nonimmigrant visas issued here in ${monthName(newest)}.` : undefined}
+      row
+    >
       {view}
     </PhonePart>
   ) : (

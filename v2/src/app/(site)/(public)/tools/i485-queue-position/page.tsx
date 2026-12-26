@@ -1,4 +1,6 @@
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { formatAsOf } from "@/lib/dolFormat";
+import { formatInt } from "@/lib/format";
 import { PhonePart } from "@/components/ui/phone-part";
 import type { Metadata } from "next";
 
@@ -264,7 +266,11 @@ export default async function PlaceInLinePage() {
           <GreenCardLine snapshot={snapshot} pace={pace} filingPace={filingPace} paceMonth={board?.lastMonth ?? null} check={check} />
         </section>{" "}
         <section id={PLACE_SECTION.i485} data-embed="i485-position" className="mt-12 scroll-mt-24">
-          <PhonePart title="I-485s waiting ahead of you">
+          <PhonePart
+            shutOn="both"
+            title="I-485s waiting ahead of you"
+            line={trend.length ? `${formatInt(trend.at(-1)!.total)} employment-based I-485s pending at USCIS in all, as of ${formatAsOf(trend.at(-1)!.asOf) ?? trend.at(-1)!.asOf}.` : "Every published I-485 ahead of your priority date."}
+          >
             {/* useSearchParams needs a boundary; its fallback is the tool with no parameters (see SearchParamsBoundary). */}
             <SearchParamsBoundary>
               <I485QueuePosition
@@ -283,7 +289,7 @@ export default async function PlaceInLinePage() {
         </section>{" "}
         {board ? (
           <section id={PLACE_SECTION.board} data-embed="visa-bulletin" className="mt-12 scroll-mt-24">
-            <PhonePart title="The visa bulletin">
+            <PhonePart shutOn="both" title="The visa bulletin" line={`Which lines moved, from ${formatInt(bulletins.length)} monthly bulletins.`}>
               <BulletinBoard board={boardSummary(board)} />
             </PhonePart>
           </section>
@@ -292,9 +298,19 @@ export default async function PlaceInLinePage() {
         <section className="mt-12">
           <BulletinAlertForm source="priority-date-calculator" />
         </section>{" "}
-        <StepBothSources here={PLACE_IN_LINE_PATH} groups={["i485"]} />{" "}
+        <StepBothSources here={PLACE_IN_LINE_PATH} groups={["i485"]} foldOnPhone foldOnWide />{" "}
         <section className="mt-12">
-          <PhoneFold anchored title={<h2 className={SECTION_TITLE}>FAQs</h2>}>
+          <PhoneFold
+            anchored
+            shutOn="both"
+            className="border-b-2 border-border [&>summary]:py-2"
+            title={
+              <hgroup className="min-w-0 flex-1">
+                <h2 className={SECTION_TITLE}>FAQs</h2>{" "}
+                <p className="mt-1 text-base leading-snug text-soft">{`${formatInt(FAQS.length)} questions about your place in line, answered.`}</p>
+              </hgroup>
+            }
+          >
             <FaqList items={FAQS} />
           </PhoneFold>
         </section>

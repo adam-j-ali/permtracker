@@ -73,9 +73,18 @@ export function ProgramGlance({ groups }: { groups: GlanceGroups }) {
         return (
           <Fragment key={p.id}>
             {" "}
-            {/* The green card's own steps stay open; the other roads fold on a phone, and a jump to one opens them. */}
+            {/* The green card's own steps stay open; the other roads fold, and a jump to one opens them. */}
             {p.id === "glance-other" ? (
-              <PhoneFold title={heading} className="mt-8">
+              <PhoneFold
+                shutOn="both"
+                className="mt-8 border-b-2 border-border [&>summary]:py-2"
+                title={
+                  <hgroup className="min-w-0 flex-1">
+                    {heading}{" "}
+                    <p className="mt-1 text-base leading-snug text-soft">{`${p.tiles.length} more programs, each with its newest figure.`}</p>
+                  </hgroup>
+                }
+              >
                 {tiles}
               </PhoneFold>
             ) : (
