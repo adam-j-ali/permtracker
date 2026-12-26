@@ -62,6 +62,49 @@ export const signOutElsewhere = mutation({
 });
 
 /**
+ * What a new password leaves on, asked by the reset page once it's changed: someone who was in the account could have
+ * made any of these, and they answer to no session. The ones that have already stopped aren't named.
+ */
+export const stillOn = query({
+  args: {},
+  returns: v.union(v.array(v.union(v.literal("keys"), v.literal("webhooks"), v.literal("calendars"), v.literal("chat"))), v.null()),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return null;
+    const now = Date.now();
+    const keys = await ctx.db
+      .query("apiKeys")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    const api = await ctx.db
+      .query("apiAccounts")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .first();
+    const webhook =
+      api &&
+      (await ctx.db
+        .query("webhookEndpoints")
+        .withIndex("by_account", (q) => q.eq("account", api.account))
+        .first());
+    const calendar = await ctx.db
+      .query("calendarFeeds")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .first();
+    const chat = await ctx.db
+      .query("telegramAccounts")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .first();
+    const live = keys.some((k) => k.revokedAt === undefined && (k.expiresAt ?? Infinity) > now && (k.graceUntil ?? Infinity) > now);
+    return [
+      ...(live ? (["keys"] as const) : []),
+      ...(webhook ? (["webhooks"] as const) : []),
+      ...(calendar ? (["calendars"] as const) : []),
+      ...(chat?.chatId !== undefined ? (["chat"] as const) : []),
+    ];
+  },
+});
+
+/**
  * Whether a Google sign-in was refused because the account is locked, asked by the site's server once the exchange has
  * failed (src/lib/auth/lockedGoogle.ts): Convex Auth says only that it failed. It answers for the code Google's answer
  * was just given and the browser that asked for it, both of which only that browser holds, so nobody can ask about
