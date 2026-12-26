@@ -1758,7 +1758,6 @@ function h4Of(r: TimelineRecord, today: string): H4Summary | null {
 /** An RFE as a row says it: its days are counted from the row's start, null when not given, too new to show, or while RFE_DAYS_OPEN is off. */
 export interface RowRfe {
   form: RfeFormId;
-  reason: RfeReasonId | null;
   outcome: RfeOutcomeId | null;
   issuedDay: number | null;
   answeredDay: number | null;
@@ -1821,7 +1820,7 @@ type RowDate = (typeof ROW_DATES)[number];
  * Every day a board row draws: the road's, then the days that refine a step (DETAIL_DATES), a denial, an I-130's
  * interview and the consulate's steps, under the same rule as the rest (`settled`). Those are never a row's start or its
  * month: each follows a filing, an interview or a visa.
- * The 221(g)'s reason is on no row.
+ * The 221(g)'s reason and what a request for evidence asked for are on no row: both are only counted.
  */
 const ROW_STEPS: readonly (RowDate | DetailDateId | FigureDateId)[] = [...ROW_DATES, ...DETAIL_DATES.map((f) => f.id), ...FIGURE_DATES.map((f) => f.id)];
 type RowStep = (typeof ROW_STEPS)[number];
@@ -1932,7 +1931,7 @@ export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter =
   const startId = !origin && dates.i485FiledOn && (!first || dates.i485FiledOn < dates[first]!) ? "i485FiledOn" : first;
   const monthFor = (id: RowStep) => (id === month ? dates[id]!.slice(0, 7) : null);
   const from = startId ? dates[startId] : undefined;
-  const rfes = rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null, ...rfeDays(e, from, rfeDaysOpen) }));
+  const rfes = rfesOf(r).map((e) => ({ form: e.form, outcome: e.outcome ?? null, ...rfeDays(e, from, rfeDaysOpen) }));
   return {
     filedMonth: origin ? monthFor("permFiledOn") : null,
     category: r.category ?? null,

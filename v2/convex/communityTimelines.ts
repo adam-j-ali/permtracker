@@ -642,7 +642,7 @@ const h4V = v.union(
 );
 const codeTallyV = v.array(v.object({ code: v.string(), timelines: v.number(), listed: v.boolean() }));
 const rfeDaysV = { issuedDay: v.union(v.number(), v.null()), answeredDay: v.union(v.number(), v.null()) };
-const rowRfeV = v.object({ form: v.string(), reason: v.union(v.string(), v.null()), outcome: v.union(v.string(), v.null()), ...rfeDaysV });
+const rowRfeV = v.object({ form: v.string(), outcome: v.union(v.string(), v.null()), ...rfeDaysV });
 const boardRowV = v.object({
   filedMonth: v.union(v.string(), v.null()),
   category: v.union(v.string(), v.null()),

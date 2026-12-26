@@ -112,8 +112,12 @@ describe("an RFE's days, on a listed row", () => {
 
   it("says no day on either list while the switch is off, and still the RFE and how it ended", () => {
     expect(rfes(TODAY, false)).toEqual([["i140", null, null, "approved"], ["i485", null, null, "approved"]]);
-    expect(toBoardRow(rec, false, false, TODAY, undefined, false).rfe).toEqual({ form: "i140", reason: null, outcome: "approved", issuedDay: null, answeredDay: null });
+    expect(toBoardRow(rec, false, false, TODAY, undefined, false).rfe).toEqual({ form: "i140", outcome: "approved", issuedDay: null, answeredDay: null });
     expect(toOfficeRow(rec, TODAY, undefined, false).rfe).toEqual({ outcome: "approved", issuedDay: null, answeredDay: null });
+  });
+
+  it("never sends what the request asked for: that's only counted", () => {
+    expect(JSON.stringify([toBoardRow(rec, false, false, TODAY), toOfficeRow(rec, TODAY)])).not.toMatch(/reason|medical/);
   });
 
   it("follows its own switch when a list is read", () => {
@@ -140,7 +144,7 @@ describe("an RFE's days, on a listed row", () => {
 
   it("keeps an RFE with no day, saying none", () => {
     const bare = { ...rec, rfeIssuedOn: undefined, rfeRespondedOn: undefined, moreRfes: undefined } as TimelineRecord;
-    expect(toBoardRow(bare, false, false, TODAY).rfes).toEqual([{ form: "i140", reason: null, outcome: "approved", issuedDay: null, answeredDay: null }]);
+    expect(toBoardRow(bare, false, false, TODAY).rfes).toEqual([{ form: "i140", outcome: "approved", issuedDay: null, answeredDay: null }]);
   });
 });
 
