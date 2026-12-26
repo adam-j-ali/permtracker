@@ -395,11 +395,19 @@ export function prefsPage(state: PrefsState, token: string, focus?: string | nul
       : `<p class="detail">${escapeHtml(MAIL_KINDS.reminders.name)} and ${escapeHtml(MAIL_KINDS.updates.name.toLowerCase())} are in your <a href="${SITE_URL}${NOTIFICATION_SETTINGS_PATH}">notification settings</a>.</p>`;
 
   const waiting = waitingSection(state.waiting ?? [], token);
+  const stopAll = `<form method="POST" action="/prefs/update?token=${t}" class="actions"><input type="hidden" name="kind" value="all"/><button type="submit" class="btn stop">Stop everything</button></form>`;
+  // Neither the new address nor what it gets: this inbox may be someone else's now.
+  if (state.moved) {
+    return htmlPage(
+      "Email preferences",
+      `<h1>This account moved to another email</h1><p class="muted">The PERM Tracker account that used <strong>${escapeHtml(state.email)}</strong> changed its email, and its alerts go to the new one now. You can still stop them all from here.</p>${stopAll}${any ? section("Also sent to this address", [...alerts, ...digests], token, focused) : ""}${waiting}`,
+    );
+  }
   const body = any
     ? section("Alerts", alerts, token, focused) +
       section("Digest and news", digests, token, focused) +
       section("Your account", account, token, focused, accountNote) +
-      `<form method="POST" action="/prefs/update?token=${t}" class="actions"><input type="hidden" name="kind" value="all"/><button type="submit" class="btn stop">Stop everything</button></form>`
+      stopAll
     : // Never a bare line: what will list here, and the one next step.
       `<div class="empty"><p class="what">Nothing is on for this address right now</p><p class="detail">Alerts you turn on at PERM Tracker list here, each with its own Turn off button.</p><p class="actions"><a class="btn go" href="${PREFERENCES_URL}">See what you can get</a></p></div>${accountNote}`;
 

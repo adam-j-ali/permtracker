@@ -38,6 +38,7 @@ import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { SITE_URL, actionUrl } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
+import { stopsReach } from "./lib/movedFrom";
 import { recordError } from "./lib/errorRecording";
 import { renderOrTextOnly } from "./lib/emailRender";
 import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
@@ -421,7 +422,12 @@ export const sendConfirmation = internalAction({
 async function rowsForToken(ctx: MutationCtx, token: string, purpose: "block-confirm" | "block-unsubscribe"): Promise<Doc<"blockAlerts">[]> {
   const email = await verifyUnsubscribeToken(token, unsubscribeSecret(), purpose);
   if (!email) return [];
-  return await ctx.db.query("blockAlerts").withIndex("by_email", (q) => q.eq("email", email)).take(MAX_BLOCKS_PER_ADDRESS);
+  const rows: Doc<"blockAlerts">[] = [];
+  // A stop reaches where the account's mail went, for the week after its email changed. A confirm never does.
+  for (const at of purpose.endsWith("-unsubscribe") ? await stopsReach(ctx, email) : [email]) {
+    rows.push(...(await ctx.db.query("blockAlerts").withIndex("by_email", (q) => q.eq("email", at)).take(MAX_BLOCKS_PER_ADDRESS)));
+  }
+  return rows;
 }
 
 export const confirmByToken = internalMutation({
@@ -481,7 +487,7 @@ export const unsubscribeByToken = internalMutation({
       if (row.unsubscribedAt !== undefined && row.pendingBlock === undefined) continue;
       await ctx.db.patch(row._id, { unsubscribedAt: now, pendingBlock: undefined, pendingForm: undefined, confirmationOwed: undefined });
     }
-    await dropQueued(ctx, all[0]!.email, "block");
+    for (const email of new Set(all.map((r) => r.email))) await dropQueued(ctx, email, "block");
     return true;
   },
 });

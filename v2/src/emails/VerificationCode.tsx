@@ -17,6 +17,8 @@ import { SITE_URL } from "../../convex/lib/links";
 export interface VerificationCodeProps {
   /** The OTP verification code */
   code: string;
+  /** What the code is for: signing in, or moving an account to this address (convex/emailMove.ts). */
+  use?: "sign-in" | "email-change";
   /** Base URL for the app */
   baseUrl?: string;
 }
@@ -27,8 +29,10 @@ export interface VerificationCodeProps {
  */
 export function VerificationCode({
   code,
+  use = "sign-in",
   baseUrl = SITE_URL,
 }: VerificationCodeProps) {
+  const moving = use === "email-change";
   return (
     <EmailLayout
       previewText={`PERM Tracker: Your verification code is ${code}`}
@@ -38,10 +42,12 @@ export function VerificationCode({
       {/* Header */}
       <Section style={styles.headerSection}>
         <Text className="em-text" style={styles.title}>
-          Verify your email
+          {moving ? "Confirm your new email" : "Verify your email"}
         </Text>
         <Text className="em-text-body" style={styles.subtitle}>
-          Enter this code to complete your sign-in to PERM Tracker.
+          {moving
+            ? "Enter this code in Settings to move your PERM Tracker account to this address."
+            : "Enter this code to complete your sign-in to PERM Tracker."}
         </Text>
       </Section>
 
@@ -67,11 +73,11 @@ export function VerificationCode({
       {/* CTA Link */}
       <Section style={styles.ctaSection}>
         <Link
-          href={baseUrl}
+          href={moving ? `${baseUrl}/settings` : baseUrl}
           className="em-button-primary"
           style={styles.ctaButton}
         >
-          Open PERM Tracker
+          {moving ? "Open Settings" : "Open PERM Tracker"}
         </Link>
       </Section>
 

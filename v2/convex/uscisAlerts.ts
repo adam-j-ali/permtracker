@@ -79,6 +79,7 @@ import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { connectionThrottleReply } from "./lib/throttleReply";
 import { checkedLabel, easternDay, MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
+import { stopsReach } from "./lib/movedFrom";
 import { hookAccountsByEmail } from "./lib/alertWebhooks";
 import { enqueueEvent } from "./lib/webhookQueue";
 import {
@@ -493,7 +494,7 @@ export const unsubscribeByToken = internalMutation({
   handler: async (ctx, args) => {
     const email = await verifyUnsubscribeToken(args.token, unsubscribeSecret(), "uscis-unsubscribe");
     if (!email) return false;
-    await deleteWatchesFor(ctx, email);
+    for (const at of await stopsReach(ctx, email)) await deleteWatchesFor(ctx, at);
     return true;
   },
 });

@@ -3078,6 +3078,45 @@ http.route({
 });
 
 // ============================================================================
+// Undoing a change of an account's email (convex/emailMove.ts), from the notice its old address got. GET shows the
+// button and changes nothing: scanners open every link.
+// ============================================================================
+
+const UNDO_PATH = "/prefs/email-undo";
+const undoGone = () =>
+  badLinkPage("This link has run out, or the email was already changed back.", "The button works once, for 7 days. If you can't get into your account, write to support@permtracker.app.");
+
+http.route({
+  path: UNDO_PATH,
+  method: "GET",
+  handler: httpAction(async (ctx, req) => {
+    const params = new URL(req.url).searchParams;
+    const [token, id] = [(params.get("token") ?? "").slice(0, 512), (params.get("m") ?? "").slice(0, 64)];
+    if (!token || !id || !(await ctx.runQuery(internal.emailMove.canUndo, { token, id }))) return undoGone();
+    return messagePage(
+      "Change the email back?",
+      "Your PERM Tracker account goes back to this address. Every device is signed out and the password is removed, so only this inbox can set a new one.",
+      { post: `${UNDO_PATH}?m=${encodeURIComponent(id)}&token=${encodeURIComponent(token)}`, label: "Change it back" },
+    );
+  }),
+});
+
+http.route({
+  path: UNDO_PATH,
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const params = new URL(req.url).searchParams;
+    const done = await ctx.runMutation(internal.emailMove.undo, { token: (params.get("token") ?? "").slice(0, 512), id: (params.get("m") ?? "").slice(0, 64) });
+    if (!done) return undoGone();
+    return messagePage(
+      "Your email is changed back",
+      `Sign in again ${done.google ? "with Google, or " : ""}with a new password: we&rsquo;ll send a code to this address. Then look through Settings for an API key, a calendar address or a linked chat you didn&rsquo;t add.`,
+      { href: `${SITE_URL}/reset-password`, label: "Set a new password" },
+    );
+  }),
+});
+
+// ============================================================================
 // One-click unsubscribe for the preference-center kinds.
 //
 // The `List-Unsubscribe` header on subscriber mail needs a URL a mail client
@@ -3184,6 +3223,7 @@ http.route({
       state = await ctx.runMutation(internal.emailPrefs.removeWaitingByToken, { token, kind, id: id?.slice(0, 64) });
     } else if (kind === "all") {
       state = await ctx.runMutation(internal.emailPrefs.unsubscribeAllByToken, { token });
+      if (state?.moved) return messagePage("Everything is stopped", "No alert, digest or product news goes to that account's email any more, or to this one.");
     } else if (isPrefsKind(kind)) {
       state = await ctx.runMutation(internal.emailPrefs.disableByToken, {
         token,

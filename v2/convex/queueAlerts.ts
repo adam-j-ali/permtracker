@@ -79,6 +79,7 @@ import {
   verifyUnsubscribeToken,
   type TokenPurpose,
 } from "./lib/unsubscribeToken";
+import { stopsReach } from "./lib/movedFrom";
 import { recordError } from "./lib/errorRecording";
 import { renderOrTextOnly } from "./lib/emailRender";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
@@ -507,10 +508,12 @@ async function rowsForToken(
 ): Promise<Doc<"dolQueueAlerts">[]> {
   const email = await verifyUnsubscribeToken(token, unsubscribeSecret(), purpose);
   if (!email) return [];
-  return await ctx.db
-    .query("dolQueueAlerts")
-    .withIndex("by_email", (q) => q.eq("email", email))
-    .collect();
+  const rows: Doc<"dolQueueAlerts">[] = [];
+  // A stop reaches where the account's mail went, for the week after its email changed. A confirm never does.
+  for (const at of purpose.endsWith("-unsubscribe") ? await stopsReach(ctx, email) : [email]) {
+    rows.push(...(await ctx.db.query("dolQueueAlerts").withIndex("by_email", (q) => q.eq("email", at)).collect()));
+  }
+  return rows;
 }
 
 export const confirmByToken = internalMutation({
@@ -639,7 +642,7 @@ export const unsubscribeByToken = internalMutation({
         pendingFilingMonth: undefined,
       });
     }
-    await dropQueued(ctx, rows[0]!.email, "queue");
+    for (const email of new Set(rows.map((r) => r.email))) await dropQueued(ctx, email, "queue");
     return true;
   },
 });

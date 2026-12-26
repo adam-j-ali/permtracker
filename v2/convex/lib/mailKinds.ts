@@ -238,6 +238,8 @@ export function seriesLabel(category: string, country: string, chart?: AlertChar
 
 /** What `emailPrefs.stateForEmail` returns, as far as a list of rows needs it. */
 export interface SubscriptionState {
+  /** The account that used this address moved to another one in the last week (convex/emailMove.ts). */
+  moved?: boolean;
   email: string;
   queueAlerts: { id: string; filingMonth: string; queue: string; active: boolean; notified: boolean }[];
   caseAlerts: { id: string; caseNumber: string; active: boolean }[];

@@ -12,3 +12,10 @@ export async function getAuthUserId(ctx: { auth: Auth }): Promise<Id<"users"> | 
   const [userId] = identity.subject.split("|");
   return userId as Id<"users">;
 }
+
+/** The session the request came in, or null: the library's own getAuthSessionId, kept here for the same reason. */
+export async function getAuthSessionId(ctx: { auth: Auth }): Promise<Id<"authSessions"> | null> {
+  const identity = await ctx.auth.getUserIdentity();
+  const [, sessionId] = identity?.subject.split("|") ?? [];
+  return sessionId ? (sessionId as Id<"authSessions">) : null;
+}

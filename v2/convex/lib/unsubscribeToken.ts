@@ -111,6 +111,8 @@ export type TokenPurpose =
   | `policy-accept:${string}`
   /** Say yes to one new thing an alert may tell (convex/lib/alertUses.ts), which is part of the purpose. */
   | `alert-use:${string}`
+  /** Undo one change of an account's email, by its row's id (convex/emailMove.ts), from the notice to the old address. */
+  | `email-undo:${string}`
   /**
    * A case's second reminder recipient (convex/reminderRecipients.ts): confirm the invitation, stop the reminders, or
    * "Don't invite me again" from the invitation. The recipient row's id is part of the purpose, so a link for one row
