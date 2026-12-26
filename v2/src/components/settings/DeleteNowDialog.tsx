@@ -48,7 +48,8 @@ export default function DeleteNowDialog({
   // Who's there, asked again (convex/deleteNow.ts). A server from before the question deletes without it.
   const check = useAction(api.deleteNow.check);
   const asks = useQueryState({ query: api.deleteNow.asks, args: open && !isSigningOut ? {} : "skip" });
-  const hasPassword = asks.status === "success" && asks.data?.hasPassword === true;
+  const me = asks.status === "success" ? asks.data : null;
+  const hasPassword = me?.hasPassword === true;
 
   const isConfirmed =
     confirmation === DELETE_CONFIRMATION_TEXT && acknowledged && asks.status !== "pending" && (!hasPassword || password !== "");
@@ -124,7 +125,7 @@ export default function DeleteNowDialog({
         <form method="post" onSubmit={handleConfirm}>
           <div className="space-y-4 py-4">
             {/* Checkbox acknowledgment */}
-            <label className="-my-3 flex items-start gap-3 cursor-pointer select-none py-3">
+            <label className="-mt-3 mb-1 flex items-start gap-3 cursor-pointer select-none py-3">
               <Checkbox
                 checked={acknowledged}
                 onCheckedChange={(checked) => setAcknowledged(checked === true)}
@@ -175,7 +176,7 @@ export default function DeleteNowDialog({
           </div>
 
           {problem?.why === "signin" ? (
-            <GoogleAgain message={problem.message} back="/settings?tab=support">
+            <GoogleAgain message={problem.message} email={me?.email} back="/settings?tab=support">
               {cancel}
             </GoogleAgain>
           ) : (
