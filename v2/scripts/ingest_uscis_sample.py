@@ -38,6 +38,7 @@ import datetime as dt
 import gzip
 import hashlib
 import io
+import itertools
 import json
 import os
 import re
@@ -550,52 +551,58 @@ CASES_BUDGET_S = 40 * 60
 CASES_PAUSE_S = 0.02
 
 
+def case_lines(src: str | HeldFile):
+    """A cases file as lines of bytes under its checked header, each starting with its 13-letter receipt number and
+    ending in a newline: a row whose fields nobody needs is copied whole, six times as fast as taken apart and written."""
+    with open_plain(src) as f:
+        head = next(f, b"").strip().split(b",")
+        if head != [c.encode() for c in CASE_FIELDS]:
+            raise SampleError(f"sample-cases.csv has the columns {head}, not {list(CASE_FIELDS)}")
+        for line in f:
+            yield line if line.endswith(b"\n") else line + b"\n"
+
+
 def rebase_cases(base_path: str | None, new_path: str | HeldFile, upto: str, moved: set | None = None,
                  out_path: str | None = None) -> int:
     """The next load's file after a stop at `upto`: the new file's cases before it, the old file's from it on (it may be
     written in part; an upsert and an event written twice change nothing), except the cases the first pass wrote
     (`moved`: new, gone or a changed status), which are the new file's wherever they fall (a gone one is left out). Both
-    files are in receipt order, so the result is too. Written to `out_path` (compressed when it ends .gz; the base file
-    itself when none), and a base file of another name then goes. The number of cases it holds."""
-    import heapq
-    moved = moved or set()
+    files are in receipt order, and both were checked whole before the load wrote anything, so their lines are copied as
+    they are. Written to `out_path` (compressed when it ends .gz; the base file itself when none), and a base file of
+    another name then goes. The number of cases it holds."""
+    stop, ours = upto.encode(), {r.encode() for r in moved or ()}
     out_path = out_path or base_path
     if out_path is None:
         raise ValueError("rebase_cases needs a file to write")
     tmp = out_path + ".tmp"
     n = 0
-    packed = out_path.endswith(".gz")
-    with (gzip.open(tmp, "wt", newline="", encoding="utf-8", compresslevel=KEPT_LEVEL) if packed
-          else open(tmp, "w", newline="", encoding="utf-8")) as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(CASE_FIELDS)
-        rows = iter_cases(new_path, checked=True)
-        first_after = None
-        for receipt, row in rows:
-            if receipt >= upto:
-                first_after = (receipt, row)
+    with (gzip.open(tmp, "wb", compresslevel=KEPT_LEVEL) if out_path.endswith(".gz") else open(tmp, "wb")) as f:
+        f.write(",".join(CASE_FIELDS).encode() + b"\n")
+        rows, later = case_lines(new_path), None
+        for line in rows:
+            if line[:13] >= stop:
+                later = line
                 break
-            w.writerow(row)
+            f.write(line)
             n += 1
-
-        def new_moved():
-            if not moved:
-                return
-            if first_after is not None and first_after[0] in moved:
-                yield first_after
-            for receipt, row in rows:
-                if receipt in moved:
-                    yield receipt, row
-
-        def base_kept():
-            if base_path and os.path.exists(base_path):
-                for receipt, row in iter_cases(base_path):
-                    if receipt >= upto and receipt not in moved:
-                        yield receipt, row
-
-        for _, row in heapq.merge(new_moved(), base_kept(), key=lambda item: item[0]):
-            w.writerow(row)
+        # From the stop on: the old file's lines, with the new file's for the cases already written, in receipt order.
+        written = (x for x in itertools.chain([later] if later else [], rows) if x[:13] in ours) if ours else iter(())
+        due = next(written, None)
+        base = case_lines(base_path) if base_path and os.path.exists(base_path) else iter(())
+        for line in base:
+            receipt = line[:13]
+            if receipt < stop or receipt in ours:
+                continue
+            while due is not None and due[:13] < receipt:
+                f.write(due)
+                n += 1
+                due = next(written, None)
+            f.write(line)
             n += 1
+        while due is not None:
+            f.write(due)
+            n += 1
+            due = next(written, None)
     os.replace(tmp, out_path)
     if base_path and base_path != out_path and os.path.exists(base_path):
         os.remove(base_path)
