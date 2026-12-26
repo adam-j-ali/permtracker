@@ -250,26 +250,31 @@ describe("the button in a code's email", () => {
     return screen.findByLabelText("Verification code");
   };
 
-  it("fills the code in, asks for the address, and sends nothing until it's pressed", async () => {
+  it("fills the code in, asks for the address and the password with it, and sends nothing until it's pressed", async () => {
     signIn.mockResolvedValue({ signingIn: true });
     expect(await openWithCode()).toHaveValue("K7MP4XWQ9RTH");
-    const email = screen.getByLabelText("Email");
+    const email = await screen.findByLabelText("Email");
     expect(email).toHaveValue("");
     expect(signIn).not.toHaveBeenCalled();
     fireEvent.change(email, { target: { value: "person@example.com" } });
+    const password = document.querySelector<HTMLInputElement>("#linkPassword")!;
+    expect(password.required).toBe(true);
+    fireEvent.change(password, { target: { value: "the-sign-ups-own" } });
     fireEvent.submit(email.closest("form")!);
     await waitFor(() => expect(push).toHaveBeenCalled());
     const sent = signIn.mock.calls[0]![1] as FormData;
-    expect([sent.get("flow"), sent.get("code"), sent.get("email")]).toEqual(["email-verification", "K7MP4XWQ9RTH", "person@example.com"]);
+    expect(Object.fromEntries(sent)).toEqual({ flow: "email-verification", code: "K7MP4XWQ9RTH", email: "person@example.com", password: "the-sign-ups-own" });
   });
 
   it("takes the address, and the page to go on to, from the tab that asked for the code", async () => {
     signIn.mockResolvedValue({ signingIn: true });
     const stop = answerCodeTab("code", () => ({ email: "waiting@example.com", page: "signup", onward: "/cases" }), () => {});
-    await openWithCode();
-    await waitFor(() => expect(screen.getByLabelText("Email")).toHaveValue("waiting@example.com"));
-    fireEvent.submit(screen.getByLabelText("Email").closest("form")!);
+    const code = await openWithCode();
+    await screen.findByText("waiting@example.com");
+    expect(document.querySelector("#linkPassword")).toBeNull();
+    fireEvent.submit(code.closest("form")!);
     await waitFor(() => expect(push).toHaveBeenCalledWith(expect.anything(), "/cases"));
+    expect((signIn.mock.calls[0]![1] as FormData).get("email")).toBe("waiting@example.com");
     stop();
   });
 

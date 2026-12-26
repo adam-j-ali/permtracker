@@ -6,6 +6,7 @@ import { useMutation } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@convex/_generated/api";
+import { CODE_PASSWORD_WRONG } from "@convex/lib/codeLink";
 import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,6 +70,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 type LoginStep = "login" | "verification";
 
+/** How long a tab that asked for the code has to say so before the page asks for the address and the password. */
+const ASKER_ANSWERS_MS = 400;
+
 export function LoginPageClient() {
   const { signIn } = useAuthActions();
   const recordMyLogin = useMutation(api.users.recordMyLogin);
@@ -82,10 +86,11 @@ export function LoginPageClient() {
   const [emailTouched, setEmailTouched] = useState(false);
   const sentCode = useRefusedCode(step === "verification");
   const codeWentTo = useRef("");
-  // Opened by the button in a code's email (src/lib/auth/emailedCode.ts): the code is here, and the address comes from
-  // the tab that asked for it, or from the person.
+  // Opened by the button in a code's email (src/lib/auth/emailedCode.ts): the code is here. A tab of this browser that
+  // asked for it knows the address. Without one, the person gives the address and the password it signed up with: the
+  // code alone would prove a password someone else chose for their address (convex/auth.ts).
   const [linkCode, setLinkCode] = useState<string | null>(null);
-  const askedBy = useRef<WaitingTab | null>(null);
+  const [asker, setAsker] = useState<WaitingTab | "asking" | null>("asking");
   useEffect(() => {
     const code = takeEmailedCode("code");
     if (!code) return;
@@ -94,10 +99,18 @@ export function LoginPageClient() {
   }, []);
   useEffect(() => {
     if (linkCode === null) return;
-    return askWaitingTab("code", (tab) => {
-      askedBy.current = tab;
-      setEmail((now) => now || tab.email);
+    const stop = askWaitingTab("code", (tab) => {
+      setAsker(tab);
+      setEmail(tab.email);
     });
+    const nobody = setTimeout(() => {
+      stop();
+      setAsker((now) => (now === "asking" ? null : now));
+    }, ASKER_ANSWERS_MS);
+    return () => {
+      clearTimeout(nobody);
+      stop();
+    };
   }, [linkCode]);
   useWaitingForCode(step === "verification" && linkCode === null, "code", () => ({ email, page: "login", onward: afterSignIn("login") }));
   const backToForm = useCodeStepHistory(
@@ -319,10 +332,10 @@ export function LoginPageClient() {
       // The page to come back to may be a public one, which can't see the session.
       markSignedIn();
       // The tab that asked for this code says which page it was, and where it would have gone.
-      const asker = askedBy.current?.email === email ? askedBy.current : null;
-      if (asker?.page === "signup") trackSignupSucceeded("email_password", readSignupSide() !== null);
+      const tab = linkCode !== null && asker !== "asking" ? asker : null;
+      if (tab?.page === "signup") trackSignupSucceeded("email_password", readSignupSide() !== null);
       else trackLoginSucceeded("email_password");
-      pushWithProgress(router, asker?.onward ?? afterSignIn("login"));
+      pushWithProgress(router, tab?.onward ?? afterSignIn("login"));
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 
@@ -332,6 +345,8 @@ export function LoginPageClient() {
         toast.error(blockedResponseMessage(message));
       } else if (isAccountLockedError(message)) {
         toast.error(ACCOUNT_LOCKED_TEXT);
+      } else if (message.includes(CODE_PASSWORD_WRONG)) {
+        toast.error(CODE_PASSWORD_WRONG);
       } else if (isExpiredError(message)) {
         toast.error("That code has expired. Ask for another one.");
       } else if (isInvalidCodeError(message) || isMaskedServerError(message)) {
@@ -389,7 +404,14 @@ export function LoginPageClient() {
         <CardContent className="space-y-6">
           {linkCode !== null ? (
             <p id="code-sent" className="text-base leading-relaxed text-muted-foreground">
-              Your code is filled in. It needs the email address it was sent to.
+              Your code is filled in.{" "}
+              {asker === null ? (
+                "Enter the email and password you signed up with."
+              ) : asker !== "asking" ? (
+                <>
+                  Press Verify email to sign in as <span className="font-semibold text-foreground">{email}</span>.
+                </>
+              ) : null}
             </p>
           ) : sentCode.refused ? (
             <RefusedCode address={email} onChangeAddress={changeAddress} />
@@ -402,24 +424,39 @@ export function LoginPageClient() {
           )}
 
           <form method="post" onSubmit={handleVerificationSubmit} className="space-y-5">
-            {linkCode !== null ? (
-              <AuthField
-                id="linkEmail"
-                name="email"
-                label="Email"
-                type="email"
-                autoComplete="username"
-                inputMode="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={setEmail}
-                onBlur={() => setEmailTouched(true)}
-                state={emailValidation.state}
-                error={fieldMessage(emailValidation)}
-                disabled={isLoading}
-                autoFocus
-                required
-              />
+            {linkCode !== null && asker === null ? (
+              <>
+                <AuthField
+                  id="linkEmail"
+                  name="email"
+                  label="Email"
+                  type="email"
+                  autoComplete="username"
+                  inputMode="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={setEmail}
+                  onBlur={() => setEmailTouched(true)}
+                  state={emailValidation.state}
+                  error={fieldMessage(emailValidation)}
+                  disabled={isLoading}
+                  autoFocus
+                  required
+                />
+                <div className="space-y-2">
+                  <Label htmlFor="linkPassword" className="text-sm font-bold">
+                    Password
+                  </Label>
+                  <PasswordInput id="linkPassword" name="password" autoComplete="current-password" required disabled={isLoading} />
+                  <NavLink
+                    href={resetHref}
+                    className="flex min-h-11 w-fit items-center text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
+                    spinnerSize={12}
+                  >
+                    Forgot password?
+                  </NavLink>
+                </div>
+              </>
             ) : (
               <input type="hidden" name="email" value={email} />
             )}
@@ -450,6 +487,7 @@ export function LoginPageClient() {
               variant={sentCode.refused ? "outline" : "default"}
               className="w-full"
               loading={isLoading}
+              disabled={linkCode !== null && asker === "asking"}
               loadingText="Verifying..."
             >
               Verify email

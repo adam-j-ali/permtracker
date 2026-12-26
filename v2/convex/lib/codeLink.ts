@@ -13,3 +13,6 @@ export type CodeUse = "code" | "reset-code" | "email-code";
 const PAGE: Record<CodeUse, string> = { code: "/login", "reset-code": "/reset-password", "email-code": "/settings" };
 
 export const codeLink = (use: CodeUse, code: string): string => `${SITE_URL}${PAGE[use]}#${use}=${code}`;
+
+/** A code opened from its email with a password that isn't the sign-up's, said alike for an address with no account. */
+export const CODE_PASSWORD_WRONG = "That email and password don't match. Try again, or reset your password.";

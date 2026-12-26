@@ -16,6 +16,7 @@ import type { Id } from "../_generated/dataModel";
 import { passwordProvider } from "../auth";
 import { BUDGETS } from "../lib/alertBudgets";
 import { AUTH_MAIL_REFUSED, CODES_ASKED_OFTEN } from "../lib/authMailGate";
+import { CODE_PASSWORD_WRONG } from "../lib/codeLink";
 import { subscriptionRows } from "../lib/mailKinds";
 import { ACCOUNT_LOCKED_TEXT } from "../lib/suspension";
 import { hashPass, issuePass, newPass, PASS_REFUSED } from "../lib/turnstilePass";
@@ -414,6 +415,22 @@ describe("what a stranger learns about an address", () => {
         .then(() => "", (e: Error) => e.message);
     expect(await said(PW2)).toMatch(/already exists/);
     expect(await said(PW)).toContain(ACCOUNT_LOCKED_TEXT);
+  });
+});
+
+describe("a code opened from its email, where nobody can tell who asked for it", () => {
+  it("proves the address only with the sign-up's own password, and a wrong one leaves the code unused", async () => {
+    const t = createTestContext();
+    await signUp(t, "owner@example.com", PW);
+    const code = mail.codes[mail.codes.length - 1]!;
+    const open = (password: string, email = "owner@example.com") => flow(t, { flow: "email-verification", email, code, password });
+    for (const refused of [open(PW2), open(""), open(PW, "nobody@example.com")]) {
+      await expect(refused).rejects.toThrow(CODE_PASSWORD_WRONG);
+    }
+    const proved = () => t.run(async (ctx) => (await ctx.db.query("authAccounts").collect()).map((a) => a.emailVerified ?? null));
+    expect(await proved()).toEqual([null]);
+    expect(await open(PW)).toMatchObject({ userId: expect.anything() });
+    expect(await proved()).toEqual(["owner@example.com"]);
   });
 });
 
