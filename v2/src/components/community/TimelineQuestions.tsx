@@ -33,6 +33,8 @@ import {
   PAPERS_OPEN,
   PAPER_KINDS,
   BIOMETRICS_OUTCOMES,
+  NOID_OPEN,
+  NVC_ROW_OPEN,
   NVC_TIMELINE_OPEN,
   PERM_CASE,
   ROUTES,
@@ -44,6 +46,7 @@ import {
   stepsFor,
   takesWorkDetails,
   type Basis,
+  type FigureDate,
   type TimelineInput,
 } from "@/lib/communityTimeline";
 import { cn } from "@/lib/utils";
@@ -74,10 +77,13 @@ import {
   type Set,
   FigureDates,
   CONSULATE_HINT,
+  NVC_HINT,
   HoldReasonPick,
   figureDatesOn,
   InterviewCoveredTick,
   InterviewForPick,
+  InterviewNotice,
+  interviewAnswered,
   pickInterview,
 } from "./TimelineFormFields";
 
@@ -138,9 +144,9 @@ interface Item {
 const EXTRAS: readonly { key: string; label: string; picture: BoldPictureName; fields: readonly Field[]; employment?: true }[] = [
   {
     key: "rfe",
-    label: "A request for evidence (RFE)",
+    label: NOID_OPEN ? "A request for evidence (RFE) or a notice of intent to deny" : "A request for evidence (RFE)",
     picture: "email",
-    fields: ["rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome", "moreRfes"],
+    fields: ["rfeNotice", "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome", "moreRfes"],
   },
   { key: "updates", label: "Updates in your USCIS account", picture: "find", fields: ["accountEvents"] },
   { key: "contacts", label: "Something you did to move the case", picture: "bell", fields: ["contacts"] },
@@ -176,14 +182,20 @@ const has = (form: TimelineInput, f: Field): boolean => {
 const HOLD_FIELDS: readonly Field[] = ["consularAdminProcessingOn", "holdReason", "consularDocumentsSentOn"];
 const ARRIVAL_FIELDS: readonly Field[] = ["passportReturnedOn", "usEntryOn"];
 
-/** The extras this road offers: a family case has no H-4 papers, and a denial or an I-130's interview once it's asked. */
-function extrasFor(route: string, basis: Basis): typeof EXTRAS {
+/**
+ * The extras this road offers: a family case has no H-4 papers, and a denial or an I-130's interview once it's asked. An
+ * interview still ahead has the day it was scheduled here; one that was held has it on its own screen.
+ */
+function extrasFor(route: string, basis: Basis, form: TimelineInput): typeof EXTRAS {
   const figure = figureDatesOn(route, basis);
-  const ids = (kind: "denial" | "interview" | "consulate") => figure.filter((f) => f.kind === kind).map((f) => f.id);
+  const ids = (kind: FigureDate["kind"]) => figure.filter((f) => f.kind === kind).map((f) => f.id);
   return [
     ...EXTRAS.filter((x) => !(x.employment && basis === "family")),
     ...(ids("denial").length ? [{ key: "denial", label: "A denial from USCIS", picture: "email" as const, fields: ids("denial") }] : []),
     ...(ids("interview").length ? [{ key: "i130Interview", label: "An interview on the I-130", picture: "find" as const, fields: ids("interview") }] : []),
+    ...(ids("notice").length && !interviewAnswered(form) && form.interview !== "waived"
+      ? [{ key: "notice", label: "An interview that's scheduled and still ahead", picture: "interview" as const, fields: ids("notice") }]
+      : []),
     ...(ids("consulate").length ? [{ key: "hold", label: "A 221(g) at the consulate", picture: "globe" as const, fields: HOLD_FIELDS }] : []),
   ];
 }
@@ -301,7 +313,7 @@ function planFor(form: TimelineInput, c: Context): Item[] {
   // An NIW or EB-1 timeline's three details, one a screen, each skippable.
   if (WORK_DETAILS_OPEN && takesWorkDetails(form.category)) for (const f of WORK_DETAILS) items.push({ key: f, fields: [f] });
   items.push({ key: "extras", fields: [] });
-  for (const x of extrasFor(c.route, c.basis)) {
+  for (const x of extrasFor(c.route, c.basis, form)) {
     if (c.extras[x.key] ?? x.fields.some((f) => has(form, f))) items.push({ key: x.key, fields: x.fields });
   }
   items.push({ key: "share", fields: ["public"] });
@@ -436,6 +448,9 @@ export function TimelineQuestions({
       const days = Object.fromEntries(AFTER_CARD_DATES.flatMap(({ id }) => (form[id] ? [[id, form[id]]] : [])));
       const problem = afterCardProblem(days);
       return problem && i.fields.includes(problem.field) ? problem.message : null;
+    }
+    if (i.key === "interview" && form.interviewOn && form.interviewScheduledOn && form.interviewOn < form.interviewScheduledOn) {
+      return `The interview, ${dayOf("interviewOn")}, is before the day you were told of it, ${dayOf("interviewScheduledOn")}. Check both days.`;
     }
     if (!i.pair) return null;
     const { filing, decision, words } = i.pair;
@@ -677,7 +692,9 @@ export function TimelineQuestions({
     if ((i.dates ?? []).length === 1) {
       return (
         <>
-          {dayBlock(i, days[0]!, { big: true, first: true })} {item.key === i.key ? note : null}
+          {dayBlock(i, days[0]!, { big: true, first: true })}{" "}
+          {NVC_ROW_OPEN && i.key === NVC_DATES[0].id ? <p className="mt-3 text-sm text-muted-foreground"><KeepWhole>{NVC_HINT}</KeepWhole></p> : null}{" "}
+          {item.key === i.key ? note : null}
         </>
       );
     }
@@ -864,14 +881,15 @@ export function TimelineQuestions({
                 className="mt-1.5 max-w-xs"
               />{" "}
               <InterviewForPick uid={uid} form={form} set={set} className="mt-4" />{" "}
-              <InterviewCoveredTick form={form} set={set} className="mt-4" />
+              <InterviewCoveredTick form={form} set={set} className="mt-4" />{" "}
+              <InterviewNotice uid={uid} form={form} set={set} className="mt-4" />
             </div>
           ) : null;
         if (!visa) {
           return (
             <>
               {outcome}
-              {day}
+              {day} {item.key === i.key ? note : null}
             </>
           );
         }
@@ -930,7 +948,7 @@ export function TimelineQuestions({
             </p>{" "}
             <p className={helpCls}>Pick any that apply, or none. Each one gets a screen of its own.</p>{" "}
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-              {extrasFor(route, basis).map((x) => (
+              {extrasFor(route, basis, form).map((x) => (
                 <ChoiceCard
                   key={x.key}
                   toggle
@@ -947,7 +965,7 @@ export function TimelineQuestions({
         return (
           <div role="group" aria-labelledby={qid("rfe")}>
             <p id={qid("rfe")} tabIndex={-1} data-q className={questionCls}>
-              Your request for evidence (RFE)
+              {NOID_OPEN ? "Your request for evidence, or notice of intent to deny" : "Your request for evidence (RFE)"}
             </p>{" "}
             <RfeFields uid={uid} form={form} set={set} className="mt-5" />
           </div>
@@ -980,6 +998,15 @@ export function TimelineQuestions({
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
               <FigureDates uid={uid} form={form} set={set} route={route} basis={basis} kind={i.key === "denial" ? "denial" : "interview"} />
             </div>
+          </div>
+        );
+      case "notice":
+        return (
+          <div role="group" aria-labelledby={qid("notice")}>
+            <p id={qid("notice")} tabIndex={-1} data-q className={questionCls}>
+              Your interview that&apos;s still ahead
+            </p>{" "}
+            <InterviewNotice uid={uid} form={form} set={set} className="mt-5 max-w-md" />
           </div>
         );
       case "hold":
@@ -1089,6 +1116,7 @@ export function TimelineQuestions({
           ...row("Who the interview was for", INTERVIEW_FOR_OPEN ? label(INTERVIEW_FOR, form.interviewFor) : null),
           ...row("What it covered", INTERVIEW_COVERED_OPEN && takesInterviewCovered(form) ? label(INTERVIEW_COVERED, form.interviewCovered) : null),
           ...day("interviewOn"),
+          ...(interviewAnswered(form) ? day("interviewScheduledOn") : []),
           ...(i.pair ? day("greenCardOn", "Visa issued") : []),
         ];
       case "biometrics":
@@ -1107,7 +1135,7 @@ export function TimelineQuestions({
       case "share":
         return [];
       case "rfe":
-        return row("RFE", [form.rfeForm ? `On the ${form.rfeForm === "i140" ? "I-140" : "I-485"}` : null, count("moreRfes", "more", "more")].filter(Boolean).join(", "));
+        return row(form.rfeNotice === "noid" ? "Notice of intent to deny" : "RFE", [form.rfeForm ? `On the ${form.rfeForm === "i140" ? "I-140" : "I-485"}` : null, count("moreRfes", "more", "more")].filter(Boolean).join(", "));
       case "updates":
         return row("Account updates", count("accountEvents", "update", "updates"));
       case "contacts":
@@ -1115,6 +1143,7 @@ export function TimelineQuestions({
       case "h4":
         return row("A spouse's H-4", H4_DATES.map((f) => dayOf(f.id)).filter(Boolean).join(", "));
       case "denial":
+      case "notice":
       case "i130Interview":
         return FIGURE_DATES.filter((f) => i.fields.includes(f.id)).flatMap((f) => day(f.id, f.label));
       case "hold":

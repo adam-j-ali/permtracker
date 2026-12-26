@@ -4,19 +4,25 @@
  * HTTP layer drops them as it drops any field it doesn't know, and no read hands one back. Once it's on, a consular
  * timeline keeps them, its author reads them back, an edit clears them, the owner sees them before approving, and
  * the server's export carries the one the consular figures read: the day the case was documentarily complete.
+ *
+ * A listed row gives them as days only when its author's last save came from a page that says so (NVC_ROW_OPEN,
+ * `nvcOnRow`): every timeline saved before was shared for the figures alone.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { settleScheduled, trackedTestContext as createTestContext } from "../../test-utils/convexSettle";
 import { api, internal } from "../_generated/api";
 
-const flag = vi.hoisted(() => ({ open: false }));
+const flag = vi.hoisted(() => ({ open: false, row: true }));
 vi.mock("../lib/communityTimeline", async (importOriginal) => {
   const real = await importOriginal<typeof import("../lib/communityTimeline")>();
   return {
     ...real,
     get NVC_TIMELINE_OPEN() {
       return flag.open;
+    },
+    get NVC_ROW_OPEN() {
+      return flag.row;
     },
   };
 });
@@ -46,6 +52,7 @@ const consular = (i: number, over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   flag.open = false;
+  flag.row = true;
   vi.stubEnv("ADMIN_EMAIL", ADMIN);
   vi.stubEnv("DATABASE_URL", "https://example.turso.io");
   vi.stubEnv("DATABASE_AUTH_TOKEN", "stub-token");
@@ -152,6 +159,66 @@ describe("with the switch on", () => {
   });
 });
 
+describe("a listed row's National Visa Center days", () => {
+  /** Twelve listed timelines, enough to open the list; the first has the steps. `told` is what its page sent with the save. */
+  async function twelve(t: T, told?: boolean, over: Record<string, unknown> = {}) {
+    for (let i = 0; i < 12; i++) {
+      const r = await t.mutation(internal.communityTimelines.save, { ...consular(i, i === 0 ? { ...STEPS, ...over } : {}), ...(i === 0 && told !== undefined ? { nvcOnRow: told } : {}) });
+      expect(r).toMatchObject({ ok: true });
+    }
+    await t.run(async (ctx) => {
+      for (const r of await ctx.db.query("communityTimelines").take(20)) await ctx.db.patch(r._id, { status: "approved" });
+    });
+  }
+  const board = (t: T) => t.query(api.communityTimelines.board, {});
+  const shown = async (t: T) => (await board(t)).rows.flatMap((r) => r.stops.filter((s) => NVC_KEYS.includes(s.id) && s.fromStart !== null).map((s) => [s.id, s.fromStart]));
+
+  it("stay off one saved before the page said they'd show, until its author saves it again", async () => {
+    flag.open = true;
+    const t = createTestContext();
+    await twelve(t);
+    expect((await board(t)).rows).toHaveLength(12);
+    expect(await shown(t)).toEqual([]);
+    // Nobody but the author can agree: the owner's approval, a hide and a show change nothing.
+    const admin = await adminAuth(t);
+    const row = (await rows(t)).find((r) => nvcKeysOf(r).length > 0)!;
+    await t.run((ctx) => ctx.db.patch(row._id, { status: "pending" }));
+    await admin.mutation(api.communityTimelines.approve, { id: row._id });
+    expect(await shown(t)).toEqual([]);
+    // A page opened before the release saves without the word, and still shows none.
+    await t.mutation(internal.communityTimelines.save, consular(0, STEPS));
+    expect(await shown(t)).toEqual([]);
+    await t.mutation(internal.communityTimelines.save, { ...consular(0, STEPS), nvcOnRow: true });
+    expect(await shown(t)).toEqual([["nvcReceivedOn", 22], ["nvcWelcomeLetterOn", 24], ["nvcFeesPaidOn", 31], ["ds260SubmittedOn", 50], ["nvcDocumentarilyCompleteOn", 95]]);
+    // The last save decides, so one from an old page takes them off again.
+    await t.mutation(internal.communityTimelines.save, consular(0, STEPS));
+    expect(await shown(t)).toEqual([]);
+  });
+
+  it("are days, never a date, and none leaves with the switch off or on a timeline its author didn't list", async () => {
+    flag.open = true;
+    const t = createTestContext();
+    await twelve(t, true);
+    const row = (await board(t)).rows.find((r) => r.stops.some((s) => s.id === "ds260SubmittedOn"))!;
+    expect(row.stops.filter((s) => NVC_KEYS.includes(s.id)).every((s) => s.month === null)).toBe(true);
+    expect(JSON.stringify(row)).not.toMatch(/\d{4}-\d\d-\d\d/);
+    flag.row = false;
+    expect(await shown(t)).toEqual([]);
+    await t.mutation(internal.communityTimelines.save, { ...consular(0, STEPS), nvcOnRow: true });
+    flag.row = true;
+    expect(await shown(t)).toEqual([]);
+    await t.mutation(internal.communityTimelines.save, { ...consular(0, { ...STEPS, public: false }), nvcOnRow: true });
+    expect(await shown(t)).toEqual([]);
+  });
+
+  it("leave neither with the author's own copy nor the export as a mark of who agreed", async () => {
+    flag.open = true;
+    const t = createTestContext();
+    await twelve(t, true);
+    expect(JSON.stringify([await t.query(internal.communityTimelines.mine, { editKeyHash: key(0) }), await t.query(internal.communityTimelines.exportForMerge, {}), await board(t)])).not.toContain("nvcOnRow");
+  });
+});
+
 // Each request through the test harness's HTTP router takes a few seconds, so this carries a longer limit.
 describe("the HTTP layer", () => {
   const post = (t: T, body: unknown) =>
@@ -168,5 +235,8 @@ describe("the HTTP layer", () => {
     expect(on.status).toBe(200);
     const saved = (await rows(t)).find((r) => nvcKeysOf(r).length > 0);
     expect(saved).toMatchObject(STEPS);
+    expect(saved!.nvcOnRow).toBeUndefined();
+    await post(t, { ...body("f".repeat(64)), nvcOnRow: true });
+    expect((await rows(t)).find((r) => nvcKeysOf(r).length > 0)).toMatchObject({ nvcOnRow: true });
   });
 });
