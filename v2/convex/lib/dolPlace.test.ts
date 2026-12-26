@@ -13,7 +13,7 @@ const LINES: DolLines = {
 const perm = (fields: Record<string, unknown> = {}) => ({ caseBasis: "employment", caseStatus: "eta9089", ownRoad: true, ...fields });
 const wage = (fields: Record<string, unknown> = {}) => ({ caseBasis: "employment", caseStatus: "pwd", ownRoad: true, ...fields });
 const say = (c: object, lines: DolLines | null = LINES) => dolPlaceLine(c as never, lines, TODAY);
-const DOL = "DOL is deciding PERM cases filed in February 2026, by our daily check of December 24, 2026.";
+const DOL = "DOL is deciding PERM cases filed in February 2026, by our check of December 24, 2026.";
 
 describe("a PERM case waiting on DOL", () => {
   it("names its month and DOL's when it was filed after it", () => {
@@ -22,7 +22,7 @@ describe("a PERM case waiting on DOL", () => {
 
   it("says it's the month being decided", () => {
     for (const day of ["2026-02-01", "2026-02-28"]) {
-      expect(say(perm({ eta9089FilingDate: day }))).toBe("You filed in February 2026, the month DOL is deciding now, by our daily check of December 24, 2026.");
+      expect(say(perm({ eta9089FilingDate: day }))).toBe("You filed in February 2026, the month DOL is deciding now, by our check of December 24, 2026.");
     }
   });
 
@@ -61,11 +61,11 @@ describe("a PERM case waiting on DOL", () => {
 });
 
 describe("a wage request waiting on DOL", () => {
-  const HEAD = "By our daily check of DOL's case status on December 24, 2026, DOL is deciding PERM wage requests filed on September 21, 2026, about 3 months after they were filed.";
+  const HEAD = "By our check of DOL's case status on December 24, 2026, DOL is deciding PERM wage requests filed on September 21, 2026, about 3 months after they were filed.";
 
   it("is set beside the filing day DOL is deciding", () => {
     expect(say(wage({ pwdFilingDate: "2026-11-02" }))).toBe(`You filed on November 2, 2026. ${HEAD}`);
-    expect(say(wage({ pwdFilingDate: "2026-09-21" }))).toBe("You filed on September 21, 2026, the day DOL is deciding now, by our daily check of December 24, 2026.");
+    expect(say(wage({ pwdFilingDate: "2026-09-21" }))).toBe("You filed on September 21, 2026, the day DOL is deciding now, by our check of December 24, 2026.");
     expect(say(wage({ pwdFilingDate: "2026-09-01" }))).toBe(`You filed on September 1, 2026. ${HEAD} Some requests filed before that day are still open.`);
   });
 

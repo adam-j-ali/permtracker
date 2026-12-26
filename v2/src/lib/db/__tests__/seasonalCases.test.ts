@@ -94,12 +94,12 @@ describe("the published record and the accepted job", () => {
     expect(one.mock.calls[0]?.[0]).not.toContain("workers");
   });
 
-  it("asks nothing for a job order, which has no published file, and degrades to null on a read error", async () => {
+  it("asks nothing for a job order, which has no published file, and throws on a failed read", async () => {
     one.mockReset();
     expect(await lookupSeasonalRecord("JO-A-300-26271-264525")).toBeNull();
     expect(one).not.toHaveBeenCalled();
-    one.mockRejectedValueOnce(new Error("no such table: seasonal_cases"));
-    expect(await lookupSeasonalRecord("H-400-26050-650195")).toBeNull();
+    one.mockRejectedValueOnce(new Error("timeout"));
+    await expect(lookupSeasonalRecord("H-400-26050-650195")).rejects.toThrow("timeout");
   });
 
   it("matches a job order and its application either way, says none only from an answer, and throws on a failed read", async () => {

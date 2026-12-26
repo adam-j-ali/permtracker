@@ -267,9 +267,9 @@ describe("readCase, H-2A, H-2B and CW-1", () => {
     expect(out.ok).toBe(false);
   });
 
-  it("throws, never answers not found, when nothing was found and a published read failed", async () => {
+  it("says it couldn't be read, never not found, when nothing was found and a published read failed", async () => {
     seasonalDisclosed.mockRejectedValue(new Error("turso query deadline"));
-    await expect(readCase("C-500-26271-263466")).rejects.toThrow("turso query deadline");
+    expect(await readCase("C-500-26271-263466")).toMatchObject({ ok: false, status: 503, code: "unavailable" });
   });
 
   it("still answers from what was read when one published half failed", async () => {
@@ -315,7 +315,7 @@ describe("readEstimate", () => {
       pwdDay.mockReset().mockResolvedValue(null);
     });
 
-    it("gives the month DOL's own table supports when our daily count is missing", async () => {
+    it("gives the month DOL's own table supports when our count is missing", async () => {
       const out = await readEstimate({ caseNumber: request.caseNumber });
       expect(out.ok && out.data).toMatchObject({ kind: "month", filingDate: "2026-02-14", estimatedMonth: expect.stringMatching(/^\d{4}-\d{2}$/) });
     });

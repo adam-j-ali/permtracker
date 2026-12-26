@@ -19,14 +19,21 @@ describe("the column chart's value labels", () => {
     for (const t of ["13.5", "13.2"]) expect(topLabel(container, t).className).not.toMatch(/\bhidden\b/);
   });
 
-  it("holds crowded labels back until the width named, the readout still carrying each figure", () => {
-    const { container } = render(
-      <ColumnChart columns={cols} label="Medians" first="Q1" last="Q3" unit="months" showMax={false} topsFrom="xl" />,
-    );
-    for (const t of ["13.5", "13.2"]) expect(topLabel(container, t).className).toMatch(/\bhidden\b.*\bxl:block\b/);
-    // The room above the columns opens at the same width, so a phone keeps no empty band.
-    expect(container.innerHTML).toContain("xl:pt-7");
-    expect(container.querySelector('[data-tip="Q1"]')).not.toBeNull();
+  it("holds crowded labels back until the chart itself has the width for them, the readout still carrying each figure", () => {
+    const draw = (n: number, top: string, lastTop = false) => {
+      const many: Column[] = Array.from({ length: n }, (_, i) => ({ key: `${i}`, value: 40 + i, label: `Y${i}`, tip: `Y${i}`, top }));
+      return render(<ColumnChart columns={many} label="Shares" first="a" last="b" unit="%" showMax={false} fitTops lastTop={lastTop} />).container;
+    };
+    const labels = (c: HTMLElement) => [...c.querySelectorAll('[data-tip] > [aria-hidden="true"]')].map((e) => e.className);
+    // Nineteen "84%" need about 627px: they wait for a 40rem chart, and the room above opens with them.
+    const wide = draw(19, "84%", true);
+    expect(labels(wide).slice(0, 18).every((k) => /\bhidden @\[40rem\]:block\b/.test(k))).toBe(true);
+    expect(labels(wide)[18]).not.toMatch(/(^| )hidden( |$)/);
+    expect(wide.firstElementChild!.className).toContain("@container");
+    // Three fit a phone's tile, and labels no width holds stay in the readout.
+    expect(draw(3, "13.5").innerHTML).toContain("@[20rem]:pt-7");
+    expect(labels(draw(16, "1,234,567")).every((k) => /(^| )hidden$/.test(k.trim()))).toBe(true);
+    expect(wide.querySelector('[data-tip="Y0"]')).not.toBeNull();
   });
 
   it("draws a quarter nobody holds as an empty frame, never a zero column", () => {

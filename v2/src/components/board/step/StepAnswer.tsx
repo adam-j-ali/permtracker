@@ -26,7 +26,7 @@ export function StepAnswer({
   if (!h) return null;
   const answer = answerOf(step, h);
   const moved = answer.trend ? readTrend(answer.trend) : null;
-  const whose = h.kind === "official" ? "the agency's figure" : "our daily count";
+  const whose = h.kind === "official" ? "the agency's figure" : "our count";
   return (
     // Laid out by its own width, not the screen's: in a half-width cell the line beside the figure broke the figure in two.
     <div className="object mt-6 max-w-xl @container">

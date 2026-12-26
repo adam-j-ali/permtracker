@@ -208,7 +208,7 @@ function ShareColumns({ label, points }: { label: string; points: readonly Figur
         last={newest.label}
         showMax={false}
         scaleMax={100}
-        topsFrom="sm"
+        fitTops
         lastTop
         gapKey="Withheld or not available"
         columns={points.map((p) => {

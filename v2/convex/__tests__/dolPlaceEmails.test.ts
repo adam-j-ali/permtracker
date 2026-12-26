@@ -37,7 +37,7 @@ vi.mock("../lib/publicMirror", async (importOriginal) => ({
   },
 }));
 
-const LINE = "You filed in April 2026. DOL is deciding PERM cases filed in February 2026, by our daily check of December 14, 2026.";
+const LINE = "You filed in April 2026. DOL is deciding PERM cases filed in February 2026, by our check of December 14, 2026.";
 const DAY = 86_400_000;
 /** Monday, December 14 2026, 10 AM Eastern: a Monday summary's day, and the seventh for an account made Dec 7. */
 const MONDAY = Date.parse("2026-12-14T15:00:00Z");

@@ -2333,7 +2333,8 @@
       "url": "/uscis-processing-times/i-914",
       "clip": "css:#t-decisions",
       "ready": "#t-decisions",
-      "maxHeight": 440,
+      "width": 700,
+      "maxHeight": 500,
       "wait": 6000
     },
     "credit": "Screenshot of permtracker.app, December 25, 2026",

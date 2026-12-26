@@ -55,7 +55,7 @@ export function queueReachedLines(a: QueueReached & { asOf: string; source: Queu
     "",
     ...(a.source === "check"
       ? [
-          `This is from our daily check of DOL's case status, ${asOfLabel}. DOL's own processing-times page stopped printing a filing month on October 31, 2026.`,
+          `This is from our check of DOL's case status, ${asOfLabel}. DOL's own processing-times page stopped printing a filing month on October 31, 2026.`,
           `The line, month by month: ${SITE_URL}/perm-queue`,
         ]
       : [`This is DOL's own published figure, as of ${asOfLabel}, from https://flag.dol.gov/processingtimes`]),

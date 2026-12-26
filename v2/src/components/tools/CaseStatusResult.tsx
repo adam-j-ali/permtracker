@@ -391,7 +391,7 @@ export function CaseStatusResult({
 
       {!isFinal && result.censusMissing ? (
         <Notice title="Some sections are missing today." tone="info">
-          {" "}The daily count of every pending case, which places this one in its filing month, couldn&apos;t be
+          {" "}The count of every pending case, which places this one in its filing month, couldn&apos;t be
           read or is more than eight days old. The status above is current. Everything else comes back when the count is
           rewritten, usually the next morning.
         </Notice>

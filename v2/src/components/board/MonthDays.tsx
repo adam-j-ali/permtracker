@@ -95,7 +95,7 @@ export function MonthDays({ months, initial, frontDay, nouns, casesHref }: Month
         first={monthDay(month.days[0]!.date) ?? ""}
         last={monthDay(month.days.at(-1)!.date) ?? ""}
         height="h-36 sm:h-44"
-        topsFrom="sm"
+        fitTops
         columns={columns}
       />{" "}
       <p className="mt-3">
