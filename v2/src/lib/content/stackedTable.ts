@@ -21,8 +21,10 @@ const PHRASE = 20;
 
 /** An article's width on a 390px phone, and roughly what a letter and a cell's padding take at its table's size. */
 const PHONE = 360;
-const LETTER = 7.5;
-const PADDING = 20;
+const LETTER = 7.25;
+const PADDING = 13;
+/** Past this many rows, blocks would run on for screens: a wide table of figures stays a table and slides. */
+const LONG = 10;
 
 /** The narrowest these columns can be drawn: each as wide as its longest word. */
 function narrowest(columns: number, rows: readonly (readonly ReactNode[])[]): number {
@@ -33,11 +35,11 @@ function narrowest(columns: number, rows: readonly (readonly ReactNode[])[]): nu
 
 /**
  * Whether a phone should stack these rows: three or more columns, and either at least half the cells after the first
- * a phrase, or columns too wide to stand side by side.
+ * a phrase, or columns too wide to stand side by side in a table of a few rows.
  */
 export function stacksOnPhone(columns: number, rows: readonly (readonly ReactNode[])[], headers: readonly ReactNode[] = []): boolean {
   if (columns < 3) return false;
-  if (narrowest(columns, [headers, ...rows]) > PHONE) return true;
+  if (rows.length <= LONG && narrowest(columns, [headers, ...rows]) > PHONE) return true;
   const cells = rows.flatMap((r) => r.slice(1)).map((c) => textOf(c).trim().length);
   return cells.length > 0 && cells.filter((n) => n > PHRASE).length * 2 >= cells.length;
 }
