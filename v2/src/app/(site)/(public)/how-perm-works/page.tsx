@@ -11,6 +11,7 @@ import { BulletinFigure } from "@/components/figures/bulletin-cutoff/BulletinFig
 import { QueueFigure } from "@/components/figures/dol-queue/QueueFigure";
 import { PwdQueueFigure } from "@/components/figures/pwd-queue/PwdQueueFigure";
 import { RfiFigure } from "@/components/figures/rfi-path/RfiFigure";
+import { TwoTracks } from "@/components/how-perm/TwoTracks";
 import { WhoDoesWhat } from "@/components/how-perm/WhoDoesWhat";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { BoldPicture } from "@/components/ui/bold-picture";
@@ -253,7 +254,7 @@ export default async function HowPermWorksPage() {
         foldOnPhone
         foldLine={i485 ? `An I-485 takes ${i485} at USCIS now.` : "In the US or at a consulate abroad."}
       >
-        <Pictures names={["interview", "plane", "card"]} />{" "}
+        <TwoTracks />{" "}
         <Lines>
           <p className="mt-4">
             <KeepWhole>{"In the US, you file an I-485. Abroad, you go through a consulate. Either way ends with the green card."}</KeepWhole>
