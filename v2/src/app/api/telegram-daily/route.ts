@@ -13,7 +13,7 @@ import { getPermLine } from "@/lib/db/permLine";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getNewestBulletin } from "@/lib/db/bulletin";
 import { listPolicyNotices } from "@/lib/db/policyNotices";
-import { getDayDecisions, getDecisionDays } from "@/lib/db/uscisDecisions";
+import { getDayDecisions, getWholeDecisionDay } from "@/lib/db/uscisDecisions";
 import { getLcaDayReading } from "@/lib/db/lcaBoard";
 import { isLcaWorkday } from "@/lib/perm";
 import { lastWorkdayBefore } from "@/lib/todaySoFar";
@@ -39,11 +39,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const day = easternDay();
-  const [feed, times, permLine, decisions, bulletin, notices, spans] = await Promise.all([
+  const [feed, times, permLine, uscisDay, bulletin, notices, spans] = await Promise.all([
     getChangeDay(day).catch(softFail("telegram-daily.changes", null)),
     getProcessingTimes().catch(softFail("telegram-daily.processingTimes", null)),
     getPermLine().catch(softFail("telegram-daily.permLine", null)),
-    getDayDecisions(day).catch(softFail("telegram-daily.decisions", null)),
+    getWholeDecisionDay().catch(softFail("telegram-daily.decisionDay", null)),
     // A failed read apart from an empty archive (null), so the bulletin can be named unread.
     getNewestBulletin().catch(softFail("telegram-daily.bulletin", UNREAD)),
     listPolicyNotices(60).catch(softFail("telegram-daily.policy", null)),
@@ -80,18 +80,8 @@ export async function POST(request: Request): Promise<NextResponse> {
       shownDay[p] = before;
     }
   }
-  // The sample's USCIS decisions load overnight: with none dated today, the newest day that has some.
-  let uscisRows = decisions;
-  let uscisDay: string | null = null;
-  if (decisions && decisions.length === 0) {
-    const days = await getDecisionDays().catch(softFail<string[]>("telegram-daily.decisionDays", []));
-    const newest = days.find((d) => d < day) ?? null;
-    const rows = newest ? await getDayDecisions(newest).catch(softFail("telegram-daily.decisionsBefore", null)) : null;
-    if (newest && rows && rows.length > 0) {
-      uscisRows = rows;
-      uscisDay = newest;
-    }
-  }
+  // USCIS's decisions on the newest working day that's fully counted: a later day holds only the cases read so far.
+  const uscisRows = uscisDay ? await getDayDecisions(uscisDay).catch(softFail("telegram-daily.decisions", null)) : null;
   const now = times ? dolNow(times, permLine) : permLine ? dolNow(null, permLine) : null;
   const explainers = docExplainers();
   const parts = composeDailyParts({
@@ -117,7 +107,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   // them at once (/today) hears that instead of a day with nothing. The evening message leaves them out.
   const unread: DailyPart[] = [
     ...(Object.keys(programs) as (keyof typeof programs)[]).filter((p) => programs[p] === null),
-    ...(decisions === null ? (["uscis"] as const) : []),
+    ...(uscisRows === null ? (["uscis"] as const) : []),
     ...(bulletin === UNREAD ? (["bulletin"] as const) : []),
     ...(notices === null ? (["policy"] as const) : []),
     ...(!feed || !whole("perm") ? (["employers"] as const) : []),

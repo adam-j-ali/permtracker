@@ -271,8 +271,8 @@ describe("/uscis-receipt-blocks: what moved on the newest whole day", () => {
     });
     const { container } = render(await UscisReceiptBlocksPage());
     const section = container.querySelector('section[aria-labelledby="moved-title"]');
-    expect(section?.querySelector("h2")?.textContent).toBe("What moved on Monday, November 30");
-    expect(section?.textContent).toContain("The sample saw 9 cases change status that day, in 3 blocks.");
+    expect(section?.querySelector("h2")?.textContent).toBe("New in our sample on Monday, November 30");
+    expect(section?.textContent).toContain("The sample found a new status on 9 cases that day, in 3 blocks.");
     const links = [...(section?.querySelectorAll("#moved-blocks a") ?? [])];
     expect(links.map((a) => [a.getAttribute("href"), a.textContent])).toEqual([
       ["/uscis-receipt-blocks/IOE09366", "IOE09366 3 changed, 2 approved"],

@@ -119,7 +119,8 @@ export interface BlockApprovalDay {
 
 /**
  * A block's approvals by day, newest first, over its receipt range (no receipt numbers). A day is the one /uscis-decisions
- * counts a decision on: USCIS's notice day, else the day the sample saw the move; a later notice inside "approved" is no
+ * counts a decision on: USCIS's notice day, else the day the sample saw the move (a move whose notice hasn't been read
+ * yet is on no day); a later notice inside "approved" is no
  * new approval (isDecisionMove). `held` counts the cases first read before `heldBefore`: as our checks take in more of a
  * block, its newer days would otherwise look busier than its older ones.
  */
@@ -127,10 +128,10 @@ export const getBlockApprovalDays = cache(async (block: string, days = 28, heldB
   const slice = parseSlice(block);
   if (!slice) return [];
   const got = await rows<{ d: string; form: string | null; n: number | string; held: number | string }>(
-    `SELECT COALESCE(decided_on, on_day) AS d, form, COUNT(*) AS n, SUM(first_read < ?) AS held
-       FROM (SELECT decided_on, on_day, form, to_grp, from_grp, MIN(from_first) OVER (PARTITION BY receipt) AS first_read
+    `SELECT decided_on AS d, form, COUNT(*) AS n, SUM(first_read < ?) AS held
+       FROM (SELECT decided_on, form, to_grp, from_grp, MIN(from_first) OVER (PARTITION BY receipt) AS first_read
                FROM uscis_sample_events WHERE receipt >= ? AND receipt < ?)
-      WHERE to_grp = 'approved' AND from_grp IS NOT 'approved'
+      WHERE to_grp = 'approved' AND from_grp IS NOT 'approved' AND decided_on IS NOT NULL
       GROUP BY d, form ORDER BY d DESC, n DESC`,
     [heldBefore, slice.from, slice.to],
   );

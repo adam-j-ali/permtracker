@@ -910,7 +910,7 @@ export const sendDayMoves = internalAction({
       return 0;
     }
     const on = formatWeekdayDay(args.day) ?? args.day;
-    const subject = `What moved in USCIS receipt blocks on ${on}`;
+    const subject = `USCIS receipt blocks: new statuses found on ${on}`;
     const key = `day:${args.day}`;
     let sent = 0;
     for (const f of follows) {
@@ -926,9 +926,9 @@ export const sendDayMoves = internalAction({
             email: f.email,
             subject,
             text: [
-              `The USCIS receipt blocks whose cases moved on ${on}, as PERM Tracker's sample saw them.`,
+              `The USCIS receipt blocks where PERM Tracker's sample found the most new statuses on ${on}. USCIS may have made each change a few days before.`,
               "",
-              `The sample saw ${formatInt(moves.total)} cases change status that day, in ${formatInt(moves.blocks)} blocks. The blocks with the most changes:`,
+              `That day it found a new status on ${formatInt(moves.total)} cases, in ${formatInt(moves.blocks)} blocks. The blocks with the most:`,
               ...moves.top.map(dayMovesLine),
               "",
               `Every block, with what its cases changed to: ${blockUrl(DAILY_MOVES)}`,

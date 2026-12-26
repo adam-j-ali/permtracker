@@ -43,7 +43,7 @@ describe("a day of USCIS status changes, as one homepage figure", () => {
   it("counts every case our sample saw change status on its newest whole day, as our own count", () => {
     const h = dayMovesHeadline({ day: "2026-12-07", total: 18432, blocks: [], more: 0 })!;
     expect(h.value).toBe("18,432");
-    expect(h.label).toBe("USCIS cases that changed status in our sample");
+    expect(h.label).toBe("USCIS cases with a new status in our sample");
     expect(h).toMatchObject({ href: "/uscis-decisions", kind: "measured", when: "December 7, 2026" });
   });
 

@@ -48,15 +48,15 @@ export function bulletinHeadline(months: readonly BulletinMonth[]): OfficialHead
   };
 }
 
-/** Every case our sample saw change status on its newest whole day: our own count, never the agency's. */
+/** Every case our sample found with a new status on its newest whole day (USCIS's own day is often a few before): our own count, never the agency's. */
 export function dayMovesHeadline(doc: SampleDayMovesDoc | null): OfficialHeadline | null {
   if (!doc || !(doc.total > 0)) return null;
   const day = formatAsOf(doc.day);
   if (!day) return null;
   return {
     value: doc.total.toLocaleString("en-US"),
-    label: "USCIS cases that changed status in our sample",
-    note: `The cases our check of USCIS's Case Status page saw change status on ${day}, every block counted.`,
+    label: "USCIS cases with a new status in our sample",
+    note: `The cases our check of USCIS's Case Status page found with a new status on ${day}, every block counted. USCIS may have made the change a few days before.`,
     when: day,
     href: "/uscis-decisions",
     kind: "measured",

@@ -67,14 +67,19 @@ DDL = [
 # the change came between those two looks. Added to the live table by add_missing_columns before the first write.
 EVENT_COLUMNS = {"from_first": "TEXT", "from_last": "TEXT", "decided_on": "TEXT"}
 # A decision's day is the one USCIS's own notice gives ("On December 4, 2026, we approved ..."), which the history keeps
-# as usc_on; a move with no dated notice keeps the day the sample saw it (Dec 7 2026: /uscis-decisions counted 5,284
+# as usc_on; a move whose notice gives no date keeps the day the sample saw it (Dec 7 2026: /uscis-decisions counted 5,284
 # approvals on Saturday Dec 5, the day the sample saw them, of which USCIS dated 270 that day and 4,064 on Dec 3 and 4).
+# Until its notice has been read (date_new_moves, right after each load) a move has no day and no daily count takes it:
+# written with the day it was seen, a night whose dating step didn't run showed 10,027 approvals on Dec 24 2026, a day
+# USCIS was closed.
 # A notice's date counts when it falls on or before the sighting and no more than DECIDED_WINDOW_DAYS before it; the
 # last REFINE_DAYS days are read again after every load, as later checks bring the history's dates in.
 DECIDED_INDEX = "CREATE INDEX IF NOT EXISTS uscis_sample_events_decided ON uscis_sample_events (decided_on, to_grp)"
 DECIDED_WINDOW_DAYS = 45
 REFINE_DAYS = 30
 REDATE_BUDGET_S = 20 * 60
+# This many moves (or 1 in 100) may be missing from the history file before the dating step counts as failed.
+UNDATED_FLOOR = 200
 RECEIPT_LEN = 13
 
 
@@ -467,7 +472,7 @@ def case_statements(upserts, deletes, events):
         yield stmt("INSERT OR IGNORE INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, from_status, "
                    "to_status, form, from_first, from_last, decided_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                    [e["receipt"], e["on_day"], e["from_grp"], e["to_grp"], e["from_status"], e["to_status"],
-                    e["form"] or None, e.get("from_first"), e.get("from_last"), e["on_day"]])
+                    e["form"] or None, e.get("from_first"), e.get("from_last"), None])
 
 
 def ensure_events(db) -> None:
@@ -488,17 +493,19 @@ def decided_day(first_seen: str, usc_on: str | None) -> str | None:
     return usc_on if usc_on >= floor else None
 
 
-def undated_moves(db, since: str) -> dict[str, set[tuple[str, str]]]:
-    """The moves first seen since `since` that still carry their sighting day, as {receipt: {(sighting day, status)}}:
-    the only ones a notice can still date. One read a day, through the sighting-day index."""
+def undated_moves(db, since: str, unread_only: bool = False) -> dict[str, dict[tuple[str, str], bool]]:
+    """The moves first seen since `since` that a notice can still date, as {receipt: {(sighting day, status): whether
+    its notice was never read}}: those with no day yet, and (unless `unread_only`) those still on their sighting day,
+    which a later check can bring a date for. One read a day, through the sighting-day index."""
     from lib_db import query_rows
 
-    out: dict[str, set[tuple[str, str]]] = {}
+    out: dict[str, dict[tuple[str, str], bool]] = {}
+    which = "decided_on IS NULL" if unread_only else "(decided_on IS NULL OR decided_on = on_day)"
     days = [str(r[0]) for r in query_rows(db, "SELECT DISTINCT on_day FROM uscis_sample_events WHERE on_day >= ?", [since])]
     for day in days:
-        for receipt, status in query_rows(db, "SELECT receipt, to_status FROM uscis_sample_events WHERE on_day = ? "
-                                              "AND (decided_on IS NULL OR decided_on = on_day)", [day]):
-            out.setdefault(str(receipt), set()).add((day, str(status)))
+        for receipt, status, decided_on in query_rows(db, "SELECT receipt, to_status, decided_on FROM uscis_sample_events "
+                                                          f"WHERE on_day = ? AND {which}", [day]):
+            out.setdefault(str(receipt), {})[(day, str(status))] = decided_on is None
     return out
 
 
@@ -535,29 +542,22 @@ def rows_of_receipts(path: str, wanted):
                 yield from csv.reader([line])
 
 
-def redate_statements(rows, undated: dict[str, set[tuple[str, str]]]):
-    """One small write per undated move whose notice dates it: a primary-key update, never a scan, so no write holds
+def redate_statements(rows, undated: dict[str, dict[tuple[str, str], bool]]):
+    """One small write per undated move whose notice dates it, or whose notice, read for the first time, gives no date
+    (the day the sample saw it): a primary-key update, never a scan, so no write holds
     the database's lock for long (Dec 7 2026: a day-wide UPDATE with lookups ran on in the database for 20 minutes after
     its client was stopped, and no write could commit). `rows` are history rows, in HISTORY_FIELDS' order."""
     from lib_db import stmt
 
     for receipt, _form, status, _grp, usc_on, first, _last, _office in rows:
-        if (first, status) not in undated.get(receipt, ()):
+        never_read = undated.get(receipt, {}).get((first, status))
+        if never_read is None:
             continue
-        day = decided_day(first, usc_on)
-        if day is None or day == first:
+        day = decided_day(first, usc_on) or first
+        if day == first and not never_read:
             continue
         yield stmt("UPDATE uscis_sample_events SET decided_on = ? WHERE receipt = ? AND on_day = ? AND to_status = ?",
                    [day, receipt, first, status])
-
-
-def fill_decided(db, since: str) -> None:
-    """A move written before the column existed takes its sighting day, one sighting day at a time."""
-    from lib_db import query_dicts
-
-    for r in query_dicts(db, "SELECT DISTINCT on_day FROM uscis_sample_events WHERE on_day >= ? ORDER BY on_day", [since]):
-        db.execute("UPDATE uscis_sample_events SET decided_on = on_day WHERE on_day = ? AND decided_on IS NULL",
-                   [str(r["on_day"])])
 
 
 def redate(db, history_path: str, since: str, budget_s: float = REDATE_BUDGET_S) -> tuple[str, bool]:
@@ -577,6 +577,44 @@ def redate(db, history_path: str, since: str, budget_s: float = REDATE_BUDGET_S)
     if stmts.done:
         return ", decisions dated by USCIS's notices", True
     return f", DECISIONS NOT ALL DATED ({stopped}): their days read late until the next load", False
+
+
+def date_new_moves(db, folder: str, budget_s: float = REDATE_BUDGET_S) -> int:
+    """Date the moves a load has just written, from the history file sent beside its cases, then count the days again.
+    Its own step, in any hour: inside the history's step it waited on that step's 45 minutes of writes and its night
+    window, and a night without them left a day's moves undated (Dec 25 2026). A few small keyed writes a request, and
+    with nothing undated it opens no file. Returns the exit code: 1 when some moves are still undated."""
+    from lib_days import today_et
+    from lib_db import record_run
+
+    started, run = time.time(), f"{SCRIPT}:dates"
+    ensure_events(db)
+    since = (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat()
+    undated = undated_moves(db, since, unread_only=True)
+    waiting = sum(len(v) for v in undated.values())
+    if not waiting:
+        print("every change seen has its day")
+        return 0
+    sent = os.path.join(folder, "sample-history.csv")
+    path = sent if os.path.exists(sent) else kept_copy(folder, "sample-history.csv")
+    stopped = None
+    if path:
+        stmts = Drained(redate_statements(rows_of_receipts(path, undated), undated))
+        stopped = run_guarded(db, stmts, started, per_request=500, budget_s=budget_s)
+        stopped = None if stmts.done else stopped
+    left = sum(len(v) for v in undated_moves(db, since, unread_only=True).values())
+    note = f"{waiting - left:,} changes dated by USCIS's notices"
+    if left:
+        why = stopped or ("no history file" if not path else "not in the history file")
+        note += f", {left:,} STILL UNDATED ({why}): no daily count takes them until a later load dates them"
+    cases = kept_copy(folder, "sample-cases.csv")
+    note += f"; {write_day_figures(db, cases, settled_day(cases))}"
+    print(note)
+    # A handful can miss the file (a number typed into the lookup since the export); more than that is a broken step.
+    whole = stopped is None and bool(path) and left <= max(UNDATED_FLOOR, waiting // 100)
+    recorded = record_run(db, run, status="ok" if whole else "failed", rows_written=waiting - left, note=note[:500],
+                          started_at=started)
+    return 0 if recorded and whole else 1
 
 
 def made_after(made_at, loaded_at) -> bool:
@@ -2285,10 +2323,16 @@ def main() -> int:
     w = sub.add_parser("decision-letters", help="the decisions of the last finished days by the letters on the receipt")
     w.add_argument("folder")
     w.add_argument("--dry-run", action="store_true", help="print each form's counts; write nothing")
+    n = sub.add_parser("dates", help="date the changes the last load wrote by USCIS's own notices, and count the days again")
+    n.add_argument("folder")
     r = sub.add_parser("redate", help="date the decisions since a day by USCIS's own notices (the column, its index, the days)")
     r.add_argument("folder", help="the sample's folder (its loaded copy of sample-history.csv is read)")
     r.add_argument("--since", required=True, help="the first sighting day to re-date, YYYY-MM-DD")
     args = ap.parse_args()
+    if args.cmd == "dates":
+        from lib_db import Database
+
+        return date_new_moves(Database(), args.folder)
     if args.cmd == "redate":
         if not DAY.match(args.since):
             ap.error("--since takes YYYY-MM-DD")
@@ -2296,7 +2340,6 @@ def main() -> int:
 
         db = Database()
         ensure_events(db)
-        fill_decided(db, args.since)
         path = kept_copy(args.folder, "sample-history.csv") or os.path.join(args.folder, LOADED, "sample-history.csv.gz")
         note, done = redate(db, path, args.since, budget_s=40 * 60)
         cases = kept_copy(args.folder, "sample-cases.csv")
