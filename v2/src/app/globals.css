@@ -2159,7 +2159,8 @@ html.privacy-mask [data-private] ::placeholder {
   /* The columns a phone prints under a row's name (FoldedFigures), and the table of every DOL update: one short class a
      row, so /perm-queue stays under the size guard (Dec 22 2026). */
   .folded { @apply mt-1 flex gap-y-0.5 text-sm font-normal sm:hidden; }
-  .folded a { @apply inline-block py-[13px]; }
+  /* A finger's height reached past the words, so a linked figure keeps its line. */
+  .folded a { @apply relative after:absolute after:inset-x-0 after:-inset-y-3; }
   .dol-rows > tr { @apply border-b border-border/60; }
   .dol-rows > tr > * { @apply py-2.5 pr-3 align-top; }
   .dol-rows > tr > th { @apply text-base font-bold max-sm:w-full sm:whitespace-nowrap; }
