@@ -344,7 +344,7 @@ async function httpRows(home: DatabaseHome, sql: string, args: unknown[], what: 
   });
 }
 
-// A build and a development server read the live database, so each sends a few reads at a time (buildReadLimit.ts):
+// A build and a development server read the live database, so each sends few reads at a time (buildReadLimit.ts):
 // their bursts queued the live site's own reads past their deadline.
 const READS_AT_ONCE = readsAtOnce();
 const LIMITED_READS = READS_AT_ONCE === null ? null : readLimiter(READS_AT_ONCE);
@@ -361,7 +361,13 @@ async function readRows<T>(
   const home = homeOf(prepared.sql);
   const read = async () =>
     (await localRows(home, prepared.sql, prepared.args, opts.deadlineMs)) ?? (await httpRows(home, prepared.sql, prepared.args, sql));
-  const raw = LIMITED_READS ? await LIMITED_READS(read) : await read();
+  const live = () => (LIMITED_READS ? LIMITED_READS(read) : read());
+  let raw: Record<string, unknown>[];
+  if (process.env.NODE_ENV === "development") {
+    // Before the queue, so an answer already kept never waits behind a slow read. A production build drops the branch.
+    const { devRead } = await import("./devReadCache");
+    raw = await devRead(home, prepared.sql, prepared.args, live);
+  } else raw = await live();
   const out = raw.map((r) => {
     const o: Record<string, unknown> = {};
     for (const [c, v] of Object.entries(r)) {

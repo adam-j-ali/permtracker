@@ -37,8 +37,8 @@ describe("the build's database read limit", () => {
     expect(buildReadLimit({ BUILD_DB_READS: "x" })).toBe(4);
   });
 
-  it("holds a development server to 2 reads and never limits the live site", () => {
-    expect(readsAtOnce({ NODE_ENV: "development" })).toBe(2);
+  it("holds a development server to one read and never limits the live site", () => {
+    expect(readsAtOnce({ NODE_ENV: "development" })).toBe(1);
     expect(readsAtOnce({ NODE_ENV: "development", DEV_DB_READS: "4" })).toBe(4);
     expect(readsAtOnce({ NODE_ENV: "production", NEXT_PHASE: "phase-production-build" })).toBe(4);
     expect(readsAtOnce({ NODE_ENV: "production", DEV_DB_READS: "2", BUILD_DB_READS: "2" })).toBeNull();
