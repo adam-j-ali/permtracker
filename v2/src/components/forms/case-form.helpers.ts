@@ -92,6 +92,8 @@ export function initializeFormData(
     // A visa refused at the consulate (convex/lib/visaRefusal.ts), the same way
     visaRefusalDate: base.visaRefusalDate,
     visaRefusalGround: base.visaRefusalGround,
+    // Which kind of petition it is (convex/lib/petitionKind.ts), the same way
+    petitionKind: base.petitionKind,
     // A wage review and supervised recruitment (convex/lib/dolReviewSteps.ts), the same way
     pwdRedeterminationAskedDate: base.pwdRedeterminationAskedDate,
     pwdRedeterminationAnsweredDate: base.pwdRedeterminationAnsweredDate,

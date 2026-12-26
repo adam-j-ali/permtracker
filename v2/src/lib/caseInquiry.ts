@@ -155,7 +155,8 @@ export interface PetitionPostedRow {
  * petition's estimate (src/lib/caseStepEstimates.ts): a family case's I-130 by its family category; an employment
  * case's I-140 by its preference category (the older coarse one only where it holds one row); an investor's I-526 or
  * I-526E by the form USCIS's record files its receipt under. Null where the case can't name its row: no category yet,
- * an I-360 (USCIS posts four kinds and the case keeps none), an investor petition its record hasn't named, or a road
+ * an I-360 (USCIS posts four kinds, and the one a case may hold is kept only to show its posted time, so it's never read
+ * here: convex/lib/petitionKind.ts), an investor petition its record hasn't named, or a road
  * with no petition.
  */
 export function petitionPostedRow(c: CaseLike): PetitionPostedRow | null {

@@ -39,6 +39,7 @@ import { asylumWeekLines } from "./roadDays";
 import { STEP_DETAIL_FIELDS } from "./stepDetails";
 import { countriesNamedIn, tpsWeekLines } from "./tps";
 import { VISA_REFUSAL_FIELDS } from "./visaRefusal";
+import { PETITION_KIND_FIELDS } from "./petitionKind";
 import { workedLabel, type EmployerMove } from "../../src/lib/employerStages";
 import { lowerFirst } from "./format";
 
@@ -65,9 +66,9 @@ export type DigestRoadCase = OwnRoadCandidate & RoadCase & { _id: string; benefi
 
 /**
  * What the Privacy Policy keeps to the case's own page, so no email says it: a visa refusal and its ground (which can name
- * a crime), how an asylum office or a judge decided a case, an I-730, and a fingerprint appointment or I-130 interview.
+ * a crime), the kind of petition, how an asylum office or a judge decided a case, an I-730, and a fingerprint appointment or I-130 interview.
  */
-const CASE_PAGE_ONLY: ReadonlySet<string> = new Set([...VISA_REFUSAL_FIELDS, ...CASE_OUTCOME_FIELDS, ...ASYLEE_RELATIVE_FIELDS, ...STEP_DETAIL_FIELDS]);
+const CASE_PAGE_ONLY: ReadonlySet<string> = new Set([...VISA_REFUSAL_FIELDS, ...PETITION_KIND_FIELDS, ...CASE_OUTCOME_FIELDS, ...ASYLEE_RELATIVE_FIELDS, ...STEP_DETAIL_FIELDS]);
 
 const forEmail = (c: RoadCase): RoadCase => Object.fromEntries(Object.entries(c).filter(([field]) => !CASE_PAGE_ONLY.has(field))) as RoadCase;
 
@@ -139,7 +140,11 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(
   news: readonly WeekNotice[] = [],
   { ownH1b = true, roadDays = false, dolLines = null }: { ownH1b?: boolean; roadDays?: boolean; dolLines?: DolLines | null } = {},
 ): DigestRoadRow[] {
-  const live = cases.filter((c) => c.caseStatus !== "closed");
+  // The kind of petition goes first, so no estimate the email prints is read from it.
+  const live = cases.filter((c) => c.caseStatus !== "closed").map((c): T => {
+    const { petitionKind: _kind, ...rest } = c as T & { petitionKind?: unknown };
+    return rest as unknown as T;
+  });
   const own = ownRoadsInOrder(live);
   // A TPS, DACA, naturalization, O-1 or OPT road is named for itself; the green card roads by their kind only when there's
   // more than one of them.

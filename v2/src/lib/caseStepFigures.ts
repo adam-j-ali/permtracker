@@ -20,6 +20,7 @@ import type {
 import { H4_STAY_SUBTYPES } from "@/lib/h4";
 import { DESIGNATIONS } from "@convex/lib/tpsDesignations";
 import { i485PostedKey, petitionPostedKey } from "@/lib/caseInquiry";
+import { PETITION_KINDS } from "@convex/lib/petitionKind";
 import { officeByCode } from "@/lib/uscisOffices";
 import type { PlaceSummary, ReportedBins, ReportedSummary } from "@/lib/reportedSummary";
 import { h4EadTimes, isCurrent, postedByCategory, waitPapers, type PostedRow, type UscisPosted } from "@/lib/uscisPosted";
@@ -240,7 +241,9 @@ export function i751PostedTime(posted: UscisPosted | null, today: string): Offic
 }
 
 /** The petition forms whose posted times `petitions` carries, every category of each. */
-const PETITION_FORMS = ["I-130", "I-140", "I-526", "I-526E"] as const;
+const PETITION_FORMS = ["I-130", "I-140", "I-526", "I-526E", "I-360"] as const;
+/** The kinds of H-1B petition it carries beside them: the I-129's only rows a case can name (convex/lib/petitionKind.ts). */
+const H1B_ROWS: ReadonlySet<string> = new Set(PETITION_KINDS.flatMap((k) => (k.form === "I-129" ? [k.subtype] : [])));
 
 /**
  * USCIS's posted times for the petitions (StepFiguresPayload `petitions`), from its newest posting while it's current:
@@ -253,8 +256,9 @@ const PETITION_FORMS = ["I-130", "I-140", "I-526", "I-526E"] as const;
 export function petitionPostedTimes(posted: UscisPosted | null, today: string): Record<string, OfficialTime> | null {
   if (!posted || !isCurrent(posted, today)) return null;
   const out: Record<string, OfficialTime> = {};
-  for (const form of PETITION_FORMS) {
+  for (const form of [...PETITION_FORMS, "I-129"]) {
     for (const cat of postedByCategory(posted, form)) {
+      if (form === "I-129" && !H1B_ROWS.has(cat.subtype)) continue;
       if (cat.min === null || cat.max === null) continue;
       const offices = posted.newest.filter((r) => r.form === form && r.subtype === cat.subtype && r.posted !== null);
       // "field offices" alone reads "its field offices"; any other set of offices reads after "the".

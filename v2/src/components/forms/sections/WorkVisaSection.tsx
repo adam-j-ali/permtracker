@@ -43,6 +43,7 @@ import {
 } from "@/lib/perm";
 import { caseFieldRenderers } from "./caseFieldRenderers";
 import { FormRfes } from "./FormRfes";
+import { PetitionKindField } from "./PetitionKindField";
 
 export interface WorkVisaSectionProps {
   kind: Exclude<CaseType, "green-card">;
@@ -54,6 +55,8 @@ export interface WorkVisaSectionProps {
   appealOpen?: boolean;
   /** Whether the case may keep the I-907's own receipt number yet (convex/lib/stepDetails.ts). */
   stepDetailsOpen?: boolean;
+  /** Whether an H-1B case may keep its kind of petition yet (convex/lib/petitionKind.ts). */
+  kindOpen?: boolean;
   values?: Partial<CaseFormData>;
   errors?: Record<string, string>;
   dateConstraints?: Record<string, DateConstraint>;
@@ -92,7 +95,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, ...props }: WorkVisaSectionProps) {
+export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false, appealOpen = false, stepDetailsOpen = false, kindOpen = false, ...props }: WorkVisaSectionProps) {
   const section = useI140Section(props);
   const { values: v, errors, onChange } = section;
   const { dateField, receiptField, dolNumberField } = caseFieldRenderers(section, kind);
@@ -150,6 +153,9 @@ export function WorkVisaSection({ kind, premiumOpen = false, detailsOpen = false
           {dateField("lcaCertificationDate", "The date DOL certified it")}
         </Group>{" "}
         <Group title="The H-1B petition (I-129)">
+          {kindOpen || v.petitionKind ? (
+            <PetitionKindField of="h1b" value={v.petitionKind} error={errors?.petitionKind} onChange={(kind) => onChange("petitionKind", kind)} />
+          ) : null}
           {receiptField("h1bReceiptNumber")}
           {dateField("h1bStartDate", hintOf([petitionOpens && `The petition can be filed from ${petitionOpens}.`], "The first day of the stay the petition asks for"))}
           {dateField(

@@ -92,6 +92,7 @@ import { useCw1CasesOpen } from "@/hooks/useCw1CasesOpen";
 import { useAsylumCourtClockOpen } from "@/hooks/useAsylumCourtClockOpen";
 import { useCaseOutcomesOpen } from "@/hooks/useCaseOutcomesOpen";
 import { useVisaRefusalOpen } from "@/hooks/useVisaRefusalOpen";
+import { usePetitionKindOpen } from "@/hooks/usePetitionKindOpen";
 import { AsylumCourtSection } from "./sections/AsylumCourtSection";
 import { CaseKindChoice } from "./sections/CaseKindChoice";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -647,6 +648,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   const asylumClockOpen = useAsylumCourtClockOpen();
   const outcomesOpen = useCaseOutcomesOpen();
   const refusalOpen = useVisaRefusalOpen();
+  const kindOpen = usePetitionKindOpen();
   const firmRoads = useFirmRoads();
 
   const handleDeleteConfirm = useCallback(async () => {
@@ -826,7 +828,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             <h2 id="work-visa-heading" className="font-heading text-lg font-semibold">
               {keepWhole(`The ${CASE_TYPE_LABELS[kind]} case`)}
             </h2>{" "}
-            <WorkVisaSection kind={kind} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={detailsOpen} />
+            <WorkVisaSection kind={kind} premiumOpen={premiumOpen} detailsOpen={workVisaDetailsOpen} appealOpen={h2AppealOpen} stepDetailsOpen={detailsOpen} kindOpen={kindOpen} />
           </section>
         ) : ownSteps ? (
           <>
@@ -848,7 +850,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         ) : road === "petition" ? (
           /* A category that needs no labor certification: the petition is the case's first step */
           <CollapsibleSection name="i140" title={`${petitionFormOf(formData)} (Immigrant Petition)`} state={shownState("i140")} onToggle={() => toggleSection("i140")} description={`${petitionFormOf(formData)} petition filing, receipt, and approval`}>
-            <I140Section detailsOpen={detailsOpen} />
+            <I140Section detailsOpen={detailsOpen} kindOpen={kindOpen} />
           </CollapsibleSection>
         ) : (
           <>
@@ -874,7 +876,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
             {/* I-140 Section */}
             {later.includes("i140") ? null : (
             <CollapsibleSection name="i140" title="I-140 (Immigrant Petition)" state={shownState("i140")} onToggle={() => toggleSection("i140")} description="I-140 petition filing, receipt, and approval">
-              <I140Section detailsOpen={detailsOpen} />
+              <I140Section detailsOpen={detailsOpen} kindOpen={kindOpen} />
             </CollapsibleSection>
             )}
           </>

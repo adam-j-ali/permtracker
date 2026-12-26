@@ -35,6 +35,7 @@ import { caseOutcomesOpen as caseOutcomesSwitch } from "./lib/caseOutcomes";
 import { asyleeRelativeOpen as asyleeRelativeSwitch } from "./lib/asyleeRelative";
 import { stepDetailsOpen as stepDetailsSwitch } from "./lib/stepDetails";
 import { visaRefusalOpen as visaRefusalSwitch } from "./lib/visaRefusal";
+import { petitionKindOpen as petitionKindSwitch } from "./lib/petitionKind";
 import { h2AppealOpen as h2AppealSwitch, workVisaDetailsOpen as workVisaDetailsSwitch } from "./lib/workVisaDetails";
 import { greenCardDay, n400RemindersFor } from "./lib/naturalization";
 import { CW1_CLOSED, cw1CasesOpen as cw1Switch } from "./lib/cw1Cases";
@@ -155,6 +156,13 @@ export const visaRefusalOpen = query({
   args: {},
   returns: v.boolean(),
   handler: async () => visaRefusalSwitch(),
+});
+
+/** For the pages: whether an EB-4 or H-1B case may keep its kind of petition yet (PETITION_KIND_OPEN, lib/petitionKind.ts). */
+export const petitionKindOpen = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async () => petitionKindSwitch(),
 });
 
 /** For the pages: whether an asylum case may keep an I-730 yet (ASYLEE_RELATIVE_OPEN, lib/asyleeRelative.ts). */

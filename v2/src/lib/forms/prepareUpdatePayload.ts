@@ -4,6 +4,7 @@ import { DOL_REVIEW_FIELDS } from '@convex/lib/dolReviewSteps';
 import { STEP_DETAIL_FIELDS } from '@convex/lib/stepDetails';
 import { LATER_DECISION_FIELDS } from '@convex/lib/laterDecisions';
 import { VISA_REFUSAL_FIELDS } from '@convex/lib/visaRefusal';
+import { PETITION_KIND_FIELDS } from '@convex/lib/petitionKind';
 import { GREEN_CARD_TEXT_FIELDS } from '@convex/lib/perm/greenCard';
 import { WORK_VISA_TEXT_FIELDS } from '@convex/lib/perm/workVisa';
 
@@ -72,6 +73,8 @@ export const NULLABLE_FIELDS = new Set([
   ...CASE_OUTCOME_FIELDS,
   // A visa refused at the consulate (convex/lib/visaRefusal.ts).
   ...VISA_REFUSAL_FIELDS,
+  // Which kind of petition it is (convex/lib/petitionKind.ts).
+  ...PETITION_KIND_FIELDS,
   // What was decided later (convex/lib/laterDecisions.ts).
   ...LATER_DECISION_FIELDS,
   // A wage review and supervised recruitment (convex/lib/dolReviewSteps.ts).

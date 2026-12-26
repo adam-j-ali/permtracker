@@ -161,6 +161,8 @@ const KEPT_FROM_CLIENT = [
   // A visa refused at the consulate (convex/lib/visaRefusal.ts), the same.
   "visaRefusalDate",
   "visaRefusalGround",
+  // Which kind of petition it is (convex/lib/petitionKind.ts), the same.
+  "petitionKind",
   // A wage review and supervised recruitment (convex/lib/dolReviewSteps.ts), the same.
   "pwdRedeterminationAskedDate",
   "pwdRedeterminationAnsweredDate",

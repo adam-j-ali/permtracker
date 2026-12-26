@@ -402,6 +402,7 @@ import type * as lib_perm_validators_workVisa from "../lib/perm/validators/workV
 import type * as lib_perm_workVisa from "../lib/perm/workVisa.js";
 import type * as lib_permLine from "../lib/permLine.js";
 import type * as lib_personalDocDates from "../lib/personalDocDates.js";
+import type * as lib_petitionKind from "../lib/petitionKind.js";
 import type * as lib_phonePush from "../lib/phonePush.js";
 import type * as lib_pinnedPost from "../lib/pinnedPost.js";
 import type * as lib_pipelineMatch from "../lib/pipelineMatch.js";
@@ -1015,6 +1016,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/workVisa": typeof lib_perm_workVisa;
   "lib/permLine": typeof lib_permLine;
   "lib/personalDocDates": typeof lib_personalDocDates;
+  "lib/petitionKind": typeof lib_petitionKind;
   "lib/phonePush": typeof lib_phonePush;
   "lib/pinnedPost": typeof lib_pinnedPost;
   "lib/pipelineMatch": typeof lib_pipelineMatch;

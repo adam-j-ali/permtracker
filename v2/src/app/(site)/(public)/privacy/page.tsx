@@ -290,6 +290,14 @@ export default function PrivacyPage() {
                 </KeepWhole>
               </li>{" "}
               <li>
+                <KeepWhole>
+                  {"For an EB-4 or H-1B case, which kind of petition it is (such as a religious worker or a special " +
+                    "immigrant juvenile, or a change of status, an extension or a visa from abroad), if you tell us. " +
+                    "We use it only to show USCIS’s own posted time for that kind. It’s never in the public figures, " +
+                    "in a firm’s client page or in the assistant."}
+                </KeepWhole>
+              </li>{" "}
+              <li>
                 If you keep cases for your spouse or children in your account, you can link them into one family view.
                 Linking changes nothing about what each case holds, and unlinking or deleting a case removes it from
                 the view

@@ -26,6 +26,7 @@ import { ASYLEE_RELATIVE_FIELDS } from "../asyleeRelative";
 import { STEP_DETAIL_FIELDS } from "../stepDetails";
 import { DOL_REVIEW_FIELDS } from "../dolReviewSteps";
 import { VISA_REFUSAL_FIELDS } from "../visaRefusal";
+import { PETITION_KIND_FIELDS } from "../petitionKind";
 import { LATER_DECISION_FIELDS } from "../laterDecisions";
 import { CITIZENSHIP_FIELDS } from "../citizenship";
 import { OFFERED_WAGE_FIELDS } from "../offeredWage";
@@ -455,7 +456,7 @@ export type PermitDetailDateField = (typeof PERMIT_DETAIL_DATE_FIELDS)[number];
  * school (../stemReports.ts), and an H-1B or H-2 case's switched facts (../workVisaDetails.ts), and the person's own I-539 (../i539.ts), and the
  * wage the employer offers (../offeredWage.ts), and the day a judge decided an asylum case and the day it was sent back
  * (../asylumCourt.ts), how a case was decided with the date on its Notice to Appear (../caseOutcomes.ts), a visa refused at the
- * consulate with its ground (../visaRefusal.ts), an asylee's I-730 (../asyleeRelative.ts), an asylum case's
+ * consulate with its ground (../visaRefusal.ts), the kind of petition (../petitionKind.ts), an asylee's I-730 (../asyleeRelative.ts), an asylum case's
  * fingerprints, an I-130's interview and an I-907's receipt (../stepDetails.ts), and a PERM's wage
  * review and supervised recruitment (../dolReviewSteps.ts). And two details of the later
  * steps the person keeps for themself: the work permit's and the travel document's biometrics day and arrival.
@@ -466,6 +467,7 @@ export const PERSONAL_ONLY_FIELDS = [
   ...ASYLUM_COURT_FIELDS,
   ...CASE_OUTCOME_FIELDS,
   ...VISA_REFUSAL_FIELDS,
+  ...PETITION_KIND_FIELDS,
   ...ASYLEE_RELATIVE_FIELDS,
   ...STEP_DETAIL_FIELDS,
   ...DOL_REVIEW_FIELDS,

@@ -197,6 +197,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: phrase("For an immigrant visa refused at a consulate, if you enter them"),
   },
   {
+    name: "PETITION_KIND_OPEN (which kind of petition an EB-4 or H-1B case is)",
+    // A Convex setting (convex/lib/petitionKind.ts petitionKindOpen), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: passage("For an EB-4 or H-1B case, which kind of petition it is", "never in the public figures, in a firm's client page or in the assistant."),
+  },
+  {
     name: "DOL_REVIEW_STEPS_OPEN (a wage review and supervised recruitment)",
     // A Convex setting (convex/lib/dolReviewSteps.ts), so the text stays whatever it says.
     on: true,
