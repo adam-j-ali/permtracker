@@ -1,3 +1,4 @@
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ListPages } from "@/components/ui/list-pages";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -57,7 +58,7 @@ export function HearingLinks({
               <h3 className="font-heading text-lg font-bold">{court.name}</h3>
             ) : null}{" "}
             <ScrollBox cue label={`Webex rooms and phone access codes, ${court.name}`} className="mt-3">
-              <table className="w-full min-w-[40rem] border-collapse text-left text-base">
+              <table className="w-full sm:min-w-[40rem] border-collapse text-left text-base">
                 <thead>
                   <tr className="border-b-2 border-foreground">
                     <th scope="col" className="py-2 pr-4 font-semibold">
@@ -66,7 +67,7 @@ export function HearingLinks({
                     <th scope="col" className="py-2 pr-4 font-semibold">
                       Video hearing room{" "}
                     </th>
-                    <th scope="col" className="py-2 font-semibold">
+                    <th scope="col" className="py-2 font-semibold max-sm:hidden">
                       Phone access code{" "}
                     </th>
                   </tr>
@@ -77,6 +78,7 @@ export function HearingLinks({
                       <td className="py-2 pr-4">
                         <span className="font-semibold">{j.name}</span>{" "}
                         {j.note ? <span className="block text-sm text-soft">{j.note}</span> : null}{" "}
+                        <FoldedFigures wrap items={[{ key: "code", label: "Phone access code", value: j.access_code ?? "Not listed" }]} />
                       </td>
                       <td className="py-2 pr-4">
                         {j.link ? (
@@ -88,7 +90,7 @@ export function HearingLinks({
                           <span className="text-soft">Not listed</span>
                         )}{" "}
                       </td>
-                      <td className="py-2 font-mono tabular-nums whitespace-nowrap">
+                      <td className="py-2 font-mono tabular-nums whitespace-nowrap max-sm:hidden">
                         {j.access_code ?? <span className="font-sans text-soft">Not listed</span>}{" "}
                       </td>
                     </tr>

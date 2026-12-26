@@ -5,6 +5,28 @@ import { Fragment } from "react";
 import type { SortColumn, SortState } from "@/lib/tableSort";
 import { SortMark } from "@/components/ui/sort-mark";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhoneSortBox, sortWords } from "@/components/ui/phone-table";
+
+/**
+ * A phone's Sort box beside a SortableHeader with folded columns. It asks through the same `onSort` a header press
+ * does, so it offers each column in its own first direction, and the sorted column's other one.
+ */
+export function SortableSortBox<T>({ columns, sort, onSort, className }: { columns: SortColumn<T>[]; sort: SortState; onSort: (key: string) => void; className?: string }) {
+  const words = (c: SortColumn<T>, desc: boolean) => sortWords(c.label, desc, /^(seen|filed|decided)$/.test(c.key) ? "date" : c.numeric || c.key === "wage" ? "number" : "text");
+  const options = columns.flatMap((c) => {
+    const first = Boolean(c.descFirst);
+    if (c.key !== sort.key) return [{ value: c.key, words: words(c, first) }];
+    return [sort.dir === -1, sort.dir !== -1].map((desc, i) => ({ value: i ? `${c.key}:flip` : c.key, words: words(c, desc) }));
+  });
+  return (
+    <PhoneSortBox
+      className={className}
+      value={sort.key}
+      onChange={(value) => onSort(value.replace(":flip", ""))}
+      options={options}
+    />
+  );
+}
 
 /**
  * The header row of a sortable table, on this site's inverted header bar.

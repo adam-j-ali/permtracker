@@ -152,7 +152,8 @@ function caseNumbers(): string[] {
   return within(table)
     .getAllByRole("row")
     .slice(1)
-    .map((r) => r.cells[0]!.textContent!.trim());
+    // The case number's own link: a phone prints the row's other columns under it.
+    .map((r) => r.cells[0]!.querySelector("a")!.textContent!.trim());
 }
 
 beforeEach(() => {
@@ -556,8 +557,10 @@ describe("a range of days DOL hasn't published yet", () => {
     // Rows from both days, each with the day it was seen.
     const table = screen.getByRole("table");
     expect(within(table).getByRole("columnheader", { name: /Seen/ })).toBeInTheDocument();
-    expect(within(table).getByText("Yesterday Corp")).toBeInTheDocument();
-    expect(within(table).getByText("Flextronics International USA, Inc.")).toBeInTheDocument();
+    // The column's own cells: a phone repeats the name under the case number.
+    const column = { selector: "td, td > a" };
+    expect(within(table).getByText("Yesterday Corp", column)).toBeInTheDocument();
+    expect(within(table).getByText("Flextronics International USA, Inc.", column)).toBeInTheDocument();
     expect(within(table).getAllByText("2026-09-02").length).toBeGreaterThan(0);
   });
 

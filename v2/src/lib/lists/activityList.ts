@@ -17,34 +17,34 @@ import { FACET_VALUE_MAX, type ListSpec } from "./serverList";
 export const CHANGE_COLUMNS: SortColumn<CaseChange>[] = [
   { key: "case", label: "Case", get: (r) => r.caseNumber },
   { key: "to", label: "Changed to", get: (r) => r.toStatus },
-  { key: "program", label: "Program", get: (r) => PROGRAM_LABEL[r.program] },
-  { key: "employer", label: "Employer", get: (r) => r.employerName },
-  { key: "title", label: "Job title", get: (r) => r.jobTitle },
-  { key: "filed", label: "Filed", descFirst: true, get: (r) => r.filingDate },
-  { key: "from", label: "Changed from", get: (r) => r.fromStatus },
+  { key: "program", label: "Program", get: (r) => PROGRAM_LABEL[r.program], fold: true },
+  { key: "employer", label: "Employer", get: (r) => r.employerName, fold: true },
+  { key: "title", label: "Job title", get: (r) => r.jobTitle, fold: true },
+  { key: "filed", label: "Filed", descFirst: true, get: (r) => r.filingDate, fold: true },
+  { key: "from", label: "Changed from", get: (r) => r.fromStatus, fold: true },
 ];
 
 /** The same columns with the day first, for a range of days: a row's day is part of what it says. */
 export const CHANGE_COLUMNS_WITH_DAY: SortColumn<CaseChange>[] = [
-  { key: "seen", label: "Seen", descFirst: true, get: (r) => r.observedOn },
+  { key: "seen", label: "Seen", descFirst: true, get: (r) => r.observedOn, fold: true },
   ...CHANGE_COLUMNS,
 ];
 
 /** Every column the decided table sorts on. */
 export const DECIDED_COLUMNS: SortColumn<DecidedCase>[] = [
   { key: "case", label: "Case", get: (r) => r.caseNumber },
-  { key: "program", label: "Program", get: (r) => PROGRAM_LABEL[r.program] },
-  { key: "decided", label: "Decided", descFirst: true, get: (r) => r.decidedOn },
-  { key: "employer", label: "Employer", get: (r) => r.employerName },
-  { key: "title", label: "Job title", get: (r) => r.jobTitle },
-  { key: "soc", label: "Occupation", get: (r) => r.socTitle ?? r.socCode },
-  { key: "state", label: "State", get: (r) => r.state },
-  { key: "city", label: "City", get: (r) => r.worksiteCity },
-  { key: "wage", label: "Wage", descFirst: true, get: (r) => comparableWage(r.wage, r.wageUnit) },
-  { key: "firm", label: "Law firm", get: (r) => r.attorneyName },
-  { key: "citizenship", label: "Citizenship", get: (r) => r.citizenship },
-  { key: "visa", label: "Visa", get: (r) => r.visaClass },
-  { key: "education", label: "Education", get: (r) => r.education },
+  { key: "program", label: "Program", get: (r) => PROGRAM_LABEL[r.program], fold: true },
+  { key: "decided", label: "Decided", descFirst: true, get: (r) => r.decidedOn, fold: true },
+  { key: "employer", label: "Employer", get: (r) => r.employerName, fold: true },
+  { key: "title", label: "Job title", get: (r) => r.jobTitle, fold: true },
+  { key: "soc", label: "Occupation", get: (r) => r.socTitle ?? r.socCode, fold: true },
+  { key: "state", label: "State", get: (r) => r.state, fold: true },
+  { key: "city", label: "City", get: (r) => r.worksiteCity, fold: true },
+  { key: "wage", label: "Wage", descFirst: true, get: (r) => comparableWage(r.wage, r.wageUnit), fold: true },
+  { key: "firm", label: "Law firm", get: (r) => r.attorneyName, fold: true },
+  { key: "citizenship", label: "Citizenship", get: (r) => r.citizenship, fold: true },
+  { key: "visa", label: "Visa", get: (r) => r.visaClass, fold: true },
+  { key: "education", label: "Education", get: (r) => r.education, fold: true },
   { key: "status", label: "Outcome", get: (r) => r.status },
 ];
 

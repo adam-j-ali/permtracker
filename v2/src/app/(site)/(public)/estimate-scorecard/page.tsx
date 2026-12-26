@@ -18,6 +18,7 @@ import {
 
 import { BarRows } from "@/components/data/BarRows";
 import { FinePrint } from "@/components/data/FinePrint";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatAsOf, formatDay } from "@/lib/dolFormat";
 import { daysBetween, easternDay } from "@convex/lib/time";
@@ -409,30 +410,39 @@ export default async function EstimateScorecardPage() {
             ) : null}
             {sample && sample.recent.length > 0 ? (
               <ScrollBox cue label="Newest graded estimates" className="mt-6">
-                <table className="w-full min-w-[40rem] border-collapse text-left text-base">
+                <table className="w-full sm:min-w-[40rem] border-collapse text-left text-base">
                   <caption className="mb-2 text-left text-sm font-bold text-muted-foreground">Newest graded</caption>
                   <thead>
                     <tr className="border-b-2 border-border">
                       <th scope="col" className="py-2 pr-3 font-bold">{"Case "}</th>
                       <th scope="col" className="py-2 pr-3 text-right font-bold">{"Miss "}</th>
-                      <th scope="col" className="py-2 pr-3 font-bold">{"Recorded "}</th>
-                      <th scope="col" className="py-2 pr-3 font-bold">{"Predicted "}</th>
+                      <th scope="col" className="py-2 pr-3 font-bold max-sm:hidden">{"Recorded "}</th>
+                      <th scope="col" className="py-2 pr-3 font-bold max-sm:hidden">{"Predicted "}</th>
                       <th scope="col" className="py-2 pr-3 font-bold">{"Decided "}</th>
                     </tr>
                   </thead>
                   <tbody id="newest-graded" translate="no">
                     {sample.recent.map((r) => (
-                      <tr key={`${r.caseNumber}-${r.recordedOn}`} className="border-b border-border/40">
+                      <tr key={`${r.caseNumber}-${r.recordedOn}`} className="border-b border-border/40 max-sm:[&>td]:align-top">
                         <td className="py-2 pr-3 font-mono text-sm">
                           <Link href={`/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`} className={ROW_LINK}>
                             {r.caseNumber}
                           </Link>{" "}
+                          <FoldedFigures
+                            wrap
+                            className="font-sans"
+                            items={[
+                              { key: "recorded", label: "Recorded", value: long(r.recordedOn) },
+                              { key: "predicted", label: "Predicted", value: long(r.predicted) },
+                              { key: "pace", label: "Note", value: withoutPace(r.model) ? "made without DOL\u2019s pace" : null },
+                            ]}
+                          />
                         </td>
                         <td className="py-2 pr-3 text-right tabular-nums">
                           {`${signed(daysBetween(r.predicted, r.decidedOn))} days `}
                         </td>
-                        <td className="py-2 pr-3 tabular-nums">{`${long(r.recordedOn)} `}</td>
-                        <td className="py-2 pr-3 tabular-nums">{`${long(r.predicted)} `}{withoutPace(r.model) ? <span className="block text-sm text-muted-foreground">{"made without DOL\u2019s pace "}</span> : null}</td>
+                        <td className="py-2 pr-3 tabular-nums max-sm:hidden">{`${long(r.recordedOn)} `}</td>
+                        <td className="py-2 pr-3 tabular-nums max-sm:hidden">{`${long(r.predicted)} `}{withoutPace(r.model) ? <span className="block text-sm text-muted-foreground">{"made without DOL\u2019s pace "}</span> : null}</td>
                         <td className="py-2 pr-3 tabular-nums">{`${long(r.decidedOn)} `}</td>
                       </tr>
                     ))}
@@ -468,28 +478,38 @@ export default async function EstimateScorecardPage() {
         </p>{" "}
         {others.length > 0 ? (
           <ScrollBox cue label="The other estimates" className="mt-4">
-            <table className="w-full min-w-[44rem] border-collapse text-left text-base">
+            <table className="w-full sm:min-w-[44rem] border-collapse text-left text-base">
               <thead>
                 <tr className="border-b-2 border-border">
                   <th scope="col" className="py-2 pr-3 font-bold">Estimate{" "}</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-bold">Written down{" "}</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-bold max-sm:hidden">Written down{" "}</th>
                   <th scope="col" className="py-2 pr-3 text-right font-bold">Graded{" "}</th>
                   <th scope="col" className="py-2 pr-3 text-right font-bold">Typical miss{" "}</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-bold">Inside the range{" "}</th>
-                  <th scope="col" className="py-2 font-bold">Tested on past filings{" "}</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-bold max-sm:hidden">Inside the range{" "}</th>
+                  <th scope="col" className="py-2 font-bold max-sm:hidden">Tested on past filings{" "}</th>
                 </tr>
               </thead>
               <tbody>
                 {others.map((r) => (
                   <tr key={r.model} className="border-b border-border/40 align-top">
-                    <td className="py-2 pr-3">{keepWhole(r.label)}{" "}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{formatInt(r.recorded)}{" "}</td>
+                    <td className="py-2 pr-3 min-[360px]:max-sm:w-1/2">
+                      {keepWhole(r.label)}{" "}
+                      <FoldedFigures
+                        wrap
+                        items={[
+                          { key: "recorded", label: "Written down", value: formatInt(r.recorded) },
+                          { key: "range", label: "Inside the range", value: r.graded > 0 ? earlyOr(r.graded, `${pct(r.inRangeShare)} in ${r.range}`) : "none yet" },
+                          { key: "tested", label: "Tested on past filings", value: r.tested ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)} landed in the middle half` : "not tested this way" },
+                        ]}
+                      />
+                    </td>
+                    <td className="py-2 pr-3 text-right tabular-nums max-sm:hidden">{formatInt(r.recorded)}{" "}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{formatInt(r.graded)}{" "}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{r.graded > 0 ? earlyOr(r.graded, days(r.typicalMissDays)) : "none yet"}{" "}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
+                    <td className="py-2 pr-3 text-right tabular-nums max-sm:hidden">
                       {r.graded > 0 ? earlyOr(r.graded, `${pct(r.inRangeShare)} in ${r.range}`) : "none yet"}{" "}
                     </td>
-                    <td className="py-2">
+                    <td className="py-2 max-sm:hidden">
                       {r.tested
                         ? `${pct(r.tested.share)} of ${formatInt(r.tested.cases)} landed in the middle half`
                         : "not tested this way"}{" "}
@@ -593,16 +613,16 @@ export default async function EstimateScorecardPage() {
           then. Their windows are the months-wide ranges of those earlier methods.
         </p>{" "}
         <div className="relative overflow-x-auto">
-        <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
+        <table className="w-full sm:min-w-[56rem] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b-2 border-border">
-                <th scope="col" className="py-2 pr-3 font-bold">Recorded{" "}</th>
+                <th scope="col" className="py-2 pr-3 font-bold max-sm:hidden">Recorded{" "}</th>
                 <th scope="col" className="py-2 pr-3 font-bold">Case{" "}</th>
-                <th scope="col" className="py-2 pr-3 font-bold">Filed{" "}</th>
-                <th scope="col" className="py-2 pr-3 font-bold">Anchor{" "}</th>
-                <th scope="col" className="py-2 pr-3 font-bold">Window{" "}</th>
+                <th scope="col" className="py-2 pr-3 font-bold max-sm:hidden">Filed{" "}</th>
+                <th scope="col" className="py-2 pr-3 font-bold max-sm:hidden">Anchor{" "}</th>
+                <th scope="col" className="py-2 pr-3 font-bold max-sm:hidden">Window{" "}</th>
                 <th scope="col" className="py-2 pr-3 font-bold">Status now{" "}</th>
-                <th scope="col" className="py-2 pr-3 font-bold">Decided{" "}</th>
+                <th scope="col" className="py-2 pr-3 font-bold max-sm:hidden">Decided{" "}</th>
                 <th scope="col" className="py-2 text-right font-bold">Error{" "}</th>
               </tr>
             </thead>
@@ -612,19 +632,30 @@ export default async function EstimateScorecardPage() {
                 const toAnchor = daysToAnchor(p, today);
                 return (
                   <tr key={p.caseNumber} className="border-b border-border/40 align-top">
-                    <td className="py-3 pr-3 tabular-nums">{p.recorded}{" "}</td>
+                    <td className="py-3 pr-3 tabular-nums max-sm:hidden">{p.recorded}{" "}</td>
                     <td className="py-3 pr-3 font-mono text-sm">
                       <Link href={`/perm-case-status?case=${p.caseNumber}`} className={ROW_LINK}>
                         {p.caseNumber}
                       </Link>
+                      <FoldedFigures
+                        wrap
+                        className="font-sans"
+                        items={[
+                          { key: "recorded", label: "Recorded", value: p.recorded },
+                          { key: "filed", label: "Filed", value: p.filed },
+                          { key: "anchor", label: "Anchor", value: p.anchor },
+                          { key: "window", label: "Window", value: `${p.windowFrom} to ${p.windowTo}` },
+                          { key: "decided", label: "Decided", value: r.decidedOn ? long(r.decidedOn) : toAnchor >= 0 ? `pending, ${toAnchor} days to the anchor` : `pending, ${-toAnchor} days past the anchor` },
+                        ]}
+                      />
                     {" "}</td>
-                    <td className="py-3 pr-3 tabular-nums">{p.filed}{" "}</td>
-                    <td className="py-3 pr-3">{p.anchor}{" "}</td>
-                    <td className="py-3 pr-3 tabular-nums">
+                    <td className="py-3 pr-3 tabular-nums max-sm:hidden">{p.filed}{" "}</td>
+                    <td className="py-3 pr-3 max-sm:hidden">{p.anchor}{" "}</td>
+                    <td className="py-3 pr-3 tabular-nums max-sm:hidden">
                       {p.windowFrom} to {p.windowTo}
                     {" "}</td>
                     <td className="py-3 pr-3">{r.status ?? "not in the index"}{" "}</td>
-                    <td className="py-3 pr-3 tabular-nums">
+                    <td className="py-3 pr-3 tabular-nums max-sm:hidden">
                       {r.decidedOn ? long(r.decidedOn) : toAnchor >= 0 ? `pending, ${toAnchor} days to the anchor` : `pending, ${-toAnchor} days past the anchor`}
                     {" "}</td>
                     <td className="py-3 text-right tabular-nums">

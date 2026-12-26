@@ -52,6 +52,7 @@ import { categoriesIn, getFamilyLinePace, summariseBulletins, type BoardCell } f
 import { getFamilyBulletinSeries, getVisaBulletins } from "@/lib/db/publicData";
 import { DAYS_PER_MONTH, easternDay } from "@/lib/time";
 import { BUTTON_WRAPS, buttonVariants } from "@/components/ui/button";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -341,24 +342,32 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
             </p>{" "}
             {/* A phone's "More" button sits at the box's top, so the table starts under it and no heading is covered. */}
             <ScrollBox cue label="Cutoffs a fiscal year at a time" className="mt-4 max-sm:pt-14">
-              <table className="w-full min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-base">
+              <table className="w-full sm:min-w-[560px] border-t-2 border-[var(--object-border)] text-left text-base">
                 <thead className="border-b-2 border-border bg-sage">
                   <tr>
-                    <th scope="col" className="px-4 py-3 font-bold">Fiscal year{" "}</th>
-                    <th scope="col" className="px-4 py-3 font-bold">Moved{" "}</th>
-                    <th scope="col" className="px-4 py-3 font-bold">First bulletin{" "}</th>
-                    <th scope="col" className="px-4 py-3 font-bold">Last bulletin{" "}</th>
-                    <th scope="col" className="px-4 py-3 font-bold">Steps back{" "}</th>
+                    <th scope="col" className="px-4 py-3 font-bold max-sm:px-2">Fiscal year{" "}</th>
+                    <th scope="col" className="px-4 py-3 font-bold max-sm:px-2">Moved{" "}</th>
+                    <th scope="col" className="px-4 py-3 font-bold max-sm:hidden">First bulletin{" "}</th>
+                    <th scope="col" className="px-4 py-3 font-bold max-sm:px-2">Last bulletin{" "}</th>
+                    <th scope="col" className="px-4 py-3 font-bold max-sm:hidden">Steps back{" "}</th>
                   </tr>
                 </thead>
                 <tbody translate="no">
                   {years.map((y) => (
                     <tr key={y.fy} className="border-b border-border last:border-b-0">
-                      <th scope="row" className="px-4 py-3 font-bold tabular-nums">
+                      <th scope="row" className="px-4 py-3 font-bold tabular-nums max-sm:px-2 max-sm:align-top">
                         FY{y.fy}
                         {y.partial ? <span className="font-normal text-muted-foreground"> (part)</span> : null}{" "}
+                        <FoldedFigures
+                          wrap
+                          className="font-normal"
+                          items={[
+                            { key: "first", label: "First bulletin", value: cutoffLabel(y.start.cutoff) },
+                            { key: "back", label: "Steps back", value: y.backwards },
+                          ]}
+                        />
                       </th>
-                      <td className="px-4 py-3 tabular-nums">
+                      <td className="px-4 py-3 tabular-nums max-sm:px-2 max-sm:align-top">
                         {/* The year's move, drawn from an ink centre line: forward
                             to the right in green, backwards to the left in red. */}
                         <span className="flex items-center gap-3">
@@ -374,9 +383,9 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
                           <span>{movedLabel(y.movedDays)}</span>
                         </span>{" "}
                       </td>
-                      <td className="px-4 py-3 tabular-nums">{cutoffLabel(y.start.cutoff)}{" "}</td>
-                      <td className="px-4 py-3 tabular-nums">{cutoffLabel(y.end.cutoff)}{" "}</td>
-                      <td className="px-4 py-3 tabular-nums">{y.backwards}{" "}</td>
+                      <td className="px-4 py-3 tabular-nums max-sm:hidden">{cutoffLabel(y.start.cutoff)}{" "}</td>
+                      <td className="px-4 py-3 tabular-nums max-sm:px-2 max-sm:align-top">{cutoffLabel(y.end.cutoff)}{" "}</td>
+                      <td className="px-4 py-3 tabular-nums max-sm:hidden">{y.backwards}{" "}</td>
                     </tr>
                   ))}
                 </tbody>

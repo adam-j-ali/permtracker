@@ -160,7 +160,7 @@ export function YearBars({
       <details className="group/fold mt-3 text-sm">
         <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold gap-1.5">Every year as a table{" "}<FoldCaret /></summary>
         <ScrollBox label="Every year as a table" className="mt-3">
-          <table className="w-full min-w-[360px] border-collapse text-left tabular-nums">
+          <table className="w-full sm:min-w-[360px] border-collapse text-left tabular-nums">
             <thead>
               <tr className="border-b-2 border-border">
                 <th className="py-1.5 pr-4 font-bold">Fiscal year{" "}</th>
