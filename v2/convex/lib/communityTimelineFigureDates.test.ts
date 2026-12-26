@@ -111,10 +111,14 @@ describe("an RFE's days, on a listed row", () => {
   const rfes = (day: string, open = true) => toBoardRow(rec, false, false, day, undefined, open).rfes.map((e) => [e.form, e.issuedDay, e.answeredDay, e.outcome]);
 
   it("says no day on either list while the switch is off, and still the RFE and how it ended", () => {
-    expect(RFE_DAYS_OPEN).toBe(false);
-    expect(rfes(TODAY, RFE_DAYS_OPEN)).toEqual([["i140", null, null, "approved"], ["i485", null, null, "approved"]]);
-    expect(toBoardRow(rec, false, false, TODAY).rfe).toEqual({ form: "i140", reason: null, outcome: "approved", issuedDay: null, answeredDay: null });
-    expect(toOfficeRow(rec, TODAY).rfe).toEqual({ outcome: "approved", issuedDay: null, answeredDay: null });
+    expect(rfes(TODAY, false)).toEqual([["i140", null, null, "approved"], ["i485", null, null, "approved"]]);
+    expect(toBoardRow(rec, false, false, TODAY, undefined, false).rfe).toEqual({ form: "i140", reason: null, outcome: "approved", issuedDay: null, answeredDay: null });
+    expect(toOfficeRow(rec, TODAY, undefined, false).rfe).toEqual({ outcome: "approved", issuedDay: null, answeredDay: null });
+  });
+
+  it("follows its own switch when a list is read", () => {
+    expect(toBoardRow(rec, false, false, TODAY).rfes).toEqual(toBoardRow(rec, false, false, TODAY, undefined, RFE_DAYS_OPEN).rfes);
+    expect(toOfficeRow(rec, TODAY)).toEqual(toOfficeRow(rec, TODAY, undefined, RFE_DAYS_OPEN));
   });
 
   it("shows each as days on both lists once it's on, never a date", () => {

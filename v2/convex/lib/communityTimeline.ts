@@ -553,10 +553,11 @@ export interface RfeEntry {
   outcome?: RfeOutcomeId;
 }
 /**
- * Whether a listed row says an RFE's days, counted like every other day on it. Off until the Privacy Policy's "Timelines You
- * Share" names them (policy-covers-switches.test.ts). While off, a row says an RFE, its form and how it ended, never a day.
+ * Whether a listed row says an RFE's days, counted like every other day on it: on only while the Privacy Policy's "Timelines
+ * You Share" prints the sentence that names them, which this same switch prints (policy-covers-switches.test.ts). While
+ * off, a row says an RFE, its form and how it ended, never a day.
  */
-export const RFE_DAYS_OPEN = false as boolean;
+export const RFE_DAYS_OPEN = true as boolean;
 
 /** RFEs a timeline keeps beyond its first (an RFE on the I-140 and another on the I-485, say). */
 export const MAX_MORE_RFES = 3;
