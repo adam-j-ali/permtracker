@@ -114,6 +114,46 @@ def main() -> int:
     sent = rs.since_pause([], [report(interview=f"2026-11-0{d}", saved="2026-11-09") for d in (2, 3, 4)], TODAY, FACTS)["posts"]
     check(sent == [{"post": "london", "count": 3, "first": "2026-11", "newest": "2026-11"}], f"reports sent here never give a day: {sent}")
 
+    # A consulate interviewing AGAIN, which people waiting on it are told of: five separate people, on three days, within
+    # 45 days, after 30 days with no interview reported there. Its day prints as the others do: a report's as its month.
+    def again(days, today=TODAY, cases=()) -> str | None:
+        rows = [report(interview=d, saved=d) for d in days]
+        return next((p.get("again") for p in rs.since_pause(cases, rows, today, FACTS)["posts"] if p["post"] == "london"), None)
+    five = ["2026-11-02", "2026-11-09", "2026-11-09", "2026-11-20", "2026-12-01"]
+    check(again(five) == "2026-11", "five people on four days, 69 days into the pause: again, from the first of them")
+    check(again(five[:1]) is None and again(five[:4]) is None, "one report never says it, and neither do four")
+    check(again(["2026-11-02"] * 5) is None and again(["2026-11-02"] * 4 + ["2026-11-03"]) is None,
+          "five on one day, or on two, don't say it")
+    check(again(["2026-09-20", "2026-09-24", *five[2:]]) is None,
+          "only the last 45 days count, so three newer reports beside two older ones don't say it")
+    check(again(["2026-08-28", "2026-09-20", "2026-10-15", *five]) is None,
+          "a consulate whose interviews never stopped for 30 days isn't interviewing again")
+    check(again(["2026-08-28", "2026-09-10", *five]) == "2026-11",
+          "two early interviews, then 53 days with none: again from the first after them")
+    check(again([d.replace("2026-11", "2026-09").replace("2026-12-01", "2026-09-28") for d in five], dt.date(2026, 9, 30)) is None,
+          "interviews 8 days into the pause follow no 30 days of silence")
+    check(again(["2026-09-24", "2026-09-28", "2026-09-28", "2026-10-02", "2026-10-06"], dt.date(2026, 10, 10)) == "2026-09",
+          "the pause's first 30 days with none are the silence")
+    check(again(five, dt.date(2027, 2, 1)) is None, "it stops being said once the interviews are more than 45 days old")
+    check(again(five[:4], cases=[case(consular_interview="2026-11-20", as_of="2026-11-22")]) is None,
+          "a sheet's interview on the day of a report sent here may be the same person's, so the two count once")
+    check(again(five[:4], cases=[case(consular_interview="2026-11-23", as_of="2026-11-24")]) == "2026-11",
+          "a sheet's interview on another day is another person's")
+    # One interview is often posted again, by someone else or in another group: a day's posts count once.
+    def told(day, *sources) -> dict:
+        return case(consular_interview=day, as_of=day, sources=list(sources))
+    chats = ("telegram", "whatsapp", "reddit", "facebook", "discord")
+    check(again([], cases=[told(d, s) for d in (five[0], five[1], five[3]) for s in chats]) is None,
+          "three interviews, each posted in five places, are three people")
+    check(again([], cases=[told(d, "telegram") for d in five] + [told(five[0], "telegram")] * 4) is None,
+          "five posts in one chat about one day are one, so four days of posts are four")
+    check(again([], cases=[told(d, "telegram") for d in [*five, "2026-12-03"]]) == "2026-11-02",
+          "posts about five different days are five")
+    check(again(five[:4], cases=[told(five[3], "telegram", "nvc-case-dates")]) is None,
+          "a case two sources hold is one person in each, never one more")
+    check(again([], cases=[told(d, "nvc-case-dates") for d in five]) == "2026-11-02",
+          "a sheet has one row a person, so two rows on one day are two")
+
     # Stored with the reports, and kept as it was when Convex didn't send them.
     check(rs.SINCE_PAUSE_KEY in rs.all_summaries([], TODAY, reports=[])
           and rs.SINCE_PAUSE_KEY not in rs.all_summaries([], TODAY, reports=None),

@@ -8,7 +8,7 @@
  * "Local Storage" names them (policy-covers-switches.test.ts holds this to that text). While off, nothing new is kept: the
  * ask comes only after good news, and one showing sends it quiet with the key the box has always used.
  */
-export const ASK_DAYS_KEPT = false as boolean;
+export const ASK_DAYS_KEPT = true as boolean;
 
 /** Hidden for this long after a rating, a close, or a second showing left alone. */
 export const QUIET_MS = 120 * 24 * 60 * 60 * 1000;

@@ -93,7 +93,7 @@ import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./li
 import { isLockedByAdmin } from "./lib/suspension";
 import { nvcNewlyReached } from "../src/lib/nvcOwnDay";
 import { NVC_DAY_TYPES, nvcDayNoticeOpen, nvcReadingValidator, nvcReadingsOf, nvcWeekLine } from "./lib/nvcDayNotice";
-import { caseNoticesDue, noticeUsesFor, type NoticeUses } from "./lib/caseNotices";
+import { caseNoticesDue, interviewsAgainValidator, noticeUsesFor, type NoticeUses } from "./lib/caseNotices";
 import { VISA_LOOK_REMINDER_TYPE, lookAgainDue, visaStatusOpen } from "./lib/visaLooks";
 import { asylumFeeReminder, asylumFeeRemindersFor } from "./lib/asylumFee";
 import { SHOWN_NOTICE } from "./lib/policyNoticeMark";
@@ -194,9 +194,10 @@ const REMINDER_NOTIFICATION_TYPES: ReadonlySet<string> = new Set(["deadline_remi
  * (case creation) order.
  */
 export const getCasesNeedingReminders = internalQuery({
-  // State's weekly NVC dates, newest first, which the daily run reads before it asks (lib/nvcDayNotice.ts).
-  args: { nvc: v.optional(v.array(nvcReadingValidator)) },
-  handler: async (ctx, { nvc }): Promise<DeadlineReminder[]> => {
+  // State's weekly NVC dates, newest first (lib/nvcDayNotice.ts), and the consulates people report interviews at again
+  // (lib/caseNotices.ts), which the daily run reads before it asks.
+  args: { nvc: v.optional(v.array(nvcReadingValidator)), again: v.optional(interviewsAgainValidator) },
+  handler: async (ctx, { nvc, again }): Promise<DeadlineReminder[]> => {
     const reminders: DeadlineReminder[] = [];
     // The days a passport, an I-94 and a visa stamp end are reminded only while their switch is on.
     const docsOpen = personalDocDatesOpen();
@@ -436,7 +437,7 @@ export const getCasesNeedingReminders = internalQuery({
       // The notices about the person's own case (lib/caseNotices.ts), each told once.
       if (!isLockedByAdmin(profile)) {
         const today = getTodayInTimezone(userTz);
-        for (const { type, key } of caseNoticesDue(caseDoc, notices, sideOf(profile) === "waiting", today)) {
+        for (const { type, key } of caseNoticesDue(caseDoc, notices, sideOf(profile) === "waiting", today, again)) {
           reminders.push({
             userId: caseDoc.userId,
             caseId: caseDoc._id,

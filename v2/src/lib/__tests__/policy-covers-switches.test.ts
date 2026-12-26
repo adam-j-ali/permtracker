@@ -63,6 +63,27 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: passage("If you share an asylum timeline: the days your I-589 was filed", "An asylum timeline is never listed, even without your name"),
   },
   {
+    name: "FILING_DAY_OUTSIDE_OPEN (the I-140's last day, or its filing, in /mine)",
+    // A Convex setting (convex/lib/savedFactUses.ts filingDayOutside), so the text stays whatever it says.
+    on: true,
+    heading: "Telegram Messages",
+    says: passage("For a certified PERM, /mine also shows the last day to file the I-140", "was filed and on what day"),
+  },
+  {
+    name: "NVC_DAY_NOTICE_OPEN (the State Department's posted day reaching a case's own, and the count in the Monday summary)",
+    // A Convex setting (convex/lib/nvcDayNotice.ts), so the text stays whatever it says.
+    on: true,
+    heading: 'id="how-we-use-your-information"',
+    says: passage("If your case is waiting on the National Visa Center, we compare the day", "how many of them are waiting on the National Visa Center", 700),
+  },
+  {
+    name: "VISA_STATUS_OPEN (a case's visa status from the State Department's page)",
+    // A Convex setting (convex/lib/visaLooks.ts), so the text stays whatever it says.
+    on: true,
+    heading: "Case Data",
+    says: passage("a case's visa status from the State Department's status page", "We delete it when you remove it, or delete the case or your account", 1000),
+  },
+  {
     name: "ASK_DAYS_KEPT (the days the app was used and the rating box's showings, kept in the browser)",
     on: ASK_DAYS_KEPT,
     heading: "Local Storage",
@@ -237,6 +258,20 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: true,
     heading: "Case Data",
     says: phrase("The day your immigrant visa was issued and the day you entered the United States. We use them to remind you, in the app and by email, to pay USCIS's immigrant fee and to travel before the visa expires. You can turn the reminder off in Settings."),
+  },
+  {
+    name: "TRAVEL_BAN_NOTICE_OPEN and TRAVEL_BAN_TEXT_LIVE (a travel proclamation adds or removes the country on a case)",
+    // Convex settings (convex/lib/caseNotices.ts and policyConsent.ts), so the text stays whatever they say.
+    on: true,
+    heading: "Case Data",
+    says: phrase("The country of citizenship or birth on your own case. We use it to email you when a presidential proclamation that restricts visas adds or removes that country. You can turn this off in Settings."),
+  },
+  {
+    name: "INTERVIEWS_AGAIN_NOTICE_OPEN and INTERVIEWS_AGAIN_TEXT_LIVE (people report interviews at a case's consulate again)",
+    // Convex settings (convex/lib/caseNotices.ts and policyConsent.ts), so the text stays whatever they say.
+    on: true,
+    heading: "Case Data",
+    says: phrase("The consulate on your case. We use it to email you when people report immigrant visa interviews there again. You can turn this off in Settings."),
   },
   {
     name: "ASYLUM_RECEIPT_ALERTS_OPEN (the status alert for a person's own I-589)",

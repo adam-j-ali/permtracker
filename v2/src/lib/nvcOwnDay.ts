@@ -40,6 +40,15 @@ export function finishesAbroad(c: Record<string, unknown>): boolean {
   return c.caseStatus !== "closed" && c.caseStatus !== "complete" && !NOT_THIS_ROAD.has(c.caseBasis) && greenCardPathOf(c as GreenCardFields) === "consular";
 }
 
+/** Any of these says the interview is behind the case. */
+const PAST_INTERVIEW = ["consularAdminProcessingDate", "visaRefusalDate", "visaIssuedDate", "usEntryDate", "cardProducedDate", "cardReceivedDate"] as const;
+
+/** Whether a case that ends at a consulate still waits for its interview there: none saved yet, or its day hasn't passed. */
+export function awaitsInterview(c: Record<string, unknown>, today: string): boolean {
+  const on = c.consularInterviewDate;
+  return finishesAbroad(c) && !PAST_INTERVIEW.some((f) => c[f]) && !(typeof on === "string" && on !== "" && on < today);
+}
+
 /** What the case is waiting on NVC for, or null when it isn't, or has no day to go by. */
 export function nvcWaitOf(caseData: object, today: string): NvcWait | null {
   const c = caseData as Record<string, unknown>;

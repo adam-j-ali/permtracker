@@ -7,7 +7,7 @@ import { prettyStatus } from "@/components/queue/stages";
 import { getStatusMeaning } from "@/lib/permStatus";
 
 /** Off until the Privacy Policy says a number we already hold can be sent to DOL too (policy-covers-switches.test.ts). */
-export const DOL_RECHECK_OPEN: boolean = false;
+export const DOL_RECHECK_OPEN: boolean = true;
 
 /** The two appeal statuses: DOL has denied the case, and it's being looked at again. */
 export function canRecheck(status: string | null | undefined): boolean {

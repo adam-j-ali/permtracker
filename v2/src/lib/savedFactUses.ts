@@ -85,4 +85,14 @@ export const SAVED_FACT_WORDS: Readonly<Record<SavedFactUse, { question: string;
     how: "We'd use the day your visa was issued and the day you entered the US. Reminders come by email and in your notifications.",
     setting: "Reminders after your immigrant visa is issued",
   },
+  travelBan: {
+    question: "Email me if a travel proclamation adds or removes my country?",
+    how: "We'd use the country of citizenship on this case, or the country of birth if it has none. It comes by email and in your notifications.",
+    setting: "News of a travel proclamation that adds or removes your country",
+  },
+  interviewsAgain: {
+    question: "Email me when people report interviews at my consulate again?",
+    how: "We'd use the consulate you've saved. It rests on people's own reports, and comes by email and in your notifications.",
+    setting: "News that people report interviews at your consulate again",
+  },
 };

@@ -331,8 +331,8 @@ export type FigureDateId = FigureDate["id"];
  * doesn't ask, the HTTP layer drops it (timelineTextFields), every save refuses it (validateTimeline), and no read hands
  * one back.
  */
-export const DENIED_DATES_OPEN = false as boolean;
-export const I130_INTERVIEW_OPEN = false as boolean;
+export const DENIED_DATES_OPEN = true as boolean;
+export const I130_INTERVIEW_OPEN = true as boolean;
 export const CONSULATE_STEPS_OPEN = false as boolean;
 
 /** The figure dates a save takes. The caller passes the switches it imported, so a test can turn them. */

@@ -72,6 +72,12 @@ export const FILING_DAY_VERSION = "2026-12-28";
 /** The version that first names one more: the reminders after an immigrant visa is issued (lib/caseNotices.ts). */
 export const VISA_ISSUED_VERSION = "2026-12-29";
 
+/** The version that first names one more: the notice that a travel proclamation adds or removes a case's country (lib/caseNotices.ts). */
+export const TRAVEL_BAN_VERSION = "2026-12-30";
+
+/** The version that first names one more: the notice that people report interviews at a case's consulate again (lib/caseNotices.ts). */
+export const INTERVIEWS_AGAIN_VERSION = "2026-12-31";
+
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
 export const POLICY_CONSENT_VERSION = LATER_DATES_VERSION;
 
@@ -89,6 +95,8 @@ const TEXTS = [
   ["PUBLIC_FIGURES_TEXT_LIVE", PUBLIC_FIGURES_VERSION],
   ["FILING_DAY_TEXT_LIVE", FILING_DAY_VERSION],
   ["VISA_ISSUED_TEXT_LIVE", VISA_ISSUED_VERSION],
+  ["TRAVEL_BAN_TEXT_LIVE", TRAVEL_BAN_VERSION],
+  ["INTERVIEWS_AGAIN_TEXT_LIVE", INTERVIEWS_AGAIN_VERSION],
 ] as const;
 
 export function signupPolicyVersion(): string {

@@ -39,6 +39,9 @@ import {
 } from "./lib/notificationHelpers";
 import { groupRemindersByUser, type DigestReminderInput } from "./lib/reminderDigest";
 import { productUpdatesOff } from "./lib/productUpdates";
+import { CASE_NOTICE_WORDS, isCaseNoticeType } from "./lib/caseNoticeWords";
+import { interviewsAgainOf, type InterviewsAgain } from "./lib/caseNotices";
+import { savedFactUseOpen } from "./lib/savedFactUses";
 import { hasEarlyReminder } from "./lib/perm/deadlines/personalDocDeadlines";
 import { isNvcDayType, nvcDayNoticeOpen, nvcReadingsOf, nvcStepOfType, type NvcNoticeReading } from "./lib/nvcDayNotice";
 import { one } from "./lib/publicMirror";
@@ -47,7 +50,7 @@ import { copiesByCase } from "./lib/reminderRecipients";
 import { caseInSentence, givenNameOf } from "./lib/caseLabel";
 import { titleForCase } from "./lib/caseNameInTitles";
 import { savingEmail } from "./lib/emailAllowance";
-import { MS_PER_HOUR } from "./lib/time";
+import { MS_PER_HOUR, easternDay } from "./lib/time";
 import type { DeadlineDigestItem } from "./lib/reminderDigest";
 
 const log = loggers.scheduler;
@@ -156,7 +159,18 @@ export const runDeadlineReminders = internalAction({
       }
     }
 
-    const reminders = await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders, nvc ? { nvc } : {});
+    // The consulates people report interviews at again: the same, unread or old.
+    let again: InterviewsAgain | undefined;
+    if (savedFactUseOpen("interviewsAgain")) {
+      try {
+        const stored = (await one("SELECT body FROM reported_summary WHERE key = 'since-pause'"))?.body;
+        again = interviewsAgainOf(typeof stored === "string" ? stored : null, easternDay());
+      } catch (error) {
+        await recordError(ctx, "cron", "deadlineDigest.interviewsAgain", error);
+      }
+    }
+
+    const reminders = await ctx.runQuery(internal.scheduledJobs.getCasesNeedingReminders, { ...(nvc ? { nvc } : {}), ...(again ? { again } : {}) });
 
     let processed = 0;
     const emailWorthy: Array<{
@@ -175,12 +189,13 @@ export const runDeadlineReminders = internalAction({
       daysUntil: number;
     }> = [];
 
-    // The nudge to look at a visa status again and NVC's news aren't deadlines: an address with product updates off
-    // never gets one.
+    // The nudge to look at a visa status again, NVC's news and the news about a person's own case (lib/caseNotices.ts)
+    // aren't deadlines: an address with product updates off never gets one.
     const productOff = new Map<string, boolean>();
     for (const reminder of reminders) {
       const nvcNews = isNvcDayType(reminder.deadlineType) ? reminder.deadlineType : null;
-      if (nvcNews || reminder.deadlineType === VISA_LOOK_REMINDER_TYPE) {
+      const caseNews = isCaseNoticeType(reminder.deadlineType) && CASE_NOTICE_WORDS[reminder.deadlineType].isNews;
+      if (nvcNews || caseNews || reminder.deadlineType === VISA_LOOK_REMINDER_TYPE) {
         const to = reminder.userEmail;
         if (!productOff.has(to)) productOff.set(to, await productUpdatesOff(to));
         if (productOff.get(to)) continue;
