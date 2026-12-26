@@ -444,18 +444,17 @@ export function nextStepsFor(input: NextStepInput): NextSteps | null {
 }
 
 /**
- * The steps as an email prints them. Its road strip draws what's after them, so "The rest of the way" is left out, and
- * a case's own timeline form takes the place of the general one.
+ * The steps as an email prints them. Its road strip draws what's after them, so "The rest of the way" is only its
+ * link to the planner, and a case's own timeline form takes the place of the general one.
  */
 export function stepsForEmail(next: NextSteps | null, timelineUrl: string | null = null): NextSteps | null {
   if (!next) return null;
   const share = `${SITE_URL}${NEXT_PATHS.shareTimeline.split(/[?#]/)[0]}`;
-  return {
-    steps: next.steps.filter((s) => s !== REST_OF_THE_WAY),
-    links: timelineUrl
-      ? next.links.map((l) => (l.href.startsWith(share) ? { href: timelineUrl, text: "Add your dates to this case as they come, so others can see how long each step takes" } : l))
-      : next.links,
-  };
+  const steps = next.steps.filter((s) => s !== REST_OF_THE_WAY);
+  const links = timelineUrl
+    ? next.links.map((l) => (l.href.startsWith(share) ? { href: timelineUrl, text: "Add your dates to this case as they come, so others can see how long each step takes" } : l))
+    : next.links;
+  return { steps, links: steps.length < next.steps.length ? [NEXT_LINKS.planner, ...links] : links };
 }
 
 /**

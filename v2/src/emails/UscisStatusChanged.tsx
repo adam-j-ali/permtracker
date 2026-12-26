@@ -82,6 +82,8 @@ export interface UscisStatusChangedProps {
 
 const YEAR = "We’ll keep watching it for a year in case anything follows, and email you only if it moves.";
 
+const STATUSES = `${SITE_URL}/uscis-case-statuses`;
+
 export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = null, ratingUrl = null, offer = null }: UscisStatusChangedProps) {
   const several = items.length > 1;
   const first = items[0];
@@ -173,7 +175,8 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
         items={[
           ...(one ? [{ href: one.blockUrl, text: "The cases near this receipt, and how they're moving" }] : []),
           ...items.flatMap((i) => (i.dolCaseUrl && i.dolCaseNumber ? [{ href: i.dolCaseUrl, text: `Your PERM case ${i.dolCaseNumber} at DOL` }] : [])),
-          { href: `${SITE_URL}/uscis-case-statuses`, text: "What each USCIS case status means" },
+          // A card's own step links the same page.
+          ...(next?.steps.some((s) => s.link?.href.startsWith(STATUSES)) ? [] : [{ href: STATUSES, text: "What each USCIS case status means" }]),
         ]}
       />
     </EmailLayout>
