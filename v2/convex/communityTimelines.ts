@@ -17,7 +17,6 @@ import {
   BOARD_OPENS_AT,
   CASE_STOPS,
   ALL_CATEGORIES,
-  CATEGORIES,
   COUNTRIES,
   DATE_FIELDS,
   DECLINE_REASONS,
@@ -195,6 +194,13 @@ const timelineInput = v.object({
   interviewFor: v.optional(v.union(v.string(), v.null())),
   interviewCovered: v.optional(v.union(v.string(), v.null())),
   biometrics: v.optional(v.union(v.string(), v.null())),
+  // An asylum timeline's fields (lib/asylumTimeline.ts): kept on no other kind, and on none while its switch is off.
+  i589FiledOn: v.optional(v.union(v.string(), v.null())),
+  asylumBiometricsOn: v.optional(v.union(v.string(), v.null())),
+  asylumInterviewOn: v.optional(v.union(v.string(), v.null())),
+  asylumDecidedOn: v.optional(v.union(v.string(), v.null())),
+  asylumOutcome: v.optional(v.union(v.string(), v.null())),
+  asylumOffice: v.optional(v.union(v.string(), v.null())),
   contacts: v.optional(
     v.union(v.array(v.object({ on: v.optional(v.union(v.string(), v.null())), kind: v.optional(v.union(v.string(), v.null())) })), v.null()),
   ),
@@ -260,6 +266,9 @@ const saveResult = v.object({
 /** What a new timeline's author is told: saved, and shown once it's been looked at. */
 export const SAVED_WAITING = "Your timeline is saved. It shows on the site once we've checked it, usually within a day.";
 export const SAVED_LIVE = "Your timeline is saved, and it counts in the figures now. Thank you.";
+/** The same for an asylum timeline, which shows nowhere by itself and counts in totals worked out once a week. */
+export const SAVED_ASYLUM = "Your asylum timeline is saved. It's never listed. It counts in the totals the next time we work them out, once a week. Thank you.";
+export const SAVED_ASYLUM_WAITING = "Your asylum timeline is saved. It's never listed. Once we've checked it, it counts in the totals, which we work out once a week.";
 
 /**
  * A new timeline that passes the automatic checks counts at once (validateTimeline refused anything malformed on the
@@ -326,11 +335,12 @@ export const save = internalMutation({
     if (!checked.ok) return { ok: false, message: checked.message };
     const fields = checked.value;
     if (caseNumber !== undefined && fields.category !== undefined && !isPermCategory(fields.category)) {
-      const label = CATEGORIES.find((c) => c.id === fields.category)?.label ?? "That category";
+      const label = ALL_CATEGORIES.find((c) => c.id === fields.category)?.label ?? "That category";
       return { ok: false, message: `${label} has no PERM case. Leave the case number out, or pick the case's category.` };
     }
 
     const now = Date.now();
+    const asylum = !isGreenCardTimeline(fields);
     const existing = await rowForKey(ctx, a.editKeyHash);
     const takesCase = caseNumber !== undefined && existing?.caseNumber !== caseNumber;
 
@@ -366,7 +376,9 @@ export const save = internalMutation({
     const patch: Record<string, unknown> = { public: fields.public, updatedAt: now };
     for (const k of fieldKeys()) patch[k] = fields[k];
     // The reader's yes, only from a save that carries it; a save without it leaves an earlier one as it was.
-    if (a.readerConsentAt !== undefined) {
+    // An asylum timeline holds no account update, so it holds no yes to saving them either.
+    if (asylum) patch.readerConsent = undefined;
+    else if (a.readerConsentAt !== undefined) {
       patch.readerConsent = { at: readerConsentTime(a.readerConsentAt, now), version: POLICY_CONSENT_VERSION };
     }
 
@@ -393,12 +405,16 @@ export const save = internalMutation({
       await ctx.db.patch(existing._id, patch as Partial<Doc<"communityTimelines">>);
       if (takesCase) await ctx.scheduler.runAfter(0, internal.communityTimelines.verifyCase, { caseNumber });
       if (was !== "pending") await noteWaiting(ctx);
-      if (was === "approved" && existing.hiddenAt === undefined) await refresh(ctx, existing.fieldOffice, fields.fieldOffice);
+      // No page changes with an asylum timeline: its totals are worked out once a week.
+      const onPages = !asylum || isGreenCardTimeline(existing);
+      if (was === "approved" && existing.hiddenAt === undefined && onPages) await refresh(ctx, existing.fieldOffice, fields.fieldOffice);
       const status = back ? "pending" : was;
       return {
         ok: true,
         status,
-        message: status === "approved" ? "Your timeline was updated." : "Your timeline was updated. It shows on the site once we've checked it.",
+        message: asylum
+          ? "Your asylum timeline was updated."
+          : status === "approved" ? "Your timeline was updated." : "Your timeline was updated. It shows on the site once we've checked it.",
       };
     }
 
@@ -424,11 +440,11 @@ export const save = internalMutation({
     // a case DOL has not certified yet.
     if (caseNumber !== undefined) await ctx.scheduler.runAfter(0, internal.communityTimelines.verifyCase, { caseNumber });
     if (counts) {
-      await refresh(ctx, fields.fieldOffice);
-      return { ok: true, status: "approved" as const, message: SAVED_LIVE };
+      if (!asylum) await refresh(ctx, fields.fieldOffice);
+      return { ok: true, status: "approved" as const, message: asylum ? SAVED_ASYLUM : SAVED_LIVE };
     }
     await noteWaiting(ctx);
-    return { ok: true, status: "pending" as const, message: SAVED_WAITING };
+    return { ok: true, status: "pending" as const, message: asylum ? SAVED_ASYLUM_WAITING : SAVED_WAITING };
   },
 });
 
@@ -444,7 +460,7 @@ export const remove = internalMutation({
       return { ok: false, message: caseNumber !== undefined ? "There's no timeline from this browser on this case." : "There's no timeline from this browser." };
     }
     await ctx.db.delete(row._id);
-    if (isShown(row)) await refresh(ctx, row.fieldOffice);
+    if (isShown(row) && isGreenCardTimeline(row)) await refresh(ctx, row.fieldOffice);
     return { ok: true, message: "Your timeline was removed." };
   },
 });

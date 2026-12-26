@@ -1,0 +1,57 @@
+/**
+ * An asylum timeline (Form I-589, USCIS's asylum office): the six things one may hold, and the order its days go in.
+ * The save rules themselves are `validateTimeline`'s (./communityTimeline.ts), which reads these.
+ *
+ * PRIVACY. An asylum timeline is private however it's sent: it's in no list, search, download or API answer, and never
+ * shown by itself. It counts only in the asylum totals. No name, country, A-number, case or receipt number is asked
+ * for, and a save keeps none that's sent.
+ */
+
+import { ASYLUM_OFFICES, asylumOfficeLabel } from "../../src/lib/asylumOffices";
+import { OFFICE_OUTCOMES, type OfficeOutcome } from "./caseOutcomes";
+
+/**
+ * Whether an asylum timeline can be shared. Off until the Privacy Policy's "Timelines You Share" names what one holds
+ * (policy-covers-switches.test.ts holds this to that text). While off, the form offers no asylum choice, the HTTP layer
+ * drops the six fields, every save refuses the category, no export sends one, and no page shows a figure from them.
+ */
+export const ASYLUM_TIMELINES_OPEN = false as boolean;
+
+/**
+ * An asylum case's days at the asylum office, in the order it meets them. `after` names the days each can't come before:
+ * the case form's own rules for the interview and the decision (V-GC-24, V-GC-25), and fingerprints between the filing
+ * and the decision. Fingerprints can be taken again after an interview, so those two aren't held to an order.
+ */
+export const ASYLUM_DATES = [
+  { id: "i589FiledOn", label: "I-589 filed", after: [] },
+  { id: "asylumBiometricsOn", label: "Fingerprints taken", after: ["i589FiledOn"] },
+  { id: "asylumInterviewOn", label: "Asylum interview", after: ["i589FiledOn"] },
+  { id: "asylumDecidedOn", label: "Asylum office decision", after: ["i589FiledOn", "asylumBiometricsOn", "asylumInterviewOn"] },
+] as const satisfies readonly { id: string; label: string; after: readonly string[] }[];
+export type AsylumDateId = (typeof ASYLUM_DATES)[number]["id"];
+
+/** What the office decided, in the case form's own words: a referral is never called a denial. */
+export const ASYLUM_OUTCOMES: readonly { id: OfficeOutcome; label: string }[] = OFFICE_OUTCOMES.map((o) => ({ id: o.value, label: o.label }));
+
+/** The asylum offices a timeline can name, by the case form's ids. */
+export const ASYLUM_OFFICE_CHOICES: readonly { id: string; label: string }[] = ASYLUM_OFFICES.map((o) => ({ id: o.id, label: asylumOfficeLabel(o) }));
+
+/** Every field an asylum timeline has beside its category. */
+export const ASYLUM_FIELDS = [...ASYLUM_DATES.map((d) => d.id), "asylumOutcome", "asylumOffice"] as const;
+export type AsylumField = AsylumDateId | "asylumOutcome" | "asylumOffice";
+
+/** The first day dated before one it follows, or null. */
+export function asylumOrderProblem(t: Partial<Record<AsylumDateId, string>>): { field: AsylumDateId; message: string } | null {
+  for (const d of ASYLUM_DATES) {
+    const on = t[d.id];
+    if (on === undefined) continue;
+    for (const id of d.after) {
+      const earlier = t[id];
+      if (earlier !== undefined && on < earlier) {
+        const before = ASYLUM_DATES.find((x) => x.id === id)!.label;
+        return { field: d.id, message: `These two dates are out of order: "${d.label}" is before "${before}".` };
+      }
+    }
+  }
+  return null;
+}

@@ -1,0 +1,152 @@
+/**
+ * An asylum timeline's save, with its switch on: what it keeps, what it leaves behind, and that it's private whatever
+ * was sent. Closed, every save refuses one and the HTTP layer drops its fields (the last block).
+ *
+ * @module
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const gate = vi.hoisted(() => ({ open: true }));
+vi.mock("../lib/asylumTimeline", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../lib/asylumTimeline")>();
+  return Object.defineProperty({ ...real }, "ASYLUM_TIMELINES_OPEN", { enumerable: true, get: () => gate.open });
+});
+
+import { settleScheduled, trackedTestContext as createTestContext } from "../../test-utils/convexSettle";
+import { api, internal } from "../_generated/api";
+import type { TimelineWire } from "../communityTimelines";
+import { ASYLUM_FIELDS } from "../lib/asylumTimeline";
+import { timelineTextFields, validateTimeline, type TimelineInput } from "../lib/communityTimeline";
+
+const TODAY = "2026-12-20";
+const KEY = "a".repeat(64);
+const IP = "b".repeat(64);
+const WHOLE = {
+  category: "asylum",
+  i589FiledOn: "2024-01-10",
+  asylumBiometricsOn: "2024-02-01",
+  asylumInterviewOn: "2026-03-05",
+  asylumDecidedOn: "2026-04-02",
+  asylumOutcome: "referred",
+  asylumOffice: "newark",
+} as const;
+
+const originalFetch = global.fetch;
+beforeEach(() => {
+  gate.open = true;
+  global.fetch = (async () => new Response("{}", { status: 200 })) as unknown as typeof fetch;
+});
+afterEach(async () => {
+  // A save schedules the owner's notice: let it finish under this file's fetch stub (convexSettle.ts).
+  await settleScheduled();
+  global.fetch = originalFetch;
+});
+
+const check = (over: TimelineInput) => validateTimeline({ ...WHOLE, ...over }, TODAY);
+
+describe("the rules", () => {
+  it("takes the six fields, each optional but one day", () => {
+    expect(check({})).toEqual({ ok: true, value: { public: false, ...WHOLE } });
+    expect(validateTimeline({ category: "asylum", i589FiledOn: "2024-01-10" }, TODAY).ok).toBe(true);
+    expect(validateTimeline({ category: "asylum", asylumOffice: "newark" }, TODAY)).toMatchObject({ ok: false, code: "no-dates" });
+  });
+
+  it.each([
+    [{ asylumBiometricsOn: "2024-01-09" }, "asylumBiometricsOn"],
+    [{ asylumInterviewOn: "2024-01-09" }, "asylumInterviewOn"],
+    [{ asylumDecidedOn: "2026-03-04" }, "asylumDecidedOn"],
+    [{ asylumInterviewOn: null, asylumDecidedOn: "2024-01-31" }, "asylumDecidedOn"],
+    [{ asylumBiometricsOn: null, asylumInterviewOn: null, asylumDecidedOn: "2024-01-09" }, "asylumDecidedOn"],
+  ])("refuses days out of order: %j", (over, field) => {
+    expect(check(over)).toMatchObject({ ok: false, code: "asylum-order", field });
+  });
+
+  it("takes two days on one date, and fingerprints taken again after the interview", () => {
+    expect(check({ asylumDecidedOn: "2026-03-05" }).ok).toBe(true);
+    expect(check({ asylumBiometricsOn: "2026-03-20" }).ok).toBe(true);
+  });
+
+  it("needs the decision's day for an outcome, a day that's real and past, and a listed office and outcome", () => {
+    expect(check({ asylumDecidedOn: null })).toMatchObject({ ok: false, code: "asylum-outcome-alone" });
+    for (const day of ["2026-12-21", "2026-02-30", "2004-12-31"]) expect(check({ asylumDecidedOn: day })).toMatchObject({ ok: false, code: "date" });
+    expect(check({ asylumOutcome: "removed" })).toMatchObject({ ok: false, field: "asylumOutcome" });
+    expect(check({ asylumOffice: "NEW" })).toMatchObject({ ok: false, field: "asylumOffice" });
+  });
+
+  it("keeps none of its fields on a green card timeline", () => {
+    const kept = validateTimeline({ ...WHOLE, category: "eb2", i140FiledOn: "2025-01-02" }, TODAY);
+    expect(kept.ok && Object.keys(kept.value).filter((k) => k.includes("asylum") || k.includes("i589"))).toEqual([]);
+  });
+});
+
+describe("the save", () => {
+  const save = (t: ReturnType<typeof createTestContext>, input: Record<string, unknown>, more: Record<string, unknown> = {}) =>
+    t.mutation(internal.communityTimelines.save, { editKeyHash: KEY, ipHash: IP, input: input as TimelineWire, ...more });
+  const stored = (t: ReturnType<typeof createTestContext>) => t.run(async (ctx) => (await ctx.db.query("communityTimelines").collect())[0]!);
+  const SYSTEM = ["_id", "_creationTime", "editKeyHash", "ipHash", "createdAt", "updatedAt", "status", "autoApprovedAt", "editedAt", "public"];
+  const held = (row: object) => Object.fromEntries(Object.entries(row).filter(([k]) => !SYSTEM.includes(k)));
+
+  it("stores the timeline private with its own fields alone, whatever else was sent", async () => {
+    const t = createTestContext();
+    const r = await save(
+      t,
+      { ...WHOLE, public: true, country: "china", route: "adjustment", applicant: "principal", fieldOffice: "SFV", i485FiledOn: "2025-01-02",
+        accountEvents: [{ on: "2025-02-02", form: "i485", code: "FTA0" }], contacts: [{ on: "2025-02-02", kind: "call" }] },
+      { readerConsentAt: Date.now() },
+    );
+    expect(r).toMatchObject({ ok: true });
+    expect(r.message).toMatch(/never listed/);
+    const row = await stored(t);
+    expect(row.public).toBe(false);
+    expect(held(row)).toEqual(WHOLE);
+  });
+
+  it("refuses one with a PERM case number, and says so by name", async () => {
+    const t = createTestContext();
+    expect(await save(t, WHOLE, { caseNumber: "G-100-24036-692547" })).toMatchObject({ ok: false, message: expect.stringMatching(/^Asylum .*no PERM case/) });
+  });
+
+  it("clears a green card timeline's days, case and tick when its author makes it an asylum one", async () => {
+    const t = createTestContext();
+    await save(t, { category: "eb2", public: true, country: "india", route: "adjustment", i140FiledOn: "2025-01-02" }, { caseNumber: "G-100-24036-692547", readerConsentAt: Date.now() });
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("communityTimelines").collect())[0]!;
+      await ctx.db.patch(row._id, { status: "approved", permFiledOn: "2024-02-05" });
+    });
+    expect((await save(t, WHOLE)).ok).toBe(true);
+    const row = await stored(t);
+    expect(row.public).toBe(false);
+    expect(held(row)).toEqual(WHOLE);
+  });
+
+  it("hands its author the timeline back, clears a removed answer, and deletes it", async () => {
+    const t = createTestContext();
+    await save(t, WHOLE);
+    const mine = await t.query(internal.communityTimelines.mine, { editKeyHash: KEY });
+    expect(mine?.input).toEqual({ ...WHOLE, public: false });
+    await save(t, { category: "asylum", i589FiledOn: "2024-01-10" });
+    expect(held(await stored(t))).toEqual({ category: "asylum", i589FiledOn: "2024-01-10" });
+    expect((await t.mutation(internal.communityTimelines.remove, { editKeyHash: KEY })).ok).toBe(true);
+    expect(await t.run(async (ctx) => ctx.db.query("communityTimelines").collect())).toEqual([]);
+  });
+
+  it("is on no list and in no count once approved", async () => {
+    const t = createTestContext();
+    await save(t, { ...WHOLE, public: true });
+    await t.run(async (ctx) => ctx.db.patch((await ctx.db.query("communityTimelines").collect())[0]!._id, { status: "approved" }));
+    const board = await t.query(api.communityTimelines.board, { today: TODAY });
+    expect(JSON.stringify(board)).not.toMatch(/asylum|589|referred|newark/i);
+  });
+});
+
+describe("closed", () => {
+  it("refuses the category, stores nothing, and takes none of its fields over HTTP", async () => {
+    gate.open = false;
+    const t = createTestContext();
+    expect((await t.mutation(internal.communityTimelines.save, { editKeyHash: KEY, ipHash: IP, input: WHOLE })).ok).toBe(false);
+    expect(await t.run(async (ctx) => ctx.db.query("communityTimelines").collect())).toEqual([]);
+    expect(timelineTextFields().filter((f) => (ASYLUM_FIELDS as readonly string[]).includes(f))).toEqual([]);
+    gate.open = true;
+    expect(timelineTextFields()).toEqual(expect.arrayContaining([...ASYLUM_FIELDS]));
+  });
+});

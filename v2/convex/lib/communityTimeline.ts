@@ -25,6 +25,17 @@
  */
 
 import { USCIS_OFFICES, isCenter } from "../../src/lib/uscisOffices";
+import {
+  ASYLUM_DATES,
+  ASYLUM_FIELDS,
+  ASYLUM_OFFICE_CHOICES,
+  ASYLUM_OUTCOMES,
+  ASYLUM_TIMELINES_OPEN,
+  asylumOrderProblem,
+  type AsylumDateId,
+  type AsylumField,
+} from "./asylumTimeline";
+import type { OfficeOutcome } from "./caseOutcomes";
 import { HOLD_REASONS, type HoldReasonId } from "./holdReasons";
 import { GREEN_CARD_FIELD_LABELS } from "./perm/greenCard";
 import { MS_PER_DAY, daysBetweenOrNull } from "./time";
@@ -49,12 +60,12 @@ export const CATEGORIES = [
 ] as const;
 /**
  * An asylum case (Form I-589), the third group: it starts with no petition and may never reach a green card, so it's in
- * no figure, list or count of the other two. Kept out of CATEGORIES until its form opens, so nothing offers it and
- * `validateTimeline` refuses it.
+ * no figure, list or count of the other two. Kept out of CATEGORIES, which is what a green card form offers; a save
+ * takes it only while ASYLUM_TIMELINES_OPEN is on, by rules of its own (`validateAsylum`).
  */
 export const ASYLUM_CATEGORY = { id: "asylum", label: "Asylum (Form I-589)", perm: false, basis: "asylum" } as const;
 
-/** Every category a stored timeline can have, for a label or a basis. A form offers CATEGORIES. */
+/** Every category a stored timeline can have, for a label or a basis. A green card form offers CATEGORIES. */
 export const ALL_CATEGORIES = [...CATEGORIES, ASYLUM_CATEGORY] as const;
 export type CategoryId = (typeof ALL_CATEGORIES)[number]["id"];
 export type Basis = (typeof ALL_CATEGORIES)[number]["basis"];
@@ -654,6 +665,13 @@ export interface TimelineInput {
   moreRfes?: readonly { form?: string | null; reason?: string | null; issuedOn?: string | null; respondedOn?: string | null; outcome?: string | null }[] | null;
   /** Papers beside the case (PAPER_KINDS), taken only while PAPERS_OPEN is on. */
   papers?: readonly { kind?: string | null; filedOn?: string | null; decidedOn?: string | null; cardOn?: string | null; premium?: boolean | null }[] | null;
+  /** An asylum timeline's fields (./asylumTimeline.ts), kept only on one, and only while ASYLUM_TIMELINES_OPEN is on. */
+  i589FiledOn?: string | null;
+  asylumBiometricsOn?: string | null;
+  asylumInterviewOn?: string | null;
+  asylumDecidedOn?: string | null;
+  asylumOutcome?: string | null;
+  asylumOffice?: string | null;
   public?: boolean | null;
 }
 
@@ -719,6 +737,13 @@ export interface TimelineFields {
   moreRfes?: RfeEntry[];
   /** Papers beside the case, in PAPER_KINDS' order. */
   papers?: Paper[];
+  i589FiledOn?: string;
+  asylumBiometricsOn?: string;
+  asylumInterviewOn?: string;
+  asylumDecidedOn?: string;
+  asylumOutcome?: OfficeOutcome;
+  /** The asylum office, by the case form's id (src/lib/asylumOffices.ts), never the I-485's `fieldOffice`. */
+  asylumOffice?: string;
   public: boolean;
 }
 
@@ -736,16 +761,16 @@ export const TIMELINE_TEXT_FIELDS = [
   "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome",
 ] as const satisfies readonly (keyof TimelineFields & keyof TimelineInput)[];
 
-export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | FigureDateId | WorkDetailField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
+export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | FigureDateId | WorkDetailField | AsylumField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
 
 /**
  * The text fields a save takes, an edit reads back and the HTTP layer narrows: TIMELINE_TEXT_FIELDS, and the National
- * Visa Center's steps, how biometrics went, who the interview was for, an NIW or EB-1 timeline's details and the figure dates, each once its switch is on. The caller
+ * Visa Center's steps, how biometrics went, who the interview was for, an NIW or EB-1 timeline's details, the figure dates and an asylum timeline's fields, each once its switch is on. The caller
  * passes the switch it imported, so a test can turn it.
  */
-export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN): readonly TimelineTextField[] {
-  if (!open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
-  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : [])];
+export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN): readonly TimelineTextField[] {
+  if (!open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && !asylumOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
+  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : []), ...(asylumOpen ? ASYLUM_FIELDS : [])];
 }
 
 /** The choice fields, each checked against its own list. */
@@ -766,7 +791,9 @@ export type TimelineChoiceField =
   | "i485Center"
   | "rfeForm"
   | "rfeReason"
-  | "rfeOutcome";
+  | "rfeOutcome"
+  | "asylumOutcome"
+  | "asylumOffice";
 
 /**
  * Why a timeline was refused, beside the English `message`, so a page in another language can word the same
@@ -817,6 +844,8 @@ export type TimelineProblem =
   | { code: "nvc-held" }
   | { code: "nvc-consular-only"; field: NvcDateId }
   | { code: "consulate-only"; field: FigureDateId | "holdReason" }
+  | { code: "asylum-order"; field: AsylumDateId }
+  | { code: "asylum-outcome-alone" }
   | { code: "nvc-order"; field: NvcDateId | "interviewOn" | "consularAdminProcessingOn" };
 
 export type ValidationResult =
@@ -858,7 +887,8 @@ export function isoToday(now: number = Date.now()): string {
  * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
  * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN): ValidationResult {
+  if (asylumOpen && input.category === ASYLUM_CATEGORY.id) return validateAsylum(input, today);
   const out: TimelineFields = { public: input.public === true };
 
   const choices: [TimelineChoiceField, readonly { id: string }[], unknown, string][] = [
@@ -1122,6 +1152,34 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
       };
     }
   }
+  return { ok: true, value: out };
+}
+
+/**
+ * An asylum timeline, built from its own six fields and nothing else: whatever else was sent (a country, a green card
+ * date, an account update, the tick to be listed) is left behind, so it can't be stored. Always private.
+ */
+function validateAsylum(input: TimelineInput, today: string): ValidationResult {
+  const out: TimelineFields = { public: false, category: ASYLUM_CATEGORY.id };
+  const outcome = pick(ASYLUM_OUTCOMES, input.asylumOutcome);
+  if (outcome === null) return { ok: false, code: "choice", field: "asylumOutcome", message: "That decision isn't one this form records." };
+  const office = pick(ASYLUM_OFFICE_CHOICES, input.asylumOffice);
+  if (office === null) return { ok: false, code: "choice", field: "asylumOffice", message: "That asylum office isn't one this form records." };
+  for (const { id } of ASYLUM_DATES) {
+    const on = isoOrUndefined(input[id], today);
+    if (on === null) return { ok: false, code: "date", message: "Enter each date as YYYY-MM-DD, from 2005 on and not in the future." };
+    if (on !== undefined) out[id] = on;
+  }
+  if (!ASYLUM_DATES.some(({ id }) => out[id] !== undefined)) {
+    return { ok: false, code: "no-dates", message: "Add at least one date to record a timeline." };
+  }
+  const order = asylumOrderProblem(out);
+  if (order) return { ok: false, code: "asylum-order", ...order };
+  if (outcome !== undefined && out.asylumDecidedOn === undefined) {
+    return { ok: false, code: "asylum-outcome-alone", message: "Add the day of the asylum office's decision too." };
+  }
+  if (outcome !== undefined) out.asylumOutcome = outcome;
+  if (office !== undefined) out.asylumOffice = office;
   return { ok: true, value: out };
 }
 
