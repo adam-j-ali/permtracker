@@ -66,6 +66,8 @@ export function WaitingHome(): ReactNode {
   const cards = useCaseCards(cases ?? NO_CASES, today);
   // The "Today" card is drawn by the green card home, which holds its figures, into the top of this page.
   const [todaySlot, setTodaySlot] = useState<HTMLDivElement | null>(null);
+  // The answer (when, and the place in line) goes inside its own case's card, drawn by the home the same way.
+  const [answerSlot, setAnswerSlot] = useState<HTMLDivElement | null>(null);
   if (cases === undefined) return null;
   const follows = (mine?.followed?.length ?? 0) > 0;
   const rows = cases.map((c) => withVisa(c)) as unknown as (CaseRow & { _creationTime: number })[];
@@ -85,11 +87,11 @@ export function WaitingHome(): ReactNode {
   // The person's own H-2A, H-2B and CW-1 cases, one for each season's number (myRoad.add).
   const seasonal = rows.filter((c) => isOwnSeasonal(c) && c.isSample !== true && !c.duplicateOf);
   // The road the green card home's answer card speaks for (mainCaseOf) says when there; every other road says it here.
-  const main = greenCardRoad ? mainCaseOf(rows.filter((c) => (c.caseType ?? "green-card") === "green-card") as never) : null;
-  const saysWhen = (c: CaseRow): JourneyLane => ({
-    ...laneOf(c, today),
-    when: String(c._id) === String(main?._id) && !hasNoGreenCard(c) ? null : <LaneWhen c={c as unknown as Record<string, unknown>} />,
-  });
+  const main = greenCardRoad ? mainCaseOf(rows.filter((c) => (c.caseType ?? "green-card") === "green-card" && !hasNoGreenCard(c)) as never) : null;
+  const saysWhen = (c: CaseRow): JourneyLane =>
+    String(c._id) === String(main?._id)
+      ? { ...laneOf(c, today), answer: <div ref={setAnswerSlot} className="empty:hidden" /> }
+      : { ...laneOf(c, today), when: <LaneWhen c={c as unknown as Record<string, unknown>} /> };
   const lanes: JourneyLane[] = [
     ...(road ? [saysWhen(road)] : []),
     ...others.map((c) => saysWhen(c)),
@@ -117,6 +119,8 @@ export function WaitingHome(): ReactNode {
       };
     }),
   ];
+  // The case the page answers for leads; the rest keep their order.
+  lanes.sort((a, b) => Number(!!b.answer) - Number(!!a.answer));
   return (
     <div className="space-y-12">
       {/* The title sits with the map it heads, closer than the blocks after it. */}
@@ -141,7 +145,7 @@ export function WaitingHome(): ReactNode {
         <RoadAsk cases={rows as never} />{" "}
         <ShareMyCasesButton cards={cards} today={today} />
       </div>{" "}
-      {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove todaySlot={todaySlot} /> : null}{" "}
+      {greenCardRoad || follows ? <YourGreenCardHome headingAs="h2" mapAbove={lanes.length > 0} todaySlot={todaySlot} answerSlot={answerSlot} /> : null}{" "}
       {/* The green card home lists the account's alerts; without it, every other road gets the same list here. */}
       {!greenCardRoad && !follows && lanes.length > 0 ? <RoadAlerts cases={rows.filter((c) => c.isSample !== true && !c.duplicateOf)} /> : null}{" "}
       {opt ? <OptCard c={opt} visa={visa} /> : null}{" "}
@@ -158,7 +162,7 @@ function familyLaneOf(c: CaseRow, today: string): JourneyLane {
   const lane = laneOf(c, today);
   const kind = ownRoadNameOf(c as { caseBasis?: unknown; h4StatusOnly?: unknown }) ?? "case";
   const whose = c.householdRole === "spouse" ? `spouse's ${kind}` : `child's ${kind}`;
-  return { ...lane, title: roadNameOf(c, `Your ${whose}`), when: <LaneWhen c={c as unknown as Record<string, unknown>} household /> };
+  return { ...lane, mine: false, title: roadNameOf(c, `Your ${whose}`), when: <LaneWhen c={c as unknown as Record<string, unknown>} household /> };
 }
 
 /**

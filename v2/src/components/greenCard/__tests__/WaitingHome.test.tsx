@@ -4,6 +4,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import { createPortal } from "react-dom";
 
 import { FORM_PAGES } from "@/lib/uscisForms";
 
@@ -22,7 +23,12 @@ vi.mock("convex/react", async () => {
   };
 });
 vi.mock("../YourGreenCardHome", () => ({
-  YourGreenCardHome: ({ headingAs }: { headingAs: string }) => <div data-testid="gc-home" data-heading={headingAs} />,
+  YourGreenCardHome: ({ headingAs, answerSlot }: { headingAs: string; answerSlot: HTMLElement | null }) => (
+    <>
+      <div data-testid="gc-home" data-heading={headingAs} />
+      {answerSlot ? createPortal(<p data-testid="answer-slot">When</p>, answerSlot) : null}
+    </>
+  ),
 }));
 
 const { WaitingHome } = await import("../WaitingHome");
@@ -50,12 +56,26 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
 
   it("says a pending asylum case's next step is its interview, not the I-485", () => {
     state.cases = [{ _id: "a1", ownRoad: true, caseBasis: "asylum", caseStatus: "i485", i589FilingDate: "2025-01-10" }];
-    const { unmount } = render(<WaitingHome />);
-    expect(screen.getByText("Next: Asylum interview")).toBeInTheDocument();
+    const { container, unmount } = render(<WaitingHome />);
+    expect(container.textContent).toContain("Next: Asylum interview");
     unmount();
     state.cases = [{ _id: "a1", ownRoad: true, caseBasis: "asylum", caseStatus: "i485", i589FilingDate: "2023-01-10", asylumDecisionDate: "2025-02-01", asylumOfficeOutcome: "granted" }];
+    expect(render(<WaitingHome />).container.textContent).toContain("Next: The card");
+  });
+
+  it("leads with the case it answers for, its answer inside its card, and never says You're here on someone else's", () => {
+    state.cases = [
+      { _id: "h1", householdRole: "spouse", householdOf: "r1", derivative: true, caseType: "green-card", greenCardPath: "adjustment", i485FilingDate: "2026-03-02" },
+      VISA,
+      { ...ROAD, i140ApprovalDate: "2025-01-05", i485FilingDate: "2026-01-05" },
+    ];
     render(<WaitingHome />);
-    expect(screen.getByText("Next: The card")).toBeInTheDocument();
+    const [lead, ...short] = within(screen.getByRole("region", { name: "Where you are on each road" })).getAllByRole("article");
+    expect(lead).toHaveAccessibleName("Employment (PERM)");
+    expect(lead).toHaveTextContent("You're here");
+    expect(within(lead!).getByTestId("answer-slot")).toBeInTheDocument();
+    expect(short.map((l) => l.textContent).join(" ")).not.toContain("You're here");
+    expect(short).toHaveLength(2);
   });
 
   it("says when under a road with no answer elsewhere, above the question about whose case it is", () => {

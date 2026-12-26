@@ -4,7 +4,7 @@
  * case page draw the same bar (src/components/data/WindowBar.tsx); the words beside it are the estimate's own line.
  */
 import { daysBetween } from "@/lib/time";
-import { shortDate } from "@convex/lib/months";
+import { monthDay, shortDate } from "@convex/lib/months";
 
 /** A step's likely window: days are "YYYY-MM-DD". */
 export interface StepWindow {
@@ -81,6 +81,12 @@ export function windowPicture(w: StepWindow, today: string): WindowPicture | nul
     where: today < w.from ? "before" : today > w.to ? "past" : "inside",
     squeezed,
   };
+}
+
+/** A window's two days, "Jan 5" and "Jan 18, 2027": the first keeps its year only when the second's differs. */
+export function windowDays(w: Pick<StepWindow, "from" | "to">): [string, string] {
+  const first = w.from.slice(0, 4) === w.to.slice(0, 4) ? monthDay(w.from) : shortDate(w.from);
+  return [first ?? w.from, shortDate(w.to) ?? w.to];
 }
 
 /** The likeliest day's label under its tick: once the day has come and gone, it says so. */

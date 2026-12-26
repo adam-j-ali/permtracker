@@ -74,8 +74,11 @@ export function YourGreenCardHome({
   headingAs = "h2",
   mapAbove = false,
   todaySlot = null,
+  answerSlot = null,
 }: {
   headingAs?: "h1" | "h2";
+  /** Where the answer goes: inside the case's own card at the top of the page. */
+  answerSlot?: HTMLElement | null;
   mapAbove?: boolean;
   /** Where the "Today" card goes, at the top of the page that holds this home: what to do then shows there, once. */
   todaySlot?: HTMLElement | null;
@@ -168,6 +171,7 @@ export function YourGreenCardHome({
       mapAbove={mapAbove}
       roadKey={roadKey}
       todaySlot={todaySlot}
+      answerSlot={answerSlot}
     />
   );
 }
@@ -181,8 +185,10 @@ function Tracked({
   mapAbove = false,
   roadKey = null,
   todaySlot = null,
+  answerSlot = null,
 }: {
   home: GreenCardHomeData | null;
+  answerSlot?: HTMLElement | null;
   steps: StepTimesDoc | null;
   onTour?: () => void;
   headingAs: "h1" | "h2";
@@ -215,6 +221,7 @@ function Tracked({
         onTour={onTour}
         mapAbove={mapAbove}
         roadKey={roadKey}
+        answerSlot={home.sample === true ? null : answerSlot}
       />
     </section>
   );
