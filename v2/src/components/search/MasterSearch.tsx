@@ -323,7 +323,14 @@ export function MasterSearch({
       noteMore={noteMore}
       examples={examples}
       action={path}
-      onCourtName={courts && !dol ? (dim, code) => show(decisionsOf(dim, code)) : undefined}
+      onCourtName={
+        courts && !dol
+          ? (dim, code) => {
+              show(decisionsOf(dim, code));
+              listTop.current?.scrollIntoView?.({ block: "start" });
+            }
+          : undefined
+      }
     />
   );
   // Every way to narrow and order the cases, on a phone's first screen; the wide screen has its panel. On a page with

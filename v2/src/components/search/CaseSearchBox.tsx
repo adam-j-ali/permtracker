@@ -71,6 +71,7 @@ export function CaseSearchBox({
   const id = useId();
   const listId = `${id}-names`;
   const form = useRef<HTMLFormElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(value);
   const [focused, setFocused] = useState(false);
   // The same examples as the homepage's box, held while the box is in use.
@@ -149,6 +150,7 @@ export function CaseSearchBox({
           className={BOX_FIELD}
         >
           <input
+            ref={input}
             id={id}
             name="q"
             type="search"
@@ -174,7 +176,11 @@ export function CaseSearchBox({
               options={options}
               active={keys.active}
               onHover={keys.setActive}
-              onPick={take}
+              onPick={(o) => {
+                take(o);
+                // A pressed row is the end of typing: a phone's keyboard closes, so the answer shows.
+                input.current?.blur();
+              }}
               foot={courtNames.looking ? "Looking up names…" : courtNames.failed ? "Names couldn't be looked up just now. Search still reads them." : null}
             />
           ) : null}
