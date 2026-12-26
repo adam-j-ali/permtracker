@@ -365,10 +365,20 @@ function Figures({ loaded }: { loaded: Loaded }) {
     // A record compared another way (filings by calendar day) says how, once.
     const own = c && scheme !== lead.scheme ? compareSentence(c, s) : null;
     if (own && own !== leadSentence) said.push(`${scheme.measures.map((m) => m.label).join(", ")}: ${own}`);
+    // Why a recent count still moves is said once under the cards.
+    if (growing) said.push(`${scheme.measures.map((m) => m.label).join(", ")}: ${growing}.`);
     scheme.measures.forEach((m, i) => {
       const onlyToday = !v.tally && v.soFar;
       const value = onlyToday ? v.soFar!.values[i] ?? 0 : (v.tally?.values[i] ?? 0);
       const ch = c?.kind === "ok" ? c.changes[i] : null;
+      const detail = [
+        v.toDate && v.tally ? `through ${shortDate(v.tally.end)}` : null,
+        v.soFar && v.tally && v.soFar.values.some((n) => n > 0) ? `and ${formatInt(v.soFar.values[i] ?? 0)} today so far` : null,
+        // A count with days nobody counted says how many, so it's never read as the whole period.
+        v.tally && v.tally.missing > 0
+          ? `${formatInt(v.tally.missing)} ${s.workdays ? "working " : ""}${v.tally.missing === 1 ? "day" : "days"} not counted`
+          : null,
+      ].filter(Boolean);
       cards.push(
         <div key={`${scheme.key}-${m.key}`} className="flex-1 basis-40 bg-card px-4 py-3.5 sm:px-5 sm:py-4" data-measure={m.key}>
           <p className="flex items-center gap-2 text-sm font-bold">
@@ -380,21 +390,8 @@ function Figures({ loaded }: { loaded: Loaded }) {
           </p>{" "}
           {onlyToday ? <p className="mt-1.5 text-sm text-muted-foreground">{keepWhole(soFarWords(v.soFar!.asOf))}</p> : null}{" "}
           {ch ? <p className="mt-1.5 text-sm font-semibold leading-snug">{keepWhole(changeWords(ch, s.workdays))}</p> : null}{" "}
-          {v.toDate && v.tally ? (
-            <p className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(`through ${shortDate(v.tally.end)}`)}</p>
-          ) : null}{" "}
-          {v.soFar && v.tally && v.soFar.values.some((n) => n > 0) ? (
-            <p className="mt-1 text-sm leading-snug text-muted-foreground">
-              {keepWhole(`and ${formatInt(v.soFar.values[i] ?? 0)} today, ${soFarWords(v.soFar.asOf)}`)}
-            </p>
-          ) : null}{" "}
-          {growing ? <p className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(growing)}</p> : null}{" "}
-          {/* A count with days nobody counted says how many, so it's never read as the whole period. */}
-          {v.tally && v.tally.missing > 0 ? (
-            <p className="mt-1 text-sm leading-snug text-muted-foreground">
-              {keepWhole(`${formatInt(v.tally.missing)} ${s.workdays ? "working " : ""}${v.tally.missing === 1 ? "day" : "days"} not counted`)}
-            </p>
-          ) : null}
+          {/* Everything else about the count in one line, so a card holds two at most under its figure. */}
+          {detail.length ? <p className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(detail.join(", "))}</p> : null}
         </div>,
       );
     });

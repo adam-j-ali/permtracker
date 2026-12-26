@@ -368,8 +368,8 @@ export default async function UscisRfeRatesPage() {
         </FigurePlate>
       </section>
 
-      <PhonePart title="Every I-129 visa, by fiscal year" line={`The share of decisions with an RFE for ${visas.length} visas, FY${fys[0]} to FY${fys[fys.length - 1]}.`} className="mt-10 sm:mt-0">
-        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+      <PhonePart shutOn="both" title="Every I-129 visa, by fiscal year" line={`The share of decisions with an RFE for ${visas.length} visas, FY${fys[0]} to FY${fys[fys.length - 1]}.`} className="mt-10">
+        <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
         <section id="by-visa" className="mt-12 scroll-mt-24">
           <h2 className={SECTION_TITLE}><KeepWhole>{"Every I-129 visa, by fiscal year"}</KeepWhole></h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground max-sm:hidden">
@@ -455,8 +455,8 @@ export default async function UscisRfeRatesPage() {
       </PhonePart>{" "}
 
       {sampleRfe?.forms.length ? (
-        <PhonePart row title="I-140, I-485, I-765 and I-130, from our own sample" line="How often cases on each form got an RFE." className="sm:mt-0">
-          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+        <PhonePart row shutOn="both" title="I-140, I-485, I-765 and I-130, from our own sample" line="How often cases on each form got an RFE.">
+          <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
             <SampleRfe doc={sampleRfe} steps={sampleSteps} />
           </div>
         </PhonePart>
@@ -518,7 +518,7 @@ export default async function UscisRfeRatesPage() {
         </ul>
       </section>
 
-      <StepBothSources here="/uscis-rfe-rates" groups={["i140"]} foldOnPhone />{" "}
+      <StepBothSources here="/uscis-rfe-rates" groups={["i140"]} foldOnPhone foldOnWide />{" "}
       <PageBasics page="uscis-rfe-rates" title="FAQs" figures={figures} />{" "}
       <GuideNext slug="uscis-request-for-evidence">{"What a USCIS request for evidence means"}</GuideNext>{" "}
       <DataProvenance datasets={sampleRfe?.forms.length ? [...DATASETS, "uscis-sample"] : DATASETS} />

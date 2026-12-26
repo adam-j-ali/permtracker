@@ -355,6 +355,8 @@ export default async function VisaIssuancesPage() {
       </section>
 
       {postRows.length ? (
+        <PhonePart shutOn="both" title="Where they were issued" line={`${postRows[0]!.label} issued the most: ${postRows[0]!.text}.`} className="mt-10">
+          <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
         <section className="mt-12" aria-labelledby="iv-posts">
           <h2 id="iv-posts" className={SECTION_TITLE}>
             Where they were issued
@@ -370,10 +372,12 @@ export default async function VisaIssuancesPage() {
           <BarRows id="iv-post-rows" className="mt-5" label="Employment visas by consulate" rows={postRows} />{" "}
           <ListPages listId="iv-post-rows" total={postRows.length} perPage={postRows.length} phonePerPage={5} paramKey="posts" noun="consulates" />
         </section>
+          </div>
+        </PhonePart>
       ) : null}
 
-      <PhonePart title="Every category" line="Employment, family and every other category, for the months you pick." className="mt-10 sm:mt-0">
-        <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+      <PhonePart row shutOn="both" title="Every category" line="Employment, family and every other category, for the months you pick.">
+        <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
         <section className="mt-12" aria-labelledby="iv-all">
           <h2 id="iv-all" className={SECTION_TITLE}>
             Every category
@@ -449,7 +453,7 @@ export default async function VisaIssuancesPage() {
           { href: "/i140-awaiting-visa", label: "Approved I-140s awaiting a visa", note: "the employment queue USCIS counts" },
         ]}
       />
-      <StepBothSources here="/visa-issuances" groups={["consular"]} foldOnPhone />{" "}
+      <StepBothSources here="/visa-issuances" groups={["consular"]} foldOnPhone foldOnWide />{" "}
       <GuideNext slug="immigrant-visa-interview-pause">{"The pause on immigrant visa interviews"}</GuideNext>{" "}
       <DataProvenance datasets={["visa-issuances"]} />
     </div>

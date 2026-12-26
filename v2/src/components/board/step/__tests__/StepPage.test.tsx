@@ -154,7 +154,9 @@ describe("StepPickPanel", () => {
     expect([...cards].map((c) => c.getAttribute("data-measure"))).toEqual(["certified", "denied", "withdrawn", "filed"]);
     // Nov 2026 holds 19 working days and Oct 21, so the change is per working day.
     expect(cards[0]!.textContent).toContain("a working day");
-    expect(cards[3]!.textContent).toContain("still growing");
+    // Why a recent count still moves is said once under the cards, so a card holds two lines at most.
+    expect(cards[3]!.textContent).not.toContain("still growing");
+    expect(screen.getByText(/^Filed: still growing/)).toBeTruthy();
   });
 
   it("writes a grain, a period and a comparison to the address", () => {
