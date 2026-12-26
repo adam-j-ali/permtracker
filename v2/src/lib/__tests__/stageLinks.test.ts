@@ -148,6 +148,12 @@ describe("guides and posts", () => {
     for (const [slug, category, stage] of cases) expect([slug, articleStage(slug, category)]).toEqual([slug, stage]);
   });
 
+  it("reads an update post's step from the page it announces, and court and H-1B guides from their words", () => {
+    expect(articleStage("follow-a-receipt-block", "Feature", "/uscis-receipt-blocks")).toBe("uscis");
+    expect(articleStage("check-an-immigration-court-case", "case-status")).toBe("protected");
+    expect(articleStage("h1b-worksite-change-amended-petition", "work-visa")).toBe("dol");
+  });
+
   it("every article on a step past PERM ends without the PERM box", () => {
     for (const a of [...read("guides"), ...read("blog")]) {
       const stage = articleStage(a.slug, a.category);

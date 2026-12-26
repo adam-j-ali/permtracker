@@ -38,7 +38,7 @@ export default function ArticleLayout({
 }: ArticleLayoutProps) {
   const url = `/${type}/${slug}`;
   // The step the article is about: its top box and its end follow it (an I-485 guide never asks for a PERM case).
-  const stage = articleStage(slug, meta.category);
+  const stage = articleStage(slug, meta.category, meta.href);
 
   return (
     <article>
