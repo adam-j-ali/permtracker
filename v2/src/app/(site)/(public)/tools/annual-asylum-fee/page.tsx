@@ -195,8 +195,8 @@ export default function AnnualAsylumFeePage() {
             </thead>
             <tbody>
               {ANNUAL_FEE_HISTORY.map((r) => (
-                <tr key={r.dollars} className="border-b border-border align-top">
-                  <th scope="row" className="py-3 pr-4 font-bold tabular-nums">{`$${r.dollars}`}{" "}</th>
+                <tr key={r.amount} className="border-b border-border align-top">
+                  <th scope="row" className="py-3 pr-4 font-bold tabular-nums">{`$${r.amount}`}{" "}</th>
                   <td className="py-3 pr-4">{r.uscis ? `From ${longDate(r.uscis)}` : "The first year"}{" "}</td>
                   <td className="py-3">{r.court ? `From ${longDate(r.court)}` : "The first year"}{" "}</td>
                 </tr>
