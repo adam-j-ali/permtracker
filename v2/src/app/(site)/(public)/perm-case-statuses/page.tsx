@@ -136,7 +136,7 @@ function ProgramSection({
   id: string;
   title: string;
   lede: ReactNode;
-  /** On a phone the banner is the handle of its statuses, saying what's inside. */
+  /** The banner is the handle of its statuses, saying what's inside: shut at every width under PERM's own list. */
   foldLine?: string;
   children: ReactNode;
 }) {
@@ -152,6 +152,8 @@ function ProgramSection({
         <PhoneFold
           anchored
           row
+          shutOn="both"
+          className="sm:[&>summary]:py-2"
           title={
             <hgroup className="min-w-0 flex-1">
               <h2 id={`${id}-title`} className={SECTION_TITLE}>
@@ -160,7 +162,7 @@ function ProgramSection({
                   <span>{keepWhole(title)}</span>
                 </span>
               </h2>{" "}
-              <p className="mt-2 text-base leading-snug sm:hidden">{foldLine}</p>
+              <p className="mt-2 text-base leading-snug">{foldLine}</p>
             </hgroup>
           }
         >
@@ -298,6 +300,14 @@ export default async function PermCaseStatusesPage() {
     s ? (s.byStatus[status] ?? 0) : null;
   const programMax = (s: { byStatus: Record<string, number> } | null, list: readonly { status: string }[]): number =>
     Math.max(0, ...list.map((e) => flagCount(s, e.status) ?? 0));
+  // A shut program's line: how many statuses it holds and the one most cases carry.
+  const commonest = (list: readonly { status: string; label: string }[], s: { byStatus: Record<string, number> } | null): string => {
+    const top = [...list].sort((a, b) => (flagCount(s, b.status) ?? 0) - (flagCount(s, a.status) ?? 0))[0];
+    const n = top ? flagCount(s, top.status) : null;
+    return top && n
+      ? `${list.length} statuses. The most common is ${top.label}, ${formatInt(n)} cases.`
+      : `${list.length} statuses, each with what it means and how many cases carry it.`;
+  };
 
   const groups = permStatusGroups();
   // Every PERM case still waiting on a decision, for the analyst review row's live share.
@@ -500,7 +510,7 @@ export default async function PermCaseStatusesPage() {
 
       <ProgramSection
         id="program-wage"
-        foldLine={`${PWD_STATUSES.length} statuses, each with what it means and how many cases carry it.`}
+        foldLine={commonest(PWD_STATUSES, pwd)}
         title="Prevailing wage requests (ETA-9141)"
         lede={
           <>
@@ -520,7 +530,7 @@ export default async function PermCaseStatusesPage() {
 
       <ProgramSection
         id="program-lca"
-        foldLine={`${LCA_STATUSES.length} statuses, each with what it means and how many cases carry it.`}
+        foldLine={commonest(LCA_STATUSES, lca)}
         title="H-1B labor condition applications (ETA-9035)"
         lede={
           <>
@@ -541,7 +551,7 @@ export default async function PermCaseStatusesPage() {
 
       <ProgramSection
         id="program-h2"
-        foldLine={`${SEASONAL_STATUSES.length} statuses, each with what it means and how many cases carry it.`}
+        foldLine={commonest(SEASONAL_STATUSES, seasonal)}
         title="H-2A and H-2B (ETA-9142A, ETA-9142B and their wage requests)"
         lede={
           <>
@@ -567,7 +577,7 @@ export default async function PermCaseStatusesPage() {
       </ProgramSection>
 
       <section aria-labelledby="stage-ages" className="mt-14 max-sm:mt-0 max-w-3xl">
-        <SectionFold headingId="stage-ages" title={"Where in a PERM case\u2019s life each status shows up"} line="How old a waiting case usually is at each status, November 1, 2026.">
+        <SectionFold foldOnWide headingId="stage-ages" title={"Where in a PERM case\u2019s life each status shows up"} line="How old a waiting case usually is at each status, November 1, 2026.">
         <p className="mt-3 text-base leading-relaxed text-soft">
           This counts every pending case on November 1, 2026.{" "}
           <Link href="/perm-rfi-audit" className="link">
@@ -618,7 +628,7 @@ export default async function PermCaseStatusesPage() {
       </section>
 
       <section aria-labelledby="status-limits" className="mt-14 max-sm:mt-0 max-w-3xl">
-        <SectionFold headingId="status-limits" title={"What a status can\u2019t tell you"} line="It carries no date, and a count doesn't say how long a case stays.">
+        <SectionFold foldOnWide headingId="status-limits" title={"What a status can\u2019t tell you"} line="It carries no date, and a count doesn't say how long a case stays.">
         <ul className="mt-3 list-disc space-y-2 pl-6 text-base leading-relaxed text-soft">
           {STATUS_LIMITS.map((line) => (
             <li key={line}>{line}{" "}</li>

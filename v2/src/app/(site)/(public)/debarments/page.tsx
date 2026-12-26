@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SectionFold } from "@/components/ui/section-fold";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { MoreText } from "@/components/data/MoreText";
 import Link from "next/link";
@@ -206,9 +207,7 @@ export default async function DebarmentsPage() {
           />{" "}
           {bars.length > 0 ? (
             <section className="mt-12" aria-labelledby="bars-title">
-              <h2 id="bars-title" className={CARD_TITLE}>
-                Bars in force, start to end
-              </h2>{" "}
+              <SectionFold headingId="bars-title" headingClass="" foldOnWide title="Bars in force, start to end" line={`${formatInt(bars.length)} bars with a last day, the soonest ${shortDate(bars[0]!.to)}.`}>
               <div className="mt-4">
                 <DateTimeline rows={bars} today={today} noun="bars" label="Bars in force, soonest to end first" />
               </div>{" "}
@@ -217,6 +216,7 @@ export default async function DebarmentsPage() {
                   {`${formatInt(lasting)} more ${lasting === 1 ? "is" : "are"} permanent, with no last day to draw.`}
                 </p>
               ) : null}
+            </SectionFold>
             </section>
           ) : null}
         </>

@@ -45,7 +45,7 @@ import { FormPicture } from "@/components/board/step/FormPicture";
 import { SkipTheWait } from "@/components/tools/SkipTheWait";
 import { MonthBoard } from "@/components/queue/MonthBoard";
 import { homeMonths } from "@/lib/homeMonths";
-import { longDate } from "@convex/lib/months";
+import { longDate, monthDay } from "@convex/lib/months";
 import { FoldCaret } from "@/components/data/Fold";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 import { GuidesFor } from "@/components/content/GuidesFor";
@@ -313,11 +313,11 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
             ]}
           />{" "}
 
-          <PhonePart title="What DOL did today and each day" className="mt-8">
+          <PhonePart shutOn="both" title="What DOL did today and each day" className="mt-8" line={reading?.last ? `${formatInt(reading.last.counts.decided)} decided on ${monthDay(reading.last.day)}.` : undefined}>
             <PwdTodaySection reading={reading} queue={nowDocs.queue} />
           </PhonePart>{" "}
 
-          <PhonePart title="How long requests wait" className="mt-4">
+          <PhonePart shutOn="both" title="How long requests wait" className="mt-4" line={wait ? `Requests DOL decided ${monthDay(wait.on)} had waited ${wait.headline}.` : undefined}>
           <PwdWaitSection
             line={line}
             dayData={dayData}
