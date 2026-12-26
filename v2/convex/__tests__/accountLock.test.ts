@@ -1,6 +1,6 @@
 /**
- * An account the admin locked by hand opens by no way of signing in, Google included, and its open sessions end; lifting
- * the lock lets the person back in. The hour's lock after wrong passwords leaves Google and the open sessions alone.
+ * An account the admin locked opens by no way of signing in, Google included, and its open sessions end; lifting
+ * the lock lets the person back in.
  * Convex Auth's own store runs each sign-in, as in production.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { getCurrentUserId } from "../lib/auth";
 import { buildDefaultProfile } from "../lib/userDefaults";
-import { ACCOUNT_LOCKED_TEXT, setSuspension } from "../lib/suspension";
+import { ACCOUNT_LOCKED_TEXT } from "../lib/suspension";
 
 const ADMIN = "admin@lock-test.com";
 const PERSON = "person@example.com";
@@ -48,11 +48,6 @@ const session = (t: T, userId: Id<"users">) =>
   t.mutation(internal.auth.store, { args: { type: "signIn", userId, generateTokens: false } }) as Promise<{ sessionId: Id<"authSessions"> }>;
 const sessions = (t: T, userId: Id<"users">) =>
   t.run((ctx) => ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", userId)).collect());
-const autoLock = (t: T, userId: Id<"users">) =>
-  t.run(async (ctx) => {
-    const p = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique();
-    await ctx.db.patch(p!._id, setSuspension({ reason: "auto: 12 auth failures in 30min", untilMs: Date.now() + 3_600_000 }));
-  });
 
 describe("an account the admin locked", () => {
   it("can't come in by Google or any other way, and the site's server can say why", async () => {
@@ -109,22 +104,10 @@ describe("an account the admin locked", () => {
     expect((await (await google(t)).trade())?.userId).toBe(user);
   });
 
-  it("stays locked whatever the reason says, and is never the admin's own", async () => {
+  it("is never the admin's own", async () => {
     const { t, user, asAdmin, lock } = await seed();
-    await lock({ reason: "auto: looked like a script" });
+    await lock({ reason: "looked like a script" });
     await expect(session(t, user)).rejects.toThrow(ACCOUNT_LOCKED_TEXT);
     await expect(asAdmin.mutation(api.adminSecurity.adminSuspendByEmail, { email: ADMIN, reason: "x" })).rejects.toThrow(/admin's own/);
-  });
-});
-
-describe("the hour's lock after wrong passwords", () => {
-  it("still opens by Google, and leaves the open sessions", async () => {
-    const { t, user } = await seed();
-    const { sessionId } = await session(t, user);
-    await autoLock(t, user);
-    const g = await google(t);
-    expect((await g.trade())?.userId).toBe(user);
-    expect((await sessions(t, user)).map((s) => s._id)).toContain(sessionId);
-    expect(await t.query(api.abuseDetection.checkEmailSuspension, { email: PERSON })).toEqual({ suspended: true, reason: "locked" });
   });
 });

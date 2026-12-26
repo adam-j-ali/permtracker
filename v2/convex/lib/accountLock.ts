@@ -1,22 +1,21 @@
 /**
- * An account the admin locked by hand (isLockedByAdmin in suspension.ts): no way of signing in opens it, and its open
+ * An account the admin locked (isUserSuspended in suspension.ts): no way of signing in opens it, and its open
  * sessions end. Its API keys, webhooks and calendar addresses stop answering too, each where it's read, and work again
- * once the lock is lifted: nothing is deleted or changed. The hour's lock after wrong passwords is another thing: Google still opens that account, and its
- * sessions stay.
+ * once the lock is lifted: nothing is deleted or changed.
  */
 import { ConvexError } from "convex/values";
 import type { UserIdentity } from "convex/server";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx, MutationCtx, QueryCtx } from "../_generated/server";
-import { ACCOUNT_LOCKED_TEXT, isLockedByAdmin } from "./suspension";
+import { ACCOUNT_LOCKED_TEXT, isUserSuspended } from "./suspension";
 
 export async function lockedByAdmin(ctx: Pick<QueryCtx, "db">, userId: Id<"users">): Promise<boolean> {
   const profile = await ctx.db
     .query("userProfiles")
     .withIndex("by_user_id", (q) => q.eq("userId", userId))
     .first();
-  return isLockedByAdmin(profile);
+  return isUserSuspended(profile);
 }
 
 /** Every sign-in passes here before its session is made (beforeSessionCreation in convex/auth.ts). */

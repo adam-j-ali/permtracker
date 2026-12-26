@@ -9,7 +9,7 @@ import { v } from "convex/values";
 import { query, mutation, type QueryCtx } from "./_generated/server";
 import { getAdminEmail, requireAdmin } from "./lib/admin";
 import { endSessions, recheckKeys } from "./lib/accountLock";
-import { AUTO_REASON, getUserSuspension, setSuspension, clearSuspension } from "./lib/suspension";
+import { getUserSuspension, setSuspension, clearSuspension } from "./lib/suspension";
 import { MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 
 /**
@@ -235,9 +235,7 @@ export const adminSuspendByEmail = mutation({
       .unique();
     if (!profile) throw new Error("That account has no profile to suspend");
     const now = Date.now();
-    // "auto:" marks the lock after wrong passwords, which Google still opens (convex/lib/suspension.ts).
-    const said = reason.trim().slice(0, 200) || "Suspended by the admin";
-    const why = said.startsWith(AUTO_REASON.trim()) ? `By hand: ${said}` : said;
+    const why = reason.trim().slice(0, 200) || "Suspended by the admin";
     await ctx.db.patch(
       profile._id,
       setSuspension({ atMs: now, reason: why, untilMs: days && days > 0 ? now + days * MS_PER_DAY : undefined }),

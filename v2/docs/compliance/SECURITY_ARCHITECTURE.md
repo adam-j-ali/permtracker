@@ -63,7 +63,7 @@ Three layers:
 Abuse escalation:
 
 - **IP blocklist** (`convex/abuseBlocklist.ts`): 3 rate-limit strikes in 15 min → 1h block (24h until Sep 29 2026: an address is often shared), enforced pre-route in middleware at zero Convex cost.
-- **Account auto-suspension** (`convex/abuseDetection.ts`): 10 per-email auth failures in 30 min, corroborated by a recent per-IP strike → `userProfiles.suspendedAt` set for 1h (24h until Sep 29 2026: a stranger who knows the address can trigger it, so a day-long lock punished the owner), admin emailed, friendly "account locked" toast shown on next login attempt.
+- **Failed sign-in warning** (`convex/abuseDetection.ts`): 10 per-email refusals in 30 min, with a per-IP strike in the same window → the admin is emailed, once an hour at most per address. The account isn't locked: anyone who knows the address could set that off, and the per-email limits and Convex Auth's 10 wrong passwords an hour slow the guessing.
 - **Admin overrides** (`/admin/security`): manual suspend/unsuspend/block/unblock.
 
 Cleanup: hourly cron removes expired rateLimits + abuseBlocklist records.
@@ -126,7 +126,7 @@ Cloudflare edge → nginx (per-IP and crawler limits) → Next proxy (IP rate + 
 
 ## Response Playbook
 
-- **Credential stuffing flood**: `/admin/security` Events tab → confirm auto-suspensions working; add offending IPs to blocklist if narrow; escalate if botnet.
+- **Credential stuffing flood**: `/admin/security` Events tab → confirm the per-email limits are answering; add offending IPs to blocklist if narrow; escalate if botnet.
 - **Sign-up spam**: verify Turnstile loading and the nginx limits answering; `adminSuspendUser` on offenders; `npx convex run marketingEmail:syncContacts '{}' --prod` to clean contacts.
 - **Compromised account**: `adminSuspendUser` + force sign-out + send reset email + review `auditLogs`.
 - **False-positive lockout**: `/admin/security` → Flagged Users → unsuspend; optionally unblock IP.

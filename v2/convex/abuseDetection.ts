@@ -1,53 +1,24 @@
 /**
- * Abuse detection — watches for auth-failure patterns and auto-suspends users
- * when the pattern looks like account-takeover or automated credential stuffing.
+ * A warning to the admin when one address is refused sign-in again and again. It changes nothing on the account: the
+ * limits slow the guessing (20 sign-ins for an address in 15 minutes at the site, convex/lib/rateLimit.ts, and 10 wrong
+ * passwords an hour for an account in Convex Auth), and a lock could be set off by anyone who knows the address.
  *
- * Pattern watched:
- *   10 failed auth attempts (login / password_reset / otp_verify) on the SAME
- *   email within a rolling 30-minute window, CORROBORATED by recent per-IP
- *   strikes in the same window.
- *
- * Targeted-lockout DoS mitigation: per-email failures alone are cheap to forge
- * once an attacker knows a victim's email (deliberately fail logins to trip the
- * lock). To avoid weaponizing the suspension, we require a corroborating signal
- * that this is broader automated abuse — at least one `ip_strike` row (recorded
- * by the per-IP rate limiter when a source floods auth endpoints) within the
- * window. A low-and-slow single-email lockout attempt that never floods an IP
- * therefore no longer forces a 24h hard lock. This uses only data already
- * tracked in `rateLimits` — no schema change.
- *
- * When detected:
- *   - Sets userProfiles.suspendedAt / suspendedReason / suspendedUntil
- *   - Admin gets an email via sendAdminNotificationEmail
- *   - Event recorded in rateLimits table for audit
- *
- * Called from `checkAuthRateLimit` whenever a per-email check REJECTS.
- * Lightweight: two reads + one optional write + scheduled email.
+ * It's sent on the 10th refusal within 30 minutes, when an IP address was refused for flooding in the same half hour,
+ * and once an hour at most for one address.
  */
 
 import { v } from "convex/values";
 import { internalMutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { getUserByEmail } from "./lib/auth";
-import { AUTO_REASON, isLockedByAdmin, getUserSuspension, setSuspension } from "./lib/suspension";
+import { isUserSuspended } from "./lib/suspension";
 import { MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
 
-const FAIL_WINDOW_MS = 30 * MS_PER_MINUTE;   // 30-minute rolling window
-const FAIL_THRESHOLD = 10;                // failures in window before auto-suspend
-// One hour: the trigger is refused attempts against an EMAIL, which a
-// stranger who knows the address can cause, so the suspension is also a lever
-// against the account's owner. An hour stops a flood without locking the
-// owner out for a day.
-const AUTO_SUSPEND_DURATION_MS = MS_PER_HOUR;
+const FAIL_WINDOW_MS = 30 * MS_PER_MINUTE;
+const FAIL_THRESHOLD = 10;
+const WARN_AGAIN_MS = MS_PER_HOUR;
 
-/**
- * Record an auth failure (by email) and evaluate whether to auto-suspend.
- * Called internally by `checkAuthRateLimit` whenever a per-email rate check
- * rejects on login/password_reset/otp_verify — the cumulative rejection rate
- * is the primary signal of abuse.
- *
- * Returns `{ suspended }` so the caller can branch on the outcome.
- */
+/** Counts one refusal by the per-email limit (convex/authRateLimit.ts), and warns the admin when they pile up. */
 export const recordAuthFailure = internalMutation({
   args: {
     email: v.string(),
@@ -55,111 +26,49 @@ export const recordAuthFailure = internalMutation({
   },
   handler: async (ctx, { email, action }) => {
     const normalizedEmail = email.toLowerCase().trim();
-    if (!normalizedEmail) return { suspended: false };
+    if (!normalizedEmail) return { warned: false };
 
     const now = Date.now();
     const windowStart = now - FAIL_WINDOW_MS;
+    const rowsSince = (key: string, since: number) =>
+      ctx.db.query("rateLimits").withIndex("by_key_and_timestamp", (q) => q.eq("key", key).gte("timestamp", since));
 
-    // Log this failure against a stable per-email key.
     const key = `auth_fail:${normalizedEmail}`;
-    await ctx.db.insert("rateLimits", {
-      key,
-      timestamp: now,
-      identifier: normalizedEmail,
-      action: `auth_fail:${action}`,
-    });
+    await ctx.db.insert("rateLimits", { key, timestamp: now, identifier: normalizedEmail, action: `auth_fail:${action}` });
 
-    // Count failures in the rolling window.
-    const recent = await ctx.db
-      .query("rateLimits")
-      .withIndex("by_key_and_timestamp", (q) =>
-        q.eq("key", key).gte("timestamp", windowStart),
-      )
-      .collect();
+    const recent = await rowsSince(key, windowStart).collect();
+    if (recent.length < FAIL_THRESHOLD) return { warned: false };
 
-    if (recent.length < FAIL_THRESHOLD) return { suspended: false };
-
-    // Corroboration gate (targeted-lockout DoS mitigation): require at least one
-    // recent per-IP strike. ip_strike rows are written by the per-IP rate limiter
-    // when a source floods auth endpoints — their presence indicates automated/
-    // distributed abuse rather than a cheap single-email lockout attempt. Without
-    // this, an attacker who knows a victim's email could deliberately fail logins
-    // to hard-lock the account for an hour.
-    const recentIpStrikes = await ctx.db
+    const recentIpStrike = await ctx.db
       .query("rateLimits")
       .withIndex("by_timestamp", (q) => q.gte("timestamp", windowStart))
       .filter((q) => q.eq(q.field("action"), "ip_strike"))
       .first();
-    if (!recentIpStrikes) {
-      return { suspended: false, uncorroborated: true };
-    }
+    if (!recentIpStrike) return { warned: false };
 
-    // Pattern matched. Find the user profile by email and auto-suspend.
-    const user = await getUserByEmail(ctx, normalizedEmail);
-    if (!user) return { suspended: false };
+    if (!(await getUserByEmail(ctx, normalizedEmail))) return { warned: false };
 
-    const profile = await ctx.db
-      .query("userProfiles")
-      .withIndex("by_user_id", (q) => q.eq("userId", user._id))
-      .unique();
-    if (!profile) return { suspended: false };
+    const warnedKey = `auth_warned:${normalizedEmail}`;
+    if (await rowsSince(warnedKey, now - WARN_AGAIN_MS).first()) return { warned: false };
+    await ctx.db.insert("rateLimits", { key: warnedKey, timestamp: now, identifier: normalizedEmail, action: "auth_warned" });
 
-    // A lock still in force stays as it is: one made by hand is never replaced or shortened. One that ran out is no lock.
-    if (getUserSuspension(profile)) return { suspended: false, alreadySuspended: true };
-
-    await ctx.db.patch(
-      profile._id,
-      setSuspension({
-        atMs: now,
-        reason: `${AUTO_REASON}${recent.length} auth failures in 30min`,
-        untilMs: now + AUTO_SUSPEND_DURATION_MS,
-      }),
-    );
-
-    // Notify admin
-    await ctx.scheduler.runAfter(
-      0,
-      internal.notificationActions.sendAdminNotificationEmail,
-      {
-        subject: `[Security] User auto-suspended: ${normalizedEmail}`,
-        body:
-          `Auto-suspension triggered by abuse detection.\n\n` +
-          `Email: ${normalizedEmail}\n` +
-          `Failures in last 30 min: ${recent.length}\n\n` +
-          `Auto-lifts in 1 hour. Manual override at /admin/security.`,
-        route: "notice.auto-suspend",
-      },
-    );
-
-    return {
-      suspended: true,
-      failures: recent.length,
-      suspendedUntil: now + AUTO_SUSPEND_DURATION_MS,
-    };
+    await ctx.scheduler.runAfter(0, internal.notificationActions.sendAdminNotificationEmail, {
+      subject: `[Security] Repeated failed sign-ins: ${normalizedEmail}`,
+      body:
+        `Someone keeps failing to sign in to this account.\n\n` +
+        `Email: ${normalizedEmail}\n` +
+        `Refused attempts in the last 30 minutes: ${recent.length}\n\n` +
+        `The account isn't locked, and the sign-in limits are slowing the attempts. To lock it, use /admin/security.`,
+      route: "notice.failed-signins",
+    });
+    return { warned: true };
   },
 });
 
-// Neutral, non-revealing reason returned to UNAUTHENTICATED callers. The real
-// internal reason (e.g. "auto: N auth failures in 30min") leaks the lockout
-// mechanics and is only ever exposed to admins via /admin/security.
-const NEUTRAL_SUSPENSION_REASON = "locked";
-
 /**
- * Public query for the client to check whether an email is currently
- * suspended. Called from the login form BEFORE signIn so we can show a
- * friendly "account temporarily locked" message instead of just 429-ing.
- *
- * Returns a MINIMAL, neutral shape — just `{ suspended }` plus a constant
- * `reason` code for telemetry. It intentionally does NOT return the internal
- * auto-generated reason or the suspend/until timestamps, both because those
- * leak the detection mechanics to anyone (this query is unauthenticated) and
- * because they sharpen the account-existence oracle.
- *
- * Account-existence trade-off: a `suspended: true` response still implies the
- * email has a profile. The leak is bounded: signup already returns "email
- * already in use", and Convex applies its own per-deployment query rate limit.
- * If oracle abuse is later observed, convert to a per-email rate-limited
- * mutation that returns a neutral response after N probes per window.
+ * Whether the admin has locked the account an address belongs to, asked by the sign-in form before it sends a password
+ * so it can say so. Anyone can ask, so the answer never carries the admin's reason or the lock's days. A yes does say
+ * the address has an account, as sign-up already does.
  */
 export const checkEmailSuspension = query({
   args: { email: v.string() },
@@ -172,12 +81,8 @@ export const checkEmailSuspension = query({
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", user._id))
       .unique();
-    const suspension = getUserSuspension(profile);
-    if (!suspension) return { suspended: false as const, reason: null };
-    return {
-      suspended: true as const,
-      // By hand: the page says the account is locked, never "temporarily". Nothing else about it leaves the server.
-      reason: isLockedByAdmin(profile) ? ("admin" as const) : NEUTRAL_SUSPENSION_REASON,
-    };
+    return isUserSuspended(profile)
+      ? { suspended: true as const, reason: "admin" as const }
+      : { suspended: false as const, reason: null };
   },
 });

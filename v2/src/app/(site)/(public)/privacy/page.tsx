@@ -2113,10 +2113,8 @@ export default function PrivacyPage() {
               If one account has 10 failed sign-in attempts within 30
               minutes while our limits are also catching an IP address
               flooding sign-in, which is the signature of credential
-              stuffing, we lock that account for one hour to protect its
-              owner. We record the lock and are told about it by email. If
-              you&apos;re locked out, write to support and we can lift it
-              sooner.
+              stuffing, we&apos;re told about it by email. The account
+              isn&apos;t locked: the limits above slow the attempts.
             </p>
           </details>{" "}
 

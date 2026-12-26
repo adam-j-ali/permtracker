@@ -270,11 +270,11 @@
       "repeat": "Every morning while the week's report stands."
     },
     {
-      "id": "notice.auto-suspend",
+      "id": "notice.failed-signins",
       "runs": "notices",
       "channel": "email",
-      "what": "An account was suspended for an hour after many failed sign-ins.",
-      "repeat": "Each suspension."
+      "what": "One account is refused sign-in again and again. It isn't locked.",
+      "repeat": "Once an hour at most for each account."
     },
     {
       "id": "notice.attorney-signup",

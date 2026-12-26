@@ -83,21 +83,13 @@ describe("a browser that still holds a session", () => {
 
 describe("a locked account", () => {
   it("is refused before its password is sent, with the address to write to", async () => {
-    lockOf.mockResolvedValue({ suspended: true, reason: "locked" });
-    render(<LoginPageClient />);
-    await trySignIn("locked@example.com");
-    expect(lockOf.mock.calls[0]![1]).toEqual({ email: "locked@example.com" });
-    expect(lastSaid()).toMatch(/temporarily locked.*support@permtracker\.app/);
-    expect(signIn).not.toHaveBeenCalled();
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it("by the admin says it's locked, never that it's temporary", async () => {
     lockOf.mockResolvedValue({ suspended: true, reason: "admin" });
     render(<LoginPageClient />);
     await trySignIn("locked@example.com");
+    expect(lockOf.mock.calls[0]![1]).toEqual({ email: "locked@example.com" });
     expect(lastSaid()).toMatch(/^This account is locked\. Write to support@permtracker\.app/);
     expect(signIn).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("refused by the server alone says the same", async () => {

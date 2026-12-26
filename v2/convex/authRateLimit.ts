@@ -82,9 +82,9 @@ export const checkAuthRateLimit = mutation({
     );
 
     // On rate-limit rejection for login/password_reset/otp_verify, record
-    // the failure and potentially auto-suspend the target account. Try-wrapped:
+    // the failure, which can warn the admin (convex/abuseDetection.ts). Try-wrapped:
     // the rate-limit VERDICT (result.allowed) is the security-load-bearing value
-    // and must be returned even if this audit/suspend bookkeeping throws. Without
+    // and must be returned even if this bookkeeping throws. Without
     // the wrap, a throw here rolls back the whole mutation → caller's catch fails
     // open → a bookkeeping bug silently inverts a REJECT into an ALLOW.
     if (!result.allowed && args.action !== "signup") {
@@ -120,8 +120,8 @@ export const checkAuthRateLimit = mutation({
  * ONLY THE SITE'S SERVER IS COUNTED. This is a public mutation (the proxy and
  * the chat route call it through fetchMutation), so without the server secret
  * a stranger could name any address: spend a real visitor's sign-in budget,
- * get it blocklisted, or write the `ip_strike` rows that abuse detection takes
- * as corroboration before it suspends an account. A call without the secret
+ * get it blocklisted, or write the `ip_strike` rows the failed sign-in
+ * warning looks for. A call without the secret
  * records nothing and is told to go ahead, so it learns nothing either.
  */
 export const checkIpRateLimit = mutation({

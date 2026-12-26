@@ -44,13 +44,13 @@ describe("getUserSuspension", () => {
     const result = getUserSuspension(
       profile({
         suspendedAt: NOW - 1000,
-        suspendedReason: "auto: abuse",
+        suspendedReason: "spam",
         suspendedUntil: NOW + 60_000,
       }),
     );
     expect(result).toEqual({
       at: NOW - 1000,
-      reason: "auto: abuse",
+      reason: "spam",
       until: NOW + 60_000,
     });
   });
@@ -102,13 +102,13 @@ describe("setSuspension (writer produces a valid triplet)", () => {
 
   it("sets all three fields together (atMs + untilMs explicit)", () => {
     const patch = setSuspension({
-      reason: "auto: 12 failures",
+      reason: "spam",
       atMs: NOW,
       untilMs: NOW + 86_400_000,
     });
     expect(patch).toEqual({
       suspendedAt: NOW,
-      suspendedReason: "auto: 12 failures",
+      suspendedReason: "spam",
       suspendedUntil: NOW + 86_400_000,
     });
   });
