@@ -50,8 +50,10 @@ export function axisTicks(domain: [number, number], target = 5): number[] {
   return out;
 }
 
-/** Half a label's width: "$250k" and a hair. */
-const HALF_LABEL = "1.4rem";
+const labelOf = (v: number) => (v === 0 ? "$0" : moneyShort(v));
+
+/** Half a label's width: every letter of the axis's type is as wide as the next. */
+const halfOf = (label: string) => `${(label.length * 0.27).toFixed(2)}rem`;
 
 export function WageAxis({
   domain,
@@ -73,9 +75,9 @@ export function WageAxis({
           <span aria-hidden="true" className="absolute top-0 h-2 w-px bg-input" style={{ left: `${at(v)}%` }} />
           <span
             className="absolute top-3 -translate-x-1/2 font-mono text-sm font-bold tabular-nums text-muted-foreground"
-            style={{ left: `clamp(${HALF_LABEL}, ${at(v)}%, calc(100% - ${HALF_LABEL}))` }}
+            style={{ left: `clamp(${halfOf(labelOf(v))}, ${at(v)}%, calc(100% - ${halfOf(labelOf(v))}))` }}
           >
-            {v === 0 ? "$0" : moneyShort(v)}
+            {labelOf(v)}
           </span>
         </span>
       ))}
