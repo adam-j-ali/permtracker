@@ -24,7 +24,8 @@ pkgs=$(tr '\n' ' ' < /var/run/reboot-required.pkgs 2>/dev/null)
 
 busy(){
   for unit in apt-daily-upgrade.service apt-daily.service permtracker-db-refresh.service; do
-    if systemctl is-active --quiet "$unit"; then echo "$unit"; return 0; fi
+    # Each is a oneshot unit: "activating" for as long as it runs, which `is-active --quiet` answers no to.
+    case "$(systemctl is-active "$unit" 2>/dev/null)" in active|activating|reloading) echo "$unit"; return 0 ;; esac
   done
   if [ -f "$DEPLOYING" ]; then
     started=$(cat "$DEPLOYING" 2>/dev/null)

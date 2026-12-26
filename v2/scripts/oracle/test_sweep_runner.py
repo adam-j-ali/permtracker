@@ -77,13 +77,16 @@ FAKE_NICE = r"""#!/bin/bash
 shift 2; exec "$@"
 """
 # systemctl show <timer> -p NextElapseUSecRealtime --value: the same answer for every timer, from $SWEEP_NEXT.
-# systemctl is-active: active for as many calls as $SWEEP_ACTIVE_FILE holds, then inactive (exit 3, as systemd does).
+# systemctl is-active: one word a unit, the way systemd answers for a oneshot one. The last unit asked about is "activating"
+# for as many calls as $SWEEP_ACTIVE_FILE holds, then every one is inactive; systemd exits 3 for both.
 FAKE_SYSTEMCTL = r"""#!/bin/bash
 echo "systemctl $*" >> "$SWEEP_LOG"
 if [ "$1" = is-active ]; then
   n=$(cat "$SWEEP_ACTIVE_FILE" 2>/dev/null || echo 0)
-  if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$SWEEP_ACTIVE_FILE"; exit 0; fi
-  exit 3
+  shift; last=inactive
+  if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$SWEEP_ACTIVE_FILE"; last=activating; fi
+  while [ $# -gt 1 ]; do [ "$1" = --quiet ] || echo inactive; shift; done
+  echo "$last"; exit 3
 fi
 echo "$SWEEP_NEXT"
 """
@@ -410,6 +413,14 @@ def main() -> int:
     waits = [c for c in calls if c == "sleep 60"]
     check("a pass that never ends holds it 75 minutes at most, before the 7:30 AM report, then the dates are read anyway",
           len(waits) == 75 and any("check_page_dates.py" in c for c in calls), str(len(waits)))
+
+    # No two jobs can wait for each other: the only one that waits is one no job waits for, and it takes its own lock.
+    text = SCRIPT.read_text()
+    waiting = re.findall(r"^  ([a-z-]+)\)(?:(?!;;).)*?\bwait_for_passes\b", text[text.index('case "$job" in'):], re.M | re.S)
+    units = re.search(r"PASS_UNITS=\((.*?)\)", text, re.S).group(1)
+    check("only the health check waits for a pass, and no pass is the health check",
+          waiting == ["ingest-health"] and "ingest-health" not in units, f"{waiting} {units}")
+    check("its lock is one no pass takes", "ingest" not in re.findall(r"permtracker-sweep@([a-z]+)-", units))
 
     # 9. The rebuild after a deploy starts once the release has settled.
     def waited(calls: list[str]) -> int:
