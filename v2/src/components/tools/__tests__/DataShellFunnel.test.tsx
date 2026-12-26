@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 const { DataShell } = await import("../DataShell");
 const { SECTIONS, CALCULATOR_PAGES } = await import("@/lib/siteMap");
 
-const OWN_BOX = ["/perm-case-status", "/perm-case-alerts", "/case-search", "/uscis-case-status", "/visa-bulletin", "/tools/i485-queue-position", "/eb-1-green-card", "/h-4-visa", "/uscis-decisions", "/i485-by-field-office", "/perm-rfi-audit", "/consular-posts", "/uscis-rfe-rates", "/visa-issuances", "/i140-awaiting-visa", "/daca", "/perm-denial-risk", "/perm-by-state", "/self-petition", "/nvc-processing-times", "/nvc-waiting-list", "/visa-refusals", "/uscis-first-in-first-out", "/immigration-judges"];
+const OWN_BOX = ["/perm-case-status", "/perm-case-alerts", "/case-search", "/uscis-case-status", "/visa-bulletin", "/tools/i485-queue-position", "/eb-1-green-card", "/h-4-visa", "/uscis-decisions", "/i485-by-field-office", "/perm-rfi-audit", "/consular-posts", "/uscis-rfe-rates", "/visa-issuances", "/i140-awaiting-visa", "/daca", "/perm-denial-risk", "/perm-by-state", "/self-petition", "/nvc-processing-times", "/nvc-waiting-list", "/visa-refusals", "/uscis-first-in-first-out", "/immigration-judges", "/immigration-courts"];
 const BOXES = ["Check your case", "Check a USCIS receipt", "Visa bulletin alert", "Consulates and the National Visa Center"];
 const endsWithCaseBlock = (path: string) => {
   nav.path = path;
