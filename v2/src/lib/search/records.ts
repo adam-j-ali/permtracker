@@ -832,6 +832,9 @@ export function planRecords(
 
   // The search box's words: each word is in one of the set's name fields.
   const textFields = set.fields.filter((f) => f.words);
+  // A list with no names to look in says so, never every row as though the words matched them.
+  if (!textFields.length && words(text ?? "").length)
+    refused.push(`${set.label} have no names to search, so the words in the box weren't used: pick a filter instead`);
   for (const word of words(text ?? "")) {
     if (!textFields.length) break;
     const either = textFields.map((f) => containsAll(f.sql, [word], args));
