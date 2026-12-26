@@ -107,6 +107,8 @@ export const BUDGETS = {
    * pool stops the run and leaves the rest for the next.
    */
   checkIn: { key: "check_in_global", limit: 80, label: "Check-in notes" },
+  /** What's new since an older account joined (convex/whatsNewEmail.ts): once per account, run by hand. A spent pool waits. */
+  whatsNew: { key: "whats_new_global", limit: 10, label: "What's-new emails" },
   /**
    * The premium processing reminders (convex/premiumReminders.ts): one on the day USCIS must act on a premium I-140,
    * one if that day passes with no decision or evidence request on the case. One per case per event, and only cases
@@ -187,6 +189,7 @@ export const LIST_MAIL_POOLS = [
   "uscisAlert",
   "daySeven",
   "checkIn",
+  "whatsNew",
   "premiumReminder",
   "inquiryReminder",
   "monthConfirm",
