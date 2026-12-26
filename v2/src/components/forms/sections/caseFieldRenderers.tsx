@@ -48,7 +48,7 @@ const LABELS: Record<DateField | ReceiptField | DolNumberField, string> = {
 
 /** A native select drawn like the form's other boxes: 16px on a phone (iOS zooms below it) and 44px tall. */
 export const SELECT_CLASS = cn(
-  "flex min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base md:text-sm",
+  "flex min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base md:pointer-fine:text-sm",
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
   "transition-colors shadow-hard-sm",
 );

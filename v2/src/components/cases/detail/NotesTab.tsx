@@ -86,6 +86,8 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
 
   const isMac = typeof navigator !== "undefined" && navigator.platform?.toLowerCase().includes("mac");
   const shortcutKey = isMac ? "Cmd" : "Ctrl";
+  // A phone or tablet has no such keys to press: the shortcut is named only where a mouse is the pointer.
+  const hasKeys = typeof window === "undefined" || window.matchMedia?.("(pointer: fine)").matches !== false;
 
   // Filter out deleted notes, then sort: pending first, then done; within each group, newest first
   const visibleNotes = useMemo(() => {
@@ -435,9 +437,11 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                         <button className="icon-btn" style={{ width: "auto", padding: "4px 12px" }} onClick={cancelEdit}>
                           Cancel
                         </button>
-                        <span style={{ fontSize: "0.875rem", color: "var(--muted-foreground)" }}>
-                          {shortcutKey}+Enter to save, Esc to cancel
-                        </span>
+                        {hasKeys ? (
+                          <span style={{ fontSize: "0.875rem", color: "var(--muted-foreground)" }}>
+                            {shortcutKey}+Enter to save, Esc to cancel
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   ) : (
@@ -502,7 +506,7 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                   data-private
                   {...newNoteLimit.fieldProps}
                   className="note-input"
-                  placeholder={`Add a case note... (${shortcutKey}+Enter)`}
+                  placeholder={hasKeys ? `Add a case note... (${shortcutKey}+Enter)` : "Add a case note..."}
                   aria-label="New note"
                   value={newContent}
                   onChange={(e) => {
@@ -593,7 +597,7 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
                       type="date"
                       value={newDueDate}
                       onChange={(e) => setNewDueDate(e.target.value)}
-                      className="min-h-11 min-w-0 border-2 border-input bg-card px-2 text-base md:text-sm font-semibold text-foreground"
+                      className="min-h-11 min-w-0 border-2 border-input bg-card px-2 text-base md:pointer-fine:text-sm font-semibold text-foreground"
                     />
                     {newDueDate && (
                       <button
