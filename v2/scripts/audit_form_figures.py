@@ -116,7 +116,7 @@ def month_problems(text: str, points: list[dict], newest: str) -> tuple[int, lis
         return 0, []
     name = f"{MONTHS[int(newest[5:]) - 1]} {newest[:4]}"
     m = re.search(r"Decided in (\w+ \d{4}) ([\d,]+) [^:]*: ([\d,]+) approved and ([\d,]+) denied \(([^)]+)\)"
-                  r"\..*?Pending at the month's end ([\d,]+)", text)
+                  r"\..*?At that month's end ([\d,]+) were pending", text)
     if not m:
         return 1, [f"Monthly decisions: none shown, {name} is stored"]
     decided = now["approved"] + now["denied"]

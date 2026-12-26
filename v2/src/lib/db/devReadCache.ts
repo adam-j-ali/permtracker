@@ -49,7 +49,11 @@ async function keep(folder: string, file: string, rows: Row[]): Promise<void> {
     await writeFile(part, JSON.stringify(rows), { mode: 0o600 });
     await rename(part, file);
   } catch {
-    await rm(part, { force: true }).catch(() => undefined);
+    try {
+      await rm(part, { force: true });
+    } catch {
+      // A half-written file has a name of its own, so nothing reads it.
+    }
   }
 }
 

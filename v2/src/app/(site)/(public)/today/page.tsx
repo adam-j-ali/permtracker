@@ -22,6 +22,7 @@ import { StagePicker, type StageCard } from "@/components/board/StagePicker";
 import { DecisionPeriods } from "@/components/pulse/DecisionPeriods";
 import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { PhonePart } from "@/components/ui/phone-part";
 import { DataTour } from "@/components/tools/DataTour";
 import { loadTourReadings } from "@/components/tools/tourReadings";
 import { QueueTape } from "@/components/tools/QueueTape";
@@ -538,6 +539,8 @@ export default async function TodayPage() {
       </section>{" "}
       <NewestDays days={newestDays} className="mt-16" />{" "}
       {moves.length && bulletinLabel ? (
+        <PhonePart shutOn="both" className="mt-16" title={`The ${bulletinLabel} visa bulletin`} line={eb2 ? `EB-2, rest of world: ${eb2.latest}.` : "Every category and country, and how each moved."}>
+          <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
         <section aria-labelledby="bulletin" className="mt-16">
           <h2 id="bulletin" className={SECTION_TITLE}>
             The {bulletinLabel} visa bulletin
@@ -550,6 +553,8 @@ export default async function TodayPage() {
             </SearchParamsBoundary>
           </div>
         </section>
+          </div>
+        </PhonePart>
       ) : null}{" "}
       <section
         aria-labelledby="all-calculators"
@@ -583,7 +588,7 @@ export default async function TodayPage() {
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         <h2 className={`border-t-2 border-border pt-10 ${SECTION_TITLE}`}>Every page, step by step</h2>
       </div>{" "}
-      <PhoneFold phoneOnly anchored className="max-sm:px-4" title={<span className="py-2 text-base font-semibold">All the pages</span>}>
+      <PhoneFold phoneOnly anchored shutOn="both" className="max-sm:px-4 sm:[&>summary]:mx-auto sm:[&>summary]:max-w-[1200px] sm:[&>summary]:px-6" title={<span className="py-2 text-base font-semibold">All the pages</span>}>
         <div className="mt-8">
           <DataTour readings={readings} />
         </div>

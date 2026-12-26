@@ -12,6 +12,7 @@ import { CHANGE_PROGRAMS, PROGRAM_LABEL, isChangeProgram, type ChangeProgram } f
 import { formatInt } from "@/lib/format";
 import { easternDay } from "@/lib/time";
 import { longDate as monthsLongDate, shortDate, weekdayName } from "@convex/lib/months";
+import { prettyStatus } from "@/lib/statusTone";
 import { dolClosedWords } from "@/lib/perm";
 import { CHANGE_COLUMNS, CHANGE_COLUMNS_WITH_DAY, ChangeTable } from "./ChangeTable";
 import { DECIDED_COLUMNS, DECIDED_PAGE, DecidedTable } from "./DecidedTable";
@@ -32,6 +33,7 @@ import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { cn } from "@/lib/utils";
 import { choiceVariants } from "@/components/ui/choice";
 import { ChoiceRow } from "@/components/ui/choice-row";
+import { PhonePart } from "@/components/ui/phone-part";
 import { useListSize, writeQuery } from "@/components/ui/pagination";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { FoldCaret } from "@/components/data/Fold";
@@ -715,7 +717,7 @@ export function ChangeFeedBrowser({
             {fromEnds.map((o) => (
               <Fragment key={o.status}>
                 <option value={o.status}>
-                  {o.status} ({formatInt(o.n)})
+                  {prettyStatus(o.status)} ({formatInt(o.n)})
                 </option>
               {" "}
               </Fragment>
@@ -740,7 +742,7 @@ export function ChangeFeedBrowser({
             {toEnds.map((o) => (
               <Fragment key={o.status}>
                 <option value={o.status}>
-                  {o.status} ({formatInt(o.n)})
+                  {prettyStatus(o.status)} ({formatInt(o.n)})
                 </option>
               {" "}
               </Fragment>
@@ -1082,6 +1084,13 @@ export function ChangeFeedBrowser({
 
       {!hasObserved ? null : feed ? (
         <div className="mt-6">
+          {feed.transitions[0] ? (
+            <PhonePart
+              title="The most common changes"
+              line={`${prettyStatus(feed.transitions[0].fromStatus)} to ${prettyStatus(feed.transitions[0].toStatus)} leads with ${formatInt(feed.transitions[0].n)}.`}
+              className="mb-4 sm:mb-0"
+            >
+              <div className="max-sm:pt-3">
           <ul className="m-0 mb-4 flex list-none flex-wrap gap-2 p-0">
             {(allChips || fromStatus || toStatus ? feed.transitions : feed.transitions.slice(0, CHIPS_SHOWN)).map((t) => {
               const on = fromStatus === t.fromStatus && toStatus === t.toStatus;
@@ -1102,10 +1111,10 @@ export function ChangeFeedBrowser({
                       className={cn(choiceVariants({ on }), "max-w-full flex-wrap justify-start py-1.5 text-left")}
                     >
                       <span className={on ? undefined : "text-muted-foreground"}>
-                        {t.fromStatus}
+                        {prettyStatus(t.fromStatus)}
                       </span>{" "}
                       <ArrowRightIcon aria-hidden="true" weight="bold" className="inline size-4 align-[-0.125em]" />{" "}
-                      <span className="font-bold">{t.toStatus}</span>{" "}
+                      <span className="font-bold">{prettyStatus(t.toStatus)}</span>{" "}
                       <b className="ml-1 font-bold tabular-nums">{formatInt(t.n)}</b>
                     </button>
                   </li>{" "}
@@ -1122,6 +1131,9 @@ export function ChangeFeedBrowser({
             >
               {allChips ? "Show the busiest only" : `Show all ${feed.transitions.length} kinds of change`}
             </button>
+          ) : null}{" "}
+              </div>
+            </PhonePart>
           ) : null}{" "}
           <p className="text-base text-soft" aria-live="polite">
             {/* TRUE WITH THE SCRIPT BROKEN, TOO. This branch is what the
