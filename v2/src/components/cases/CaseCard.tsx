@@ -3,7 +3,7 @@
 /**
  * CaseCard
  *
- * One case in the cases grid: its stage, employer and role, the next deadline
+ * One case in the cases grid: its stage, employer, person and role, the next deadline
  * as one line, the chips that need saying, and its dates in a fold. The
  * employer's name is the card's link (it covers the card), so the whole card
  * opens the case; the bookmark, the menu and the Open and Edit buttons sit above it.
@@ -24,13 +24,14 @@ import { useCardMutations } from "./useCardMutations";
 import { CaseActions } from "./CaseActions";
 import { CaseBadges, CaseDates } from "./CaseCardParts";
 import { CaseMenu } from "./CaseMenu";
+import { CaseWho } from "./CaseWho";
 import { VisaStatusChip } from "@/components/consular/VisaStatusParts";
 import { readerToday } from "@/lib/readerToday";
 import { LiveStatusChip, isFlaggedStatus } from "./LiveStatusChip";
 import { DeadlineCountdown } from "./DeadlineCountdown";
 import { daysBetween, easternDay } from "@/lib/time";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { caseTitle, shownWorker } from "@convex/lib/caseLabel";
+import { caseTitle, personThenJob } from "@convex/lib/caseLabel";
 
 interface CaseCardProps {
   case: CaseCardData;
@@ -55,8 +56,8 @@ export const CaseCard = memo(function CaseCard({
   const isClosed = c.caseStatus === "closed";
   // A person's own case may carry no employer or job title: the heading falls back (convex/lib/caseLabel.ts).
   const title = c.ownTitle ?? caseTitle(c);
-  const role = c.employerName.trim() ? c.positionTitle || shownWorker(c.beneficiaryIdentifier) : c.positionTitle;
-  const caseName = role ? `${title} - ${role}` : title;
+  const who = personThenJob(c).filter(Boolean).join(", ");
+  const caseName = who ? `${title} - ${who}` : title;
   const actions = useCardMutations(c._id, c.petitionForm);
   // An H-1B or H-2 case's tab names its kind: it has no PERM stage.
   const stage = caseStageVisual(c);
@@ -135,11 +136,9 @@ export const CaseCard = memo(function CaseCard({
           </h3>{" "}
           <p
             className="break-words text-sm text-muted-foreground sm:line-clamp-2"
-            title={c.socCode ? `${role}, SOC ${c.socCode}` : role}
-            // The line names the person when the case has no job title.
-            data-private={role && role === shownWorker(c.beneficiaryIdentifier) ? true : undefined}
+            title={c.socCode ? `${c.positionTitle}, SOC ${c.socCode}` : c.positionTitle || undefined}
           >
-            {role}
+            <CaseWho c={c} />
             {c.socCode ? (
               <>
                 {" "}

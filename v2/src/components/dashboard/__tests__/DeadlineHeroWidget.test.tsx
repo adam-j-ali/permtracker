@@ -5,6 +5,7 @@ import { renderWithProviders } from "../../../../test-utils/render-utils";
 import {
   createMockDeadlineGroups,
   createEmptyDeadlineGroups,
+  createMockDeadlineItem,
 } from "../../../../test-utils/deadline-fixtures";
 
 vi.mock("convex/react", () => ({
@@ -16,7 +17,7 @@ vi.mock("convex/react", () => ({
 
 import { useQuery } from "convex/react";
 import { getFunctionName } from "convex/server";
-import DeadlineHeroWidget from "../DeadlineHeroWidget";
+import DeadlineHeroWidget, { deadlineAnswer } from "../DeadlineHeroWidget";
 
 describe("DeadlineHeroWidget", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -45,10 +46,29 @@ describe("DeadlineHeroWidget", () => {
       expect(screen.getByRole("link", { name: "Calendar" })).toHaveAttribute("href", "/calendar");
     });
 
-    it("leads with the late deadlines, then the next one", () => {
+    it("leads with how many are late and how many are due this week", () => {
       renderWithProviders(<DeadlineHeroWidget />);
-      expect(screen.getByText(/^2 deadlines are late/)).toBeInTheDocument();
-      expect(screen.getByText(/Next: .*in 2 days/)).toBeInTheDocument();
+      expect(screen.getByText("2 deadlines are late and 3 more are due this week")).toBeInTheDocument();
+    });
+
+    it.each([
+      [{ thisWeek: [] }, "2 deadlines are late, and the next is in 15 days"],
+      [{ overdue: [] }, "3 deadlines this week, the first in 2 days"],
+      [{ overdue: [], thisWeek: [createMockDeadlineItem({ daysUntil: 1 })] }, "1 deadline this week, tomorrow"],
+      [{ overdue: [], thisWeek: [] }, "The next deadline is in 15 days"],
+    ])("says the board in one line %#", (groups, words) => {
+      expect(deadlineAnswer(createMockDeadlineGroups(groups), 5)).toBe(words);
+    });
+
+    it("counts a case's deadlines on one day once, in the total, the group and the line", () => {
+      const missed = { caseId: "case_x" as never, dueDate: "2026-07-19", daysUntil: -160, urgency: "overdue" as const };
+      const overdue = [createMockDeadlineItem({ ...missed, type: "pwd_expiration", label: "PWD expiration" }), createMockDeadlineItem({ ...missed, type: "recruitment_window_closes", label: "ETA 9089 filing window closes" })];
+      vi.mocked(useQuery).mockImplementation(((fn: unknown) =>
+        getFunctionName(fn as never) === "dashboard:getSummary" ? undefined : createMockDeadlineGroups({ overdue, thisWeek: [], thisMonth: [], later: [] })) as never);
+      renderWithProviders(<DeadlineHeroWidget />);
+      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Deadlines1");
+      expect(screen.getByText("1 deadline is late")).toBeInTheDocument();
+      expect(screen.getAllByTestId("deadline-item")).toHaveLength(1);
     });
     it("flies a red strip across the top only while a deadline is late", () => {
       const { container } = renderWithProviders(<DeadlineHeroWidget />);
