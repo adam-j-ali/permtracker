@@ -1,4 +1,3 @@
-import { tickAnchor } from "@/components/tools/chartTicks";
 import { moneyShort } from "@/lib/wageLadder";
 import { cn } from "@/lib/utils";
 
@@ -10,11 +9,8 @@ import { cn } from "@/lib/utils";
  * SPACING is still even, since `niceStep` picks one interval for the whole
  * axis.
  *
- * The anchoring comes from chartTicks.tickAnchor, which the SVG charts on this
- * site already use. Same rule, different rendering: a label centred on the last
- * tick sits inside the track by its anchor point and past the edge by its box,
- * so the ends turn inward. That was found on an SVG axis and it is exactly as
- * true of an absolutely positioned span.
+ * Each label sits centred under its own tick, held inside the track at either end: turned inward there, the first and
+ * last printed over their neighbours on a phone.
  */
 
 /**
@@ -54,11 +50,8 @@ export function axisTicks(domain: [number, number], target = 5): number[] {
   return out;
 }
 
-const ANCHOR_CLASS = {
-  start: "translate-x-0 text-left",
-  middle: "-translate-x-1/2 text-center",
-  end: "-translate-x-full text-right",
-} as const;
+/** Half a label's width: "$250k" and a hair. */
+const HALF_LABEL = "1.4rem";
 
 export function WageAxis({
   domain,
@@ -75,27 +68,17 @@ export function WageAxis({
   const at = (v: number) => ((v - lo) / Math.max(1, hi - lo)) * 100;
   return (
     <div className={cn("relative h-9 w-full border-t-2 border-border", className)}>
-      {values.map((v, i) => {
-        const anchor = tickAnchor(i, values.length);
-        return (
-          <span key={v} className="contents">
-            <span
-              aria-hidden="true"
-              className="absolute top-0 h-2 w-px bg-input"
-              style={{ left: `${at(v)}%` }}
-            />
-            <span
-              className={cn(
-                "absolute top-3 font-mono text-sm font-bold tabular-nums text-muted-foreground",
-                ANCHOR_CLASS[anchor],
-              )}
-              style={{ left: `${at(v)}%` }}
-            >
-              {v === 0 ? "$0" : moneyShort(v)}
-            </span>
+      {values.map((v) => (
+        <span key={v} className="contents">
+          <span aria-hidden="true" className="absolute top-0 h-2 w-px bg-input" style={{ left: `${at(v)}%` }} />
+          <span
+            className="absolute top-3 -translate-x-1/2 font-mono text-sm font-bold tabular-nums text-muted-foreground"
+            style={{ left: `clamp(${HALF_LABEL}, ${at(v)}%, calc(100% - ${HALF_LABEL}))` }}
+          >
+            {v === 0 ? "$0" : moneyShort(v)}
           </span>
-        );
-      })}
+        </span>
+      ))}
     </div>
   );
 }

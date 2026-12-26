@@ -715,12 +715,12 @@ details[open] > summary > .phonefold-caret {
     border-left: 6px solid var(--data-warn);
   }
 
-  /* /today's four steps, stacked below 1024px: a line runs from each card's number square down
-     to the next card, so the stack still reads as one track in order (from 1024px the rail
+  /* /today's four steps, stacked where the track has under 56rem: a line runs from each card's number square down
+     to the next card, so the stack still reads as one track in order (with more, the rail
      above the cards carries it). The line sits under the square's middle: the card's 1.25rem
      padding plus half the 2rem square, less half the 4px line; it bridges the card's 2px edge,
      the 1.5rem gap and the next card's edge. */
-  @media (max-width: 1023px) {
+  @container (width < 56rem) {
     .track-stack > li {
       position: relative;
     }

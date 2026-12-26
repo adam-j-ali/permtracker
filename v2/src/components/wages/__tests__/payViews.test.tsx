@@ -181,13 +181,11 @@ describe("WageAxis", () => {
     expect(ticks).toEqual([50_000, 100_000, 150_000, 200_000]);
   });
 
-  it("turns the end labels inward so neither runs past the track", () => {
+  it("centres every label under its own tick", () => {
     const { container } = render(<WageAxis domain={[0, 200_000]} />);
     const labels = [...container.querySelectorAll("span.font-mono")];
     expect(labels.length).toBeGreaterThan(2);
-    expect(labels[0]!.className).toContain("translate-x-0");
-    expect(labels[labels.length - 1]!.className).toContain("-translate-x-full");
-    expect(labels[1]!.className).toContain("-translate-x-1/2");
+    for (const l of labels) expect(l.className).toContain("-translate-x-1/2");
   });
 
   it("never picks a step its own formatter cannot show", () => {
