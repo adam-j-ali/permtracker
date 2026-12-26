@@ -35,8 +35,8 @@ import { dayLabel } from "./format";
  * or arrow key (`ChartTips`).
  *
  * Plain SVG, written into the server's HTML. A client component, so the page's
- * data holds the marks rather than every square of both drawings. The drawing keeps a minimum width so its labels never scale below
- * the 14px floor; on a phone it scrolls inside its own box.
+ * data holds the marks rather than every square of the drawings. The strip needs a computer's width for its labels to stay
+ * 14px or more; with less room the months are drawn as columns, so all twelve show at once.
  */
 
 const H = 182;
@@ -105,11 +105,12 @@ export function PolicyStrip({ strip }: { strip: Strip }) {
   const boxTop = Math.min(0, todayY - 14);
 
   return (
-    <ChartTips label="Twelve months of policy documents" className="mt-6" scroll="border border-border bg-card">
-      <MonthColumns strip={strip} />{" "}
+    <ChartTips label="Twelve months of policy documents" className="@container mt-6 border border-border bg-card">
+      <MonthColumns strip={strip} w={300} className="@[32rem]:hidden" />{" "}
+      <MonthColumns strip={strip} w={560} className="hidden @[32rem]:block @[55rem]:hidden" />{" "}
       <svg
         viewBox={`0 ${boxTop} ${STRIP_W} ${H - boxTop}`}
-        className="hidden h-auto w-full min-w-[880px] sm:block"
+        className="hidden h-auto w-full @[55rem]:block"
         role="img"
         aria-label={label}
       >
@@ -197,14 +198,13 @@ export function PolicyStrip({ strip }: { strip: Strip }) {
   );
 }
 
-const PHONE_W = 300;
 const PHONE_H = 214;
 
 /**
- * A phone's strip: the twelve months as columns, so all of them show at once. A month's column stacks its Federal
+ * The strip on a phone (`w` 300) and a tablet (560): the twelve months as columns, so all of them show at once. A month's column stacks its Federal
  * Register documents in the strip's colours, and the row under it counts the agencies' announcements.
  */
-function MonthColumns({ strip }: { strip: Strip }) {
+function MonthColumns({ strip, w, className }: { strip: Strip; w: number; className: string }) {
   const monthOf = (x: number) => Math.max(0, strip.months.filter((m) => m.x <= x + 0.001).length - 1);
   const kinds = ["Rule", "Proposed Rule", "Notice", PRESIDENTIAL_TYPE];
   const kindOf = (type: string) => (["Rule", "Proposed Rule", PRESIDENTIAL_TYPE].includes(type) ? type : "Notice");
@@ -217,7 +217,7 @@ function MonthColumns({ strip }: { strip: Strip }) {
       posts: strip.announcements.filter((d) => monthOf(d.x) === i).length,
     };
   });
-  const slot = PHONE_W / Math.max(1, months.length);
+  const slot = w / Math.max(1, months.length);
   const bar = Math.max(4, slot - 7);
   const DOCS_BASE = 108;
   const POSTS_BASE = 184;
@@ -225,8 +225,8 @@ function MonthColumns({ strip }: { strip: Strip }) {
   const busiest = Math.max(1, ...months.map((m) => m.posts));
   return (
     <svg
-      viewBox={`-6 0 ${PHONE_W + 12} ${PHONE_H}`}
-      className="block h-auto w-full sm:hidden"
+      viewBox={`-6 0 ${w + 12} ${PHONE_H}`}
+      className={`h-auto w-full ${className}`}
       role="img"
       aria-label={`Documents and announcements by month, ${dayLabel(strip.start)} to ${dayLabel(strip.end)}.`}
     >
@@ -253,7 +253,7 @@ function MonthColumns({ strip }: { strip: Strip }) {
             <text x={x + bar / 2} y={POSTS_BASE - (m.posts / busiest) * 40 - 5} textAnchor="middle" fontSize={14} className="fill-foreground font-mono">
               {`${m.posts} `}
             </text>
-            {i % 2 === (months.length - 1) % 2 ? (
+            {w > 400 || i % 2 === (months.length - 1) % 2 ? (
               <text x={x + bar / 2} y={PHONE_H - 8} textAnchor="middle" fontSize={14} className="fill-muted-foreground font-mono">
                 {`${m.label.slice(0, 3)} `}
               </text>
@@ -261,8 +261,8 @@ function MonthColumns({ strip }: { strip: Strip }) {
           </g>
         );
       })}
-      <line x1={0} x2={PHONE_W} y1={DOCS_BASE} y2={DOCS_BASE} className="stroke-foreground" strokeWidth={2} />
-      <line x1={0} x2={PHONE_W} y1={POSTS_BASE} y2={POSTS_BASE} className="stroke-foreground" strokeWidth={2} />
+      <line x1={0} x2={w} y1={DOCS_BASE} y2={DOCS_BASE} className="stroke-foreground" strokeWidth={2} />
+      <line x1={0} x2={w} y1={POSTS_BASE} y2={POSTS_BASE} className="stroke-foreground" strokeWidth={2} />
     </svg>
   );
 }

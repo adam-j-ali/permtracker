@@ -29,7 +29,7 @@ import {
 } from "@/lib/weeklyWaits";
 import { addDaysToISO } from "@convex/lib/dateValidation";
 import { upperFirst } from "@convex/lib/format";
-import { longDate, monthDay } from "@convex/lib/months";
+import { dayTicks, longDate, monthDay } from "@convex/lib/months";
 
 export const WEEKLY_WAITS_ID = "approval-waits";
 
@@ -58,6 +58,7 @@ export function WeeklyWaits({ waits: w, heading: H = "h2" }: { waits: WaitsShown
   const drawn = all ? w.weeks : w.weeks.slice(-FIRST_WEEKS);
   const years = new Map(w.weeks.map((x) => [x[0], x[2]]));
   const ago = (monday: string) => years.get(addDaysToISO(monday, -364)) ?? null;
+  const tick = dayTicks(drawn.map((x) => x[0]));
   const withYear = drawn.some((x) => ago(x[0]) !== null);
   const soon = soonSentence(w, week);
   const unit = inMonths(w) ? (["month", "months"] as const) : (["day", "days"] as const);
@@ -125,7 +126,7 @@ export function WeeklyWaits({ waits: w, heading: H = "h2" }: { waits: WaitsShown
         points={weekly(drawn).map(([monday, x]) => ({
           key: monday,
           label: `Week of ${longDate(monday)}`,
-          tick: monthDay(monday) ?? monday,
+          tick: tick(monday),
           values: {
             now: x ? waitAmount(w, x[2]) : null,
             ...(withYear ? { ago: ago(monday) === null ? null : waitAmount(w, ago(monday)!) } : {}),

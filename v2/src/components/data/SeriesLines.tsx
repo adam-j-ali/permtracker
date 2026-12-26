@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -9,11 +9,12 @@ import { cn } from "@/lib/utils";
 
 /**
  * Two to four counts over the same weeks or months, as lines on one scale from zero: the scale down the left, the dates
- * under it, and every amount in a row under its own date, so nothing needs a hover to be read. The key is the switches:
+ * under it, and the amounts in rows under their own dates, so nothing needs a hover to be read. The key is the switches:
  * each count goes on or off, and the scale follows what's left. A count is told by its mark's shape as well as its colour.
  *
  * Each date is one full-height target: hover or tap reads every count there, a click opens the page behind it (`href`).
- * More dates than fit scroll sideways, opened on the newest. The labels are page text, so they stay their size on a phone.
+ * Every date is drawn at every width. Where they can't all be named, the names and amounts stand under every second,
+ * third or later one, counted back from the newest. The labels are page text, so they stay their size on a phone.
  */
 export interface SeriesPoint {
   key: string;
@@ -39,8 +40,25 @@ const LINE: Record<SeriesDef["look"], { ink: string; mark: string }> = {
   green: { ink: "text-data-good-ink", mark: "border-4" },
 };
 
-/** Room for one date: "Nov 23" and a gap. */
-const SLOT = 58;
+/** Room for one date: "11/25/24", or an amount, and a gap. */
+const SLOT = 64;
+/** Marks nearer than this cover the line, so only the named dates keep theirs. */
+const MARK_ROOM = 20;
+/** The plot's width before it's measured: a phone's, so the first paint never prints one name over another. */
+const PHONE_PLOT = 270;
+
+/** How far a name's middle stays from the plot's ends. */
+const EDGE = SLOT / 2 - 4;
+/** A name or an amount under its own date, held inside the plot at either end. */
+const under = (x: number) => ({ left: `clamp(${EDGE}px, ${x}%, calc(100% - ${EDGE}px))` });
+
+/** The dates with room for their names in a plot `room` pixels wide, chosen back from the newest. */
+export function namedDates(n: number, room: number): number[] {
+  const at = (i: number) => Math.min(room - EDGE, Math.max(EDGE, ((i + 0.5) / n) * room));
+  const kept: number[] = [];
+  for (let i = n - 1; i >= 0; i--) if (!kept.length || at(kept[0]!) - at(i) >= SLOT) kept.unshift(i);
+  return kept;
+}
 
 /** The scale's top and its step: at most four lines above zero, on round numbers. */
 export function scaleFor(max: number): { top: number; step: number } {
@@ -82,24 +100,23 @@ export function SeriesLines({
   const shown = series.filter((s) => !off.includes(s.key));
   const { top, step } = scaleFor(Math.max(1, ...points.flatMap((p) => shown.map((s) => p.values[s.key] ?? 0))));
   const n = points.length;
-  // Whole dates only in the box: one cut in half at its edge reads as another number ("143" as "43").
   const box = useRef<HTMLDivElement>(null);
-  const [slot, setSlot] = useState(SLOT);
+  const [room, setRoom] = useState(PHONE_PLOT);
   useEffect(() => {
-    const scroller = box.current?.querySelector(".chart-tips-scroll");
-    if (!scroller || typeof ResizeObserver === "undefined") return;
+    const plot = box.current;
+    if (!plot || typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(() => {
-      const width = scroller.clientWidth;
-      if (width > 0) setSlot(width / Math.max(1, Math.floor(width / SLOT)));
+      if (plot.clientWidth > 0) setRoom(plot.clientWidth);
     });
-    watch.observe(scroller);
+    watch.observe(plot);
     return () => watch.disconnect();
   }, []);
-  // The newest end stays in view when the dates change width.
-  useLayoutEffect(() => {
-    const scroller = box.current?.querySelector(".chart-tips-scroll");
-    if (scroller) scroller.scrollLeft = scroller.scrollWidth;
-  }, [slot]);
+  const named = namedDates(n, room).map((i) => ({ p: points[i]!, i }));
+  const crowded = room / n < MARK_ROOM;
+  const value = (i: number, key: string) => points[i]?.values[key] ?? null;
+  /** A lone date has no line to be seen by, so it keeps its mark. */
+  const hasMark = (i: number, key: string) =>
+    !crowded || named.some((d) => d.i === i) || (value(i - 1, key) === null && value(i + 1, key) === null);
   const x = (i: number) => ((i + 0.5) / n) * 100;
   const y = (v: number) => (1 - v / top) * 100;
   const lines = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
@@ -129,7 +146,7 @@ export function SeriesLines({
         })}
       </div>{" "}
       <p className="mt-4 text-sm text-soft">{unit}</p>{" "}
-      <div ref={box} className="mt-2 grid grid-cols-[2.75rem_minmax(0,1fr)]">
+      <div className="mt-2 grid grid-cols-[2.75rem_minmax(0,1fr)]">
         <div aria-hidden="true" className="text-sm tabular-nums text-soft">
           <div className="relative h-56">
             {lines.map((v) => (
@@ -147,9 +164,8 @@ export function SeriesLines({
             </div>
           ))}
         </div>{" "}
-        <ChartTips label={label} scroll="" startAtEnd>
-          {/* No transition: reduced motion's near-zero one would leave the old width standing while the box scrolls to its end. */}
-          <div className="relative transition-none" style={{ minWidth: n * slot }}>
+        <ChartTips label={label}>
+          <div ref={box} className="relative">
             <div className="relative h-56">
               {lines.map((v) => (
                 <span key={v} aria-hidden="true" className={cn("absolute inset-x-0 border-t", v === 0 ? "border-t-2 border-foreground" : "border-foreground/20")} style={{ top: `${y(v)}%` }} />
@@ -171,7 +187,7 @@ export function SeriesLines({
               {points.flatMap((p, i) =>
                 shown.map((s) => {
                   const v = p.values[s.key];
-                  return v === null || v === undefined ? null : (
+                  return v === null || v === undefined || !hasMark(i, s.key) ? null : (
                     <span key={`${p.key}-${s.key}`} className="absolute -ml-1.5 -mt-1.5" style={{ left: `${x(i)}%`, top: `${y(v)}%` }}>
                       <Mark look={s.look} />
                     </span>
@@ -179,20 +195,26 @@ export function SeriesLines({
                 }),
               )}
             </div>
-            <div aria-hidden="true" className="flex">
-              {points.map((p) => (
-                <span key={p.key} className="flex h-9 min-w-0 flex-1 items-center justify-center whitespace-nowrap text-sm text-soft">
+            <div aria-hidden="true" className="relative h-9">
+              {named.map(({ p, i }) => (
+                <span key={p.key} className="absolute inset-y-0 flex -translate-x-1/2 items-center whitespace-nowrap text-sm text-soft" style={under(x(i))}>
                   {p.tick}{" "}
                 </span>
               ))}
             </div>
             {shown.map((s) => (
-              <div key={s.key} aria-hidden="true" className="flex border-t border-foreground/20">
-                {points.map((p) => (
-                  <span key={p.key} className={cn("flex h-9 min-w-0 flex-1 items-center justify-center text-base font-bold tabular-nums", LINE[s.look].ink)}>
-                    {p.values[s.key] === null || p.values[s.key] === undefined ? "" : short(p.values[s.key]!, 10_000)}{" "}
-                  </span>
-                ))}
+              <div key={s.key} aria-hidden="true" className="border-t border-foreground/20">
+                <div className="relative h-9">
+                  {named.map(({ p, i }) => (
+                    <span
+                      key={p.key}
+                      className={cn("absolute inset-y-0 flex -translate-x-1/2 items-center whitespace-nowrap text-base font-bold tabular-nums", LINE[s.look].ink)}
+                      style={under(x(i))}
+                    >
+                      {p.values[s.key] === null || p.values[s.key] === undefined ? "" : short(p.values[s.key]!, 10_000)}{" "}
+                    </span>
+                  ))}
+                </div>
               </div>
             ))}
             {/* One target a date, over the lines and the amounts under them. */}

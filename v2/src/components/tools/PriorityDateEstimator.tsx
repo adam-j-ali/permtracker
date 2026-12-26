@@ -174,7 +174,7 @@ const CHARTS: { code: ChartKind; label: string; note: string }[] = [
 // different date scales on one drawing, bulletin month along the bottom and
 // cutoff date up the side, and unlabelled they are indistinguishable.
 // The computer's drawing and the phone's: each to its own width, so every bulletin shows without a sideways scroll.
-const WIDE = { W: 720, PAD_L: 104, font: 15, ticks: 7 } as const;
+const WIDE = { W: 640, PAD_L: 104, font: 16, ticks: 5 } as const;
 const NARROW = { W: 300, PAD_L: 76, font: 14, ticks: 3 } as const;
 const H = 320;
 const PAD_R = 16;
@@ -517,6 +517,12 @@ export function PriorityDateEstimator({
     const stepW =
       series.length <= 1 ? 24 : (W - PAD_L - PAD_R) / (series.length - 1);
 
+    // The first and last months' columns end at the plot's edge, so a tap at a column's middle is always on it.
+    const column = (i: number) => {
+      const x = Math.max(PAD_L, px(i) - stepW / 2);
+      return { x, width: Math.min(W - PAD_R, px(i) + stepW / 2) - x };
+    };
+
     const PLOT_BOTTOM = H - PAD_B;
 
     // Segments, not one polyline. A month with no cutoff is a BREAK: joining
@@ -598,7 +604,7 @@ export function PriorityDateEstimator({
                     gutter and print over an axis label. */}
                 <g clipPath={`url(#${clip})`}>
                   {series.map((s, i) => {
-                    const x = px(i) - stepW / 2;
+                    const { x, width } = column(i);
                     if (s.state === "date") return null;
                     // Closed is a red stretch the chart's full height. A current month qualifies every date, so its cutoff
                     // runs along the top.
@@ -607,7 +613,7 @@ export function PriorityDateEstimator({
                         key={`c${s.month}`}
                         x={x}
                         y={PAD_T}
-                        width={stepW}
+                        width={width}
                         height={s.state === "unavailable" ? PLOT_BOTTOM - PAD_T : 4}
                         fill={s.state === "unavailable" ? "var(--chart-red)" : "var(--primary-text)"}
                       />
@@ -680,8 +686,7 @@ export function PriorityDateEstimator({
                         ]
                           .filter(Boolean)
                           .join("\n")}
-                        x={px(i) - stepW / 2}
-                        width={stepW}
+                        {...column(i)}
                         y={PAD_T}
                         height={PLOT_BOTTOM - PAD_T}
                         cx={s.state === "date" && s.iso ? px(i) : undefined}
@@ -734,7 +739,7 @@ export function PriorityDateEstimator({
                   x={4}
                   y={18}
                   textAnchor="start"
-                  fontSize={W < WIDE.W ? 14 : 13}
+                  fontSize={font}
                   fontWeight="700"
                   fill="currentColor"
                   fillOpacity="0.75"
@@ -778,7 +783,7 @@ export function PriorityDateEstimator({
                   x={PAD_L + (W - PAD_L - PAD_R) / 2}
                   y={H - 10}
                   textAnchor="middle"
-                  fontSize={W < WIDE.W ? 14 : 13}
+                  fontSize={font}
                   fontWeight="700"
                   fill="currentColor"
                   fillOpacity="0.75"
@@ -1210,14 +1215,11 @@ export function PriorityDateEstimator({
             </p>
           ) : null}{" "}
           <figure className="m-0">
-            {/* Drawn twice, so a phone sees every bulletin. ChartTips is
-                the named, focusable region around it (one tab stop, the arrow
-                keys read every bulletin month), and it sits outside the
-                scroller, which would clip the tooltip. A second tab stop on
-                the scroller would also have its arrow keys taken by ChartTips. */}
-            <ChartTips label={`Cutoff history for ${category} ${country}`} className="mt-6" scroll="-mx-1 px-1">
-              {draw(WIDE, clipId, "hidden sm:block sm:min-w-[44rem]")}{" "}
-              {draw(NARROW, `${clipId}-phone`, "block sm:hidden")}
+            {/* Drawn twice, each for the room the box has, so every bulletin shows at every width. ChartTips is the
+                named, focusable region around it: one tab stop, and the arrow keys read every bulletin month. */}
+            <ChartTips label={`Cutoff history for ${category} ${country}`} className="@container mt-6">
+              {draw(WIDE, clipId, "hidden @[35rem]:block")}{" "}
+              {draw(NARROW, `${clipId}-phone`, "block @[35rem]:hidden")}
             </ChartTips>
             <figcaption className="mt-5 text-sm leading-relaxed text-muted-foreground">
               {/* The legend sits with the marks, drawn in the same fills the

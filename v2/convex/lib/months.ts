@@ -108,6 +108,21 @@ export function monthDay(iso: string | null | undefined): string | null {
   return m && name ? `${name} ${Number(m[3])}` : null;
 }
 
+/**
+ * How a chart names the days along its foot: "Aug 19" while they stay inside a year, "8/19/24" once the first and last
+ * are a year or more apart, where a month and day alone would name two of them.
+ */
+export function dayTicks(days: readonly string[]): (iso: string) => string {
+  const sorted = [...days].sort();
+  const long = sorted.length > 1 && Date.parse(sorted[sorted.length - 1]!) - Date.parse(sorted[0]!) >= 364 * 86_400_000;
+  return (iso) => {
+    const said = monthDay(iso);
+    if (!said || !long) return said ?? iso;
+    const [y, m, d] = iso.split("-");
+    return `${Number(m)}/${Number(d)}/${y!.slice(2)}`;
+  };
+}
+
 /** "2026-09" to "September 2026"; null for anything else. */
 export function monthYear(ym: string | null | undefined): string | null {
   const m = ym ? MONTH.exec(ym) : null;
