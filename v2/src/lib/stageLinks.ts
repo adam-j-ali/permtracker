@@ -303,7 +303,7 @@ const OWN_LOOKUP: readonly RegExp[] = [
   /^\/i485-by-field-office$/,
   /^\/perm-rfi-audit(\/|$)/,
   /^\/consular-posts$/,
-  /^\/(self-petition|nvc-processing-times)$/,
+  /^\/(self-petition|nvc-processing-times|nvc-waiting-list)$/,
   /^\/(uscis-rfe-rates|visa-issuances|i140-awaiting-visa|daca|perm-denial-risk|perm-by-state)$/,
 ];
 
