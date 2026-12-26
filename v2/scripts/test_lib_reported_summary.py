@@ -439,6 +439,9 @@ def main() -> int:
     even = [at("ciudad-juarez", 425) for _ in range(5)] + [at("mumbai", 80) for _ in range(5)]
     check(next(f for f in rs.summarize(even, TODAY)["steps"] if f["id"] == "nvc-interview")["mostAt"] is None,
           "half isn't most: nothing named")
+    held = lambda n: [dict(at("manila", 60), consular_admin_processing=ago(90), visa_issued=ago(30 + k)) for k in range(n)]  # noqa: E731
+    ids = lambda cs: [f["id"] for f in rs.post_summaries(cs + [at("manila", 60)] * 5, TODAY)["manila"]["steps"]]  # noqa: E731
+    check("hold-visa" not in ids(held(4)) and ids(held(5))[-1] == "hold-visa", "a consulate's 221(g) figure needs five cases of its own")
     post = rs.post_summaries(lean, TODAY)["ciudad-juarez"]
     check(all("mostAt" not in f for f in post["steps"]), "a consulate's own figures never name it")
 

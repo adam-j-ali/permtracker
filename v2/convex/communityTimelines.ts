@@ -26,6 +26,8 @@ import {
   PERM_CASE,
   EVENT_FORMS,
   NVC_DATES,
+  CONSULATE_NAMED_AT,
+  CONSULATE_OPEN,
   NOID_OPEN,
   NVC_ROW_OPEN,
   NVC_TIMELINE_OPEN,
@@ -99,6 +101,7 @@ import { POLICY_CONSENT_VERSION } from "./lib/policyConsent";
 import { query as mirrorQuery } from "./lib/publicMirror";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE, easternDay } from "./lib/time";
+import { postNameFromSlug } from "./lib/consularReport";
 import { officeByCode } from "../src/lib/uscisOffices";
 
 /**
@@ -171,6 +174,7 @@ const timelineInput = v.object({
   premium: v.optional(v.union(v.boolean(), v.null())),
   i140Center: v.optional(v.union(v.string(), v.null())),
   fieldOffice: v.optional(v.union(v.string(), v.null())),
+  consulate: v.optional(v.union(v.string(), v.null())),
   i485Center: v.optional(v.union(v.string(), v.null())),
   i130FiledOn: v.optional(v.union(v.string(), v.null())),
   i130ApprovedOn: v.optional(v.union(v.string(), v.null())),
@@ -323,7 +327,7 @@ const openFigureDates = () => figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN
  * The self-reported fields of a row, every one written so an edit can clear it: the lib's one list (the National Visa
  * Center's steps in it only while their switch is on), and four beside it. Read at each call, so the switch is too.
  */
-const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, openFigureDates(), INTERVIEW_COVERED_OPEN, undefined, undefined, NOID_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
+const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, openFigureDates(), INTERVIEW_COVERED_OPEN, undefined, undefined, NOID_OPEN, CONSULATE_OPEN), "premium", "accountEvents", "contacts", "moreRfes", ...(PAPERS_OPEN ? (["papers"] as const) : [])] as const;
 
 /** A row from before reviews existed has no status until `backfillStatus` runs; it was public then, so it reads as approved. */
 const statusOf = (r: Doc<"communityTimelines">) => r.status ?? "approved";
@@ -371,7 +375,7 @@ export const save = internalMutation({
     const caseNumber = readCase(a.caseNumber);
     if (caseNumber === null) return { ok: false, message: "That isn't a PERM case number. Leave the box empty if the case has none." };
     if (!HEX64.test(a.editKeyHash) || !HEX64.test(a.ipHash)) return { ok: false, message: "Malformed request." };
-    const checked = checkTimeline(a.input, isoToday(), NVC_TIMELINE_OPEN, undefined, undefined, openFigureDates(), NOID_OPEN);
+    const checked = checkTimeline(a.input, isoToday(), NVC_TIMELINE_OPEN, undefined, undefined, openFigureDates(), NOID_OPEN, CONSULATE_OPEN);
     if (!checked.ok) return { ok: false, message: checked.message };
     const fields = checked.value;
     if (caseNumber !== undefined && fields.category !== undefined && !isPermCategory(fields.category)) {
@@ -681,6 +685,7 @@ const boardRowV = v.object({
   rfes: v.array(rowRfeV),
   office: v.union(v.string(), v.null()),
   center: v.union(v.string(), v.null()),
+  consulate: v.optional(v.string()),
   updates: updatesV,
 });
 
@@ -774,8 +779,11 @@ export const board = query({
     // A center is named on a row by the office's rule: once enough listed timelines name it.
     const perCenter = byPlace(ready, (r) => r.i485Center);
     const centerNamed = (code: string | undefined) => code !== undefined && peopleIn(perCenter.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
+    // And a consulate once CONSULATE_NAMED_AT people's timelines on this list name it, as the Privacy Policy promises.
+    const perConsulate = byPlace(ready, (r) => (CONSULATE_OPEN && r.route === "consular" ? r.consulate : undefined));
+    const consulateNamed = (slug: string | undefined) => slug !== undefined && peopleIn(perConsulate.get(slug) ?? []) >= CONSULATE_NAMED_AT;
     const onList = open ? ready.sort((x, y) => y._creationTime - x._creationTime).slice(0, BOARD_ROWS) : [];
-    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, openFigureDates(), undefined, NVC_ROW_OPEN, NOID_OPEN)));
+    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center), undefined, openFigureDates(), undefined, NVC_ROW_OPEN, NOID_OPEN, consulateNamed(r.consulate))));
     // What the counts read (countApart): the rows above one by one, every other timeline by fives.
     const said = onList.map((r) => asListed(asRecord(r)));
     const rest = all.filter((r) => !onList.includes(r)).map(asRecord);
@@ -883,6 +891,8 @@ const mergeRowV = v.object({
   premiumOn: v.optional(v.string()),
   i140Center: v.optional(v.string()),
   fieldOffice: v.optional(v.string()),
+  /** The consulate that has the case, for that consulate's own figures and nothing else (FIGURE_FIELDS in scripts/lib_reported_cases.py). */
+  consulate: v.optional(v.string()),
   permFiledOn: v.optional(v.string()),
   permCertifiedOn: v.optional(v.string()),
   i130FiledOn: v.optional(v.string()),
@@ -972,6 +982,7 @@ export const exportForMerge = internalQuery({
       premiumOn: r.premiumOn,
       i140Center: r.i140Center,
       fieldOffice: r.fieldOffice,
+      ...(CONSULATE_OPEN && r.route === "consular" && r.consulate ? { consulate: r.consulate } : {}),
       permFiledOn: r.permFiledOn,
       permCertifiedOn: r.permCertifiedOn,
       i130FiledOn: r.i130FiledOn,
@@ -1310,6 +1321,8 @@ const adminRowV = v.object({
   office: v.union(v.string(), v.null()),
   /** The service center that took the I-485 in, by name. */
   center: v.union(v.string(), v.null()),
+  /** The consulate that has the case, by name. */
+  consulate: v.optional(v.string()),
   category: v.union(v.string(), v.null()),
   country: v.union(v.string(), v.null()),
   route: v.union(v.string(), v.null()),
@@ -1384,6 +1397,7 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
     edited: r.editedAt !== undefined,
     office: ((code) => (code ? (officeByCode(code)?.name ?? code) : null))(r.fieldOffice ?? (AFTER_CARD_TIMELINES_OPEN ? r.afterOffice : undefined)),
     center: r.i485Center ? (officeByCode(r.i485Center)?.name ?? r.i485Center) : null,
+    ...(CONSULATE_OPEN && r.consulate ? { consulate: postNameFromSlug(r.consulate) } : {}),
     category: labelOf(ALL_CATEGORIES, r.category),
     country: labelOf(COUNTRIES, r.country),
     route: r.route ?? null,

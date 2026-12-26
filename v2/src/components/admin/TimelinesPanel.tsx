@@ -90,7 +90,7 @@ function TimelineCard({ r }: { r: Row }) {
   const firstReasonRef = useRef<HTMLButtonElement>(null);
   const about = (r.asylum
     ? [r.category, r.asylum.office ?? "No asylum office given", r.asylum.outcome]
-    : [r.office ?? "No office given", r.category, r.country, r.route === "consular" ? "consular" : null, r.applicant, r.interview, r.biometrics ? `biometrics: ${r.biometrics}` : null, r.premium ? "premium I-140" : null])
+    : [r.consulate ? `Consulate: ${r.consulate}` : (r.office ?? "No office given"), r.category, r.country, r.route === "consular" ? "consular" : null, r.applicant, r.interview, r.biometrics ? `biometrics: ${r.biometrics}` : null, r.premium ? "premium I-140" : null])
     .filter(Boolean)
     .join(", ");
   return (

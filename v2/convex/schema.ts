@@ -2002,6 +2002,8 @@ export default defineSchema({
     i140Center: v.optional(v.union(v.literal("nebraska"), v.literal("texas"), v.literal("other"))),
     /** The USCIS office holding the I-485: USCIS's three-letter code, one of src/lib/uscisOffices.json. */
     fieldOffice: v.optional(v.string()),
+    /** The consulate that has a case finishing abroad: its page's address segment, one of src/lib/consular/consulateCountries.ts. Every save refuses it while CONSULATE_OPEN is off. */
+    consulate: v.optional(v.string()),
     /** The service center that took the I-485 in: one of the six centers' codes (lib I485_CENTERS). */
     i485Center: v.optional(v.string()),
     /** A family-based case's I-130 (the relative's petition), filed and approved. */

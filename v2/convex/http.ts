@@ -9,7 +9,7 @@ import { ALERT_CATEGORIES, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_CO
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
 import { AFTER_CARD_TIMELINES_OPEN } from "./lib/afterCardTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "./lib/asylumTimeline";
-import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, figureDates, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, NOID_OPEN, MAX_PAPERS, NVC_TIMELINE_OPEN, PAPERS_OPEN, timelineTextFields, WORK_DETAILS_OPEN } from "./lib/communityTimeline";
+import { BIOMETRICS_OUTCOME_OPEN, CONSULATE_OPEN, CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, figureDates, I130_INTERVIEW_OPEN, INTERVIEW_COVERED_OPEN, INTERVIEW_FOR_OPEN, INTERVIEW_SCHEDULED_OPEN, MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, NOID_OPEN, MAX_PAPERS, NVC_TIMELINE_OPEN, PAPERS_OPEN, timelineTextFields, WORK_DETAILS_OPEN } from "./lib/communityTimeline";
 import { consulateListed, type ReportWire } from "./consularReports";
 import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
 import { auth } from "./auth";
@@ -3417,7 +3417,7 @@ http.route({
     // validates meaning. A field not in the list is dropped: the National Visa
     // Center's steps are, until their switch is on.
     const input: Record<string, string | boolean | null> = {};
-    for (const k of timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN, INTERVIEW_SCHEDULED_OPEN), INTERVIEW_COVERED_OPEN, undefined, undefined, NOID_OPEN)) {
+    for (const k of timelineTextFields(NVC_TIMELINE_OPEN, BIOMETRICS_OUTCOME_OPEN, WORK_DETAILS_OPEN, INTERVIEW_FOR_OPEN, figureDates(DENIED_DATES_OPEN, I130_INTERVIEW_OPEN, CONSULATE_STEPS_OPEN, INTERVIEW_SCHEDULED_OPEN), INTERVIEW_COVERED_OPEN, undefined, undefined, NOID_OPEN, CONSULATE_OPEN)) {
       const x = b[k];
       if (x === undefined || x === null || x === "") continue;
       if (typeof x !== "string" || x.length > 24) return json({ ok: false, message: "Malformed request." }, 400);

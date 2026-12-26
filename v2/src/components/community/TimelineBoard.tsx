@@ -26,6 +26,7 @@ import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { PhonePart } from "@/components/ui/phone-part";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { postNameFromSlug } from "@/lib/consular/postName";
 import { officeByCode } from "@/lib/uscisOffices";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { NOT_LISTED, accountCode, codeWithMeaning } from "@/lib/uscis/accountCodes";
@@ -392,6 +393,10 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
                 {/* Optional: a backend older than Nov 17 2026 sends no center. */}
                 {r.center && officeByCode(r.center) ? (
                   <span className="block text-sm text-muted-foreground">{`Taken in at the ${officeByCode(r.center)!.name}`}</span>
+                ) : null}{" "}
+                {/* Optional: only once enough listed timelines name it. */}
+                {r.consulate ? (
+                  <span className="block text-sm text-muted-foreground"><KeepWhole>{`At the consulate in ${postNameFromSlug(r.consulate)}`}</KeepWhole></span>
                 ) : null}{" "}
                 <FoldedFigures
                   wrap

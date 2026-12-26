@@ -214,6 +214,8 @@ describe("the share form posts the same body however it asks", () => {
       date(f.label, `2024-10-0${i + 1}`);
       next();
     }
+    pick("Which consulate has the case?", "ciudad-juarez");
+    next();
     tap("Held");
     date("Interview", "2025-09-10");
     date("Green card approved, or immigrant visa issued", "2025-09-12");
@@ -228,6 +230,7 @@ describe("the share form posts the same body however it asks", () => {
       {
         "applicant": "dependent",
         "category": "f2a",
+        "consulate": "ciudad-juarez",
         "country": "mexico",
         "ds260SubmittedOn": "2024-10-04",
         "greenCardOn": "2025-09-12",
