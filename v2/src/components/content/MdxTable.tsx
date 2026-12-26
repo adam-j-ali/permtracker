@@ -15,7 +15,7 @@ const inside = (part: Part | undefined): Part[] => partsOf(part?.props.children)
  */
 export function MdxTable({ children, ...props }: ComponentProps<"table">) {
   const [head, body] = partsOf(children);
-  const headers = inside(inside(head)[0]).map((cell) => textOf(cell).trim());
+  const headers = inside(inside(head)[0]).map((cell) => (cell.props.children === undefined ? "" : textOf(cell).trim()));
   const rows = inside(body);
   const stack = stacksOnPhone(headers.length, rows.map(inside), headers);
   const namesRows = headers[0] === "";
