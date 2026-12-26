@@ -17,6 +17,9 @@ const { signIn, lockOf, push, toastError, search, held, sendOn, refusal } = vi.h
   push: vi.fn(),
   toastError: vi.fn(),
 }));
+vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_KEEP_SIGNED_IN = "on";
+});
 
 vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signIn }), useAuthToken: () => held.token }));
 vi.mock("@/lib/auth/sendOn", async (real) => ({ ...(await real<typeof import("@/lib/auth/sendOn")>()), sendOn }));
@@ -46,6 +49,7 @@ vi.mock("@/lib/sentry", () => ({ captureError: vi.fn(), captureMessage: vi.fn(),
 import { REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
 import { AUTH_MAIL_NOT_SENT } from "@convex/lib/authMailGate";
 import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
+import { idleTimeLeft, startIdleClock } from "@/lib/auth/idleClock";
 import { noteSignInPress } from "@/lib/auth/signInFrom";
 import { LoginPageClient } from "../LoginPageClient";
 
@@ -69,6 +73,7 @@ beforeEach(() => {
   held.token = null;
   refusal.refused = false;
   sessionStorage.clear();
+  localStorage.clear();
 });
 
 describe("a browser that still holds a session", () => {
@@ -143,6 +148,25 @@ describe("a code email that didn't leave", () => {
     render(<LoginPageClient />);
     await trySignIn("person@example.com");
     expect(lastSaid()).toBe(AUTH_MAIL_NOT_SENT);
+  });
+});
+
+describe("the 30 minutes", () => {
+  it("start with the sign-in, whatever the last visit left", async () => {
+    startIdleClock(Date.now() - 60 * 60_000);
+    let done = () => {};
+    signIn.mockReturnValue(new Promise((resolve) => (done = () => resolve({ signingIn: true }))));
+    const { rerender } = render(<LoginPageClient />);
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
+    fireEvent.change(document.querySelector("#password")!, { target: { value: "a-long-enough-pass-1" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Sign in" }).closest("form")!);
+    await waitFor(() => expect(signIn).toHaveBeenCalled());
+    expect(idleTimeLeft(Date.now())).toBeLessThan(0);
+    held.token = `h.${btoa(JSON.stringify({ sub: "user|fresh" }))}.s`;
+    rerender(<LoginPageClient />);
+    expect(idleTimeLeft(Date.now())).toBeGreaterThan(29 * 60_000);
+    done();
+    await waitFor(() => expect(push).toHaveBeenCalled());
   });
 });
 

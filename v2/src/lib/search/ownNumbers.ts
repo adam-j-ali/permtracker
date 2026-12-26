@@ -17,6 +17,7 @@
  * part framed inside another site's page (/embed/) never asks.
  */
 
+import { timeIsUp } from "@/lib/auth/idleClock";
 import { browserStore, type KeyValueStore } from "@/lib/caseWatchMemory";
 
 /** Where a page asks for the numbers. */
@@ -71,9 +72,10 @@ export function markSignedIn(store: KeyValueStore | null = browserStore()): void
   }
 }
 
+/** Whether this browser's reader is signed in, as far as a page with no session can tell. */
 export function hasSignedInMark(store: KeyValueStore | null = browserStore()): boolean {
   try {
-    return store?.getItem(SIGNED_IN_MARK) === "1";
+    return store?.getItem(SIGNED_IN_MARK) === "1" && !timeIsUp(Date.now(), undefined, store);
   } catch {
     return false;
   }

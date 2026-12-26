@@ -69,6 +69,64 @@ describe("a signed-in tab and its session", () => {
     expect(went).toHaveBeenCalledExactlyOnceWith("/login?out=idle&next=%2Fcalendar");
   });
 
+  describe("the app opened again after it was closed", () => {
+    /** The tab closed, and the app opened that much later in the same browser. */
+    const openedAfter = async (ms: number) => {
+      const { unmount } = render(page());
+      await pass(1000);
+      unmount();
+      sleep(ms);
+      render(page());
+      await pass(100);
+    };
+
+    it("signs out once 30 minutes have passed with nobody here, saying why and coming back to the page", async () => {
+      await openedAfter(5 * 60 * MIN);
+      expect(auth.signOut).toHaveBeenCalledTimes(1);
+      expect(went).toHaveBeenCalledExactlyOnceWith("/login?out=idle&next=%2Fcalendar");
+      // A mouse moved meanwhile doesn't bring it back.
+      await act(async () => void fireEvent.pointerMove(window));
+      expect(went).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens before that, with 30 minutes from the opening", async () => {
+      await openedAfter(29 * MIN);
+      await pass(27 * MIN);
+      expect(auth.signOut).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+
+    it("opens for a new sign-in, however long ago the last one was here", async () => {
+      const { unmount } = render(page());
+      unmount();
+      sleep(5 * 60 * MIN);
+      auth.token = tokenFor("s2");
+      render(page());
+      await pass(27 * MIN);
+      expect(auth.signOut).not.toHaveBeenCalled();
+    });
+
+    it("opens where only the time was kept, as every browser is on the day this starts", async () => {
+      localStorage.setItem(IDLE_CLOCK_KEY, String(Date.now() - 5 * 60 * MIN));
+      render(page());
+      await pass(100);
+      expect(auth.signOut).not.toHaveBeenCalled();
+    });
+
+    it("opens on a device asked to stay signed in, and never for the admin account", async () => {
+      server.admin = false;
+      askToKeep(true);
+      await openedAfter(5 * 60 * MIN);
+      expect(auth.signOut).not.toHaveBeenCalled();
+      server.admin = true;
+      sleep(5 * 60 * MIN);
+      render(page());
+      await pass(100);
+      expect(auth.signOut).toHaveBeenCalledTimes(1);
+      server.admin = false;
+    });
+  });
+
   describe("a device asked to stay signed in", () => {
     beforeEach(() => {
       server.admin = false;
