@@ -138,8 +138,11 @@ export const FORM_FACTS: Readonly<Record<string, FormFacts>> = {
     edition: edition("i-129", "09/09/26"),
     fee: fee(
       97264,
-      [{ what: "An H-1B petition", paper: S.i129H1bPaper, online: S.i129H1bOnline }],
-      "Other classifications have their own fees, and most employers add the Asylum Program Fee.",
+      [
+        { what: "An H-1B petition", paper: S.i129H1bPaper, online: S.i129H1bOnline },
+        { what: "An H-1B petition from a small employer or a nonprofit", paper: S.i129H1bSmall, online: S.i129H1bSmall },
+      ],
+      "An H-1B petition adds a training fee, a fraud fee and, for most employers, the Asylum Program Fee. Other classifications have their own fees.",
     ),
     whereToFile: filing("i-129", "/i-129-addresses", "USCIS's filing addresses for the I-129"),
     checklist: checklist("/i-129Checklist"),
