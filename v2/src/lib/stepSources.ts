@@ -63,6 +63,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/consular-posts#interview": { exempt: "a section of /consular-posts that opens a consulate's page, which shows both sources" },
   "/perm-denial-risk": { exempt: "outcomes by employer and job, not how long a step takes" },
   "/perm-rfi-audit": { groups: ["perm"], reported: true },
+  "/tools/which-uscis-form": { exempt: "names the form to file, not how long a step takes" },
   "/tools/rfi-deadline": { exempt: "a deadline from the date on DOL's letter" },
   // I-140
   "/uscis-processing-times": { groups: ["i140", "i485"], reported: true },

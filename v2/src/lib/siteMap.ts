@@ -104,6 +104,7 @@ export type DataSection =
   | "calculators"
   | "green-card-timeline"
   | "which-green-card"
+  | "which-uscis-form"
   | "self-petition"
   | "uscis-decisions"
   | "immigration-courts"
@@ -261,6 +262,8 @@ export const SECTIONS: DataNavSection[] = [
   // Approved I-140s waiting for a visa number are the line itself (moved Dec 9 2026, when the I-140 group took the NIW
   // page at its ten).
   s("awaiting-visa", "Visa availability", "I-140s awaiting a visa", "/i140-awaiting-visa"),
+  // Every step files a form; it sits with the step where the person files the most of them, and "Your case" is full.
+  t("which-uscis-form", "I-485", "Which USCIS form do I need", "/tools/which-uscis-form", "A few questions, then the form and its fee."),
   s("i485-offices", "I-485", "I-485 by field office", "/i485-by-field-office"),
   s("i485-time", "I-485", "I-485 processing time", "/uscis-processing-times/i-485"),
   s("ead-time", "I-485", "I-765 processing time", "/uscis-processing-times/i-765"),

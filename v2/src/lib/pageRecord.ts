@@ -738,6 +738,14 @@ export const PAGE_RECORD: readonly PageRecord[] = [
       "A few questions (sponsor, the job's minimum requirement, the person's qualifications, five statements) matched against 8 CFR 204.5's definitions and USCIS's national interest waiver test: which of EB-1A, EB-1B, EB-1C, EB-2, the EB-2 waiver, EB-3 and EB-3 Other Workers could apply, and what each needs. It's general information and isn't legal advice.",
   },
   {
+    path: "/tools/which-uscis-form",
+    sitemap: 142,
+    card: "which-uscis-form",
+    llms: "data",
+    about:
+      "Up to four short questions (what you want to do, where you are, who files) end on the USCIS form's name, what it's for, who files it, its fee from USCIS's fee schedule, and USCIS's own page: green card through a job or family, work permit, travel document, temporary status, replacing a green card, citizenship, asylum, TPS, DACA, appeals and hearings. Where the answer turns on facts it doesn't ask, it says so.",
+  },
+  {
     path: "/self-petition",
     sitemap: 17,
     card: "self-petition",

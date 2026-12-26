@@ -229,6 +229,22 @@
   "mask": "figures"
  },
  {
+  "slug": "which-uscis-form",
+  "path": "/tools/which-uscis-form",
+  "title": "Which USCIS form do I need",
+  "label": "Up to four short questions, then the form, who files it and its fee.",
+  "shot": "which-uscis-form.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   1024
+  ],
+  "fromEl": "section[data-answer] .object",
+  "above": 24,
+  "css": "main header, nav[aria-label=Breadcrumb]{display:none!important}"
+ },
+ {
   "slug": "which-green-card",
   "path": "/tools/which-green-card",
   "title": "Which green card fits",
