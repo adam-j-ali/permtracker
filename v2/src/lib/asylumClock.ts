@@ -47,9 +47,9 @@ export const ANNUAL_FEE = { dollars: 105, fiscalYear: 2027, setOn: "2026-10-01",
  * (Aug 21 2026). H.R. 1 set the first $100 for fiscal year 2025. All read on Dec 26 2026.
  */
 export const ANNUAL_FEE_HISTORY = [
-  { dollars: 105, uscis: "2026-10-16", court: "2026-10-01" },
-  { dollars: 102, uscis: "2026-01-01", court: "2026-02-01" },
-  { dollars: 100, uscis: null, court: null },
+  { amount: ANNUAL_FEE.dollars, uscis: ANNUAL_FEE.from, court: "2026-10-01" },
+  { amount: 102, uscis: "2026-01-01", court: "2026-02-01" },
+  { amount: 100, uscis: null, court: null },
 ] as const;
 
 /** Where each fee is paid. Both pages read on Dec 26 2026. */
