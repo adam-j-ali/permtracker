@@ -54,6 +54,9 @@ export function noteActivity(now: number, store: KeyValueStore | null = browserS
   if (left > 0 && (left <= IDLE_LIMIT_MS - WRITE_GAP_MS || lastActive(store) > now)) startIdleClock(now, store);
 }
 
+/** How long since anyone did something in this browser. */
+export const idleFor = (now: number, store: KeyValueStore | null = browserStore()): number => IDLE_LIMIT_MS - idleTimeLeft(now, store);
+
 /** What counts as doing something. Captured, so a scroll inside a table or a dialog counts as well. */
 const ACTIVITY = ["pointerdown", "pointermove", "keydown", "scroll", "touchmove", "wheel"] as const;
 const LISTEN = { passive: true, capture: true } as const;

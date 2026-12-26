@@ -1,12 +1,14 @@
 "use client";
 
 import { useAuthToken } from "@convex-dev/auth/react";
-import { useMutation } from "convex/react";
-import { useCallback, useEffect, useRef } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api } from "@convex/_generated/api";
 import { useIdleClock } from "@/hooks/useIdleClock";
 import { useLeave } from "@/hooks/useLeave";
+import { idleFor } from "@/lib/auth/idleClock";
+import { keepsSession, stopKeeping } from "@/lib/auth/keepSignedIn";
 import { currentPage, loginHrefFor } from "@/lib/auth/returnTo";
 import { dropSignOutNote, OUT_PARAM, reasonForLostSession, sessionOf, signOutNote } from "@/lib/auth/signedOut";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
@@ -22,7 +24,8 @@ const MOST_TRIES = 3;
 
 /**
  * Keeps a signed-in tab honest about its session, in the app's layout:
- * - 30 minutes without activity in any tab signs the person out, after a two-minute warning (useIdleClock);
+ * - 30 minutes without activity in any tab signs the person out, after a two-minute warning (useIdleClock),
+ *   unless they ticked "Keep me signed in" for this session (keepSignedIn.ts), which never holds for the admin account;
  * - a session ended somewhere else (another tab, a password reset, a locked account) takes this tab to sign-in with the
  *   reason, and back to the same page after. The library drops the token only once a session is truly over;
  * - a sign-out that had no connection is finished on the next load, before anything of the account shows.
@@ -35,6 +38,13 @@ export function SessionKeeper() {
   const session = useRef<string | null>(null);
   const wasIn = useRef(false);
   const signedIn = token !== null && leavingWhy === null;
+  const [asked, setAsked] = useState(false);
+  // Until the server has said it isn't the admin's account, the 30 minutes count.
+  const admin = useQuery(api.users.isAdmin, asked && signedIn ? {} : "skip");
+  const kept = asked && admin?.isAdmin === false;
+  useEffect(() => {
+    if (admin?.isAdmin) stopKeeping();
+  }, [admin]);
 
   useEffect(() => {
     if (leavingWhy) return;
@@ -43,6 +53,7 @@ export function SessionKeeper() {
       const isNew = held !== session.current;
       session.current = held;
       wasIn.current = true;
+      if (isNew) setAsked(keepsSession(held));
       const note = signOutNote();
       if (!isNew || !held || note?.session !== held) return;
       if (note.tries < MOST_TRIES) {
@@ -56,6 +67,7 @@ export function SessionKeeper() {
     if (!wasIn.current) return;
     wasIn.current = false;
     const out = reasonForLostSession(session.current, signOutNote());
+    stopKeeping();
     // What's half-typed stays in this tab for the same person, whichever way the session ended (lib/forms/caseDraft.ts).
     beginSignOut("idle");
     window.location.assign(loginHrefFor(currentPage(), { [OUT_PARAM]: out }));
@@ -70,13 +82,16 @@ export function SessionKeeper() {
 
   useEffect(() => {
     if (!signedIn) return;
-    const beat = () => void inBackground(recordActivity()).catch(() => {});
+    // A tab kept open for days isn't use: only something done since the last beat is.
+    const beat = () => {
+      if (!kept || idleFor(Date.now()) <= HEARTBEAT_MS) void inBackground(recordActivity()).catch(() => {});
+    };
     beat();
     const every = setInterval(beat, HEARTBEAT_MS);
     return () => clearInterval(every);
-  }, [signedIn, recordActivity]);
+  }, [signedIn, kept, recordActivity]);
 
-  const { secondsLeft, stay } = useIdleClock({ enabled: signedIn, onOver: useCallback(() => void leave("idle"), [leave]) });
+  const { secondsLeft, stay } = useIdleClock({ enabled: signedIn, kept, onOver: useCallback(() => void leave("idle"), [leave]) });
 
   return <SessionBox secondsLeft={secondsLeft} leaving={leavingWhy} onStay={stay} onSignOut={() => void leave("chosen")} />;
 }

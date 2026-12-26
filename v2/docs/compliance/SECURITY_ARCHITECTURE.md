@@ -8,6 +8,7 @@
 - Passwords hashed by auth provider (never stored in plaintext)
 - Session tokens managed by Convex Auth (HttpOnly cookies)
 - 30-minute inactivity timeout with 2-minute warning (OWASP ASVS 4.0.3 requirement 3.3.2, Level 2: "12 hours or 30 minutes of inactivity"; 15 minutes until Sep 29 2026)
+- "Keep me signed in on this device" (`src/lib/auth/keepSignedIn.ts`, off until its build switch is on): never ticked for the person, held for one session, at most 30 days from the sign-in (the auth library's own limit), never for the admin account. A ticked device meets 3.3.2 at Level 1 ("30 days"), not Level 2
 - Multi-tab sync via BroadcastChannel + localStorage
 
 ### MFA Status

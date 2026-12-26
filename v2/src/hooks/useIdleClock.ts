@@ -11,8 +11,10 @@ import { IDLE_CLOCK_KEY, IDLE_WARNING_MS, idleTimeLeft, noteActivity, onActivity
  *
  * While the warning shows, only its own buttons answer it here: a nudged mouse doesn't. Doing something in another tab
  * does, and so does coming back to this one before the time is up.
+ *
+ * `kept` (src/lib/auth/keepSignedIn.ts): activity is still noted, and the time is never up.
  */
-export function useIdleClock({ enabled, onOver }: { enabled: boolean; onOver: () => void }): { secondsLeft: number | null; stay: () => void } {
+export function useIdleClock({ enabled, kept = false, onOver }: { enabled: boolean; kept?: boolean; onOver: () => void }): { secondsLeft: number | null; stay: () => void } {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const over = useRef(onOver);
   useEffect(() => {
@@ -22,6 +24,11 @@ export function useIdleClock({ enabled, onOver }: { enabled: boolean; onOver: ()
 
   useEffect(() => {
     if (!enabled) return;
+    if (kept) {
+      const doing = () => startIdleClock(Date.now());
+      doing();
+      return onActivity(doing);
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     let warned = false;
     const read = () => {
@@ -67,7 +74,7 @@ export function useIdleClock({ enabled, onOver }: { enabled: boolean; onOver: ()
       window.removeEventListener("storage", elsewhere);
       setSecondsLeft(null);
     };
-  }, [enabled]);
+  }, [enabled, kept]);
 
   const stay = useCallback(() => {
     // Pressed in the last second or after it: the time was up first.
