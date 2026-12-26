@@ -14,6 +14,7 @@
  */
 
 import { formatShareOf } from "@convex/lib/format";
+import { MIN_DECIDED_FOR_BAND_RATE } from "@/lib/wageLadder";
 import { PhonePart } from "@/components/ui/phone-part";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { deniedShareOfDecisions } from "@convex/lib/approval";
@@ -283,6 +284,11 @@ export default async function PermDenialRiskPage() {
           };
     })
     .filter((r): r is RateRow => r !== null);
+  // Named over the same population floor the ranked chart starts at, so the line and the chart agree.
+  const highest = (ranked: RateRow[]) =>
+    ranked.filter((r) => r.decided >= MIN_DECIDED_FOR_BAND_RATE).reduce<RateRow | null>((a, b) => (a && a.rate >= b.rate ? a : b), null);
+  const worstOccupation = highest(occupationRows);
+  const worstState = highest(stateRows);
   const stateKeys = (stats?.byState ?? []).filter((s) => denialRate(s.certified, s.denied) !== null).map((s) => s.state);
 
   const flagViews = {
@@ -670,8 +676,8 @@ export default async function PermDenialRiskPage() {
           </section>
 
           {occupationRows.length > 0 ? (
-            <PhonePart title="By occupation" line={`Denial rates for the ${occupationRows.length} occupations with the most cases.`} className="mt-10 sm:mt-0">
-              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <PhonePart shutOn="both" title="By occupation" line={worstOccupation ? `Highest: ${worstOccupation.label}, ${worstOccupation.rate}% denied.` : `Denial rates for the ${occupationRows.length} occupations with the most cases.`} className="mt-10">
+              <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
               <section id="jobs" className="mt-12">
                 <h2 className={SECTION_TITLE}>By occupation</h2>{" "}
                 <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -709,8 +715,8 @@ export default async function PermDenialRiskPage() {
           ) : null}
 
           {stateRows.length > 0 ? (
-            <PhonePart row title="By worksite state" line={`Denial rates for ${stateRows.length} states and territories.`} className="sm:mt-0">
-              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <PhonePart row shutOn="both" title="By worksite state" line={worstState ? `Highest: ${worstState.label}, ${worstState.rate}% denied.` : `Denial rates for ${stateRows.length} states and territories.`}>
+              <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
               <section id="states" className="mt-12">
                 <h2 className={SECTION_TITLE}>By worksite state</h2>{" "}
                 <p className="mt-2 max-w-2xl text-base text-muted-foreground">
@@ -745,8 +751,8 @@ export default async function PermDenialRiskPage() {
             </PhonePart>
           ) : null}{" "}
           {outcomeDays.length > 0 ? (
-            <PhonePart row title="How long those answers took" line="Days from filing to the answer, for certified and denied cases." className="sm:mt-0">
-              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <PhonePart row shutOn="both" title="How long those answers took" line={`Half of the ${outcomeDays.map((r) => `${r.status} cases had their answer within ${r.p50.toLocaleString("en-US")} days`).join(", and half of the ")}.`}>
+              <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
                 <OutcomeDaysSection rows={outcomeDays} />
               </div>
             </PhonePart>

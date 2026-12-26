@@ -239,11 +239,12 @@ export default async function I140AwaitingVisaPage() {
 
           {awaiting.previous ? (
             <PhonePart
+              shutOn="both"
               title="What moved since the last count"
               line={totalMove ? `The whole count went from ${n(totalMove.from)} to ${n(totalMove.to)}.` : "Which categories and countries rose or fell."}
-              className="mt-10 sm:mt-0"
+              className="mt-10"
             >
-              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>figure>div:first-of-type]:sr-only">
+              <div className="[&>section]:mt-4 [&>section>figure>div:first-of-type]:sr-only">
               <section id="movement" className="mt-12 scroll-mt-24">
                 <FigurePlate
                   title="What moved since the last count"
@@ -324,8 +325,8 @@ export default async function I140AwaitingVisaPage() {
       )}
 
       {classCountry && indiaYears.length > 0 ? (
-        <PhonePart row title="I-140 petitions by the year filed" line={`India against all countries, FY${indiaYears[0]!.fy} to FY${indiaYears[indiaYears.length - 1]!.fy}.`} className="sm:mt-0">
-          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>figure>div:first-of-type]:sr-only">
+        <PhonePart row shutOn="both" title="I-140 petitions by the year filed" line={`India against all countries, FY${indiaYears[0]!.fy} to FY${indiaYears[indiaYears.length - 1]!.fy}.`}>
+          <div className="[&>section]:mt-4 [&>section>figure>div:first-of-type]:sr-only">
           <section id="by-year" className="mt-12 scroll-mt-24">
             <FigurePlate
               title="I-140 petitions by the year filed"
@@ -476,7 +477,7 @@ export default async function I140AwaitingVisaPage() {
         </ul>
       </section>
 
-      <StepBothSources here="/i140-awaiting-visa" groups={["i140"]} foldOnPhone />{" "}
+      <StepBothSources here="/i140-awaiting-visa" groups={["i140"]} foldOnPhone foldOnWide />{" "}
       <PageBasics title="More questions"
         page="i140-awaiting-visa"
         figures={{
