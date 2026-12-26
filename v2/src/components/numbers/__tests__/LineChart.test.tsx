@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { LineChart } from "../LineChart";
+import { LineChart, datesThatFit } from "../LineChart";
 
 const points = [
   { date: "2026-10-25", value: 81727 },
@@ -27,5 +27,21 @@ describe("LineChart", () => {
     expect(container.querySelectorAll("circle")).toHaveLength(0);
     const one = render(<LineChart points={points.slice(0, 1)} label="L" noun="cases" />);
     expect(one.container.innerHTML).toBe("");
+  });
+});
+
+describe("the dates under a line chart", () => {
+  const months = ["December 2023", "March 2024", "September 2024", "April 2025", "September 2026"];
+  const name = (i: number) => months[i]!;
+
+  it("names fewer dates as the plot narrows, and always both ends", () => {
+    expect(datesThatFit(5, 5, 60, name).at).toEqual([0, 1, 2, 3, 4]);
+    expect(datesThatFit(5, 5, 24, name).at).toEqual([0, 2, 4]);
+    expect(datesThatFit(5, 5, 16, name).at).toEqual([0, 4]);
+  });
+
+  it("stacks the two ends where they can't share a line", () => {
+    const { at, name: words } = datesThatFit(5, 5, 11, name);
+    expect(at.map(words)).toEqual(["December\n2023", "September\n2026"]);
   });
 });

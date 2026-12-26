@@ -98,7 +98,6 @@ function Week({ week }: { week: NonNullable<GoogleSearch["week"]> }) {
                   points={s.days.map((d) => ({ date: d.day, value: d[count] }))}
                   label={`${s.title}: ${noun} by day`}
                   noun={noun}
-                  surface="card"
                 />
               )}
             </div>

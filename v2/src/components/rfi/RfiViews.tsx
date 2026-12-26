@@ -31,5 +31,5 @@ export function StageMonthsView({ cohorts, statuses, now }: { cohorts: StageCoho
 export function PackedLine({ series, label }: { series: PackedSeries; label: string }) {
   const start = series.from ? dayNumber(series.from) : 0;
   const points = series.values.map((value, i) => ({ date: dayFromNumber(start + series.at[i]!), value }));
-  return <LineChart className="mt-3" points={points} label={label} noun="cases" surface="card" xTicks={4} />;
+  return <LineChart className="mt-3" points={points} label={label} noun="cases" xTicks={4} />;
 }

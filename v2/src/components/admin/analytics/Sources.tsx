@@ -46,7 +46,7 @@ export function Sources({ growth, google }: { growth: Growth; google: readonly G
             {g.points.length < 2 ? (
               <p className="mt-2 text-base text-muted-foreground">Waiting for Google&apos;s figures.</p>
             ) : (
-              <LineChart className="mt-2" points={g.points} label={`${g.title} by day`} noun={g.noun} surface="card" />
+              <LineChart className="mt-2" points={g.points} label={`${g.title} by day`} noun={g.noun} />
             )}
           </div>
         ))}
