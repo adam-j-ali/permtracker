@@ -58,14 +58,14 @@ export function SortableHeader<T>({
               <th
                 scope="col"
                 aria-sort={active ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
-                className={"p-0 text-sm font-bold " + (c.numeric ? "max-sm:align-bottom sm:whitespace-nowrap" : "whitespace-nowrap")}
+                className={"p-0 text-sm font-bold " + (c.fold === "narrow" ? "max-[359px]:hidden " : c.fold ? "max-sm:hidden " : "") + (c.numeric ? "align-bottom" : "whitespace-nowrap")}
               >
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={() => onSort(c.key)}
                   className={
-                    "flex min-h-[44px] w-full items-center gap-1 px-3 py-3 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary " +
+                    "flex min-h-[44px] w-full items-center gap-1 px-3 py-3 max-sm:px-2 underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:no-underline disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary " +
                     (c.numeric ? "flex-row-reverse text-right " : "text-left ") +
                     (active ? "underline" : "")
                   }

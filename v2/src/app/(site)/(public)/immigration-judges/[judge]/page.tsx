@@ -15,6 +15,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FigurePlate } from "@/components/tools/FigurePlate";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { LinePicture } from "@/components/tools/LinePicture";
 import { ShareLine } from "@/components/updates/ShareLine";
@@ -224,36 +225,36 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           className="mt-10"
         >
           <ScrollBox cue label={`Each fiscal year's outcomes for Judge ${j.display}`} className="border-t-2 border-[var(--object-border)] bg-card">
-            <table className="w-full min-w-[640px] text-left text-base">
+            <table className="w-full text-left text-base max-[359px]:text-sm sm:min-w-[640px]">
               <thead className="border-b-2 border-border bg-sage">
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-bold">Fiscal year{" "}</th>
-                  <th scope="col" className="px-3 py-2 text-right font-bold">Decisions{" "}</th>
-                  <th scope="col" className="px-3 py-2 text-right font-bold">Ordered removed{" "}</th>
-                  <th scope="col" className="px-3 py-2 text-right font-bold">Relief or protection{" "}</th>
-                  <th scope="col" className="px-3 py-2 text-right font-bold">Voluntary departure{" "}</th>
-                  <th scope="col" className="px-3 py-2 text-right font-bold">Removed in absentia{" "}</th>
+                  <th scope="col" className="px-3 py-2 max-sm:px-2 font-bold">Fiscal year{" "}</th>
+                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold">Decisions{" "}</th>
+                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold">Ordered removed{" "}</th>
+                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold max-sm:hidden">Relief or protection{" "}</th>
+                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold max-sm:hidden">Voluntary departure{" "}</th>
+                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold max-sm:hidden">Removed in absentia{" "}</th>
                 </tr>
               </thead>
-              <tbody className="tabular-nums">
+              <tbody className="tabular-nums max-sm:[&_td]:align-top">
                 {allYears ? (
                   <tr className="border-b-2 border-border bg-tint font-bold">
-                    <th scope="row" className="px-3 py-2">All these years{" "}</th>
-                    <td className="px-3 py-2 text-right font-mono">{formatInt(allYears.decisions)}{" "}</td>
-                    <td className="px-3 py-2 text-right font-mono">{shareCell(allYears.removed)}{" "}</td>
-                    <td className="px-3 py-2 text-right font-mono">{shareCell(allYears.reliefOrProtection)}{" "}</td>
-                    <td className="px-3 py-2 text-right font-mono">{shareCell(allYears.voluntaryDeparture)}{" "}</td>
-                    <td className="px-3 py-2 text-right font-mono">{shareCell(allYears.inAbsentia)}{" "}</td>
+                    <th scope="row" className="px-3 py-2 max-sm:px-2 max-sm:align-top min-[360px]:max-sm:w-3/5">All these years{" "}<FoldedFigures wrap items={outcomeFigures(allYears)} /></th>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{formatInt(allYears.decisions)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{shareCell(allYears.removed)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(allYears.reliefOrProtection)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(allYears.voluntaryDeparture)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(allYears.inAbsentia)}{" "}</td>
                   </tr>
                 ) : null}
                 {yearShares.map((y) => (
                   <tr key={y.fy} className="border-b border-border last:border-b-0">
-                    <th scope="row" className="px-3 py-2 font-normal">{`FY${y.fy}`}{" "}</th>
-                    <td className="px-3 py-2 text-right font-mono">{formatInt(y.decisions)}{" "}</td>
-                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.removed)}{" "}</td>
-                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.reliefOrProtection)}{" "}</td>
-                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.voluntaryDeparture)}{" "}</td>
-                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.inAbsentia)}{" "}</td>
+                    <th scope="row" className="px-3 py-2 max-sm:px-2 font-normal max-sm:align-top min-[360px]:max-sm:w-3/5">{`FY${y.fy}`}{" "}<FoldedFigures wrap items={outcomeFigures(y)} /></th>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{formatInt(y.decisions)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{shareCell(y.removed)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(y.reliefOrProtection)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(y.voluntaryDeparture)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(y.inAbsentia)}{" "}</td>
                   </tr>
                 ))}
               </tbody>
@@ -270,24 +271,24 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           className="mt-10"
         >
           <ScrollBox cue label={`Asylum applications decided by Judge ${j.display}, by fiscal year`} className="border-t-2 border-[var(--object-border)] bg-card">
-            <table className="w-full min-w-[520px] text-left text-base">
+            <table className="w-full text-left text-base max-[359px]:text-sm sm:min-w-[520px]">
               <thead className="border-b-2 border-border bg-sage">
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-bold">Fiscal year{" "}</th>
-                  <th scope="col" className="px-3 py-2 text-right font-bold">Decided{" "}</th>
-                  <th scope="col" className="px-3 py-2 text-right font-bold">Asylum granted{" "}</th>
-                  <th scope="col" className="px-3 py-2 text-right font-bold">Other relief{" "}</th>
-                  <th scope="col" className="px-3 py-2 text-right font-bold">Denied{" "}</th>
+                  <th scope="col" className="px-3 py-2 max-sm:px-2 font-bold">Fiscal year{" "}</th>
+                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold">Decided{" "}</th>
+                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold">Asylum granted{" "}</th>
+                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold max-sm:hidden">Other relief{" "}</th>
+                  <th scope="col" className="px-3 py-2 max-sm:px-2 text-right font-bold max-sm:hidden">Denied{" "}</th>
                 </tr>
               </thead>
-              <tbody className="tabular-nums">
+              <tbody className="tabular-nums max-sm:[&_td]:align-top">
                 {asylum.map((y) => (
                   <tr key={y.fy} className={y.fy === "all" ? "border-b-2 border-border bg-tint font-bold" : "border-b border-border last:border-b-0"}>
-                    <th scope="row" className={y.fy === "all" ? "px-3 py-2" : "px-3 py-2 font-normal"}>{y.fy === "all" ? "All these years" : `FY${y.fy}`}{" "}</th>
-                    <td className="px-3 py-2 text-right font-mono">{formatInt(y.decided)}{" "}</td>
-                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.granted)}{" "}</td>
-                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.otherRelief)}{" "}</td>
-                    <td className="px-3 py-2 text-right font-mono">{shareCell(y.denied)}{" "}</td>
+                    <th scope="row" className={y.fy === "all" ? "px-3 py-2 max-sm:px-2" : "px-3 py-2 max-sm:px-2 font-normal"}>{y.fy === "all" ? "All these years" : `FY${y.fy}`}{" "}<FoldedFigures wrap items={[{ key: "other", label: "Other relief", value: shareCell(y.otherRelief) }, { key: "denied", label: "Denied", value: shareCell(y.denied) }]} /></th>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{formatInt(y.decided)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{shareCell(y.granted)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(y.otherRelief)}{" "}</td>
+                    <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(y.denied)}{" "}</td>
                   </tr>
                 ))}
               </tbody>
@@ -339,6 +340,15 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
       <DataProvenance datasets={["eoir-courts"]} className="mt-10" />
     </div>
   );
+}
+
+/** What a phone prints under a year's row: the outcomes its columns leave out. */
+function outcomeFigures(y: { reliefOrProtection: number | null; voluntaryDeparture: number | null; inAbsentia: number | null }) {
+  return [
+    { key: "relief", label: "Relief or protection", value: shareCell(y.reliefOrProtection) },
+    { key: "voluntary", label: "Voluntary departure", value: shareCell(y.voluntaryDeparture) },
+    { key: "absentia", label: "Removed in absentia", value: shareCell(y.inAbsentia) },
+  ];
 }
 
 /** A share for a table cell, or "Too few" under the floor. */
