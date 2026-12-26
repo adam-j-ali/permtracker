@@ -55,7 +55,7 @@ export const H1B_TRANSFER_STEPS: readonly TransferStep[] = [
     id: "papers",
     who: "you",
     title: "Prove you kept your status",
-    text: "Your last two pay stubs, your W‑2, your I-94, your passport and your I-797 approval notice. The new employer also sends evidence that you're qualified for the job, and a copy of any license or other official permission the job needs in your state.",
+    text: "Your last two pay stubs, your W-2, your I-94, your passport and your I-797 approval notice. The new employer also sends evidence that you're qualified for the job, and a copy of any license or other official permission the job needs in your state.",
     sources: [
       { label: "I-129 instructions (PDF)", href: INSTRUCTIONS },
       { label: "USCIS's checklist for the I-129", href: "https://www.uscis.gov/i-129Checklist" },
