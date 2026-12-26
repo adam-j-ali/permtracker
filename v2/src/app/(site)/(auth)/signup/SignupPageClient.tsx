@@ -60,6 +60,7 @@ import { charLimitMessage } from "@/components/ui/char-limit";
 import { authRateLimitText } from "@/lib/auth/rateLimitText";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
+import { RefusedCode, useRefusedCode } from "@/components/auth/RefusedCode";
 import { afterSignIn } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { SignupLine } from "@/components/auth/SignupPicture";
@@ -146,6 +147,13 @@ export function SignupPageClient() {
 
   // Verification step only needs the email
   const [verificationEmail, setVerificationEmail] = useState("");
+  const sentCode = useRefusedCode(step === "verification");
+  const changeAddress = () => {
+    setPassword("");
+    setPasswordTouched(false);
+    sentCode.toEmailBox();
+    setStep("credentials");
+  };
 
   // Derived validation state
   const emailValidation = validateEmailValue(email, emailTouched);
@@ -261,6 +269,7 @@ export function SignupPageClient() {
       // The server refuses a new password account without the one-time pass
       // the check just returned (convex/lib/turnstilePass.ts).
       if (turnstilePass) formData.set("turnstilePass", turnstilePass);
+      formData.set("codeKey", sentCode.newKey());
 
       setVerificationEmail(email);
       const result = await signIn("password", formData);
@@ -417,10 +426,14 @@ export function SignupPageClient() {
           </h1>
         </CardHeader>
         <CardContent className="space-y-6">
-          <p className="text-base leading-relaxed text-muted-foreground">
-            We&apos;ve sent a 12-character verification code to{" "}
-            <span className="font-semibold text-foreground">{verificationEmail}</span>
-          </p>
+          {sentCode.refused ? (
+            <RefusedCode address={verificationEmail} onChangeAddress={changeAddress} />
+          ) : (
+            <p className="text-base leading-relaxed text-muted-foreground">
+              We&apos;ve sent a 12-character verification code to{" "}
+              <span className="font-semibold text-foreground">{verificationEmail}</span>
+            </p>
+          )}
 
           <form onSubmit={handleVerificationSubmit} className="space-y-5">
             <input type="hidden" name="email" value={verificationEmail} />
@@ -451,6 +464,7 @@ export function SignupPageClient() {
 
             <Button
               type="submit"
+              variant={sentCode.refused ? "outline" : "default"}
               className="w-full"
               loading={isLoading}
               loadingText="Verifying..."
@@ -459,15 +473,17 @@ export function SignupPageClient() {
             </Button>
           </form>
 
-          <div className="pt-4 text-center border-t-2 border-border">
-            <button
-              onClick={() => setStep("credentials")}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
-            >
-              <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
-              Back to signup
-            </button>
-          </div>
+          {!sentCode.refused && (
+            <div className="pt-4 text-center border-t-2 border-border">
+              <button
+                onClick={() => setStep("credentials")}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold hover:text-primary-text hover:underline hover:underline-offset-4 transition-colors"
+              >
+                <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
+                Back to signup
+              </button>
+            </div>
+          )}
         </CardContent>
       </Card>
     );
