@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * every sentence a component, a page, a library or an email can print (strings and JSX text, never comments or
  * one-word identifiers), the articles and the API reference.
  */
-const SCHEDULE = /\bsweeps?\b|\bnightly\b|\btimes a day\b|\bevery (\d+|a few|few) minutes\b|\bscrapers?\b|\bscrap(e|ed|es|ing)\b|\bscripts?\b/i;
+const SCHEDULE = /\bsweeps?\b|\bnightly\b|\btimes a day\b|\bevery (\d+|a few|few) minutes\b|\bscrapers?\b|\bscrap(e|ed|es|ing)\b|\bscripts?\b|\bcorpus\b|\bbackfill\w*|\blive half\b|\brecords the answer\b/i;
 
 /** Whole pages that may use those words, and why. */
 const EXCEPTIONS: Record<string, string> = {

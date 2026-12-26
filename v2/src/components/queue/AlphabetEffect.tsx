@@ -76,7 +76,7 @@ export function AlphabetEffect({ data }: { data: Alphabet }) {
         })}
       </ol>{" "}
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-        Against a corpus mean of{" "}
+        Against an average of{" "}
         <b className="text-foreground">{Math.round(data.meanDays)} days</b> over{" "}
         {data.cases.toLocaleString("en-US")} decided cases. The whole alphabet
         is worth{" "}
