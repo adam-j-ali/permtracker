@@ -98,6 +98,8 @@ export interface MonthTarget {
   subject: (month: string) => string;
   /** The cases of the month, "I-765s filed online in October 2026". */
   what: (month: string) => string;
+  /** The parts of `what` the person chose, in its order. */
+  picks: (month: string) => string[];
   /** What the one email waits for, in a sentence. */
   promise: string;
   page: (month: string) => string;
@@ -114,6 +116,7 @@ function formTarget(form: string): MonthTarget {
     closed: FILING_MONTH_ALERTS_CLOSED,
     pool: "monthAlert",
     what,
+    picks: (m) => [`${form}s`, "online", monthYear(m) ?? m],
     reaches: (m) => `USCIS reaches ${what(m)}`,
     hasReached: (m) => `USCIS has reached ${what(m)}`,
     subject: (m) => `USCIS has reached ${what(m)}`,
@@ -143,6 +146,7 @@ function consulateTarget({ kind, slug }: { kind: ConsulateKind; slug: string }):
     closed: CONSULATE_MONTH_ALERTS_CLOSED,
     pool: "consulateAlert",
     what,
+    picks: (m) => [CONSULATE_KINDS[kind], post, monthYear(m) ?? m],
     reaches: (m) => `NVC reaches ${what(m)}`,
     hasReached: (m) => `NVC has reached ${what(m)}`,
     subject: (m) => `NVC has reached ${monthYear(m) ?? m} for ${post}`,

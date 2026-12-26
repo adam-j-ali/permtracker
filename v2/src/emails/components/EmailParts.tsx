@@ -22,6 +22,30 @@ export function Para({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** "Hi Jordan," on its own line, first under the hero. */
+export function Greeting({ name }: { name: string }) {
+  return <Para>{`Hi ${name},`}</Para>;
+}
+
+/** A sentence with the things the reader picked marked in lime, the colour of a picked option on the site. */
+export function Picked({ sentence, picks }: { sentence: string; picks: readonly string[] }) {
+  const parts: React.ReactNode[] = [];
+  let rest = sentence;
+  for (const pick of picks) {
+    const at = rest.indexOf(pick);
+    if (at < 0) continue;
+    parts.push(
+      <EmailKeepWhole key={parts.length}>{rest.slice(0, at)}</EmailKeepWhole>,
+      <strong key={parts.length + 1} className="em-pick" style={styles.pick}>
+        <EmailKeepWhole>{pick}</EmailKeepWhole>
+      </strong>,
+    );
+    rest = rest.slice(at + pick.length);
+  }
+  parts.push(<EmailKeepWhole key="rest">{rest}</EmailKeepWhole>);
+  return <Para>{parts}</Para>;
+}
+
 /** Who the mail is from, on the notes that read as a letter. */
 export function SignOff({ children = "The PERM Tracker team" }: { children?: React.ReactNode }) {
   return (
@@ -177,6 +201,7 @@ export function NextStep({ title, body, ...go }: { title: string; body: string }
 
 const styles = {
   para: { fontFamily: SANS_STACK, color: "#2A2A2A", fontSize: "16px", lineHeight: "25px", margin: "0 0 16px 0" },
+  pick: { backgroundColor: "#2ECC40", color: "#000001", fontWeight: 700 as const, padding: "1px 5px" },
   signOff: { fontFamily: SANS_STACK, color: "#000001", fontSize: "16px", fontWeight: 600 as const, lineHeight: "24px", margin: "20px 0 0 0" },
   small: { fontFamily: SANS_STACK, color: "#5A5A5A", fontSize: "14px", lineHeight: "21px", margin: "0 0 12px 0" },
   partTitle: { fontFamily: SANS_STACK, color: "#000001", fontSize: "18px", fontWeight: 700 as const, lineHeight: "24px", margin: "0 0 8px 0" },

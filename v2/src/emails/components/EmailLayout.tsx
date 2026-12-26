@@ -105,6 +105,9 @@ const DARK_MODE_STYLES = [
   ...Object.entries(HERO_FILL).map(([name, fill]) => `  .eh-${name} { background-color: ${fill} !important; }`),
   "  .eh { border-color: #000001 !important; }",
   "  .eh-ink { color: #000001 !important; }",
+  "  .eh-red { color: #B3271A !important; }",
+  // What the reader picked, marked in lime with ink on it: 9.82:1.
+  "  .em-pick { background-color: #2ECC40 !important; color: #000001 !important; }",
   // The strips keep their fills and their ink too; what's ahead goes dark with the card, its words at 7.1:1.
   "  .ss-frame { border-color: #78787E !important; }",
   "  .ss-done { background-color: #2ECC40 !important; color: #000001 !important; }",

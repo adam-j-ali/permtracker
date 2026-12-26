@@ -501,7 +501,9 @@ function brokenBecause(href: string): string | null {
   // A client invitation's key rides after the `#` so no server sees it (convex/lib/clientCaseLinks.ts): not an anchor.
   // A receipt block's page reads its form from the hash ("#form=I-485"): a filter, not an anchor.
   const isBlockForm = url.pathname.startsWith("/uscis-receipt-blocks/") && /^form=[A-Z]+-\d+[A-Z]*$/.test(id);
-  if (id && !isBlockForm && !isClientLinkKey(id) && !anchorExists(id)) return `no page writes the id "${id}"`;
+  // A one-time code in its email's button, for the page to type in (convex/lib/codeLink.ts).
+  const isEmailedCode = /^(?:code|reset-code|email-code)=[A-Z0-9]{12}$/.test(id);
+  if (id && !isBlockForm && !isEmailedCode && !isClientLinkKey(id) && !anchorExists(id)) return `no page writes the id "${id}"`;
   return null;
 }
 

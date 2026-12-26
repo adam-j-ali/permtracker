@@ -19,6 +19,7 @@ import {
   DeadlineRows,
   EmailLayout,
   FigureTiles,
+  Greeting,
   ItemList,
   LineLink,
   MainButton,
@@ -100,6 +101,7 @@ export function WeeklyDigest({
           }
         : {})}
     >
+      <Greeting name={digestContent.userName} />
       <DeadlineRows title="Your reminders today" items={rowsOf(reminders, baseUrl)} />
       {roads ? <Journey {...part} roads={roads} /> : <Summary {...part} />}
       {week ? <FoldedWeek d={week} settingsUrl={settingsUrl} /> : null}

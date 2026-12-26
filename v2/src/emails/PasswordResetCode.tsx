@@ -1,10 +1,12 @@
 /**
- * The code for setting a new password (convex/ResendPasswordReset.ts): the code, how long it lasts, and what to do if
- * they didn't ask. Nothing else belongs in it.
+ * The code for setting a new password (convex/ResendPasswordReset.ts): the code, a button that opens the reset page
+ * with it typed in (convex/lib/codeLink.ts), how long it lasts, and what to do if they didn't ask. Nothing else belongs
+ * in it.
  */
 import { Link } from "react-email";
 
-import { CodeBox, EmailLayout, Para, Small } from "./components";
+import { codeLink } from "../../convex/lib/codeLink";
+import { CodeBox, EmailLayout, MainButton, Para, Small } from "./components";
 
 export interface PasswordResetCodeProps {
   /** The one-time code. */
@@ -20,7 +22,8 @@ export function PasswordResetCode({ code }: PasswordResetCodeProps) {
       hideSettingsLink
     >
       <CodeBox code={code} />
-      <Para>Enter it on the reset page to set a new password. It expires in 10 minutes.</Para>
+      <Para>Enter it on the reset page to set a new password. The button fills it in for you. It expires in 10 minutes.</Para>
+      <MainButton href={codeLink("reset-code", code)}>Reset password</MainButton>
       <Small>
         If you didn&rsquo;t ask to reset your password, ignore this email and your password stays the same. If you&rsquo;re
         worried someone else is trying to get in, write to{" "}

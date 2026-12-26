@@ -4,7 +4,7 @@
  * One deadline opens on what it is and how far off, with its day large and a button to the case. Several open on the
  * count and the most urgent one, then every row, most urgent first, each its own link. No ask of any kind goes in here.
  */
-import { BigDate, DeadlineList, distance, EmailLayout, MainButton, Para, Small, URGENCY_TINT } from "./components";
+import { BigDate, DeadlineList, distance, EmailLayout, Greeting, MainButton, Para, Small, URGENCY_TINT } from "./components";
 import { caseInSentence } from "../../convex/lib/caseLabel";
 import { digestItemWords } from "../../convex/lib/deadlineDigestWords";
 import { SITE_URL } from "../../convex/lib/links";
@@ -13,6 +13,8 @@ import type { DeadlineDigestItem } from "../../convex/lib/reminderDigest";
 import { termNotes } from "../lib/emailTerms";
 
 export interface DeadlineDigestProps {
+  /** Who it's to, as the greeting says it. */
+  userName: string;
   /** The user's triggered deadlines for today, sorted most-urgent-first. */
   items: DeadlineDigestItem[];
   /** Base URL for the app. */
@@ -21,7 +23,7 @@ export interface DeadlineDigestProps {
   settingsUrl?: string;
 }
 
-export function DeadlineDigest({ items, baseUrl = SITE_URL, settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}` }: DeadlineDigestProps) {
+export function DeadlineDigest({ userName, items, baseUrl = SITE_URL, settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}` }: DeadlineDigestProps) {
   const words = digestItemWords(items);
   const first = items[0];
   const only = items.length === 1 ? first! : null;
@@ -39,6 +41,7 @@ export function DeadlineDigest({ items, baseUrl = SITE_URL, settingsUrl = `${SIT
         tint: first ? URGENCY_TINT[first.urgency] : "blue",
       }}
     >
+      <Greeting name={userName} />
       {only ? (
         <>
           <BigDate deadlineDate={only.deadlineDate} daysUntil={counted ? undefined : only.daysUntil} />
@@ -58,6 +61,7 @@ export function DeadlineDigest({ items, baseUrl = SITE_URL, settingsUrl = `${SIT
 
 /** Preview props for React Email dev server. */
 DeadlineDigest.PreviewProps = {
+  userName: "Jordan",
   baseUrl: SITE_URL,
   settingsUrl: `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
   items: [

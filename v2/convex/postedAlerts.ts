@@ -37,6 +37,7 @@ import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import {
   followTarget,
   followUrl,
+  followPicks,
   followWords,
   formsCovered,
   isChange,
@@ -200,7 +201,7 @@ export const sendConfirmation = internalAction({
         "USCIS posts its processing times about once a month. We'll write when it posts a figure that differs from the one before, until you stop following. Every email has a link to stop it.";
       const html = await renderOrTextOnly(ctx, "postedAlerts.sendConfirmation.render", async () => {
         const { FollowConfirm } = await import("../src/emails/FollowConfirm");
-        return FollowConfirm({ kind: "posted", asked, promise, also, confirmUrl });
+        return FollowConfirm({ kind: "posted", asked, picks: followPicks(target), promise, also, confirmUrl });
       });
       const result = await sendOrQueue(ctx, "posted-confirmation", getResend(), {
         from: FROM_EMAIL,

@@ -1,8 +1,10 @@
 /**
  * The code for signing in, or for moving an account to this address (convex/ResendOTP.ts, convex/emailMove.ts): the
- * code, how long it lasts, and what to do if they didn't ask. Nothing else belongs in it.
+ * code, a button that opens its page with the code typed in (convex/lib/codeLink.ts), how long it lasts, and what to do
+ * if they didn't ask. Nothing else belongs in it.
  */
-import { CodeBox, EmailLayout, Para, Small } from "./components";
+import { codeLink } from "../../convex/lib/codeLink";
+import { CodeBox, EmailLayout, MainButton, Para, Small } from "./components";
 
 export interface VerificationCodeProps {
   /** The one-time code. */
@@ -25,8 +27,9 @@ export function VerificationCode({ code, use = "sign-in" }: VerificationCodeProp
         {moving
           ? "Enter it in Settings to move your PERM Tracker account to this address."
           : "Enter it on the PERM Tracker page you have open."}{" "}
-        It expires in 10 minutes.
+        The button fills it in for you. It expires in 10 minutes.
       </Para>
+      <MainButton href={codeLink(moving ? "email-code" : "code", code)}>{moving ? "Open Settings" : "Open PERM Tracker"}</MainButton>
       <Small>
         If you didn&rsquo;t ask for this code, ignore this email. Someone may have typed your address by mistake, and
         nothing happens unless the code is used.

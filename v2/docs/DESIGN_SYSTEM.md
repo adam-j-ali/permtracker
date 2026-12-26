@@ -320,7 +320,11 @@ Every email is one layout, `EmailLayout` (`src/emails/components`), and opens on
 
 - **The top.** The black band, then the hero: one short title in large type, which case or receipt under it. A status
   fills it with that status's colour; news and a confirmation take the light blue; a welcome takes the solid lime. A
-  denial opens soft, with the red on its strip. A code, a security notice or a letter has no fill. No pale green.
+  denial opens soft, with the red on its strip, and so does an account's deletion, with "deleted" in red (`red`). A code,
+  a security notice or a letter has no fill. No pale green.
+- **The greeting.** "Hi Jordan," (`Greeting`) opens the deadline reminders, the weekly email, the check-ins and the letters.
+- **What the reader picked** (`Picked`) is marked in lime inside the sentence that asks them to confirm it.
+- **A code's button** opens its page with the code typed in, never sent (`convex/lib/codeLink.ts`).
 - **One figure at most.** The was-and-now strip (`StatusRail`), the road (`StepStrip`, `RoadBar`), bars (`BarList`), the
   date (`BigDate`) or figure tiles (`FigureTiles`). A drawing (`EmailPicture`) sits only on a confirmation, an invitation,
   a welcome or product news, never beside a decision, a deadline or a code.

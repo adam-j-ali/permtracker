@@ -41,6 +41,8 @@ export interface EmailHeroProps {
   line?: React.ReactNode;
   tint?: HeroTint;
   picture?: EmailPicture;
+  /** A word of the title to print in red: what is gone, or will be. The title says it in words too. */
+  red?: string;
 }
 
 /**
@@ -59,12 +61,26 @@ export const HERO_FILL: Record<Exclude<HeroTint, "plain">, string> = {
   sand: "#FBEFD2",
 };
 
-export function EmailHero({ title, line, tint = "plain", picture }: EmailHeroProps) {
+/** 5.3:1 on the soft red, which stays light in dark mode. */
+const RED_WORD = "#B3271A";
+
+export function EmailHero({ title, line, tint = "plain", picture, red }: EmailHeroProps) {
   const plain = tint === "plain";
+  const at = red ? title.indexOf(red) : -1;
   const words = (
     <>
       <Heading as="h1" className={plain ? "em-text" : "eh-ink"} style={styles.title}>
-        <EmailKeepWhole>{title}</EmailKeepWhole>
+        {red && at >= 0 ? (
+          <>
+            {title.slice(0, at)}
+            <span className="eh-red" style={{ color: RED_WORD }}>
+              {red}
+            </span>
+            {title.slice(at + red.length)}
+          </>
+        ) : (
+          <EmailKeepWhole>{title}</EmailKeepWhole>
+        )}
       </Heading>
       {line ? (
         <Text className={plain ? "em-text-body" : "eh-ink"} style={styles.line}>

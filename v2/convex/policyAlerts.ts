@@ -31,7 +31,7 @@ import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmation
 import { MS_PER_DAY, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
-import { cleanGroups, followsItem, groupWords, policyNews, tpsFollowOpen, withFollowed } from "./lib/policyAlerts";
+import { cleanGroups, followsItem, groupNames, groupWords, policyNews, tpsFollowOpen, withFollowed } from "./lib/policyAlerts";
 
 const log = createLogger("PolicyAlerts");
 
@@ -142,7 +142,7 @@ export const sendConfirmation = internalAction({
       const promise = "At most one email a day, only on a day something is recorded, until you stop. Every email has a link to stop it.";
       const html = await renderOrTextOnly(ctx, "policyAlerts.sendConfirmation.render", async () => {
         const { FollowConfirm } = await import("../src/emails/FollowConfirm");
-        return FollowConfirm({ kind: "policy", asked, promise, confirmUrl });
+        return FollowConfirm({ kind: "policy", asked, picks: groupNames(args.groups), promise, confirmUrl });
       });
       const result = await sendOrQueue(ctx, "policy-confirmation", getResend(), {
         from: FROM_EMAIL,

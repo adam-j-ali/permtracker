@@ -33,7 +33,11 @@ export function AccountDeletionConfirm({
           ? "Your account, your cases and your settings are permanently deleted, as requested."
           : "You can cancel any time before then, in Settings."
       }
-      hero={{ title: immediate ? "Your account was deleted" : `Your account will be deleted on ${deletionDate}` }}
+      hero={{
+        title: immediate ? "Your account was deleted" : `Your account will be deleted on ${deletionDate}`,
+        red: "deleted",
+        tint: "bad",
+      }}
       footerText="You're receiving this email because deleting the PERM Tracker account at this address was requested."
       hideSettingsLink
     >

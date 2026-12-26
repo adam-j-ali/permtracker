@@ -278,7 +278,7 @@ export const sendConfirmation = internalAction({
       const asked = `You asked PERM Tracker to email you when ${target.reaches(args.month)}.`;
       const html = await renderOrTextOnly(ctx, "monthAlerts.sendConfirmation.render", async () => {
         const { FollowConfirm } = await import("../src/emails/FollowConfirm");
-        return FollowConfirm({ kind: "month", asked, promise: target.promise, also, confirmUrl });
+        return FollowConfirm({ kind: "month", asked, picks: target.picks(args.month), promise: target.promise, also, confirmUrl });
       });
       const result = await sendOrQueue(ctx, "month-confirmation", getResend(), {
         from: FROM_EMAIL,

@@ -85,6 +85,12 @@ export function followWords(t: PostedTarget): string {
   return o ? `${officeRow(t.form)?.what ?? `${t.form}s`} at ${theOffice(o)}` : `the ${t.form}`;
 }
 
+/** The parts of those words the person chose, in their order: the form, and the office when they picked one. */
+export function followPicks(t: PostedTarget): string[] {
+  const o = t.office ? officeByCode(t.office) : undefined;
+  return o ? [officeRow(t.form)?.what ?? `${t.form}s`, theOffice(o)] : [t.form];
+}
+
 /** The page a follow's figures are on, absolute, at the part that draws them. */
 export function followUrl(t: PostedTarget): string {
   if (t.office) {

@@ -69,10 +69,15 @@ export function followsItem(groups: readonly string[], item: { type: string; tit
   return countriesNamedIn(item.title).some((c) => countries.includes(tpsFollow(c)));
 }
 
+/** Each followed group's own words, in the order a sentence names them. */
+export function groupNames(groups: readonly string[]): string[] {
+  const countries = TPS_COUNTRY_CHOICES.filter((c) => groups.includes(tpsFollow(c.value))).map((c) => `TPS notices for ${c.label}`);
+  return [...POLICY_GROUPS.filter((g) => groups.includes(g.key)).map((g) => g.words), ...countries];
+}
+
 /** "rules and presidential orders, and bills in Congress": what a follow is about, inside a sentence. */
 export function groupWords(groups: readonly string[]): string {
-  const countries = TPS_COUNTRY_CHOICES.filter((c) => groups.includes(tpsFollow(c.value))).map((c) => `TPS notices for ${c.label}`);
-  const words = [...POLICY_GROUPS.filter((g) => groups.includes(g.key)).map((g) => g.words), ...countries];
+  const words = groupNames(groups);
   if (words.length <= 1) return words[0] ?? "policy changes";
   return `${words.slice(0, -1).join(", ")}, and ${words[words.length - 1]}`;
 }
