@@ -551,8 +551,8 @@ export default async function MethodologyPage() {
         </h2>{" "}
         <p className="mt-3 max-w-3xl text-base leading-relaxed">
           USCIS publishes how many cases it decides, but not how far it has got through the cases filed in a given month
-          or a given run of receipt numbers. To show that, we estimate it from a sample of receipt numbers on USCIS&apos;s
-          public Case Status page.
+          or a given run of receipt numbers. To show that, we estimate it from a large sample of USCIS
+          receipts.
         </p>{" "}
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
           <div className="border-t-2 border-border pt-4">

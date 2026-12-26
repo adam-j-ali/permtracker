@@ -14,7 +14,6 @@ export { default as ContentSearch } from "./ContentSearch";
 export { default as ContentListing } from "./ContentListing";
 export { default as ChangelogTimeline } from "./ChangelogTimeline";
 export { default as StructuredData } from "./StructuredData";
-export { default as VideoPlayer } from "./VideoPlayer";
 export { default as ScreenshotFigure } from "./ScreenshotFigure";
 export { default as VideoFigure } from "./VideoFigure";
 export { default as PrintableChecklist } from "./PrintableChecklist";

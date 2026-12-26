@@ -69,7 +69,7 @@ export function LadderTable({
               <th scope="row" className="px-3 py-2 text-left font-bold max-sm:w-full max-sm:px-2 max-sm:align-top">
                 {keepWhole(l.label)}{" "}
                 {/* A phone shows the median as its column; the other rungs print under the name. */}
-                <FoldedFigures
+                <FoldedFigures across
                   wrap
                   className="font-mono tabular-nums"
                   items={RUNGS.filter((r) => r !== "p50").map((r) => ({ key: r, label: RUNG_LABEL[r], value: formatDollars(l[r] as number) }))}

@@ -1118,6 +1118,8 @@ def report_months(reports: list[dict], today: dt.date) -> list[dict]:
 def report_view(reports: list[dict], today: dt.date) -> dict:
     """The figures for one set of reports (one consulate's, or every one's). Only what a page may print: every
     breakdown, cell, week and median under REPORT_FLOOR comes back empty or None, so no page can print one by mistake.
+    The counts are exact from REPORT_FLOOR up, not by fives: the Privacy Policy sets that floor and says so, and fives
+    would leave a small consulate's page empty.
     Counts by answer are keyed by the form's ids; the page puts the form's words and order on them."""
     shown = lambda n: n >= REPORT_FLOOR  # noqa: E731
     since = lambda days: _plus(today, -(days - 1))  # noqa: E731
@@ -1200,16 +1202,14 @@ def k1_view(reports: list[dict], today: dt.date) -> dict:
 
 
 def slot_view(reports: list[dict], today: dt.date) -> dict:
-    """Open appointment slots people saw: how many reports saw one in the last SLOT_WINDOW days (a number of reports
-    says nothing about anyone), and the newest day one was seen in the last SLOT_NEWEST_DAYS, as its month alone below
-    REPORT_FLOOR such reports (as since_pause does: one person's day at a named consulate is theirs). None for the
-    newest when nobody saw one in that time, so a page has nothing to print."""
+    """Open appointment slots people saw: the month of the newest one seen in the last SLOT_NEWEST_DAYS, and how many
+    reports saw one in the last SLOT_WINDOW days. Nothing from fewer than REPORT_FLOOR reports (None, and a count of 0),
+    and never the day: every report here was sent on this site, and a day at a named consulate is one person's."""
     seen = [r["slot_seen"] for r in reports if r.get("slot_seen") and r["slot_seen"] >= _plus(today, -(SLOT_NEWEST_DAYS - 1))]
     recent = _plus(today, -(SLOT_WINDOW - 1))
-    newest = max(seen) if seen else None
-    if newest and len(seen) < REPORT_FLOOR:
-        newest = newest[:7]
-    return {"days": SLOT_WINDOW, "count": sum(1 for d in seen if d >= recent), "newest": newest}
+    count = sum(1 for d in seen if d >= recent)
+    return {"days": SLOT_WINDOW, "count": count if count >= REPORT_FLOOR else 0,
+            "newest": max(seen)[:7] if len(seen) >= REPORT_FLOOR else None}
 
 
 def expedite_view(reports: list[dict], today: dt.date) -> dict:
@@ -1385,21 +1385,25 @@ def _from_case(c: dict) -> dict | None:
 
 
 def since_pause(cases: list[dict], reports: list[dict], today: dt.date, facts: dict | None = None) -> dict:
-    """Each consulate with a regular interview reported since the pause began: how many, the first and the newest
-    day (the month alone below REPORT_FLOOR reports), newest first. A consulate with none isn't listed."""
+    """Each consulate with REPORT_FLOOR regular interviews or more reported since the pause began: how many, the first
+    and the newest, newest first. Under that nothing says so, the count included. The first and the newest print as a day
+    only when that day is a case's the search lists (`cases`), so public already; one from a report sent on this site is
+    one person's day at a named consulate, and prints as its month."""
     facts = facts or pause_facts()
     days: dict[str, list[str]] = {}
-    for x in [_from_report(r) for r in reports] + [x for x in map(_from_case, cases) if x]:
+    listed: set[tuple[str, str]] = set()
+    for x in map(_from_report, reports):
         if regular_interview(x, today, facts):
             days.setdefault(x["post"], []).append(x["interview"])
-    # Below REPORT_FLOOR the days show as their month only, as the priority date lines do: one person's interview day
-    # at a named consulate is theirs, a month among everyone's isn't.
-    posts = sorted(({"post": p, "count": len(d), "first": min(d), "newest": max(d)} for p, d in days.items()),
-                   key=lambda p: p["post"])
-    posts.sort(key=lambda p: (p["newest"], p["count"]), reverse=True)
-    for p in posts:
-        if p["count"] < REPORT_FLOOR:
-            p["first"], p["newest"] = p["first"][:7], p["newest"][:7]
+    for x in filter(None, map(_from_case, cases)):
+        if regular_interview(x, today, facts):
+            days.setdefault(x["post"], []).append(x["interview"])
+            listed.add((x["post"], x["interview"]))
+    as_shown = lambda post, day: day if (post, day) in listed else day[:7]  # noqa: E731
+    posts = sorted(({"post": p, "count": len(d), "first": as_shown(p, min(d)), "newest": as_shown(p, max(d))}
+                    for p, d in days.items() if len(d) >= REPORT_FLOOR), key=lambda p: p["post"])
+    # By month, then by how many: an order by the day would place a day that isn't shown.
+    posts.sort(key=lambda p: (p["newest"][:7], p["count"]), reverse=True)
     return {"today": today.isoformat(), "since": facts["since"], "posts": posts}
 
 
@@ -1525,29 +1529,35 @@ def account_code_view(events: list[dict], today: dt.date) -> dict:
     days (scripts/build_reported_cases.py account_events, sheet_account_events), each keyed by its merged case: for
     each form and code, how many people saw it, how many in the last 30 days, and the days from the form's filing to the
     update (median and middle half) once FLOOR people date both. Each person counts once per form and code, at their
-    first such update. Nothing names a person or a case."""
+    first such update. One the search lists (`listed`) counts singly, every other by fives, since the last 30 days move
+    a day at a time; a listed one stands over an earlier unlisted one of the same person, which would otherwise take a
+    public update off the count the day it was added. Nothing names a person or a case."""
     since = today - dt.timedelta(days=29)
-    first: dict[tuple[str, str, str], tuple[dt.date, dt.date | None]] = {}
+    first: dict[tuple[str, str, str], tuple[dt.date, dt.date | None, bool]] = {}
     for e in events:
         on, form, code, key = _day(e.get("on")), str(e.get("form") or ""), str(e.get("code") or ""), str(e.get("key") or "")
         if not (on and form and code and key) or on > today:
             continue
-        held = first.get((form, code, key))
-        if held is None or on < held[0]:
-            first[(form, code, key)] = (on, _day(e.get("filed")))
-    groups: dict[tuple[str, str], list[tuple[dt.date, dt.date | None]]] = {}
+        held, known = first.get((form, code, key)), bool(e.get("listed"))
+        if held is None or (not known, on) < (not held[2], held[0]):
+            first[(form, code, key)] = (on, _day(e.get("filed")), known)
+    groups: dict[tuple[str, str], list[tuple[dt.date, dt.date | None, bool]]] = {}
     for (form, code, _key), v in first.items():
         groups.setdefault((form, code), []).append(v)
     rows = []
     for (form, code), seen in groups.items():
         # Under FLOOR people a code stays off the table: one person's code (maybe typed by hand, maybe on a private
         # timeline) would point at them. The same floor holds the recent count.
-        if len(seen) < FLOOR:
+        shown = [(on, filed) for on, filed, known in seen if known]
+        rest = sorted(((on, filed) for on, filed, known in seen if not known), key=lambda v: (v[0], v[1] or v[0]))
+        people = len(shown) + whole_fives(len(rest))
+        if people < FLOOR:
             continue
-        days = [(on - filed).days for on, filed in seen if filed and 0 <= (on - filed).days <= ACCOUNT_DAYS_MAX]
+        took = lambda vs: [(on - filed).days for on, filed in vs if filed and 0 <= (on - filed).days <= ACCOUNT_DAYS_MAX]  # noqa: E731
+        days = took(shown) + fives(took(rest))
         q = _quartiles(days) if len(days) >= FLOOR else None
-        recent = sum(on >= since for on, _ in seen)
-        rows.append({"form": form, "code": code, "people": len(seen), "last30": recent if recent >= FLOOR else None,
+        recent = sum(on >= since for on, _ in shown) + whole_fives(sum(on >= since for on, _ in rest))
+        rows.append({"form": form, "code": code, "people": people, "last30": recent if recent >= FLOOR else None,
                      "dated": len(days), "median": q[1] if q else None, "p25": q[0] if q else None,
                      "p75": q[2] if q else None})
     rows.sort(key=lambda r: (-r["people"], r["form"], r["code"]))

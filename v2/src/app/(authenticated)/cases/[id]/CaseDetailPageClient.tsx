@@ -32,6 +32,7 @@ import { OverviewTab } from "@/components/cases/detail/OverviewTab";
 import { PersonCasesCard } from "@/components/cases/detail/PersonCasesCard";
 import { isOwnCaseMarked } from "@convex/lib/clientCaseLinks";
 import { ClientRoad } from "@/components/cases/detail/ClientRoad";
+import { UnsavedEdits } from "@/components/cases/detail/UnsavedEdits";
 import { MyCaseDetails } from "@/components/cases/detail/MyCaseDetails";
 import { SavedAccountSection } from "@/components/cases/detail/SavedAccountSection";
 import { CaseEstimateSection } from "@/components/cases/detail/CaseEstimateSection";
@@ -859,5 +860,9 @@ export function CaseDetailPageClient({ params }: CaseDetailPageProps) {
   }
 
   // Main content
-  return <CaseDetail caseId={caseId} caseData={caseData} />;
+  return (
+    <UnsavedEdits>
+      <CaseDetail caseId={caseId} caseData={caseData} />
+    </UnsavedEdits>
+  );
 }

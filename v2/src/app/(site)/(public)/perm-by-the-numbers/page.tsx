@@ -394,7 +394,6 @@ export default async function PermByTheNumbersPage() {
         {stages && held.length > 0 ? (
           <Tile
             id="holds"
-            foldOnWide
             foldOnPhone="Show the employers with the most holds"
             className="lg:col-span-5"
             figure={formatInt(onHold)}
@@ -504,7 +503,7 @@ export default async function PermByTheNumbersPage() {
         ) : null}{" "}
 
         {filingMonths.length ? (
-          <div className="lg:col-span-12">
+          <div className="lg:col-span-5 lg:px-5">
             <SearchParamsBoundary>
               <FilingMonthsPick data={packFilingMonths(filingMonths)} />
             </SearchParamsBoundary>
@@ -513,7 +512,7 @@ export default async function PermByTheNumbersPage() {
 
         <Tile
           id="rfi"
-          className="lg:col-span-5"
+          className="lg:col-span-7"
           figure={formatInt(atRfi)}
           claim="cases at an RFI right now"
           sub={rfiWeeks.weeks[0] ? `DOL has issued ${formatInt(rfiWeeks.total)} since ${longDate(rfiWeeks.weeks[0].week)}.` : undefined}
@@ -539,9 +538,8 @@ export default async function PermByTheNumbersPage() {
         {pwd ? (
           <Tile
             id="wage-requests"
-            foldOnWide
             foldOnPhone="Show the requests by filing month"
-            className="lg:col-span-4"
+            className="lg:col-span-5"
             figure={formatInt(pwd.pending)}
             claim="PERM wage requests waiting"
             sub={pwdSub}
@@ -560,7 +558,7 @@ export default async function PermByTheNumbersPage() {
         {lastStep && steps.length >= 2 ? (
           <Tile
             id="dol-page"
-            className="lg:col-span-4"
+            className="lg:col-span-6"
             figure={monthYear(lastStep.month)}
             claim={`the last month DOL's page showed, on ${longDate(lastStep.asOf)}`}
             sub={`Up ${moved} ${moved === 1 ? "month" : "months"} since ${longDate(firstStep!.asOf)}. DOL took the month off its page on October 31, 2026. The month it works now is in the first card, from its case statuses.`}
@@ -571,7 +569,7 @@ export default async function PermByTheNumbersPage() {
         {calendar.length > 0 ? (
           <Tile
             id="bulletins"
-            className="md:col-span-2 lg:col-span-4"
+            className="md:col-span-2 lg:col-span-6"
             figure={formatInt(tally.held)}
             claim="visa bulletins in one table"
             sub={

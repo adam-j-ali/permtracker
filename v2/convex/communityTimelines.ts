@@ -63,7 +63,10 @@ import {
   thirdFta0,
   timelineTextFields,
   WORK_DETAILS_OPEN,
+  asListed,
+  countApart,
   inListOrder,
+  waitsForMonth,
   toBoardRow,
   toOfficeRow,
   typedCodes,
@@ -408,6 +411,8 @@ export const save = internalMutation({
       const before = new Set(typedCodes(existing.accountEvents as AccountEvent[] | undefined));
       const unseen = typedCodes(fields.accountEvents).some((c) => !before.has(c));
       const back = was === "declined" || (was === "approved" && unseen);
+      // One that leaves the lists here (now private, an asylum one, or waiting for a look) keeps nothing of its row.
+      patch.listedAt = asylum || back || !fields.public ? undefined : rowSince(existing, now);
       if (back) Object.assign(patch, { status: "pending", reviewedAt: undefined, declineReason: undefined, editedAt: undefined });
       else if (was === "approved") patch.editedAt = now;
       await ctx.db.patch(existing._id, patch as Partial<Doc<"communityTimelines">>);
@@ -530,7 +535,8 @@ export { MIN_CASE_REPORTERS };
 
 /**
  * What people have reported for ONE case: counts per stop, nothing personal.
- * Legacy single-milestone reports count toward their stop.
+ * Legacy single-milestone reports count toward their stop. The counts are exact and move the day someone adds a step:
+ * no date is given with them, and none shows under MIN_CASE_REPORTERS people.
  */
 export const caseSummary = internalQuery({
   args: { caseNumber: v.string() },
@@ -594,6 +600,17 @@ const showsGreenCard = (r: Doc<"communityTimelines">) => shows(r) && isGreenCard
 
 /** A shown timeline its author chose to list. One with a denial counts in the figures and is on no list. */
 const listed = (r: Doc<"communityTimelines">) => r.public && !deniedIn(r) && isGreenCardTimeline(r);
+
+/** Whether a list may show the timeline today: shown, listed by its author, and not waiting for its first month to end. */
+const listable = (r: Doc<"communityTimelines">) => shows(r) && listed(r) && !waitsForMonth(asRecord(r));
+
+/**
+ * `listedAt` for every write that changes a timeline's dates, from the row as it stood before: one a list was showing
+ * keeps its row, whatever is added. One still waiting stays so, a corrected date or not, and one that was private,
+ * hidden or not yet looked at starts over: it had no row to keep.
+ */
+const rowSince = (before: Doc<"communityTimelines">, now: number): number | undefined =>
+  listable(before) ? (before.listedAt ?? now) : undefined;
 
 const countV = v.object({ id: v.string(), label: v.string(), count: v.number() });
 const updatesV = v.union(v.null(), v.object({ count: v.number(), codes: v.array(v.string()), lastDay: v.union(v.number(), v.null()) }));
@@ -688,7 +705,6 @@ export const board = query({
       withCard: v.number(),
       medianToCard: v.union(v.number(), v.null()),
       waiting: v.number(),
-      medianWaiting: v.union(v.number(), v.null()),
     }),
     waiting: v.object({
       open: v.boolean(),
@@ -703,7 +719,7 @@ export const board = query({
       ),
       unlisted: v.number(),
     }),
-    /** Approvals reported in the week through `today` (lib `recentApprovals`); null when no day was passed. */
+    /** Approvals reported in the week through `today` (lib `recentApprovals`), whatever day was passed. */
     recent: v.union(v.null(), recentV),
   }),
   handler: async (ctx) => {
@@ -715,21 +731,20 @@ export const board = query({
     const all = scanned.filter(showsGreenCard);
     const records = all.map(asRecord);
     const shared = all.filter(listed);
+    const ready = shared.filter(listable);
     // A list opens by the people in it, never its rows: one person may share several cases.
-    const open = peopleIn(shared) >= BOARD_OPENS_AT;
+    const open = peopleIn(ready) >= BOARD_OPENS_AT;
     const perOffice = byPlace(shared, (r) => r.fieldOffice);
-    const officeOpen = (code: string | undefined) => code !== undefined && peopleIn(perOffice.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
-    // A center is named on a row by the office's rule: once enough shared timelines name it.
-    const perCenter = byPlace(shared, (r) => r.i485Center);
+    const readyAt = byPlace(ready, (r) => r.fieldOffice);
+    const officeOpen = (code: string | undefined) => code !== undefined && peopleIn(readyAt.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
+    // A center is named on a row by the office's rule: once enough listed timelines name it.
+    const perCenter = byPlace(ready, (r) => r.i485Center);
     const centerNamed = (code: string | undefined) => code !== undefined && peopleIn(perCenter.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
-    const rows = open
-      ? inListOrder(
-          shared
-            .sort((x, y) => y._creationTime - x._creationTime)
-            .slice(0, BOARD_ROWS)
-            .map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center))),
-        )
-      : [];
+    const onList = open ? ready.sort((x, y) => y._creationTime - x._creationTime).slice(0, BOARD_ROWS) : [];
+    const rows = inListOrder(onList.map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center))));
+    // What the counts read (countApart): the rows above one by one, every other timeline by fives.
+    const said = onList.map((r) => asListed(asRecord(r)));
+    const rest = all.filter((r) => !onList.includes(r)).map(asRecord);
     return {
       total: all.length,
       shared: shared.length,
@@ -737,21 +752,21 @@ export const board = query({
       scanCap: SCAN_CAP,
       opensAt: BOARD_OPENS_AT,
       open,
-      rfe: summarizeRfes(records),
+      rfe: summarizeRfes(said, rest),
       rows,
       offices: [...perOffice.entries()]
         .filter(([code]) => officeOpen(code))
         .map(([code, rows]) => ({ code, shared: rows.length }))
         .sort((x, y) => y.shared - x.shared || x.code.localeCompare(y.code)),
-      codes: tallyCodes(records),
-      thirdFta0: thirdFta0(records),
-      contacts: contactOutcomes(records),
+      codes: tallyCodes(said, rest),
+      thirdFta0: thirdFta0(said, undefined, rest),
+      contacts: contactOutcomes(said, undefined, rest),
       // Like every figure on the page, the interview share leaves the query only past the median's floor.
-      interviews: ((x) => (x.answered >= METRIC_MIN_N ? x : null))(interviewShare(records)),
-      ...((x) => (INTERVIEW_FOR_OPEN && x.answered >= METRIC_MIN_N ? { familyInterviews: x } : {}))(familyInterviewShare(records)),
-      ...((n) => (INTERVIEW_COVERED_OPEN && n >= METRIC_MIN_N ? { coveredInterviews: n } : {}))(coveredInterviews(records)),
-      ...((x) => (BIOMETRICS_OUTCOME_OPEN && x.answered >= METRIC_MIN_N ? { biometrics: x } : {}))(biometricsShare(records)),
-      waiting: whoIsWaiting(records),
+      interviews: ((x) => (x.answered >= METRIC_MIN_N ? x : null))(countApart(interviewShare, said, rest)),
+      ...((x) => (INTERVIEW_FOR_OPEN && x.answered >= METRIC_MIN_N ? { familyInterviews: x } : {}))(countApart(familyInterviewShare, said, rest)),
+      ...((n) => (INTERVIEW_COVERED_OPEN && n >= METRIC_MIN_N ? { coveredInterviews: n } : {}))(countApart((x) => ({ n: coveredInterviews(x) }), said, rest).n),
+      ...((x) => (BIOMETRICS_OUTCOME_OPEN && x.answered >= METRIC_MIN_N ? { biometrics: x } : {}))(countApart(biometricsShare, said, rest)),
+      waiting: whoIsWaiting(said, rest),
       // One week, ending on one day this server works out: two weeks a day apart, asked for together, would date the
       // approval between them by the difference.
       recent: recentApprovals(records, easternDay(Date.now())),
@@ -804,22 +819,17 @@ export const office = query({
       : [];
     const all = read.filter(showsGreenCard);
     const shared = all.filter(listed);
-    const open = peopleIn(shared) >= OFFICE_LIST_OPENS_AT;
+    const ready = shared.filter(listable);
+    const open = peopleIn(ready) >= OFFICE_LIST_OPENS_AT;
+    const onList = open ? ready.sort((x, y) => y._creationTime - x._creationTime).slice(0, OFFICE_ROWS) : [];
     return {
       total: all.length,
       shared: shared.length,
       opensAt: OFFICE_LIST_OPENS_AT,
       open,
       capped: read.length >= PER_OFFICE_READ,
-      codes: tallyCodes(all.map(asRecord)),
-      rows: open
-        ? inListOrder(
-            shared
-              .sort((x, y) => y._creationTime - x._creationTime)
-              .slice(0, OFFICE_ROWS)
-              .map((r) => toOfficeRow(asRecord(r))),
-          )
-        : [],
+      codes: tallyCodes(onList.map((r) => asListed(asRecord(r))), all.filter((r) => !onList.includes(r)).map(asRecord)),
+      rows: inListOrder(onList.map((r) => toOfficeRow(asRecord(r)))),
     };
   },
 });
@@ -1043,6 +1053,8 @@ export const setPermHalf = internalMutation({
     const now = Date.now();
     for (const r of rows) {
       await ctx.db.patch(r._id, {
+        // A read soon after a save (`updatedAt`) is part of it: a PERM filed this month still waits.
+        ...(now - r.updatedAt >= MS_PER_HOUR ? { listedAt: rowSince(r, now) } : {}),
         permFiledOn: a.permFiledOn ?? undefined,
         permCertifiedOn: a.permCertifiedOn ?? undefined,
         permCertifiedSource: a.source ?? undefined,

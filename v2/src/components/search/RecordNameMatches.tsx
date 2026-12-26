@@ -121,8 +121,12 @@ function NameRecords({ id, kind, name, onRows }: { id: string; kind: Kind; name:
           {lists.map((l) => (
             <li key={l.key}>
               <button type="button" onClick={() => onRows(l.key, name.slug, name.name)} className={BUTTON}>
-                <span>{keepWhole(l.set.label)}</span>{" "}
-                {l.n !== null ? <span className="font-mono font-normal tabular-nums text-soft">{formatInt(l.n)}</span> : null}{" "}
+                {/* One run of text, so a wrapped name's count follows its last word instead of the button's far edge. The space sits
+                    outside the count's own box, where a screen reader hears it. */}
+                <span>
+                  {keepWhole(l.set.label)}
+                  {l.n !== null ? <>{"\u00a0"}<span className="font-mono font-normal tabular-nums text-soft">{formatInt(l.n)}</span></> : null}
+                </span>{" "}
                 <span className="sr-only">{`for ${name.name}`}</span>
               </button>
             </li>

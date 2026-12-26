@@ -4,6 +4,7 @@ Every row here is made up. Run: python3 scripts/test_build_reported_cases.py
 """
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import re
@@ -468,10 +469,28 @@ def main() -> int:
                                     {"source": "sheet-a", "row_no": 9, "fta1": None}])
     check(sheet == [{"key": "sheet-a:7", "form": "I-485", "code": "FTA1", "on": "2026-11-03", "filed": "2026-05-01"}],
           f"a sheet's dated FTA1 is an I-485 update with its filing day; yes-or-no without a day is left out: {sheet}")
-    cases = [{"id": "c1", "sources": [{"source": "timeline", "key": "t1"}, {"source": "sheet-a", "key": "7"}]}]
+    told = {"shows": True, "adds_nothing": False, "category": "EB-2"}
+    cases = [{"id": "c1", "sources": [{"source": "timeline", "key": "t1"}, {"source": "sheet-a", "key": "7"}], **told},
+             {"id": "c2", "sources": [{"source": "sheet-a", "key": "9"}], **told}]
     both = b.events_by_person(got + sheet + [{"key": "sheet-b:1", "form": "I-485", "code": "FTA1", "on": "2026-11-04"}], cases)
     check([e["key"] for e in both] == ["c1", "c1", "c1", "sheet-b:1"],
           f"events keyed by the merged case their record joined, others keep their own: {[e['key'] for e in both]}")
+    known = b.events_by_person([{"key": k} for k in ("sheet-a:7", "sheet-a:9", "sheet-b:1")], cases)
+    check([bool(e.get("listed")) for e in known] == [False, True, False],
+          f"only an event on a case the search lists is marked listed, never one a shared timeline joined: {known}")
+    # A private timeline merged with a public sheet row makes a listed case. Its updates are still nobody's to read: they go
+    # by fives, and the sheet's own day counts once, whichever came first.
+    private = [{"id": f"p{i}", "sources": [{"source": "timeline", "key": f"t{i}", "shows": False}, {"source": "sheet-a", "key": f"{i}"}],
+                **told} for i in range(6)]
+    seen = lambda n, source, code: [{"key": f"{source}:{'t' if source == 'timeline' else ''}{i}", "form": "I-485", "code": code,  # noqa: E731
+                                     "on": "2026-03-01" if source == "timeline" else "2026-03-05", "filed": "2026-01-02"} for i in range(n)]
+    people = lambda evs: {c["code"]: c["people"] for c in rs.account_code_view(b.events_by_person(evs, private), datetime.date(2026, 4, 1))["codes"]}  # noqa: E731
+    check([e["listed"] for e in b.events_by_person(seen(1, "timeline", "FTA0") + seen(1, "sheet-a", "FTA1"), private)] == [False, True],
+          "in a listed case, only the update from the record the search shows is listed")
+    check(people(seen(6, "timeline", "FTA0")) == {"FTA0": 5}, f"six private timelines' code counts five: {people(seen(6, 'timeline', 'FTA0'))}")
+    both = seen(6, "sheet-a", "FTA1")
+    check(people(both) == people(both + seen(1, "timeline", "FTA1")) == {"FTA1": 6},
+          "a private update earlier than the same person's public one takes nothing off the count")
     silent = b.sheet_silent_events([{"source": "sheet-a", "row_no": 7, "silent_updates": '["2026-11-03", "2026-11-10 09:12"]'},
                                     {"source": "sheet-a", "row_no": 8, "silent_updates": "[]"},
                                     {"source": "sheet-a", "row_no": 9, "silent_updates": "not json"}])

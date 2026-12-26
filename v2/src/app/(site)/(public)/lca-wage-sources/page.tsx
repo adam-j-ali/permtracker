@@ -149,7 +149,7 @@ export default async function LcaWageSourcesPage() {
                       <tr key={y.fy} className="border-b border-border max-sm:[&>td]:align-top">
                         <th scope="row" className="py-1.5 pr-3 font-semibold max-sm:align-top min-[360px]:max-sm:w-1/2">
                           {`FY${y.fy} `}
-                          <FoldedFigures wrap className="font-normal" items={KINDS.slice(2).map((k) => ({ key: k, label: KIND_LABEL[k] ?? k, value: formatInt(y[k]) }))} />
+                          <FoldedFigures across wrap className="font-normal" items={KINDS.slice(2).map((k) => ({ key: k, label: KIND_LABEL[k] ?? k, value: formatInt(y[k]) }))} />
                         </th>
                         {KINDS.map((k) => (
                           <td key={k} className={`py-1.5 pr-3 tabular-nums ${KINDS.indexOf(k) > 1 ? "max-sm:hidden" : ""}`}>{`${formatInt(y[k])} `}</td>

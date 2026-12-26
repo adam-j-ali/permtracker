@@ -16,6 +16,7 @@ import { usePremiumFormsOpen } from "@/hooks/usePremiumFormsOpen";
 import { useStemReportsOpen } from "@/hooks/useStemReportsOpen";
 import { useVisaCurrent } from "@/hooks/useVisaCurrent";
 import { ShareYourCaseCard } from "./ClientLinkCard";
+import { useUnsavedEdit } from "./UnsavedEdits";
 import { holdsI539, I539_LABELS, I539_RECEIPT_FIELD, I539_RFE_DAYS, I539_RFE_MAIL_DAYS, i539Decided, i539Filed, type I539Facts, type I539Field } from "@convex/lib/i539";
 import { isPermanentResident } from "@convex/lib/perm/deadlines/personalDocDeadlines";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
@@ -419,6 +420,7 @@ export function FieldEditor({ caseId, f, onDone: close }: { caseId: Id<"cases">;
   const inputId = useId();
   const noteId = useId();
   const [draft, setDraft] = useState(f.value ?? "");
+  useUnsavedEdit(draft !== (f.value ?? ""));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const run = async (next: string | null) => {
@@ -852,6 +854,7 @@ function AskCard({
   const inputId = useId();
   const noteId = useId();
   const [draft, setDraft] = useState("");
+  useUnsavedEdit(draft !== "");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   // A step this page names shortly ("I-485") is the same step the journey names in full ("I-485 or consulate").

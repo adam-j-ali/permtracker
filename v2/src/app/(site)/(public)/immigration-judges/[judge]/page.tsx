@@ -239,7 +239,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
               <tbody className="tabular-nums max-sm:[&_td]:align-top">
                 {allYears ? (
                   <tr className="border-b-2 border-border bg-tint font-bold">
-                    <th scope="row" className="px-3 py-2 max-sm:px-2 max-sm:align-top min-[360px]:max-sm:w-3/5">All these years{" "}<FoldedFigures wrap items={outcomeFigures(allYears)} /></th>
+                    <th scope="row" className="px-3 py-2 max-sm:px-2 max-sm:align-top min-[360px]:max-sm:w-3/5">All these years{" "}<FoldedFigures across wrap items={outcomeFigures(allYears)} /></th>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{formatInt(allYears.decisions)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{shareCell(allYears.removed)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(allYears.reliefOrProtection)}{" "}</td>
@@ -249,7 +249,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
                 ) : null}
                 {yearShares.map((y) => (
                   <tr key={y.fy} className="border-b border-border last:border-b-0">
-                    <th scope="row" className="px-3 py-2 max-sm:px-2 font-normal max-sm:align-top min-[360px]:max-sm:w-3/5">{`FY${y.fy}`}{" "}<FoldedFigures wrap items={outcomeFigures(y)} /></th>
+                    <th scope="row" className="px-3 py-2 max-sm:px-2 font-normal max-sm:align-top min-[360px]:max-sm:w-3/5">{`FY${y.fy}`}{" "}<FoldedFigures across wrap items={outcomeFigures(y)} /></th>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{formatInt(y.decisions)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{shareCell(y.removed)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(y.reliefOrProtection)}{" "}</td>
@@ -284,7 +284,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
               <tbody className="tabular-nums max-sm:[&_td]:align-top">
                 {asylum.map((y) => (
                   <tr key={y.fy} className={y.fy === "all" ? "border-b-2 border-border bg-tint font-bold" : "border-b border-border last:border-b-0"}>
-                    <th scope="row" className={y.fy === "all" ? "px-3 py-2 max-sm:px-2" : "px-3 py-2 max-sm:px-2 font-normal"}>{y.fy === "all" ? "All these years" : `FY${y.fy}`}{" "}<FoldedFigures wrap items={[{ key: "other", label: "Other relief", value: shareCell(y.otherRelief) }, { key: "denied", label: "Denied", value: shareCell(y.denied) }]} /></th>
+                    <th scope="row" className={y.fy === "all" ? "px-3 py-2 max-sm:px-2" : "px-3 py-2 max-sm:px-2 font-normal"}>{y.fy === "all" ? "All these years" : `FY${y.fy}`}{" "}<FoldedFigures across wrap items={[{ key: "other", label: "Other relief", value: shareCell(y.otherRelief) }, { key: "denied", label: "Denied", value: shareCell(y.denied) }]} /></th>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{formatInt(y.decided)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono">{shareCell(y.granted)}{" "}</td>
                     <td className="px-3 py-2 max-sm:px-2 text-right font-mono max-sm:hidden">{shareCell(y.otherRelief)}{" "}</td>

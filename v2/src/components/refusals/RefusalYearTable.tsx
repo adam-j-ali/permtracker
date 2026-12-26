@@ -150,8 +150,8 @@ export function RefusalYearTable({ years, initial }: { years: readonly number[];
                   <th scope="row" className="px-3 py-3 max-sm:px-2 align-top font-normal">
                     <span className="block font-mono text-sm font-bold">{r.code}</span>{" "}
                     <span className="block max-sm:w-24 max-sm:break-words">{r.ground}</span>{" "}
-                    <FoldedFigures items={overcome(r.ivOvercome, r.nivOvercome)} />
-                    <FoldedFigures className="min-[360px]:hidden" items={nivFound(r.nivFound)} />
+                    <FoldedFigures across items={overcome(r.ivOvercome, r.nivOvercome)} />
+                    <FoldedFigures across className="min-[360px]:hidden" items={nivFound(r.nivFound)} />
                   </th>
                   <Cell value={r.ivFound} />
                   <Cell value={r.ivOvercome} fold />
@@ -165,8 +165,8 @@ export function RefusalYearTable({ years, initial }: { years: readonly number[];
                 <tr>
                   <th scope="row" className="px-3 py-3 max-sm:px-2">
                     State&apos;s total line{" "}
-                    <FoldedFigures items={overcome(shown.totals.iv_overcome, shown.totals.niv_overcome)} />
-                    <FoldedFigures className="min-[360px]:hidden" items={nivFound(shown.totals.niv_found)} />
+                    <FoldedFigures across items={overcome(shown.totals.iv_overcome, shown.totals.niv_overcome)} />
+                    <FoldedFigures across className="min-[360px]:hidden" items={nivFound(shown.totals.niv_found)} />
                   </th>
                   <Cell value={shown.totals.iv_found} />
                   <Cell value={shown.totals.iv_overcome} fold />

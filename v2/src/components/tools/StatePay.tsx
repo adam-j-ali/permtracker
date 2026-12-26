@@ -119,7 +119,7 @@ export function StatePay({ rows, nounPlural, minCases }: { rows: StateSpreadRow[
               <tr key={r.state} className="border-t-2 border-border">
                 <th scope="row" className="px-3 py-2 font-bold max-sm:w-full max-sm:px-2 max-sm:align-top">
                   {r.state}{" "}
-                  <FoldedFigures
+                  <FoldedFigures across
                     wrap
                     items={cells.flatMap((c, j) => (FOLDED.has(columns[j + 1]!) ? [{ key: columns[j + 1]!, label: columns[j + 1]!, value: c }] : []))}
                   />

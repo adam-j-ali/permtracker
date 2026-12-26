@@ -1,5 +1,6 @@
 "use client";
 
+import { useUnsavedEdit } from "@/components/cases/detail/UnsavedEdits";
 import { useState, useRef, useCallback, useEffect, useMemo, type CSSProperties } from "react";
 import { CalendarDotsIcon, CaretLeftIcon, CaretRightIcon, ChatCircleIcon, CheckCircleIcon, PaperPlaneTiltIcon as Send, PencilIcon, TagIcon, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react";
 import {
@@ -115,6 +116,8 @@ export function NotesTab({ notes, onUpdateNotes }: NotesTabProps) {
       setPage(Math.max(0, totalPages - 1));
     }
   }, [page, totalPages]);
+
+  useUnsavedEdit(newContent.trim() !== "" || newDueDate !== "" || (isEditing && selectedNote !== null && editingContent !== selectedNote.content));
 
   const selectedIdx = visibleNotes.findIndex((n) => n.id === selectedId);
 

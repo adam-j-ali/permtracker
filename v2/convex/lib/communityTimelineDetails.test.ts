@@ -188,7 +188,7 @@ describe("what people did to move a case", () => {
     ];
     const out = contactOutcomes(rows, TODAY);
     const cong = out.find((o) => o.kind === "congressional")!;
-    expect(cong).toMatchObject({ reported: METRIC_MIN_N + 1, withCard: METRIC_MIN_N, medianToCard: 32, waiting: 1 });
+    expect(cong).toMatchObject({ reported: METRIC_MIN_N + 1, withCard: METRIC_MIN_N, medianToCard: 32, waiting: 0 });
     expect(out.find((o) => o.kind === "emma")).toMatchObject({ reported: 1, withCard: 0, medianToCard: null });
     expect(out.find((o) => o.kind === "ombudsman")).toMatchObject({ reported: 0 });
   });

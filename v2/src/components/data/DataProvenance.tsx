@@ -120,7 +120,7 @@ export async function DataProvenance({
                 {" "}
                 {/* A source the line above leaves out carries its stamp here, so the morning's check still reads it. */}
                 <p {...(named.includes(r) ? {} : stamped(r))}>
-                  <span className="font-bold text-soft">{keepWhole(label(r.dataset))}:</span> {keepWhole(r.source)}
+                  <span className="font-bold text-soft">{keepWhole(label(r.dataset))}:</span> <SourceName source={r.source} />
                   {r.asOf || isNewsFeed(r.dataset) ? <>,{when(r, "data through")}</> : null}, {r.cadence.toLowerCase()}
                 </p>
               </Fragment>
@@ -183,6 +183,17 @@ function latest(rows: DatasetFreshness[]): string | null {
   return fmt(dates.reduce((a, b) => (a > b ? a : b)));
 }
 
+/** A source by its name; one stored as a bare address is a link named by its site. */
+function SourceName({ source }: { source: string }) {
+  const site = /^https:\/\/(?:www\.)?([^/]+)\S*$/.exec(source)?.[1];
+  if (!site) return keepWhole(source);
+  return (
+    <a href={source} target="_blank" rel="noopener noreferrer" className="link">
+      {site}
+    </a>
+  );
+}
+
 /**
  * A dataset whose ingest has stopped. The figures stay as they are (they are
  * the last real measurement); what changes is that the page stops implying
@@ -199,9 +210,9 @@ function StaleLine({ r }: { r: DatasetFreshness }) {
         <WarningIcon className="mt-0.5 h-4 w-4 shrink-0 text-data-warn-ink" weight="fill" aria-hidden="true" />{" "}
         <span>
           <b className="font-bold text-data-warn-ink">
-            {keepWhole(label(r.dataset))} hasn&apos;t changed at its source{r.asOf ? ` since ${fmt(r.asOf)}` : ""}.
+            {keepWhole(label(r.dataset))}: nothing newer at the source{r.asOf ? ` since ${fmt(r.asOf)}` : ""}.
           </b>{" "}
-          These are the newest figures it has posted. Source: {r.source}.
+          These are the newest figures it has posted. Source: <SourceName source={r.source} />.
         </span>
       </p>
     );
@@ -214,10 +225,10 @@ function StaleLine({ r }: { r: DatasetFreshness }) {
       <WarningIcon className="mt-0.5 h-4 w-4 shrink-0 text-data-warn-ink" weight="fill" aria-hidden="true" />{" "}
       <span>
         <b className="font-bold text-data-warn-ink">
-          {keepWhole(label(r.dataset))} hasn&apos;t refreshed{agePhrase(r)}.
+          {keepWhole(label(r.dataset))}: not refreshed{agePhrase(r)}.
         </b>{" "}
         It should update {r.cadence.toLowerCase()}, so the figures below are the last ones that arrived and may be
-        out of date. Source: {r.source}
+        out of date. Source: <SourceName source={r.source} />
         {r.asOf ? <>, data through {fmt(r.asOf)}</> : null}.
       </span>
     </p>
@@ -228,7 +239,7 @@ function StaleLine({ r }: { r: DatasetFreshness }) {
  * How overdue, in the plainest words that stay true.
  *
  * Returns an empty string when the age is unknown, so the sentence degrades
- * to "X has not refreshed." rather than "has not refreshed in null days".
+ * to "X: not refreshed." rather than "not refreshed in null days".
  */
 function agePhrase(r: DatasetFreshness): string {
   if (r.ageDays === null) return "";

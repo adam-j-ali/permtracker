@@ -409,7 +409,7 @@ export default async function ImmigrationAppealsPage() {
                 <tr key={key} className="border-b border-border last:border-b-0">
                   <th scope="row" className="px-3 py-2 font-normal max-sm:align-top min-[360px]:max-sm:w-1/2">
                     {label}{" "}
-                    <FoldedFigures
+                    <FoldedFigures across
                       wrap
                       items={[
                         { key: "filed", label: `Filed in ${fy}`, value: formatInt(group.filed_fy) },
