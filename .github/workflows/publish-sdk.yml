@@ -81,7 +81,7 @@ jobs:
   npm:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment: packages
     permissions:
       id-token: write
@@ -103,8 +103,9 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          for i in 1 2 3 4 5 6 7 8 9 10; do
-            [ "$(npm view "permtracker@$VERSION" version 2>/dev/null)" = "$VERSION" ] && { echo "npm serves $VERSION"; exit 0; }
+          # npm scans a new version before it serves it, which took over 3 minutes for 0.8.1.
+          for i in $(seq 40); do
+            [ "$(npm view "permtracker@$VERSION" version --prefer-online 2>/dev/null)" = "$VERSION" ] && { echo "npm serves $VERSION"; exit 0; }
             sleep 15
           done
           echo "::error::npm doesn't serve $VERSION yet"; exit 1
