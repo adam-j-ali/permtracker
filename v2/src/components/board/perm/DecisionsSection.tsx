@@ -94,7 +94,11 @@ function monthYear(iso: string | undefined): string | null {
   });
 }
 
-export async function DecisionsSection({ part = "board" }: { part?: "board" | "record" } = {}) {
+export async function DecisionsSection({ part = "board", afterChart }: {
+  part?: "board" | "record";
+  /** The record page's one next step, under its sentence and its yearly chart. */
+  afterChart?: React.ReactNode;
+} = {}) {
   const recordPart = part === "record";
   const [series, mirrorSize, activity, windows, checks, wageDocs] = await Promise.all([
     getActivitySeries(),
@@ -196,6 +200,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
           <DecisionsByYear months={decidedMonths(held)} from={held[0]![0]!.date} through={held[held.length - 1]!.at(-1)!.date} />
         </FigurePlate>
       ) : null}
+      {afterChart}
 
       {activity ? (
         <section id="day" className="mt-10 scroll-mt-24">
