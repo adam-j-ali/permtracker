@@ -4,10 +4,11 @@ and the code are the same, and it's under a day old; and the employer map is the
 from __future__ import annotations
 
 import gzip
-import importlib.util
 import json
 import os
 import pathlib
+import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -40,6 +41,51 @@ def age(path: pathlib.Path, hours: float) -> None:
     doc["at"] -= int(hours * 3_600_000)
     json.dump(doc, gz := gzip.open(path, "wt"))
     gz.close()
+
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def probe_rules() -> None:
+    """The H-1B cities' checksum, taken from a copy of these scripts by a fresh Python each time: it moves with the
+    builder's own rules, wherever they live, and with nothing else."""
+    with tempfile.TemporaryDirectory() as d:
+        there = pathlib.Path(d)
+        for f in HERE.glob("*.py"):
+            shutil.copy(f, there)
+        (there / "data").symlink_to(HERE / "data")
+
+        def rules() -> str:
+            out = subprocess.run([sys.executable, "-c", "import build_lca_cities as b\nprint(b.rules_of(b.read, b.plan, b.write_diff))"],
+                                 cwd=there, capture_output=True, text=True, env={**os.environ, "PYTHONPATH": d})
+            return out.stdout.strip() or out.stderr[-300:]
+
+        def edited(script: str, old: str, new: str) -> str:
+            f = there / script
+            text = f.read_text()
+            if old not in text:
+                return f"{old!r} is no longer in {script}: write the probe again"
+            f.write_text(text.replace(old, new, 1))
+            got = rules()
+            f.write_text(text)
+            return got
+
+        base = rules()
+        check("the checksum is one, and the same in another run", (len(base), rules() == base), (40, True))
+        for what, script, old, new in (
+            ("another rule in a script it shares", "build_entity_detail.py", "Not a code in Census's NAICS lists", "No such code"),
+            ("how the database is read", "lib_db.py", "def record_run(", "SPARE = 1\n\n\ndef record_run("),
+            ("a script it never calls", "lib_wilson.py", "import ", "import os  # noqa\nimport "),
+        ):
+            check(f"{what} leaves the build standing", edited(script, old, new), base)
+        for what, script, old, new in (
+            ("its own floor", "build_lca_cities.py", "FLOOR = 20", "FLOOR = 25"),
+            ("the city key it takes from another script", "build_entity_detail.py", 'city.replace(".", " ")', 'city.replace(",", " ")'),
+            ("a helper of a helper", "build_entity_detail.py", "p.capitalize() for p", "p.title() for p"),
+            ("a constant two scripts away", "lib_slugs.py", "SLUG_MAX_LEN = ", "SLUG_MAX_LEN = 1 + "),
+        ):
+            got = edited(script, old, new)
+            check(f"{what} rebuilds", (len(got), got != base), (40, True))
 
 
 def main() -> int:
@@ -86,23 +132,25 @@ def main() -> int:
         kept.kept_rows(db, "none", "S", lambda: [])
         check("an empty read is never kept", (pathlib.Path(d) / "none.json.gz").exists(), False)
 
-        check("no build is remembered yet", kept.kept_build(db, "b"), False)
-        kept.remember_build("b", time.time())
-        check("the same code and no load: it stands", kept.kept_build(db, "b"), True)
-        # A run loads more scripts as it goes (the first database read brings one in): the fingerprint it ends with is
-        # the one it began with, or the next run would never find the build standing.
-        kept.code_in_use.cache_clear()
-        kept.kept_build(db, "late")
-        late = pathlib.Path(kept.__file__).with_name("lib_wilson.py")
-        spec = importlib.util.spec_from_file_location("loaded_late", late)
-        sys.modules["loaded_late"] = importlib.util.module_from_spec(spec)
-        kept.remember_build("late", time.time())
-        del sys.modules["loaded_late"]
-        kept.code_in_use.cache_clear()
-        check("a script loaded part way leaves the build standing", kept.kept_build(db, "late"), True)
-        real, kept.code_in_use = kept.code_in_use, lambda: "other"
-        check("changed code rebuilds", kept.kept_build(db, "b"), False)
-        kept.code_in_use = real
+        # A read of the H-1B files stands through a load of any other file, and for as long as its reader says.
+        asked.clear()
+        lca = {"hours": 7 * 24, "loaders": kept.LCA_LOADERS}
+        kept.kept_rows(db, "h1b", "S", read, **lca)
+        ran(db, "ingest_perm_history.py --current", "ok", 40, int(time.time() * 1000) + 5)
+        age(pathlib.Path(d) / "h1b.json.gz", kept.KEEP_HOURS + 1)
+        kept.kept_rows(db, "h1b", "S", read, **lca)
+        check("another file's load and a day's age leave it standing", len(asked), 1)
+        ran(db, "ingest_flag_disclosure.py --program lca --fy 2026", "ok", 7, int(time.time() * 1000) + 5)
+        kept.kept_rows(db, "h1b", "S", read, **lca)
+        check("its own file's load ends it", len(asked), 2)
+        db.execute("DELETE FROM ingest_runs", [])
+
+        check("no build is remembered yet", kept.kept_build(db, "b", "R1"), False)
+        kept.remember_build("b", time.time(), "R1")
+        check("the same rules and no load: it stands", kept.kept_build(db, "b", "R1"), True)
+        check("changed rules rebuild", kept.kept_build(db, "b", "R2"), False)
+
+    probe_rules()
 
     # The map built from kept rows is the map built from the tables, and a new live filing still reaches it.
     with tempfile.TemporaryDirectory() as d:
