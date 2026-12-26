@@ -157,7 +157,7 @@ export function OfficeTimelines({
         <p className="max-w-2xl text-base leading-relaxed text-soft">
           Nobody has shared a timeline from {place(office)} yet. Yours would be the first.
         </p>
-      ) : (
+      ) : view.shared < view.opensAt ? null : (
         <p className="max-w-2xl text-base leading-relaxed text-soft">
           <b className="font-semibold text-foreground">
             {formatInt(view.total)} {view.total === 1 ? "timeline" : "timelines"}
@@ -167,12 +167,13 @@ export function OfficeTimelines({
       )}
 
       {/* The way in comes before the figures: one folded line, so it costs a phone almost nothing. With nobody yet,
-          the line above already says so and invites the first, so no "0 people have shared" goes under it. */}
+          the line above already says so and invites the first, so no "0 people have shared" goes under it. The count is
+          said once: beside the form until enough have shared to open the list, above it from then on. */}
       <ShareTimeline
         office={office.code}
         sharePath={sharePath}
         shareLabel={`${office.name}'s timelines`}
-        progress={view && view.total > 0 ? shareProgress(view.shared, view.opensAt, "this office's list") : undefined}
+        progress={view && view.total > 0 && view.shared < view.opensAt ? shareProgress(view.shared, view.opensAt, "this office's list") : undefined}
         className="mt-4 max-w-3xl"
       />
 
