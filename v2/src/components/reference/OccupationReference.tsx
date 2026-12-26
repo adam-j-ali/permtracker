@@ -6,6 +6,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { SocCodeText } from "@/components/data/SocCodeText";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { OnetCredit } from "./OnetCredit";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatDollars, formatInt } from "@/lib/format";
 import type { FacetRow } from "@/lib/db/entityDetail";
@@ -142,14 +143,14 @@ export async function OccupationReference({
         >
           <PayBands bands={bands} label={`${name}: market pay and DOL wage levels`} />
           <ScrollBox cue label="Market pay and DOL wage levels, by area" className="mt-6">
-            <table className="pin-first w-full min-w-[40rem] text-left text-base">
+            <table className="pin-first w-full text-left text-base max-sm:text-sm xl:min-w-[40rem] sm:max-xl:text-sm sm:max-xl:[&_th]:pr-2 sm:max-xl:[&_td]:pr-2">
               <caption className="sr-only">Market pay and DOL wage levels, by area{" "}</caption>
               <thead>
                 <tr className="border-b-2 border-border text-sm text-muted-foreground">
                   <th className="py-2 pr-4 font-bold">Area{" "}</th>
                   {anyBlsMedian ? <th className="py-2 pr-4 text-right font-bold">BLS median{" "}</th> : null}
-                  {LEVELS.map((l) => (
-                    <th key={l} className="py-2 pr-4 text-right font-bold">
+                  {LEVELS.map((l, i) => (
+                    <th key={l} className={`py-2 pr-4 text-right font-bold ${anyBlsMedian || i > 0 ? "max-sm:hidden" : ""}`}>
                       {`Level ${l}`}{" "}
                     </th>
                   ))}
@@ -158,12 +159,17 @@ export async function OccupationReference({
               <tbody>
                 {bands.map((b) => (
                   <tr key={b.key} className="border-b border-border/60">
-                    <td className="py-2 pr-4">{keepWhole(b.label)}{" "}</td>
+                    <td className="py-2 pr-4 max-sm:w-3/5 max-sm:pr-2 max-sm:align-top">
+                      {keepWhole(b.label)}{" "}
+                      <FoldedFigures
+                        items={LEVELS.map((l, i) => ({ key: l, label: `Level ${l}`, value: !anyBlsMedian && i === 0 ? null : b.levels?.[i] != null ? formatDollars(b.levels[i] as number) : null }))}
+                      />
+                    </td>
                     {anyBlsMedian ? (
-                      <td className="py-2 pr-4 text-right tabular-nums">{b.median != null ? formatDollars(b.median) : "—"}{" "}</td>
+                      <td className="py-2 pr-4 text-right tabular-nums max-sm:align-top">{b.median != null ? formatDollars(b.median) : "—"}{" "}</td>
                     ) : null}
                     {LEVELS.map((l, i) => (
-                      <td key={l} className="py-2 pr-4 text-right tabular-nums">
+                      <td key={l} className={`py-2 pr-4 text-right tabular-nums max-sm:align-top ${anyBlsMedian || i > 0 ? "max-sm:hidden" : ""}`}>
                         {b.levels?.[i] != null ? formatDollars(b.levels[i] as number) : b.key === "us" ? "" : "—"}{" "}
                       </td>
                     ))}
@@ -198,9 +204,9 @@ export async function OccupationReference({
             const SHOWN = 4;
             const table = (rows: typeof years, head: boolean, label: string) => (
               <ScrollBox cue label={label} className="mt-3">
-                <table className="pin-first w-full min-w-[34rem] table-fixed text-left text-base">
+                <table className="pin-first w-full text-left text-base max-sm:text-sm sm:min-w-[34rem] sm:table-fixed">
                   <caption className="sr-only">{label}, {busiest.name}{" "}</caption>
-                  <colgroup>
+                  <colgroup className="max-sm:hidden">
                     <col className="w-[28%]" />
                     {LEVELS.map((l) => (
                       <col key={l} />
@@ -209,9 +215,9 @@ export async function OccupationReference({
                   {head ? (
                     <thead>
                       <tr className="border-b-2 border-border text-sm text-muted-foreground">
-                        <th className="py-2 pr-4 font-bold">Wage year{" "}</th>
-                        {LEVELS.map((l) => (
-                          <th key={l} className="py-2 pr-4 text-right font-bold">
+                        <th className="py-2 pr-4 font-bold max-sm:pr-2">Wage year{" "}</th>
+                        {LEVELS.map((l, i) => (
+                          <th key={l} className={`py-2 pr-4 text-right font-bold max-sm:pr-2 ${i > 1 ? "max-sm:hidden" : ""}`}>
                             {`Level ${l}`}{" "}
                           </th>
                         ))}
@@ -221,12 +227,16 @@ export async function OccupationReference({
                   <tbody>
                     {rows.map((y) => (
                       <tr key={`${y.wageYear}-${y.asCode ?? ""}`} className={y === years[0] ? "border-b border-border/60 font-bold" : "border-b border-border/60"}>
-                        <td className="py-2 pr-4 tabular-nums">
+                        <td className="py-2 pr-4 tabular-nums max-sm:pr-2 max-sm:align-top">
                           {wageYearLabel(y.wageYear)}
                           {y.asCode ? <span className="block text-sm font-normal text-muted-foreground">as {y.asCode}, {y.asTitle}</span> : null}{" "}
+                          <FoldedFigures
+                            className="font-normal"
+                            items={y.yearly.slice(2).map((v, j) => ({ key: String(j), label: `Level ${LEVELS[j + 2]}`, value: v != null ? formatDollars(v) : "—" }))}
+                          />
                         </td>
                         {y.yearly.map((v, j) => (
-                          <td key={j} className="py-2 pr-4 text-right tabular-nums">
+                          <td key={j} className={`py-2 pr-4 text-right tabular-nums max-sm:pr-2 max-sm:align-top ${j > 1 ? "max-sm:hidden" : ""}`}>
                             {v != null ? formatDollars(v) : j === 0 && y.label ? y.label : "—"}{" "}
                           </td>
                         ))}
