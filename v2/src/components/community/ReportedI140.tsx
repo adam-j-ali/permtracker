@@ -10,6 +10,8 @@ import { PREMIUM_LABELS } from "@/lib/reportedI140";
 import type { I140Summary, SideFigure, StepFigure } from "@/lib/reportedSummary";
 import { StepFigures, waitingLine, WaitingSteps, type AgencyMark } from "./StepFigures";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PhonePart } from "@/components/ui/phone-part";
+import { shortDate } from "@convex/lib/months";
 import { shareTimelineHref } from "@convex/lib/timelineShareRoads";
 
 /**
@@ -47,7 +49,10 @@ export function ReportedI140({
   rows,
   nameThin = false,
   foldOnPhone = false,
+  records,
 }: {
+  /** Shuts the table and the newest reports on a computer: the day the table counts to, and the rows' closed line. */
+  records?: { asOf: string; rowsLine?: string };
   /** On a phone the section is shut under its title until asked for. */
   foldOnPhone?: boolean;
   figures: readonly I140Summary[];
@@ -102,6 +107,59 @@ export function ReportedI140({
     })
     .sort((x, y) => y.with.decided + y.none.decided - (x.with.decided + x.none.decided))[0];
 
+  const table = (
+      <ScrollBox cue label="Each category and kind of premium processing with a median" className="mt-6">
+        <table className="w-full sm:min-w-[820px] border-collapse text-left text-base">
+          <caption className="sr-only">
+            <KeepWhole>
+              {"I-140s people reported, by category and premium processing: how many, how many decided, the share " +
+                "approved, the median and average days to a decision, the days 9 in 10 were decided within, and the share that got an RFE or a notice of intent to " +
+                "deny"}
+            </KeepWhole>
+          </caption>
+          <thead>
+            <tr className="border-b-2 border-border text-sm text-muted-foreground">
+              <th scope="col" className={TH}>Category and premium{" "}</th>
+              <th scope="col" className={TH}>Reported{" "}</th>
+              <th scope="col" className={`${TH} max-sm:hidden`}>Decided lately{" "}</th>
+              <th scope="col" className={`${TH} max-sm:hidden`}>Approved{" "}</th>
+              <th scope="col" className={TH}>Median days{" "}</th>
+              <th scope="col" className={`${TH} max-sm:hidden`}>Average days{" "}</th>
+              <th scope="col" className={`${TH} max-sm:hidden`}>9 in 10 within{" "}</th>
+              <th scope="col" className={`${TH} max-sm:hidden`}>Got an RFE or a NOID{" "}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {timed.map((f) => (
+              <tr key={`${f.category}-${f.premium}`} className="border-b border-border max-sm:[&>td]:align-top">
+                <th scope="row" className="py-1.5 pr-3 text-left font-semibold max-sm:align-top min-[360px]:max-sm:w-1/2">
+                  {rowLabel(f.category, f.premium)}{" "}
+                  <FoldedFigures
+                    wrap
+                    className="font-normal"
+                    items={[
+                      { key: "decided", label: "Decided lately", value: formatInt(f.decided) },
+                      { key: "approved", label: "Approved", value: pct(f.approvedShare) },
+                      { key: "mean", label: "Average days", value: typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few" },
+                      { key: "p90", label: "9 in 10 within", value: typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few" },
+                      { key: "rfe", label: "Got an RFE or a NOID", value: pct(f.rfeShare) },
+                    ]}
+                  />
+                </th>
+                <td className={TD}>{formatInt(f.reported)}{" "}</td>
+                <td className={`${TD} max-sm:hidden`}>{formatInt(f.decided)}{" "}</td>
+                <td className={`${TD} max-sm:hidden`}>{pct(f.approvedShare)}{" "}</td>
+                <td className={TD}>{formatInt(f.medianDays!)}{" "}</td>
+                <td className={`${TD} max-sm:hidden`}>{typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few"}{" "}</td>
+                <td className={`${TD} max-sm:hidden`}>{typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few"}{" "}</td>
+                <td className={`${TD} max-sm:hidden`}>{pct(f.rfeShare)}{" "}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollBox>
+  );
+
   return (
     <PageSection
       id="reported"
@@ -142,56 +200,17 @@ export function ReportedI140({
         </div>
       ) : null}{" "}
       {timed.length > 0 ? (
-        <ScrollBox cue label="Each category and kind of premium processing with a median" className="mt-6">
-          <table className="w-full sm:min-w-[820px] border-collapse text-left text-base">
-            <caption className="sr-only">
-              <KeepWhole>
-                {"I-140s people reported, by category and premium processing: how many, how many decided, the share " +
-                  "approved, the median and average days to a decision, the days 9 in 10 were decided within, and the share that got an RFE or a notice of intent to " +
-                  "deny"}
-              </KeepWhole>
-            </caption>
-            <thead>
-              <tr className="border-b-2 border-border text-sm text-muted-foreground">
-                <th scope="col" className={TH}>Category and premium{" "}</th>
-                <th scope="col" className={TH}>Reported{" "}</th>
-                <th scope="col" className={`${TH} max-sm:hidden`}>Decided lately{" "}</th>
-                <th scope="col" className={`${TH} max-sm:hidden`}>Approved{" "}</th>
-                <th scope="col" className={TH}>Median days{" "}</th>
-                <th scope="col" className={`${TH} max-sm:hidden`}>Average days{" "}</th>
-                <th scope="col" className={`${TH} max-sm:hidden`}>9 in 10 within{" "}</th>
-                <th scope="col" className={`${TH} max-sm:hidden`}>Got an RFE or a NOID{" "}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {timed.map((f) => (
-                <tr key={`${f.category}-${f.premium}`} className="border-b border-border max-sm:[&>td]:align-top">
-                  <th scope="row" className="py-1.5 pr-3 text-left font-semibold max-sm:align-top min-[360px]:max-sm:w-1/2">
-                    {rowLabel(f.category, f.premium)}{" "}
-                    <FoldedFigures
-                      wrap
-                      className="font-normal"
-                      items={[
-                        { key: "decided", label: "Decided lately", value: formatInt(f.decided) },
-                        { key: "approved", label: "Approved", value: pct(f.approvedShare) },
-                        { key: "mean", label: "Average days", value: typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few" },
-                        { key: "p90", label: "9 in 10 within", value: typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few" },
-                        { key: "rfe", label: "Got an RFE or a NOID", value: pct(f.rfeShare) },
-                      ]}
-                    />
-                  </th>
-                  <td className={TD}>{formatInt(f.reported)}{" "}</td>
-                  <td className={`${TD} max-sm:hidden`}>{formatInt(f.decided)}{" "}</td>
-                  <td className={`${TD} max-sm:hidden`}>{pct(f.approvedShare)}{" "}</td>
-                  <td className={TD}>{formatInt(f.medianDays!)}{" "}</td>
-                  <td className={`${TD} max-sm:hidden`}>{typeof f.meanDays === "number" ? formatInt(f.meanDays) : "Too few"}{" "}</td>
-                  <td className={`${TD} max-sm:hidden`}>{typeof f.p90Days === "number" ? `${formatInt(f.p90Days)} days` : "Too few"}{" "}</td>
-                  <td className={`${TD} max-sm:hidden`}>{pct(f.rfeShare)}{" "}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollBox>
+        records ? (
+          <PhonePart
+            shutOn="wide"
+            title="By category and premium processing"
+            line={`${formatInt(timed.length)} ${timed.length === 1 ? "kind" : "kinds"} with a median, from ${formatInt(timed.reduce((n, f) => n + f.reported, 0))} reports, as of ${shortDate(records.asOf)}.`}
+          >
+            {table}
+          </PhonePart>
+        ) : (
+          table
+        )
       ) : null}{" "}
       {untimed.length > 0 ? (
         <FinePrint
@@ -216,7 +235,14 @@ export function ReportedI140({
           {`, what people posted publicly and the timelines shared here, each case counted once. Premium added later is counted from the filing day too, so its bar includes the wait before premium was asked for.`}
         </p>
       </FinePrint>{" "}
-      {rows}{" "}
+      {rows && records?.rowsLine ? (
+        <PhonePart shutOn="wide" title="The newest reports, case by case" line={records.rowsLine}>
+          {/* The closed title names the part on a computer, so the list's own heading is for a phone. */}
+          <div className="sm:[&>div]:mt-4 sm:[&>div>h3]:sr-only">{rows}</div>
+        </PhonePart>
+      ) : (
+        rows
+      )}{" "}
       {share ? (
         <p className="mt-4 text-base">
           <Link href={shareTimelineHref({ basis: "employment", route: null })} className="link inline-flex min-h-11 items-center font-bold">

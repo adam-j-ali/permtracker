@@ -84,7 +84,7 @@ import { CsvLink } from "@/components/ui/csv-link";
 import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { toCsv } from "@/lib/lists/csv";
-import { MONTH_NAMES } from "@convex/lib/months";
+import { MONTH_NAMES, shortDate } from "@convex/lib/months";
 import { getHistoricalMedians, getI130Offices, getN400Offices, getNetBacklog, getOptQuarters, getPendingWorkPermitDays, getI130Where, getOfficesByPending, getUscisFormRows, isOfficeRankedForm, type HistoricalMedians } from "@/lib/db/uscisQuarterly";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatDays, formatInt, formatPercent, formatShare, formatShareOf } from "@/lib/format";
@@ -1051,6 +1051,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           marks={marks}
           share={false}
           rows={stepRows}
+          records={{
+            asOf: summary.today,
+            rowsLine: newestSteps.length
+              ? `The newest ${formatInt(newestSteps.length)} reported steps, the latest finished ${shortDate(newestSteps[0]!.finished)}.`
+              : undefined,
+          }}
           soon={howSoon ? { title: soon!.title, body: howSoon } : undefined}
         />
       ) : reportedSteps.length > 0 || sideSteps.length > 0 ? (
@@ -1098,7 +1104,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}
         </PageSection>
       ) : null}
-      <StepPlacesSection data={places} foldOnPhone />{" "}
+      <StepPlacesSection data={places} foldOnPhone foldOnWide />{" "}
       {page.form === "I-140" ? <ServiceCenters reports={centerReports} checks={centerChecks} /> : null}{" "}
       {(page.form === "I-140" && summary) || reportedSteps.some((st) => st.median !== null) ? shareYours : summary ? sharePaper : null}
     </>
@@ -1734,16 +1740,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           {postedSection}{" "}
               {irOrF2a}{" "}
               {isI140 ? (
-                <PhonePart row title="The I-140 queue by category" line={queue?.subtypes.length ? `${formatInt(queue.subtypes.reduce((n, s) => n + s.pending, 0))} pending, USCIS's count for ${queue.asOfQuarter}.` : undefined}>
-                  <div className="max-sm:[&>section]:mt-4">
+                <PhonePart row shutOn="both" title="The I-140 queue by category" line={queue?.subtypes.length ? `${formatInt(queue.subtypes.reduce((n, s) => n + s.pending, 0))} pending, USCIS's count for ${queue.asOfQuarter}.` : undefined}>
+                  <div className="[&>section]:mt-4">
                     <I140Queue />
                   </div>
                 </PhonePart>
               ) : null}{" "}
               <WaitAnswers form={page.form} />{" "}
               {isI140 ? (
-                <PhonePart row title={`When premium processing is worth $${formatInt(FEE_SCHEDULE.i907I140)}`} line="It tends to pay when H-1B time is running out, a job change is likely, or the date is nearly current.">
-                  <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+                <PhonePart row shutOn="both" title={`When premium processing is worth $${formatInt(FEE_SCHEDULE.i907I140)}`} line="It tends to pay when H-1B time is running out, a job change is likely, or the date is nearly current.">
+                  <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
                     <I140PremiumWorth />
                   </div>
                 </PhonePart>
