@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Pager } from "@/components/ui/pager";
 import { useFocusNext } from "@/components/ui/use-focus-next";
 import type { Folder, Message, ThreadRow } from "@/lib/admin/supportInbox";
+import { FIELD_BOX } from "@/lib/fieldBox";
 import { SECTION_TITLE } from "@/lib/pageTitle";
 import { cn } from "@/lib/utils";
 
@@ -134,7 +135,7 @@ export function SupportInboxView(p: SupportInboxViewProps) {
           aria-label="Search mail"
           value={term}
           onChange={(e) => setTerm(e.target.value)}
-          className="min-h-11 w-full min-w-0 max-w-md border-2 border-input bg-card px-3 text-base"
+          className={cn(FIELD_BOX, "w-full min-w-0 max-w-md")}
         />{" "}
         <button type="submit" className={BTN}>
           Search
