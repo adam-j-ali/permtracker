@@ -2138,5 +2138,17 @@
     "credit": "Photo: Szűcs László / Wikimedia Commons, CC0",
     "source": "https://commons.wikimedia.org/wiki/File:Alarm_clock_on_a_chair_(Unsplash).jpg",
     "alt": "A black alarm clock standing on a wooden table outdoors"
+  },
+  "guides/change-your-address-with-uscis": {
+    "photo": {
+      "file": "black-mailbox-on-a-fence-cc0.jpg",
+      "focus": [
+        0.48,
+        0.5
+      ]
+    },
+    "credit": "Photo: Samiknoov / Wikimedia Commons, CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Black_Mailbox.jpg",
+    "alt": "A black mailbox with a red flag mounted on a wooden fence"
   }
 }
