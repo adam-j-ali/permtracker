@@ -4,7 +4,7 @@ import { cache } from "react";
 
 import { getFreshness } from "@/lib/db/publicData";
 import type { FormDayRow, SeasonalMoveRow } from "@/lib/seasonalBoard";
-import { MS_PER_DAY } from "@/lib/time";
+import { easternDaysBack } from "@/lib/time";
 
 import { rows } from "./client";
 import { filedSinceRows } from "./heldRows";
@@ -26,7 +26,7 @@ import { NEWEST_DAYS } from "./lcaBoard";
  * A failed read throws: the board keeps its last good render rather than drawing a quiet day.
  */
 
-/** Days of moves read: the four weeks the day charts show, a week's room, and the morning a move is dated back by. */
+/** Whole Eastern days of moves read before today: the four weeks the day charts show, a week's room, and the morning a move is dated back by. */
 export const MOVE_DAYS = 36;
 
 /** The statuses a filing leaves DOL's line for. A job order's (APPROVED, ARCHIVED) and the later changes to a decision
@@ -55,6 +55,8 @@ export interface SeasonalBoardReads {
   inProcess: FormDayRow[];
   /** Moves out of DOL's line in the last MOVE_DAYS, with each case's filing day. */
   moves: SeasonalMoveRow[];
+  /** The first instant of the moves' window, epoch ms. */
+  movesFrom: number;
   /** The first filing day the filed rows hold ("YYYY-MM-DD"). */
   since: string;
   /** When our check's newest pass over these forms finished, epoch ms (data_freshness 'seasonal-status'); null when unknown. */
@@ -113,13 +115,14 @@ async function seasonalMovesSince(since: number): Promise<SeasonalMoveRow[]> {
 
 export const getSeasonalBoardReads = cache(async (now: number = Date.now()): Promise<SeasonalBoardReads> => {
   const since = filedSince(now);
+  const movesFrom = easternDaysBack(now, MOVE_DAYS);
   const [filed, inProcess, moves, freshness] = await Promise.all([
     filedFrom(since, now),
     rows<{ d: string; p: string; n: number }>(
       "SELECT filing_date AS d, substr(case_number, 1, 5) AS p, COUNT(*) AS n FROM seasonal_case_status " +
         "WHERE is_final = 0 GROUP BY filing_date, p",
     ),
-    seasonalMovesSince(now - MOVE_DAYS * MS_PER_DAY),
+    seasonalMovesSince(movesFrom),
     getFreshness(),
   ]);
   // libSQL hands integers back as strings: one Number() for both.
@@ -128,6 +131,7 @@ export const getSeasonalBoardReads = cache(async (now: number = Date.now()): Pro
     filed,
     inProcess: formDays(inProcess),
     moves,
+    movesFrom,
     since,
     asOf: Number.isFinite(fetched) && fetched > 0 ? fetched : null,
     now,
@@ -150,7 +154,7 @@ export const getSeasonalNewestReads = cache(
     const since = filedSince(now) > SHORT_SEARCH_FROM ? filedSince(now) : SHORT_SEARCH_FROM;
     const [filed, moves] = await Promise.all([
       filedFrom(since, now),
-      seasonalMovesSince(Math.min(asOf, now) - NEWEST_DAYS * MS_PER_DAY),
+      seasonalMovesSince(easternDaysBack(Math.min(asOf, now), NEWEST_DAYS)),
     ]);
     return { filed, moves, asOf, now };
   },

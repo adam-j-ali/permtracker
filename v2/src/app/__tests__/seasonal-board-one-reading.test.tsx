@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { easternDaysBack } from "@/lib/time";
+
 /**
  * The seasonal board says what DOL decided on its newest working day once, from one reading (src/lib/db/seasonalBoard.ts
  * and the rules in src/lib/seasonalBoard.ts): the strip's figure and the newest day's section print the same count, the
@@ -98,7 +100,7 @@ describe("the seasonal board's newest day, one reading", () => {
     expect(moves.sql).toMatch(/e\.to_status IN \('FULL CERTIFICATION', [^)]*\) AND e\.changed_at >= \?/);
     expect(moves.sql).not.toContain("'APPROVED'");
     expect(moves.sql).not.toContain("INDEXED BY");
-    expect(moves.args).toEqual([NOW - 36 * 86_400_000]);
+    expect(moves.args).toEqual([easternDaysBack(NOW, 36)]);
     // The fiscal year before last starts the filing days, so FY2026 can be set against FY2025.
     expect(calls.find((c) => c.sql.includes("filing_date < ?"))!.args).toEqual(["2024-10-01", "2026-10-01"]);
     // DOL's files are read by day from daily_decisions, never row by row here.
