@@ -11,8 +11,8 @@ const STEPS: { name: string; parts: [Part, Part, Part, Part] }[] = [
   { name: "Recruitment", parts: [null, ["Advertises", "acts"], null, null] },
   { name: "PERM", parts: [null, ["Files", "acts"], ["Decides", "answers"], null] },
   { name: "I-140", parts: [null, ["Files", "acts"], null, ["Decides", "answers"]] },
-  { name: "Visa wait", parts: [["Waits", "acts"], null, null, ["Sets the dates", "answers"]] },
-  { name: "Green card", parts: [["Files", "acts"], null, null, ["Decides", "answers"]] },
+  { name: "Visa wait", parts: [["Wait", "acts"], null, null, ["Sets the dates", "answers"]] },
+  { name: "Green card", parts: [["File", "acts"], null, null, ["Decides", "answers"]] },
 ];
 
 /** Who does what, step by step. Every lit cell says its own word, so the colour is never the only signal. */
