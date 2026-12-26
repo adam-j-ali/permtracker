@@ -7,6 +7,7 @@ import { ArrowRightIcon, CaretLeftIcon, CaretRightIcon, ShareNetworkIcon, CheckI
 import { useSecondTap } from "@/components/data/useSecondTap";
 import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PhonePart } from "@/components/ui/phone-part";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { analytics } from "@/lib/analytics";
@@ -63,6 +64,8 @@ export interface StepPickProps {
   records: readonly (SeriesWire | null)[];
   /** DOL's day today, Eastern. */
   today: string;
+  /** On a phone, each picture after the first opens from its title and its total. */
+  foldRest?: boolean;
 }
 
 interface Loaded {
@@ -555,9 +558,14 @@ export function StepPicturesBoundary(props: StepPickProps) {
     <Suspense
       fallback={
         <div className="mt-8 grid grid-cols-1 gap-6 [&>*]:min-w-0" aria-busy="true">
-          {props.scheme.series.map((s) => (
+          {props.scheme.series.map((s, i) => (
             <Fragment key={s.key}>
-              <div className="min-h-[36rem] border-2 border-border bg-card p-4 shadow-hard-sm sm:min-h-[34rem] sm:p-6">
+              <div
+                className={cn(
+                  "min-h-[36rem] border-2 border-border bg-card p-4 shadow-hard-sm sm:min-h-[34rem] sm:p-6",
+                  props.foldRest && i > 0 && "max-sm:min-h-24",
+                )}
+              >
                 <p className="font-heading text-xl font-bold sm:text-2xl">{s.title.day}</p>
               </div>{" "}
             </Fragment>
@@ -586,7 +594,7 @@ export function StepPictures(props: StepPickProps) {
   })();
   return (
     <div className="mt-8 grid grid-cols-1 gap-6 [&>*]:min-w-0">
-      {series.map(({ scheme, s }) => {
+      {series.map(({ scheme, s }, i) => {
         const b = barsOf(s, pick, bounds.today, againstOf(pick, series[0]!.s.workdays));
         if (b.bars.length === 0) return null;
         const title = pictureTitle(scheme, b.unit);
@@ -594,8 +602,8 @@ export function StepPictures(props: StepPickProps) {
         const soFar = s.soFar && s.soFar.day === bounds.today ? soFarWords(s.soFar.asOf) : null;
         const grain: PickGrain = b.unit === "day" ? "day" : b.unit === "week" ? "week" : b.unit === "month" ? "month" : "year";
         const shareText = `${props.scheme.name}, ${title.toLowerCase()}, ${name}. As of ${shortDate(s.last ?? bounds.today)}.`;
-        return (
-          <figure key={scheme.key} className="m-0 border-2 border-border bg-card p-4 shadow-hard-sm sm:p-6" data-picture={scheme.key}>
+        const picture = (
+          <figure className="m-0 border-2 border-border bg-card p-4 shadow-hard-sm sm:p-6" data-picture={scheme.key}>
             <figcaption>
               <h3 className="font-heading text-xl font-bold sm:text-2xl">{keepWhole(title)}</h3>{" "}
               <p className="mt-1 text-base text-soft">{keepWhole(periodLabel(b.window))}</p>
@@ -659,6 +667,17 @@ export function StepPictures(props: StepPickProps) {
               </ScrollBox>
             </details>
           </figure>
+        );
+        if (!props.foldRest || i === 0) return <Fragment key={scheme.key}>{picture}</Fragment>;
+        const total = b.bars.reduce((sum, bar) => sum + bar.total, 0);
+        return (
+          <PhonePart
+            key={scheme.key}
+            title={title}
+            line={`${formatInt(total)} ${scheme.measures[0]!.label.toLowerCase()}, ${periodLabel(b.window)}.`}
+          >
+            <div className="max-sm:pt-3 max-sm:[&_figcaption>h3]:sr-only">{picture}</div>
+          </PhonePart>
         );
       })}
     </div>
