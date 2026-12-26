@@ -125,7 +125,7 @@ export default function DeleteNowDialog({
         <form method="post" onSubmit={handleConfirm}>
           <div className="space-y-4 py-4">
             {/* Checkbox acknowledgment */}
-            <label className="-my-3 flex items-start gap-3 cursor-pointer select-none py-3">
+            <label className="-mt-3 mb-1 flex items-start gap-3 cursor-pointer select-none py-3">
               <Checkbox
                 checked={acknowledged}
                 onCheckedChange={(checked) => setAcknowledged(checked === true)}
