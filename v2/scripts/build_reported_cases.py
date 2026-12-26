@@ -325,10 +325,12 @@ def sheet_silent_events(rows: list[dict]) -> list[dict]:
 
 def events_by_person(events: list[dict], cases: list[dict]) -> list[dict]:
     """Each event keyed by the merged case its record joined, so a person seen in a sheet and in a shared timeline
-    counts once (account_code_view keeps each person's first update per form and code), and marked `listed` when the
-    search lists that case."""
-    owner = {f"{s['source']}:{s['key']}": c for c in cases for s in c["sources"]}
-    return [{**e, "key": str(c["id"]), "listed": steps.listed(c)} if (c := owner.get(e["key"])) else e for e in events]
+    counts once (account_code_view keeps each person's update per form and code), and marked `listed` when the search
+    lists that case and the record the update came from is one it shows: a private timeline can sit in a listed case, and
+    its updates are on no list."""
+    owner = {f"{s['source']}:{s['key']}": (c, s) for c in cases for s in c["sources"]}
+    said = lambda c, s: steps.listed(c) and s.get("shows", True) and s["source"] not in steps.OWN_SOURCES  # noqa: E731
+    return [{**e, "key": str(m[0]["id"]), "listed": said(*m)} if (m := owner.get(e["key"])) else e for e in events]
 
 
 APP_CATEGORIES = {"EB-1": "EB-1", "EB-1A": "EB-1A", "EB-1B": "EB-1B", "EB-1C": "EB-1C", "EB-2": "EB-2", "EB-2-NIW": "EB-2 NIW", "EB-3": "EB-3"}

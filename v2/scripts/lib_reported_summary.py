@@ -1118,6 +1118,8 @@ def report_months(reports: list[dict], today: dt.date) -> list[dict]:
 def report_view(reports: list[dict], today: dt.date) -> dict:
     """The figures for one set of reports (one consulate's, or every one's). Only what a page may print: every
     breakdown, cell, week and median under REPORT_FLOOR comes back empty or None, so no page can print one by mistake.
+    The counts are exact from REPORT_FLOOR up, not by fives: the Privacy Policy sets that floor and says so, and fives
+    would leave a small consulate's page empty.
     Counts by answer are keyed by the form's ids; the page puts the form's words and order on them."""
     shown = lambda n: n >= REPORT_FLOOR  # noqa: E731
     since = lambda days: _plus(today, -(days - 1))  # noqa: E731
@@ -1527,17 +1529,18 @@ def account_code_view(events: list[dict], today: dt.date) -> dict:
     days (scripts/build_reported_cases.py account_events, sheet_account_events), each keyed by its merged case: for
     each form and code, how many people saw it, how many in the last 30 days, and the days from the form's filing to the
     update (median and middle half) once FLOOR people date both. Each person counts once per form and code, at their
-    first such update. A case the search lists (`listed` on its events) counts singly, every other by fives, since the
-    last 30 days move a day at a time. Nothing names a person or a case."""
+    first such update. One the search lists (`listed`) counts singly, every other by fives, since the last 30 days move
+    a day at a time; a listed one stands over an earlier unlisted one of the same person, which would otherwise take a
+    public update off the count the day it was added. Nothing names a person or a case."""
     since = today - dt.timedelta(days=29)
     first: dict[tuple[str, str, str], tuple[dt.date, dt.date | None, bool]] = {}
     for e in events:
         on, form, code, key = _day(e.get("on")), str(e.get("form") or ""), str(e.get("code") or ""), str(e.get("key") or "")
         if not (on and form and code and key) or on > today:
             continue
-        held = first.get((form, code, key))
-        if held is None or on < held[0]:
-            first[(form, code, key)] = (on, _day(e.get("filed")), bool(e.get("listed")))
+        held, known = first.get((form, code, key)), bool(e.get("listed"))
+        if held is None or (not known, on) < (not held[2], held[0]):
+            first[(form, code, key)] = (on, _day(e.get("filed")), known)
     groups: dict[tuple[str, str], list[tuple[dt.date, dt.date | None, bool]]] = {}
     for (form, code, _key), v in first.items():
         groups.setdefault((form, code), []).append(v)

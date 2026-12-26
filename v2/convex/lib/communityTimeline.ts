@@ -1404,6 +1404,8 @@ export interface TimelineRecord extends TimelineFields {
   /** The owner's decision. A row from before reviews existed has none until the backfill marks it approved. */
   status?: TimelineStatus;
   hiddenAt?: number;
+  /** Set once a list could show it (`waitsForMonth`). Never on a row, an export or a person's own copy. */
+  listedAt?: number;
   updatedAt: number;
 }
 
@@ -1445,6 +1447,10 @@ export interface RfeSummary {
  * lists). A total less the listed rows would otherwise be the private ones: their category, country and step.
  */
 const wholeFives = (n: number): number => n - (n % METRIC_MIN_N);
+/**
+ * The whole fives of a list that runs from the first timeline shared to the newest, so one more timeline changes nothing
+ * until five are new. Newest first, each one would swap a day in and another out, and the median's move would say which.
+ */
 const firstFives = (days: number[]): number[] => days.slice(0, wholeFives(days.length));
 
 /** A count over both sets, for an answer that is only counts. */
@@ -1532,6 +1538,7 @@ export interface ThirdFta0 {
  * "A third FTA0 means approval is close" is the group's most repeated reading, and the only count online holds
  * approved cases alone. This counts both halves from shown timelines: who got a card after it, and who is still
  * waiting. A median prints from METRIC_MIN_N timelines; the counts always print. What people saw, never a forecast.
+ * Both lists run oldest first (`firstFives`).
  */
 export function thirdFta0(records: readonly TimelineRecord[], today: string = isoToday(), rest: readonly TimelineRecord[] = []): ThirdFta0 {
   const read = (rows: readonly TimelineRecord[]) => {
@@ -1590,7 +1597,10 @@ export interface ContactOutcome {
   waiting: number;
 }
 
-/** After each kind of contact: how many got a green card and how soon. A person's own effort, never a promise of what it does. */
+/**
+ * After each kind of contact: how many got a green card and how soon. A person's own effort, never a promise of what it
+ * does. Both lists run oldest first (`firstFives`).
+ */
 export function contactOutcomes(records: readonly TimelineRecord[], today: string = isoToday(), rest: readonly TimelineRecord[] = []): ContactOutcome[] {
   const read = (k: (typeof CONTACT_KINDS)[number], rows: readonly TimelineRecord[]) => {
     const toCard: number[] = [];
@@ -1747,7 +1757,8 @@ const countable = (monthDate: string, iso: string, today: string): boolean =>
  *   interview's result, an RFE's end, an account update.
  * - THE ONE CASE LEFT: a timeline already listed when its I-485 is added. The row's month changes once, from the
  *   start's to the I-485's, and someone who kept both has two months and the days between them. One shared in its own
- *   I-485's month would do the same on the 1st, so it isn't listed until then (`waitsForMonth`).
+ *   I-485's month would do the same on the 1st, so it isn't listed until then (`waitsForMonth`). The listed one keeps
+ *   its row: one that vanished the day the I-485 was added would date the edit.
  */
 function settled(r: TimelineRecord, today: string): { row: TimelineRecord; dates: RowDates; month: RowDate | null } {
   const given = r as unknown as RowDates;
@@ -1777,9 +1788,11 @@ function settled(r: TimelineRecord, today: string): { row: TimelineRecord; dates
  * Whether a timeline stays off the lists for now: the month its row would give (the I-485's, else the start's) is the
  * month it was shared in, and still running. Listed at once it would read "no month yet" and then the month, which says
  * the date came on or before the day the row was first seen, or give the start's month and then the I-485's. Every such
- * row joins together when the month ends. `createdAt`: the timeline's `_creationTime`.
+ * row joins together when the month ends. One a list could already show (`listedAt`) never waits: its row would vanish
+ * the day a date from this month was added. `createdAt`: the timeline's `_creationTime`.
  */
 export function waitsForMonth(r: TimelineRecord, createdAt: number, today: string = easternDay()): boolean {
+  if (r.listedAt !== undefined) return false;
   const given = r as unknown as RowDates;
   const id = monthOf(given);
   const on = id ? given[id]! : null;
