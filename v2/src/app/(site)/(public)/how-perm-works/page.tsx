@@ -1,0 +1,276 @@
+import type { Metadata } from "next";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+
+import { BulletinRowsNow } from "@/components/content/BulletinRowsNow";
+import { DolNow } from "@/components/content/DolNow";
+import { JourneyNow } from "@/components/content/JourneyNow";
+import { FinePrint } from "@/components/data/FinePrint";
+import { PageSection } from "@/components/data/PageSection";
+import { BulletinFigure } from "@/components/figures/bulletin-cutoff/BulletinFigure";
+import { QueueFigure } from "@/components/figures/dol-queue/QueueFigure";
+import { PwdQueueFigure } from "@/components/figures/pwd-queue/PwdQueueFigure";
+import { RfiFigure } from "@/components/figures/rfi-path/RfiFigure";
+import { StageClosingBox } from "@/components/tools/StageNextStep";
+import { BoldPicture } from "@/components/ui/bold-picture";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PagePicture } from "@/components/ui/page-picture";
+import { bulletinMonthLabel, cutoffLabel } from "@/lib/bulletinNext";
+import type { BoldPictureName } from "@/lib/boldPictures";
+import { aboutMonths } from "@/lib/board";
+import { getBulletinBoard } from "@/lib/db/bulletin";
+import { getPlanReading } from "@/lib/db/planFigures";
+import { doc, getFreshness, type Risk } from "@/lib/db/publicData";
+import { longDate } from "@/lib/employerStages";
+import { formatInt } from "@/lib/format";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { PAGE_TITLE } from "@/lib/pageTitle";
+import { withSocialCard } from "@/lib/socialCard";
+import { softFail } from "@/lib/softRead";
+
+const FilingWindowFigure = dynamic(() => import("@/components/figures/filing-window/FilingWindowFigure"));
+const PwdValidityFigure = dynamic(() => import("@/components/figures/pwd-validity/PwdValidityFigure"));
+const I140ClocksFigure = dynamic(() => import("@/components/figures/i140-clocks/I140ClocksFigure"));
+
+/**
+ * One walk through PERM in pictures, for a reader who knows nothing: the wage request to the card, a drawing and a
+ * live figure a step. The rules and every date are the guide's (/guides/ultimate-perm-guide-2026), linked, never copied.
+ */
+
+export const revalidate = 86400;
+
+const PATH = "/how-perm-works";
+const GUIDE = "/guides/ultimate-perm-guide-2026";
+const TITLE = "How PERM Works, in Pictures";
+const DESCRIPTION =
+  "PERM step by step in pictures: the wage request, recruitment, DOL's review, the I-140, the visa wait and the card, with how long each takes now.";
+
+export const metadata: Metadata = withSocialCard(
+  {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: PATH },
+    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
+  },
+  "guides",
+);
+
+function Pictures({ names }: { names: BoldPictureName[] }) {
+  return (
+    <div className="flex flex-wrap gap-4">
+      {names.map((n) => (
+        <BoldPicture key={n} name={n} framed className="w-40 sm:w-56" />
+      ))}
+    </div>
+  );
+}
+
+const Lines = ({ children }: { children: React.ReactNode }) => <div className="max-w-2xl space-y-2 text-base leading-relaxed">{children}</div>;
+/** A step's live figure, with what it rests on under it. */
+const Now = ({ children, from }: { children: React.ReactNode; from?: string }) => (
+  <div className="mt-4 max-w-2xl border-2 border-border bg-tint p-4">
+    <p className="text-base font-bold">{children}</p>{" "}
+    {from ? <p className="mt-1 text-sm text-muted-foreground">{keepWhole(from)}</p> : null}
+  </div>
+);
+const More = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <p className="mt-3">
+    <Link href={href} className="link inline-flex min-h-11 items-center font-bold">
+      {children}
+    </Link>
+  </p>
+);
+
+export default async function HowPermWorksPage() {
+  const [reading, stats, board, freshness] = await Promise.all([
+    getPlanReading().catch(softFail("how-perm-works.getPlanReading", null)),
+    doc<{ risk?: Risk }>("disclosure_stats").catch(softFail("how-perm-works.doc", null)),
+    getBulletinBoard().catch(softFail("how-perm-works.getBulletinBoard", null)),
+    getFreshness().catch(softFail("how-perm-works.getFreshness", {} as Awaited<ReturnType<typeof getFreshness>>)),
+  ]);
+  const spans = reading?.figures.spans;
+  const length = (days: number | null | undefined) => (days == null ? null : aboutMonths(days));
+  const pwd = length(spans?.pwd?.mid);
+  const perm = length(spans?.perm?.mid);
+  const i140 = length(spans?.i140.EB2?.mid);
+  const i485 = length(spans?.i485?.mid);
+  // What each length rests on: the planner's own line for where the step stands, with the day DOL decided on.
+  const rests = (step: "pwd" | "perm" | "i140" | "i485") => {
+    const line = reading?.standing[step]?.replace(/^Now: /, "");
+    const day = step === "pwd" || step === "perm" ? reading?.asOf?.[step] : null;
+    return line ? (day ? `${line}, on ${longDate(day)}.` : `${line}.`) : undefined;
+  };
+  const risk = stats?.risk?.baseline ?? null;
+  const filesTo = freshness["perm-cases"]?.asOf ?? null;
+  const decided = risk && filesTo ? longDate(filesTo) : null;
+  const india = board?.finalAction.find((c) => c.category === "EB2" && c.country === "india")?.latest ?? null;
+  const bulletin = board && india ? `${bulletinMonthLabel(board.lastMonth)} bulletin: India's EB-2 final action date is ${cutoffLabel(india)}.` : null;
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <header>
+        <PagePicture name="signpost" />{" "}
+        <h1 className={PAGE_TITLE}>
+          <KeepWhole>{"How PERM works, in pictures"}</KeepWhole>
+        </h1>{" "}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed" data-answer="">
+          <KeepWhole>{"An employer asks DOL for a wage, recruits, files the PERM, then files an I-140. When your date comes up, you ask for the card."}</KeepWhole>
+        </p>{" "}
+        <p className="mt-3 text-base">
+          <Link href={GUIDE} className="link inline-flex min-h-11 items-center">
+            <KeepWhole>{"The rules and every date, in the PERM guide"}</KeepWhole>
+          </Link>
+        </p>
+      </header>
+
+      <PageSection id="what" title={<KeepWhole>{"1. What PERM is, and why"}</KeepWhole>}>
+        <Pictures names={["employer", "scales"]} />{" "}
+        <Lines>
+          <p className="mt-4">
+            <KeepWhole>{"Before an employer can sponsor you for a green card, it usually has to show the Department of Labor (DOL) that it looked for a US worker and couldn't find one. That's PERM. The employer does the filing."}</KeepWhole>
+          </p>
+        </Lines>{" "}
+        {risk && decided ? <Now>{`DOL decided ${formatInt(risk.decided)} PERM cases in its files to ${decided}.`}</Now> : null}{" "}
+        <FinePrint summary="The law" className="mt-3">
+          <p>
+            <a href="https://www.law.cornell.edu/uscode/text/8/1182#a_5_A" className="link" target="_blank" rel="noopener">
+              INA 212(a)(5)(A)
+            </a>{" "}
+            and{" "}
+            <a href="https://www.ecfr.gov/current/title-20/chapter-V/part-656" className="link" target="_blank" rel="noopener">
+              20 CFR Part 656
+            </a>
+            .
+          </p>
+        </FinePrint>
+      </PageSection>{" "}
+
+      <PageSection id="who" title="2. Who does what">
+        <Lines>
+          <p>
+            <KeepWhole>{"The employer does the wage request, recruitment, the PERM and the I-140. DOL answers the wage request and the PERM. USCIS answers the I-140 and the green card. You file the last step."}</KeepWhole>
+          </p>
+        </Lines>
+      </PageSection>{" "}
+
+      <PageSection id="wage" title="3. The wage request">
+        <PwdQueueFigure />{" "}
+        <Lines>
+          <p>
+            <KeepWhole>{"The employer asks DOL what the job has to pay. DOL answers with the prevailing wage, and the job can't be offered for less."}</KeepWhole>
+          </p>{" "}
+          <p>
+            <DolNow show="pwd" />
+          </p>
+        </Lines>{" "}
+        {pwd ? <Now from={rests("pwd")}>{`A wage request takes ${pwd} now.`}</Now> : null}{" "}
+        <More href="/pwd-cases">Wage requests, day by day</More>
+      </PageSection>{" "}
+
+      <PageSection id="recruitment" title="4. Recruitment and the filing window">
+        <FilingWindowFigure />{" "}
+        <Lines>
+          <p>
+            <KeepWhole>{"The employer advertises the job and records everyone who answers. The PERM goes in at least 30 days after the last required step ends, and no more than 180 days after the first one began."}</KeepWhole>
+          </p>
+        </Lines>{" "}
+        <FinePrint summary="When the wage determination runs out first" className="mt-3">
+          <PwdValidityFigure />
+        </FinePrint>{" "}
+        <More href="/perm-recruitment">What employers do to recruit</More>
+      </PageSection>{" "}
+
+      <PageSection id="review" title={<KeepWhole>{"5. DOL reviews the PERM"}</KeepWhole>}>
+        <QueueFigure />{" "}
+        <Lines>
+          <p>
+            <KeepWhole>{"DOL works through cases in the order they were filed. The day the PERM is filed becomes your priority date: your place in line for a green card."}</KeepWhole>
+          </p>{" "}
+          <p>
+            <DolNow />
+          </p>
+        </Lines>{" "}
+        {perm ? <Now from={rests("perm")}><KeepWhole>{`A PERM takes ${perm} now.`}</KeepWhole></Now> : null}{" "}
+        <More href="/perm-queue">Which month DOL is on</More>
+      </PageSection>{" "}
+
+      <PageSection
+        id="questions"
+        title="6. If DOL asks for more"
+        foldOnPhone
+        foldLine={risk ? `DOL denied ${risk.denialRate}% of decided cases.` : "An RFI, an audit, a denial or an appeal."}
+      >
+        <RfiFigure />{" "}
+        <Lines>
+          <p>
+            <KeepWhole>{"DOL can certify the case, ask for documents in an RFI or an audit, order supervised recruitment, or deny it. A denial can be reconsidered or appealed."}</KeepWhole>
+          </p>
+        </Lines>{" "}
+        {risk && decided ? <Now>{`DOL denied ${risk.denialRate}% of decided cases (${formatInt(risk.denied)} of ${formatInt(risk.decided)}) in its files to ${decided}.`}</Now> : null}{" "}
+        <More href="/perm-denial-risk">Denial rates, by job and state</More>
+      </PageSection>{" "}
+
+      <PageSection
+        id="i140"
+        title={<KeepWhole>{"7. The I-140"}</KeepWhole>}
+        foldOnPhone
+        foldLine={i140 ? `USCIS takes ${i140} on an EB-2 one now.` : "The employer asks USCIS to approve you."}
+      >
+        <I140ClocksFigure example="the example here" />{" "}
+        <Lines>
+          <p>
+            <KeepWhole>{"With the PERM certified, the employer files an I-140 with USCIS. USCIS checks that the employer can pay the wage and that you met the job's requirements."}</KeepWhole>
+          </p>
+        </Lines>{" "}
+        {i140 ? <Now from={rests("i140")}><KeepWhole>{`USCIS's newest quarterly median for an I-140 is ${i140}.`}</KeepWhole></Now> : null}{" "}
+        <More href="/uscis-processing-times/i-140">
+          <KeepWhole>{"I-140 processing times"}</KeepWhole>
+        </More>
+      </PageSection>{" "}
+
+      <PageSection
+        id="visa"
+        title="8. Waiting for a visa number"
+        foldOnPhone
+        foldLine={bulletin ?? "Each category has its own line, by country of birth."}
+      >
+        <BulletinFigure />{" "}
+        <Lines>
+          <p>
+            <KeepWhole>{"An approved I-140 holds your place. Your turn comes when the visa bulletin's date passes your priority date."}</KeepWhole>
+          </p>
+        </Lines>{" "}
+        <BulletinRowsNow categories={["EB2", "EB3"]} />{" "}
+        <More href="/tools/i485-queue-position">Your place in line</More>
+      </PageSection>{" "}
+
+      <PageSection
+        id="card"
+        title={<KeepWhole>{"9. The I-485 or the consulate, then the card"}</KeepWhole>}
+        foldOnPhone
+        foldLine={i485 ? `An I-485 takes ${i485} at USCIS now.` : "In the US or at a consulate abroad."}
+      >
+        <Pictures names={["interview", "plane", "card"]} />{" "}
+        <Lines>
+          <p className="mt-4">
+            <KeepWhole>{"In the US, you file an I-485. Abroad, you go through a consulate. Either way ends with the green card."}</KeepWhole>
+          </p>
+        </Lines>{" "}
+        {i485 ? (
+          <Now from={rests("i485")}>
+            <KeepWhole>{`An I-485 takes ${i485} now.`}</KeepWhole>
+          </Now>
+        ) : null}{" "}
+        <More href="/after-perm">What happens after PERM</More>
+      </PageSection>{" "}
+
+      <PageSection id="road" title="10. The whole road" foldOnPhone foldLine="Every step on one line, with its time and fee today.">
+        <JourneyNow />{" "}
+        <More href="/methodology">How these figures are made</More>
+      </PageSection>{" "}
+
+      <StageClosingBox stage="perm" source="how-perm-works" className="mt-10" />
+    </div>
+  );
+}
