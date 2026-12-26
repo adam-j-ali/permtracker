@@ -46,6 +46,7 @@ describe("one closing box a page", () => {
     ["uscis-first-in-first-out/page.tsx", 'source="uscis-first-in-first-out" className="mt-8', 'aria-label="Your form and month"', 'id="by-form"'],
     ["immigration-judges/page.tsx", "<StageClosingBox", "</header>", "<FigureRow"],
     ["immigration-courts/page.tsx", "<StageClosingBox", "</header>", "<FigureRow"],
+    ["perm-decision-activity/page.tsx", "<StageClosingBox", "</header>", "<DecisionsSection"],
     ["consular-posts/page.tsx", "<StageClosingBox", "<InterviewPostPicker", "<NewestMonthByPost"],
     ["visa-bulletin/[month]/page.tsx", "<BulletinAlertForm", 'title="Final action dates"', "{noFilingChart ? ("],
     ["visa-bulletin/categories/[line]/page.tsx", "<BulletinAlertForm", 'aria-labelledby="now"', 'aria-labelledby="once-current"'],
