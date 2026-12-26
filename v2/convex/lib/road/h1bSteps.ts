@@ -54,10 +54,13 @@ export function h1bSteps(c: Record<string, unknown>, today: string): H1bStep[] {
   const start = text(c.h1bStartDate);
   const end = text(c.h1bEndDate);
   const lcaStatus = text(c.liveStatus);
-  const lcaDone = !!certified || /CERTIFIED/i.test(lcaStatus ?? "");
+  // USCIS takes no H-1B petition without a certified LCA, so a case with a petition is past it, unless DOL's own status
+  // for the number says otherwise (a new LCA beside an older petition).
+  const petitioned = !!receipt || !!filed || !!approved || (!!start && start <= today);
+  const lcaDone = !!certified || /CERTIFIED/i.test(lcaStatus ?? "") || (!lcaStatus && petitioned);
   const raw = [
     { key: "lca" as const, name: "LCA", done: lcaDone, open: !!lca && !lcaDone, started: text(c.lcaFilingDate),
-      note: certified ? `Certified ${longDate(certified)}` : lcaStatus ? sentence(lcaStatus) : lca ? "Filed" : "Its number starts it" },
+      note: certified ? `Certified ${longDate(certified)}` : lcaStatus ? sentence(lcaStatus) : lcaDone ? "Before the petition" : lca ? "Filed" : "Its number starts it" },
     { key: "petition" as const, name: "I-129 petition", done: !!approved, open: !approved && (!!receipt || !!filed || !!denied || !!revoked), started: denied || revoked ? null : filed,
       note: revoked ? `Approval revoked ${longDate(revoked)}` : denied ? `Denied ${longDate(denied)}` : approved ? `Approved ${longDate(approved)}` : (requestNote(c) ?? (filed ? `Filed ${longDate(filed)}` : receipt ? "Filed" : "Ahead")) },
     { key: "status" as const, name: "In H-1B status", done: !denied && ((!!end && end < today) || (!!revoked && !!start && start <= revoked)), open: !denied && !revoked && !!start && start <= today && (!end || end >= today), started: start,

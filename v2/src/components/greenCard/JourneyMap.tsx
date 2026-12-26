@@ -49,12 +49,30 @@ export function JourneyMap({ lanes, today }: { lanes: JourneyLane[]; today: stri
   );
 }
 
+/** The mark on the line under a station's picture: a tick once done, a cross where it stopped, a ring where it is. */
+function StationMark({ state, mine }: { state: LaneState; mine: boolean }): ReactNode {
+  if (state === "ahead") return <span className="block size-5 rounded-full border-2 border-dashed border-data-none bg-card" />;
+  return (
+    <span
+      className={cn(
+        "grid size-5 place-items-center rounded-full border-2 border-foreground",
+        state === "done" && "bg-[var(--chart-green)] text-[#141414]",
+        state === "stopped" && "bg-data-bad text-white",
+        state === "now" && "bg-card",
+      )}
+    >
+      {state === "done" ? <CheckIcon weight="bold" className="size-3" /> : state === "stopped" ? <XIcon weight="bold" className="size-3" /> : <span className={cn("size-2 rounded-full", mine ? "bg-primary" : "bg-[var(--chart-yellow)]")} />}
+    </span>
+  );
+}
+
 /**
- * A road as a row of stations, the one drawing of where a person is wherever a road is read at a glance (the journey
- * map's lanes, the waiting side's cases): done stations green with a tick, the person's own lime and flagged "You're
- * here", a stop red, the rest open and numbered. On a phone only the flagged station keeps its name; `names={false}`
- * leaves every name to the screen reader, for a smaller card. Someone else's road (`mine={false}`, a spouse's or a
- * child's) marks its station in the waiting yellow, unflagged: lime and "You're here" are the reader's own.
+ * A road as one line through flat pictures, the one drawing of where a person is wherever a road is read at a glance
+ * (the journey map's lanes, the waiting side's cases, the case form): done stations in colour with a tick on the line,
+ * the person's own edged in lime and flagged "You're here", a stop red, the rest grey on a dashed line. On a phone only
+ * the flagged station keeps its name; `names={false}` leaves every name to the screen reader, for a smaller card.
+ * Someone else's road (`mine={false}`, a spouse's or a child's) marks its station in the waiting yellow, unflagged: lime
+ * and "You're here" are the reader's own.
  */
 export function RoadStations({
   steps,
@@ -76,84 +94,86 @@ export function RoadStations({
   onPick?: (key: string) => void;
 }): ReactNode {
   return (
-    <ol aria-label={label} className={cn("flex items-start", flag ? "pt-9" : "pt-2", className)}>
-      {steps.map((s, i) => {
-        const before = i > 0 ? steps[i - 1]! : null;
-        // Several steps can be under way at once (an I-140 filed with the I-485): each is lime, the one the road is at
-        // (stepAt) flagged.
-        const here = s.state === "now" && i === atIndex(steps);
-        const flagged = here && flag;
-        return (
-          <li
-            key={s.key}
-            aria-current={here ? "step" : undefined}
-            className={cn("relative flex min-w-0 flex-1 flex-col items-center text-center", onPick && "group/stop min-h-11")}
-          >
-            {" "}
-            {onPick ? (
-              <button
-                type="button"
-                onClick={() => onPick(s.key)}
-                className="absolute inset-0 z-[2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <span className="sr-only">{`Go to ${s.name}`}</span>
-              </button>
-            ) : null}{" "}
-            {flagged ? (
-              <span
-                aria-hidden="true"
+    <div className="@container">
+      <ol aria-label={label} className={cn("flex items-start", flag ? "pt-9" : "pt-2", className)}>
+        {steps.map((s, i) => {
+          const before = i > 0 ? steps[i - 1]! : null;
+          const next = steps[i + 1];
+          // Several steps can be under way at once (an I-140 filed with the I-485): each is edged, the one the road is
+          // at (stepAt) flagged.
+          const here = s.state === "now" && i === atIndex(steps);
+          const flagged = here && flag;
+          const ahead = s.state === "ahead";
+          return (
+            <li
+              key={s.key}
+              aria-current={here ? "step" : undefined}
+              className={cn("relative flex min-w-0 flex-1 flex-col items-center text-center", onPick && "group/stop min-h-11")}
+            >
+              {" "}
+              {onPick ? (
+                <button
+                  type="button"
+                  onClick={() => onPick(s.key)}
+                  className="absolute inset-0 z-[2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <span className="sr-only">{`Go to ${s.name}`}</span>
+                </button>
+              ) : null}{" "}
+              {flagged ? (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute -top-9 whitespace-nowrap border-2 border-foreground bg-primary px-2 py-0.5 text-sm font-bold text-primary-foreground",
+                    // Over its picture. At either end it holds to the card's edge only where the station is narrower than it is.
+                    i === 0 ? "left-[max(0px,calc(50%_-_3rem))]" : i === steps.length - 1 ? "right-[max(0px,calc(50%_-_3rem))]" : "left-1/2 -translate-x-1/2",
+                  )}
+                >
+                  You&apos;re here
+                </span>
+              ) : null}{" "}
+              <BoldPicture
+                name={stepPicture(s)}
+                flat
+                eager
                 className={cn(
-                  "absolute -top-9 whitespace-nowrap border-2 border-foreground bg-primary px-2 py-0.5 text-sm font-bold text-primary-foreground",
-                  // Over its square. At either end it holds to the card's edge only where the station is narrower than it is.
-                  i === 0 ? "left-[max(0px,calc(50%_-_3rem))]" : i === steps.length - 1 ? "right-[max(0px,calc(50%_-_3rem))]" : "left-1/2 -translate-x-1/2",
+                  "w-10 max-w-[calc(100%_-_4px)] border-2 p-0.5 @xl:w-16 @xl:p-1",
+                  ahead ? "border-dashed border-data-none bg-card dark:bg-card [&>img]:opacity-60 [&>img]:grayscale" : "border-foreground",
+                  s.state === "now" && "outline-4 outline-solid",
+                  s.state === "now" && (mine ? "outline-primary" : "outline-[var(--chart-yellow)]"),
+                  s.state === "stopped" && "outline-4 outline-solid outline-data-bad",
+                  onPick && "transition-transform group-hover/stop:-translate-y-0.5 motion-reduce:transform-none",
+                )}
+              />{" "}
+              {/* The line and its mark, under the pictures: solid up to where the road is, dashed after it. */}
+              <span aria-hidden="true" className="relative mt-2.5 grid h-5 w-full place-items-center">
+                {before ? <span className={cn("absolute left-0 right-1/2 top-1/2 -translate-y-1/2", ahead ? "border-t-4 border-dashed border-data-none" : "h-1 bg-[var(--chart-green)]")} /> : null}{" "}
+                {next ? <span className={cn("absolute left-1/2 right-0 top-1/2 -translate-y-1/2", next.state === "ahead" ? "border-t-4 border-dashed border-data-none" : "h-1 bg-[var(--chart-green)]")} /> : null}{" "}
+                <span className="relative z-[1]">
+                  <StationMark state={s.state} mine={mine} />
+                </span>
+              </span>{" "}
+              <span
+                className={cn(
+                  "mt-1.5 px-0.5 text-sm leading-tight",
+                  !names
+                    ? "sr-only"
+                    : here || s.state === "stopped"
+                      ? "font-bold text-foreground"
+                      : s.state === "now"
+                        ? "font-bold text-foreground max-sm:sr-only"
+                        : "hidden text-muted-foreground sm:block",
+                  onPick && "group-hover/stop:underline",
                 )}
               >
-                You&apos;re here
-              </span>
-            ) : null}{" "}
-            {before ? (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "absolute right-1/2 top-[17px] h-1 w-full",
-                  before.state === "done" ? "bg-[var(--chart-green)]" : "bg-foreground/15",
-                )}
-              />
-            ) : null}{" "}
-            <span
-              aria-hidden="true"
-              className={cn(
-                "relative z-[1] flex size-9 items-center justify-center border-2 border-foreground font-mono text-sm font-bold",
-                s.state === "done" && "bg-[var(--chart-green)] text-[#141414]",
-                s.state === "now" && (mine ? "bg-primary text-primary-foreground" : "bg-[var(--chart-yellow)] text-[#141414]"),
-                s.state === "now" && "shadow-[3px_3px_0_var(--foreground)]",
-                s.state === "stopped" && "bg-data-bad text-white",
-                s.state === "ahead" && "bg-card text-muted-foreground",
-                onPick && "transition-transform group-hover/stop:-translate-y-0.5",
-              )}
-            >
-              {s.state === "done" ? <CheckIcon weight="bold" className="size-4" /> : s.state === "stopped" ? <XIcon weight="bold" className="size-4" /> : i + 1}
-            </span>{" "}
-            <span
-              className={cn(
-                "mt-2 px-0.5 text-sm leading-tight",
-                !names
-                  ? "sr-only"
-                  : here || s.state === "stopped"
-                    ? "font-bold text-foreground"
-                    : s.state === "now"
-                      ? "font-bold text-foreground max-sm:sr-only"
-                      : "hidden text-muted-foreground sm:block",
-                onPick && "group-hover/stop:underline",
-              )}
-            >
-              <KeepWhole>{s.name}</KeepWhole>
-            </span>{" "}
-            <span className="sr-only">{`, ${s.state === "now" && !mine ? "where it is now" : WORD[s.state]}`}</span>
-          </li>
-        );
-      })}
-    </ol>
+                <KeepWhole>{s.name}</KeepWhole>
+              </span>{" "}
+              <span className="sr-only">{`, ${s.state === "now" && !mine ? "where it is now" : WORD[s.state]}`}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
