@@ -38,6 +38,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { PhonePart } from "@/components/ui/phone-part";
 import { PagePicture } from "@/components/ui/page-picture";
 import { AnswerShare } from "@/components/updates/AnswerShare";
 
@@ -207,11 +208,17 @@ export async function H1bEmployersPage({ state }: { state: string }) {
         )}
       </section>{" "}
       {metros.length > 0 ? (
-        <SearchParamsBoundary>
-          <H1bMetros years={metros} />
-        </SearchParamsBoundary>
+        <PhonePart shutOn="both" title="Top metro areas" line={metros[0]!.metros[0] ? `${metros[0]!.metros[0][0]} led in FY${metros[0]!.fy}, with ${formatInt(metros[0]!.metros[0][1])} certified LCAs.` : "Certified LCAs by where the job is."} className="mt-10">
+          <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
+            <SearchParamsBoundary>
+              <H1bMetros years={metros} />
+            </SearchParamsBoundary>
+          </div>
+        </PhonePart>
       ) : null}{" "}
       {states.length > 0 ? (
+        <PhonePart row shutOn="both" title="By state" line={`A list of its own for each of ${states.length} states and territories.`}>
+          <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
         <section aria-labelledby="h1b-by-state" className="mt-12">
           <h2 id="h1b-by-state" className={SECTION_TITLE}>
             By state
@@ -241,6 +248,8 @@ export async function H1bEmployersPage({ state }: { state: string }) {
               ))}
           </ul>
         </section>
+          </div>
+        </PhonePart>
       ) : null}{" "}
       <section className="mt-12">
         <h2 className={SECTION_TITLE}>FAQs</h2>
