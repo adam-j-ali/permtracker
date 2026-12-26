@@ -3,8 +3,8 @@
  * save rules are `validateTimeline`'s (./communityTimeline.ts), which reads these.
  *
  * PRIVACY. Each day has a field of its own, so no green card list, count, office page or export can read one. A row
- * gives days from filing alone, as the policy's line says: no date, no month, no country and no USCIS office. A step waits
- * until it would be past even had the filing been its month's last day (`countable`), the rule every listed timeline
+ * gives days from filing, never a date, a month or a country, and its USCIS office only as AFTER_CARD_OFFICE_OPEN says. A
+ * step waits until it would be past even had the filing been its month's last day (`countable`), the rule every listed timeline
  * follows. No name, A-number, case or receipt number is asked for, and a save keeps none that's sent.
  */
 
@@ -18,6 +18,19 @@ import { daysBetweenOrNull, easternDay } from "./time";
  * HTTP layer drops the fields, every save refuses both categories, no list or export holds one, and no page shows one.
  */
 export const AFTER_CARD_TIMELINES_OPEN = true as boolean;
+
+/**
+ * Whether a listed row may name its USCIS office, once AFTER_CARD_OFFICE_NAMED_AT people's listed timelines of that form
+ * name it. Opens with the Privacy Policy's sentence that says so (policy-covers-switches.test.ts). The form told anyone who
+ * saved before that the list doesn't show the office, so the switch isn't enough: the timeline needs `officeOnRow` too,
+ * which only a save from a form that says the new words writes, and any later save without it takes away.
+ */
+export const AFTER_CARD_OFFICE_OPEN = true as boolean;
+export const AFTER_CARD_OFFICE_NAMED_AT = 5;
+
+/** Whether a save from this form was told its office can join the row. `open` is AFTER_CARD_OFFICE_OPEN as the caller imported it. */
+export const tellsAfterCardOffice = (t: { category?: string | null; afterOffice?: string | null }, open: boolean = AFTER_CARD_OFFICE_OPEN): boolean =>
+  open && isAfterCard(t.category) && Boolean(t.afterOffice);
 
 /** The two forms, each a group of its own: `id` is both the category a timeline stores and its basis. */
 export const AFTER_CARD_FORMS = [
@@ -74,13 +87,17 @@ export function afterCardProblem(t: AfterCardDays): { field: AfterCardDateId; me
   return null;
 }
 
-/** One listed row: the days from filing to each step that shows, in the order a case meets them. */
+/** One listed row: the days from filing to each step that shows, in the order a case meets them, and its office's code once enough people's rows name it. */
 export interface AfterCardRow {
   steps: { id: AfterCardDateId; day: number }[];
+  office?: string;
 }
 
-/** A listed timeline as its row may be drawn on `today` (an Eastern day), or null when nothing on it may show yet. */
-export function toAfterCardRow(t: AfterCardDays & { category?: string }, today: string = easternDay()): AfterCardRow | null {
+/**
+ * A listed timeline as its row may be drawn on `today` (an Eastern day), or null when nothing on it may show yet.
+ * `showOffice`: the caller has checked that enough people's listed timelines name its office.
+ */
+export function toAfterCardRow(t: AfterCardDays & { category?: string; afterOffice?: string }, today: string = easternDay(), showOffice = false): AfterCardRow | null {
   const filed = t.afterFiledOn;
   if (!isAfterCard(t.category) || !filed || !countable(filed, filed, today)) return null;
   const steps = afterCardDates(t.category).flatMap(({ id }) => {
@@ -89,7 +106,7 @@ export function toAfterCardRow(t: AfterCardDays & { category?: string }, today: 
     const day = daysBetweenOrNull(filed, on);
     return day !== null && day >= 0 ? [{ id, day }] : [];
   });
-  return steps.length > 0 ? { steps } : null;
+  return steps.length > 0 ? { steps, ...(showOffice && t.afterOffice ? { office: t.afterOffice } : {}) } : null;
 }
 
 /**
@@ -98,6 +115,6 @@ export function toAfterCardRow(t: AfterCardDays & { category?: string }, today: 
  */
 export function inAfterCardOrder(rows: readonly AfterCardRow[]): AfterCardRow[] {
   const dayOf = (row: AfterCardRow, id: AfterCardDateId) => row.steps.find((s) => s.id === id)?.day ?? Number.MAX_SAFE_INTEGER;
-  return [...rows].sort((a, b) => FURTHEST_FIRST.map((id) => dayOf(a, id) - dayOf(b, id)).find((x) => x !== 0) ?? 0);
+  return [...rows].sort((a, b) => FURTHEST_FIRST.map((id) => dayOf(a, id) - dayOf(b, id)).find((x) => x !== 0) ?? (a.office ?? "").localeCompare(b.office ?? ""));
 }
 const FURTHEST_FIRST: readonly AfterCardDateId[] = ["afterOathOn", "afterApprovedOn", "afterDeniedOn", "afterInterviewOn", "afterBiometricsOn"];

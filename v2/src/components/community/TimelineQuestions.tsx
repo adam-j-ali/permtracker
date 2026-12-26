@@ -57,7 +57,7 @@ import { postNameFromSlug } from "@/lib/consular/postName";
 import { HOLD_REASONS } from "@convex/lib/holdReasons";
 import { shortDate } from "@convex/lib/months";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
-import { AFTER_CARD_DATES, AFTER_CARD_FIELDS, AFTER_CARD_FORMS, afterCardProblem, isAfterCard } from "@convex/lib/afterCardTimeline";
+import { AFTER_CARD_DATES, AFTER_CARD_FIELDS, AFTER_CARD_FORMS, AFTER_CARD_OFFICE_NAMED_AT, AFTER_CARD_OFFICE_OPEN, afterCardProblem, isAfterCard } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, asylumOrderProblem } from "@convex/lib/asylumTimeline";
 
 import {
@@ -762,7 +762,7 @@ export function TimelineQuestions({
           </>
         );
       case "afterOffice":
-        return menu("afterOffice", `Which USCIS office has the ${formName}?`, OFFICES.map((o) => ({ id: o.code, label: o.label })), "Not sure", "Your interview notice or a transfer notice names it. The public list doesn't show it.");
+        return menu("afterOffice", `Which USCIS office has the ${formName}?`, OFFICES.map((o) => ({ id: o.code, label: o.label })), "Not sure", `Your interview notice or a transfer notice names it. ${AFTER_CARD_OFFICE_OPEN ? `If your timeline is in the public lists, its row names the office only once at least ${AFTER_CARD_OFFICE_NAMED_AT} listed timelines name it.` : "The public list doesn't show it."}`);
       case "asylumOffice":
         return menu("asylumOffice", "Which asylum office has the case?", ASYLUM_OFFICE_CHOICES, "Not sure", "The office's letters to you name it.");
       case "category":

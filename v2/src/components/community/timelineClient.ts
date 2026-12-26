@@ -19,7 +19,7 @@
  */
 
 import { NVC_ROW_OPEN, tellsNvcRow, type TimelineInput, type TimelineStatus } from "@/lib/communityTimeline";
-import { isAfterCard, type AfterCardId } from "@convex/lib/afterCardTimeline";
+import { AFTER_CARD_OFFICE_OPEN, isAfterCard, tellsAfterCardOffice, type AfterCardId } from "@convex/lib/afterCardTimeline";
 import { convexSiteUrl } from "@/lib/convexSite";
 
 const OWN = "pt-timeline-key";
@@ -172,6 +172,8 @@ export async function saveTimeline(key: string, caseNumber: string | null, form:
       ...(readerConsentAt !== undefined ? { readerConsentAt } : {}),
       // This page says the National Visa Center's days join a listed row. A page from before it sends nothing.
       ...(tellsNvcRow(form, NVC_ROW_OPEN) ? { nvcOnRow: true } : {}),
+      // And that an I-751's or an N-400's row can name its office.
+      ...(tellsAfterCardOffice(form, AFTER_CARD_OFFICE_OPEN) ? { officeOnRow: true } : {}),
     });
     if (!r) return { ok: false, message: DROPPED };
     const ok = r.res.ok && r.body?.ok === true;

@@ -2113,6 +2113,8 @@ export default defineSchema({
     afterDeniedOn: v.optional(v.string()),
     afterOathOn: v.optional(v.string()),
     afterOffice: v.optional(v.string()),
+    /** The author's last save was told a listed row can name that office (lib AFTER_CARD_OFFICE_OPEN). Absent on one saved before: its row never does. */
+    officeOnRow: v.optional(v.boolean()),
     /** Papers beside the case (lib PAPER_KINDS), one of each. Every save refuses them while PAPERS_OPEN is off. */
     papers: v.optional(
       v.array(

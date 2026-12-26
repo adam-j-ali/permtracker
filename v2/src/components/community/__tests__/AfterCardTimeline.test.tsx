@@ -80,6 +80,8 @@ describe("an N-400 shared on its own", () => {
     expect(body).toEqual({
       category: "n400", afterFiledOn: "2025-01-10", afterBiometricsOn: "2025-02-01", afterInterviewOn: "2026-03-05",
       afterApprovedOn: "2026-03-05", afterOathOn: "2026-04-02", afterOffice: "NEW", public: true,
+      // This form said the row can name the office; a page from before it sends nothing.
+      officeOnRow: true,
     });
     await screen.findByText("Copy the link to the N-400 page");
     expect(window.localStorage.getItem("pt-n400-timeline-key")).toBe(key);

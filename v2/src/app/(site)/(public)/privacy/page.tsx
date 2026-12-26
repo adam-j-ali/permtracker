@@ -6,7 +6,7 @@
  *
  */
 
-import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
+import { AFTER_CARD_OFFICE_OPEN, AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_FROM_CASE_LINE, ASYLUM_FROM_CASE_OPEN } from "@convex/lib/asylumTimeline";
 import { BULLETIN_DATE_OPEN } from "@convex/lib/bulletinDateOpen";
 import type { Metadata } from "next";
@@ -1225,7 +1225,11 @@ export default function PrivacyPage() {
                       "taken, your interview was held and it was approved or denied, for an N-400 the day of your " +
                       "oath, and the USCIS office that has it. Each is optional. We never ask for your name, your " +
                       "A-number or a receipt number. They count in totals from at least five people. If you tick " +
-                      "\"Show my timeline in the public lists\", the list shows days from filing, never the dates."}
+                      "\"Show my timeline in the public lists\", the list shows days from filing, never the dates." +
+                      (AFTER_CARD_OFFICE_OPEN
+                        ? " If you chose to show your timeline in the public lists, its row names the USCIS office only once " +
+                          "at least five listed timelines name it."
+                        : "")}
                   </KeepWhole>
                 </li>
               ) : null}{" "}

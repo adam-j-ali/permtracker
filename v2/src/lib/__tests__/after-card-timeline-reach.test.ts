@@ -39,7 +39,7 @@ describe("where an I-751 or an N-400 shared on its own may go", () => {
     const page = readFileSync(join(process.cwd(), "src/app/(site)/(public)/privacy/page.tsx"), "utf8").replace(/" \+\s*"/g, "").replace(/\\"/g, '"').replace(/\s+/g, " ");
     expect(page).toMatch(/\{AFTER_CARD_TIMELINES_OPEN \? \( <li> <KeepWhole> \{"You can also share an I-751/);
     expect(page).toContain(
-      'You can also share an I-751 or an N-400 on its own: the days it was filed, your biometrics were taken, your interview was held and it was approved or denied, for an N-400 the day of your oath, and the USCIS office that has it. Each is optional. We never ask for your name, your A-number or a receipt number. They count in totals from at least five people. If you tick "Show my timeline in the public lists", the list shows days from filing, never the dates.',
+      'You can also share an I-751 or an N-400 on its own: the days it was filed, your biometrics were taken, your interview was held and it was approved or denied, for an N-400 the day of your oath, and the USCIS office that has it. Each is optional. We never ask for your name, your A-number or a receipt number. They count in totals from at least five people. If you tick "Show my timeline in the public lists", the list shows days from filing, never the dates." + (AFTER_CARD_OFFICE_OPEN ? " If you chose to show your timeline in the public lists, its row names the USCIS office only once at least five listed timelines name it."',
     );
   });
 });

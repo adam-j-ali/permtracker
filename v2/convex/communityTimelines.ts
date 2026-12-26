@@ -85,9 +85,12 @@ import { checkTimeline } from "./lib/communityTimelineNvc";
 import {
   AFTER_CARD_DATES,
   AFTER_CARD_FORMS,
+  AFTER_CARD_OFFICE_NAMED_AT,
+  AFTER_CARD_OFFICE_OPEN,
   AFTER_CARD_TIMELINES_OPEN,
   inAfterCardOrder,
   isAfterCard,
+  tellsAfterCardOffice,
   toAfterCardRow,
 } from "./lib/afterCardTimeline";
 import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, ASYLUM_TIMELINES_OPEN, asylumCasesOnce, asylumTotalsRows } from "./lib/asylumTimeline";
@@ -368,6 +371,8 @@ export const save = internalMutation({
     readerConsentAt: v.optional(v.number()),
     /** The form that saved says the National Visa Center's steps join a listed row (lib tellsNvcRow). */
     nvcOnRow: v.optional(v.boolean()),
+    /** The form that saved says a listed I-751's or N-400's row can name its office (lib tellsAfterCardOffice). */
+    officeOnRow: v.optional(v.boolean()),
   },
   returns: saveResult,
   handler: async (ctx, a) => {
@@ -424,6 +429,7 @@ export const save = internalMutation({
     for (const k of fieldKeys()) patch[k] = fields[k];
     // Written by every save, so one from a page opened before the sentence leaves the steps off the row again.
     patch.nvcOnRow = a.nvcOnRow === true && tellsNvcRow(fields, NVC_ROW_OPEN) ? true : undefined;
+    patch.officeOnRow = a.officeOnRow === true && tellsAfterCardOffice(fields, AFTER_CARD_OFFICE_OPEN) ? true : undefined;
     // The reader's yes, only from a save that carries it; a save without it leaves an earlier one as it was.
     // A timeline apart from the green card ones holds no account update, so it holds no yes to saving them either.
     if (apart) patch.readerConsent = undefined;
@@ -1096,22 +1102,26 @@ export const exportAsylum = internalQuery({
 });
 
 /**
- * One form's listed I-751s or N-400s, for its page. PUBLIC on purpose: a row is days from filing and nothing else (lib
- * `toAfterCardRow`): never a date, a month, an office, an id or an order that says when one was saved. The list opens at
- * BOARD_OPENS_AT people with a row to show; until then it says only that it isn't open.
+ * One form's listed I-751s or N-400s, for its page. PUBLIC on purpose: a row is days from filing (lib `toAfterCardRow`),
+ * never a date, a month, an id or an order that says when one was saved. It names an office only once
+ * AFTER_CARD_OFFICE_NAMED_AT people with a row on this list name it, each told by the form that it could (`officeOnRow`).
+ * The list opens at BOARD_OPENS_AT people with a row to show; until then it says only that it isn't open.
  */
 export const afterCard = query({
   args: { form: v.union(v.literal("i751"), v.literal("n400")) },
   returns: v.object({
     open: v.boolean(),
-    rows: v.array(v.object({ steps: v.array(v.object({ id: v.string(), day: v.number() })) })),
+    rows: v.array(v.object({ steps: v.array(v.object({ id: v.string(), day: v.number() })), office: v.optional(v.string()) })),
   }),
   handler: async (ctx, a) => {
     if (!AFTER_CARD_TIMELINES_OPEN) return { open: false, rows: [] };
     const read = await ctx.db.query("communityTimelines").withIndex("by_category", (q) => q.eq("category", a.form)).order("desc").take(PER_OFFICE_READ);
     const ready = read.filter((r) => shows(r) && r.public && toAfterCardRow(asRecord(r)) !== null);
     if (peopleIn(ready) < BOARD_OPENS_AT) return { open: false, rows: [] };
-    return { open: true, rows: inAfterCardOrder(ready.slice(0, OFFICE_ROWS).flatMap((r) => toAfterCardRow(asRecord(r)) ?? [])) };
+    const told = (r: Doc<"communityTimelines">) => (r.officeOnRow === true && tellsAfterCardOffice(r, AFTER_CARD_OFFICE_OPEN) ? r.afterOffice : undefined);
+    const perOffice = byPlace(ready, told);
+    const named = (code: string | undefined) => code !== undefined && peopleIn(perOffice.get(code) ?? []) >= AFTER_CARD_OFFICE_NAMED_AT;
+    return { open: true, rows: inAfterCardOrder(ready.slice(0, OFFICE_ROWS).flatMap((r) => toAfterCardRow(asRecord(r), undefined, named(told(r))) ?? [])) };
   },
 });
 

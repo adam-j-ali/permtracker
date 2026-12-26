@@ -8,10 +8,11 @@ import { PageSection } from "@/components/data/PageSection";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PagedTable } from "@/components/ui/paged-table";
 import { formatInt } from "@/lib/format";
+import { officeByCode } from "@/lib/uscisOffices";
 
 /**
  * The I-751s or N-400s people shared on their own and chose to list, on that form's page: one row each, the days from its
- * filing to each step and nothing else (convex/communityTimelines.ts `afterCard`), drawn as the green card list draws a
+ * filing to each step, and its office once enough of them name it (convex/communityTimelines.ts `afterCard`), drawn as the green card list draws a
  * case. The query sends rows only once enough people have listed theirs. Draws nothing before.
  */
 
@@ -63,6 +64,10 @@ export function AfterCardTimelines({ form, name, view }: { form: AfterCardId; na
               <tr key={i} className="border-t-2 border-border/40">
                 <th scope="row" className={`${cell} text-left font-semibold`}>
                   {`${short(r.steps.at(-1)?.id ?? "")} `}
+                  {/* Only once enough listed timelines name it. */}
+                  {r.office && officeByCode(r.office) ? (
+                    <span className="block text-sm font-normal text-muted-foreground"><KeepWhole>{`${name} at ${officeByCode(r.office)!.name}`}</KeepWhole></span>
+                  ) : null}
                 </th>
                 <td className={cell}>
                   <StepTrack

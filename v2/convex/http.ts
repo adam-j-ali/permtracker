@@ -3462,6 +3462,7 @@ http.route({
       input: { ...input, ...(accountEvents ? { accountEvents } : {}), ...(contacts ? { contacts } : {}), ...(moreRfes ? { moreRfes } : {}), ...(papers ? { papers } : {}) } as TimelineWire,
       ...(typeof tick === "number" ? { readerConsentAt: tick } : {}),
       ...(b.nvcOnRow === true ? { nvcOnRow: true } : {}),
+      ...(b.officeOnRow === true ? { officeOnRow: true } : {}),
     });
     return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
   }),
