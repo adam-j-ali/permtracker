@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollBox } from "@/components/ui/scroll-box";
 import { Fragment, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -174,6 +175,8 @@ export interface FilterableStatTableProps<T> {
    * A table showing four or five columns on a phone keeps the floor and scrolls; say `false` to force that.
    */
   fitPhone?: boolean;
+  /** Many columns: less room between them on a computer, so they fit, and a cue and a button where they still don't. */
+  wide?: boolean;
   /** The column whose cell carries the folded figures, when it isn't the first one a phone shows. */
   foldUnder?: string;
   /**
@@ -217,6 +220,7 @@ export function FilterableStatTable<T>({
   suggestKind,
   suggestText,
   fitPhone: fitPhoneAsked,
+  wide = false,
   foldUnder,
   address,
 }: FilterableStatTableProps<T>) {
@@ -812,7 +816,7 @@ export function FilterableStatTable<T>({
       ) : null}
 
       {/* The table scrolls inside its own box; the page never scrolls sideways. */}
-      <div className="mt-4 relative overflow-x-auto">
+      <ScrollBox label={caption} cue={wide} className="mt-4">
         <table className={`w-full ${fitPhone ? "sm:min-w-[560px]" : "min-w-[560px]"} border-t-2 border-[var(--object-border)] text-left text-sm`}>
           <caption className="sr-only">{caption}</caption>
           <thead className="dark border-b border-black bg-[#141414] text-foreground">
@@ -836,6 +840,7 @@ export function FilterableStatTable<T>({
                         className={
                           "min-h-[44px] w-full px-3 py-2 text-sm font-semibold text-soft transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring " +
                           (fitPhone ? "max-sm:px-2 " : "") +
+                          (wide ? "sm:px-2 " : "") +
                           (c.numeric ? "text-right" : "text-left") +
                           (isSorted ? " text-foreground" : "")
                         }
@@ -876,6 +881,7 @@ export function FilterableStatTable<T>({
                         // A table that takes the phone's width keeps a little less room between its columns there, and
                         // a row with folded figures lines its numbers up with the name.
                         (fitPhone ? "max-sm:px-2 " : "") +
+                        (wide ? "sm:px-2 " : "") +
                         (folded.length ? "max-sm:align-top " : "") +
                         // With figures under the name, the name takes the spare width and a number or a date stays on one line.
                         (fitPhone && folded.length && c.key === foldHost ? "max-sm:w-full " : "") +
@@ -934,7 +940,7 @@ export function FilterableStatTable<T>({
             ) : null}
           </tbody>
         </table>
-      </div>
+      </ScrollBox>
 
       {/* Numbered pages (the owner's call, Oct 21 2026). */}
       {pageCount > 1 ? (
