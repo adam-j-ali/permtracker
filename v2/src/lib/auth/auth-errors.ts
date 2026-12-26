@@ -81,6 +81,19 @@ export function nameRefusalText(message: string): string | null {
   );
 }
 
+/**
+ * The server's own sentence for a trouble that isn't the person's typing, without Convex's wrapping, or null: a code
+ * email that didn't leave (AUTH_MAIL_NOT_SENT in convex/lib/authMailGate.ts), or an address an account left this week
+ * (ADDRESS_HELD in convex/auth.ts). Check it before isMaskedServerError, which matches the wrapping.
+ */
+export function serverSentence(message: string): string | null {
+  return (
+    /We couldn't send your code right now\. Please try again in a moment\.|An account that used this address just changed its email, so the address can't open a new account for a few days\. Try again next week, or use another address\./.exec(
+      message,
+    )?.[0] ?? null
+  );
+}
+
 /** True for Convex's production mask over a thrown server error. */
 export function isMaskedServerError(message: string): boolean {
   return MASKED_SERVER_RE.test(message);

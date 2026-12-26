@@ -2,7 +2,7 @@ import { Email } from "@convex-dev/auth/providers/Email";
 import { ConvexError } from "convex/values";
 import { generateSecureOTP } from "./lib/crypto";
 import { isEmailBlocked } from "./lib/emailBlocklist";
-import { chargeAuthMail, recordAuthSend, type ChargeCtx } from "./lib/authMailGate";
+import { AUTH_MAIL_NOT_SENT, chargeAuthMail, recordAuthSend, type ChargeCtx } from "./lib/authMailGate";
 import { recordError } from "./lib/errorRecording";
 import { AUTH_CODE_MAX_AGE_S } from "./lib/authCodeTtl";
 import { withoutEmails } from "./lib/redactEmails";
@@ -70,9 +70,7 @@ export const ResendOTP = Email({
       // meaningful message rather than an opaque "Server Error".
       console.error(`[ResendOTP] Failed to send verification email:`, withoutEmails(error.message));
       if (ctx) await recordError(ctx, "action", "ResendOTP.send", error);
-      throw new ConvexError(
-        "We couldn't send your verification code right now. Please try again in a moment.",
-      );
+      throw new ConvexError(AUTH_MAIL_NOT_SENT);
     }
     await recordAuthSend(ctx, sent);
   },

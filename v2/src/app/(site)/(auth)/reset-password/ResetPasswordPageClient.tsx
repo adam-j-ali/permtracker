@@ -37,6 +37,7 @@ import {
   isMaskedServerError,
   isSecurityCheckExpired,
   blockedResponseMessage,
+  serverSentence,
 } from "@/lib/auth/auth-errors";
 import {
   trackTurnstileFail,
@@ -195,6 +196,8 @@ export function ResetPasswordPageClient() {
       } else if (isNetworkError(message)) {
         captureError(error, { operation: "resetPasswordRequest" });
         toast.error("Network error. Please check your connection and try again.");
+      } else if (serverSentence(message)) {
+        toast.error(serverSentence(message));
       } else {
         // Expected: InvalidAccountId (no password account), Convex's generic
         // "Server Error" mask. Don’t capture to Sentry. Always show the same

@@ -51,6 +51,7 @@ vi.mock("@/components/auth/AuthTurnstile", () => ({
   },
 }));
 
+import { AUTH_MAIL_NOT_SENT } from "@convex/lib/authMailGate";
 import { SignupPageClient } from "../SignupPageClient";
 
 const MASKED = "[CONVEX A(auth:signIn)] [Request ID: 51c34f59011c0f6b] Server Error";
@@ -109,6 +110,12 @@ describe("a refused sign-up", () => {
     await waitFor(() => expect(toastError).toHaveBeenCalled());
     expect(screen.queryByRole("alert")).toBeNull();
     expect(capture).not.toHaveBeenCalledWith("signup_refused", expect.anything());
+  });
+
+  it("says a code that didn't leave, and never that the address may have an account", async () => {
+    await submitWith(new Error(`${MASKED} Uncaught ConvexError: ${AUTH_MAIL_NOT_SENT} Called by client`));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(AUTH_MAIL_NOT_SENT));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("keeps a dropped connection's own words", async () => {

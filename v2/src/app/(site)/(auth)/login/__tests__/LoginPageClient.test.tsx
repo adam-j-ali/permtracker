@@ -39,6 +39,7 @@ vi.mock("@/lib/ga4Counts", () => ({ countNewAccount: vi.fn() }));
 vi.mock("@/lib/sentry", () => ({ captureError: vi.fn(), captureMessage: vi.fn(), addBreadcrumb: vi.fn() }));
 
 import { REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
+import { AUTH_MAIL_NOT_SENT } from "@convex/lib/authMailGate";
 import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
 import { noteSignInPress } from "@/lib/auth/signInFrom";
 import { LoginPageClient } from "../LoginPageClient";
@@ -127,6 +128,15 @@ describe("refused again and again", () => {
     expect(lastSaid()).toBe(REPEATED_REFUSALS_TEXT);
     await trySignIn("someone.else@example.com");
     expect(lastSaid()).toMatch(/^Invalid email or password/);
+  });
+});
+
+describe("a code email that didn't leave", () => {
+  it("is said as that, never as a wrong password", async () => {
+    signIn.mockRejectedValue(new Error(`[CONVEX A(auth:signIn)] [Request ID: 1] Server Error Uncaught ConvexError: ${AUTH_MAIL_NOT_SENT} Called by client`));
+    render(<LoginPageClient />);
+    await trySignIn("person@example.com");
+    expect(lastSaid()).toBe(AUTH_MAIL_NOT_SENT);
   });
 });
 

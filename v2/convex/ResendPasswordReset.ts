@@ -2,7 +2,7 @@ import { Email } from "@convex-dev/auth/providers/Email";
 import { ConvexError } from "convex/values";
 import { generateSecureOTP } from "./lib/crypto";
 import { isEmailBlocked } from "./lib/emailBlocklist";
-import { chargeAuthMail, recordAuthSend, type ChargeCtx } from "./lib/authMailGate";
+import { AUTH_MAIL_NOT_SENT, chargeAuthMail, recordAuthSend, type ChargeCtx } from "./lib/authMailGate";
 import { noteResetOutcome } from "./lib/authOutcomes";
 import { recordError } from "./lib/errorRecording";
 import { AUTH_CODE_MAX_AGE_S } from "./lib/authCodeTtl";
@@ -62,9 +62,7 @@ export const ResendPasswordReset = Email({
       // advancing to the code-entry form for a code that never sent.
       console.error(`[ResendPasswordReset] Failed to send reset email:`, withoutEmails(error.message));
       if (ctx) await recordError(ctx, "action", "ResendPasswordReset.send", error);
-      throw new ConvexError(
-        "We couldn't send your password reset code right now. Please try again in a moment.",
-      );
+      throw new ConvexError(AUTH_MAIL_NOT_SENT);
     }
     await recordAuthSend(ctx, sent);
     // For the morning report: codes sent against resets completed (convex/lib/authOutcomes.ts).
