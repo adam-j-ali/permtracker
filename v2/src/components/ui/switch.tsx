@@ -27,8 +27,8 @@ function Switch({
     <SwitchPrimitive.Root
       data-slot="switch"
       className={cn(
-        // 24px to the eye, 44px to a thumb: the area above and below it taps too.
-        "relative after:absolute after:inset-x-0 after:-inset-y-2.5 peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-input bg-muted",
+        // 24px to the eye, 44px or more to a thumb: the area around it taps too (measured inside the border).
+        "relative after:absolute after:-inset-x-0.5 after:-inset-y-3 peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-input bg-muted",
         "transition-colors duration-150 ease-out",
         "data-[state=checked]:border-primary-text data-[state=checked]:bg-primary-text",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
