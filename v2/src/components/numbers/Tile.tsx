@@ -78,7 +78,7 @@ export function Tile({
           anchored
           plain
           shutOn={foldOnWide ? "both" : "phone"}
-          className="mt-3 sm:flex sm:flex-1 sm:flex-col sm:[&::details-content]:flex sm:[&::details-content]:flex-1 sm:[&::details-content]:flex-col"
+          className="mt-3 sm:mt-0 sm:flex sm:flex-1 sm:flex-col sm:[&::details-content]:flex sm:[&::details-content]:flex-1 sm:[&::details-content]:flex-col"
           title={<span className="py-1 text-base font-semibold underline underline-offset-4">{foldOnPhone}</span>}
         >
           {picture}

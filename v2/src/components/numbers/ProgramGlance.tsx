@@ -4,6 +4,7 @@ import { Tile } from "@/components/numbers/Tile";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { PhoneFold } from "@/components/ui/phone-fold";
+import { PhonePart } from "@/components/ui/phone-part";
 import type { GlanceGroups } from "@/lib/db/programGlance";
 import { glanceScale, type GlanceTile } from "@/lib/programGlance";
 import { SECTION_TITLE } from "@/lib/pageTitle";
@@ -88,17 +89,25 @@ export function ProgramGlance({ groups }: { groups: GlanceGroups }) {
                 {tiles}
               </PhoneFold>
             ) : (
-              <div className="mt-8">
-                {heading} {tiles}{" "}
-                {/* A phone takes the steps four at a time; a wider screen shows them all. */}
-                <ListPages listId={`${p.id}-tiles`} total={p.tiles.length} phonePerPage={4} paramKey="steps" noun="steps" />
-              </div>
+              <PhonePart title={p.title} line={roadLine(p.tiles)} className="mt-8 sm:mt-0">
+                <div className="mt-8 max-sm:mt-4">
+                  <div className="max-sm:sr-only">{heading}</div> {tiles}{" "}
+                  {/* A phone takes the steps four at a time; a wider screen shows them all. */}
+                  <ListPages listId={`${p.id}-tiles`} total={p.tiles.length} phonePerPage={4} paramKey="steps" noun="steps" />
+                </div>
+              </PhonePart>
             )}
           </Fragment>
         );
       })}
     </section>
   );
+}
+
+/** What the green card's closed part says: its first two figures, each under its program. */
+function roadLine(tiles: readonly GlanceTile[]): string {
+  const said = tiles.flatMap((t) => (t.figure === undefined ? [] : [`${t.program}: ${t.figure}`])).slice(0, 2);
+  return said.length > 0 ? `${said.join(". ")}.` : `${tiles.length} steps, each with its newest figure.`;
 }
 
 function GlanceCard({ tile: t, scale }: { tile: GlanceTile; scale: number }) {

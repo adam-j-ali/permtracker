@@ -30,7 +30,7 @@ export function DecidedWindow({ standing, days }: { standing: { last7: number; l
         {pick && days ? (
           <Picked pick={pick} days={days} through={through} />
         ) : (
-          <dl className="m-0 grid grid-cols-3 gap-4 [&>*]:min-w-0">
+          <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(5.75rem,1fr))] gap-4 [&>*]:min-w-0">
             {usual.map((f) => (
               <div key={f.label}>
                 <dt className="text-sm text-muted-foreground">{keepWhole(f.label)}</dt>{" "}
