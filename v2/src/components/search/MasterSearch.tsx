@@ -424,10 +424,12 @@ export function MasterSearch({
           <div className={cn(dol && "mt-5", "flex flex-wrap items-center gap-2")}>
             <FilterChips query={query} names={names} counts={chipCounts} onChange={(q) => show(q)} />
           </div>{" "}
-          {/* Words that name an immigration court or judge: its page, or its decisions in this search. */}
-          {dol && !courts && words.length >= 2 ? (
+          {/* Words that name an immigration court, a judge or a nationality: its page, or its decisions in this search. A
+              search of the court decisions offers these and no employer, which its rows never name. */}
+          {(dol || courts) && words.length >= 2 ? (
             <CourtNameMatches
               words={words}
+              nationalities={courts}
               onPick={(dim, code) =>
                 show({
                   ...query,
@@ -440,7 +442,7 @@ export function MasterSearch({
           ) : null}{" "}
           {/* Words that name an employer or a law firm: its page, its DOL cases (one press narrows to it, which is what
               an employer's email alert follows) and its rows in each list of records. */}
-          {live && !recordList && words.length >= 2 ? (
+          {live && !recordList && dol && words.length >= 2 ? (
             <RecordNameMatches
               words={words}
               casesOn={dol && query.employers.length === 0 && query.firms.length === 0}

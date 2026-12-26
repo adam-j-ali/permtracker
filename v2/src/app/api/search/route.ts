@@ -19,7 +19,7 @@ import { withPermsUsing } from "@/lib/search/usedOn";
 import { readCovers, type Cover } from "@/lib/search/covers";
 import { searchOn } from "@/lib/search/switch";
 import { countsMissing, courtNames, readCourtDecisions } from "@/lib/db/eoirDecisions";
-import { courtCsv, courtValueLabel, NAME_DIMS, type CourtName } from "@/lib/search/courts";
+import { courtCsv, courtNameLabel, courtValueLabel, NAME_DIMS, type CourtName } from "@/lib/search/courts";
 import { CSV_ROW_CAP, csvFilename } from "@/lib/lists/serverList";
 import { toCsv } from "@/lib/lists/csv";
 import { hasEveryWord } from "@/lib/fuzzy";
@@ -137,7 +137,7 @@ const NAMES_SHOWN = 8;
 
 /** A court's or a judge's name with its page, for the box and the filter pickers. */
 function namedValue(n: CourtName) {
-  return { dim: n.dim, code: n.code, label: courtValueLabel(n.dim, n.code, n.name), ...(n.href ? { href: n.href } : {}) };
+  return { dim: n.dim, code: n.code, label: courtNameLabel(n), ...(n.href ? { href: n.href } : {}) };
 }
 
 async function courtsView(request: Request, p: URLSearchParams, query: SearchQuery, refused: string[]): Promise<NextResponse> {
@@ -151,8 +151,8 @@ async function courtsView(request: Request, p: URLSearchParams, query: SearchQue
   if (!taken.ok) return listPagingRefusal(taken.retryAfter);
   const answer = await sourced("The immigration court figures", readCourtDecisions(query.court, query.text, page, per));
   if (csv) {
-    const named = new Map(answer.names.map((n) => [`${n.dim}\u0000${n.code}`, n.name]));
-    const spec = courtCsv(query.court.group, (dim, code) => courtValueLabel(dim, code, named.get(`${dim}\u0000${code}`) ?? null));
+    const named = new Map(answer.names.map((n) => [`${n.dim}\u0000${n.code}`, courtNameLabel(n)]));
+    const spec = courtCsv(query.court.group, (dim, code) => named.get(`${dim}\u0000${code}`) ?? courtValueLabel(dim, code));
     const name = csvFilename("immigration-court-decisions.csv", answer.groups);
     return new NextResponse(toCsv({ filename: name, ...spec }, answer.rows) + "\n", {
       headers: { ...CACHE, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"` },

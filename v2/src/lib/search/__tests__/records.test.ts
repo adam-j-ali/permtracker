@@ -91,8 +91,9 @@ describe("PERM employers as rows", () => {
     const wages = await page(ask("perm-employers", { group: ["median_annual_wage"] }));
     expect(wages.rows.map((r) => [r.values.median_annual_wage, r.values.n, r.values.sum_total])).toEqual([
       [50_000, 2, 49],
-      [null, 1, 1],
+      // One employer each: the band with a wage first, the one with none recorded last.
       [150_000, 1, 1200],
+      [null, 1, 1],
     ]);
     expect(wages.groups).toBe(3);
   });

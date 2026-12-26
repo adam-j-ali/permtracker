@@ -11,7 +11,11 @@ const usePublicQuery = vi.fn();
 vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/case-search" }));
 vi.mock("@/components/search/DidYouMean", () => ({
-  useNameSuggestions: () => ({ suggestions: [], loading: false, settled: true }),
+  useNameSuggestions: (kind: string) => ({
+    suggestions: kind === "employer" ? [{ kind, slug: "garcia-foods", name: "Garcia Foods", href: "/perm-employers/garcia-foods", cases: 3, published: true }] : [],
+    loading: false,
+    settled: true,
+  }),
   DidYouMean: () => null,
 }));
 
@@ -90,6 +94,28 @@ describe("MasterSearch with the immigration courts", () => {
     expect(window.location.search).toBe("?programs=courts&group_by=judge%2Ccourt");
     fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /^Ordered removed/ }));
     expect(window.location.search).toBe("?programs=courts&group_by=judge%2Ccourt&court_sort=removed-desc");
+  });
+
+  it("offers the courts and judges a word names in a search of the decisions, and never an employer", () => {
+    window.history.replaceState(null, "", "/case-search?programs=courts&group_by=fy&q=garcia");
+    render(<MasterSearch />);
+    expect(screen.getByText('Courts, judges and nationalities named "garcia"')).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Maria Garcia" })[0]).toHaveAttribute("href", "/immigration-judges/maria-garcia");
+    expect(screen.queryByText(/^Employers named/)).toBeNull();
+    expect(screen.queryByText(/^Law firms named/)).toBeNull();
+  });
+
+  it("keeps the last rows under their own headings while a new grouping is read", () => {
+    window.history.replaceState(null, "", "/case-search?programs=courts&group_by=fy,judge");
+    const byJudge = answerFor("/api/search?view=courts&group_by=judge");
+    usePublicQuery.mockImplementation((url: string) =>
+      url.includes("view=courts") ? { data: undefined, previous: byJudge, failed: false, failure: null, retry: vi.fn() } : { data: answerFor(url), previous: undefined, failed: false, failure: null, retry: vi.fn() },
+    );
+    render(<MasterSearch />);
+    const table = screen.getByRole("table");
+    expect(within(table).getByRole("columnheader", { name: /Judge/ })).toBeInTheDocument();
+    expect(within(table).queryByRole("columnheader", { name: /Fiscal year/ })).toBeNull();
+    expect(table.textContent).not.toMatch(/FYundefined|recorded/);
   });
 
   it("opens a judge a search's words name in the same search, by year", () => {
