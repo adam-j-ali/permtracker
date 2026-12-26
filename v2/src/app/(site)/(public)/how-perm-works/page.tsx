@@ -11,6 +11,7 @@ import { BulletinFigure } from "@/components/figures/bulletin-cutoff/BulletinFig
 import { QueueFigure } from "@/components/figures/dol-queue/QueueFigure";
 import { PwdQueueFigure } from "@/components/figures/pwd-queue/PwdQueueFigure";
 import { RfiFigure } from "@/components/figures/rfi-path/RfiFigure";
+import { WhoDoesWhat } from "@/components/how-perm/WhoDoesWhat";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
 import { BoldPicture } from "@/components/ui/bold-picture";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -147,9 +148,10 @@ export default async function HowPermWorksPage() {
       </PageSection>{" "}
 
       <PageSection id="who" title="2. Who does what">
+        <WhoDoesWhat />{" "}
         <Lines>
-          <p>
-            <KeepWhole>{"The employer does the wage request, recruitment, the PERM and the I-140. DOL answers the wage request and the PERM. USCIS answers the I-140 and the green card. You file the last step."}</KeepWhole>
+          <p className="mt-4">
+            <KeepWhole>{"The employer runs the first four steps. You file the last one."}</KeepWhole>
           </p>
         </Lines>
       </PageSection>{" "}
