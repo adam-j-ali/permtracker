@@ -17,7 +17,7 @@ const STYLESHEETS = ["app/globals.css", "app/calendar.css", "components/iso/iso.
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
-    if (name === "node_modules" || name === "__tests__" || name === "emails" || name === "remotion") continue;
+    if (name === "node_modules" || name === "__tests__" || name === "emails") continue;
     if (statSync(p).isDirectory()) walk(p, out);
     else if (/\.tsx?$/.test(name) && !/\.(test|stories)\.tsx?$/.test(name)) out.push(p);
   }
