@@ -4,7 +4,7 @@
  * job ends. Drawn by the page's own component from the figures /api/step-estimates sends.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 
 const on = vi.hoisted(() => ({ value: [] as string[] }));
@@ -48,14 +48,19 @@ const step = (name: string) => screen.getByRole("heading", { name }).closest("li
 // Expected days: the filing day plus the posted months at 30.4375 days each, worked out with Python's datetime.
 describe("a pending step on a case of one's own says when USCIS's posted time ends", () => {
   it.each([
-    ["a K-1's petition", { caseBasis: "k1", k1FilingDate: "2026-06-01" }, "I-129F decision", "April 1, 2027"],
-    ["an I-485 based on asylum, by asylum's own time", { caseBasis: "asylum", i589FilingDate: "2023-01-05", i589ApprovalDate: "2025-01-06", i485FilingDate: "2026-02-01" }, "I-485", "February 1, 2029"],
-    ["an O-1's petition", { caseBasis: "o1", o1FilingDate: "2026-11-01" }, "I-129 decision", "March 3, 2027"],
-    ["an I-751", { caseBasis: "i751", i751FilingDate: "2026-06-01" }, "Biometrics", "March 1, 2028"],
-    ["an H-4 status", { caseBasis: "h4", h4StatusOnly: true, i539FilingDate: "2026-10-01" }, "I-539 decision", "March 2, 2027"],
-  ])("%s", async (_name, c, heading, day) => {
+    ["a K-1's petition", { caseBasis: "k1", k1FilingDate: "2026-06-01" }, "I-129F decision, likely", "April 1, 2027", "I-129F decision"],
+    ["an I-485 based on asylum, by asylum's own time", { caseBasis: "asylum", i589FilingDate: "2023-01-05", i589ApprovalDate: "2025-01-06", i485FilingDate: "2026-02-01" }, "I-485 decision, likely", "February 1, 2029", "I-485"],
+    ["an O-1's petition", { caseBasis: "o1", o1FilingDate: "2026-11-01" }, "I-129 decision, likely", "March 3, 2027", "I-129 decision"],
+    ["an I-751", { caseBasis: "i751", i751FilingDate: "2026-06-01" }, "I-751 decision, likely", "March 1, 2028", "Biometrics"],
+    ["an H-4 status", { caseBasis: "h4", h4StatusOnly: true, i539FilingDate: "2026-10-01" }, "I-539 decision, likely", "March 2, 2027", "I-539 decision"],
+  ])("%s", async (_name, c, answer, day, heading) => {
     show(c);
-    await waitFor(() => expect(step(heading).textContent).toContain(`By USCIS's posted time (as of December 15, 2026), 8 in 10 are decided by ${day}.`));
+    const said = `By USCIS's posted time (as of December 15, 2026), 8 in 10 are decided by ${day}.`;
+    // First on the page, named by the form it decides, and never said again in the step's own box.
+    const card = await screen.findByRole("region", { name: answer });
+    expect(card).toHaveTextContent(said);
+    expect(card.compareDocumentPosition(step(heading)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(step(heading)).not.toHaveTextContent(said);
   });
 });
 

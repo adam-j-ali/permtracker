@@ -3,17 +3,20 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { getFunctionName } from "convex/server";
 
 const calls = vi.hoisted(() => ({ update: vi.fn(), watchReceipt: vi.fn(), watchPerm: vi.fn() }));
-// The road's estimate for the step box's bar is read from the server's figures (useRoadWindow); none here.
-vi.mock("@/components/cases/useRoadWindow", () => ({ useRoadWindow: () => null }));
+// What the account's queries answer, by name; nothing until a test says so.
+const answers = vi.hoisted(() => new Map<string, unknown>());
+// The road's estimate for the answer card is read from the server's figures (useRoadEstimate); none here.
+vi.mock("@/components/cases/useRoadWindow", () => ({ useRoadEstimate: () => ({ window: null, figures: null }) }));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => null }),
   // Which switched roads are offered (myRoad.openRoads): not yet answered, so none is.
-  useQuery: () => undefined,
+  useQuery: (ref: Parameters<typeof getFunctionName>[0], args?: unknown) => (args === "skip" ? undefined : answers.get(getFunctionName(ref))),
 
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
     const name = getFunctionName(ref);
     if (name === "cases:update") return calls.update;
     if (name === "caseReceipts:watch") return calls.watchReceipt;
+    if (name === "caseReceipts:stop") return vi.fn();
     if (name === "caseAlerts:watchMyCase") return calls.watchPerm;
     if (name === "myRoad:setBasis") return async () => ({ ok: true, message: "Saved." });
     // DOL's status noted on the road when its PERM number is saved (src/lib/myCase/fillFromDol.ts).
@@ -29,6 +32,7 @@ const ID = "case1" as never;
 
 beforeEach(() => {
   for (const f of Object.values(calls)) f.mockReset();
+  answers.clear();
   calls.update.mockResolvedValue(null);
   calls.watchReceipt.mockResolvedValue({ state: "on", message: "" });
   calls.watchPerm.mockResolvedValue({ ok: true, message: "" });
@@ -119,11 +123,49 @@ describe("a person's own case, edited as their road", () => {
     await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, eta9089FilingDate: null }));
   });
 
-  it("says only what comes next once everything knowable today is in", () => {
-    render(<MyCaseDetails caseId={ID} caseData={{ ...PERM_NOW, caseNumber: "G-100-26059-671463", eta9089FilingDate: "2026-04-14" }} />);
-    expect(screen.getByText(/We'll email you when your .+ moves\./)).toBeInTheDocument();
+  it("promises an email about DOL's step only while the account sends them", () => {
+    const show = (statusEmails: boolean, more: object = {}) => {
+      answers.set("emailPrefs:mine", { caseAlerts: [] });
+      answers.set("users:currentUserProfile", { emailNotificationsEnabled: true, emailStatusUpdates: statusEmails });
+      return render(<MyCaseDetails caseId={ID} caseData={{ ...PERM_NOW, caseNumber: "G-100-26059-671463", eta9089FilingDate: "2026-04-14", ...more }} />);
+    };
+    const on = show(true);
+    expect(screen.getByText("We'll email you when your PERM moves.")).toBeInTheDocument();
     expect(screen.queryByText(/all caught up|Everything you can know/i)).toBeNull();
     expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
+    on.unmount();
+    for (const off of [() => show(false), () => show(true, { watchEnabled: false })]) {
+      const { unmount } = off();
+      expect(screen.queryByText(/We'll email you/)).toBeNull();
+      expect(screen.getByText("Emails about this case are off.")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings?tab=notifications");
+      unmount();
+    }
+  });
+
+  it("promises an email about a USCIS step only while its receipt's alert is on, and offers the switch while it's off", async () => {
+    const receipt = "IOE0000000021";
+    const I485 = { ...PERM_NOW, greenCardPath: "adjustment", caseNumber: "G-100-26059-671463", eta9089FilingDate: "2025-01-02", eta9089CertificationDate: "2025-09-01", i140ReceiptNumber: "IOE0000000022", i140FilingDate: "2025-09-10", i140ApprovalDate: "2025-10-01", i485ReceiptNumber: receipt, i485FilingDate: "2026-03-02" };
+    const show = (state: string | null) => {
+      answers.set("caseReceipts:forCase", { verified: true, canWatch: true, email: null, followed: [], receipts: state ? [{ caseId: ID, caseLabel: "x", field: "i485ReceiptNumber", form: "I-485", receipt, watch: { state } }] : [] });
+      return render(<MyCaseDetails caseId={ID} caseData={I485} />);
+    };
+    // A form's name is kept whole in its own span, so the words are read across them.
+    const page = () => document.body.textContent;
+    const on = show("on");
+    expect(page()).toContain("We'll email you when your I-485 moves.");
+    on.unmount();
+    const pending = show("pending");
+    expect(screen.getByText("Check your inbox to confirm the email alert.")).toBeInTheDocument();
+    pending.unmount();
+    const none = show(null);
+    expect(page()).not.toMatch(/We'll email you|Get an email/);
+    none.unmount();
+    show("off");
+    expect(page()).not.toContain("We'll email you");
+    expect(page()).toContain("Get an email when your I-485 changes.");
+    fireEvent.click(screen.getByRole("button", { name: /^Email me changes to the/ }));
+    await waitFor(() => expect(calls.watchReceipt).toHaveBeenCalledWith({ caseId: ID, field: "i485ReceiptNumber" }));
   });
 });
 
