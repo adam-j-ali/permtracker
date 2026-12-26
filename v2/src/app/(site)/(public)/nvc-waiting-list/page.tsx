@@ -323,8 +323,8 @@ export default async function NvcWaitingListPage() {
       )}
 
       {/* How long NVC itself is taking this week, its own two figures, beside the waiting list's yearly count. */}
-      <NvcNow className="mt-12" />{" "}
-      <StepBothSources here="/nvc-waiting-list" groups={["consular"]} />{" "}
+      <NvcNow foldOnPhone className="mt-12" />{" "}
+      <StepBothSources here="/nvc-waiting-list" groups={["consular"]} foldOnPhone />{" "}
       <DataProvenance datasets={["nvc-waiting-list", "nvc-timeframes"]} />
 
       <ToolPageFooter
