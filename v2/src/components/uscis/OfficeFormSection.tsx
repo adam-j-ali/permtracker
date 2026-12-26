@@ -8,7 +8,6 @@ import { LineChart } from "@/components/numbers/LineChart";
 import { NoteBanner } from "@/components/ui/note";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
-import { formatAsOf } from "@/lib/dolFormat";
 import { officeFormFigures, type OfficeFormFigure, type OfficeFormHere, type OfficeFormQuarter } from "@/lib/officeFormCounts";
 import { quarterMonths } from "@/lib/uscisQuarterlyShape";
 import { monthYear } from "@convex/lib/months";
