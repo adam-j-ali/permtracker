@@ -341,6 +341,9 @@ export default defineSchema({
     // When the welcome email was claimed, by the first sign-in or, when no browser reported one, by the server
     // (convex/users.ts welcomeIfUnreported). Whichever comes first sends it, once.
     welcomeSentAt: v.optional(v.number()),
+    // When the owner was told an attorney-side account joined, and that it added its first case (convex/practiceNews.ts).
+    practiceToldAt: v.optional(v.number()),
+    practiceCaseToldAt: v.optional(v.number()),
 
     // Timestamps
     createdAt: v.number(),

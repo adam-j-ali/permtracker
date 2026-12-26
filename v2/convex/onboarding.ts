@@ -13,6 +13,7 @@ import { CASE_UPDATES_ON_FROM } from "./lib/userDefaults";
 import { ConvexError, v } from "convex/values";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { buildSampleCaseDates } from "./lib/sampleCase";
+import { joinsPractice, lookSoon } from "./lib/practiceNews";
 
 /**
  * Lookup the authenticated user's profile. Throws if not found.
@@ -141,6 +142,7 @@ export const saveOnboardingRole = mutation({
       ...(waitingFromStart ? { emailStatusUpdates: true } : {}),
       updatedAt: Date.now(),
     });
+    if (joinsPractice(profile.jobTitle, args.role)) await lookSoon(ctx, profile.userId, true);
   },
 });
 

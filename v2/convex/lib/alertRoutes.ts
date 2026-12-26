@@ -49,7 +49,7 @@ export function isSentNow(id: string): boolean {
 }
 
 /** The push's level for a phone kind; null for any other channel. An unlisted kind pushes as high. */
-export function levelOf(id: string): Exclude<PushLevel, "clear"> | null {
+export function levelOf(id: string): Exclude<PushLevel, "clear" | "news"> | null {
   const r = BY_ID.get(id);
   if (!r) return "high";
   return r.channel === "phone" ? (r.level ?? "high") : null;

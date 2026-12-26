@@ -20,6 +20,7 @@ import { ACCOUNT_DELETION_DAYS } from "../src/lib/auth/session";
 import { isPushServiceUrl } from "./lib/pushHosts";
 import { asylumReminderChoice } from "./lib/asylumInterview";
 import { passwordForGoogleOnlyReset } from "./lib/accountLinks";
+import { joinsPractice, lookSoon } from "./lib/practiceNews";
 
 /** The welcome email waits this long after the first sign-in, so setup has saved the account's side. */
 const WELCOME_DELAY_MS = 2 * 60 * 1000;
@@ -348,6 +349,7 @@ export const welcomeIfUnreported = internalMutation({
       .withIndex("userIdAndProvider", (q) => q.eq("userId", userId))
       .take(5);
     if (!accounts.some((a) => a.provider === "google" || a.emailVerified)) return false;
+    await lookSoon(ctx, userId);
     return claimWelcome(ctx, profile);
   },
 });
@@ -425,6 +427,8 @@ export const recordMyLogin = mutation({
         });
         await recordError(ctx, "mutation", "users.recordMyLogin.welcome", welcomeError, { userId });
       }
+
+      await lookSoon(ctx, userId);
 
       // Signup-burst tripwire — restores the abuse signal the removed per-signup
       // admin emails used to provide, without the Resend volume. Counts verified
@@ -657,6 +661,8 @@ export const updateUserProfile = mutation({
       ...updateData,
       updatedAt: Date.now(),
     });
+
+    if (args.jobTitle !== undefined && joinsPractice(profile.jobTitle, args.jobTitle)) await lookSoon(ctx, userId, true);
 
     // Audit: profile update
     const updatedProfile = await ctx.db.get(profile._id);
