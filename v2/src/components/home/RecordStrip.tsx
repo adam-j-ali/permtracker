@@ -67,7 +67,7 @@ export function RecordStrip({
         <DatabaseIcon aria-hidden="true" weight="bold" className="size-5 text-[#2ECC40]" />
         {keepWhole(label)}
       </p>{" "}
-      <dl className={tiles ? "grid grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0" : "px-5"}>
+      <dl className={tiles ? cn("grid grid-cols-2 [&>*]:min-w-0", record.length % 5 === 0 ? "lg:grid-cols-5" : "lg:grid-cols-4") : "px-5"}>
         {record.map((f) => (
           <div
             // Several figures may point at one section (the policy page sends
