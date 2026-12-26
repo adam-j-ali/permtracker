@@ -271,7 +271,13 @@ export default async function Page() {
             ) : null}
           </PageSection>{" "}
           {doc.jobs.length > 0 ? (
-            <PageSection id="jobs" title="Which jobs" lede={`The occupations with the most yeses in ${fyLabel(doc)}.`}>
+            <PageSection
+              id="jobs"
+              title="Which jobs"
+              lede={`The occupations with the most yeses in ${fyLabel(doc)}.`}
+              foldOnPhone
+              foldLine={`${doc.jobs[0]!.title} had the most, ${formatInt(doc.jobs[0]!.yes)}`}
+            >
               <BarRows
                 inline
                 label={`Occupations by PERM applications that reported a layoff, ${fyLabel(doc)}`}

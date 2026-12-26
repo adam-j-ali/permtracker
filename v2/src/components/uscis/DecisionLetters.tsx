@@ -2,10 +2,10 @@ import Link from "next/link";
 
 import { BarRows } from "@/components/data/BarRows";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { SectionFold } from "@/components/ui/section-fold";
 import { DECISION_LETTERS_ID, decisionLetters, LETTERS_CAUTION, lettersIntro, lettersLine, type DecisionLettersDoc } from "@/lib/decisionLetters";
 import { formatInt, formatShareOf } from "@/lib/format";
 import type { SampleRfeDoc } from "@/lib/rfeSample";
-import { SECTION_TITLE } from "@/lib/pageTitle";
 
 /** A set of letters holding more than this share of a form's decisions is the whole story. */
 const NEARLY_ALL = 0.998;
@@ -19,9 +19,11 @@ export function DecisionLetters({ doc, rfe, form, className = "" }: { doc: Decis
   if (form && total > 0 && got.rows[0]!.decided / total > NEARLY_ALL) return null;
   return (
     <section id={DECISION_LETTERS_ID} aria-labelledby="letters-title" className={`scroll-mt-24 ${className}`}>
-      <h2 id="letters-title" className={SECTION_TITLE}>
-        <KeepWhole>{form ? `${form} decisions by the letters on the receipt` : "Decisions by the letters on the receipt"}</KeepWhole>
-      </h2>{" "}
+      <SectionFold
+        headingId="letters-title"
+        title={<KeepWhole>{form ? `${form} decisions by the letters on the receipt` : "Decisions by the letters on the receipt"}</KeepWhole>}
+        line={`${got.rows[0]!.letters} has the most, ${formatInt(got.rows[0]!.decided)} decided`}
+      >
       <p className="mt-2 max-w-2xl text-base leading-relaxed">
         <KeepWhole>{lettersIntro(got)}</KeepWhole>
         {form ? null : " Pick a form to see how many of each were approved."}
@@ -60,6 +62,7 @@ export function DecisionLetters({ doc, rfe, form, className = "" }: { doc: Decis
           Which USCIS office has your case
         </Link>
       </p>
+      </SectionFold>
     </section>
   );
 }

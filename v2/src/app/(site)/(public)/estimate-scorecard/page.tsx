@@ -44,8 +44,8 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { StageClosingBox } from "@/components/tools/StageNextStep";
-import { ListPages } from "@/components/ui/list-pages";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ListPages } from "@/components/ui/list-pages";
 
 /**
  * The estimate scorecard, in three layers, strongest evidence first.
@@ -325,6 +325,7 @@ export default async function EstimateScorecardPage() {
             </KeepWhole>
           </p>{" "}
           <EstimateChecksList rows={everyCheck} className="mt-4" foldBasis />{" "}
+          <ListPages listId="estimate-checks" total={everyCheck.length} perPage={everyCheck.length} phonePerPage={5} paramKey="checks" noun="estimates" />{" "}
           <p data-embed-hide className="mt-4 max-w-3xl text-base leading-relaxed">
             What these checks mean for one case:{" "}
             <Link href="/guides/how-accurate-are-perm-estimates" className="link font-bold">

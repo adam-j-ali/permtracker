@@ -1,8 +1,8 @@
 import { Fragment } from "react";
-import { ListPages } from "@/components/ui/list-pages";
 import Link from "next/link";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { ListPages } from "@/components/ui/list-pages";
 import { entityHref } from "@/lib/entityPayload";
 import type { BehindMonths as Behind } from "@/lib/employerStages";
 import { formatInt, formatShareOf } from "@/lib/format";

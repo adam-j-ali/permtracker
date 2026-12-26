@@ -46,6 +46,8 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
 import { GuideNext } from "@/components/content/GuideNext";
 import { PagePicture } from "@/components/ui/page-picture";
+import { ListPages } from "@/components/ui/list-pages";
+import { PhoneFold } from "@/components/ui/phone-fold";
 
 export const revalidate = 86400;
 
@@ -328,14 +330,22 @@ export default async function VisaIssuancesPage() {
           By foreign state of chargeability (usually the country of birth), {monthName(yearFrom)} to {monthName(newest)},
           spouses and children included.
         </p>
-        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 [&>*]:min-w-0">
+        <div className="mt-6 grid grid-cols-1 sm:gap-8 lg:grid-cols-2 [&>*]:min-w-0">
           {(["EB-2", "EB-3", "EB-1", "EB-5", "EB-3 other workers"] as const).map((c) => {
             const rows = topRows(byCountry, c, 7, `${yearFrom}..${newest}`);
             return rows.length ? (
-              <div key={c} >
-                <h3 className="font-heading text-lg font-bold">{c}{" "}</h3>
+              <PhoneFold
+                key={c}
+                row
+                title={
+                  <hgroup className="min-w-0 flex-1">
+                    <h3 className="font-heading text-lg font-bold">{c}</h3>{" "}
+                    <p className="text-base leading-snug text-soft sm:hidden">{`${rows[0]!.label as string}: ${rows[0]!.text}, the most`}</p>
+                  </hgroup>
+                }
+              >
                 <BarRows className="mt-3" label={`${c} visas issued abroad by country`} rows={rows} />
-              </div>
+              </PhoneFold>
             ) : null;
           })}
         </div>
@@ -354,7 +364,8 @@ export default async function VisaIssuancesPage() {
             </Link>
             .
           </p>
-          <BarRows className="mt-5" label="Employment visas by consulate" rows={postRows} />
+          <BarRows id="iv-post-rows" className="mt-5" label="Employment visas by consulate" rows={postRows} />{" "}
+          <ListPages listId="iv-post-rows" total={postRows.length} perPage={postRows.length} phonePerPage={5} paramKey="posts" noun="consulates" />
         </section>
       ) : null}
 

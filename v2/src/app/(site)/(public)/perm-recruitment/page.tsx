@@ -174,7 +174,16 @@ export default async function PermRecruitmentPage() {
 
           <section className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-2 [&>*]:min-w-0" aria-label="Steps and notice">
             <div>
-              <h2 id="additional-steps" className={`scroll-mt-32 ${SECTION_TITLE}`}>Additional steps</h2>{" "}
+              <PhoneFold
+                anchored
+                row
+                title={
+                  <hgroup className="min-w-0 flex-1">
+                    <h2 id="additional-steps" className={`scroll-mt-32 ${SECTION_TITLE}`}>Additional steps</h2>{" "}
+                    <p className="mt-1 text-base leading-snug text-soft sm:hidden">{(() => { const top = [...RECRUITMENT_STEPS].sort((a, b) => n(doc.steps, b.id) - n(doc.steps, a.id))[0]!; return `${top.label}: ${formatShareOf(n(doc.steps, top.id), doc.cases)}, the most used`; })()}</p>
+                  </hgroup>
+                }
+              >
               <p className="mt-2 text-base text-muted-foreground">
                 A professional job needs three of these beyond the job order and the ads. Share of cases using each.
               </p>
@@ -187,9 +196,19 @@ export default async function PermRecruitmentPage() {
                   .sort((a, b) => b.v - a.v)
                   .map(({ s, v }) => ({ key: s.id, label: s.label, value: v, text: formatShareOf(v, doc.cases) }))}
               />
+              </PhoneFold>
             </div>{" "}
             <div>
-              <h2 id="notice-of-filing" className={`scroll-mt-32 ${SECTION_TITLE}`}>Notice of filing</h2>{" "}
+              <PhoneFold
+                anchored
+                row
+                title={
+                  <hgroup className="min-w-0 flex-1">
+                    <h2 id="notice-of-filing" className={`scroll-mt-32 ${SECTION_TITLE}`}>Notice of filing</h2>{" "}
+                    <p className="mt-1 text-base leading-snug text-soft sm:hidden">{(() => { const top = [...NOTICE_METHODS].sort((a, b) => n(doc.notice, b.id) - n(doc.notice, a.id))[0]!; return `${top.label}: ${formatShareOf(n(doc.notice, top.id), doc.cases)}, the most used`; })()}</p>
+                  </hgroup>
+                }
+              >
               <p className="mt-2 text-base text-muted-foreground">How the notice reached the workers. A case can use several.</p>
               <BarRows
                 className="mt-4"
@@ -200,6 +219,7 @@ export default async function PermRecruitmentPage() {
                   .sort((a, b) => b.v - a.v)
                   .map(({ m, v }) => ({ key: m.id, label: m.label, value: v, text: formatShareOf(v, doc.cases), tone: "green" as const }))}
               />
+              </PhoneFold>
             </div>
           </section>
 

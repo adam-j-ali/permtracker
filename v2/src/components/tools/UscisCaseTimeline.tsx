@@ -8,6 +8,7 @@ import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { longDate } from "@convex/lib/months";
 import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
+import { SectionFold } from "@/components/ui/section-fold";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { DateRuler, type RulerMark } from "@/components/tools/DateRuler";
 import { SelectedInFull } from "@/components/tools/SelectedInFull";
@@ -246,7 +247,7 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
       ) : null}{" "}
 
       <section aria-labelledby={`${ids.form}-way`}>
-        <h2 id={`${ids.form}-way`} className={SECTION_TITLE}>What happens along the way</h2>{" "}
+        <SectionFold headingId={`${ids.form}-way`} title="What happens along the way" line="A receipt notice, then maybe fingerprints, more evidence or an interview">
         <p className="mt-2 max-w-3xl text-base leading-relaxed">
           USCIS mails a receipt notice with your receipt number, and for many forms an appointment to take fingerprints and a photo.
         </p>{" "}
@@ -256,6 +257,7 @@ export function UscisCaseTimeline({ rows, published, formNames }: { rows: Inquir
           <Link href="/uscis-case-status" className="link">USCIS case status lookup</Link>{" "}
           shows the step your own case is on.
         </p>
+        </SectionFold>
       </section>{" "}
 
       <section aria-labelledby={`${ids.form}-steps`}>
