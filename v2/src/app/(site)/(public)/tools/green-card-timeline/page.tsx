@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PhonePart } from "@/components/ui/phone-part";
+import { formatInt } from "@/lib/format";
 import Link from "next/link";
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
@@ -16,7 +18,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { easternDay } from "@convex/lib/time";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
-import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import { PagePicture } from "@/components/ui/page-picture";
 import { GuidesFor } from "@/components/content/GuidesFor";
 
@@ -107,11 +109,12 @@ export default async function GreenCardTimelinePage() {
         </Link>
         .
       </p>
-      <StepBothSources here="/tools/green-card-timeline" groups={["pwd", "perm", "i140", "i485", "consular"]} foldOnPhone />{" "}
-      <section className="mt-12">
-        <h2 className={SECTION_TITLE}>FAQs</h2>{" "}
-        <FaqList items={FAQS} />
-      </section>
+      <StepBothSources here="/tools/green-card-timeline" groups={["pwd", "perm", "i140", "i485", "consular"]} foldOnPhone foldOnWide />{" "}
+      <PhonePart shutOn="both" title="FAQs" line={`${formatInt(FAQS.length)} questions about the planner, answered.`} row>
+        <section className="mt-4" aria-label="FAQs">
+          <FaqList items={FAQS} />
+        </section>
+      </PhonePart>
       <GuidesFor page="/tools/green-card-timeline" skip={["waiting-on-your-green-card"]} />{" "}
       <DataProvenance datasets={["pwd-status", "perm-case-status", "perm-cases", "uscis-form-quarters", "visa-bulletin", "i485-inventory", "nvc-timeframes"]} />
       <ToolPageFooter
