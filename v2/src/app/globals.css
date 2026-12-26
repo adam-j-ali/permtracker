@@ -2161,6 +2161,10 @@ html.privacy-mask [data-private] ::placeholder {
   .folded { @apply mt-1 flex gap-y-0.5 text-sm font-normal sm:hidden; }
   /* A finger's height reached past the words, so a linked figure keeps its line. */
   .folded a { @apply relative after:absolute after:inset-x-0 after:-inset-y-3; }
+  /* The figures left in the row sit on its name's line, not halfway down what's printed under it. */
+  @media (width < 40rem) {
+    tr:has(> * > .folded) > * { vertical-align: baseline; }
+  }
   .dol-rows > tr { @apply border-b border-border/60; }
   .dol-rows > tr > * { @apply py-2.5 pr-3 align-top; }
   .dol-rows > tr > th { @apply text-base font-bold max-sm:w-full sm:whitespace-nowrap; }
