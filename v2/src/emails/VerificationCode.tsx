@@ -111,7 +111,7 @@ const styles = {
     backgroundColor: "#fffffe",
     border: "2px solid #000001",
     boxShadow: "4px 4px 0 #2ECC40",
-    padding: "24px",
+    padding: "24px 4px",
     textAlign: "center" as const,
   },
   codeLabel: {
@@ -122,9 +122,10 @@ const styles = {
   },
   code: {
     color: "#18181b",
-    fontSize: "36px",
+    // Twelve characters on one line of a small phone (360 px).
+    fontSize: "20px",
     fontWeight: "800" as const,
-    letterSpacing: "0.15em",
+    letterSpacing: "0.02em",
     fontFamily: "monospace, 'Courier New', Courier",
     margin: "0",
     lineHeight: "1",
@@ -167,6 +168,6 @@ const styles = {
 
 /** Preview props for React Email dev server. */
 VerificationCode.PreviewProps = {
-  code: "481605",
+  code: "K7MP4XWQ9RTH",
   baseUrl: SITE_URL,
 } satisfies VerificationCodeProps;

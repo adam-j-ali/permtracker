@@ -114,7 +114,7 @@ const styles = {
   codeBox: {
     backgroundColor: "#fff7ed",
     border: "2px solid #C2410C",
-    padding: "24px",
+    padding: "24px 4px",
     textAlign: "center" as const,
   },
   codeLabel: {
@@ -125,9 +125,10 @@ const styles = {
   },
   code: {
     color: "#18181b",
-    fontSize: "36px",
+    // Twelve characters on one line of a small phone (360 px).
+    fontSize: "20px",
     fontWeight: "800" as const,
-    letterSpacing: "0.15em",
+    letterSpacing: "0.02em",
     fontFamily: "monospace, 'Courier New', Courier",
     margin: "0",
     lineHeight: "1",
@@ -165,6 +166,8 @@ const styles = {
     fontSize: "14px",
     lineHeight: "20px",
     margin: "0",
+    // The support address is wider than the box on the smallest phones.
+    wordBreak: "break-word" as const,
   },
   supportLink: {
     color: "#92400e",
@@ -175,6 +178,6 @@ const styles = {
 
 /** Preview props for React Email dev server. */
 PasswordResetCode.PreviewProps = {
-  code: "729104",
+  code: "H3NB8VYC5DKW",
   baseUrl: SITE_URL,
 } satisfies PasswordResetCodeProps;
