@@ -20,6 +20,7 @@ import { actionUrl } from "./links";
 import { consentKey } from "./policyConsentStore";
 import { owedChange } from "./receiptDates";
 import { RECEIPT_DATE_ALERT_OPEN } from "./receiptDateOpen";
+import { olderAsked } from "./savedFactUses";
 import { easternDay } from "./time";
 import { makeUnsubscribeToken } from "./unsubscribeToken";
 
@@ -81,9 +82,10 @@ export function alertUseOpen(use: AlertUse, caseNumber?: string): boolean {
 
 /**
  * Take one of the address's OFFERS_MAX questions for the email about to be built: true when it may carry one. Counted
- * before the send, so no crash or second run asks a third time.
+ * before the send, so no crash or second run asks a third time. None while the asking itself is off (`olderAsked`).
  */
 export async function takeOffer(ctx: Pick<MutationCtx, "db">, email: string, use: AlertUse): Promise<boolean> {
+  if (!olderAsked()) return false;
   const row = await alertUseRow(ctx, email, use);
   if (row && (row.agreedAt !== undefined || row.shown >= OFFERS_MAX)) return false;
   if (row) await ctx.db.patch(row._id, { shown: row.shown + 1, shownAt: Date.now() });

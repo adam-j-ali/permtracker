@@ -37,6 +37,7 @@ beforeEach(() => {
   vi.stubEnv("AUTH_RESEND_KEY", "re_test_key");
   vi.stubEnv("BLOCKED_EMAILS", "");
   vi.stubEnv("ALERT_USES_TEXT_DAY", "2026-12-20");
+  vi.stubEnv("OLDER_FOLLOWS_ASK_OPEN", "on");
   global.fetch = (async (_url: unknown, init?: { body?: string }) => {
     sends.push(JSON.parse(init?.body ?? "{}"));
     return new Response(JSON.stringify({ id: "stub" }), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -112,6 +113,18 @@ describe("new dates, for a receipt followed before the text", () => {
     await check(t, "Case Was Transferred", "2027-01-06");
     expect(alerts()).toHaveLength(3);
     expect(alerts().slice(1).some((s) => s.text.includes(LINE))).toBe(false);
+  });
+
+  it("aren't asked about or emailed while the asking is off", async () => {
+    vi.stubEnv("OLDER_FOLLOWS_ASK_OPEN", "");
+    const t = createTestContext();
+    await watch(t);
+    await check(t, BIO, "2026-11-03");
+    await check(t, BIO, "2026-12-18");
+    await check(t, "Interview Was Scheduled", "2026-12-19");
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0]!.text).not.toContain(LINE);
+    expect(await consent(t)).toBeNull();
   });
 
   it("are asked about twice at most", async () => {

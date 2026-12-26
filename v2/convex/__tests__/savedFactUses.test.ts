@@ -24,7 +24,7 @@ vi.mock("../../src/lib/alertChannels", async (original) => ({
 }));
 /** What an account with no firm's page sees. */
 const PERSON_USES = SAVED_FACT_USES.filter((use) => use !== "firmName");
-const allOpen = () => ((seasonal.on = true), SWITCHES.forEach((s) => vi.stubEnv(s, "on")));
+const allOpen = () => ((seasonal.on = true), SWITCHES.forEach((s) => vi.stubEnv(s, "on")), vi.stubEnv("OLDER_FOLLOWS_ASK_OPEN", "on"));
 
 describe("whether an account allows a new use of its saved facts", () => {
   it("is the person's own answer, else the policy they signed up under", () => {
@@ -78,6 +78,10 @@ describe("the question inside a feature", () => {
     const t = createTestContext();
     const me = await createAuthenticatedContext(t, "Before");
     const state = async () => await me.query(api.savedFactUses.mine, {});
+    // The last two are asked about only once their own asking switch is on.
+    vi.stubEnv("OLDER_FOLLOWS_ASK_OPEN", "");
+    expect((await state()).filter((s) => !s.ask).map((s) => s.use)).toEqual(["nvcDay", "seasonalNext"]);
+    vi.stubEnv("OLDER_FOLLOWS_ASK_OPEN", "on");
     expect(await state()).toEqual(PERSON_USES.map((use) => ({ use, on: false, ask: true })));
     await me.mutation(api.savedFactUses.answer, { use: "opt", yes: true });
     await me.mutation(api.savedFactUses.answer, { use: "n400", yes: false });

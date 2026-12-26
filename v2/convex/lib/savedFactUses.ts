@@ -159,7 +159,16 @@ export function savedFactUseFor(user: SavedFactAccount | null | undefined, use: 
   return savedFactUseOpen(use) && allowsUse(user, use);
 }
 
+/**
+ * Whether anyone from before the policy's text on them may be asked about the NVC notice, the application after a
+ * seasonal filing or a receipt's new dates: in the app, and on an email alert (./alertUses.ts). Its own switch, so each
+ * notice can start for new accounts and follows while the older ones are neither told nor asked.
+ */
+export const olderAsked = (): boolean => process.env.OLDER_FOLLOWS_ASK_OPEN === "on";
+const ASKED_APART: readonly SavedFactUse[] = ["nvcDay", "seasonalNext"];
+
 /** Whether the question may still be put to this account: no answer yet, and not agreed to at sign-up. */
 export function asksUse(user: SavedFactAccount, use: SavedFactUse): boolean {
+  if (ASKED_APART.includes(use) && !olderAsked()) return false;
   return user.savedFactUses?.[use] === undefined && !allowsUse(user, use);
 }
