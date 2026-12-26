@@ -19,6 +19,11 @@ import FIXTURES from "./fixtures/report-views.json";
 const views = FIXTURES as unknown as Record<"two" | "three" | "after", StoredReportView>;
 const view = (name: keyof typeof views) => reportView(views[name]);
 
+// The form has its own test; here only whether the section starts it open.
+vi.mock("../ConsularReportForm", () => ({
+  ConsularReportForm: ({ startOpen }: { startOpen?: boolean }) => <div data-testid="report-form" data-open={String(Boolean(startOpen))} />,
+}));
+
 beforeEach(() => {
   // The form inside posts nowhere in these tests.
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "");
@@ -42,22 +47,37 @@ describe("the engine and the words agree", () => {
 });
 
 describe("ConsularReports: the three-report floor", () => {
-  it("prints only \"too few reports yet\" under three reports", () => {
+  /** The engine's two-report view, cut down to `n` reports and nothing else counted. */
+  const sparse = (n: 0 | 1) => {
     const v = view("two");
+    return { ...v, total: n, windows: v.windows.map((w) => ({ ...w, total: n })), months: [], slots: null, expedites: null };
+  };
+
+  it.each([
+    [0, "Nobody has reported an interview in Mumbai in the last 90 days yet."],
+    [1, "Fewer than 3 people have reported an interview in Mumbai in the last 90 days, too few to show."],
+  ] as const)("draws no empty box with %i reports: the sentence, the search, the open form and the limits", (n, sentence) => {
+    const v = sparse(n);
     render(<ConsularReports name="Mumbai" post="mumbai" view={v} all={v} />);
     const section = screen.getByRole("region", { name: /what people report/i });
     const text = section.textContent ?? "";
-    expect(text).toMatch(/Too few reports yet: 2 reports so far/);
-    // No outcome breakdown, no share and no week count escape.
-    expect(text).not.toMatch(/Visa issued/);
-    expect(within(section).getAllByText("Not yet").length).toBeGreaterThanOrEqual(2);
-    expect(text).toMatch(/no week in the last 12 has 3 interviews reported/);
-    // No kind of visa is listed until three people report one, and the plate says so.
-    expect(text).toMatch(/Too few reports yet for any kind of visa/);
-    expect(text).not.toMatch(/H-1B/);
+    expect(text).toContain(sentence);
+    expect(section.querySelector("figure")).toBeNull();
+    expect(text).not.toMatch(/Not yet|Too few reports yet|Reports, last 30 days/);
+    expect(within(section).getByRole("link", { name: /search the interviews people posted/i })).toBeInTheDocument();
+    expect(within(section).getByTestId("report-form")).toHaveAttribute("data-open", "true");
+    expect(text).toContain("What these reports can't tell you");
   });
 
-  it("prints the figures from three reports, each labelled self-reported", () => {
+  it("says too few under three reports, with no outcome, kind or week", () => {
+    const v = view("two");
+    render(<ConsularReports name="Mumbai" post="mumbai" view={v} all={v} />);
+    const text = screen.getByRole("region", { name: /what people report/i }).textContent ?? "";
+    expect(text).toContain("Fewer than 3 people have reported an interview in Mumbai");
+    expect(text).not.toMatch(/Visa issued|H-1B|Not yet/);
+  });
+
+  it("prints the figures from three reports, said once to be people's own", () => {
     const v = view("three");
     render(<ConsularReports name="Mumbai" post="mumbai" view={v} all={v} />);
     const section = screen.getByRole("region", { name: /what people report/i });
@@ -68,7 +88,7 @@ describe("ConsularReports: the three-report floor", () => {
     // The one kind past the floor is listed; the rest are one line, never a row each.
     expect(text).toMatch(/Too few reports yet for every other kind of visa/);
     expect(text).not.toMatch(/Employment green card/);
-    expect((text.match(/Visitors' own reports, unchecked/g) ?? []).length).toBeGreaterThanOrEqual(6);
+    expect(text.match(/Visitors' own reports, unchecked/g)).toHaveLength(1);
   });
 
   it("never prints a median after the interview without the count still waiting", () => {
