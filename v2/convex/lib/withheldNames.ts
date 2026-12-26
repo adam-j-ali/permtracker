@@ -63,6 +63,7 @@
  * "attorney_name", "slug" with "name").
  */
 
+import { addressesIn, holdsAddress, printedEmployer } from "./addressNames";
 import { programKey } from "./entityKey";
 
 export type WithheldKind = "employer" | "firm";
@@ -368,6 +369,7 @@ interface Scanned {
   binds: Bind[];
   tables: Set<string>;
   kindLiterals: string[];
+  grouped: boolean;
 }
 
 /**
@@ -458,7 +460,7 @@ function scan(sql: string): Scanned {
   const litRe = /\b(?:[a-z_][a-z0-9_]*\.)?(?:kind|facet)\s*=\s*'([a-z]+)'/gi;
   let k: RegExpExecArray | null;
   while ((k = litRe.exec(b))) kindLiterals.push(k[1]!.toLowerCase());
-  return { positions, binds, tables, kindLiterals };
+  return { positions, binds, tables, kindLiterals, grouped: /\bgroup\s+by\b/i.test(b) };
 }
 
 /** Tables whose rows name one kind of entity in their generic columns. */
@@ -484,6 +486,16 @@ const OTHER_TABLES = new Set([
  */
 const DROP_UNLESS_NEUTRAL = new Set([
   "perm_entity_alias", "employer_page_map", "firm_page_map", "sponsor_index", "sponsor_jobs",
+]);
+
+/**
+ * Tables with a row for an entity's page, or a line of another page's list. A row of theirs whose name is an email
+ * address is left out whole; a case, a notice or an inspection stays, with nobody named (`withoutAddresses`).
+ */
+const PAGE_TABLES = new Set([
+  "perm_entities", "perm_entity_alias", "perm_entity_facets", "perm_history_entity_facets", "perm_entity_pending",
+  "perm_live_only_index", "employer_other_index", "seasonal_employer_index", "employer_page_map", "firm_page_map",
+  "firm_programs", "firm_ranks", "h1b_employer_ranks", "sponsor_index", "sponsor_jobs", "cap_exempt_employers",
 ]);
 
 function kindWord(w: string): KindMask {
@@ -541,6 +553,9 @@ export interface StatementContext {
   readonly byNeutral: ReadonlySet<WithheldEntry>;
   /** Parts of a name the statement searched by: a withheld entity whose name holds one is dropped, never masked. */
   readonly byPart: readonly TypedPart[];
+  /** The rows are lines of a list, or groups, rather than one case asked for by its number. */
+  readonly listed: boolean;
+  readonly grouped: boolean;
 }
 
 export interface PreparedStatement {
@@ -570,7 +585,7 @@ interface Hit {
 }
 
 export interface Masker {
-  /** False when nothing is withheld: every function below is then a no-op. */
+  /** False when nothing is withheld: every function below is then a no-op, but for the address rule (`withoutAddresses`). */
   readonly active: boolean;
   readonly entries: readonly WithheldEntry[];
   /** Rewrite a statement's neutral slugs to the real ones and note what it was asked by. */
@@ -694,6 +709,106 @@ function flexName(name: string): string | null {
     out += SEP + wordPattern(w);
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// An email address is never a name (./addressNames.ts)
+// ---------------------------------------------------------------------------
+
+const flatSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+/** Whether a column prints an employer's or a firm's name, the only cells the address rule reads. */
+function isNameCell(role: Role, context: KindMask | null): boolean {
+  if (role.slugLike || role.kind === "case" || role.kind === "other") return false;
+  return kindsFor(role, context) !== NONE;
+}
+
+/** The cells to change in one row or stored object: each name without its address, and a slug made from the address. */
+function addressCells(o: Record<string, unknown>, roleFor: (key: string) => Role, context: KindMask | null): Map<string, string | null> {
+  const out = new Map<string, string | null>();
+  for (const [key, v] of Object.entries(o)) {
+    if (typeof v !== "string" || !holdsAddress(v)) continue;
+    const role = roleFor(key);
+    if (!isNameCell(role, context)) continue;
+    const name = printedEmployer(v);
+    out.set(key, name);
+    const made = addressesIn(v).map(flatSlug);
+    for (const [other, slug] of Object.entries(o)) {
+      if (typeof slug !== "string" || !slug || !roleFor(other).slugLike || stemOf(other) !== stemOf(key)) continue;
+      if (name === null || made.some((a) => flatSlug(slug).includes(a))) out.set(other, null);
+    }
+  }
+  return out;
+}
+
+const hasCase = (o: Record<string, unknown>) => Object.entries(o).some(([k, v]) => typeof v === "string" && v !== "" && roleOf(k).kind === "case");
+
+/** A stored summary with every address out of its names: a list's own line goes, a case's line stays unnamed. */
+function summaryWithoutAddresses(node: unknown, kind: KindMask): unknown {
+  if (Array.isArray(node)) {
+    return node.flatMap((v: unknown) => {
+      if (typeof v === "string") return kind !== NONE && kind !== ANY && holdsAddress(v) ? [] : [v];
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        const o = v as Record<string, unknown>;
+        if (!hasCase(o) && addressCells(o, roleOf, ownKind(o) ?? kind).size) return [];
+      }
+      return [summaryWithoutAddresses(v, kind)];
+    });
+  }
+  if (!node || typeof node !== "object") return node;
+  const o = node as Record<string, unknown>;
+  const own = ownKind(o) ?? kind;
+  const cells = addressCells(o, roleOf, own);
+  return Object.fromEntries(
+    Object.entries(o)
+      .filter(([k]) => own === NONE || !holdsAddress(k))
+      .map(([k, v]) => [k, cells.has(k) ? cells.get(k) : summaryWithoutAddresses(v, keyKind(k) ?? own)]),
+  );
+}
+
+/**
+ * The rows with no email address printed for a name. DOL's files print one where a few forms' names go, and a page or
+ * a list built before the rule may still hold it. A page's own row, a line of a list and a group are left out; a case
+ * stays, with the name beside the address or nobody named, and never a link made from the address. Runs on every
+ * read, whether or not a name is withheld.
+ */
+function withoutAddresses<T>(rows: T[], kept: number[], ctx: StatementContext, opts: MaskOptions): { rows: T[]; kept: number[] } {
+  const roleFor = (col: string) => roleIn(col, ctx.tables);
+  const pages = ctx.grouped || opts.drop === true || [...ctx.tables].some((t) => PAGE_TABLES.has(t));
+  let changed = false;
+  const out: T[] = [];
+  const keptOut: number[] = [];
+  rows.forEach((row, i) => {
+    let shown = row;
+    if (row && typeof row === "object" && !Array.isArray(row)) {
+      const r = row as Record<string, unknown>;
+      const at = Object.entries(r).filter((e): e is [string, string] => typeof e[1] === "string" && e[1].includes("@"));
+      if (at.length) {
+        const cells = addressCells(r, roleFor, ownKind(r) ?? ctx.kind);
+        if (cells.size && pages && ctx.listed && !hasCase(r)) {
+          changed = true;
+          return;
+        }
+        for (const [col, v] of at) {
+          if (cells.has(col) || !/^\s*[[{]/.test(v)) continue;
+          try {
+            const before: unknown = JSON.parse(v);
+            const after = JSON.stringify(summaryWithoutAddresses(before, keyKind(col) ?? ANY));
+            if (after !== JSON.stringify(before)) cells.set(col, after);
+          } catch {
+            // Text that only starts like a summary: it holds no name of its own.
+          }
+        }
+        if (cells.size) {
+          changed = true;
+          shown = { ...r, ...Object.fromEntries(cells) } as T;
+        }
+      }
+    }
+    out.push(shown);
+    keptOut.push(kept[i]!);
+  });
+  return changed ? { rows: out, kept: keptOut } : { rows, kept };
 }
 
 export function makeMasker(entries: readonly WithheldEntry[]): Masker {
@@ -1092,10 +1207,12 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
         outArgs.splice(first, members.length, ...values);
       }
     }
-    return { sql: outSql, args: outArgs, ctx: { kind, tables: s.tables, byReal: real, byNeutral: neutral, byPart } };
+    const listed = !s.binds.some((b) => b.col !== null && roleOf(b.col).kind === "case");
+    const ctx = { kind, tables: s.tables, byReal: real, byNeutral: neutral, byPart, listed, grouped: s.grouped };
+    return { sql: outSql, args: outArgs, ctx };
   };
 
-  const maskIndexed = <T,>(rows: T[], ctx: StatementContext, opts: MaskOptions = {}): { rows: T[]; kept: number[] } => {
+  const maskWithheld = <T,>(rows: T[], ctx: StatementContext, opts: MaskOptions = {}): { rows: T[]; kept: number[] } => {
     if (!active) return { rows, kept: rows.map((_, i) => i) };
     const parts = opts.typedStart
       ? [...ctx.byPart, { kinds: KIND_BIT[opts.typedStart.kind], text: opts.typedStart.text, at: "start" as const }]
@@ -1209,6 +1326,11 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
       kept.push(idx);
     });
     return { rows: out, kept };
+  };
+
+  const maskIndexed = <T,>(rows: T[], ctx: StatementContext, opts: MaskOptions = {}): { rows: T[]; kept: number[] } => {
+    const masked = maskWithheld(rows, ctx, opts);
+    return withoutAddresses(masked.rows, masked.kept, ctx, opts);
   };
 
   const shownName = (name: string | null | undefined, caseNumber?: string): string | null => {

@@ -138,30 +138,67 @@ def main() -> int:
     check("and the log says so", "unread 1" in said.getvalue(), True)
     check("DOL's live record", rows_of(db.execute("SELECT employer_name FROM perm_case_status ORDER BY case_number")),
           [["Cafe @ The Example"], [None]])
-    check("an employer's list of law firms prints no address", rows_of(db.execute(
-        "SELECT label FROM perm_entity_facets WHERE facet = 'attorney'")), [[FIRM]])
     check("no case is lost", {t: rows_of(db.execute(f"SELECT COUNT(*) FROM {t}")) for t in CASE_TABLES}, held)
-    check("the pages an address named are gone, the rest stand",
-          sorted(x[0] for x in rows_of(db.execute("SELECT slug FROM perm_entities"))), ["cafe-the-example", "harbor-example", "widgets"])
-    check("nothing redirects to them", rows_of(db.execute("SELECT * FROM perm_entity_alias")), [])
-    check("nor claims their domain", rows_of(db.execute(
-        "SELECT COUNT(*) FROM firm_email_domains WHERE page_slug = 'jane-harbor-example-com'")), [["0"]])
     check("the log prints counts and no address", "@" in said.getvalue(), False)
+
+    def stands() -> list:
+        return [rows_of(db.execute(f"SELECT COUNT(*) FROM {t}"))[0][0] for t in
+                ("perm_entities", "perm_entity_alias", "perm_entity_facets", "firm_email_domains")]
+    check("the run deletes nothing: the pages, their redirects, lists and domains stand", stands(), ["5", "1", "3", "5"])
 
     again = io.StringIO()
     with contextlib.redirect_stdout(again):
         bem.put_names_right(db, lan.StoredNames(db))
     check("a second pass finds nothing", again.getvalue(), "")
 
+    # DOL's live record is read a slice at a time, and the slices leave no row out.
+    bem.CASE_WINDOW = 1
+    db.execute("INSERT INTO perm_case_status VALUES ('G-7', 'sam@example.org')")
+    check("every slice is read", [x[0] for x in bem.by_case_windows(db, "perm_case_status", "employer_name")], ["G-7", "G-8"])
+
+    # The command a person runs: counts alone, then the rows.
+    counted = io.StringIO()
+    with contextlib.redirect_stdout(counted):
+        bem.address_pages_command(db, False)
+    check("without --yes it counts", "would remove: firm_email_domains 1, perm_entities 2, perm_entity_alias 1, perm_entity_facets 1" in counted.getvalue(), True)
+    check("and deletes nothing", stands(), ["5", "1", "3", "5"])
+    with contextlib.redirect_stdout(counted):
+        bem.address_pages_command(db, True)
+    check("with --yes the rows go", stands(), ["3", "0", "2", "4"])
+    check("a city's line and the real firm's stay", rows_of(db.execute("SELECT label FROM perm_entity_facets ORDER BY pos")), [[FIRM], ["a@example.com"]])
+    check("the pages an address named are gone, the rest stand",
+          sorted(x[0] for x in rows_of(db.execute("SELECT slug FROM perm_entities"))), ["cafe-the-example", "harbor-example", "widgets"])
+    check("the command prints no address", "@" in counted.getvalue(), False)
+
+    def stopped_by(run) -> str:
+        try:
+            run()
+        except RuntimeError as e:
+            return str(e)
+        return ""
+
+    # A rule gone wrong: hundreds of names at once, split over the two kinds of read, and nothing is written.
+    half = lan.MAX_CHANGES // 2 + 1
+    for i in range(half):
+        put(db, "pwd_cases", f"P-9{i:03}", f"e{i}@example.com", f"e{i}-example-com", None, None)
+        db.execute("INSERT INTO perm_case_status VALUES (?, ?)", [f"G-9{i:03}", f"e{i}@example.com"])
+    many = lan.StoredNames(db)
+    bem.read_sources(db, many)
+    addresses = lambda t: rows_of(db.execute(f"SELECT COUNT(*) FROM {t} WHERE instr(employer_name, '@example.com') > 0"))[0][0]  # noqa: E731
+    said_no = stopped_by(lambda: bem.put_names_right(db, many))
+    check("too many names stop the run before the first write",
+          (bool(said_no), "@" in said_no, addresses("pwd_cases"), addresses("perm_case_status")), (True, False, str(half), str(half)))
+    names = [(f"G-8{i:03}", f"f{i}@example.com") for i in range(lan.MAX_CHANGES + 1)]
+    check("fix_cases stops by itself", bool(stopped_by(lambda: lan.fix_cases(db, "perm_case_status", "employer_name", None, names, many))), True)
+    for i in range(half):
+        many.changes[("lca_cases", "employer_name", "employer_slug", f"g{i}", f"g{i}@example.com")] = (None, None)
+    check("and so does write", (bool(stopped_by(many.write)), addresses("pwd_cases")), (True, str(half)))
+
     for i in range(lan.MAX_PAGES + 1):
         db.execute("INSERT INTO perm_entities VALUES ('employer', ?, ?, '', 1)", [f"e{i}", f"e{i}@example.com"])
-    try:
-        lan.remove_pages(db)
-        stopped = ""
-    except RuntimeError as e:
-        stopped = str(e)
-    check("hundreds of such pages stop the run, nothing removed",
-          (bool(stopped), "@" in stopped, rows_of(db.execute("SELECT COUNT(*) FROM perm_entities WHERE slug LIKE 'e%'"))),
+    said_no = stopped_by(lambda: lan.remove_address_pages(db, {}, True))
+    check("hundreds of such pages stop the command, nothing removed",
+          (bool(said_no), "@" in said_no, rows_of(db.execute("SELECT COUNT(*) FROM perm_entities WHERE slug LIKE 'e%'"))),
           (True, False, [[str(lan.MAX_PAGES + 1)]]))
     print(f"{len(FAILED)} failure(s)")
     return 1 if FAILED else 0

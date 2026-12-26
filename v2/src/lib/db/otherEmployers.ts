@@ -3,7 +3,6 @@ import "server-only";
 import { cache } from "react";
 
 import type { OtherEmployerCounts } from "../otherEmployers";
-import { holdsAddress } from "@/lib/privacy/addressNames";
 import { one, rows } from "./client";
 
 /**
@@ -85,7 +84,7 @@ export const otherEmployerRecord = cache(async (slug: string): Promise<OtherEmpl
       ),
     null,
   );
-  return r && !holdsAddress(String(r.name)) ? shape(r) : null;
+  return r ? shape(r) : null;
 });
 
 /** The employers with no PERM page, for the `other-employer-N.xml` sitemap children. */
@@ -97,7 +96,8 @@ export async function getOtherEmployerSlugWindow(
   const found = await eitherIndex(
     (table) =>
       rows<{ slug: string; last_changed: string | null }>(
-        `SELECT slug, last_changed FROM ${table} WHERE rank > ? AND rank <= ? ORDER BY rank`,
+        // The name is read for the reader's own rules (convex/lib/withheldNames.ts), which leave a row out by it.
+        `SELECT slug, name, last_changed FROM ${table} WHERE rank > ? AND rank <= ? ORDER BY rank`,
         [lo, lo + size],
         // A withheld employer is no sitemap entry, under either slug.
         { withheld: "drop" },

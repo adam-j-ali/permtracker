@@ -36,7 +36,6 @@ import { getLiveCensus, type CensusMatrixRow } from "./liveCensus";
 import { TEST_FIXTURE_EMPLOYER } from "./rfi";
 import { softFail } from "@/lib/softRead";
 import { buildI485Change, type I485ChangeRow, type I485ChangeTable } from "@/lib/i485/change";
-import { holdsAddress } from "@/lib/privacy/addressNames";
 import { publicCadence, publicSource } from "@/lib/sourceWords";
 import { budgetFor } from "@/lib/freshnessBudget";
 import { deriveQueueAhead } from "@/lib/queueAhead";
@@ -215,7 +214,8 @@ export async function getEntitySlugWindow(
 ): Promise<string[]> {
   const lo = chunk * size;
   const found = await rows<{ slug: string }>(
-    `SELECT slug FROM perm_entities
+    // The name is read for the reader's own rules (convex/lib/withheldNames.ts), which leave a row out by it.
+    `SELECT slug, name FROM perm_entities
       WHERE kind = ? AND rank > ? AND rank <= ? AND total >= ?
       ORDER BY rank`,
     [kind, lo, lo + size, MIN_TOTAL_FOR_PAGE],
@@ -267,7 +267,7 @@ export interface LiveOnlySlug {
 export async function getLiveOnlySlugWindow(chunk: number, size: number): Promise<LiveOnlySlug[]> {
   const lo = chunk * size;
   const found = await rows<{ slug: string; last_changed: string | null }>(
-    "SELECT slug, last_changed FROM perm_live_only_index WHERE rank > ? AND rank <= ? ORDER BY rank",
+    "SELECT slug, name, last_changed FROM perm_live_only_index WHERE rank > ? AND rank <= ? ORDER BY rank",
     [lo, lo + size],
     // A withheld employer is no sitemap entry, under either slug.
     { withheld: "drop" },
@@ -301,8 +301,7 @@ export async function getEntityBySlug(
     `SELECT ${ENTITY_COLS} FROM perm_entities WHERE kind = ? AND slug = ?`,
     [kind, slug],
   );
-  // The nightly build takes these pages out of the table; until it has, none of them renders.
-  return r && !(kind !== "occupation" && holdsAddress(r.name)) ? toEntityRow(r) : null;
+  return r ? toEntityRow(r) : null;
 }
 
 /**

@@ -112,6 +112,7 @@ import type * as lib_accountFirm from "../lib/accountFirm.js";
 import type * as lib_accountLinks from "../lib/accountLinks.js";
 import type * as lib_accountLock from "../lib/accountLock.js";
 import type * as lib_accountMailWanted from "../lib/accountMailWanted.js";
+import type * as lib_addressNames from "../lib/addressNames.js";
 import type * as lib_admin from "../lib/admin.js";
 import type * as lib_alertBudgets from "../lib/alertBudgets.js";
 import type * as lib_alertChangeWords from "../lib/alertChangeWords.js";
@@ -717,6 +718,7 @@ declare const fullApi: ApiFromModules<{
   "lib/accountLinks": typeof lib_accountLinks;
   "lib/accountLock": typeof lib_accountLock;
   "lib/accountMailWanted": typeof lib_accountMailWanted;
+  "lib/addressNames": typeof lib_addressNames;
   "lib/admin": typeof lib_admin;
   "lib/alertBudgets": typeof lib_alertBudgets;
   "lib/alertChangeWords": typeof lib_alertChangeWords;

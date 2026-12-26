@@ -1,7 +1,8 @@
 /**
  * An email address is never a firm's or an employer's name. DOL prints one where the name goes on a few forms; the
  * rule and the stored rows are `scripts/lib_address_names.py`'s, and `scripts/fixtures/address_names.json` holds the
- * two to one answer. This is the site's half: DOL's live answer, and a page built before the rule.
+ * two to one answer. Every read of the public data passes through it (`withoutAddresses` in ./withheldNames.ts), on
+ * the site and on Convex, and so does DOL's live answer.
  */
 const ADDRESS = /[^\s@<>()[\],;:/|]+@[a-z0-9.-]+\.[a-z]{2,24}\b/gi;
 
@@ -13,6 +14,10 @@ const FILLER = new Set(
 
 export function holdsAddress(name: string | null | undefined): boolean {
   return !!name && name.includes("@") && name.search(ADDRESS) >= 0;
+}
+
+export function addressesIn(name: string): string[] {
+  return name.match(ADDRESS) ?? [];
 }
 
 /** An employer's name as printed: without the address beside it, or null where the field held only an address. */

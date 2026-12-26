@@ -32,7 +32,7 @@
 
 import { parseCaseNumber } from "@/lib/permCaseNumber";
 import { slugify } from "@/lib/entitySlug";
-import { printedEmployer } from "@/lib/privacy/addressNames";
+import { printedEmployer } from "@convex/lib/addressNames";
 import { shownName } from "@/lib/privacy/withheld";
 import { FINAL_STATUSES } from "@convex/lib/dolFinal";
 import { permFilingDay } from "@convex/lib/filingDay";

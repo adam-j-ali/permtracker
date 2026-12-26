@@ -8,8 +8,8 @@ says who a person is and names no firm, so nothing here keeps one:
 * anything else is an empty field: the case stays, whole, with nobody named.
 
 `printed_firm` and `printed_employer` are the rule, asked wherever a file's or a live answer's name is read. Rows
-stored before the rule are put right by `StoredNames` and `remove_pages`, which build_employer_map.py runs with every
-pass. No address is ever printed or put in an error: counts only.
+stored before the rule are put right by `StoredNames`, which build_employer_map.py runs with every pass; it changes
+names and never deletes a row (`remove_address_pages` does, and only a person runs it). No address is ever printed or put in an error: counts only.
 """
 from __future__ import annotations
 
@@ -26,6 +26,9 @@ FILLER = frozenset({"email", "e", "mail", "mailto", "contact", "and", "or", "at"
                     "attorneys", "law", "firm", "office", "offices", "esq", "na", "none", "llc", "llp", "pc", "inc"})
 # More pages than this named by an address means the rule went wrong, never the file.
 MAX_PAGES = 200
+# The same for the stored names one run may change, counted as distinct (table, slug, name): past it nothing is
+# written, since a rule gone wrong would blank names across the case tables.
+MAX_CHANGES = 200
 
 FirmAt = Callable[[str], "tuple[str, str] | None"]
 
@@ -107,6 +110,12 @@ def _firm_of(name: str, firm_at: FirmAt) -> tuple[str, str] | None:
 PAGE_SLUG_TABLES = ("perm_cases", "perm_cases_history")
 
 
+def stop_if_many(changes: int) -> None:
+    if changes > MAX_CHANGES:
+        raise RuntimeError(f"{changes:,} stored names read as an address, over {MAX_CHANGES}: the rule needs looking at, "
+                           "nothing written")
+
+
 class StoredNames:
     """Rows stored with an address for a name: put right in memory as a builder reads them, then in the tables.
 
@@ -139,7 +148,9 @@ class StoredNames:
         return new
 
     def write(self) -> Counter:
-        """Rows changed, by table. A table whose slug has no index is left alone and counted as `unread`."""
+        """Rows changed, by table. A table whose slug has no index is left alone and counted as `unread`.
+        Too many changes raise before the first one."""
+        stop_if_many(len(self.changes))
         from lib_withheld import reads_by_index  # noqa: PLC0415
         done: Counter = Counter()
         ask = lambda sql, args: dicts_of(self.db.execute(sql, args))  # noqa: E731
@@ -162,11 +173,11 @@ def affected(res: dict) -> int:
 
 
 def fix_cases(db, table: str, name_col: str, slug_col: str | None, rows: Iterable, stored: StoredNames) -> int:
-    """Put right the rows read as (case_number, name), each by its case number."""
+    """Put right the rows read as (case_number, name), each by its case number. Too many names raise before the first."""
+    rows = address_rows(rows)
+    stop_if_many(len({name for _, name in rows}))
     n = 0
     for case_number, name in rows:
-        if not holds_address(name):
-            continue
         slug, new = stored.fixed(table, "employer" if name_col.startswith("employer") else "firm", str(name))
         sets, args = [f"{name_col} = ?"], [new]
         if slug_col:
@@ -177,45 +188,58 @@ def fix_cases(db, table: str, name_col: str, slug_col: str | None, rows: Iterabl
     return n
 
 
-def drop_listed(db, table: str, rows: Iterable) -> int:
-    """Take an address out of the lists on other pages, rows read as (kind, slug, facet, pos, label). The next load
-    builds the lists again, the filings under the firm they belong to."""
-    return sum(affected(db.execute(f"DELETE FROM {table} WHERE kind = ? AND slug = ? AND facet = ? AND pos = ? AND label = ?",
-                                   [kind, slug, facet, int(pos), label]))
-               for kind, slug, facet, pos, label in rows if holds_address(label))
+def address_rows(rows: Iterable) -> list[tuple]:
+    """The rows read as (case_number, name) whose name holds an address."""
+    return [(c, n) for c, n in rows if holds_address(None if n is None else str(n))]
 
 
-# Everything kept by a page's slug that nothing rebuilds the same night: (table, slug column, kind column or None,
-# the kinds whose pages it holds).
+# Everything kept by a page's slug: (table, slug column, kind column or None, the kinds whose pages it holds).
 PAGE_ROWS = (
     ("perm_entity_alias", "slug", "kind", ("employer", "attorney")),
     ("perm_entity_alias", "target_slug", "kind", ("employer", "attorney")),
     ("perm_entity_pending", "slug", "kind", ("employer", "attorney")),
     ("perm_entity_facets", "slug", "kind", ("employer", "attorney")),
+    ("perm_history_entity_facets", "slug", "kind", ("employer", "attorney")),
     ("firm_email_domains", "page_slug", None, ("attorney",)),
     ("firm_ranks", "slug", None, ("attorney",)),
-    ("h1b_ranks", "slug", None, ("employer",)),
+    ("h1b_employer_ranks", "slug", None, ("employer",)),
 )
+FACET_KEY = "kind = ? AND slug = ? AND facet = ? AND pos = ? AND label = ?"
 
 
-def remove_pages(db) -> int:
-    """Take the pages an address named out of the entity list and the tables kept by their slugs, so their addresses
-    answer as any page that doesn't exist. Their cases stay where they are. How many pages went."""
+def remove_address_pages(db, listed: dict[str, Iterable], yes: bool = False) -> Counter:
+    """The stored rows of the pages an address named, and an address's lines in other pages' lists (`listed`: table ->
+    rows of (kind, slug, facet, pos, label)), counted by table. Nothing is deleted unless `yes`.
+
+    A person runs this, by hand, after reading the counts: no sweep, timer or release calls it. The site leaves these
+    rows out of every read meanwhile (convex/lib/withheldNames.ts)."""
     pages = [(str(k), str(s)) for k, s, n in rows_of(db.execute(
         "SELECT kind, slug, name FROM perm_entities WHERE kind IN ('employer', 'attorney') AND instr(name, '@') > 0"))
         if holds_address(str(n))]
     if len(pages) > MAX_PAGES:
         raise RuntimeError(f"{len(pages):,} pages read as an address, over {MAX_PAGES}: the rule needs looking at, nothing removed")
+    done: Counter = Counter()
+
+    def take(table: str, where: str, args: list) -> None:
+        try:
+            if yes:
+                done[table] += affected(db.execute(f"DELETE FROM {table} WHERE {where}", args))
+            else:
+                done[table] += int(rows_of(db.execute(f"SELECT COUNT(*) FROM {table} WHERE {where}", args))[0][0] or 0)
+        except Exception as exc:  # noqa: BLE001 (a table not built yet)
+            if not missing_table(exc):
+                raise
+
+    gone = set(pages)
+    for table, rows in listed.items():
+        for kind, slug, facet, pos, label in rows:
+            # A line on one of the pages themselves is counted with that page.
+            if holds_address(label) and (str(kind), str(slug)) not in gone:
+                take(table, FACET_KEY, [kind, slug, facet, int(pos), label])
     for kind, slug in pages:
         for table, slug_col, kind_col, kinds in PAGE_ROWS:
-            if kind not in kinds:
-                continue
-            try:
-                db.execute(f"DELETE FROM {table} WHERE {slug_col} = ?" + (f" AND {kind_col} = ?" if kind_col else ""),
-                           [slug, kind] if kind_col else [slug])
-            except Exception as exc:  # noqa: BLE001 (a table not built yet)
-                if not missing_table(exc):
-                    raise
+            if kind in kinds:
+                take(table, f"{slug_col} = ?" + (f" AND {kind_col} = ?" if kind_col else ""), [slug, kind] if kind_col else [slug])
         # Last, so a run cut off part way finds the page again.
-        db.execute("DELETE FROM perm_entities WHERE kind = ? AND slug = ?", [kind, slug])
-    return len(pages)
+        take("perm_entities", "kind = ? AND slug = ?", [kind, slug])
+    return done
