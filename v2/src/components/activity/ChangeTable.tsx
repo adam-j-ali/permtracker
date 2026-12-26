@@ -13,6 +13,8 @@ import type { SortState } from "@/lib/tableSort";
 import type { CaseChange } from "@/lib/db/changes";
 import { FoldedFigures } from "@/components/ui/phone-table";
 import { PROGRAM_LABEL } from "@/lib/changeProgram";
+import { prettyStatus } from "@/lib/statusTone";
+import { shortDate } from "@convex/lib/months";
 import { entityHref } from "@/lib/entityPayload";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
@@ -100,12 +102,12 @@ export function ChangeTable({
                   wrap
                   className="whitespace-normal font-sans sm:flex xl:hidden"
                   items={[
-                    { key: "seen", label: "Seen", value: showDay ? c.observedOn : null },
+                    { key: "seen", label: "Seen", value: showDay ? (shortDate(c.observedOn) ?? c.observedOn) : null },
                     { key: "program", label: "Program", value: PROGRAM_LABEL[c.program] },
                     { key: "employer", label: "Employer", value: c.employerName ? (c.employerSlug ? <IntentLink href={entityHref("employer", c.employerSlug)} className="link">{c.employerName}</IntentLink> : c.employerName) : "Not named in the live record yet" },
                     { key: "title", label: "Job title", value: c.jobTitle },
-                    { key: "filed", label: "Filed", value: c.filingDate },
-                    { key: "from", label: "Changed from", value: c.fromStatus },
+                    { key: "filed", label: "Filed", value: c.filingDate ? (shortDate(c.filingDate) ?? c.filingDate) : c.filingDate },
+                    { key: "from", label: "Changed from", value: c.fromStatus ? prettyStatus(c.fromStatus) : c.fromStatus },
                   ]}
                 />
               </td>
@@ -133,7 +135,7 @@ export function ChangeTable({
                 {c.filingDate ?? ""}{" "}
               </td>
               <td className="whitespace-nowrap px-3 py-3 text-sm text-muted-foreground max-xl:hidden">
-                {c.fromStatus}{" "}
+                {c.fromStatus ? prettyStatus(c.fromStatus) : null}{" "}
               </td>
             </tr>
           ))}

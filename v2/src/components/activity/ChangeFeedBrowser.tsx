@@ -12,6 +12,7 @@ import { CHANGE_PROGRAMS, PROGRAM_LABEL, isChangeProgram, type ChangeProgram } f
 import { formatInt } from "@/lib/format";
 import { easternDay } from "@/lib/time";
 import { longDate as monthsLongDate, shortDate, weekdayName } from "@convex/lib/months";
+import { prettyStatus } from "@/lib/statusTone";
 import { dolClosedWords } from "@/lib/perm";
 import { CHANGE_COLUMNS, CHANGE_COLUMNS_WITH_DAY, ChangeTable } from "./ChangeTable";
 import { DECIDED_COLUMNS, DECIDED_PAGE, DecidedTable } from "./DecidedTable";
@@ -716,7 +717,7 @@ export function ChangeFeedBrowser({
             {fromEnds.map((o) => (
               <Fragment key={o.status}>
                 <option value={o.status}>
-                  {o.status} ({formatInt(o.n)})
+                  {prettyStatus(o.status)} ({formatInt(o.n)})
                 </option>
               {" "}
               </Fragment>
@@ -741,7 +742,7 @@ export function ChangeFeedBrowser({
             {toEnds.map((o) => (
               <Fragment key={o.status}>
                 <option value={o.status}>
-                  {o.status} ({formatInt(o.n)})
+                  {prettyStatus(o.status)} ({formatInt(o.n)})
                 </option>
               {" "}
               </Fragment>
@@ -1086,7 +1087,7 @@ export function ChangeFeedBrowser({
           {feed.transitions[0] ? (
             <PhonePart
               title="The most common changes"
-              line={`${feed.transitions[0].fromStatus} to ${feed.transitions[0].toStatus} leads with ${formatInt(feed.transitions[0].n)}.`}
+              line={`${prettyStatus(feed.transitions[0].fromStatus)} to ${prettyStatus(feed.transitions[0].toStatus)} leads with ${formatInt(feed.transitions[0].n)}.`}
               className="mb-4 sm:mb-0"
             >
               <div className="max-sm:pt-3">
@@ -1110,10 +1111,10 @@ export function ChangeFeedBrowser({
                       className={cn(choiceVariants({ on }), "max-w-full flex-wrap justify-start py-1.5 text-left")}
                     >
                       <span className={on ? undefined : "text-muted-foreground"}>
-                        {t.fromStatus}
+                        {prettyStatus(t.fromStatus)}
                       </span>{" "}
                       <ArrowRightIcon aria-hidden="true" weight="bold" className="inline size-4 align-[-0.125em]" />{" "}
-                      <span className="font-bold">{t.toStatus}</span>{" "}
+                      <span className="font-bold">{prettyStatus(t.toStatus)}</span>{" "}
                       <b className="ml-1 font-bold tabular-nums">{formatInt(t.n)}</b>
                     </button>
                   </li>{" "}
