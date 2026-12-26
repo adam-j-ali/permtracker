@@ -159,17 +159,17 @@ export async function OccupationReference({
               <tbody>
                 {bands.map((b) => (
                   <tr key={b.key} className="border-b border-border/60">
-                    <td className="py-2 pr-4 max-sm:w-3/5 max-sm:pr-2 max-sm:align-top">
-                      {keepWhole(b.label)}{" "}
+                    <td className="py-2 pr-4 max-sm:w-3/5 max-sm:pr-2">
+                      {keepWhole(b.label)}
                       <FoldedFigures
                         items={LEVELS.map((l, i) => ({ key: l, label: `Level ${l}`, value: !anyBlsMedian && i === 0 ? null : b.levels?.[i] != null ? formatDollars(b.levels[i] as number) : null }))}
                       />
                     </td>
                     {anyBlsMedian ? (
-                      <td className="py-2 pr-4 text-right tabular-nums max-sm:align-top">{b.median != null ? formatDollars(b.median) : "—"}{" "}</td>
+                      <td className="py-2 pr-4 text-right tabular-nums">{b.median != null ? formatDollars(b.median) : "—"}{" "}</td>
                     ) : null}
                     {LEVELS.map((l, i) => (
-                      <td key={l} className={`py-2 pr-4 text-right tabular-nums max-sm:align-top ${anyBlsMedian || i > 0 ? "max-sm:hidden" : ""}`}>
+                      <td key={l} className={`py-2 pr-4 text-right tabular-nums ${anyBlsMedian || i > 0 ? "max-sm:hidden" : ""}`}>
                         {b.levels?.[i] != null ? formatDollars(b.levels[i] as number) : b.key === "us" ? "" : "—"}{" "}
                       </td>
                     ))}
@@ -227,16 +227,16 @@ export async function OccupationReference({
                   <tbody>
                     {rows.map((y) => (
                       <tr key={`${y.wageYear}-${y.asCode ?? ""}`} className={y === years[0] ? "border-b border-border/60 font-bold" : "border-b border-border/60"}>
-                        <td className="py-2 pr-4 tabular-nums max-sm:pr-2 max-sm:align-top">
+                        <td className="py-2 pr-4 tabular-nums max-sm:pr-2">
                           {wageYearLabel(y.wageYear)}
-                          {y.asCode ? <span className="block text-sm font-normal text-muted-foreground">as {y.asCode}, {y.asTitle}</span> : null}{" "}
+                          {y.asCode ? <span className="block text-sm font-normal text-muted-foreground">as {y.asCode}, {y.asTitle}</span> : null}
                           <FoldedFigures
                             className="font-normal"
                             items={y.yearly.slice(2).map((v, j) => ({ key: String(j), label: `Level ${LEVELS[j + 2]}`, value: v != null ? formatDollars(v) : "—" }))}
                           />
                         </td>
                         {y.yearly.map((v, j) => (
-                          <td key={j} className={`py-2 pr-4 text-right tabular-nums max-sm:pr-2 max-sm:align-top ${j > 1 ? "max-sm:hidden" : ""}`}>
+                          <td key={j} className={`py-2 pr-4 text-right tabular-nums max-sm:pr-2 ${j > 1 ? "max-sm:hidden" : ""}`}>
                             {v != null ? formatDollars(v) : j === 0 && y.label ? y.label : "—"}{" "}
                           </td>
                         ))}

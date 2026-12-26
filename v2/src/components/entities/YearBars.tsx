@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { ChartTips } from "@/components/data/ChartTips";
 import { MoreText, firstSentence, plainText, wordCount } from "@/components/data/MoreText";
 import { formatInt } from "@/lib/format";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { FoldCaret } from "@/components/data/Fold";
 
@@ -173,8 +174,8 @@ export function YearBars({
               {series.map((y) => (
                 <tr key={y.fy} className="border-b border-border/30">
                   <td className="py-1 pr-4">
-                    FY{y.fy}{" "}
-                    <span data-folded className="hidden text-sm text-muted-foreground max-[359px]:block">{`Withdrawn ${formatInt(y.withdrawn)}`}</span>{" "}
+                    FY{y.fy}
+                    <FoldedFigures className="min-[360px]:hidden" items={[{ key: "withdrawn", label: "Withdrawn", value: formatInt(y.withdrawn) }]} />
                   </td>
                   <td className="py-1 pr-4 text-right">{formatInt(y.certified)}{" "}</td>
                   <td className="py-1 pr-4 text-right">{formatInt(y.denied)}{" "}</td>
