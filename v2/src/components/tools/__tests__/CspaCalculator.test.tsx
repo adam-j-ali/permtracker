@@ -63,9 +63,16 @@ describe("the CSPA calculator", () => {
     fill("Month a visa became available", "2026-03");
     // Available March 1 2026, less 171 days pending: under 21, with a year from that day to file.
     expect(screen.getByText("Under 21 if the child files by February 28, 2027")).toBeTruthy();
+    // The ruler counts down to that last day to file, never to the day a visa had to come by.
+    const ruler = (screen.getByRole("figure").textContent ?? "").replace(/\s+/g, " ");
+    expect(ruler).toContain("Visa available Mar 1, 2026 File by Feb 28, 2027");
+    expect(ruler).toContain("of 364 in all");
+    expect(ruler).not.toContain("Under 21 if a visa is available by");
     // A year and more ago with nothing filed: the year has passed.
     fill("Month a visa became available", "2024-03");
     expect(screen.getByText("The year to file passed")).toBeTruthy();
+    // Nothing is left to count down to.
+    expect(screen.getByRole("figure").textContent).not.toMatch(/days? left/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -58,6 +58,7 @@ export function DateRuler({
   emptyHint,
   leftWord = "left",
   inclusive = false,
+  settled = false,
   className,
 }: {
   /** The date that starts the clock; null until the reader enters it. */
@@ -73,16 +74,18 @@ export function DateRuler({
   leftWord?: string;
   /** The period counts both its first and last day (the 240 days of 274a.12(b)(20)), so "in all" is one more. */
   inclusive?: boolean;
+  /** What the end date decides is already decided: the bar is all behind the reader and no days are counted down. */
+  settled?: boolean;
   className?: string;
 }) {
   const ready = from !== null && to !== null && to >= from;
   const span = ready ? Math.max(1, daysBetween(from, to)) : 1;
   const pct = (iso: string) => (ready ? Math.min(100, Math.max(0, (daysBetween(from, iso) / span) * 100)) : 0);
-  const todayPct = ready && today && today >= from ? pct(today) : null;
+  const todayPct = ready && !settled && today && today >= from ? pct(today) : null;
   // Before the period starts, the count is how long until it does: days "left" from today would include days
   // the period doesn't hold, and read as more than it has in all.
-  const startsIn = ready && today && today < from ? daysBetween(today, from) : null;
-  const left = ready && today && startsIn === null ? daysBetween(today, to) : null;
+  const startsIn = ready && !settled && today && today < from ? daysBetween(today, from) : null;
+  const left = ready && !settled && today && startsIn === null ? daysBetween(today, to) : null;
   const inAll = formatInt(inclusive ? span + 1 : span);
   const shown = ready ? marks.filter((m) => m.at >= from && m.at <= to) : [];
   const placeholder = <span aria-hidden="true" className="inline-block h-6 w-28 bg-foreground/10 align-middle" />;
@@ -104,10 +107,10 @@ export function DateRuler({
       <div aria-hidden="true" className="relative mt-4 h-10 border-input border">
         {ready ? (
           <>
-            <div className="absolute inset-y-0 left-0 bg-chart-blue" style={{ width: `${todayPct ?? 0}%` }} />
+            <div className="absolute inset-y-0 left-0 bg-chart-blue" style={{ width: `${settled ? 100 : (todayPct ?? 0)}%` }} />
             <div
               className="absolute inset-y-0 right-0 bg-primary"
-              style={{ width: `${todayPct === null ? 100 : 100 - todayPct}%` }}
+              style={{ width: `${settled ? 0 : todayPct === null ? 100 : 100 - todayPct}%` }}
             />
             {shown.map((m) => (
               <span

@@ -238,6 +238,9 @@ export function CspaCalculator({
   }, [ready, framed, month, line.data, birth, filed, approved, pd, category, country, sought, usedChart, today]);
 
   const r = outcome?.kind === "ok" ? outcome.r : null;
+  // While a visa is available and the child is still under 21 on it, the day that matters is the last one to file.
+  const fileBy = r?.status === "open" && r.counted?.underTwentyOne ? r.counted.seekBy : null;
+  const qualifiesBy = r ? (r.lastQualifyingDay ?? r.lastQualifyingDayIfApprovedToday) : null;
   // The newest cutoff on the chart the answer reads, in words: how far the line has to go.
   const newest = useMemo(() => {
     const months = line.data?.line.months ?? [];
@@ -339,18 +342,19 @@ export function CspaCalculator({
 
       <DateRuler
         className="mt-6"
-        from={r ? filed : null}
-        to={r ? (r.lastQualifyingDay ?? r.lastQualifyingDayIfApprovedToday) : null}
-        fromLabel="Petition filed"
-        toLabel="Under 21 if a visa is available by"
+        from={r ? (fileBy ? r.counted!.availableFrom : filed) : null}
+        to={fileBy ?? qualifiesBy}
+        fromLabel={fileBy ? "Visa available" : "Petition filed"}
+        toLabel={fileBy ? "File by" : "Under 21 if a visa is available by"}
+        // Once a visa has counted as available the age is known, so only a year still open to file in is counted down.
+        settled={r !== null && r.counted !== null && fileBy === null && r.status !== "filed-waiting"}
         today={today}
         marks={
           r
             ? [
                 { at: r.turns21, label: "Turns 21", tone: "ink" as const },
                 ...(DATE_RE.test(approved) ? [{ at: approved, label: "Approved", tone: "ink" as const }] : []),
-                ...(r.counted ? [{ at: r.counted.availableFrom, label: "Visa available", tone: r.counted.underTwentyOne ? ("good" as const) : ("warn" as const) }] : []),
-                ...(r.status === "open" && r.counted ? [{ at: r.counted.seekBy, label: "File by", tone: "warn" as const }] : []),
+                ...(r.counted && !fileBy ? [{ at: r.counted.availableFrom, label: "Visa available", tone: r.counted.underTwentyOne ? ("good" as const) : ("warn" as const) }] : []),
               ]
             : []
         }

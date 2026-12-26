@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { onCaseArrowKeys } from "../caseArrowKeys";
 
-vi.mock("../CaseCard", () => ({ CaseCard: () => <a data-case-open href="#a">Acme</a> }));
+vi.mock("../CaseCard", () => ({ CaseCard: () => <a data-case-open href="#a">Acme</a>, caseCardTitleId: (id: string) => id }));
 const { SortableCaseCard } = await import("../SortableCaseCard");
 
 /** Four cases in two columns, each link's place set by hand: jsdom lays nothing out. */
