@@ -5,6 +5,8 @@
 import { FEE_SCHEDULE as S, GRACE_PERIOD_DAYS } from "@/lib/perm";
 
 export const H1B_TRANSFER_READ = "2026-12-25";
+/** The day the grace period, portability and green card case rules were read. */
+export const H1B_TRANSFER_CASE_READ = "2026-12-26";
 export const H1B_TRANSFER_ID = "h1b-transfer";
 
 const H1B_PAGE = "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations";
@@ -17,6 +19,22 @@ const PORTABILITY = {
   label: "8 CFR 214.2(h)(2)(i)(H)",
   href: "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/subpart-A/section-214.2#p-214.2(h)(2)(i)(H)",
 };
+
+const ecfr = (label: string, title: number, path: string, section: string, p: string) => ({
+  label,
+  href: `https://www.ecfr.gov/current/title-${title}/chapter-${path}/section-${section}${p ? `#p-${section}${p}` : ""}`,
+});
+const GRACE = ecfr("8 CFR 214.1(l)(2)", 8, "I/subchapter-B/part-214/subpart-A", "214.1", "(l)(2)");
+const INA_214N = {
+  label: "INA 214(n), 8 U.S.C. 1184(n)",
+  href: "https://www.govinfo.gov/content/pkg/USCODE-2024-title8/html/USCODE-2024-title8-chap12-subchapII-partII-sec1184.htm",
+};
+const GREEN_CARD_RULES = [
+  ecfr("20 CFR 656.30(c)(2)", 20, "V/part-656/subpart-C", "656.30", "(c)(2)"),
+  ecfr("8 CFR 204.5(e)", 8, "I/subchapter-B/part-204/subpart-A", "204.5", "(e)"),
+  ecfr("8 CFR 205.1(a)(3)(iii)(C)", 8, "I/subchapter-B/part-205", "205.1", "(a)(3)(iii)(C)"),
+  ecfr("8 CFR 245.25", 8, "I/subchapter-B/part-245", "245.25", ""),
+];
 
 /** Who a cap-exempt employer is (5), when leaving one counts a worker (6), and that nobody is counted twice in six years (7). */
 const CAP_LAW = {
@@ -40,8 +58,8 @@ export const H1B_TRANSFER_STEPS: readonly TransferStep[] = [
     id: "timing",
     who: "you",
     title: "Check the day your stay ends",
-    text: `The new petition has to reach USCIS before your authorized stay ends, and you can't have worked without permission since you last entered. If your job has already ended, you have up to ${GRACE_PERIOD_DAYS} days, or until your I-94 ends if that's sooner.`,
-    sources: [PORTABILITY, { label: "USCIS, H-1B specialty occupations", href: H1B_PAGE }],
+    text: `The new petition has to reach USCIS before your authorized stay ends, and you can't have worked without permission since you last entered. If your job has already ended, you have up to ${GRACE_PERIOD_DAYS} days, or until your I-94 ends if that's sooner, once in each approved period. You can't work during them unless something else allows it, and DHS can shorten them.`,
+    sources: [PORTABILITY, GRACE, { label: "USCIS, H-1B specialty occupations", href: H1B_PAGE }],
   },
   {
     id: "cap",
@@ -89,7 +107,7 @@ export const H1B_TRANSFER_STEPS: readonly TransferStep[] = [
     who: "you",
     title: "Start once USCIS has it",
     text: "You can start the day USCIS receives a properly filed petition, or on the start date it asks for if that's later. You don't have to wait for the approval. The receipt notice shows the day USCIS received it.",
-    sources: [PORTABILITY, { label: "USCIS, H-1B specialty occupations", href: H1B_PAGE }],
+    sources: [PORTABILITY, INA_214N, { label: "USCIS, H-1B specialty occupations", href: H1B_PAGE }],
     more: { label: "Check the receipt's status", href: "/uscis-case-status" },
   },
   {
@@ -98,6 +116,14 @@ export const H1B_TRANSFER_STEPS: readonly TransferStep[] = [
     title: "Give you a copy of the labor condition application",
     text: "You get the certified, signed copy no later than the day you report to work. Check that the wage and the place of work match your offer.",
     sources: [cfr20("655.734", "(a)(3)")],
+  },
+  {
+    id: "green-card",
+    who: "you",
+    title: "Check what happens to your green card case",
+    text: "A PERM is good only for the job, the person and the area it names, so a new employer's job generally needs a new one. An approved I-140 keeps your priority date for a later petition, unless USCIS revokes it for fraud, a labor certification problem or a material error. If your old employer withdraws it 180 days or more after approval, or after your I-485 has been pending 180 days, it stays approved. With an I-485 pending 180 days or more, a new job in the same or a similar occupation can carry your case, if the I-140 is approved, or is still pending then and is approved later.",
+    sources: GREEN_CARD_RULES,
+    more: { label: "Work out your own dates", href: "/tools/job-change-check#exact-days" },
   },
   {
     id: "decision",
