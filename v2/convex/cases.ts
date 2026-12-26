@@ -23,7 +23,7 @@ import {
   isCaseListSortField,
   isSortOrder,
 } from "./lib/caseListTypes";
-import { filterBySearch, projectCaseForCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
+import { filterBySearch, listedCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
 import { compareByCustomOrder, orderLookup } from "./lib/customOrder";
 import {
   calculateDerivedDates,
@@ -120,7 +120,6 @@ import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate } from "./lib/dolCaseNumbe
 import { watchedNumberOf } from "./lib/watchedNumber";
 import { onTimeline, timelineSwitchFor, timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseGonePhrase, caseGoneWords, caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
-import { unnamedRowName } from "./lib/caseWhose";
 import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused, hasNoGreenCard, petitionFormOf } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_DATE_FIELDS, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
@@ -3635,13 +3634,10 @@ export const listFiltered = query({
 
     // 7. Project each case to CaseCardData using helper function
     const todayISO = easternDay();
-    // A case with no name and no employer is called what the calendar and timeline call it, told apart by all the
-    // account's cases, not only the filtered ones.
     const caseCardDataList = filteredCases.map((caseDoc) => {
-      const card = projectCaseForCard(caseDoc, todayISO);
-      const ownTitle = unnamedRowName(caseDoc, read.cases);
+      const card = listedCard(caseDoc, read.cases, todayISO);
       const visa = visas.get(caseDoc._id);
-      return { ...card, ...(ownTitle ? { ownTitle } : {}), ...(visa ? { visa } : {}) };
+      return { ...card, ...(visa ? { visa } : {}) };
     });
 
     // 8. Apply fuzzy search filter (on CaseCardData for relevance ranking)
@@ -3733,7 +3729,8 @@ export const listFilteredIds = query({
     }
 
     // 2-3. Live cases, newest first (convex/lib/userCases.ts)
-    let filteredCases = (await readUserCases(ctx, userId)).cases;
+    const held = (await readUserCases(ctx, userId)).cases;
+    let filteredCases = held;
 
     // 4-7. Stage, progress, favourites, duplicates and active-only
     filteredCases = applyCaseListFilters(filteredCases, args, await visaStatusByCase(ctx, userId));
@@ -3742,7 +3739,7 @@ export const listFilteredIds = query({
     // exactly the cases the list shows, fuzzy matches included.
     if (args.searchQuery !== undefined && args.searchQuery.length > 0) {
       const todayISO = easternDay();
-      const cards = filteredCases.map((caseDoc) => projectCaseForCard(caseDoc, todayISO));
+      const cards = filteredCases.map((caseDoc) => listedCard(caseDoc, held, todayISO));
       return filterBySearch(cards, args.searchQuery).map((c) => c._id as Id<"cases">);
     }
 
