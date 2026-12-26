@@ -2,6 +2,6 @@
   "_": "When a figure over shared asylum timelines may show (the Privacy Policy's \"Timelines You Share\"). The one place these are set: scripts/lib_reported_summary.py asylum_view works the figures out by them, and src/lib/asylumFigures.ts drops any stored figure that breaks one. Pinned by scripts/test_asylum_figures.py and src/lib/__tests__/asylumFigures.test.ts.",
   "minPeople": 5,
   "minDecisions": 20,
-  "minNewDecisions": 5,
+  "minDecisionsMoved": 5,
   "rebuildDays": 7
 }

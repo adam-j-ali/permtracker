@@ -24,8 +24,8 @@ const parse = (over: object = {}) => parseAsylumFigures(JSON.stringify(doc(over)
 
 describe("when an asylum figure may show", () => {
   it("holds the four approved numbers, two of them promised in the Privacy Policy", () => {
-    const { minPeople, minDecisions, minNewDecisions, rebuildDays } = ASYLUM_FIGURE_RULES;
-    expect({ minPeople, minDecisions, minNewDecisions, rebuildDays }).toEqual({ minPeople: 5, minDecisions: 20, minNewDecisions: 5, rebuildDays: 7 });
+    const { minPeople, minDecisions, minDecisionsMoved, rebuildDays } = ASYLUM_FIGURE_RULES;
+    expect({ minPeople, minDecisions, minDecisionsMoved, rebuildDays }).toEqual({ minPeople: 5, minDecisions: 20, minDecisionsMoved: 5, rebuildDays: 7 });
     const policy = readFileSync(join(process.cwd(), "src/app/(site)/(public)/privacy/page.tsx"), "utf8").replace(/" \+\s*"/g, "");
     expect(policy).toContain("for each asylum office, from at least five people");
     expect(policy).toContain("for all offices together, from at least 20 decisions");

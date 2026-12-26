@@ -40,7 +40,7 @@ def decided(granted: int, referred: int, denied: int) -> list[dict]:
 
 print("the four numbers, as approved")
 check({k: v for k, v in rs.ASYLUM_RULES.items() if k != "_"} ==
-      {"minPeople": 5, "minDecisions": 20, "minNewDecisions": 5, "rebuildDays": 7}, "5 people, 20 decisions, 5 new decisions, 7 days")
+      {"minPeople": 5, "minDecisions": 20, "minDecisionsMoved": 5, "rebuildDays": 7}, "5 people, 20 decisions, 5 decisions up or down, 7 days")
 
 print("the waits")
 four, five = rs.asylum_view(people(4), DAY, None), rs.asylum_view(people(5), DAY, None)
@@ -68,6 +68,9 @@ second = rs.asylum_view(decided(14, 6, 4), DAY + WEEK, first)
 check(second["outcomes"] == first["outcomes"] and second["builtOn"] != first["builtOn"], "4 more a week later leave the published counts as they were")
 third = rs.asylum_view(decided(14, 7, 4), DAY + 2 * WEEK, second)
 check(third["outcomes"]["granted"] == 14 and third["outcomes"]["referred"] == 7, "5 more, counted from the version published, make a new one")
+many = rs.asylum_view(decided(20, 6, 4), DAY, None)
+check(rs.asylum_view(decided(16, 6, 4), DAY + WEEK, many)["outcomes"] == many["outcomes"], "4 removed leave the published counts as they were")
+check(rs.asylum_view(decided(15, 6, 4), DAY + WEEK, many)["outcomes"]["granted"] == 15, "5 removed make a new version without them")
 under = rs.asylum_view(decided(9, 6, 4), DAY + WEEK, first)
 check(under["outcomes"] is None, "removals under 20 take the counts away")
 back = rs.asylum_view(decided(11, 6, 4), DAY + 2 * WEEK, under)

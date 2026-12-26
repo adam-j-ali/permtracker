@@ -9,7 +9,7 @@
 import { ASYLUM_OFFICES, asylumOfficeLabel } from "@/lib/asylumOffices";
 import rules from "../../scripts/data/asylum_figure_rules.json";
 
-export const ASYLUM_FIGURE_RULES: Readonly<{ minPeople: number; minDecisions: number; minNewDecisions: number; rebuildDays: number }> = rules;
+export const ASYLUM_FIGURE_RULES: Readonly<{ minPeople: number; minDecisions: number; minDecisionsMoved: number; rebuildDays: number }> = rules;
 
 /** The key the build stores them under (scripts/lib_reported_summary.py ASYLUM_KEY). */
 export const ASYLUM_FIGURES_KEY = "asylum";
