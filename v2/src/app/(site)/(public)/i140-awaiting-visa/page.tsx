@@ -200,6 +200,7 @@ export default async function I140AwaitingVisaPage() {
       ) : (
         <>
           <RecordStrip record={ledger} label="USCIS's count, by country" />
+          <StageClosingBox stage="visa" source="i140-awaiting-visa" className="mt-8 max-w-5xl" />{" "}
 
           <section id="by-country" className="mt-12 scroll-mt-24">
             <FigurePlate
@@ -235,7 +236,6 @@ export default async function I140AwaitingVisaPage() {
               </div>
             </FigurePlate>
           </section>
-          <StageClosingBox stage="visa" source="i140-awaiting-visa" className="mt-8 max-w-5xl" />{" "}
 
           {awaiting.previous ? (
             <PhonePart
