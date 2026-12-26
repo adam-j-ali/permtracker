@@ -21,7 +21,7 @@ function Part({ who, does }: { who: string; does: string }) {
 /** Who does what, step by step. Each cell says who and what, so the colour is never the only signal. */
 export function WhoDoesWhat() {
   return (
-    <table className="w-full max-w-2xl table-fixed border-2 border-foreground text-left text-base">
+    <table className="w-full max-w-2xl table-fixed border-2 border-foreground text-left text-base max-[359px]:text-sm [&_td]:max-[359px]:px-1.5 [&_th]:max-[359px]:px-1.5">
       <caption className="sr-only">Who acts and who answers at each step of the road to a green card</caption>
       <thead>
         <tr className="bg-muted">
