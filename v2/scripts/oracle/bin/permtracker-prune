@@ -72,11 +72,19 @@ stood still for over a minute, one page took 114 seconds, and the runs had
 grown to 11 minutes. Now the run rests REST_SHARE times as long as it worked,
 after every BATCH pages, holding nothing.
 
+IT KEEPS ITS LIST (Dec 26 2026). Every run used to read the size and times of every file of every page in four
+folders, and once an hour a second time over to measure what Next holds: up to 1.4 GB of reads in runs of 5 to 20
+minutes, half the clock, and twice the share of page loads refused while it ran. A page's size doesn't change once
+it's written, so each run now lists the folders' names and reads only what it hasn't seen (`scan`, LEDGER). The pages
+it's about to remove are looked at again first, so one read since the list was made is kept. Every
+LEDGER_FULL_S, for a folder unpacked anew, or with no list to read, everything is read again.
+
 Writes /srv/permtracker/health/prune.json, which the health job reports.
 `--dry-run` prints what it would remove and changes nothing.
 """
 from __future__ import annotations
 
+import heapq
 import json
 import os
 import pwd
@@ -86,6 +94,9 @@ import time
 
 APP = "/srv/permtracker/app"
 HEALTH = "/srv/permtracker/health/prune.json"
+# What the last run read of each folder's files (scan), beside the report. Lost or broken, the next run reads all of it.
+LEDGER = "/srv/permtracker/health/prune-pages.json"
+LEDGER_FULL_S = 6 * 3600
 GB = 1024 ** 3
 # Per FOLDER. Since Oct 2 2026 every slot runs two copies (<release> and
 # <release>.w2), and both folders of a slot share its role, so the slot's
@@ -200,51 +211,122 @@ def read(path: str) -> str:
 ROOTS = (("server", "app"), ("server", "route-cache"))
 
 
-def groups(release: str):
-    """Yield (last_used, size, stem) for every page written after the deploy."""
+def size_of(path: str) -> int:
     try:
-        deployed = os.stat(os.path.join(release, "server.js")).st_ctime + MARGIN_S
+        return os.lstat(path).st_size
     except OSError:
-        return
-    for parts in ROOTS:
-        yield from _groups_under(os.path.join(release, ".next", *parts), deployed)
+        return 0
 
 
-def _groups_under(root: str, deployed: float):
-    for d, dirs, files in os.walk(root):
-        # A page's segments are read with their page below, never a second time on their own. Only a folder whose page
-        # is beside it: a page of its own can sit under an address that merely ends in ".segments".
+def last_used(stem: str, st: os.stat_result) -> float:
+    """When a page was last written or served; `st` is its .meta file's."""
+    used = st.st_mtime
+    for ext in (".html", ".body"):
+        try:
+            p = os.stat(stem + ext)
+        except OSError:
+            continue
+        used = max(used, p.st_atime, p.st_mtime)
+    return used
+
+
+def scan(release: str, kept: dict | None = None, now: float | None = None) -> tuple[list, int, dict]:
+    """Every page written after the deploy as (last_used, size, stem), the bytes of everything else in .next/server,
+    and the list to keep for the next run. Only names are read for what `kept` already holds; what's gone from the
+    folder is gone from the new list. A page is what ROOTS hold: one that Next writes anywhere else is counted with
+    everything else, so the report shows it (the alarm's UNCOUNTED_GB)."""
+    now = time.time() if now is None else now
+    try:
+        unpacked = os.stat(os.path.join(release, "server.js")).st_ctime
+    except OSError:
+        return [], 0, {}
+    if not kept or kept.get("unpacked") != unpacked or not 0 <= now - kept.get("full", 0) < LEDGER_FULL_S:
+        kept = {"full": now, "pages": {}, "other": {}}
+    base = os.path.join(release, ".next", "server")
+    roots = tuple(os.path.join(release, ".next", *parts) for parts in ROOTS)
+    old_pages, old_other = kept["pages"], kept["other"]
+    pages: dict[str, list] = {}
+    other: dict[str, int] = {}
+    for d, dirs, files in os.walk(base):
+        step()
         here = set(files)
-        dirs[:] = [x for x in dirs if not (x.endswith(".segments") and x[: -len(".segments")] + ".meta" in here)]
+        inside = any(d == r or d.startswith(r + os.sep) for r in roots)
+        mine: set[str] = set()
         for f in files:
-            if not f.endswith(".meta"):
+            if not inside or not f.endswith(".meta"):
                 continue
-            step()
-            stem = os.path.join(d, f[: -len(".meta")])
-            try:
-                meta = os.stat(stem + ".meta")
-            except OSError:
-                continue
-            if meta.st_ctime <= deployed or meta.st_nlink > 1:
-                continue            # the build's own page, which the two copies share: never removed
-            size, used = 0, meta.st_mtime
-            for ext in PIECES:
+            name = f[: -len(".meta")]
+            stem = os.path.join(d, name)
+            key = os.path.relpath(stem, base)
+            if key in old_pages:
+                pages[key] = old_pages[key]
+            elif key + ".meta" in old_other:
+                continue                # the build's own page: its files are counted below
+            else:
+                step()
                 try:
-                    st = os.stat(stem + ext)
+                    meta = os.stat(stem + ".meta")
                 except OSError:
                     continue
-                size += st.st_size
-                if ext in (".html", ".body"):
-                    used = max(used, st.st_atime, st.st_mtime)
-            seg = stem + ".segments"
-            if os.path.isdir(seg):
-                for sd, _sdirs, sfiles in os.walk(seg):
-                    for sf in sfiles:
-                        try:
-                            size += os.stat(os.path.join(sd, sf)).st_size
-                        except OSError:
-                            pass
-            yield used, size, stem
+                if meta.st_ctime <= unpacked + MARGIN_S or meta.st_nlink > 1:
+                    continue            # the build's own page, which the two copies share: never removed
+                size = sum(size_of(stem + ext) for ext in PIECES if name + ext in here)
+                if name + ".segments" in dirs:
+                    size += tree_size(stem + ".segments")
+                pages[key] = [last_used(stem, meta), size]
+            mine.update(name + ext for ext in PIECES)
+            mine.add(name + ".segments")
+        # A page's segments were read with their page. Only a folder whose page is beside it: a page of its own can sit
+        # under an address that merely ends in ".segments".
+        dirs[:] = [x for x in dirs if x not in mine]
+        for f in here - mine:
+            key = os.path.relpath(os.path.join(d, f), base)
+            if key not in old_other:
+                step()
+            other[key] = old_other[key] if key in old_other else size_of(os.path.join(d, f))
+    found = [(used, size, os.path.join(base, key)) for key, (used, size) in pages.items()]
+    return found, sum(other.values()), {"unpacked": unpacked, "full": kept["full"], "pages": pages, "other": other}
+
+
+def groups(release: str):
+    """(last_used, size, stem) for every page written after the deploy, all of it read."""
+    yield from scan(release)[0]
+
+
+def read_ledger() -> dict:
+    """The last run's lists by release folder; {} when there are none to trust."""
+    try:
+        with open(LEDGER) as fh:
+            kept = json.load(fh)
+        return {k: r for k, r in kept.items() if isinstance(r["pages"], dict) and isinstance(r["other"], dict)}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
+def write_json(path: str, doc: dict, mode: int) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(doc, fh)
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
+def oldest_first(pages: list):
+    """The pages least recently used first, each looked at again as its turn comes: the list's time can be hours old,
+    and a page served since goes back in its place."""
+    heap = list(pages)
+    heapq.heapify(heap)
+    while heap:
+        used, size, stem = heapq.heappop(heap)
+        try:
+            now_used = last_used(stem, os.stat(stem + ".meta"))
+        except OSError:
+            now_used = used             # gone, or half gone: remove() takes what's left
+        if now_used > used and heap and now_used > heap[0][0]:
+            heapq.heappush(heap, (now_used, size, stem))
+            continue
+        yield now_used, size, stem
 
 
 DRY_RUN = "--dry-run" in sys.argv
@@ -252,39 +334,7 @@ DRY_RUN = "--dry-run" in sys.argv
 
 def tree_size(path: str) -> int:
     """Bytes of every file under `path` (0 when it doesn't exist)."""
-    total = 0
-    for d, _dirs, files in os.walk(path):
-        for f in files:
-            if f.endswith(".meta"):
-                step()
-            try:
-                total += os.lstat(os.path.join(d, f)).st_size
-            except OSError:
-                pass
-    return total
-
-
-# How often the whole of .next/server is measured. It's a second walk over every file, so between two of them the
-# last answer's leftover (what Next holds that the cap doesn't count) is added to what this run counted. An hour at the
-# most: the caches grow about 7 GB in one, under the 15 GB of uncounted pages the alarm speaks at.
-MEASURE_EVERY_S = 3600 - 60
-
-
-def last_report() -> dict:
-    """Each release's entry in the last run's report, by name; {} when there's none to read."""
-    try:
-        with open(HEALTH) as fh:
-            return {r["release"]: r for r in json.load(fh)["releases"]}
-    except (OSError, ValueError, KeyError, TypeError):
-        return {}
-
-
-def server_size(rel: str, counted: int, last: dict | None, now: float) -> tuple[float, int]:
-    """What Next holds in .next/server, in GB, and when it was really measured."""
-    measured = (last or {}).get("measuredAt")
-    if isinstance(measured, int) and 0 <= now - measured < MEASURE_EVERY_S and disk_free() >= REST_FLOOR:
-        return round(counted / GB + max(0.0, last["serverGB"] - last["gb"]), 2), measured
-    return round(tree_size(os.path.join(rel, ".next", "server")) / GB, 2), int(now)
+    return sum(size_of(os.path.join(d, f)) for d, _dirs, files in os.walk(path) for f in files)
 
 
 def remove(stem: str) -> int:
@@ -329,7 +379,7 @@ def fit(budgets: dict, free: int, cached: int, live_n: int, standby_n: int) -> t
 def drop_all(found: list, free: int) -> int:
     """Remove every rendered page of the folders given (a deploy's `--standby-only`); no report is written."""
     freed_all = 0
-    for name, _rel, role, pages, _total in found:
+    for name, _rel, role, pages, _total, _other in found:
         freed = sum(remove(stem) for _used, _size, stem in pages)
         freed_all += freed
         print(f"{name} {role}: {'would drop' if DRY_RUN else 'dropped'} {len(pages)} pages"
@@ -345,13 +395,14 @@ def main() -> int:
     if "--standby-only" in sys.argv:
         return run()
     pace = Pace()
+    kept = read_ledger()
     try:
         for _ in range(3):
             pace.hold()
             pace.live = read(os.path.join(APP, "active"))
             PACE = pace
             try:
-                return run()
+                return run(kept)
             except LiveChanged:
                 print("a release went live during the run: starting over", flush=True)
             finally:
@@ -363,7 +414,9 @@ def main() -> int:
     return 1
 
 
-def run() -> int:
+def run(kept: dict | None = None) -> int:
+    """`kept` is filled as each folder is read, so a run that starts over doesn't read them again."""
+    kept = read_ledger() if kept is None else kept
     live = read(os.path.join(APP, "active"))
     # Each slot runs its release twice (blue/blue2, green/green2), the second
     # copy from its own <release>.w2 folder; both folders of the live slot are
@@ -382,52 +435,48 @@ def run() -> int:
                 "standby" if rel in slots.values() else "old")
         if standby_only and role == "live":
             continue                                    # never opened: the walk is the slow part
-        pages = sorted(groups(rel))                     # least recently used first
-        found.append((name, rel, role, pages, sum(size for _u, size, _s in pages)))
+        pages, other, kept[name] = scan(rel, kept.get(name))
+        found.append((name, rel, role, pages, sum(size for _u, size, _s in pages), other))
     if standby_only:
         return drop_all(found, free)
     fitted = False
     if free < FREE_FLOOR:
         budgets = TIGHT
     else:
-        budgets, fitted = fit(BUDGET, free, sum(t for *_x, t in found),
+        budgets, fitted = fit(BUDGET, free, sum(f[4] for f in found),
                               sum(1 for f in found if f[2] == "live"),
                               sum(1 for f in found if f[2] == "standby"))
     report = {"at": int(time.time()), "freeGB": round(free / GB, 1),
               "tight": budgets is TIGHT, "fitted": fitted,
               "keepFreeGB": round(KEEP_FREE / GB), "releases": []}
-    before = last_report()
-    for name, rel, role, pages, total in found:
+    for name, rel, role, pages, total, other in found:
+        base = os.path.join(rel, ".next", "server")
         removed = freed = planned = 0
-        for _used, size, stem in pages:
-            if total - planned <= budgets[role]:
-                break
+        turn = oldest_first(pages)
+        while total - planned > budgets[role] and (page := next(turn, None)):
+            _used, size, stem = page
             step()
             freed += remove(stem)
+            if not DRY_RUN:
+                kept[name]["pages"].pop(os.path.relpath(stem, base), None)
             removed += 1
             planned += size
-        # What Next really holds, measured apart from the pages counted: when
-        # the two drift apart, Next is writing somewhere the cap doesn't read
-        # (Oct 7 to 10 2026: it counted 0 pages while route-cache grew), and
+        # Everything Next holds, whether or not it's a page this cap can remove: when the two drift apart, Next is
+        # writing somewhere the cap doesn't read (Oct 7 to 10 2026: it counted 0 pages while route-cache grew), and
         # the alarm says so (UNCOUNTED_GB in permtracker-alarm).
-        server_gb, measured_at = server_size(rel, total - freed, before.get(name), time.time())
         report["releases"].append({
             "release": name, "role": role, "pages": len(pages) - removed,
             "gb": round((total - freed) / GB, 2), "removed": removed,
             "freedGB": round(freed / GB, 2), "budgetGB": round(budgets[role] / GB, 1),
-            "serverGB": server_gb, "measuredAt": measured_at})
+            "serverGB": round((total - freed + other) / GB, 2)})
         print(f"{name} {role}: {len(pages) - removed} pages, {(total - freed) / GB:.2f} GB"
               f" (removed {removed}, freed {freed / GB:.2f} GB, budget {budgets[role] / GB:.0f} GB)")
     report["freeGBAfter"] = round(disk_free() / GB, 1)
     if DRY_RUN:
         print("dry run: nothing removed, nothing recorded")
         return 0
-    os.makedirs(os.path.dirname(HEALTH), exist_ok=True)
-    tmp = HEALTH + ".tmp"
-    with open(tmp, "w") as fh:
-        json.dump(report, fh)
-    os.chmod(tmp, 0o644)
-    os.replace(tmp, HEALTH)
+    write_json(LEDGER, {f[0]: kept[f[0]] for f in found}, 0o600)
+    write_json(HEALTH, report, 0o644)
     print(f"disk free {report['freeGB']} GB -> {report['freeGBAfter']} GB"
           + (" (below the floor: tight budgets)" if report["tight"] else "")
           + (f" (budgets fitted to keep {report['keepFreeGB']} GB free)" if fitted else ""))
