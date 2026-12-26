@@ -107,6 +107,9 @@ export default async function NiwProcessingTimePage() {
           <PageSection
             id="reported"
             title="What people reported about their own NIW petitions"
+            foldOnPhone
+            foldOnWide
+            foldLine={`From ${formatInt(summary.headline.cases)} cases people posted or shared.`}
             lede={`From ${formatInt(summary.headline.cases)} cases people posted publicly or shared here, each person once, over the NIW petitions approved in the last 6 months (12 when 6 hold too few). Self-reported, beside USCIS's own figures, never in place of them.`}
           >
             {soon && stepChoices && niwChoices.some((c) => c.id === soon.id) ? (
