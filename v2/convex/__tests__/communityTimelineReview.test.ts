@@ -233,7 +233,7 @@ describe("one USCIS office's list", () => {
     expect(o).toMatchObject({ total: 3, shared: 3, open: true, opensAt: OFFICE_LIST_OPENS_AT });
     expect(o.rows).toHaveLength(3);
     expect(o.rows[0]).toMatchObject({ filedMonth: "2025-05", category: "eb2" });
-    expect(o.rows[0]!.stops.find((s) => s.id === "biometricsOn")).toMatchObject({ day: 40, month: "2025-06" });
+    expect(o.rows[0]!.stops.find((s) => s.id === "biometricsOn")).toMatchObject({ day: 40, month: null });
     const text = JSON.stringify(o);
     expect(text).not.toMatch(/G-100-25324/);
     for (const r of two) {

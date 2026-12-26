@@ -260,7 +260,7 @@ function rowMarks(r: BoardRow): { id: string; day: number }[] {
   return [...(start.id === "permFiledOn" ? [{ id: "permFiledOn", day: 0 }] : []), ...dated].sort((a, b) => a.day - b.day);
 }
 
-/** The row's one month: its start's, or the I-485's where the row is on its office's list too. */
+/** The row's one month: the I-485's where it has one that shows, else its start's (convex/lib/communityTimeline.ts settled). */
 const rowMonth = (r: BoardRow) => {
   const start = rowStart(r);
   if (start?.month) return { id: start.id as string, month: start.month };
@@ -272,7 +272,7 @@ const rowMonth = (r: BoardRow) => {
 const startText = (r: BoardRow) => {
   const start = rowStart(r);
   const at = rowMonth(r);
-  if (!start) return "No date given";
+  if (!start) return "No month yet";
   if (!at) return stopName(start.id);
   return at.id === start.id ? `${stopName(start.id)}, ${monthName(at.month)}` : `${stopName(start.id)} (${stopName(at.id)} ${monthName(at.month)})`;
 };

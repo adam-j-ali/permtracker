@@ -63,6 +63,7 @@ import {
   thirdFta0,
   timelineTextFields,
   WORK_DETAILS_OPEN,
+  inListOrder,
   toBoardRow,
   toOfficeRow,
   typedCodes,
@@ -630,7 +631,6 @@ const boardRowV = v.object({
   office: v.union(v.string(), v.null()),
   center: v.union(v.string(), v.null()),
   updates: updatesV,
-  updatedMonth: v.string(),
 });
 
 /**
@@ -730,10 +730,12 @@ export const board = query({
     const perCenter = byPlace(shared, (r) => r.i485Center);
     const centerNamed = (code: string | undefined) => code !== undefined && peopleIn(perCenter.get(code) ?? []) >= OFFICE_LIST_OPENS_AT;
     const rows = open
-      ? shared
-          .sort((x, y) => y.updatedAt - x.updatedAt)
-          .slice(0, BOARD_ROWS)
-          .map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center)))
+      ? inListOrder(
+          shared
+            .sort((x, y) => y._creationTime - x._creationTime)
+            .slice(0, BOARD_ROWS)
+            .map((r) => toBoardRow(asRecord(r), officeOpen(r.fieldOffice), centerNamed(r.i485Center))),
+        )
       : [];
     return {
       total: all.length,
@@ -775,7 +777,6 @@ const officeRowV = v.object({
   stops: v.array(v.object({ id: v.string(), day: v.union(v.number(), v.null()), month: v.union(v.string(), v.null()) })),
   rfe: v.union(v.null(), v.object({ outcome: v.union(v.string(), v.null()) })),
   updates: updatesV,
-  updatedMonth: v.string(),
 });
 
 /**
@@ -819,10 +820,12 @@ export const office = query({
       capped: read.length >= PER_OFFICE_READ,
       codes: tallyCodes(all.map(asRecord)),
       rows: open
-        ? shared
-            .sort((x, y) => y.updatedAt - x.updatedAt)
-            .slice(0, OFFICE_ROWS)
-            .map((r) => toOfficeRow(asRecord(r)))
+        ? inListOrder(
+            shared
+              .sort((x, y) => y._creationTime - x._creationTime)
+              .slice(0, OFFICE_ROWS)
+              .map((r) => toOfficeRow(asRecord(r))),
+          )
         : [],
     };
   },

@@ -5,7 +5,7 @@ import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { NoteBanner } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { basisOf, CATEGORIES, COUNTRIES, DATE_FIELDS, OFFICE_STOPS, shareProgress } from "@/lib/communityTimeline";
+import { basisOf, CATEGORIES, COUNTRIES, DATE_FIELDS, OFFICE_STOPS, shareProgress, TIMELINE_LAG } from "@/lib/communityTimeline";
 import type { StepFigure } from "@/lib/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { isCenter, type UscisOffice } from "@/lib/uscisOffices";
@@ -44,11 +44,8 @@ const monthName = (ym: string) =>
 
 const STOP_NAME = Object.fromEntries(DATE_FIELDS.map((f) => [f.id, f.short as string])) as Record<string, string>;
 
-/** "40 days", or the month when the I-485 date wasn't given, or nothing. */
-function stopText(s: { day: number | null; month: string | null }): string {
-  if (s.day !== null) return `${formatInt(s.day)} ${s.day === 1 ? "day" : "days"}`;
-  return s.month ? `in ${monthName(s.month)}` : "";
-}
+/** "40 days", or nothing. */
+const stopText = (day: number | null): string => (day === null ? "" : `${formatInt(day)} ${day === 1 ? "day" : "days"}`);
 
 const place = (o: UscisOffice) => (isCenter(o) ? `the ${o.name}` : `the ${o.name} office`);
 
@@ -78,7 +75,7 @@ function TimelineRows({ office, name, rows }: { office: UscisOffice; name: strin
           {rows.map((r, i) => (
             <tr key={i} className="border-t-2 border-border/40 align-top">
               <th scope="row" className="px-3 py-3 text-left font-normal tabular-nums">
-                {r.filedMonth ? `${monthName(r.filedMonth)} ` : "Not given "}
+                {r.filedMonth ? `${monthName(r.filedMonth)} ` : "No month yet "}
                 {r.rfe ? (
                   <span className="block text-sm text-muted-foreground">
                     <KeepWhole>{`RFE on the I-485${r.rfe.outcome === "approved" ? ", approved after it" : r.rfe.outcome === "denied" ? ", denied" : ""} `}</KeepWhole>
@@ -96,7 +93,7 @@ function TimelineRows({ office, name, rows }: { office: UscisOffice; name: strin
               <td className="px-3 py-3">{`${label(COUNTRIES, r.country)} `}</td>
               {r.stops.map((s) => (
                 <td key={s.id} className="px-3 py-3 tabular-nums">
-                  {`${stopText(s)} `}
+                  {`${stopText(s.day)} `}
                 </td>
               ))}
               <td className="px-3 py-3">{`${updatesText(r.updates)} `}</td>
@@ -210,7 +207,7 @@ export function OfficeTimelines({
         </p>{" "}
         {view && view.total > 0 ? (
           <p>
-            <KeepWhole>{"Each step is counted in days from the day the I-485 was filed."}</KeepWhole>
+            <KeepWhole>{`Each step is counted in days from the day the I-485 was filed. ${TIMELINE_LAG}`}</KeepWhole>
           </p>
         ) : null}{" "}
         {view && view.total > 0 && !view.open ? (

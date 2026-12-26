@@ -38,7 +38,8 @@ import {
 import type { OfficeOutcome } from "./caseOutcomes";
 import { HOLD_REASONS, type HoldReasonId } from "./holdReasons";
 import { GREEN_CARD_FIELD_LABELS } from "./perm/greenCard";
-import { MS_PER_DAY, daysBetweenOrNull } from "./time";
+import { boundEnd } from "./months";
+import { MS_PER_DAY, dayNumber, daysBetweenOrNull, easternDay } from "./time";
 
 /**
  * `perm` is false for a category that has no labor certification, so no PERM case number. `basis` keeps family-based
@@ -1617,11 +1618,9 @@ export interface H4Summary {
   together: boolean;
 }
 
-function h4Of(r: TimelineRecord): H4Summary | null {
-  const span = (a?: string, b?: string) => {
-    const d = daysBetweenOrNull(a, b);
-    return d !== null && d >= 0 ? d : null;
-  };
+/** Each paper's days show once they'd be past counted from its filing month's last day, as a step's do (`countable`). */
+function h4Of(r: TimelineRecord, today: string): H4Summary | null {
+  const span = (a?: string, b?: string) => (a && b && countable(a, b, today) ? daysOnward(a, b) : null);
   const extensionDays = span(r.h4FiledOn, r.h4ApprovedOn);
   const workPermitDays = span(r.h4EadFiledOn, r.h4EadApprovedOn);
   if (extensionDays === null && workPermitDays === null) return null;
@@ -1632,7 +1631,7 @@ export type BoardStartId = DateFieldId | "permFiledOn" | "permCertifiedOn";
 
 /** One row of the public board: no case number, no employer, no exact PERM date. */
 export interface BoardRow {
-  /** "YYYY-MM": the PERM filing month, the priority-date month; null where the row gives the I-485's month instead. */
+  /** "YYYY-MM": the PERM filing month, the priority-date month; null where the row gives the I-485's month instead, and until that month is over. */
   filedMonth: string | null;
   category: CategoryId | null;
   country: CountryId | null;
@@ -1648,13 +1647,13 @@ export interface BoardRow {
   premium: boolean | null;
   /**
    * The step the row's days count from: the PERM filing, or for a case with none the earliest date the person gave.
-   * Null when they gave no date. Its month is null where the row gives the I-485's instead (toBoardRow). Optional: a
+   * Null when they gave no date that shows yet. Its month is null where the row gives the I-485's instead (toBoardRow). Optional: a
    * backend older than Dec 26 2026 sends none, and `day` alone.
    */
   start?: { id: BoardStartId; month: string | null } | null;
   /**
-   * `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported or
-   * earlier than it. `month` only for a step with no day count (`monthAlone`), or the I-485's where it stands for the start's.
+   * `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported,
+   * earlier than it, or too new to show (`settled`). `month` only on the I-485, where it stands for the start's.
    */
   stops: { id: DateFieldId | "permCertifiedOn"; day: number | null; fromStart?: number | null; month: string | null }[];
   /** True when the PERM half was found in DOL's record. */
@@ -1667,7 +1666,6 @@ export interface BoardRow {
   /** The service center's code, only when enough shared timelines name it; null otherwise. */
   center: string | null;
   updates: UpdatesSummary | null;
-  updatedMonth: string;
 }
 
 /** Days from one date to a later one; null when either is missing or the second comes first. */
@@ -1676,55 +1674,107 @@ const daysOnward = (from: string | undefined, to: string | undefined): number | 
   return n !== null && n >= 0 ? n : null;
 };
 
+/** The dates a row draws or counts from, in the road's order. */
+const ROW_DATES = ["permFiledOn", "permCertifiedOn", ...DATE_FIELDS.map((f) => f.id)] as const;
+type RowDate = (typeof ROW_DATES)[number];
+type RowDates = Partial<Record<RowDate, string>>;
+
 /**
- * A step's month, only where it has no day count. Several steps' months beside their exact days from one start leave
- * few days, often one, that the start can be, and a list never shows an exact date (Privacy Policy). So a row gives
- * the start's month and each step's days, and nothing more.
+ * The date a row's one month belongs to: the I-485's, else the PERM's, else the earliest given (a tie goes to the
+ * road's order). Never the start's where there is an I-485, because an office's list gives the I-485's month, and one
+ * person's two rows are read together.
  */
-const monthAlone = (iso: string | undefined, day: number | null): string | null => (iso && day === null ? iso.slice(0, 7) : null);
+function monthOf(d: RowDates): RowDate | null {
+  if (d.i485FiledOn) return "i485FiledOn";
+  if (d.permFiledOn) return "permFiledOn";
+  return ROW_DATES.reduce<RowDate | null>((a, id) => (d[id] && (!a || d[id]! < d[a]!) ? id : a), null);
+}
+
+/** Whether `iso` can be counted from `month`'s date by `today`: it would be past even had that date been its month's last day. */
+const countable = (monthDate: string, iso: string, today: string): boolean =>
+  dayNumber(boundEnd(monthDate.slice(0, 7))) - 1 + dayNumber(iso) - dayNumber(monthDate) <= dayNumber(today);
+
+/**
+ * A timeline as a public row may draw it on `today` (an Eastern day). Every reader of a list may work the row back to a
+ * date, so (Privacy Policy: a list never shows an exact one):
+ * - A row gives one month and the days between its steps, and every day of that month has to fit. A step can't be later
+ *   than today, so a step shows once it would be past had the month's date been its last day (`countable`).
+ * - A date held back is left out with nothing in its place. A mark ("recent") would say the step was known the day it
+ *   appeared, and its days, shown later, would then count back from that day. What a held date implies goes with it: the
+ *   interview's result, an RFE's end, an account update.
+ * - THE ONE CASE LEFT: a timeline listed before its I-485's month shows (the I-485 added later, or its month still
+ *   running). The row's month changes once, from the start's to the I-485's, and someone who kept both has two months
+ *   and the days between them.
+ */
+function settled(r: TimelineRecord, today: string): { row: TimelineRecord; dates: RowDates; month: RowDate | null } {
+  const given = r as unknown as RowDates;
+  const dates: RowDates = Object.fromEntries(ROW_DATES.flatMap((id) => (given[id] ? [[id, given[id]]] : [])));
+  let month = monthOf(dates);
+  while (month && !countable(dates[month]!, dates[month]!, today)) {
+    delete dates[month];
+    month = monthOf(dates);
+  }
+  const from = month ? dates[month]! : null;
+  const shows = (iso: string) => countable(from ?? iso, iso, today);
+  for (const id of ROW_DATES) if (dates[id] && !shows(dates[id]!)) delete dates[id];
+  const held = (id: RowDate) => given[id] !== undefined && dates[id] === undefined;
+  const ended = (form: RfeFormId, outcome: RfeOutcomeId | undefined) => (held(form === "i140" ? "i140ApprovedOn" : "greenCardOn") ? undefined : outcome);
+  const row: TimelineRecord = {
+    ...r,
+    ...Object.fromEntries(ROW_DATES.map((id) => [id, dates[id]])),
+    interview: held("interviewOn") ? undefined : r.interview,
+    rfeOutcome: r.rfeForm ? ended(r.rfeForm, r.rfeOutcome) : r.rfeOutcome,
+    moreRfes: r.moreRfes?.map((e) => ({ ...e, outcome: ended(e.form, e.outcome) })),
+    accountEvents: r.accountEvents?.filter((e) => shows(e.on)),
+  };
+  return { row, dates, month };
+}
+
+/** Why a step someone just added isn't on a list yet, said wherever a list is. */
+export const TIMELINE_LAG = "A month shows once it's over, and a step up to a month after its day, so no row gives a date away.";
 
 /** `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center. */
-export function toBoardRow(r: TimelineRecord, showOffice = false, showCenter = false): BoardRow {
-  const origin = r.permFiledOn ?? null;
-  const dateOf = (id: DateFieldId | "permCertifiedOn") => (r as unknown as Record<string, string | undefined>)[id];
-  const ids = ["permCertifiedOn", ...DATE_FIELDS.map((f) => f.id)] as const;
-  // Most people here never had a PERM: their days count from the first date they gave (a tie goes to the road's order).
-  const first = ids.reduce<{ id: BoardStartId; on: string } | null>((a, id) => {
-    const on = dateOf(id);
-    return on && (!a || on < a.on) ? { id, on } : a;
-  }, null);
-  const start = origin ? { id: "permFiledOn" as const, on: origin } : first;
-  // A person on their office's list too is read over both rows, so the two together keep the rule (monthAlone). With an
-  // I-485 there, its month is the one month either row gives. Without one that row gives months and no days, so does this.
-  const onBoth = showOffice && Boolean(r.i485FiledOn);
-  const monthsOnly = showOffice && !r.i485FiledOn;
-  const dated: BoardStartId | null = onBoth ? "i485FiledOn" : (start?.id ?? null);
-  const stop = (id: DateFieldId | "permCertifiedOn") => {
-    const iso = dateOf(id);
-    const fromStart = monthsOnly ? null : daysOnward(start?.on, iso);
-    const month = onBoth ? (id === dated && id !== start?.id ? (iso?.slice(0, 7) ?? null) : null) : monthAlone(iso, fromStart);
-    return { id, day: origin ? fromStart : null, fromStart, month };
-  };
+export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay()): BoardRow {
+  const { row: r, dates, month } = settled(raw, today);
+  const origin = dates.permFiledOn ?? null;
+  // Most people here never had a PERM: their days count from the first date they gave.
+  const first = origin ? "permFiledOn" : monthOf({ ...dates, i485FiledOn: undefined });
+  const startId = !origin && dates.i485FiledOn && (!first || dates.i485FiledOn < dates[first]!) ? "i485FiledOn" : first;
+  const monthFor = (id: RowDate) => (id === month ? dates[id]!.slice(0, 7) : null);
+  const rfes = rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null }));
   return {
-    filedMonth: origin && dated === "permFiledOn" ? origin.slice(0, 7) : null,
+    filedMonth: origin ? monthFor("permFiledOn") : null,
     category: r.category ?? null,
     country: r.country ?? null,
     route: r.route ?? null,
     applicant: r.applicant ?? null,
     interview: r.interview ?? null,
     contacts: contactsOf(r),
-    h4: h4Of(r),
+    h4: h4Of(r, today),
     premium: r.premium ?? null,
-    start: start ? { id: start.id, month: start.id === dated ? start.on.slice(0, 7) : null } : null,
-    stops: ids.map(stop),
-    permVerified: Boolean(r.permFiledOn && r.permCertifiedOn),
-    rfe: rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null }))[0] ?? null,
-    rfes: rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null })),
+    start: startId ? { id: startId, month: monthFor(startId) } : null,
+    stops: ROW_DATES.filter((id) => id !== "permFiledOn").map((id) => {
+      const fromStart = daysOnward(startId ? dates[startId] : undefined, dates[id]);
+      return { id, day: origin ? fromStart : null, fromStart, month: id === startId ? null : monthFor(id) };
+    }),
+    permVerified: Boolean(dates.permFiledOn && dates.permCertifiedOn),
+    rfe: rfes[0] ?? null,
+    rfes,
     office: showOffice ? (r.fieldOffice ?? null) : null,
     center: showCenter ? (r.i485Center ?? null) : null,
     updates: updatesOf(r, origin),
-    updatedMonth: new Date(r.updatedAt).toISOString().slice(0, 7),
   };
+}
+
+/** The month a row gives, its start's or the I-485's; "" for none. */
+const givenMonth = (r: BoardRow | OfficeRow): string => r.filedMonth ?? ("start" in r ? (r.start?.month ?? r.stops.find((s) => s.month)?.month) : null) ?? "";
+
+/** The rows as a list sends them: the newest month first, then by what they say, never by when a person saved. A row that rose the day it changed would date the change. */
+export function inListOrder<T extends BoardRow | OfficeRow>(rows: readonly T[]): T[] {
+  return rows
+    .map((row) => ({ row, month: givenMonth(row), text: JSON.stringify(row) }))
+    .sort((a, b) => b.month.localeCompare(a.month) || a.text.localeCompare(b.text))
+    .map((x) => x.row);
 }
 
 /** The approvals a week's count looks for, each a date a timeline carries. */
@@ -1777,7 +1827,7 @@ export type OfficeStopId = (typeof OFFICE_STOPS)[number];
 
 /** One row of a USCIS office's list: no case number, no employer, no exact date. */
 export interface OfficeRow {
-  /** "YYYY-MM": the month the I-485 was filed; null when the person didn't give it. */
+  /** "YYYY-MM": the month the I-485 was filed; null when the person didn't give it, and until that month is over. */
   filedMonth: string | null;
   category: CategoryId | null;
   country: CountryId | null;
@@ -1785,16 +1835,19 @@ export interface OfficeRow {
   interview: InterviewOutcomeId | null;
   contacts: ContactsSummary | null;
   h4: H4Summary | null;
-  /** Days from the I-485 filing to each step, in OFFICE_STOPS order; null when not reported or not countable. Its month only on a row with no I-485 date. */
-  stops: { id: OfficeStopId; day: number | null; month: string | null }[];
+  /**
+   * Days from the I-485 filing to each step, in OFFICE_STOPS order; null when not reported, too new to show (`settled`),
+   * or with no I-485 to count from. `month` is always null: months here beside the board's days would date the person.
+   */
+  stops: { id: OfficeStopId; day: number | null; month: null }[];
   /** An RFE on the I-485, and how it ended; null when none was reported. */
   rfe: { outcome: RfeOutcomeId | null } | null;
   updates: UpdatesSummary | null;
-  updatedMonth: string;
 }
 
-export function toOfficeRow(r: TimelineRecord): OfficeRow {
-  const origin = r.i485FiledOn ?? null;
+export function toOfficeRow(raw: TimelineRecord, today: string = easternDay()): OfficeRow {
+  const { row: r, dates } = settled(raw, today);
+  const origin = dates.i485FiledOn ?? null;
   return {
     filedMonth: origin ? origin.slice(0, 7) : null,
     category: r.category ?? null,
@@ -1802,15 +1855,10 @@ export function toOfficeRow(r: TimelineRecord): OfficeRow {
     applicant: r.applicant ?? null,
     interview: r.interview ?? null,
     contacts: contactsOf(r),
-    h4: h4Of(r),
-    stops: OFFICE_STOPS.map((id) => {
-      const day = daysOnward(origin ?? undefined, r[id]);
-      // Beside the I-485's month a step gives its days or nothing: the full list may count the same step's days.
-      return { id, day, month: origin ? null : monthAlone(r[id], day) };
-    }),
+    h4: h4Of(r, today),
+    stops: OFFICE_STOPS.map((id) => ({ id, day: daysOnward(origin ?? undefined, dates[id]), month: null })),
     rfe: ((e) => (e ? { outcome: e.outcome ?? null } : null))(rfesOf(r).find((e) => e.form === "i485")),
     updates: updatesOf(r, origin),
-    updatedMonth: new Date(r.updatedAt).toISOString().slice(0, 7),
   };
 }
 
