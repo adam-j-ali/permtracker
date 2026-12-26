@@ -102,6 +102,7 @@ export interface CaseStepCase extends Omit<FiledInput, "caseBasis"> {
   liveStatusChangedAt?: number | null;
   /** The day DOL's record says the watched number was filed. */
   dolFiledOn?: string | null;
+  nvcSentDate?: string | null;
   nvcReceivedDate?: string | null;
   nvcCaseNumber?: string | null;
 }

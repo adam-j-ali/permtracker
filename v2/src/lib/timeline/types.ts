@@ -202,6 +202,7 @@ export const MILESTONE_CONFIG: readonly MilestoneConfig[] = [
   { field: "apReceivedDate", label: "Travel document received", stage: "i485" },
 
   // Or a visa at a consulate
+  { field: "nvcSentDate", label: "Sent to the Visa Center", stage: "consular" },
   { field: "nvcReceivedDate", label: "Visa Center case", stage: "consular" },
   { field: "nvcWelcomeLetterDate", label: "NVC welcome letter", stage: "consular" },
   { field: "nvcFeesPaidDate", label: "NVC fees paid", stage: "consular" },
@@ -307,6 +308,7 @@ export interface CaseWithDates extends LaterDecisionFacts {
   apBiometricsDate?: string | null;
   apApprovalDate?: string | null;
   apReceivedDate?: string | null;
+  nvcSentDate?: string | null;
   nvcReceivedDate?: string | null;
   nvcWelcomeLetterDate?: string | null;
   nvcFeesPaidDate?: string | null;

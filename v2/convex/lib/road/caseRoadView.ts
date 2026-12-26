@@ -165,6 +165,7 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   ],
   // State's order (convex/lib/perm/greenCard.ts CONSULAR_DATE_FIELDS); the visa and the entry only once a case keeps them.
   consular: [
+    ["nvcSentDate", "Sent to the NVC"],
     ["nvcReceivedDate", "At the NVC"],
     ["nvcWelcomeLetterDate", "Welcome letter"],
     ["nvcFeesPaidDate", "Fees paid"],
@@ -412,7 +413,7 @@ const STARTS: Partial<Record<CaseRoadStepId, readonly string[]>> = {
     "eadDenialDate", "apReceiptNumber", "apFilingDate", "apApprovalDate", "apDenialDate", "eadBiometricsDate", "eadReceivedDate", "apBiometricsDate", "apReceivedDate",
   ],
   consular: [
-    "nvcReceivedDate", "nvcCaseNumber", "nvcWelcomeLetterDate", "nvcFeesPaidDate", "ds260SubmittedDate", "nvcDocumentarilyCompleteDate",
+    "nvcSentDate", "nvcReceivedDate", "nvcCaseNumber", "nvcWelcomeLetterDate", "nvcFeesPaidDate", "ds260SubmittedDate", "nvcDocumentarilyCompleteDate",
     "consularInterviewLetterDate", "consularInterviewDate", "consularAdminProcessingDate", "visaRefusalDate", "visaIssuedDate", "usEntryDate",
   ],
   card: ["cardProducedDate", "cardReceivedDate"],

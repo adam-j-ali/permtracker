@@ -97,6 +97,7 @@ const ALIASES: Record<string, readonly string[]> = {
   apReceiptNumber: ["i131receiptnumber"],
   apApprovalDate: ["apapproved", "advanceparoleapproved", "i131approved"],
   countryOfBirth: ["birthcountry"],
+  nvcSentDate: ["nvcsent", "senttonvc", "senttothenationalvisacenter"],
   nvcReceivedDate: ["nvcreceived", "nvccasecreated", "nationalvisacentercasecreated"],
   nvcWelcomeLetterDate: ["nvcwelcomeletter", "welcomeletter"],
   nvcFeesPaidDate: ["nvcfeespaid", "nvcfees"],

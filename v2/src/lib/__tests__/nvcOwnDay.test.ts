@@ -16,13 +16,13 @@ const READINGS = [
   { asOf: "2026-11-23", createdThrough: "2026-11-01", reviewedThrough: "2026-09-14", creationLagDays: 22, reviewLagDays: 70 },
 ];
 const [cases, documents] = NVC_STEPS as [(typeof NVC_STEPS)[number], (typeof NVC_STEPS)[number]];
-const received = { greenCardPath: "consular", nvcReceivedDate: "2026-12-18" };
+const received = { greenCardPath: "consular", nvcSentDate: "2026-12-18" };
 const sent = { greenCardPath: "consular", nvcReceivedDate: "2026-06-01", ds260SubmittedDate: "2026-11-01" };
 
 describe("what a case waits on NVC for", () => {
-  it("is the case's creation until a letter, a number or a fee says it's made", () => {
+  it("is the case's creation until its day, a letter, a number or a fee says it's made", () => {
     expect(nvcWaitOf(received, TODAY)).toMatchObject({ key: "cases", sent: "2026-12-18" });
-    for (const made of [{ nvcCaseNumber: "ABC2026000001" }, { nvcWelcomeLetterDate: "2026-12-20" }, { nvcFeesPaidDate: "2026-12-21" }]) {
+    for (const made of [{ nvcReceivedDate: "2026-12-20" }, { nvcCaseNumber: "ABC2026000001" }, { nvcWelcomeLetterDate: "2026-12-20" }, { nvcFeesPaidDate: "2026-12-21" }]) {
       expect(nvcWaitOf({ ...received, ...made }, TODAY)).toBeNull();
     }
   });
