@@ -1587,6 +1587,29 @@ def mac_section_reads_the_macs_own_check() -> None:
                   "months, USCIS's 4.2, 0.2 under (4.76%), inside tolerance"],
           "a share reads in percent with its gap in points, a time in months, each dated by its month", str(got))
     check(dm.official_wait_lines(None) == [] and dm.official_wait_lines([]) == [], "nothing waiting says nothing")
+    disk_forecast_cases()
+
+
+def disk_forecast_cases() -> None:
+    """The disk's daily low and the days left before it reaches the floor (M4839)."""
+    now = dt.datetime(2026, 12, 26, 12, 0, tzinfo=dm.ET)
+    now_ms = int(now.timestamp() * 1000)
+
+    def hourly(lows: dict[int, float], dip: float | None = None) -> list:
+        """One reading at noon Eastern each day, `lows` by days before today; `dip` three hours ago."""
+        out = [[int((now - dt.timedelta(days=n)).timestamp()), gb] for n, gb in sorted(lows.items(), reverse=True)]
+        if dip is not None:
+            out.append([int((now - dt.timedelta(hours=3)).timestamp()), dip])
+        return out
+
+    got = dm.disk_forecast(hourly({3: 45.0, 2: 42.0, 1: 39.0, 0: 36.0}), now_ms)
+    check(got == (36.0, 3.0, 11 / 3), "disk: a steady fall reads GB a day and days left", str(got))
+    check(dm.disk_forecast(hourly({3: 30.0, 2: 33.0, 1: 36.0, 0: 39.0}), now_ms) is None,
+          "disk: a rising low says nothing")
+    got = dm.disk_forecast(hourly({3: 45.0, 2: 42.0, 1: 39.0, 0: 36.0}, dip=27.0), now_ms)
+    check(got == (27.0, 3.0, 2 / 3), "disk: one deep dip is the low, unsmoothed", str(got))
+    check(dm.disk_forecast(hourly({2: 42.0, 1: 39.0, 0: 36.0}), now_ms) is None,
+          "disk: under three whole days of readings says nothing")
 
 
 if __name__ == "__main__":

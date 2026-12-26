@@ -100,6 +100,16 @@ describe("PermDeadlineCalculator", () => {
     expect(screen.queryByText(/capped by the prevailing wage/i)).not.toBeInTheDocument();
   });
 
+  it("lists every date in date order, whichever comes first", () => {
+    const { container } = render(<PermDeadlineCalculator />);
+    setDate(/determination date/i, "2026-08-10");
+    setDate(/first recruitment step/i, "2026-09-01");
+    setDate(/last recruitment step/i, "2026-10-15");
+    const shown = [...container.querySelectorAll(".divide-y p.font-heading")].map((x) => Date.parse(x.textContent ?? ""));
+    expect(shown.length).toBe(6);
+    expect(shown).toEqual([...shown].sort((x, y) => x - y));
+  });
+
   it("warns on reversed recruitment order and withholds the window", () => {
     render(<PermDeadlineCalculator />);
     setDate(/prevailing wage determination date/i, "2026-06-01");

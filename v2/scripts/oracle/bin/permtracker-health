@@ -77,6 +77,17 @@ def disk_hours_to_full(samples: list, now: float, window_s: int = 6 * 3600):
     return round(pts[-1][1] / per_hour, 1)
 
 
+def disk_hourly_lows(samples: list) -> list:
+    """The lowest free GB in each hour the samples cover, as [hour's start, GB], oldest first. The morning report
+    takes its Eastern-day lows from these (scripts/daily_monitor.py, disk_forecast)."""
+    lows: dict[int, float] = {}
+    for s in samples:
+        if s.get("disk") is not None:
+            hour = int(s["t"] // 3600) * 3600
+            lows[hour] = min(s["disk"], lows.get(hour, s["disk"]))
+    return [[hour, lows[hour]] for hour in sorted(lows)]
+
+
 # A release whose .next/server holds this much more than the cap counted is a
 # cache the cap can't see, so its headroom says nothing (bin/permtracker-alarm).
 UNCOUNTED_GB = 15
@@ -501,6 +512,7 @@ def main():
             "diskPct": round(100 * disk.used / disk.total, 1),
             "diskFreeGB": round(disk.free / 1024 ** 3, 1),
             "diskHoursToFull": disk_hours_to_full(samples, now),
+            "diskHourlyLows": disk_hourly_lows(samples),
             "dbBytes": db_bytes,
             "dbDataBytes": data_bytes,
             "dbSnapshotBytes": snapshot_bytes,
