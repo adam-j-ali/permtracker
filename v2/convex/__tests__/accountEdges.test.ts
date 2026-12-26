@@ -422,6 +422,37 @@ describe("a code used again, late, or by another browser", () => {
     expect((await finishReset(t, "theirs@example.com", "their own new one", theirReset))?.userId).toBe(owner);
   });
 
+  it("a token opens nothing once its session ended, by a reset or a sign-out, and the session kept still does", async () => {
+    vi.stubEnv("ADMIN_EMAIL", "ends@example.com");
+    const t = createTestContext();
+    expect(await signUp(t, "ends@example.com", PW)).toBeNull();
+    const first = await verify(t, "ends@example.com");
+    // The second device: the library makes a password sign-in's session after the provider answers.
+    const { userId } = (await signIn(t, "ends@example.com", PW))!;
+    const other = (await t.mutation(internal.auth.store, {
+      args: { type: "signIn", userId, generateTokens: false },
+    })) as unknown as typeof first;
+    const as = (s: typeof first) => t.withIdentity({ subject: `${s!.userId}|${s!.sessionId}` });
+    const opens = async (s: typeof first) => ({
+      page: await as(s).query(api.auth.isAuthenticated, {}),
+      read: (await as(s).query(api.users.currentUser, {})) !== null,
+      write: await as(s).mutation(api.users.updateUserProfile, { fullName: "Pat" }).then(() => true, () => false),
+      key: (await as(s).action(api.apiKeys.create, { name: "k" })).ok,
+      // An admin action answers before it reads anything, so what it says tells whether it let the account in.
+      admin: await as(s).action(api.adminFigureScores.get, {}).then(() => true, (e: Error) => !/Unauthorized/.test(e.message)),
+    });
+    const all = { page: true, read: true, write: true, key: true, admin: true };
+    const none = { page: false, read: false, write: false, key: false, admin: false };
+    expect(await opens(other)).toEqual(all);
+    await askReset(t, "ends@example.com");
+    const done = await finishReset(t, "ends@example.com", "a second password");
+    expect(await opens(first)).toEqual(none);
+    expect(await opens(other)).toEqual(none);
+    expect(await opens(done)).toEqual(all);
+    await as(done).action(api.auth.signOut, {});
+    expect(await opens(done)).toEqual(none);
+  });
+
   it("a reset ends every session but the one that finished it, the Chrome extension's too", async () => {
     const t = createTestContext();
     expect(await signUp(t, "ends@example.com", PW)).toBeNull();

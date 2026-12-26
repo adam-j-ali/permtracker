@@ -16,6 +16,7 @@ import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { hashPassword } from "./lib/passwordHash";
 import { requireAdmin, getAdminProfile, getAdminDashboardDataHelper, getAdminEmail } from "./lib/admin";
+import { openIdentity } from "./lib/accountLock";
 import { getCurrentUserId, extractUserIdFromAction } from "./lib/auth";
 import { logUpdate, logDelete } from "./lib/audit";
 import { createLogger } from "./lib/logging";
@@ -812,7 +813,7 @@ export const sendAdminEmail = action({
   },
   handler: async (ctx, args) => {
     // Verify admin: get userId from identity token, then check via DB
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await openIdentity(ctx);
     if (!identity) {
       throw new Error("Unauthorized: Not authenticated");
     }

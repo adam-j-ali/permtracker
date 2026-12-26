@@ -410,8 +410,8 @@ export const { auth, signIn, signOut, store } = convexAuth({
 });
 
 /**
- * The library's own question, asked by the site's proxy, with one more no: a token whose session ended when the admin
- * locked the account, so the person meets the sign-in page and never an app page that can't load.
+ * The library's own question, asked by the site's proxy and by an open page (SessionKeeper), with one more no: a token
+ * whose session has ended, so the person meets the sign-in page and never an app page that can't load.
  */
 export const isAuthenticated = query({
   args: {},
