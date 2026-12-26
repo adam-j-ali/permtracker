@@ -21,6 +21,8 @@ git, flock, timeout, nice, systemctl, date), each writing what it was asked to o
   8. The morning's page-date check waits for a pass still running: a pass stamps today's dates as it writes and
      expires its pages only as it ends, so a page read in between is waiting on the pass, never a missed refresh
      (the 4:10 AM full pass ended at 6:01 AM on Dec 4 2026, a minute after the 6:00 AM check read its pages).
+  9. The rebuild after a deploy waits until the release is 15 minutes old, before it takes the lock or the checkout,
+     never past 20 minutes, and not at all when the release's time can't be read. No other job waits.
 
 Run: python3 scripts/oracle/test_sweep_runner.py
 """
@@ -85,6 +87,15 @@ if [ "$1" = is-active ]; then
 fi
 echo "$SWEEP_NEXT"
 """
+# stat -c %Y <the live release>: made as many minutes ago as the next number in $SWEEP_AGES_FILE, whose last one stays;
+# no number, and it can't be read.
+FAKE_STAT = r"""#!/bin/bash
+echo "stat $*" >> "$SWEEP_LOG"
+read -r age rest < "$SWEEP_AGES_FILE"
+[ -n "$age" ] || exit 1
+[ -n "$rest" ] && echo "$rest" > "$SWEEP_AGES_FILE"
+echo $(( $(/bin/date +%s) - age * 60 ))
+"""
 # date +%s, date -u +%u and date -d "<when>" +%s, the last one read by the real python (BSD date has no -d).
 FAKE_DATE = r"""#!/bin/bash
 if [ "$1" = "-d" ]; then exec "$REAL_PYTHON" -c "import sys; print(int(sys.argv[1]))" "${2#@}"; fi
@@ -104,9 +115,10 @@ LAST_RECORD: dict[str, str | None] = {"code": None}
 
 
 def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: int = 2,
-        slugs: int = 0, active: int = 0, refused: str = "", record: str | None = None) -> tuple[int, list[str], str]:
+        slugs: int = 0, active: int = 0, refused: str = "", record: str | None = None,
+        ages: tuple[int, ...] = (600,)) -> tuple[int, list[str], str]:
     """The script's exit code, the calls it made, and what it printed. `record` is the builders' code the last
-    rebuild left (none by default)."""
+    rebuild left (none by default); `ages` the live release's age in minutes at each look."""
     with tempfile.TemporaryDirectory() as tmp:
         t = pathlib.Path(tmp)
         (t / "bin").mkdir()
@@ -115,7 +127,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
         (t / "env" / "uscis.env").write_text("DATABASE_URL=http://127.0.0.1:1\n")
         (t / "env" / "production.env").write_text('REVALIDATE_SECRET="test-secret"\n')
         stand_ins = {"python3": FAKE_PYTHON, "timeout": FAKE_TIMEOUT, "nice": FAKE_NICE,
-                     "systemctl": FAKE_SYSTEMCTL, "date": FAKE_DATE}
+                     "systemctl": FAKE_SYSTEMCTL, "date": FAKE_DATE, "stat": FAKE_STAT}
         for name in ("node", "git", "sleep"):
             stand_ins[name] = RECORD
         stand_ins["curl"] = FAKE_CURL
@@ -130,6 +142,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
         if record is not None:
             docs_tree.write_text(record + "\n")
         (t / "active").write_text(str(active))
+        (t / "ages").write_text(" ".join(map(str, ages)) + "\n")
         now = int(subprocess.run(["/bin/date", "+%s"], capture_output=True, text=True).stdout)
         env = {
             "PATH": f"{t / 'bin'}:/usr/bin:/bin",
@@ -139,6 +152,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
             # The stand-in date reads "@<epoch>"; the real one reads systemd's own wording.
             "SWEEP_NEXT": "" if next_sweep_min is None else f"@{now + next_sweep_min * 60}",
             "REAL_PYTHON": sys.executable, "HOME": tmp, "SWEEP_ACTIVE_FILE": str(t / "active"),
+            "SWEEP_AGES_FILE": str(t / "ages"),
             "PT_DOCS_TREE": str(docs_tree),
         }
         res = subprocess.run(["/bin/bash", str(SCRIPT), job], env=env, capture_output=True, text=True, timeout=120)
@@ -396,6 +410,29 @@ def main() -> int:
     waits = [c for c in calls if c == "sleep 60"]
     check("a pass that never ends holds it 75 minutes at most, before the 7:30 AM report, then the dates are read anyway",
           len(waits) == 75 and any("check_page_dates.py" in c for c in calls), str(len(waits)))
+
+    # 9. The rebuild after a deploy starts once the release has settled.
+    def waited(calls: list[str]) -> int:
+        return calls.count("sleep 60")
+
+    code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(15,))
+    check("a release 15 minutes old is rebuilt at once", waited(calls) == 0 and len(scripts_run(calls)) == 10, str(calls[:4]))
+    code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(13, 14, 15))
+    check("a newer one is waited for, a minute at a time, and says so",
+          code == 0 and waited(calls) == 2 and len(scripts_run(calls)) == 10 and "the rebuild waits" in out, f"{waited(calls)} {out[:200]}")
+    lock = next(i for i, c in enumerate(calls) if c.startswith("flock -n 9"))
+    check("before the lock and the checkout, so the daytime passes run meanwhile and the newest release is what's rebuilt",
+          max((i for i, c in enumerate(calls) if c == "sleep 60"), default=len(calls)) < lock < next(i for i, c in enumerate(calls) if c.startswith("git")))
+    code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(14, 0, 14, 15))
+    check("a release made during the wait is waited for too", waited(calls) == 3, str(waited(calls)))
+    code, calls, out = run("case-status-docs", next_sweep_min=400, ages=(0,))
+    check("never past 20 minutes, then it rebuilds anyway", code == 0 and waited(calls) == 20 and len(scripts_run(calls)) == 10, str(waited(calls)))
+    code, calls, out = run("case-status-docs", next_sweep_min=400, ages=())
+    check("a release whose time can't be read is never waited for", code == 0 and waited(calls) == 0 and len(scripts_run(calls)) == 10)
+    check("no other job waits for a release", all(waited(run(j, ages=(0,))[1]) == 0 for j in ("case-status-active", "case-status-pending", "pwd-active")))
+    settle, most = (int(re.search(rf"\b{n}=(\d+)", src).group(1)) for n in ("SETTLE_MIN", "SETTLE_MAX_MIN"))
+    check("the wait leaves the rebuild 50 minutes or more of its unit's time", limit - most >= 50, f"{limit} - {most}")
+    check("and after it the night's release is still far enough ahead of the 4:10 AM sweep", 100 - settle >= give_way, f"{settle} {give_way}")
     print(f"\n{len(failures)} failed" if failures else "\nall passed")
     return 1 if failures else 0
 

@@ -8,13 +8,32 @@
 # the pages they expire are asked through nginx (both web copies) instead of the public address.
 # One run of a job at a time (flock), so a slow full pass and the next timer never overlap.
 # case-status-docs is started by permtracker-deploy after a release goes live: it rebuilds the stored
-# documents from the tables, asks DOL nothing, and gives way to any sweep that is about to run.
+# documents from the tables, asks DOL nothing, and gives way to any sweep that is about to run. It starts once the
+# release is 15 minutes old (let_release_settle).
 # case-status-active (every 15 minutes, 7 AM to 7:45 PM Eastern, since Nov 19 2026; every day since Dec 19) asks DOL only about the
 # pending cases it is deciding now, rebuilds nothing heavy and refreshes the pages that print the day's decisions. It
 # gives way to the four passes: it skips a run when one is due within ACTIVE_GIVE_WAY minutes, and the shared lock
 # skips it while one runs.
 set -uo pipefail
 job="${1:-}"; R="${PT_REPO:-/srv/permtracker/repo}"; V2=$R/v2; ENV_DIR="${PT_ENV_DIR:-/srv/permtracker/app/env}"
+# A release starts with an empty page cache, so every page read then reaches the database, and the rebuild reads whole
+# tables beside it (Dec 26 2026: pages were refused nine minutes after a release, during its rebuild). Before the lock,
+# so the daytime passes run meanwhile, and before the checkout, so a release made during the wait is the one rebuilt.
+# It looks again each minute, since a newer release starts the wait over, and never waits more than SETTLE_MAX_MIN:
+# the unit's 75 minutes count from here.
+SETTLE_MIN=15; SETTLE_MAX_MIN=20
+let_release_settle(){
+  local at waited=0
+  while [ "$waited" -lt "$SETTLE_MAX_MIN" ]; do
+    at=$(stat -c %Y "${PT_LIVE:-/srv/permtracker/app/live}" 2>/dev/null) || at=""
+    case "$at" in ""|*[!0-9]*) echo "the live release's time can't be read; not waiting for it"; return 0 ;; esac
+    [ $(( $(date +%s) - at )) -ge $(( SETTLE_MIN * 60 )) ] && return 0
+    [ "$waited" -eq 0 ] && echo "the live release is under $SETTLE_MIN minutes old; the rebuild waits for its pages to be cached"
+    sleep 60; waited=$((waited + 1))
+  done
+  echo "waited $SETTLE_MAX_MIN minutes for the release to settle; going on"
+}
+[ "$job" = case-status-docs ] && let_release_settle
 exec 9>"/run/lock/permtracker-sweep-${job%%-*}.lock" 2>/dev/null || exec 9>"/tmp/permtracker-sweep-${job%%-*}.lock"
 flock -n 9 || { echo "$job: another ${job%%-*} sweep is still running; skipping this one"; exit 0; }
 # Jobs that start on the same minute each refresh the shared checkout: one lock between them, or the second
