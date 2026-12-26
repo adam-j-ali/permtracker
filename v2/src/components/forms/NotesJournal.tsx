@@ -560,7 +560,7 @@ export function NotesJournal({
                       variant="ghost"
                       size="icon"
                       onClick={() => handleDelete(note.id)}
-                      className="shrink-0 text-muted-foreground hover:text-destructive-text md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                      className="shrink-0 text-muted-foreground hover:text-destructive-text md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:focus-visible:opacity-100"
                       aria-label="Delete note"
                     >
                       <Trash2 className="size-4" aria-hidden="true" />

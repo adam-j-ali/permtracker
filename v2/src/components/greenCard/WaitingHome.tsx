@@ -325,22 +325,22 @@ export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: bo
         <>
           <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-2 text-base sm:grid-cols-2">
             {lca ? (
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-border pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 border-b-2 border-border">
                 <dt>LCA</dt>{" "}
                 <dd>
-                  <Link href={`/perm-case-status?case=${encodeURIComponent(lca)}`} className="link font-mono text-sm" data-private>
+                  <Link href={`/perm-case-status?case=${encodeURIComponent(lca)}`} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
                     {lca}
                   </Link>
                 </dd>
               </div>
             ) : null}{" "}
             {receipt ? (
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-border pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 border-b-2 border-border">
                 <dt>
                   <KeepWhole>I-129 receipt</KeepWhole>
                 </dt>{" "}
                 <dd>
-                  <Link href={`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`} className="link font-mono text-sm" data-private>
+                  <Link href={`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`} className="link inline-flex min-h-11 items-center font-mono text-sm" data-private>
                     {receipt}
                   </Link>
                 </dd>

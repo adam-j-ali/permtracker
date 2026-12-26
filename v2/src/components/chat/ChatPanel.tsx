@@ -316,7 +316,7 @@ export function ChatPanel({
             variant="ghost"
             size="icon"
             onClick={() => setNoticeOpen((o) => !o)}
-            className="h-11 w-11 md:h-8 md:w-8"
+            className="h-11 w-11 md:pointer-fine:h-8 md:pointer-fine:w-8"
             aria-label="About these answers"
             aria-expanded={noticeOpen}
             aria-controls={noticeId}
@@ -328,7 +328,7 @@ export function ChatPanel({
               variant="ghost"
               size="icon"
               onClick={onOpenHistory}
-              className="h-11 w-11 md:h-8 md:w-8"
+              className="h-11 w-11 md:pointer-fine:h-8 md:pointer-fine:w-8"
               aria-label="View history"
             >
               <History className="h-4 w-4" />
@@ -338,7 +338,7 @@ export function ChatPanel({
             variant="ghost"
             size="icon"
             onClick={onClose}
-            className="h-11 w-11 md:h-8 md:w-8"
+            className="h-11 w-11 md:pointer-fine:h-8 md:pointer-fine:w-8"
             aria-label="Close chat"
           >
             <XIcon className="h-4 w-4" />
@@ -391,7 +391,7 @@ export function ChatPanel({
                     size="sm"
                     variant="outline"
                     onClick={() => setPageSize((n) => n + MESSAGE_PAGE)}
-                    className="h-11 md:h-9 shadow-hard-sm"
+                    className="h-11 md:pointer-fine:h-9 shadow-hard-sm"
                   >
                     {firstShown > MESSAGE_PAGE
                       ? `Show ${MESSAGE_PAGE} earlier messages (${firstShown} left)`
@@ -451,7 +451,7 @@ export function ChatPanel({
                                 size="sm"
                                 variant="outline"
                                 onClick={onContinue}
-                                className="mt-2 h-11 md:h-9 shadow-hard-sm"
+                                className="mt-2 h-11 md:pointer-fine:h-9 shadow-hard-sm"
                               >
                                 Continue
                               </Button>
@@ -498,7 +498,7 @@ export function ChatPanel({
                           size="sm"
                           variant="outline"
                           onClick={onRetry}
-                          className="mt-2 h-11 md:h-9 shadow-hard-sm"
+                          className="mt-2 h-11 md:pointer-fine:h-9 shadow-hard-sm"
                         >
                           Try again
                         </Button>
@@ -527,7 +527,7 @@ export function ChatPanel({
                 size="sm"
                 variant="outline"
                 onClick={jump}
-                className="h-11 md:h-9 gap-1.5 bg-background shadow-hard-sm"
+                className="h-11 md:pointer-fine:h-9 gap-1.5 bg-background shadow-hard-sm"
               >
                 <ArrowDownIcon className="h-4 w-4" />
                 Jump to latest

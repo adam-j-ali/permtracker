@@ -18,7 +18,7 @@ export function MotionToggle({ paused, onToggle, what }: { paused: boolean; onTo
       size="icon"
       onClick={onToggle}
       aria-label={paused ? `Play the ${what}` : `Pause the ${what}`}
-      className="size-11 md:size-11 motion-reduce:hidden"
+      className="size-11 md:pointer-fine:size-11 motion-reduce:hidden"
     >
       {paused ? <PlayIcon weight="bold" aria-hidden /> : <PauseIcon weight="bold" aria-hidden />}
     </Button>

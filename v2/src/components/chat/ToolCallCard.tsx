@@ -123,7 +123,7 @@ export function ToolCallCard({
           wasDenied && 'border-l-muted-foreground opacity-60',
         )}
       >
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-2 text-sm md:min-h-9 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-2 text-sm md:pointer-fine:min-h-9 [&::-webkit-details-marker]:hidden">
           <span className={cn('flex-shrink-0', toolColor)}>
             <ToolIcon tool={tool} className="h-4 w-4" />
           </span>{" "}

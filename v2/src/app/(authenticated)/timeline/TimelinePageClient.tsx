@@ -317,13 +317,13 @@ function CaseManagerTimeline() {
   }, [displayedCases]);
 
   // Calculate row height based on case count
-  // Min: 48px, Max: 80px
+  // Min: 52px, Max: 80px
   const rowHeight = useMemo(() => {
     const count = displayedCases.length;
     if (count <= 3) return 80; // Few cases, expand rows
     if (count <= 6) return 64; // Medium count
     if (count <= 10) return 56; // More cases
-    return 48; // Many cases, compress rows
+    return 52; // Many cases: a name on three lines in the phone column still fits
   }, [displayedCases.length]);
 
   // Redirect to login if not authenticated

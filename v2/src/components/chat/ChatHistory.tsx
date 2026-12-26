@@ -159,7 +159,7 @@ export function ChatHistory({
               )}
             </div>
             <DialogPrimitive.Close asChild>
-              <Button variant="ghost" size="icon" className="h-11 w-11 md:h-9 md:w-9" aria-label="Close history">
+              <Button variant="ghost" size="icon" className="h-11 w-11 md:pointer-fine:h-9 md:pointer-fine:w-9" aria-label="Close history">
                 <XIcon className="h-4 w-4" />
               </Button>
             </DialogPrimitive.Close>
@@ -228,7 +228,7 @@ export function ChatHistory({
 
                     {/* Delete: beside the row, never inside its button. Shown
                         on hover and keyboard focus on a desk, always on a phone. */}
-                    <div className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-md:opacity-100 transition-opacity">
+                    <div className="absolute right-2 top-1/2 -translate-y-1/2 transition-opacity md:pointer-fine:opacity-0 md:pointer-fine:group-hover:opacity-100 md:pointer-fine:group-focus-within:opacity-100">
                       <Button
                         ref={(el) => {
                           if (el) trashRefs.current.set(conv._id, el);
@@ -236,7 +236,7 @@ export function ChatHistory({
                         }}
                         variant="ghost"
                         size="icon"
-                        className="h-11 w-11 md:h-9 md:w-9 text-destructive hover:text-destructive-text"
+                        className="h-11 w-11 md:pointer-fine:h-9 md:pointer-fine:w-9 text-destructive hover:text-destructive-text"
                         disabled={going}
                         onClick={() => {
                           focusNext(() => keepRef.current);
@@ -255,7 +255,7 @@ export function ChatHistory({
                           type="button"
                           variant="destructive"
                           size="sm"
-                          className="h-11 md:h-9"
+                          className="h-11 md:pointer-fine:h-9"
                           aria-label={`Delete ${conv.title} for good`}
                           onClick={() => handleDelete(conv._id)}
                         >
@@ -266,7 +266,7 @@ export function ChatHistory({
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="h-11 md:h-9"
+                          className="h-11 md:pointer-fine:h-9"
                           onClick={() => {
                             const id = conv._id;
                             focusNext(() => trashRefs.current.get(id) ?? null);
@@ -288,7 +288,7 @@ export function ChatHistory({
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full h-11 md:h-9 shadow-hard-sm"
+                  className="w-full h-11 md:pointer-fine:h-9 shadow-hard-sm"
                   onClick={() => setShown((n) => n + HISTORY_PAGE)}
                 >
                   {next === left ? `Show ${next} more` : `Show ${next} more (${left} left)`}
@@ -300,7 +300,7 @@ export function ChatHistory({
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full h-11 md:h-9 shadow-hard-sm"
+                  className="w-full h-11 md:pointer-fine:h-9 shadow-hard-sm"
                   disabled={loadingOlder}
                   onClick={() => {
                     setMost((n) => Math.min(n + CHAT_LIMITS.conversationsListed, CHAT_LIMITS.conversationsListedMost));
