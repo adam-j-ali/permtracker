@@ -2360,5 +2360,17 @@
     "credit": "Photo: Astrotrain / Wikimedia Commons, public domain",
     "source": "https://commons.wikimedia.org/wiki/File:Roma_ambaixada_EUA.jpg",
     "alt": "The US Embassy in Rome, a brick palace behind palm trees and an iron fence"
+  },
+  "guides/uscis-api": {
+    "photo": {
+      "file": "tna-server-room.jpg",
+      "focus": [
+        0.5,
+        0.5
+      ]
+    },
+    "credit": "Photo: The National Archives (UK) / Wikimedia Commons, CC BY 3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:A_view_of_the_server_room_at_The_National_Archives.jpg",
+    "alt": "Rows of dark server racks with green and blue lights along a narrow aisle in the server room of The National Archives in Britain"
   }
 }
