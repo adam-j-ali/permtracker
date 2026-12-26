@@ -2174,5 +2174,10 @@
     "credit": "Photo: Mojmir Churavy / Wikimedia Commons, CC0",
     "source": "https://commons.wikimedia.org/wiki/File:Open_Plan_Office_of_Editors_in_Seznam_cz.jpg",
     "alt": "An open-plan office with desks, monitors and people at work"
+  },
+  "changelog/find-your-immigration-court-or-judge": {
+    "drawing": "gavel",
+    "credit": "Drawing: PERM Tracker",
+    "alt": "A judge's gavel"
   }
 }
