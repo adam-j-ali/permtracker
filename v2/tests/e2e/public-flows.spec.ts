@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 
 /**
  * The public flows a visitor actually uses, end to end, against a running
@@ -208,8 +209,13 @@ test("a filing month opens to a day, and the day's list filters by status", asyn
   await expect(page.locator('a[href^="/perm-case-status?case=G-"]').first()).toBeVisible();
 });
 
+/** The queue's wall waits under its title: opened the way a reader opens it, once the page's scripts have shut it
+ *  (`fold-live`). A click before that opens nothing: the server draws it open. */
+const openWall = (page: Page) => page.locator("details.fold-live > summary").filter({ hasText: "Still waiting, month by month" }).click();
+
 test("the queue wall goes back to a past day and returns to today", async ({ page }) => {
   await page.goto("/perm-queue");
+  await openWall(page);
   const slider = page.getByRole("slider", { name: "Day", exact: true });
   await expect(slider).toHaveAttribute("aria-valuetext", "Today");
   await page.getByRole("button", { name: "A day earlier" }).click();
@@ -264,6 +270,7 @@ test("a filing month says what moved since the last replayed day, and its first 
 
 test("the queue wall says what moved since the last replayed day, and a waiting status opens its cases", async ({ page }) => {
   await page.goto("/perm-queue");
+  await openWall(page);
   const line = page.getByText(/^Since the end of [A-Z][a-z]+day, [A-Z][a-z]{2} \d+/);
   // A day nothing moved draws nothing (src/components/queue/SinceDay.tsx).
   if ((await line.count()) === 0) return;
@@ -277,6 +284,7 @@ test("the queue wall says what moved since the last replayed day, and a waiting 
 
 test("the queue wall draws DOL's line day by day, ending now", async ({ page }) => {
   await page.goto("/perm-queue");
+  await openWall(page);
   const chart = page.getByRole("group", { name: /^PERM cases in analyst review at the end of each day: [\d,]+ on .*, [\d,]+ now\.$/ });
   await expect(chart).toBeVisible();
   // The readout answers the keyboard: End lands on today's live count.
