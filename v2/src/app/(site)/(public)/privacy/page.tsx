@@ -1590,7 +1590,10 @@ export default function PrivacyPage() {
               <li>
                 <strong>Signing out:</strong> when you&apos;re signed in, the app
                 signs you out after 30 minutes without activity, and warns you
-                two minutes before
+                two minutes before. If you tick &quot;Keep me signed in on this
+                device&quot; when you sign in, it doesn&apos;t: you stay signed in on
+                that device until you sign out, for up to 30 days. Leave it
+                unticked on a computer other people use
               </li>
             </ul>{" "}
             <p className="text-soft leading-relaxed mt-4">
@@ -2295,7 +2298,10 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
               <li>
                 <strong>Session Cookies:</strong> Essential for authentication and
-                maintaining your login session
+                maintaining your login session. They end when you close your
+                browser, or last up to 30 days if you ticked &quot;Keep me signed
+                in on this device&quot;. That choice is kept in your browser, in a
+                cookie and in local storage, and signing out removes it
               </li>{" "}
               <li>
                 <strong>LocalStorage:</strong> Stores preferences such as dark
