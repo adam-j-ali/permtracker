@@ -321,6 +321,19 @@ def main() -> int:
     check(offices("Non Local", "Non-local FO", "Non local") == (["", "", ""], 0),
           "non-local is blank too, but never the sheet's own office")
 
+    # The applicant's own day beside a relative's, or beside a relative's wait.
+    own = lambda v: cs.step_date(v, "2026-01-05", "2026-12-26")  # noqa: E731
+    for v, want in (("4/15 (spouse) 05/07 (primary)", "2026-05-07"), ("Primary (06/29)\nDerivative (07/09)", "2026-06-29"),
+                    ("Primary: Approved 6/29 Dependant: Pending", "2026-06-29"), ("5/5 for derivative, 8/4 for primary", "2026-08-04"),
+                    ("08/02 (derivative) and 11/17 (principal)", "2026-11-17"), ("5/30 (primary + derivative)", "2026-05-30"),
+                    ("7/21 (both Principle and Derivative)", "2026-07-21"), ("05/29 approved for spouse only\n\n05/30 approved for principal", "2026-05-30")):
+        check(own(v) == want, f"the applicant's own day in {v!r}: {own(v)}")
+    for v in ("Primary: Pending Dependent: Approved 7/15", "Derivative 5/1 primary pending", "05/08 (Spouse only)", "04/3 and 04/7 primary; 04/21 derivatives",
+              "Approved combo for derivative on 5/1. Primary still pending", "5/8 primary 9/9 spouse, primary 10/10"):
+        check(own(v) is None, f"nothing from {v!r}: {own(v)}")
+    check(cs.step_date("5/7 (primary)", "2026-01-05", "2026-12-26", interview=True) is None, "an interview's day is still never read without its year")
+    check(cs.sheet_office("EAD=TSC, I-485=NBC") == ("NBC", "read"), f"the I-485's own office: {cs.sheet_office('EAD=TSC, I-485=NBC')}")
+    check(cs.sheet_office("I485-NBC, Spouse I-485 - San Diego")[1] == "unknown", "two people's I-485s at two offices name neither")
     print("ALL PASS" if not failures else f"{failures} FAILED")
     return 1 if failures else 0
 
