@@ -136,6 +136,25 @@ describe("toBoardRow", () => {
     expect(row.stops.find((s) => s.id === "i140FiledOn")!.day).toBe(337);
   });
 
+  it("counts from the PERM filing where there is one, and from the first date given where there isn't", () => {
+    const perm = toBoardRow(rec({ permFiledOn: "2025-06-17", permCertifiedOn: "2026-05-04", i140FiledOn: "2026-05-20" }));
+    expect(perm.start).toEqual({ id: "permFiledOn", month: "2025-06" });
+    expect(perm.stops.find((s) => s.id === "i140FiledOn")!.fromStart).toBe(337);
+
+    const none = toBoardRow(rec({ i485FiledOn: "2026-02-03", i140FiledOn: "2026-02-03", eadOn: "2026-05-04", i140ApprovedOn: "2026-06-01" }));
+    // The I-140 and the I-485 went in on one day: the road's order names the first.
+    expect(none.start).toEqual({ id: "i140FiledOn", month: "2026-02" });
+    expect(none.stops.filter((s) => s.fromStart !== null).map((s) => [s.id, s.fromStart])).toEqual([
+      ["i140FiledOn", 0],
+      ["i140ApprovedOn", 118],
+      ["i485FiledOn", 0],
+      ["eadOn", 90],
+    ]);
+    expect(none.stops.every((s) => s.day === null)).toBe(true);
+    expect(JSON.stringify(none)).not.toMatch(/2026-\d\d-\d\d/);
+    expect(toBoardRow(rec({})).start).toBeNull();
+  });
+
   it("marks the PERM half unverified when DOL's record was not found", () => {
     expect(toBoardRow(rec({ i140FiledOn: "2026-05-20" })).permVerified).toBe(false);
   });

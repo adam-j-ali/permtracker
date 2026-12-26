@@ -4,7 +4,7 @@ import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import type { ReportedOverview as Overview } from "@/lib/db/communityReports";
 import { formatInt } from "@/lib/format";
-import { shortSourceName } from "@/lib/reportedCases";
+import { REPORT_KINDS } from "@/lib/reportedCases";
 import { officeByCode, officeHref } from "@/lib/uscisOffices";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
@@ -34,12 +34,12 @@ export function ReportedOverview({
     const href = officeHref(o.office);
     return office && href ? [{ ...o, name: office.name, href: `${href}#reported-cases` }] : [];
   });
-  const sources: BarRow[] = overview.bySource.map((s) => ({
-    key: s.source,
-    label: shortSourceName(s.source),
+  const sources: BarRow[] = overview.byKind.map((s) => ({
+    key: s.kind,
+    label: REPORT_KINDS[s.kind],
     value: s.cases,
     text: formatInt(s.cases),
-    tone: s.source === "timeline" ? "primary" : "ink",
+    tone: s.kind === "site" ? "primary" : "ink",
   }));
 
   return (
@@ -48,7 +48,7 @@ export function ReportedOverview({
         Every case people reported, from every source
       </h2>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-        People report their own dates in many places. These are all of them we read, each person counted once: two
+        People report their own dates in many places. Each person counts once here: two
         reports join only when three of their dates match. Only the timelines shared here are checked.
         {unlisted > 0
           ? ` The step figures above also count ${formatInt(unlisted)} more, timelines and saved cases their owners shared privately, which are never listed.`
@@ -66,12 +66,12 @@ export function ReportedOverview({
         <Figure kind="community" label="I-140s" value={formatInt(overview.i140s)} note="by category and premium processing" />
         <Figure kind="community" label="Reported in two places or more" value={formatInt(overview.inSeveral)} note="counted once" />
       </FigureRow>{" "}
-      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 [&>*]:min-w-0">
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 md:grid-cols-2 [&>*]:min-w-0">
         <div className="object p-4 sm:p-5">
           <h3 className="font-heading text-lg font-bold">Where they were reported</h3>{" "}
-          <p className="mt-1 text-sm text-soft">A case in two places counts in each.</p>{" "}
+          <p className="mt-1 text-sm text-soft">A case in two kinds of place counts in each.</p>{" "}
           <div className="mt-3">
-            <BarRows rows={sources} label="Reported cases by where they were reported" />
+            <BarRows rows={sources} label="Reported cases by the kind of place they were reported in" />
           </div>
         </div>{" "}
         <div>
@@ -81,16 +81,17 @@ export function ReportedOverview({
               <KeepWhole>{`I-140s: ${formatInt(overview.i140s)} ${overview.i140s === 1 ? "case" : "cases"}, by category and premium processing`}</KeepWhole>
             </Link>
           </p>{" "}
-          <ul id="reported-offices" className="space-y-1 text-base">
+          <p className="mt-2 text-base text-soft">Each office&apos;s page lists its cases by the day each moved there.</p>{" "}
+          <ul id="reported-offices" className="mt-1 text-base">
             {offices.map((o) => (
               <li key={o.office}>
                 <Link href={o.href} className="link inline-flex min-h-11 items-center">
-                  {o.cases === 1 ? `${o.name}: 1 case` : `${o.name}: ${formatInt(o.cases)} cases, by the day each moved there`}
+                  {`${o.name}: ${formatInt(o.cases)} ${o.cases === 1 ? "case" : "cases"}`}
                 </Link>{" "}
               </li>
             ))}
           </ul>{" "}
-          <ListPages listId="reported-offices" total={offices.length} perPage={25} phonePerPage={10} paramKey="offices" noun="offices" />
+          <ListPages listId="reported-offices" total={offices.length} perPage={10} phonePerPage={10} paramKey="offices" noun="offices" />
         </div>
       </div>
     </section>

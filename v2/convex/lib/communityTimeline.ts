@@ -1628,6 +1628,8 @@ function h4Of(r: TimelineRecord): H4Summary | null {
   return { extensionDays, workPermitDays, together: workPermitDays !== null && h4EadRoute(r) === "with-i539" };
 }
 
+export type BoardStartId = DateFieldId | "permFiledOn" | "permCertifiedOn";
+
 /** One row of the public board: no case number, no employer, no exact PERM date. */
 export interface BoardRow {
   /** "YYYY-MM": the PERM filing month, the priority-date month. */
@@ -1644,8 +1646,13 @@ export interface BoardRow {
   /** A spouse's H-4 papers, as durations; null when neither was approved. */
   h4: H4Summary | null;
   premium: boolean | null;
-  /** Days from PERM filing to each stop, in DATE_FIELDS order; null when not reported. */
-  stops: { id: DateFieldId | "permCertifiedOn"; day: number | null; month: string | null }[];
+  /**
+   * The step the row's days count from: the PERM filing, or for a case with none the earliest date the person gave.
+   * Null when they gave no date. Optional: a backend older than Dec 26 2026 sends none, and `day` alone.
+   */
+  start?: { id: BoardStartId; month: string } | null;
+  /** `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported. */
+  stops: { id: DateFieldId | "permCertifiedOn"; day: number | null; fromStart?: number | null; month: string | null }[];
   /** True when the PERM half was found in DOL's record. */
   permVerified: boolean;
   /** The first RFE; `rfes` holds every one. */
@@ -1662,9 +1669,22 @@ export interface BoardRow {
 /** `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center. */
 export function toBoardRow(r: TimelineRecord, showOffice = false, showCenter = false): BoardRow {
   const origin = r.permFiledOn ?? null;
+  const dateOf = (id: DateFieldId | "permCertifiedOn") => (r as unknown as Record<string, string | undefined>)[id];
+  const ids = ["permCertifiedOn", ...DATE_FIELDS.map((f) => f.id)] as const;
+  // Most people here never had a PERM: their days count from the first date they gave (a tie goes to the road's order).
+  const first = ids.reduce<{ id: BoardStartId; on: string } | null>((a, id) => {
+    const on = dateOf(id);
+    return on && (!a || on < a.on) ? { id, on } : a;
+  }, null);
+  const start = origin ? { id: "permFiledOn" as const, on: origin } : first;
   const stop = (id: DateFieldId | "permCertifiedOn") => {
-    const iso = (r as unknown as Record<string, string | undefined>)[id];
-    return { id, day: origin && iso ? daysBetweenOrNull(origin, iso) : null, month: iso ? iso.slice(0, 7) : null };
+    const iso = dateOf(id);
+    return {
+      id,
+      day: origin && iso ? daysBetweenOrNull(origin, iso) : null,
+      fromStart: start && iso ? daysBetweenOrNull(start.on, iso) : null,
+      month: iso ? iso.slice(0, 7) : null,
+    };
   };
   return {
     filedMonth: origin ? origin.slice(0, 7) : null,
@@ -1676,7 +1696,8 @@ export function toBoardRow(r: TimelineRecord, showOffice = false, showCenter = f
     contacts: contactsOf(r),
     h4: h4Of(r),
     premium: r.premium ?? null,
-    stops: [stop("permCertifiedOn"), ...DATE_FIELDS.map((f) => stop(f.id))],
+    start: start ? { id: start.id, month: start.on.slice(0, 7) } : null,
+    stops: ids.map(stop),
     permVerified: Boolean(r.permFiledOn && r.permCertifiedOn),
     rfe: rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null }))[0] ?? null,
     rfes: rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null })),

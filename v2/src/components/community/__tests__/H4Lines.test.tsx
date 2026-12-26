@@ -38,7 +38,7 @@ describe("the H-4 line", () => {
       }),
     );
     const out = text(renderToStaticMarkup(<BoardTable rows={[row]} />));
-    expect(out).toContain("Adjusting status in the US premium I-140 a dependent's case H-4 extension in 181 days, H-4 work permit in 162 days, filed with the I-539 ");
+    expect(out).toContain("premium I-140 a dependent's case H-4 extension in 181 days, H-4 work permit in 162 days, filed with the I-539 ");
     expect(out).not.toContain("2026-06-12");
   });
 });

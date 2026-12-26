@@ -1503,8 +1503,8 @@ export const TimelinesSchema = z
         inSeveral: count("Of those, reported in more than one place."),
         i140s: count("Of those, with an I-140 date or decision."),
         sources: z
-          .array(z.looseObject({ name: z.string().describe("Where people reported."), cases: count("Cases reported there.") }).describe("One source."))
-          .describe("Where the cases were reported. A case in two places counts in each."),
+          .array(z.looseObject({ name: z.string().describe("The kind of place: group chats, online forums, shared spreadsheets and trackers, or PERM Tracker."), cases: count("Cases reported there.") }).describe("One kind of place."))
+          .describe("Where the cases were reported, by kind of place. A case in two kinds counts in each."),
         offices: z
           .array(z.looseObject({ office: z.string().describe("USCIS's office code."), cases: count("Employment-based I-485s reported there.") }).describe("One office."))
           .describe("Employment-based I-485s by USCIS office, the most reported first."),

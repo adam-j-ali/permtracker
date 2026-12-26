@@ -96,7 +96,7 @@ import { FEE_SCHEDULE } from "@convex/lib/perm/calculators/greenCardFees";
 import { PREMIUM_FORMS, isPremiumForm, premiumBusinessDays } from "@convex/lib/perm/calculators/premiumClock";
 import { PREMIUM_ROWS } from "@/lib/premiumPage";
 import { premiumFigures, premiumLead, type PremiumClocksDoc } from "@/lib/premiumSample";
-import { shortSourceName } from "@/lib/reportedCases";
+import { REPORT_KINDS } from "@/lib/reportedCases";
 import type { PlaceSummary, ReportedSummary, SideFigure, StepFigure, WaitingSummary } from "@/lib/reportedSummary";
 import type { Cell } from "@/lib/scorecard/score";
 import { isSocCode, socGroup } from "@/lib/socCode";
@@ -1798,8 +1798,8 @@ export async function readTimelines(args: TimelineArgs = {}): Promise<ReadResult
               people: overview.people,
               inSeveral: overview.inSeveral,
               i140s: overview.i140s,
-              // The names the page shows: a source's own key stays inside the site.
-              sources: overview.bySource.map((s) => ({ name: shortSourceName(s.source), cases: s.cases })),
+              // The kinds of place the page shows, never which group or sheet.
+              sources: overview.byKind.map((s) => ({ name: REPORT_KINDS[s.kind], cases: s.cases })),
               offices: overview.offices,
             }
           : null,

@@ -200,7 +200,9 @@ export function ReportedI140({
         >
           <ul className="space-y-1">
             {untimed.map((f) => (
-              <li key={`${f.category}-${f.premium}`}>{`${rowLabel(f.category, f.premium)}: ${thinWords(f)}`}</li>
+              <li key={`${f.category}-${f.premium}`}>
+                <KeepWhole>{`${rowLabel(f.category, f.premium)}: ${thinWords(f)}`}</KeepWhole>{" "}
+              </li>
             ))}
           </ul>
         </FinePrint>

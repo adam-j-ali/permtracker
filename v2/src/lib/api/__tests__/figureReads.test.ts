@@ -321,7 +321,7 @@ const SUMMARY = {
 };
 const OVERVIEW = {
   people: 728, inSeveral: 29, i140s: 448,
-  bySource: [{ source: "timeline", cases: 4 }, { source: "reddit", cases: 174 }],
+  byKind: [{ kind: "forum", cases: 174 }, { kind: "site", cases: 4 }],
   offices: [{ office: "SFV", cases: 276 }],
 };
 const cellOf = (graded: number) => ({
@@ -1001,7 +1001,7 @@ describe("the timelines people reported", () => {
     if (!r.ok) return;
     expect(r.data).toMatchObject({ scope: "all", place: null, cases: 1000, steps: [{ id: "perm-decision", medianDays: 480, cases: 40 }] });
     const sources = (r.data.overview as { sources: { name: string }[] }).sources.map((s) => s.name);
-    expect(sources).toEqual(["Timelines shared here", "Reddit"]);
+    expect(sources).toEqual(["Online forums", "PERM Tracker"]);
     expect(JSON.stringify(r.data)).not.toContain('"timeline"');
   });
 

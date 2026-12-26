@@ -22,6 +22,8 @@ import type { SideFigure } from "@/lib/reportedSummary";
 import { CONSULATE_SIDE } from "@/lib/formSteps";
 import { cn } from "@/lib/utils";
 import { PagedTable, type PagedColumn } from "@/components/ui/paged-table";
+import { PhonePart } from "@/components/ui/phone-part";
+import { FoldedFigures } from "@/components/ui/phone-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { officeByCode } from "@/lib/uscisOffices";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -49,6 +51,7 @@ const days = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "day" : "d
 
 /** The stops a board row can show, in order, with a short name for the key. */
 const STOPS = [
+  { id: "permFiledOn", short: "PERM filed" },
   { id: "permCertifiedOn", short: "PERM certified" },
   ...DATE_FIELDS.map((f) => ({ id: f.id as string, short: f.short as string })),
 ] as const;
@@ -62,6 +65,9 @@ const STOPS = [
  * its colour alone.
  */
 const DOT: Record<string, string> = {
+  permFiledOn: "bg-chart-yellow",
+  i130FiledOn: "bg-chart-yellow",
+  i130ApprovedOn: "bg-primary",
   permCertifiedOn: "bg-data-good-ink",
   i140FiledOn: "bg-chart-yellow",
   i140ApprovedOn: "bg-primary",
@@ -128,10 +134,12 @@ export function BesideTheCase({
   );
 }
 
-export function BoardKey() {
+/** The marks the board draws: only the steps somebody listed here has. */
+export function BoardKey({ rows }: { rows: readonly BoardRow[] }) {
+  const drawn = new Set(rows.flatMap((r) => rowMarks(r).map((m) => m.id)));
   return (
     <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="What each mark means">
-      {STOPS.map((s) => (
+      {STOPS.filter((s) => drawn.has(s.id)).map((s) => (
         <Fragment key={s.id}>
           {" "}
           <li className="inline-flex items-center gap-2">
@@ -166,24 +174,30 @@ export function RecentApprovals({
   links?: ThirtyDayLinks;
 }) {
   const counted = recent.steps.filter((s) => s.count !== null);
+  const few = recent.steps.filter((s) => s.count === null);
   return (
     <section className="mt-8" aria-labelledby="recent-h">
       <h2 id="recent-h" className={SECTION_TITLE}>
         Approvals reported this week
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base text-muted-foreground">
-        {`${dayName(recent.from)} to ${dayName(recent.through)}, by the dates people added. Each count shows once ${RECENT_MIN} people report one.`}
+        {`${dayName(recent.from)} to ${dayName(recent.through)}, by the dates people added.`}
       </p>{" "}
-      <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
-        {recent.steps.map((s) => (
-          <li key={s.id} className="flex items-baseline justify-between gap-3 border-2 border-border px-4 py-3">
-            <span>{keepWhole(s.label)}</span>{" "}
-            <span className={s.count === null ? "text-muted-foreground" : "font-heading text-xl font-bold tabular-nums"}>
-              {s.count === null ? `Fewer than ${RECENT_MIN}` : s.count.toLocaleString("en-US")}
-            </span>{" "}
-          </li>
-        ))}
-      </ul>{" "}
+      {counted.length > 0 ? (
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+          {counted.map((s) => (
+            <li key={s.id} className="flex items-baseline justify-between gap-3 border-2 border-border px-4 py-3">
+              <span>{keepWhole(s.label)}</span>{" "}
+              <span className="font-heading text-xl font-bold tabular-nums">{s.count!.toLocaleString("en-US")}</span>{" "}
+            </li>
+          ))}
+        </ul>
+      ) : null}{" "}
+      {few.length > 0 ? (
+        <p className="mt-3 text-base text-muted-foreground">
+          {keepWhole(`${counted.length > 0 ? "Fewer" : "So far, fewer"} than ${RECENT_MIN} people each: ${few.map((s) => s.label).join(", ")}.`)}
+        </p>
+      ) : null}{" "}
       {month ? <ThirtyDayLine month={month} links={links} className="mt-3" /> : null}{" "}
       {counted.length === 0 ? (
         <p className="mt-3 text-base text-soft">Got a work permit, a travel document or a green card this week? Adding the date is how a wave shows here.</p>
@@ -229,90 +243,127 @@ export function ThirtyDayLine({ month, links, className }: { month: ThirtyDays; 
   );
 }
 
+const stopName = (id: string): string => STOPS.find((s) => s.id === id)?.short ?? id;
+
+/** The first step a row's days count from. A backend older than Dec 26 2026 names only the PERM filing. */
+const rowStart = (r: BoardRow) => r.start ?? (r.filedMonth ? { id: "permFiledOn" as const, month: r.filedMonth } : null);
+
+/** A row's dated steps in the order they happened, each with its days from the row's first one. */
+function rowMarks(r: BoardRow): { id: string; day: number; month: string | null }[] {
+  const start = rowStart(r);
+  if (!start) return [];
+  const dated = r.stops.flatMap((s) => {
+    const day = s.fromStart === undefined ? s.day : s.fromStart;
+    return day !== null && day >= 0 ? [{ id: s.id as string, day, month: s.month }] : [];
+  });
+  // The PERM filing is a row's start and never one of its stops.
+  return [...(start.id === "permFiledOn" ? [{ id: "permFiledOn", day: 0, month: start.month }] : []), ...dated].sort((a, b) => a.day - b.day);
+}
+
+/** "I-485 filed, Jul 2026". */
+const startText = (r: BoardRow) => {
+  const start = rowStart(r);
+  return start ? `${stopName(start.id)}, ${monthName(start.month)}` : "No date given";
+};
+
 export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
-  const far = Math.max(365, ...rows.flatMap((r) => r.stops.map((s) => s.day ?? 0)));
+  const marks = rows.map(rowMarks);
+  const far = Math.max(365, ...marks.flatMap((m) => m.map((s) => s.day)));
   const span = Math.ceil(far / 90) * 90;
   const at = (d: number) => `${Math.max(0, Math.min(100, (d / span) * 100))}%`;
   const routeName = (r: BoardRow) => (r.route ? (label(ROUTES, r.route) ?? "").replace(/ \(.*\)$/, "") : "");
+  // Said on a row only where the rows differ: one route for everybody is no news on each.
+  const routes = new Set(rows.map(routeName));
+  const cell = "px-3 py-3 max-sm:px-2 align-top";
   const columns: PagedColumn[] = [
-    { label: "PERM filed", className: "px-3 py-2 font-bold", keys: rows.map((r) => r.filedMonth), descending: true, date: true },
-    { label: "Category", className: "px-3 py-2 font-bold", keys: rows.map((r) => label(CATEGORIES, r.category)) },
-    { label: "Country", className: "px-3 py-2 font-bold", keys: rows.map((r) => label(COUNTRIES, r.country)) },
-    { label: "Route", className: "px-3 py-2 font-bold", keys: rows.map((r) => routeName(r) || null) },
+    { label: "Case", className: "px-3 py-2 max-sm:px-2 font-bold", keys: rows.map((r) => label(CATEGORIES, r.category)) },
+    { label: "Country", className: "px-3 py-2 font-bold", keys: rows.map((r) => label(COUNTRIES, r.country)), fold: true },
+    { label: "Started with", className: "px-3 py-2 font-bold", keys: rows.map((r) => rowStart(r)?.month ?? null), descending: true, date: true, fold: true },
     {
-      label: `Days from PERM filing, 0 to ${span.toLocaleString("en-US")}`,
-      className: "w-[45%] px-3 py-2 font-bold",
+      label: `Days since, 0 to ${span.toLocaleString("en-US")}`,
+      sortLabel: "Days since the first step",
+      className: "w-1/2 px-3 py-2 max-sm:px-2 font-bold",
       // Ordered by the furthest step each case has reached.
-      keys: rows.map((r) => {
-        const reached = r.stops.flatMap((s) => (s.day !== null && s.day >= 0 ? [s.day] : []));
-        return reached.length ? Math.max(...reached) : null;
-      }),
+      keys: marks.map((m) => m.at(-1)?.day ?? null),
       descending: true,
     },
   ];
   return (
-    <ChartTips label="Shared timelines, each step by days from PERM filing">
+    <ChartTips label="Shared timelines, each step by days from the first one">
       <PagedTable
         label="Shared timelines"
         noun="timelines"
+        perPage={10}
+        phonePerPage={5}
         columns={columns}
         headClassName="bg-sage text-left"
-        tableClassName="w-full min-w-[52rem] border-collapse text-left text-sm"
+        tableClassName="w-full border-collapse text-left text-base"
         boxClassName="border-t-2 border-[var(--object-border)]"
         rows={rows.map((r, i) => {
-            const shown = r.stops.filter((s) => s.day !== null && s.day >= 0);
-            const words = shown.map((s) => `${STOPS.find((x) => x.id === s.id)?.short ?? s.id} day ${s.day}`).join(", ");
-            return (
-              <tr key={`${r.filedMonth}-${i}`} className="border-t-2 border-border/40 align-middle">
-                <td className="px-3 py-3 tabular-nums">
-                  {r.filedMonth ? monthName(r.filedMonth) : "Not found at DOL"}
-                  {r.permVerified ? null : (
-                    <span className="block text-muted-foreground">PERM dates not checked yet</span>
-                  )}{" "}
-                </td>
-                <td className="px-3 py-3">{label(CATEGORIES, r.category) ?? ""}{" "}</td>
-                <td className="px-3 py-3">{label(COUNTRIES, r.country) ?? ""}{" "}</td>
-                <td className="px-3 py-3">
-                  {routeName(r)}{" "}
-                  {r.premium ? <span className="block text-muted-foreground"><KeepWhole>{"premium I-140"}</KeepWhole></span> : null}{" "}
-                  {r.applicant === "dependent" ? <span className="block text-muted-foreground">a dependent&apos;s case</span> : null}{" "}
-                  {r.interview === "waived" ? <span className="block text-muted-foreground">interview waived</span> : null}{" "}
-                  {r.contacts ? <span className="block text-muted-foreground">{`${contactsText(r.contacts)} `}</span> : null}{" "}
-                  {/* Optional: a backend older than Nov 18 2026 sends no H-4. */}
-                  {r.h4 ? <span className="block text-muted-foreground">{`${h4Text(r.h4)} `}</span> : null}{" "}
-                  {/* Optional: a backend older than Nov 11 2026 sends no office. */}
-                  {r.office && officeByCode(r.office) ? (
-                    <span className="block text-muted-foreground"><KeepWhole>{`I-485 at ${officeByCode(r.office)!.name}`}</KeepWhole></span>
-                  ) : null}{" "}
-                  {/* Optional: a backend older than Nov 17 2026 sends no center. */}
-                  {r.center && officeByCode(r.center) ? (
-                    <span className="block text-muted-foreground">{`Taken in at the ${officeByCode(r.center)!.name}`}</span>
-                  ) : null}{" "}
-                </td>
-                <td className="px-3 py-3">
-                  <div className="relative h-5" role="img" aria-label={words || "No dated steps yet"}>
-                    <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-chart-sage" aria-hidden="true" />
+          const shown = marks[i]!;
+          const later = shown.filter((s) => s.id !== rowStart(r)?.id);
+          const rfes = r.rfes?.length ? r.rfes : r.rfe ? [r.rfe] : [];
+          const country = label(COUNTRIES, r.country) ?? "Not given";
+          return (
+            <tr key={i} className="border-t-2 border-border/40">
+              <th scope="row" className={cn(cell, "text-left font-normal")}>
+                <span className="font-semibold">{keepWhole(label(CATEGORIES, r.category) ?? "Category not given")}</span>{" "}
+                {routes.size > 1 ? <span className="block text-sm text-muted-foreground">{routeName(r)}</span> : null}{" "}
+                {r.premium ? <span className="block text-sm text-muted-foreground"><KeepWhole>{"premium I-140"}</KeepWhole></span> : null}{" "}
+                {r.applicant === "dependent" ? <span className="block text-sm text-muted-foreground">a dependent&apos;s case</span> : null}{" "}
+                {r.interview === "waived" ? <span className="block text-sm text-muted-foreground">interview waived</span> : null}{" "}
+                {r.contacts ? <span className="block text-sm text-muted-foreground">{`${contactsText(r.contacts)} `}</span> : null}{" "}
+                {/* Optional: a backend older than Nov 18 2026 sends no H-4. */}
+                {r.h4 ? <span className="block text-sm text-muted-foreground">{keepWhole(`${h4Text(r.h4)} `)}</span> : null}{" "}
+                {/* Optional: a backend older than Nov 11 2026 sends no office. */}
+                {r.office && officeByCode(r.office) ? (
+                  <span className="block text-sm text-muted-foreground"><KeepWhole>{`I-485 at ${officeByCode(r.office)!.name}`}</KeepWhole></span>
+                ) : null}{" "}
+                {/* Optional: a backend older than Nov 17 2026 sends no center. */}
+                {r.center && officeByCode(r.center) ? (
+                  <span className="block text-sm text-muted-foreground">{`Taken in at the ${officeByCode(r.center)!.name}`}</span>
+                ) : null}{" "}
+                <FoldedFigures
+                  wrap
+                  className="font-normal"
+                  items={[
+                    { key: "country", label: "Country", value: country },
+                    { key: "start", label: "Started with", value: keepWhole(startText(r)) },
+                  ]}
+                />
+              </th>
+              <td className={cn(cell, "max-sm:hidden")}>{country}{" "}</td>
+              <td className={cn(cell, "max-sm:hidden")}>{keepWhole(startText(r))}{" "}</td>
+              <td className={cell}>
+                {shown.length > 0 ? (
+                  <div className="relative mx-1.5 h-5" aria-hidden="true">
+                    <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-chart-sage" />
                     {shown.map((s) => (
                       <span
                         key={s.id}
-                        data-tip={`${STOPS.find((x) => x.id === s.id)?.short ?? s.id}\nDay ${(s.day as number).toLocaleString("en-US")} from PERM filing${s.month ? `\n${monthName(s.month)}` : ""}${r.filedMonth ? `\nPERM filed ${monthName(r.filedMonth)}` : ""}`}
+                        data-tip={`${stopName(s.id)}\n${s.day === 0 ? "The first step" : `Day ${s.day.toLocaleString("en-US")} from the first step`}${s.month ? `\n${monthName(s.month)}` : ""}`}
                         className={cn("absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 border-input border", DOT[s.id], shape(s.id))}
-                        style={{ left: at(s.day as number) }}
-                        aria-hidden="true"
+                        style={{ left: at(s.day) }}
                       />
                     ))}
                   </div>
-                  {/* Optional: a backend older than Nov 18 2026 sends only the first RFE. */}
-                  {(r.rfes?.length ? r.rfes : r.rfe ? [r.rfe] : []).map((e, j) => (
-                    <span key={`${e.form}-${j}`} className="mt-1 block text-muted-foreground">
-                      {`RFE on the ${e.form === "i140" ? "I-140" : "I-485"}${e.outcome === "approved" ? ", approved after it" : e.outcome === "denied" ? ", denied" : ""} `}
-                    </span>
-                  ))}{" "}
-                  {r.updates ? <span className="mt-1 block text-muted-foreground">{keepWhole(`${updatesText(r.updates, "PERM filing")} `)}</span> : null}
-                </td>
-              </tr>
-            );
-          })}
+                ) : null}{" "}
+                <span className="block text-sm">
+                  {later.length
+                    ? keepWhole(later.map((s) => `${stopName(s.id)} ${s.day === 0 ? "the same day" : `day ${s.day.toLocaleString("en-US")}`}`).join(", "))
+                    : "No later step yet"}{" "}
+                </span>{" "}
+                {/* Optional: a backend older than Nov 18 2026 sends only the first RFE. */}
+                {rfes.map((e, j) => (
+                  <span key={`${e.form}-${j}`} className="mt-1 block text-sm text-muted-foreground">
+                    {keepWhole(`RFE on the ${e.form === "i140" ? "I-140" : "I-485"}${e.outcome === "approved" ? ", approved after it" : e.outcome === "denied" ? ", denied" : ""} `)}
+                  </span>
+                ))}{" "}
+                {r.updates ? <span className="mt-1 block text-sm text-muted-foreground">{keepWhole(`${updatesText(r.updates, "PERM filing")} `)}</span> : null}
+              </td>
+            </tr>
+          );
+        })}
       />
     </ChartTips>
   );
@@ -581,6 +632,10 @@ export function WhoIsWaiting({
   const kept = waiting.byStage.flatMap((s, i) => (s.count > 0 ? [{ ...s, i }] : []));
   const stages = kept.length ? kept : waiting.byStage.map((s, i) => ({ ...s, i }));
   const most = Math.max(...stages.map((s) => s.count), 1);
+  // The closed table's own answer on a computer: its fullest line.
+  const top = waiting.lines
+    .map((l) => ({ name: `${l.category}, ${l.country}`, n: l.counts.reduce<number>((a, c) => a + (c ?? 0), 0) }))
+    .sort((a, b) => b.n - a.n)[0];
   return (
     <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0">
       <ChartTips label={`${many[0]!.toUpperCase()}${many.slice(1)} by the step they've reached`}>
@@ -603,6 +658,11 @@ export function WhoIsWaiting({
         </ul>
       </ChartTips>{" "}
       {waiting.lines.length ? (
+        <PhonePart
+          title="By category and country"
+          line={top ? `The most: ${top.name}, ${top.n.toLocaleString("en-US")} ${top.n === 1 ? one : many}.` : undefined}
+          shutOn="wide"
+        >
         <ScrollBox cue label={`${many[0]!.toUpperCase()}${many.slice(1)} by category, country and step`} className="border-t-2 border-[var(--object-border)]">
           <table className="pin-first w-full min-w-[720px] border-collapse text-sm">
             <caption className="sr-only">{`${many[0]!.toUpperCase()}${many.slice(1)} by category, country and step`}</caption>
@@ -660,6 +720,7 @@ export function WhoIsWaiting({
             </tbody>
           </table>
         </ScrollBox>
+        </PhonePart>
       ) : null}{" "}
       {waiting.unlisted && (!waiting.unlistedCounts || !waiting.lines.length) ? (
         <p className="text-sm text-muted-foreground">

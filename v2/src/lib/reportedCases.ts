@@ -81,6 +81,35 @@ export function shortSourceName(key: string): string {
   return sheetFor(key)?.name ?? SHORT[key] ?? NAMES[key] ?? (sharedSheet(key) ? "WhatsApp group's sheet" : key);
 }
 
+/**
+ * The kind of place a case was reported in, for the counts over every case: what a reader can use. Which group or sheet
+ * it was is said only beside that place's own rows.
+ */
+export type ReportKind = "chat" | "forum" | "sheet" | "site";
+export const REPORT_KINDS: Record<ReportKind, string> = {
+  chat: "Group chats",
+  forum: "Online forums",
+  sheet: "Shared spreadsheets and trackers",
+  site: "PERM Tracker",
+};
+const KIND: Record<string, ReportKind> = {
+  telegram: "chat",
+  whatsapp: "chat",
+  discord: "chat",
+  reddit: "forum",
+  facebook: "forum",
+  timeline: "site",
+  "consular-report": "site",
+};
+export const reportKind = (key: string): ReportKind => KIND[key] ?? "sheet";
+
+/** Cases by the kind of place, the most first: a case in two chats counts once under chats. */
+export function casesByKind(groups: readonly { sources: readonly string[]; cases: number }[]): { kind: ReportKind; cases: number }[] {
+  const total = new Map<ReportKind, number>();
+  for (const g of groups) for (const kind of new Set(g.sources.map(reportKind))) total.set(kind, (total.get(kind) ?? 0) + g.cases);
+  return [...total].map(([kind, cases]) => ({ kind, cases })).sort((a, b) => b.cases - a.cases);
+}
+
 /** "the San Fernando Filers sheet, Reddit and Telegram". */
 export function reportedIn(sources: readonly string[]): string {
   const names = sources.map(sourceName);
@@ -96,7 +125,8 @@ export function sourcesIn(rows: readonly { sources: string[] }[]): string[] {
 
 type Row = Record<string, string | number | null>;
 const text = (v: unknown): string | null => (v === null || v === undefined || v === "" ? null : String(v));
-const list = (v: unknown): string[] => {
+/** A stored JSON list of words; an unreadable one is empty. */
+export const list = (v: unknown): string[] => {
   try {
     const parsed: unknown = JSON.parse(String(v ?? "[]"));
     return Array.isArray(parsed) ? parsed.map(String) : [];

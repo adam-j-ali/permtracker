@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.27.0",
+    date: "2026-12-26",
+    changes: [
+      "/timelines: overview.sources counts the reported cases by kind of place (group chats, online forums, shared spreadsheets and trackers, PERM Tracker), where it named each place. The shape is the same, and no other figure changed.",
+    ],
+  },
+  {
     version: "1.26.0",
     date: "2026-12-25",
     changes: [

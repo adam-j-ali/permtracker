@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 
 import reported from "../../../scripts/data/reported_steps.json";
-import { fromPostRow, fromRow, type PostReportedCase, type ReportedCase } from "../reportedCases";
+import { casesByKind, fromPostRow, fromRow, list, type PostReportedCase, type ReportedCase, type ReportKind } from "../reportedCases";
 import { tableColumns } from "./tableColumns";
 import { rows } from "./client";
 
@@ -140,7 +140,8 @@ export interface ReportedOverview {
   people: number;
   /** Of those, the ones more than one source reported. */
   inSeveral: number;
-  bySource: { source: string; cases: number }[];
+  /** Cases by the kind of place they were reported in; one in two kinds counts in each. */
+  byKind: { kind: ReportKind; cases: number }[];
   /** Employment-based I-485s by USCIS office, the most reported first. */
   offices: { office: string; cases: number }[];
   i140s: number;
@@ -158,8 +159,7 @@ export const getReportedOverview = cache(async (): Promise<ReportedOverview | nu
           `FROM reported_cases WHERE ${SHOWN}`,
       ),
       rows<Row>(
-        `SELECT j.value AS source, count(*) AS cases FROM reported_cases, json_each(reported_cases.source_names) j ` +
-          `WHERE ${SHOWN} GROUP BY j.value ORDER BY cases DESC, source`,
+        `SELECT source_names, count(*) AS cases FROM reported_cases WHERE ${SHOWN} GROUP BY source_names`,
       ),
       rows<Row>(
         `SELECT office, count(*) AS cases FROM reported_cases WHERE ${SHOWN} AND office IS NOT NULL ` +
@@ -171,7 +171,7 @@ export const getReportedOverview = cache(async (): Promise<ReportedOverview | nu
       people: Number(t?.people ?? 0),
       inSeveral: Number(t?.several ?? 0),
       i140s: Number(t?.i140s ?? 0),
-      bySource: sources.map((r) => ({ source: String(r.source), cases: Number(r.cases) })),
+      byKind: casesByKind(sources.map((r) => ({ sources: list(r.source_names), cases: Number(r.cases) }))),
       offices: offices.map((r) => ({ office: String(r.office), cases: Number(r.cases) })),
     };
   } catch (e) {

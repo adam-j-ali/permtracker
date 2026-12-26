@@ -21,6 +21,14 @@ function measured(doc: StepTimesDoc | null, forms: readonly string[]) {
 /** Whether there's a step time to show for these forms: the section, and anything that folds it, is drawn only then. */
 export const hasStepTimes = (doc: StepTimesDoc | null, forms: readonly string[] = STEP_FORMS): boolean => measured(doc, forms).length > 0;
 
+/** The section's answer in one line, for its closed title: the measure with the most cases behind it. */
+export function stepTimesLine(doc: StepTimesDoc | null, forms: readonly string[] = STEP_FORMS): string | undefined {
+  const top = measured(doc, forms)
+    .flatMap((g) => g.figs)
+    .sort((a, b) => b.entered - a.entered)[0];
+  return top ? `${top.form}, ${measureName(top).toLowerCase()}: half within ${formatDays(top.median ?? 0)}.` : undefined;
+}
+
 /**
  * How long each step takes, from the receipts our sample watched move (plan N27 E), beside the timelines people report:
  * each form's measures, each with its median, its likely range and the cases behind it, and the reported median for

@@ -2,17 +2,17 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { casesByKind } from "@/lib/reportedCases";
 import { ReportedOverview } from "../ReportedOverview";
 
 const overview = {
   people: 728,
   inSeveral: 29,
   i140s: 448,
-  bySource: [
-    { source: "visastats", cases: 448 },
-    { source: "reddit", cases: 174 },
-    { source: "sfv-filers", cases: 131 },
-    { source: "timeline", cases: 4 },
+  byKind: [
+    { kind: "sheet" as const, cases: 579 },
+    { kind: "forum" as const, cases: 174 },
+    { kind: "site" as const, cases: 4 },
   ],
   offices: [{ office: "SFV", cases: 276 }],
 };
@@ -37,10 +37,15 @@ describe("every case people reported, at a glance", () => {
     expect(text).not.toMatch(/\b1 cases\b/);
   });
 
-  it("names each source the way the office page does", () => {
+  it("says the kind of place, and never which group or sheet", () => {
     const { container } = render(<ReportedOverview overview={overview} />);
     const text = container.textContent ?? "";
-    for (const name of ["VisaStats", "Reddit", "San Fernando Filers", "Timelines shared here"]) expect(text).toContain(name);
+    for (const name of ["Shared spreadsheets and trackers", "Online forums", "PERM Tracker"]) expect(text).toContain(name);
+    expect(casesByKind([{ sources: ["telegram", "discord"], cases: 3 }, { sources: ["telegram", "reddit"], cases: 2 }, { sources: ["a-new-sheet"], cases: 1 }])).toEqual([
+      { kind: "chat", cases: 5 },
+      { kind: "forum", cases: 2 },
+      { kind: "sheet", cases: 1 },
+    ]);
   });
 
   it("names the cases the figures count that aren't listed, so two 'each person once' counts don't read as a mistake", () => {

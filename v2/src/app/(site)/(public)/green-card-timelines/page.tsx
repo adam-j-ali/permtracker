@@ -59,7 +59,7 @@ import { ShareFirstGate } from "@/components/community/ShareFirst";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { hasStepTimes, SampleStepTimes } from "@/components/uscis/SampleStepTimes";
+import { hasStepTimes, SampleStepTimes, stepTimesLine } from "@/components/uscis/SampleStepTimes";
 import { getStepMarks } from "@/lib/db/stepMarks";
 import { getSampleSteps } from "@/lib/db/uscisSample";
 import { PAGE_TITLE, SECTION_TITLE } from "@/lib/pageTitle";
@@ -440,8 +440,8 @@ export default async function GreenCardTimelinesPage() {
 
           <StepPlacesSection data={stepPlaces ? packStepPlaces(stepPlaces) : null} start="employment:i485-gc" foldOnPhone />{" "}
           {hasStepTimes(stepTimes) ? (
-            <PhonePart title="Step times from the receipts we watch" row>
-              <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <PhonePart title="Step times from the receipts we watch" line={stepTimesLine(stepTimes)} row shutOn="both">
+              <div className="[&>section]:mt-4 [&>section>h2]:sr-only">
                 <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />
               </div>
             </PhonePart>
@@ -500,11 +500,10 @@ export default async function GreenCardTimelinesPage() {
                     {board.shared > board.rows.length
                       ? `The newest ${board.rows.length.toLocaleString("en-US")} of ${board.shared.toLocaleString("en-US")} shared timelines, one row each. `
                       : "One row per shared timeline, newest first. "}
-                    Each mark sits at the day it happened, counted from the PERM filing. No case number or employer is
-                    shown.
+                    Days are counted from the first step the person gave. No case number or employer is shown.
                   </p>
                   <div className="mt-4">
-                    <BoardKey />
+                    <BoardKey rows={board.rows} />
                   </div>
                   <div className="mt-4">
                     <BoardTable rows={board.rows} />
