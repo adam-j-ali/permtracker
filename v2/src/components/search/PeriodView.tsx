@@ -4,6 +4,7 @@ import { Fragment } from "react";
 
 import { GROUP_FILL } from "./searchParts";
 import { ChartTips } from "@/components/data/ChartTips";
+import { useSecondTap } from "@/components/data/useSecondTap";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { formatInt } from "@/lib/format";
 import { GRAIN_LABEL, GROUP_ORDER, LENS_LABEL, type SearchView } from "@/lib/search/address";
@@ -80,6 +81,7 @@ export function PeriodView({
   /** The periods a comparison reads, outlined: [base, against] by their first day. */
   marked?: { base: string; against: string } | null;
 }) {
+  const tap = useSecondTap();
   const busy = points === undefined && !failed;
   const shown = points ?? [];
   const max = Math.max(1, ...shown.map((p) => p.total));
@@ -114,13 +116,14 @@ export function PeriodView({
             ))}
           </div>{" "}
           <div
+            onPointerDownCapture={tap.land}
             onClickCapture={(e) => {
               // A column lists its period here, in place, rather than loading the page again.
               const mark = e.target instanceof Element ? e.target.closest("[data-period]") : null;
               if (!mark) return;
               // A first tap on a touch screen shows the bar's figures (ChartTips); a second tap, or a click, lists it.
               const touch = (e.nativeEvent as PointerEvent).pointerType === "touch";
-              if (touch && !mark.hasAttribute("data-tip-active")) return;
+              if (touch && !tap.again(mark, e.clientX)) return;
               e.stopPropagation();
               const p = shown.find((x) => x.period.start === mark.getAttribute("data-period"));
               if (p) onPick(p.period);

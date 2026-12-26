@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { packSeries, type SeriesInput } from "@/lib/step/record";
@@ -237,5 +237,28 @@ describe("StepPictures", () => {
     expect(String(pushState.mock.calls.at(-1)?.[2])).toMatch(/\?pick=day&at=2026-11-0\d&vs=year#pick$/);
     expect(push).not.toHaveBeenCalled();
     pushState.mockRestore();
+  });
+
+  it("reads a column on a finger's first tap, however long it rests there, and picks it on the second", () => {
+    vi.useFakeTimers();
+    address.query = "pick=month&at=2026-11&vs=year";
+    const pushState = vi.spyOn(window.history, "pushState");
+    try {
+      render(<StepPictures scheme={PERM_STEP} records={records} today={TODAY} />);
+      const bar = document.querySelector('[data-picture="decided"] [data-bar="2026-11-30"]')!;
+      const tap = () => {
+        fireEvent.pointerDown(bar, { pointerType: "touch", pointerId: 1, clientX: 50 });
+        act(() => void vi.advanceTimersByTime(200));
+        fireEvent.pointerUp(bar, { pointerType: "touch", pointerId: 1, clientX: 50 });
+      };
+      tap();
+      expect(bar.hasAttribute("data-tip-active")).toBe(true);
+      expect(pushState).not.toHaveBeenCalled();
+      tap();
+      expect(String(pushState.mock.calls.at(-1)?.[2])).toContain("pick=day&at=2026-11-30");
+    } finally {
+      pushState.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
