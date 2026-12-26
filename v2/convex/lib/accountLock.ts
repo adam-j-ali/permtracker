@@ -34,6 +34,21 @@ export async function sessionEnded(ctx: Pick<QueryCtx, "db">, subject: string): 
   return session !== null && (await ctx.db.get(session)) === null;
 }
 
+/**
+ * The account this very call is signed in to, on a session that's its own, still there and not past its end; null
+ * otherwise. Asked inside every write that makes access which outlasts a session (a key, a webhook, an address anyone
+ * can open, a linked chat): an action's own look came earlier, and a password reset can land between the two. An action
+ * passes its caller on to the writes it runs, never to one it schedules. Every token the sign-in makes names its session.
+ */
+export async function signedInNow(ctx: Pick<MutationCtx, "auth" | "db">): Promise<Id<"users"> | null> {
+  const [owner, named] = (await ctx.auth.getUserIdentity())?.subject.split("|") ?? [];
+  const userId = owner ? ctx.db.normalizeId("users", owner) : null;
+  if (!userId || named === undefined) return userId;
+  const id = ctx.db.normalizeId("authSessions", named);
+  const session = id ? await ctx.db.get(id) : null;
+  return session?.userId === userId && session.expirationTime > Date.now() ? userId : null;
+}
+
 /** An action's signed-in identity, or null when nobody is signed in or the session has ended. */
 export async function openIdentity(ctx: Pick<ActionCtx, "auth" | "runQuery">): Promise<UserIdentity | null> {
   const identity = await ctx.auth.getUserIdentity();
@@ -43,8 +58,9 @@ export async function openIdentity(ctx: Pick<ActionCtx, "auth" | "runQuery">): P
 }
 
 /**
- * Ends every open session, the site's and the Chrome extension's, but `keep` and any begun after `madeBefore`. The
- * refresh tokens go in batches behind it.
+ * Ends every open session, the site's and the Chrome extension's, but `keep` and any begun after `madeBefore`. A Telegram
+ * code still waiting runs out too: sent from a chat, it would link that chat after them. The refresh tokens go in batches
+ * behind it.
  */
 export async function endSessions(
   ctx: MutationCtx,
@@ -66,6 +82,11 @@ export async function endSessions(
     .withIndex("by_user", (q) => q.eq("userId", userId))
     .collect();
   for (const row of extension) if (row._creationTime <= madeBefore) await ctx.db.delete(row._id);
+  const chat = await ctx.db
+    .query("telegramAccounts")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .first();
+  if (chat?.codeHash !== undefined) await ctx.db.patch(chat._id, { codeExpiresAt: 0 });
 }
 
 /** Tells the site to ask about the account's API keys again now, not when its minute's copy runs out. */

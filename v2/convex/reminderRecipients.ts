@@ -66,7 +66,7 @@ import {
 import { admitConfirmation, confirmationWouldWait } from "./confirmationQueue";
 import { dropReminderRetries, dropRetries } from "./lib/alertOutboxStore";
 import { BUDGETS, REMINDER_INVITES_PER_ACCOUNT, noteRefusal, windowFor } from "./lib/alertBudgets";
-import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
+import { getCurrentUserId, getCurrentUserIdOrNull, getUserIdForLastingAccess, isEmailVerified } from "./lib/auth";
 import { canonicalAddress } from "./lib/canonicalAddress";
 import { formatDateForDisplay, formatRelativeDays } from "./lib/digestHelpers";
 import { deadlineDigestWords } from "./lib/deadlineDigestWords";
@@ -297,7 +297,7 @@ export const invite = mutation({
   args: { caseId: v.id("cases"), email: v.string() },
   returns: inviteResult,
   handler: async (ctx, args) => {
-    const userId = await getCurrentUserId(ctx);
+    const userId = await getUserIdForLastingAccess(ctx);
     const email = normaliseRecipientEmail(args.email);
     if (!email) return { ok: false as const, message: "That email address doesn't look right." };
 

@@ -3,7 +3,7 @@ import type { Doc } from "./_generated/dataModel";
 import { endSessions, openIdentity } from "./lib/accountLock";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { getCurrentUserId, getCurrentUserIdOrNull, extractUserIdFromAction } from "./lib/auth";
+import { getCurrentUserId, getCurrentUserIdOrNull, getUserIdForLastingAccess, extractUserIdFromAction } from "./lib/auth";
 import { encryptToken } from "./lib/crypto";
 import { logCreate, logUpdate } from "./lib/audit";
 import { validateInputLengths, INPUT_LIMITS } from "./lib/validation";
@@ -786,7 +786,7 @@ export const savePushSubscription = mutation({
     subscription: v.string(),
   },
   handler: async (ctx, { subscription }) => {
-    const userId = await getCurrentUserId(ctx);
+    const userId = await getUserIdForLastingAccess(ctx);
     await rateLimiter.limit(ctx, "pushSubscriptionSave", { key: userId, throws: true });
 
     // Get current profile
