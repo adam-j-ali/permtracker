@@ -267,9 +267,9 @@ describe("readCase, H-2A, H-2B and CW-1", () => {
     expect(out.ok).toBe(false);
   });
 
-  it("throws, never answers not found, when nothing was found and a published read failed", async () => {
+  it("says it couldn't be read, never not found, when nothing was found and a published read failed", async () => {
     seasonalDisclosed.mockRejectedValue(new Error("turso query deadline"));
-    await expect(readCase("C-500-26271-263466")).rejects.toThrow("turso query deadline");
+    expect(await readCase("C-500-26271-263466")).toMatchObject({ ok: false, status: 503, code: "unavailable" });
   });
 
   it("still answers from what was read when one published half failed", async () => {
