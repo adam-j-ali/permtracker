@@ -70,6 +70,7 @@ import "server-only";
 
 import { MS_PER_DAY } from "@/lib/time";
 import { dolDayBounds, dolDayOf } from "@/lib/dolDay";
+import { isDolWorkday } from "@/lib/pulseStats";
 
 import { rows } from "./client";
 import { keepLinkableSlugs } from "./entityLinks";
@@ -573,8 +574,9 @@ function text(v: unknown): string | null {
 /**
  * The calendar and one day together, for the statically rendered page.
  *
- * `date` of `null` means the newest day that carries events. A date the
- * calendar does not list falls back to the newest one for the same reason the
+ * `date` of `null` means the newest working day that carries events: a Sunday's
+ * or Christmas Day's handful opened the page as if DOL had all but stopped. A
+ * date the calendar does not list falls back to it too, for the same reason the
  * picker only offers days that exist: an empty answer to "what happened on the
  * 4th" reads as "DOL did nothing", which is not what it means.
  */
@@ -585,8 +587,9 @@ export async function getChangeActivity(
   const calendar = await getChangeCalendar();
   const first = calendar.days[0];
   if (!first) return null;
+  const newest = calendar.days.find((d) => isDolWorkday(d.date)) ?? first;
   const wanted =
-    date && calendar.days.some((d) => d.date === date) ? date : first.date;
+    date && calendar.days.some((d) => d.date === date) ? date : newest.date;
   const day = await getChangeDay(wanted, limit);
   return day ? { calendar, day } : null;
 }

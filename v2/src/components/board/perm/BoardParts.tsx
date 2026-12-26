@@ -76,10 +76,11 @@ export function lastFigure(
     trend: vs ? { text: vs.text, dir: vs.dir, tone: "info" } : undefined,
     note: (
       <>
-        <Link href={link.href} className="link -my-3 inline-flex min-h-11 items-center">
+        {/* The tap area reaches 44px around the words, so a link on two lines keeps its own height. */}
+        <Link href={link.href} className="link relative inline-block after:absolute after:inset-x-0 after:-inset-y-3">
           {link.text}
         </Link>
-        {closed ? <>{" "}<span className="block">{closed}</span></> : null}
+        {closed ? <>{" "}<span className="mt-1 block">{closed}</span></> : null}
       </>
     ),
   };

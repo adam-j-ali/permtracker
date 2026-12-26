@@ -190,8 +190,7 @@ export async function DecisionsSection({ part = "board", afterChart }: {
           subject="Every PERM case DOL decided, by fiscal year, and any year by month"
           caption={
             <>
-              In October 2025 the files hold two determinations in thirty days. This page doesn{"\u2019"}t establish why
-              October stopped.
+              DOL decided almost nothing in October 2025, during the federal shutdown.
             </>
           }
           source="DOL PERM disclosure files and flag.dol.gov"
