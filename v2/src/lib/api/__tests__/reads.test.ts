@@ -432,6 +432,27 @@ describe("readQueue", () => {
     expect(pending(await readQueue())?.decidedByDay).toBeNull();
   });
 
+  it("marks the days DOL was closed, and says so when today is one", async () => {
+    vi.mocked(getProcessingTimes).mockResolvedValue(pt as never);
+    vi.mocked(getLiveBacklog).mockResolvedValue([] as never);
+    const day = (date: string, total: number) => ({ date, total, certified: total, denied: 0, withdrawn: 0 });
+    const at = async (now: string) => {
+      vi.useFakeTimers({ now: new Date(now), toFake: ["Date"] });
+      try {
+        vi.mocked(getObservedDays).mockResolvedValueOnce([day("2026-12-18", 600), day("2026-12-19", 3)]);
+        const got = await readQueue();
+        return (got.ok ? got.data.perm : null) as { closedToday: string | null; decidedByDay: { date: string; closed: boolean }[] };
+      } finally {
+        vi.useRealTimers();
+      }
+    };
+    const saturday = await at("2026-12-19T15:00:00Z");
+    expect(saturday.decidedByDay.map((d) => [d.date, d.closed])).toEqual([["2026-12-19", true], ["2026-12-18", false]]);
+    expect(saturday.closedToday).toBe("DOL is closed today, Saturday. 3 still came out.");
+    expect((await at("2026-12-20T15:00:00Z")).closedToday).toBe("DOL is closed today, Sunday.");
+    expect((await at("2026-12-21T15:00:00Z")).closedToday).toBeNull();
+  });
+
   it("lists the pending months when it can", async () => {
     vi.mocked(getProcessingTimes).mockResolvedValue(pt as never);
     vi.mocked(getLiveBacklog).mockResolvedValue([{ month: "2025-01", total: 10, decided: 4, pending: 6 }] as never);

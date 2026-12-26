@@ -60,7 +60,9 @@ import { getPermWaitTrend, getPwdDayData, getPwdLine } from "@/lib/db/pwdDayQueu
 import { isOtherVisaRequest, pwdCaseDetermination } from "@/lib/pwdCaseEstimate";
 import { estimatePermCase, loadPermEstimateContext } from "@/lib/db/permEstimate";
 import { rfiEnteredOn } from "@/lib/db/rfiClock";
+import { isDolWorkday } from "@/lib/pulseStats";
 import { softFail } from "@/lib/softRead";
+import { closedLine } from "@/lib/todaySoFar";
 import { enoughTyped, FINDER_PROGRAMS, isFinderProgram, type FinderProgram } from "@/lib/caseFinder";
 import { FINDER_SORTS } from "@/lib/finderQuery";
 import { findCase } from "@/lib/findCase";
@@ -412,6 +414,12 @@ function pwdHowLong(pt: Snapshot, line: PwdLine | null): string | null {
   return n.otherFrontier ? `${days} That month is for requests using DOL's own wage survey (OEWS); those using another wage source are on ${n.otherFrontier}.` : days;
 }
 
+/** "DOL is closed today, Saturday.", with what came out anyway once the days are read; null on a day DOL works. */
+function closedToday(days: readonly { date: string; total: number }[] | null, now = Date.now()): string | null {
+  const today = easternDay(now);
+  return closedLine(today, days?.find((d) => d.date === today)?.total ?? 0, now);
+}
+
 export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> {
   // A backlog that can't be read is sent as null, never as an empty list that reads as "nothing pending".
   // The month by our own check is sent as null when it can't be read, never as DOL's last printed month.
@@ -439,7 +447,9 @@ export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> 
         // The whole queue in one number: a reader handed only the months adds them up, and an assistant adds them up wrong.
         pending: backlog ? backlog.reduce((n, m) => n + m.pending, 0) : null,
         // Each day's decisions, newest first. DOL prints no daily count: these are the changes our own checks saw.
-        decidedByDay: days ? [...days].reverse() : null,
+        // A day DOL is closed says so, so a few decisions or none never read as a stall.
+        decidedByDay: days ? [...days].reverse().map((d) => ({ ...d, closed: !isDolWorkday(d.date) })) : null,
+        closedToday: closedToday(days),
         queues: pt.permQueues.map((q) => ({ queue: q.queue, workingOnMonth: q.priorityDate, asPrinted: q.raw })),
         averageDays: pt.permAverageDays.map((a) => ({
           determination: a.determination,

@@ -11,6 +11,13 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.28.0",
+    date: "2026-12-26",
+    changes: [
+      "/queue: each day in perm.decidedByDay has closed, true on a weekend, a federal holiday or a day DOL closed by executive order, so a low count isn't read as a slowdown. perm.closedToday says it in one sentence when DOL is closed today, and is null when it's open.",
+    ],
+  },
+  {
     version: "1.27.0",
     date: "2026-12-26",
     changes: [
