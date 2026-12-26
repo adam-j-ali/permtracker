@@ -15,7 +15,9 @@ import { PUBLIC_FIGURES_VERSION } from "./lib/policyConsent";
 import { rateLimiter, SIGNUP_BURST_PER_HOUR } from "./rateLimitConfig";
 import { isEmailPostHogExcluded } from "./lib/posthog";
 import { isLegacyHash } from "./lib/passwordHash";
+import { checkAndRecordRateLimit, RATE_LIMITS } from "./lib/rateLimit";
 import { codeFlowV } from "./lib/turnstilePass";
+import { RESET_CODE_PROVIDER } from "./lib/authCodeTtl";
 import { formatDateForNotification } from "./lib/formatDate";
 import { CALENDAR_SYNC_PREFERENCES, calendarPreferencesOf, slotsForPreference } from "./lib/calendarTypes";
 import { MS_PER_DAY } from "./lib/time";
@@ -407,14 +409,41 @@ export const welcomeIfUnreported = internalMutation({
  */
 export const codeAsked = internalMutation({
   args: { email: v.string(), flow: codeFlowV },
-  returns: v.null(),
+  /** Whether it was taken: five an hour for an address, with an account or not. */
+  returns: v.boolean(),
   handler: async (ctx, { email, flow }) => {
+    if (!(await checkAndRecordRateLimit(ctx, email, "code_asked", RATE_LIMITS.PASSWORD_RESET)).allowed) return false;
     if (flow === "reset") await passwordForGoogleOnlyReset(ctx, email);
     const account = await ctx.db
       .query("authAccounts")
       .withIndex("providerAndAccountId", (q) => q.eq("provider", "password").eq("providerAccountId", email))
       .unique();
     if (account && (flow === "reset" || !account.emailVerified)) await ctx.scheduler.runAfter(0, internal.auth.sendCode, { email, flow });
+    return true;
+  },
+});
+
+/**
+ * A reset's code is about to be checked. The library counts wrong codes against the address, and past ten an hour refuses
+ * every one unread, so anybody could shut a person out of their own reset by typing nonsense for them. The right code
+ * clears that count first and always works; wrong ones go on being counted. Guessing isn't made easier by it: a code is
+ * one of 30^12 and lives ten minutes.
+ */
+export const resetCodeComing = internalMutation({
+  args: { email: v.string(), codeHash: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { email, codeHash }) => {
+    const code = await ctx.db
+      .query("authVerificationCodes")
+      .withIndex("code", (q) => q.eq("code", codeHash))
+      .unique();
+    if (!code || code.provider !== RESET_CODE_PROVIDER || code.expirationTime < Date.now()) return null;
+    if ((await ctx.db.get(code.accountId))?.providerAccountId !== email) return null;
+    const wrongOnes = await ctx.db
+      .query("authRateLimits")
+      .withIndex("identifier", (q) => q.eq("identifier", email))
+      .unique();
+    if (wrongOnes) await ctx.db.delete(wrongOnes._id);
     return null;
   },
 });

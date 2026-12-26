@@ -13,7 +13,8 @@
  * another person's attempts nor block their address:
  * - per IP, every sign-in POST but a token refresh (`ip_auth`, 500 an hour);
  * - per email address, by the form's flow (login 20 in 15 minutes, codes 10
- *   in 15 minutes, resets 5 an hour; convex/authRateLimit.ts).
+ *   in 15 minutes; convex/authRateLimit.ts), a reset's two steps apart
+ *   (src/lib/auth/authAttempt.ts).
  *
  * Both fail open: a sign-in shouldn't break because a count couldn't be made.
  */

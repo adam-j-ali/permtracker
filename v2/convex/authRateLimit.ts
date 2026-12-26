@@ -3,9 +3,11 @@
  *
  * Rate checks the site's server makes before a POST to /api/auth reaches
  * Convex Auth (src/lib/auth/authGate.ts): per IP and per email address, each
- * counted only with the server secret. Protects login, sign-up codes and
- * password resets from brute force; Convex Auth also limits failed passwords
- * and codes per account itself (10 an hour).
+ * counted only with the server secret. Protects login and sign-up codes from
+ * brute force; Convex Auth also limits failed passwords and codes per account
+ * itself (10 an hour). A reset isn't counted here since Dec 26 2026 (codeAsked
+ * in convex/users.ts counts it); "password_reset" stays for a site rolled back
+ * to a release from before that.
  *
  * SOC 2 CC6 — Logical Access Controls
  */

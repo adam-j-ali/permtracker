@@ -11,7 +11,8 @@ import { refuseLockedAccount } from "./lib/accountLock";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { recordError } from "./lib/errorRecording";
 import { validateUserName } from "./lib/nameValidation";
-import { codeFlowV, guardCodeFlows, needsCodePass, requireSignupPass } from "./lib/turnstilePass";
+import { codeFlowV, guardCodeFlows, hashPass, needsCodePass, requireSignupPass } from "./lib/turnstilePass";
+import { CODES_ASKED_OFTEN } from "./lib/authMailGate";
 import { noteResetOutcome } from "./lib/authOutcomes";
 import { countResetOutcomes } from "./lib/resetOutcomes";
 import { POLICY_CONSENT_VERSION, signupPolicyVersion } from "./lib/policyConsent";
@@ -326,8 +327,12 @@ function oneAddress(authorize: GuardedPassword["options"]["authorize"]): Guarded
         : addressed;
     if (needsCodePass(p)) {
       if (typeof p.email !== "string" || !isPlausibleEmail(p.email)) throw new ConvexError(BAD_ADDRESS);
-      await ctx.runMutation(internal.users.codeAsked, { email: p.email, flow: p.flow === "reset" ? "reset" : "email-verification" });
+      const taken: boolean = await ctx.runMutation(internal.users.codeAsked, { email: p.email, flow: p.flow === "reset" ? "reset" : "email-verification" });
+      if (!taken) throw new ConvexError(CODES_ASKED_OFTEN);
       return null;
+    }
+    if (p.flow === "reset-verification" && typeof p.email === "string" && typeof p.code === "string") {
+      await ctx.runMutation(internal.users.resetCodeComing, { email: p.email, codeHash: await hashPass(p.code) });
     }
     const result = await authorize(p, ctx);
     // Only after the library accepted the code and set the password: it throws otherwise.
