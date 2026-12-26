@@ -158,7 +158,7 @@ describe("the consulate's steps after its interview", () => {
     expect(CONSULATE_STEPS_OPEN).toBe(true);
     expect(timelineTextFields()).toContain("holdReason");
     expect(timelineTextFields(true, true, true, true, [], true, false)).not.toContain("holdReason");
-    expect(timelineTextFields(true, true, true, true, open, true, false).slice(-5)).toEqual([...open.map((f) => f.id), "holdReason"]);
+    expect(timelineTextFields(true, true, true, true, open, true, false, false).slice(-5)).toEqual([...open.map((f) => f.id), "holdReason"]);
     expect(save({ ...abroad, holdReason: "admin" }, [])).toMatchObject({ code: "hold-reason-held" });
     expect(save({ ...abroad, holdReason: null }, [])).toMatchObject({ ok: true });
   });
