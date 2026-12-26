@@ -50,6 +50,7 @@ import { cn } from "@/lib/utils";
 import { HOLD_REASONS } from "@convex/lib/holdReasons";
 import { shortDate } from "@convex/lib/months";
 import type { TimelineRoad } from "@convex/lib/timelineShareRoads";
+import { AFTER_CARD_DATES, AFTER_CARD_FIELDS, AFTER_CARD_FORMS, afterCardProblem, isAfterCard } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_DATES, ASYLUM_OFFICE_CHOICES, ASYLUM_OUTCOMES, asylumOrderProblem } from "@convex/lib/asylumTimeline";
 
 import {
@@ -96,6 +97,8 @@ import {
  * - A decision dated before its filing is refused on its screen, naming both days.
  * - Asylum (where `asylum` offers it) is a road of its own: four days, what the office decided and which office has it.
  *   Nothing else is asked, and there's no choice to be listed.
+ * - So is an I-751 or an N-400 shared on its own (where `afterCard` offers them): its days, its office, and the choice to be
+ *   listed. The two hold the same fields, so changing from one to the other starts it empty.
  * - The extras (an RFE, account updates, what the person did, a spouse's H-4) are one screen of choices; each one
  *   picked, or already holding an answer, gets its own screen.
  * - Every screen stays mounted and only the one on view shows, so the form keeps one state and one save. The bar
@@ -152,6 +155,13 @@ const BASES: readonly { id: Basis; label: string; note: string; picture: BoldPic
 ];
 /** The third group, where the form offers it. A case before an immigration judge has no asylum office steps to give. */
 const ASYLUM_BASIS = { id: "asylum", label: "Asylum", note: "Form I-589, with a USCIS asylum office", picture: "shield" } as const satisfies (typeof BASES)[number];
+/** The two forms after the green card, each a road of its own. */
+const AFTER_CARD_BASES: typeof BASES = AFTER_CARD_FORMS.map((f) => ({
+  id: f.id,
+  label: f.label,
+  note: `To ${f.what}`,
+  picture: f.id === "i751" ? "rings" : "certificate",
+}));
 const ROUTE_PICTURE: Record<string, BoldPictureName> = { adjustment: "card", consular: "globe" };
 /** Under each of an NIW or EB-1 timeline's three details: what the Privacy Policy promises about them. */
 const DETAIL_HELP = "Optional. It's shown only in totals, never with your dates.";
@@ -205,6 +215,20 @@ function planFor(form: TimelineInput, c: Context): Item[] {
       items.push(id === "asylumDecidedOn" ? { key: "asylumDecision", fields: [id, "asylumOutcome"], dates: [id] } : { key: id, fields: [id], dates: [id] });
     }
     return [...items, { key: "asylumOffice", fields: ["asylumOffice"] }, { key: "share", fields: ["public"] }];
+  }
+  if (isAfterCard(c.basis)) {
+    const day = (id: Field): Item => ({ key: id, fields: [id], dates: [id] });
+    const decision = ["afterApprovedOn", "afterDeniedOn"] as const;
+    return [
+      ...items,
+      day("afterFiledOn"),
+      day("afterBiometricsOn"),
+      day("afterInterviewOn"),
+      { key: "afterDecision", fields: decision, dates: decision },
+      ...(c.basis === "n400" ? [day("afterOathOn")] : []),
+      { key: "afterOffice", fields: ["afterOffice"] },
+      { key: "share", fields: ["public"] },
+    ];
   }
   items.push({ key: "category", fields: ["category"] });
   if (c.askRoute) items.push({ key: "route", fields: ["route"] });
@@ -294,6 +318,7 @@ export function TimelineQuestions({
   onCaseNumber,
   road = null,
   asylum = false,
+  afterCard = false,
   finish,
   beforeFinish,
   review,
@@ -308,6 +333,8 @@ export function TimelineQuestions({
   road?: TimelineRoad | null;
   /** Offer asylum beside a job and family. */
   asylum?: boolean;
+  /** Offer an I-751 and an N-400 on their own too. */
+  afterCard?: boolean;
   /** The form's own save (and remove) buttons, on the last screen. */
   finish: ReactNode;
   /** A box shown above the save (the account reader's yes). */
@@ -316,6 +343,7 @@ export function TimelineQuestions({
   review?: unknown;
 }) {
   const route = form.route === "consular" ? "consular" : "adjustment";
+  const offeredBases = [...BASES, ...(asylum ? [ASYLUM_BASIS] : []), ...(afterCard ? AFTER_CARD_BASES : [])];
   const [basisPick, setBasisPick] = useState<Basis | null>(null);
   const basis: Basis = road?.basis ?? basisPick ?? basisOf(form.category);
   const family = basis === "family";
@@ -404,6 +432,11 @@ export function TimelineQuestions({
       const problem = asylumOrderProblem(days);
       return problem && i.fields.includes(problem.field) ? problem.message : null;
     }
+    if (isAfterCard(basis)) {
+      const days = Object.fromEntries(AFTER_CARD_DATES.flatMap(({ id }) => (form[id] ? [[id, form[id]]] : [])));
+      const problem = afterCardProblem(days);
+      return problem && i.fields.includes(problem.field) ? problem.message : null;
+    }
     if (!i.pair) return null;
     const { filing, decision, words } = i.pair;
     const a = form[filing] as string | null | undefined;
@@ -484,7 +517,8 @@ export function TimelineQuestions({
   const pickBasis = (b: Basis) => {
     setBasisPick(b);
     // A category from the other road would be sent under this one's steps.
-    if (b === "asylum") set("category", "asylum");
+    if (isAfterCard(b) && form.category !== b) for (const f of AFTER_CARD_FIELDS) if (has(form, f)) set(f, null);
+    if (b === "asylum" || isAfterCard(b)) set("category", b);
     else if (form.category && basisOf(form.category) !== b) set("category", null);
     next(planFor(form, { ...ctx, basis: b, askCase: b === "employment" && onCaseNumber !== undefined }));
   };
@@ -515,7 +549,8 @@ export function TimelineQuestions({
   // ---- The screens ----
 
   const qid = (key: string) => `${uid}-q-${key}`;
-  const dateLabel = (id: string) => DATE_FIELDS.find((f) => f.id === id)?.label ?? NVC_DATES.find((f) => f.id === id)?.label ?? FIGURE_DATES.find((f) => f.id === id)?.label ?? ASYLUM_DATES.find((f) => f.id === id)?.label ?? id;
+  const formName = AFTER_CARD_FORMS.find((f) => f.id === basis)?.form;
+  const dateLabel = (id: string) => (id === "afterFiledOn" && formName ? `${formName} filed` : null) ?? AFTER_CARD_DATES.find((f) => f.id === id)?.label ?? DATE_FIELDS.find((f) => f.id === id)?.label ?? NVC_DATES.find((f) => f.id === id)?.label ?? FIGURE_DATES.find((f) => f.id === id)?.label ?? ASYLUM_DATES.find((f) => f.id === id)?.label ?? id;
 
   const choices = (
     key: string,
@@ -625,6 +660,7 @@ export function TimelineQuestions({
     petition: `When was your ${family ? "I-130" : "I-140"} filed, and when was it approved?`,
     i485: "When was your I-485 filed, and when was it approved?",
     eadAp: "When were your work permit and travel document approved?",
+    afterDecision: "When was it approved or denied?",
     arrival: "When did your passport come back, and when did you enter the US?",
   };
 
@@ -637,7 +673,13 @@ export function TimelineQuestions({
   /** A screen of days: one day under its own question, or a step's days stacked under one. */
   const daysScreen = (i: Item) => {
     const days = shownDates(i, form, said);
-    if ((i.dates ?? []).length === 1) return dayBlock(i, days[0]!, { big: true, first: true });
+    if ((i.dates ?? []).length === 1) {
+      return (
+        <>
+          {dayBlock(i, days[0]!, { big: true, first: true })} {item.key === i.key ? note : null}
+        </>
+      );
+    }
     return (
       <div role="group" aria-labelledby={qid(i.key)}>
         <p id={qid(i.key)} className={questionCls}>
@@ -660,8 +702,8 @@ export function TimelineQuestions({
       case "basis":
         return choices(
           "basis",
-          asylum ? "What is your case based on?" : "What is your green card based on?",
-          asylum ? [...BASES, ASYLUM_BASIS] : BASES,
+          afterCard ? "Which case are you sharing?" : asylum ? "What is your case based on?" : "What is your green card based on?",
+          offeredBases,
           basisPick ?? (form.category ? basisOf(form.category) : null),
           (b) => pickBasis(b as Basis),
           skipChip("Not sure", () => next()),
@@ -689,6 +731,8 @@ export function TimelineQuestions({
             {item.key === i.key ? note : null}
           </>
         );
+      case "afterOffice":
+        return menu("afterOffice", `Which USCIS office has the ${formName}?`, OFFICES.map((o) => ({ id: o.code, label: o.label })), "Not sure", "Your interview notice or a transfer notice names it. The public list doesn't show it.");
       case "asylumOffice":
         return menu("asylumOffice", "Which asylum office has the case?", ASYLUM_OFFICE_CHOICES, "Not sure", "The office's letters to you name it.");
       case "category":
@@ -978,6 +1022,8 @@ export function TimelineQuestions({
                       `long each step took, and how many cases ended each way. ${KEPT}`}
                   </KeepWhole>
                 </p>
+              ) : formName ? (
+                <ShowOnBoard form={form} set={set} kept={KEPT} formName={formName} />
               ) : (
                 <>
                   <Hints form={form} /> <ShowOnBoard form={form} set={set} kept={KEPT} />
@@ -1003,9 +1049,11 @@ export function TimelineQuestions({
     const day = (f: Field, name = dateLabel(f)) => row(name, dayOf(f), `${uid}-${f}`);
     switch (i.key) {
       case "basis":
-        return row("Based on", label([...BASES, ASYLUM_BASIS], basisPick ?? (form.category ? basisOf(form.category) : null)));
+        return row(formName ? "Form" : "Based on", label([...BASES, ASYLUM_BASIS, ...AFTER_CARD_BASES], basisPick ?? (form.category ? basisOf(form.category) : null)));
       case "asylumDecision":
         return [...day("asylumDecidedOn"), ...row("What the office decided", label(ASYLUM_OUTCOMES, form.asylumOutcome))];
+      case "afterOffice":
+        return row("USCIS office", OFFICES.find((o) => o.code === form.afterOffice)?.label, `${uid}-afterOffice`);
       case "asylumOffice":
         return row("Asylum office", label(ASYLUM_OFFICE_CHOICES, form.asylumOffice), `${uid}-asylumOffice`);
       case "category":

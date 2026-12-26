@@ -206,7 +206,7 @@ def main() -> int:
         "i539-visitor", "i539-l2", "i539-student-premium", "i539-student-regular", "opt-premium", "opt-regular", "opt-card",
         "stem-premium", "stem-regular", "stem-card", "i130-rfe-answer", "i129f", "o1-premium", "o1-regular", "i751", "n400",
         *(f"ead-{k}-{t}" for k in ("asylum", "tps", "parole") for t in ("first", "renewal", "card")),
-        "i751-interview", "n400-interview", "i821", "i821-bio", "i821d-first", "i821d-renewal", "i730", "wage-redetermination",
+        "i751-bio", "i751-interview", "i751-denied", "n400-bio", "n400-interview", "n400-approved", "n400-denied", "i821", "i821-bio", "i821d-bio", "i821d-first", "i821d-renewal", "i730", "wage-redetermination",
         "wage-director", "wage-balca", "cert-to-i140-eb2", "cert-to-i140-eb3", "i140-denied-niw", "i485-denied", "i130-interview",
         "hold-visa", "hold-documents-visa", "visa-passport"]
           and all(x["group"] == "side" for x in rs.SIDE_STEPS), "the side figures, in their group")
@@ -496,6 +496,14 @@ def main() -> int:
     check(rs.report_view([g("public-charge"), g("documents"), rep(), rep()], R)["results"]["holdReasons"] == {}
           and rs.report_view([g("public-charge"), g("public-charge"), g()], R)["results"]["holdReasons"] == {"public-charge": 2},
           "why the 221(g) shows from three 221(g)s, and a report that didn't say isn't counted")
+    said = lambda **x: rep(outcome="221g", **x)  # noqa: E731
+    refused = lambda ground: rep(outcome="refused", refusal_ground=ground)  # noqa: E731
+    few = rs.report_view([refused("214b"), refused("214b"), said(slip="blue", email_docs="yes"), said(slip="blue"), said(slip="pink")], R)["answers"]
+    check(few == {"days": 90, "grounds": {}, "slips": {}, "emailDocs": {}}, f"two answers of a kind say nothing: {few}")
+    more = rs.report_view([*[refused("214b")] * 3, {**refused("214b"), "category": "f1"}, refused("other"), said(slip="pink", email_docs="no"),
+                           *[said(slip="blue", email_docs="yes", resolved=d) for d in ("2026-11-04", None, None)]], R)["answers"]
+    check(more == {"days": 90, "grounds": {"214b": {"n": 4, "kinds": {rep()["category"]: 3}}}, "slips": {"blue": {"n": 3, "cleared": 1}},
+                   "emailDocs": {"yes": 3}}, f"a refusal's ground, a slip's colour and the emailed documents: {more}")
     moved = lambda who=None: rep(outcome="cancelled", interview=None, scheduled="2026-11-01", cancelled_by=who)  # noqa: E731
     check(rs.report_view([moved("consulate"), moved("me")], R)["moved"] == {"days": 90, "n": None, "byWho": {}}
           and rs.report_view([moved("consulate"), moved("consulate"), moved()], R)["moved"]
@@ -723,7 +731,7 @@ FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", 
 
 
 def report_fixtures() -> dict:
-    """Three consulates' reports, H-1B interviews on Nov 2 2026, as report_view stores them on Thursday Nov 5."""
+    """Four consulates' reports, H-1B interviews on Nov 2 2026, as report_view stores them on Thursday Nov 5."""
     day = dt.date(2026, 11, 5)
     rep = lambda **kw: {"post": "mumbai", "category": "h1b", "outcome": "issued", "interview": "2026-11-02",  # noqa: E731
                         "saved": "2026-11-05", **kw}
@@ -732,6 +740,8 @@ def report_fixtures() -> dict:
         "two": rs.report_view([rep(), rep(outcome="221g")], day),
         "three": rs.report_view([rep(), rep(outcome="221g"), rep()], day),
         "after": rs.report_view([finished(0), finished(1), finished(2), rep(outcome="waiting")], day),
+        "answers": rs.report_view([*[rep(outcome="refused", refusal_ground="214b")] * 3,
+                                   *[rep(outcome="221g", slip="blue", email_docs="yes", resolved=d) for d in ("2026-11-04", None, None)]], day),
     }
 
 

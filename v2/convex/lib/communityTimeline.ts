@@ -26,6 +26,19 @@
 
 import { USCIS_OFFICES, isCenter } from "../../src/lib/uscisOffices";
 import {
+  AFTER_CARD_DATES,
+  AFTER_CARD_FIELDS,
+  AFTER_CARD_FORMS,
+  AFTER_CARD_OFFICES,
+  AFTER_CARD_TIMELINES_OPEN,
+  afterCardDates,
+  afterCardProblem,
+  isAfterCard,
+  type AfterCardDateId,
+  type AfterCardField,
+  type AfterCardId,
+} from "./afterCardTimeline";
+import {
   ASYLUM_DATES,
   ASYLUM_FIELDS,
   ASYLUM_OFFICE_CHOICES,
@@ -38,8 +51,8 @@ import {
 import type { OfficeOutcome } from "./caseOutcomes";
 import { HOLD_REASONS, type HoldReasonId } from "./holdReasons";
 import { GREEN_CARD_FIELD_LABELS } from "./perm/greenCard";
-import { boundEnd } from "./months";
-import { MS_PER_DAY, dayNumber, daysBetweenOrNull, easternDay } from "./time";
+import { countable } from "./months";
+import { MS_PER_DAY, daysBetweenOrNull, easternDay } from "./time";
 
 /**
  * `perm` is false for a category that has no labor certification, so no PERM case number. `basis` keeps family-based
@@ -66,8 +79,14 @@ export const CATEGORIES = [
  */
 export const ASYLUM_CATEGORY = { id: "asylum", label: "Asylum (Form I-589)", perm: false, basis: "asylum" } as const;
 
+/**
+ * An I-751 or an N-400 shared on its own (./afterCardTimeline.ts), each a group of its own: what comes after the green card,
+ * so in no figure, list or count of the green card ones. A save takes one only while AFTER_CARD_TIMELINES_OPEN is on.
+ */
+const AFTER_CARD_CATEGORIES = AFTER_CARD_FORMS.map((f) => ({ id: f.id, label: f.label, perm: false as const, basis: f.id }));
+
 /** Every category a stored timeline can have, for a label or a basis. A green card form offers CATEGORIES. */
-export const ALL_CATEGORIES = [...CATEGORIES, ASYLUM_CATEGORY] as const;
+export const ALL_CATEGORIES = [...CATEGORIES, ASYLUM_CATEGORY, ...AFTER_CARD_CATEGORIES];
 export type CategoryId = (typeof ALL_CATEGORIES)[number]["id"];
 export type Basis = (typeof ALL_CATEGORIES)[number]["basis"];
 
@@ -80,7 +99,7 @@ export const basisOf = (category: string | null | undefined): Basis =>
   ALL_CATEGORIES.find((c) => c.id === category)?.basis ?? "employment";
 
 /** Whether a timeline is a green card one, employment or family: the only ones a green card list, count or export holds. */
-export const isGreenCardTimeline = (t: { category?: string | null }): boolean => basisOf(t.category) !== "asylum";
+export const isGreenCardTimeline = (t: { category?: string | null }): boolean => ["employment", "family"].includes(basisOf(t.category));
 
 /** Whether a category goes through PERM, so a timeline in it can carry a PERM case number. */
 export const isPermCategory = (id: string): boolean => CATEGORIES.some((c) => c.id === id && c.perm);
@@ -179,19 +198,26 @@ export function withoutStrayDetails(form: TimelineInput): TimelineInput {
 }
 
 /**
- * The form as it's posted: an asylum one with its own fields alone, and any other without them. A person who changed the
+ * The form as it's posted: an asylum one, an I-751 or an N-400 with its own fields alone, and any other without them. A person who changed the
  * road halfway sends nothing from the one they left. The server's rules drop the same (`validateTimeline`).
  */
 export function forItsGroup(form: TimelineInput): TimelineInput {
+  if (isAfterCard(form.category)) {
+    const out: TimelineInput = { category: form.category, public: form.public === true };
+    for (const k of afterCardFieldsOf(form.category)) if (form[k]) out[k] = form[k];
+    return out;
+  }
   if (basisOf(form.category) !== "asylum") {
     const out = { ...form };
-    for (const k of ASYLUM_FIELDS) delete out[k];
+    for (const k of [...ASYLUM_FIELDS, ...AFTER_CARD_FIELDS]) delete out[k];
     return out;
   }
   const out: TimelineInput = { category: ASYLUM_CATEGORY.id, public: false };
   for (const k of ASYLUM_FIELDS) if (form[k]) out[k] = form[k];
   return out;
 }
+
+const afterCardFieldsOf = (form: AfterCardId): AfterCardField[] => [...afterCardDates(form).map((d) => d.id), "afterOffice"];
 
 export const I140_CENTERS = [
   { id: "nebraska", label: "Nebraska Service Center" },
@@ -228,14 +254,14 @@ export function stepsFor(route: string, basis: Basis) {
 }
 
 /**
- * Dates that refine a step without being a step of their own, kept apart from DATE_FIELDS so the board draws the
- * same marks: the day premium was requested when it came after filing, the move to a field office, the card in
- * the mail.
+ * Dates that refine a step without being a step of their own, kept apart from DATE_FIELDS so no count reads one as a
+ * step: the day premium was requested when it came after filing, the move to a field office, the card in the mail. A
+ * listed row draws each it has, in days (`ROW_STEPS`).
  */
 export const DETAIL_DATES = [
-  { id: "premiumOn", label: "Premium processing requested, if it was after filing", routes: ["adjustment", "consular"] },
-  { id: "officeMovedOn", label: "Case moved to a field office", routes: ["adjustment"] },
-  { id: "cardArrivedOn", label: "Green card arrived in the mail", routes: ["adjustment"] },
+  { id: "premiumOn", label: "Premium processing requested, if it was after filing", short: "Premium asked for", routes: ["adjustment", "consular"] },
+  { id: "officeMovedOn", label: "Case moved to a field office", short: "Moved to a field office", routes: ["adjustment"] },
+  { id: "cardArrivedOn", label: "Green card arrived in the mail", short: "Card in the mail", routes: ["adjustment"] },
 ] as const;
 export type DetailDateId = (typeof DETAIL_DATES)[number]["id"];
 
@@ -526,6 +552,12 @@ export interface RfeEntry {
   respondedOn?: string;
   outcome?: RfeOutcomeId;
 }
+/**
+ * Whether a listed row says an RFE's days, counted like every other day on it. Off until the Privacy Policy's "Timelines You
+ * Share" names them (policy-covers-switches.test.ts). While off, a row says an RFE, its form and how it ended, never a day.
+ */
+export const RFE_DAYS_OPEN = false as boolean;
+
 /** RFEs a timeline keeps beyond its first (an RFE on the I-140 and another on the I-485, say). */
 export const MAX_MORE_RFES = 3;
 
@@ -689,6 +721,14 @@ export interface TimelineInput {
   asylumDecidedOn?: string | null;
   asylumOutcome?: string | null;
   asylumOffice?: string | null;
+  /** An I-751's or an N-400's own days and office (./afterCardTimeline.ts), kept only on one, while its switch is on. */
+  afterFiledOn?: string | null;
+  afterBiometricsOn?: string | null;
+  afterInterviewOn?: string | null;
+  afterApprovedOn?: string | null;
+  afterDeniedOn?: string | null;
+  afterOathOn?: string | null;
+  afterOffice?: string | null;
   public?: boolean | null;
 }
 
@@ -761,6 +801,14 @@ export interface TimelineFields {
   asylumOutcome?: OfficeOutcome;
   /** The asylum office, by the case form's id (src/lib/asylumOffices.ts), never the I-485's `fieldOffice`. */
   asylumOffice?: string;
+  afterFiledOn?: string;
+  afterBiometricsOn?: string;
+  afterInterviewOn?: string;
+  afterApprovedOn?: string;
+  afterDeniedOn?: string;
+  afterOathOn?: string;
+  /** The USCIS office that has an I-751 or an N-400, by USCIS's code, never the I-485's `fieldOffice`. */
+  afterOffice?: string;
   public: boolean;
 }
 
@@ -778,16 +826,16 @@ export const TIMELINE_TEXT_FIELDS = [
   "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome",
 ] as const satisfies readonly (keyof TimelineFields & keyof TimelineInput)[];
 
-export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | FigureDateId | WorkDetailField | AsylumField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
+export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId | FigureDateId | WorkDetailField | AsylumField | AfterCardField | "biometrics" | "interviewFor" | "interviewCovered" | "holdReason";
 
 /**
  * The text fields a save takes, an edit reads back and the HTTP layer narrows: TIMELINE_TEXT_FIELDS, and the National
  * Visa Center's steps, how biometrics went, who the interview was for, an NIW or EB-1 timeline's details, the figure dates and an asylum timeline's fields, each once its switch is on. The caller
  * passes the switch it imported, so a test can turn it.
  */
-export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN): readonly TimelineTextField[] {
-  if (!open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && !asylumOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
-  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : []), ...(asylumOpen ? ASYLUM_FIELDS : [])];
+export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, workOpen: boolean = WORK_DETAILS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN): readonly TimelineTextField[] {
+  if (!open && !biometricsOpen && !workOpen && !interviewForOpen && !coveredOpen && !asylumOpen && !afterCardOpen && figures.length === 0) return TIMELINE_TEXT_FIELDS;
+  return [...TIMELINE_TEXT_FIELDS, ...(open ? NVC_DATES.map((f) => f.id) : []), ...(biometricsOpen ? (["biometrics"] as const) : []), ...(interviewForOpen ? (["interviewFor"] as const) : []), ...(coveredOpen ? (["interviewCovered"] as const) : []), ...(workOpen ? WORK_DETAILS : []), ...figures.map((f) => f.id), ...(takesHoldReason(figures) ? (["holdReason"] as const) : []), ...(asylumOpen ? ASYLUM_FIELDS : []), ...(afterCardOpen ? AFTER_CARD_FIELDS : [])];
 }
 
 /** The choice fields, each checked against its own list. */
@@ -810,7 +858,8 @@ export type TimelineChoiceField =
   | "rfeReason"
   | "rfeOutcome"
   | "asylumOutcome"
-  | "asylumOffice";
+  | "asylumOffice"
+  | "afterOffice";
 
 /**
  * Why a timeline was refused, beside the English `message`, so a page in another language can word the same
@@ -863,6 +912,7 @@ export type TimelineProblem =
   | { code: "consulate-only"; field: FigureDateId | "holdReason" }
   | { code: "asylum-order"; field: AsylumDateId }
   | { code: "asylum-outcome-alone" }
+  | { code: "after-card-order"; field: AfterCardDateId }
   | { code: "nvc-order"; field: NvcDateId | "interviewOn" | "consularAdminProcessingOn" };
 
 export type ValidationResult =
@@ -904,7 +954,8 @@ export function isoToday(now: number = Date.now()): string {
  * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
  * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN, biometricsOpen: boolean = BIOMETRICS_OUTCOME_OPEN, papersOpen: boolean = PAPERS_OPEN, morePapersOpen: boolean = MORE_PAPERS_OPEN, statusPapersOpen: boolean = STATUS_PAPERS_OPEN, interviewForOpen: boolean = INTERVIEW_FOR_OPEN, figures: readonly FigureDate[] = figureDates(), coveredOpen: boolean = INTERVIEW_COVERED_OPEN, asylumOpen: boolean = ASYLUM_TIMELINES_OPEN, afterCardOpen: boolean = AFTER_CARD_TIMELINES_OPEN): ValidationResult {
+  if (afterCardOpen && isAfterCard(input.category)) return validateAfterCard(input, input.category, today);
   if (asylumOpen && input.category === ASYLUM_CATEGORY.id) return validateAsylum(input, today);
   const out: TimelineFields = { public: input.public === true };
 
@@ -1197,6 +1248,29 @@ function validateAsylum(input: TimelineInput, today: string): ValidationResult {
   }
   if (outcome !== undefined) out.asylumOutcome = outcome;
   if (office !== undefined) out.asylumOffice = office;
+  return { ok: true, value: out };
+}
+
+/**
+ * An I-751 or an N-400 shared on its own, built from its own fields and nothing else: whatever else was sent (a country, a
+ * green card date, an account update) is left behind. An oath sent on an I-751 is too: it has none.
+ */
+function validateAfterCard(input: TimelineInput, form: AfterCardId, today: string): ValidationResult {
+  const out: TimelineFields = { public: input.public === true, category: form };
+  const office = pick(AFTER_CARD_OFFICES, input.afterOffice);
+  if (office === null) return { ok: false, code: "choice", field: "afterOffice", message: "That USCIS office isn't one this form records." };
+  const dates = afterCardDates(form);
+  for (const { id } of dates) {
+    const on = isoOrUndefined(input[id], today);
+    if (on === null) return { ok: false, code: "date", message: "Enter each date as YYYY-MM-DD, from 2005 on and not in the future." };
+    if (on !== undefined) out[id] = on;
+  }
+  if (!dates.some(({ id }) => out[id] !== undefined)) {
+    return { ok: false, code: "no-dates", message: "Add at least one date to record a timeline." };
+  }
+  const problem = afterCardProblem(out);
+  if (problem) return { ok: false, code: "after-card-order", ...problem };
+  if (office !== undefined) out.afterOffice = office;
   return { ok: true, value: out };
 }
 
@@ -1680,6 +1754,15 @@ function h4Of(r: TimelineRecord, today: string): H4Summary | null {
   return { extensionDays, workPermitDays, together: workPermitDays !== null && h4EadRoute(r) === "with-i539" };
 }
 
+/** An RFE as a row says it: its days are counted from the row's start, null when not given, too new to show, or while RFE_DAYS_OPEN is off. */
+export interface RowRfe {
+  form: RfeFormId;
+  reason: RfeReasonId | null;
+  outcome: RfeOutcomeId | null;
+  issuedDay: number | null;
+  answeredDay: number | null;
+}
+
 export type BoardStartId = DateFieldId | "permFiledOn" | "permCertifiedOn";
 
 /** One row of the public board: no case number, no employer, no exact PERM date. */
@@ -1693,6 +1776,8 @@ export interface BoardRow {
   applicant: ApplicantId | null;
   /** Held or waived; null when not given. */
   interview: InterviewOutcomeId | null;
+  /** One interview for the I-130 and the I-485 (INTERVIEW_COVERED); null when not given, and until the interview shows. */
+  covered: InterviewCoveredId | null;
   /** How many times the person contacted someone, and the kinds in order; never the days. Null when none. */
   contacts: ContactsSummary | null;
   /** A spouse's H-4 papers, as durations; null when neither was approved. */
@@ -1708,12 +1793,12 @@ export interface BoardRow {
    * `day` counts from the PERM filing and `fromStart` from `start`, in DATE_FIELDS order; null when not reported,
    * earlier than it, or too new to show (`settled`). `month` only on the I-485, where it stands for the start's.
    */
-  stops: { id: DateFieldId | "permCertifiedOn" | FigureDateId; day: number | null; fromStart?: number | null; month: string | null }[];
+  stops: { id: DateFieldId | "permCertifiedOn" | DetailDateId | FigureDateId; day: number | null; fromStart?: number | null; month: string | null }[];
   /** True when the PERM half was found in DOL's record. */
   permVerified: boolean;
-  /** The first RFE; `rfes` holds every one. */
-  rfe: { form: RfeFormId; reason: RfeReasonId | null; outcome: RfeOutcomeId | null } | null;
-  rfes: { form: RfeFormId; reason: RfeReasonId | null; outcome: RfeOutcomeId | null }[];
+  /** The first RFE; `rfes` holds every one, but one whose day is too new to show (`settled`). */
+  rfe: RowRfe | null;
+  rfes: RowRfe[];
   /** The USCIS office's code, only when that office's own list is open; null otherwise. */
   office: string | null;
   /** The service center's code, only when enough shared timelines name it; null otherwise. */
@@ -1732,11 +1817,12 @@ const ROW_DATES = ["permFiledOn", "permCertifiedOn", ...DATE_FIELDS.map((f) => f
 type RowDate = (typeof ROW_DATES)[number];
 
 /**
- * Every day a board row draws: the road's, then a denial, an I-130's interview and the consulate's steps, under the same
- * rule as the rest (`settled`). Those are never a row's start or its month: each follows a filing, an interview or a visa.
+ * Every day a board row draws: the road's, then the days that refine a step (DETAIL_DATES), a denial, an I-130's
+ * interview and the consulate's steps, under the same rule as the rest (`settled`). Those are never a row's start or its
+ * month: each follows a filing, an interview or a visa.
  * The 221(g)'s reason is on no row.
  */
-const ROW_STEPS: readonly (RowDate | FigureDateId)[] = [...ROW_DATES, ...FIGURE_DATES.map((f) => f.id)];
+const ROW_STEPS: readonly (RowDate | DetailDateId | FigureDateId)[] = [...ROW_DATES, ...DETAIL_DATES.map((f) => f.id), ...FIGURE_DATES.map((f) => f.id)];
 type RowStep = (typeof ROW_STEPS)[number];
 type RowDates = Partial<Record<RowStep, string>>;
 
@@ -1751,10 +1837,6 @@ function monthOf(d: RowDates): RowDate | null {
   return ROW_DATES.reduce<RowDate | null>((a, id) => (d[id] && (!a || d[id]! < d[a]!) ? id : a), null);
 }
 
-/** Whether `iso` can be counted from `month`'s date by `today`: it would be past even had that date been its month's last day. */
-const countable = (monthDate: string, iso: string, today: string): boolean =>
-  dayNumber(boundEnd(monthDate.slice(0, 7))) - 1 + dayNumber(iso) - dayNumber(monthDate) <= dayNumber(today);
-
 /**
  * A timeline as a public row may draw it on `today` (an Eastern day). Every reader of a list may work the row back to a
  * date, so (Privacy Policy: a list never shows an exact one):
@@ -1762,7 +1844,8 @@ const countable = (monthDate: string, iso: string, today: string): boolean =>
  *   than today, so a step shows once it would be past had the month's date been its last day (`countable`).
  * - A date held back is left out with nothing in its place. A mark ("recent") would say the step was known the day it
  *   appeared, and its days, shown later, would then count back from that day. What a held date implies goes with it: the
- *   interview's result, an RFE's end, an account update.
+ *   interview's result and what it covered, premium asked for after filing, an RFE's end, an account update. An RFE
+ *   whose own day is held is left out whole, and one whose answer is held says neither the answer nor how it ended.
  * - A denied case draws no green card, whatever else was saved.
  * - THE ONE CASE LEFT: a timeline already listed when its I-485 is added. The row's month changes once, from the
  *   start's to the I-485's, and someone who kept both has two months and the days between them. One shared in its own
@@ -1770,7 +1853,7 @@ const countable = (monthDate: string, iso: string, today: string): boolean =>
  *   its row: one that vanished the day the I-485 was added would date the edit.
  */
 function settled(raw: TimelineRecord, today: string): { row: TimelineRecord; dates: RowDates; month: RowDate | null } {
-  const r = deniedIn(raw) ? { ...raw, greenCardOn: undefined } : raw;
+  const r = deniedIn(raw) ? { ...raw, greenCardOn: undefined, cardArrivedOn: undefined } : raw;
   const given = r as unknown as RowDates;
   const dates: RowDates = Object.fromEntries(ROW_STEPS.flatMap((id) => (given[id] ? [[id, given[id]]] : [])));
   let month = monthOf(dates);
@@ -1783,13 +1866,26 @@ function settled(raw: TimelineRecord, today: string): { row: TimelineRecord; dat
   for (const id of ROW_STEPS) if (dates[id] && !shows(dates[id]!)) delete dates[id];
   const held = (id: RowStep) => given[id] !== undefined && dates[id] === undefined;
   const ends = { i140: ["i140ApprovedOn", "i140DeniedOn"], i485: ["greenCardOn", "i485DeniedOn"] } as const;
-  const ended = (form: RfeFormId, outcome: RfeOutcomeId | undefined) => (ends[form].some(held) ? undefined : outcome);
+  const tooNew = (iso: string | undefined) => iso !== undefined && !shows(iso);
+  const rfes = rfesOf(r)
+    .filter((e) => !tooNew(e.issuedOn))
+    .map((e) => ({
+      ...e,
+      respondedOn: tooNew(e.respondedOn) ? undefined : e.respondedOn,
+      outcome: tooNew(e.respondedOn) || ends[e.form].some(held) ? undefined : e.outcome,
+    }));
   const row: TimelineRecord = {
     ...r,
     ...Object.fromEntries(ROW_STEPS.map((id) => [id, dates[id]])),
     interview: held("interviewOn") ? undefined : r.interview,
-    rfeOutcome: r.rfeForm ? ended(r.rfeForm, r.rfeOutcome) : r.rfeOutcome,
-    moreRfes: r.moreRfes?.map((e) => ({ ...e, outcome: ended(e.form, e.outcome) })),
+    interviewCovered: held("interviewOn") ? undefined : r.interviewCovered,
+    premium: held("premiumOn") ? undefined : r.premium,
+    rfeForm: rfes[0]?.form,
+    rfeReason: rfes[0]?.reason,
+    rfeIssuedOn: rfes[0]?.issuedOn,
+    rfeRespondedOn: rfes[0]?.respondedOn,
+    rfeOutcome: rfes[0]?.outcome,
+    moreRfes: rfes.length > 1 ? rfes.slice(1) : undefined,
     accountEvents: r.accountEvents?.filter((e) => shows(e.on)),
   };
   return { row, dates, month };
@@ -1810,14 +1906,11 @@ export function waitsForMonth(r: TimelineRecord, today: string = easternDay()): 
   return on !== null && !countable(on, on, today);
 }
 
-/** A listed timeline as its row says it, for the counts that read it one by one: nothing held back, nor a day no row draws. */
+/** A listed timeline as its row says it, for the counts that read it one by one: nothing held back. */
 export function asListed(r: TimelineRecord, today: string = easternDay()): TimelineRecord {
   const { row } = settled(r, today);
   return {
     ...row,
-    officeMovedOn: undefined,
-    cardArrivedOn: undefined,
-    interviewCovered: r.interviewOn && !row.interviewOn ? undefined : r.interviewCovered,
     biometrics: r.biometricsOn && !row.biometricsOn ? undefined : r.biometrics,
   };
 }
@@ -1830,14 +1923,15 @@ export const TIMELINE_LAG =
  * `showOffice`, `showCenter`: the caller has checked that enough shared timelines name this row's office or center.
  * `figures`: the days with a rule of their own that join the row, each while its switch is on.
  */
-export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay(), figures: readonly FigureDate[] = figureDates()): BoardRow {
+export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter = false, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN): BoardRow {
   const { row: r, dates, month } = settled(raw, today);
   const origin = dates.permFiledOn ?? null;
   // Most people here never had a PERM: their days count from the first date they gave.
   const first = origin ? "permFiledOn" : monthOf({ ...dates, i485FiledOn: undefined });
   const startId = !origin && dates.i485FiledOn && (!first || dates.i485FiledOn < dates[first]!) ? "i485FiledOn" : first;
   const monthFor = (id: RowStep) => (id === month ? dates[id]!.slice(0, 7) : null);
-  const rfes = rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null }));
+  const from = startId ? dates[startId] : undefined;
+  const rfes = rfesOf(r).map((e) => ({ form: e.form, reason: e.reason ?? null, outcome: e.outcome ?? null, ...rfeDays(e, from, rfeDaysOpen) }));
   return {
     filedMonth: origin ? monthFor("permFiledOn") : null,
     category: r.category ?? null,
@@ -1845,12 +1939,13 @@ export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter =
     route: r.route ?? null,
     applicant: r.applicant ?? null,
     interview: r.interview ?? null,
+    covered: r.interviewCovered ?? null,
     contacts: contactsOf(r),
     h4: h4Of(r, today),
     premium: r.premium ?? null,
     start: startId ? { id: startId, month: monthFor(startId) } : null,
-    stops: [...ROW_DATES, ...rowFigures(r, dates, figures)].filter((id) => id !== "permFiledOn").map((id) => {
-      const fromStart = daysOnward(startId ? dates[startId] : undefined, dates[id]);
+    stops: [...ROW_DATES, ...rowExtras(r, dates, figures)].filter((id) => id !== "permFiledOn").map((id) => {
+      const fromStart = daysOnward(from, dates[id]);
       return { id, day: origin ? fromStart : null, fromStart, month: id === startId ? null : monthFor(id) };
     }),
     permVerified: Boolean(dates.permFiledOn && dates.permCertifiedOn),
@@ -1862,9 +1957,16 @@ export function toBoardRow(raw: TimelineRecord, showOffice = false, showCenter =
   };
 }
 
-/** The days with a rule of their own a row draws: the consulate's on every case abroad, any other where it shows. */
-const rowFigures = (r: TimelineRecord, dates: RowDates, open: readonly FigureDate[]): FigureDateId[] =>
-  open.filter((f) => (f.kind === "consulate" ? r.route === "consular" : dates[f.id] !== undefined)).map((f) => f.id);
+const rfeDays = (e: RfeEntry, from: string | undefined, open: boolean) => ({
+  issuedDay: open ? daysOnward(from, e.issuedOn) : null,
+  answeredDay: open ? daysOnward(from, e.respondedOn) : null,
+});
+
+/** The days past the road's own a row draws: the consulate's on every case abroad, any other where it shows. */
+const rowExtras = (r: TimelineRecord, dates: RowDates, open: readonly FigureDate[]): (DetailDateId | FigureDateId)[] => [
+  ...DETAIL_DATES.filter((f) => dates[f.id] !== undefined).map((f) => f.id),
+  ...open.filter((f) => (f.kind === "consulate" ? r.route === "consular" : dates[f.id] !== undefined)).map((f) => f.id),
+];
 
 /** The month a row gives, its start's or the I-485's; "" for none. */
 const givenMonth = (r: BoardRow | OfficeRow): string => r.filedMonth ?? ("start" in r ? (r.start?.month ?? r.stops.find((s) => s.month)?.month) : null) ?? "";
@@ -1933,6 +2035,7 @@ export interface OfficeRow {
   country: CountryId | null;
   applicant: ApplicantId | null;
   interview: InterviewOutcomeId | null;
+  covered: InterviewCoveredId | null;
   contacts: ContactsSummary | null;
   h4: H4Summary | null;
   /**
@@ -1940,14 +2043,14 @@ export interface OfficeRow {
    * or with no I-485 to count from. `month` is always null: months here beside the board's days would date the person.
    */
   stops: { id: OfficeStopId; day: number | null; month: null }[];
-  /** A denial or an I-130's interview, in days from the I-485 filing; only what the row shows. Its own list, as the table's columns are `stops`. */
-  figures: { id: FigureDateId; day: number }[];
-  /** An RFE on the I-485, and how it ended; null when none was reported. */
-  rfe: { outcome: RfeOutcomeId | null } | null;
+  /** The other days the row has (premium asked for, the move to an office, the card's arrival, a denial, an I-130's interview), from the I-485 filing. Their own list, as the table's columns are `stops`. */
+  figures: { id: DetailDateId | FigureDateId; day: number }[];
+  /** An RFE on the I-485, how it ended and, while RFE_DAYS_OPEN is on, its days from the I-485 filing; null when none was reported or its day is too new. */
+  rfe: Pick<RowRfe, "outcome" | "issuedDay" | "answeredDay"> | null;
   updates: UpdatesSummary | null;
 }
 
-export function toOfficeRow(raw: TimelineRecord, today: string = easternDay(), figures: readonly FigureDate[] = figureDates()): OfficeRow {
+export function toOfficeRow(raw: TimelineRecord, today: string = easternDay(), figures: readonly FigureDate[] = figureDates(), rfeDaysOpen: boolean = RFE_DAYS_OPEN): OfficeRow {
   const { row: r, dates } = settled(raw, today);
   const origin = dates.i485FiledOn ?? null;
   return {
@@ -1956,14 +2059,15 @@ export function toOfficeRow(raw: TimelineRecord, today: string = easternDay(), f
     country: r.country ?? null,
     applicant: r.applicant ?? null,
     interview: r.interview ?? null,
+    covered: r.interviewCovered ?? null,
     contacts: contactsOf(r),
     h4: h4Of(r, today),
     stops: OFFICE_STOPS.map((id) => ({ id, day: daysOnward(origin ?? undefined, dates[id]), month: null })),
-    figures: rowFigures({ ...r, route: "adjustment" }, dates, figures).flatMap((id) => {
+    figures: rowExtras({ ...r, route: "adjustment" }, dates, figures).flatMap((id) => {
       const day = daysOnward(origin ?? undefined, dates[id]);
       return day === null ? [] : [{ id, day }];
     }),
-    rfe: ((e) => (e ? { outcome: e.outcome ?? null } : null))(rfesOf(r).find((e) => e.form === "i485")),
+    rfe: ((e) => (e ? { outcome: e.outcome ?? null, ...rfeDays(e, origin ?? undefined, rfeDaysOpen) } : null))(rfesOf(r).find((e) => e.form === "i485")),
     updates: updatesOf(r, origin),
   };
 }
@@ -1982,7 +2086,9 @@ export function reviewFlags(r: TimelineRecord & { caseNumber?: string; permCheck
   const bio = gap(r.i485FiledOn, r.biometricsOn);
   if (bio !== null && bio < 0) flags.push("Biometrics is dated before the I-485 filing.");
   if (r.caseNumber && r.permCheckedAt !== undefined && !r.permFiledOn) flags.push("DOL's record has no case with this number.");
-  const typed = [...DATE_FIELDS, ...ASYLUM_DATES].map((f) => r[f.id]).filter((x): x is string => typeof x === "string");
+  const afterCard = gap(r.afterFiledOn, r.afterApprovedOn);
+  if (afterCard !== null && afterCard < 30) flags.push(`The approval is dated ${afterCard} days after the filing.`);
+  const typed = [...DATE_FIELDS, ...ASYLUM_DATES, ...AFTER_CARD_DATES].map((f) => r[f.id]).filter((x): x is string => typeof x === "string");
   if (typed.length >= 3 && new Set(typed).size === 1) flags.push("Every date is the same day.");
   for (const code of typedCodes(r.accountEvents)) flags.push(`A typed code: ${code}.`);
   const events = r.accountEvents ?? [];
@@ -2071,7 +2177,7 @@ export function formHints(f: TimelineInput): string[] {
 
 /** How many self-reported dates two timelines share: the same step on the same day. Two or more is worth a look. */
 export function sharedDates(a: TimelineRecord, b: TimelineRecord): number {
-  return [...DATE_FIELDS, ...ASYLUM_DATES].filter((f) => a[f.id] !== undefined && a[f.id] === b[f.id]).length;
+  return [...DATE_FIELDS, ...ASYLUM_DATES, ...AFTER_CARD_DATES].filter((f) => a[f.id] !== undefined && a[f.id] === b[f.id]).length;
 }
 
 /** The stages the case page draws, in order, with whether anyone reported each. */

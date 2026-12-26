@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { queryStatic } from "@/lib/convexStatic";
 
+import { AFTER_CARD_TIMELINES_OPEN } from "@convex/lib/afterCardTimeline";
 import { ASYLUM_TIMELINES_OPEN } from "@convex/lib/asylumTimeline";
 import { api } from "@convex/_generated/api";
 import { I130ByFilingMonth } from "@/components/community/I130ByFilingMonth";
@@ -300,7 +301,7 @@ export default async function GreenCardTimelinesPage() {
           </h2>{" "}
           <p className="text-base leading-relaxed text-soft">
             <KeepWhole>
-              {`Waiting on ${ASYLUM_TIMELINES_OPEN ? "an I-140, an I-485 or an asylum case (I-589)" : "an I-140 or an I-485"}? Add your dates. It takes a minute, with no account and no case ` +
+              {`Waiting on ${ASYLUM_TIMELINES_OPEN ? `an I-140, an I-485${AFTER_CARD_TIMELINES_OPEN ? ", an I-751, an N-400" : ""} or an asylum case (I-589)` : "an I-140 or an I-485"}? Add your dates. It takes a minute, with no account and no case ` +
                 "number, and we check each timeline before it counts."}
             </KeepWhole>
           </p>{" "}

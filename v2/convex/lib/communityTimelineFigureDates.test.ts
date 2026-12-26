@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { checkTimeline } from "./communityTimelineNvc";
-import { CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, FIGURE_DATES, I130_INTERVIEW_OPEN, deniedIn, figureDates, figureDatesFor, timelineTextFields, toBoardRow, toOfficeRow, validateTimeline, workDetailsRow, type TimelineInput, type TimelineRecord } from "./communityTimeline";
+import { CONSULATE_STEPS_OPEN, DENIED_DATES_OPEN, FIGURE_DATES, I130_INTERVIEW_OPEN, RFE_DAYS_OPEN, deniedIn, figureDates, figureDatesFor, timelineTextFields, toBoardRow, toOfficeRow, validateTimeline, workDetailsRow, type TimelineInput, type TimelineRecord } from "./communityTimeline";
 
 const TODAY = "2026-12-24";
 const save = (input: TimelineInput, open = figureDates(true, true)) =>
@@ -74,6 +74,69 @@ describe("a listed row with a denial or an I-130's interview", () => {
     expect(toOfficeRow(r, "2025-09-21")).toMatchObject({ figures: [], rfe: { outcome: null } });
     expect(drawn(r, "2025-09-22")).toEqual([["i485FiledOn", 0], ["i485DeniedOn", 234]]);
     expect(toBoardRow(r, false, false, "2025-09-22").rfe?.outcome).toBe("denied");
+  });
+});
+
+describe("the days that refine a step, on a listed row", () => {
+  const rec = {
+    public: true, updatedAt: 0, category: "f2a", route: "adjustment", premium: true, i140FiledOn: "2025-01-10", i485FiledOn: "2025-01-10",
+    premiumOn: "2025-03-01", officeMovedOn: "2025-04-01", interviewOn: "2025-06-02", interview: "held", interviewCovered: "both",
+    greenCardOn: "2025-06-20", cardArrivedOn: "2025-07-01",
+  } as unknown as TimelineRecord;
+  const extra = (day: string) => toBoardRow(rec, false, false, day).stops.flatMap((s) => (["premiumOn", "officeMovedOn", "cardArrivedOn"].includes(s.id) ? [[s.id, s.fromStart]] : []));
+
+  it("shows each as days on both lists, with what the interview covered", () => {
+    expect(extra(TODAY)).toEqual([["premiumOn", 50], ["officeMovedOn", 81], ["cardArrivedOn", 172]]);
+    expect(toBoardRow(rec, false, false, TODAY)).toMatchObject({ covered: "both", premium: true });
+    expect(toOfficeRow(rec, TODAY)).toMatchObject({ covered: "both", figures: [{ id: "premiumOn", day: 50 }, { id: "officeMovedOn", day: 81 }, { id: "cardArrivedOn", day: 172 }] });
+    expect(JSON.stringify([toBoardRow(rec, true, true, TODAY), toOfficeRow(rec, TODAY)])).not.toMatch(/20\d\d-\d\d-\d\d/);
+  });
+
+  it("holds each back while the row's month could date it, with what it implies", () => {
+    // 50 days after January 31, 2025 is March 22; the interview, at 143, is June 23.
+    expect(extra("2025-03-21")).toEqual([]);
+    expect(toBoardRow(rec, false, false, "2025-03-21")).toMatchObject({ covered: null, premium: null });
+    expect(extra("2025-03-22")).toEqual([["premiumOn", 50]]);
+    expect(toBoardRow(rec, false, false, "2025-06-22").covered).toBeNull();
+    expect(toBoardRow(rec, false, false, "2025-06-23").covered).toBe("both");
+  });
+});
+
+describe("an RFE's days, on a listed row", () => {
+  const rec = {
+    public: true, updatedAt: 0, category: "eb2", route: "adjustment", i140FiledOn: "2025-01-10", i485FiledOn: "2025-01-10",
+    rfeForm: "i140", rfeIssuedOn: "2025-03-01", rfeRespondedOn: "2025-04-01", rfeOutcome: "approved",
+    moreRfes: [{ form: "i485", reason: "medical", issuedOn: "2025-06-02", respondedOn: "2025-06-20", outcome: "approved" }],
+  } as unknown as TimelineRecord;
+  const rfes = (day: string, open = true) => toBoardRow(rec, false, false, day, undefined, open).rfes.map((e) => [e.form, e.issuedDay, e.answeredDay, e.outcome]);
+
+  it("says no day on either list while the switch is off, and still the RFE and how it ended", () => {
+    expect(RFE_DAYS_OPEN).toBe(false);
+    expect(rfes(TODAY, RFE_DAYS_OPEN)).toEqual([["i140", null, null, "approved"], ["i485", null, null, "approved"]]);
+    expect(toBoardRow(rec, false, false, TODAY).rfe).toEqual({ form: "i140", reason: null, outcome: "approved", issuedDay: null, answeredDay: null });
+    expect(toOfficeRow(rec, TODAY).rfe).toEqual({ outcome: "approved", issuedDay: null, answeredDay: null });
+  });
+
+  it("shows each as days on both lists once it's on, never a date", () => {
+    expect(rfes(TODAY)).toEqual([["i140", 50, 81, "approved"], ["i485", 143, 161, "approved"]]);
+    expect(toOfficeRow(rec, TODAY, undefined, true).rfe).toEqual({ outcome: "approved", issuedDay: 143, answeredDay: 161 });
+    expect(JSON.stringify([toBoardRow(rec, true, true, TODAY, undefined, true), toOfficeRow(rec, TODAY, undefined, true)])).not.toMatch(/20\d\d-\d\d-\d\d/);
+  });
+
+  it("leaves out an RFE too new to show, and an answer too new with how it ended", () => {
+    // Counted from January 31, 2025: day 50 is March 22, 81 April 22, 143 June 23, 161 July 11.
+    expect(rfes("2025-03-21")).toEqual([]);
+    expect(toBoardRow(rec, false, false, "2025-03-21").rfe).toBeNull();
+    expect(rfes("2025-03-22")).toEqual([["i140", 50, null, null]]);
+    expect(rfes("2025-06-22")).toEqual([["i140", 50, 81, "approved"]]);
+    expect(toOfficeRow(rec, "2025-06-22").rfe).toBeNull();
+    expect(rfes("2025-07-10")[1]).toEqual(["i485", 143, null, null]);
+    expect(rfes("2025-07-11")[1]).toEqual(["i485", 143, 161, "approved"]);
+  });
+
+  it("keeps an RFE with no day, saying none", () => {
+    const bare = { ...rec, rfeIssuedOn: undefined, rfeRespondedOn: undefined, moreRfes: undefined } as TimelineRecord;
+    expect(toBoardRow(bare, false, false, TODAY).rfes).toEqual([{ form: "i140", reason: null, outcome: "approved", issuedDay: null, answeredDay: null }]);
   });
 });
 
