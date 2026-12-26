@@ -397,7 +397,7 @@ export default async function AboutPage() {
                 <ul className="pb-2 sm:mt-2 sm:pb-0">
                   {group.pages.map((p) => (
                     <li key={p.href}>
-                      <Link href={p.href} className={`${LINK} flex min-h-11 items-center leading-snug`}>
+                      <Link href={p.href} className={`${LINK} flex min-h-11 items-center py-1.5 leading-snug`}>
                         {keepWhole(p.name)}
                       </Link>{" "}
                     </li>
@@ -419,7 +419,7 @@ export default async function AboutPage() {
         <div className="mt-10">
           <SourcePages />
         </div>{" "}
-        <div className="mt-12 grid grid-cols-1 items-stretch gap-4 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1.9fr)_auto_minmax(0,0.75fr)_auto_minmax(0,0.95fr)]">
+        <div className="mt-12 grid grid-cols-1 items-stretch gap-4 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1.9fr)_auto_minmax(0,0.75fr)_auto_minmax(0,0.95fr)]">
           <PhoneFold
             phoneOnly
             title={
@@ -431,7 +431,7 @@ export default async function AboutPage() {
               </span>
             }
           >
-            <ul className="grid grid-cols-1 gap-3 max-sm:mt-2 sm:grid-cols-2 [&>*]:min-w-0">
+            <ul className="grid grid-cols-1 gap-3 max-sm:mt-2 sm:grid-cols-2 lg:max-xl:grid-cols-4 [&>*]:min-w-0">
               {SOURCE_AGENCIES.map((a) => (
                 <Fragment key={a.key}>
                   <li className="flex gap-3 border-2 border-border bg-tint p-3">
@@ -446,8 +446,8 @@ export default async function AboutPage() {
             </ul>
           </PhoneFold>{" "}
           <span aria-hidden="true" className="grid place-items-center py-1">
-            <ArrowRightIcon className="hidden size-8 lg:block" weight="bold" />
-            <ArrowDownIcon className="size-8 lg:hidden" weight="bold" />
+            <ArrowRightIcon className="hidden size-8 xl:block" weight="bold" />
+            <ArrowDownIcon className="size-8 xl:hidden" weight="bold" />
           </span>{" "}
           <div className="dark grid content-center border-2 p-5 shadow-hard border-black bg-[#141414] text-foreground">
             <span className="block font-heading text-xl font-bold text-primary-text">PERM Tracker</span>{" "}
@@ -457,10 +457,10 @@ export default async function AboutPage() {
             </span>
           </div>{" "}
           <span aria-hidden="true" className="grid place-items-center py-1">
-            <ArrowRightIcon className="hidden size-8 lg:block" weight="bold" />
-            <ArrowDownIcon className="size-8 lg:hidden" weight="bold" />
+            <ArrowRightIcon className="hidden size-8 xl:block" weight="bold" />
+            <ArrowDownIcon className="size-8 xl:hidden" weight="bold" />
           </span>{" "}
-          <ul className="grid grid-cols-1 content-center gap-2 sm:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
+          <ul className="grid grid-cols-1 content-center gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-1 [&>*]:min-w-0">
             {PAGES.map((pg) => (
               <Fragment key={pg.href}>
                 <li>
@@ -571,15 +571,15 @@ export default async function AboutPage() {
         </ul>{" "}
         <p className="mt-8 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Writing a story? Figures and pictures you can use are on{" "}
-          <Link href="/press" className="link inline-flex min-h-11 items-center">
+          <Link href="/press" className="link relative after:absolute after:inset-x-0 after:-inset-y-2.5">
             the press page
           </Link>
           . Something wrong here?{" "}
-          <Link href="/contact" className="link inline-flex min-h-11 items-center">
+          <Link href="/contact" className="link relative after:absolute after:inset-x-0 after:-inset-y-2.5">
             Tell us
           </Link>{" "}
           and it goes on{" "}
-          <Link href="/changelog/corrections" className="link inline-flex min-h-11 items-center">
+          <Link href="/changelog/corrections" className="link relative after:absolute after:inset-x-0 after:-inset-y-2.5">
             the public corrections list
           </Link>
           .
