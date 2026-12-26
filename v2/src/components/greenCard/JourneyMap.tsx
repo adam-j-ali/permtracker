@@ -63,6 +63,7 @@ export function RoadStations({
   names = true,
   mine = true,
   flag = mine,
+  onPick,
 }: {
   steps: readonly { key: string; name: string; state: LaneState }[];
   label: string;
@@ -71,6 +72,8 @@ export function RoadStations({
   mine?: boolean;
   /** "You're here" over the station: off in a short card, whose own line says where it is. */
   flag?: boolean;
+  /** Makes each station a button that goes to its step: the case form's road. */
+  onPick?: (key: string) => void;
 }): ReactNode {
   return (
     <ol aria-label={label} className={cn("flex items-start", flag ? "pt-9" : "pt-2", className)}>
@@ -84,9 +87,18 @@ export function RoadStations({
           <li
             key={s.key}
             aria-current={here ? "step" : undefined}
-            className="relative flex min-w-0 flex-1 flex-col items-center text-center"
+            className={cn("relative flex min-w-0 flex-1 flex-col items-center text-center", onPick && "group/stop min-h-11")}
           >
             {" "}
+            {onPick ? (
+              <button
+                type="button"
+                onClick={() => onPick(s.key)}
+                className="absolute inset-0 z-[2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <span className="sr-only">{`Go to ${s.name}`}</span>
+              </button>
+            ) : null}{" "}
             {flagged ? (
               <span
                 aria-hidden="true"
@@ -117,6 +129,7 @@ export function RoadStations({
                 s.state === "now" && "shadow-[3px_3px_0_var(--foreground)]",
                 s.state === "stopped" && "bg-data-bad text-white",
                 s.state === "ahead" && "bg-card text-muted-foreground",
+                onPick && "transition-transform group-hover/stop:-translate-y-0.5",
               )}
             >
               {s.state === "done" ? <CheckIcon weight="bold" className="size-4" /> : s.state === "stopped" ? <XIcon weight="bold" className="size-4" /> : i + 1}
@@ -131,6 +144,7 @@ export function RoadStations({
                     : s.state === "now"
                       ? "font-bold text-foreground max-sm:sr-only"
                       : "hidden text-muted-foreground sm:block",
+                onPick && "group-hover/stop:underline",
               )}
             >
               <KeepWhole>{s.name}</KeepWhole>
