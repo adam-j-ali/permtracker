@@ -572,11 +572,11 @@ function LineStrip({ histogram, front, you }: { histogram: Array<{ month: string
   }, [histogram]);
   if (bars.length === 0) return null;
   const max = Math.max(...bars.map((b) => b.people), 1);
-  const H = 180;
-  const PAD = { l: 8, r: 8, t: 12, b: 32 };
+  const H = 150;
+  const PAD = { l: 0, r: 0, t: 12, b: 2 };
   const first = bars[0]!.label;
   const last = bars[bars.length - 1]!.label;
-  const draw = (W: number, font: number, id: string, box: string) => {
+  const draw = (W: number, id: string, box: string) => {
     const bw = (W - PAD.l - PAD.r) / bars.length;
     return (
         <svg viewBox={`0 0 ${W} ${H}`} className={`w-full text-foreground ${box}`} role="img" aria-labelledby={id}>
@@ -604,8 +604,6 @@ function LineStrip({ histogram, front, you }: { histogram: Array<{ month: string
             );
           })}
           <line x1={PAD.l} x2={W - PAD.r} y1={H - PAD.b} y2={H - PAD.b} className="stroke-foreground" strokeWidth={2} />
-          <text x={PAD.l} y={H - 8} fontSize={font} className="fill-foreground">{`${formatMonth(first)} `}</text>
-          <text x={W - PAD.r} y={H - 8} fontSize={font} textAnchor="end" className="fill-foreground font-bold">{`You: ${formatMonth(you.slice(0, 7))} `}</text>
         </svg>
     );
   };
@@ -616,8 +614,13 @@ function LineStrip({ histogram, front, you }: { histogram: Array<{ month: string
         People ahead of you by priority date, from the bulletin&apos;s cutoff ({formatAsOf(front)}) to yours.
       </p>{" "}
       <ChartTips label="People ahead by priority-date month" className="@container mt-4">
-        {draw(300, 14, `${titleId}-phone`, "@[34rem]:hidden")}{" "}
-        {draw(620, 16, titleId, "hidden @[34rem]:block")}
+        {draw(300, `${titleId}-phone`, "@[34rem]:hidden")}{" "}
+        {draw(620, titleId, "hidden @[34rem]:block")}{" "}
+        {/* Page text, so it keeps its size however small the drawing gets, and wraps where both don't fit. */}
+        <p aria-hidden="true" className="mt-2 flex flex-wrap justify-between gap-x-4 text-sm">
+          <span>{formatMonth(first)}</span>{" "}
+          <span className="ml-auto font-bold">You: {formatMonth(you.slice(0, 7))}</span>
+        </p>
       </ChartTips>
     </div>
   );
