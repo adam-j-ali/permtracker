@@ -40,6 +40,7 @@ import { softFail } from "@/lib/softRead";
 import { SOURCE_AGENCIES, type AgencyKey } from "@/lib/sourceAgencies";
 import { getSampleMeta } from "@/lib/db/uscisSample";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { BoldPicture } from "@/components/ui/bold-picture";
 import { PagePicture } from "@/components/ui/page-picture";
 import { PhoneFold } from "@/components/ui/phone-fold";
 import { ListPages } from "@/components/ui/list-pages";
@@ -207,7 +208,9 @@ export default async function PressPage() {
                     className="block h-auto w-full border-b-2 border-border"
                     priority={i === 0}
                   />
-                ) : null}{" "}
+                ) : (
+                  <BoldPicture name="shield" className="aspect-[1200/630] border-b-2 border-border [&_img]:h-full [&_img]:object-contain" />
+                )}{" "}
                 <span className="block p-4">
                   <span className="block font-heading text-lg font-bold group-hover:underline group-hover:decoration-primary group-hover:decoration-2 group-hover:underline-offset-4">
                     {t.name}
