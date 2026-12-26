@@ -127,7 +127,7 @@ def test_pages_and_answer() -> None:
 
 
 if __name__ == "__main__":
-    for t in (test_sources, test_doc, test_questions, test_first_model_with_search, test_others_and_figures, test_pages_and_answer):
+    for t in (test_sources, test_doc, test_questions, test_first_model_with_search, test_others_and_figures, test_named_and_weeks, test_pages_and_answer):
         t()
     print(f"{len(failures)} failure(s)")
     sys.exit(1 if failures else 0)
