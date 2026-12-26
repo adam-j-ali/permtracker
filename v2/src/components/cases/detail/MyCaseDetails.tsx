@@ -42,7 +42,8 @@ import { RoadStepEstimate } from "./RoadStepEstimate";
 import { PlaceStepsForCase } from "./PlaceStepsForCase";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { AfterVisaNote } from "./AfterVisaNote";
-import { CardMailNote } from "./CardMailNote";
+import { CardMailNote, CardTracking } from "./CardMailNote";
+import { StepWordsNote } from "./StepWordsNote";
 import { DolStepNow, dolStepStatus } from "./DolStepNow";
 import { PwdReviewNote } from "./PwdReviewNote";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
@@ -1458,6 +1459,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
     if (!clock || clock.error || !clock.applyOn) {
       return (
         <>
+          {step.state === "now" && caseData ? <StepWordsNote caseData={caseData} className="mt-3" /> : null}{" "}
           {feeAtUscis ? <SavedFactAsk uses={["asylumFee"]} className="mt-3" /> : null}{" "}
           {court ? <div className="mt-3">{court}</div> : null}
         </>
@@ -1537,6 +1539,12 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   if (step.key === "o1Period" && step.state !== "ahead" && caseData) return <O1PeriodNote caseData={caseData} className="mt-3" />;
   // An OPT road's period: the unemployment days used and left, the day it ends, a STEM extension's reports, the cap-gap.
   if (step.key === "optPeriod" && step.state !== "ahead" && caseData) return <OptPeriodNote caseData={caseData} className="mt-3" />;
+  // An approved work permit still in the mail: the pages that follow the card.
+  if ((step.key === "optCard" || step.key === "h4Card") && step.state === "now") return <CardTracking className="mt-3 text-base" />;
+  // A K-1's green card before the I-485 is in: that it can be filed.
+  if (step.key === "k1GreenCard" && step.state === "now" && caseData && !valueOf("i485FilingDate") && !valueOf("i485ReceiptNumber")) {
+    return <StepWordsNote caseData={caseData} className="mt-3" />;
+  }
   // A TPS or DACA road's pending work permit and decision, or the naturalization step the person is at: USCIS's posted
   // time, from the step's own filing.
   if ((OWN_ROAD_ESTIMATED_STEPS as ReadonlySet<string>).has(step.key) && step.state === "now" && caseData) {
@@ -1586,7 +1594,12 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
   // A green card road's pending petition (a family road's I-130, else the I-140): when it's likely decided, by the one
   // rule the home and the timeline read.
   if (step.key === "petition" && step.state === "now" && caseData) {
-    return <RoadStepEstimate caseData={caseData} step={caseData.caseBasis === "family" ? "i130" : "i140"} className="mt-3" />;
+    return (
+      <>
+        <RoadStepEstimate caseData={caseData} step={caseData.caseBasis === "family" ? "i130" : "i140"} className="mt-3" />{" "}
+        <StepWordsNote caseData={caseData} className="mt-3" />
+      </>
+    );
   }
   // No path picked yet: which one it is stays the person's to say, beside their other facts.
   if (step.key === "undecided" && step.state === "now") {
@@ -1609,6 +1622,7 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
       <div className="mt-3 space-y-2">
         {denied && caseData ? <I485DeniedNote caseData={caseData} /> : null}{" "}
         {pending ? <RoadStepEstimate caseData={caseData} step="i485" /> : null}{" "}
+        {pending ? <StepWordsNote caseData={caseData} /> : null}{" "}
         {pending ? (
           <details className="group/fold border-2 border-border">
             <summary className="flex min-h-11 cursor-pointer items-center px-3 text-base font-semibold gap-1.5">
@@ -1637,7 +1651,8 @@ function StepFacts({ step, caseData }: { step: MyRoadStep; caseData?: Record<str
       </div>
     );
   }
-  return null;
+  // Any other step nothing dates (the oath, a K-1's visa and entry): what it waits on, and the page that says so.
+  return step.state === "now" && caseData ? <StepWordsNote caseData={caseData} className="mt-3" /> : null;
 }
 
 // Two to a row only where a date fits on one line ("Apr 14, 2026" broke after its comma on a phone).

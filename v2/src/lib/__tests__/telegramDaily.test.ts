@@ -88,8 +88,8 @@ describe("the day message's parts", () => {
   });
 
   it("names the newest whole day for a part read once a day, and says when today's come (Dec 8 2026)", () => {
-    // DOL's LCA and H-2 decisions are checked once, before 7 AM, so they count to the DOL day before; the sample's
-    // USCIS decisions load overnight. At 8 PM each said "none today", which read as a day with nothing.
+    // DOL's LCA and H-2 decisions are checked once, before 7 AM, so they count to the DOL day before; a USCIS day is
+    // whole once its cases have been checked again. At 8 PM each said "none today", which read as a day with nothing.
     const parts = composeDailyParts({ ...inputs, lcaDay: "2026-12-06", seasonalDay: "2026-12-06", uscisDay: "2026-12-06" });
     const byPart = Object.fromEntries(parts.map((p) => [p.part, p]));
     expect(byPart.lca!.lines[0]).toBe("Sunday, December 6: 1,242 applications decided: 1,200 certified, 30 denied, 12 withdrawn.");
@@ -97,7 +97,7 @@ describe("the day message's parts", () => {
     expect(byPart.lca!.empty).toBe(false);
     expect(byPart.seasonal!.lines[0]).toMatch(/^Sunday, December 6: /);
     expect(byPart.uscis!.lines[0]).toBe("3 decisions dated Sunday, December 6: 2 approved, 1 denied.");
-    expect(byPart.uscis!.lines.at(-1)).toBe("Today's come tomorrow.");
+    expect(byPart.uscis!.lines.at(-1)).toBe("Later days are still filling in.");
   });
 
   it("keeps today's words when the counts are today's", () => {

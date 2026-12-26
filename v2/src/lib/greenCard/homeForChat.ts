@@ -285,6 +285,7 @@ export async function readHomeForChat(token: string): Promise<Record<string, unk
     consulate: post && scheduling ? { name: scheduling.name, readings: scheduling.readings[post.kind] ?? [], pausedSince: scheduling.pausedSince } : null,
     nvc: nvc?.readings ?? null,
     inquiries: inquiries.filter((s): s is StepInquiry => s !== null),
+    partial: true,
     today,
   });
   if (!home || home.road.length === 0) return { page: PAGE, note: "Nothing saved draws a road yet. Link the home page, where a case or receipt number can be added." };

@@ -5,7 +5,7 @@ const reads = vi.hoisted(() => ({
   getProcessingTimes: vi.fn(),
   getPermLine: vi.fn(),
   getDayDecisions: vi.fn(),
-  getDecisionDays: vi.fn(),
+  getWholeDecisionDay: vi.fn(),
   getLcaDayReading: vi.fn(),
   getNewestBulletin: vi.fn(),
   listPolicyNotices: vi.fn(),
@@ -14,7 +14,7 @@ const reads = vi.hoisted(() => ({
 vi.mock("@/lib/db/changes", () => ({ getChangeDay: reads.getChangeDay }));
 vi.mock("@/lib/db/processingTimes", () => ({ getProcessingTimes: reads.getProcessingTimes }));
 vi.mock("@/lib/db/permLine", () => ({ getPermLine: reads.getPermLine }));
-vi.mock("@/lib/db/uscisDecisions", () => ({ getDayDecisions: reads.getDayDecisions, getDecisionDays: reads.getDecisionDays }));
+vi.mock("@/lib/db/uscisDecisions", () => ({ getDayDecisions: reads.getDayDecisions, getWholeDecisionDay: reads.getWholeDecisionDay }));
 vi.mock("@/lib/db/bulletin", () => ({ getNewestBulletin: reads.getNewestBulletin }));
 vi.mock("@/lib/db/policyNotices", () => ({ listPolicyNotices: reads.listPolicyNotices }));
 vi.mock("@/lib/db/uscisSample", () => ({ getBlockReceivedSpans: reads.getBlockReceivedSpans }));
@@ -34,7 +34,7 @@ beforeEach(() => {
   reads.getDayDecisions.mockResolvedValue([
     { receipt: "IOE0000000001", grp: "approved", status: "Case Was Approved", form: "I-485" },
   ]);
-  reads.getDecisionDays.mockResolvedValue([]);
+  reads.getWholeDecisionDay.mockResolvedValue("2020-01-02");
   reads.getLcaDayReading.mockImplementation(async (d: string) => ({ day: d, certified: 0, denied: 0, withdrawn: 0, read: true }));
   reads.getNewestBulletin.mockResolvedValue({ month: "2026-12", finalAction: {} });
   reads.listPolicyNotices.mockResolvedValue([]);
@@ -95,9 +95,9 @@ describe("POST /api/telegram-daily", () => {
     }
   });
 
-  it("gives H-2 its newest whole day, and USCIS its newest day with decisions, when today's aren't read yet", async () => {
-    // A morning's H-2 moves are the working day before's decisions: the DOL day before. The sample's USCIS decisions
-    // load overnight.
+  it("gives H-2 its newest whole day, and USCIS its newest fully counted day, when today's aren't read yet", async () => {
+    // A morning's H-2 moves are the working day before's decisions: the DOL day before. A USCIS day is whole
+    // once its cases have been checked again.
     const h2Move = { program: "seasonal", caseNumber: "H-300-00000-000000", fromStatus: "IN PROCESS", toStatus: "DENIED", filingDate: null };
     let calls = 0;
     reads.getChangeDay.mockImplementation(async () => {
@@ -106,7 +106,6 @@ describe("POST /api/telegram-daily", () => {
         ? { changes: [], byProgram: { perm: 0, pwd: 0, lca: 0, seasonal: 0 } }
         : { changes: [h2Move], byProgram: { perm: 0, pwd: 0, lca: 0, seasonal: 1 } };
     });
-    reads.getDecisionDays.mockResolvedValue(["2020-01-02"]);
     reads.getDayDecisions.mockImplementation(async (d: string) =>
       d === "2020-01-02" ? [{ receipt: "IOE0000000001", grp: "approved", status: "Case Was Approved", form: "I-485" }] : [],
     );
@@ -115,7 +114,7 @@ describe("POST /api/telegram-daily", () => {
     expect(byPart.seasonal!.text).toMatch(/[A-Z][a-z]+day, [A-Z][a-z]+ \d+: 1 application decided: 1 denied/);
     expect(byPart.seasonal!.text).toMatch(/Today's come tomorrow/);
     expect(byPart.uscis!.text).toMatch(/1 decision dated Thursday, January 2: 1 approved/);
-    expect(byPart.uscis!.text).toMatch(/Today's come tomorrow/);
+    expect(byPart.uscis!.text).toMatch(/Later days are still filling in/);
   });
 
   it("answers what it could read when one reading fails, and names the part it couldn't", async () => {

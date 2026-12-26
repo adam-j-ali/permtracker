@@ -9,6 +9,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { H1bWaitNote } from "./H1bWaitNote";
+import { H2WaitNote } from "./H2WaitNote";
 import { FilingDeniedNote } from "./FilingDeniedNote";
 import { PremiumNote } from "./PremiumNote";
 import { WorkVisaRfe } from "./WorkVisaRfe";
@@ -218,9 +219,13 @@ export function WorkVisaOverview({ caseId, kind, caseData, today, premiumOpen = 
         </p>{" "}
         {kind === "h1b" ? (
           <div className="mt-3">
-            <H1bWaitNote today={today} caseData={caseData as Record<string, unknown>} premiumKept={premiumOpen} />
+            <H1bWaitNote today={today} caseData={visaCase as Record<string, unknown>} premiumKept={premiumOpen} />
           </div>
-        ) : null}{" "}
+        ) : (
+          <div className="mt-3 empty:hidden">
+            <H2WaitNote caseId={caseId} today={today} caseData={visaCase as Record<string, unknown>} />
+          </div>
+        )}{" "}
         {ahead.length === 0 ? (
           <p className="mt-3 text-soft">
             {keepWhole("Nothing ahead yet. Add the case's dates and each filing window, end date and limit shows here.")}{" "}

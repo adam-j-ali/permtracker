@@ -105,6 +105,8 @@ export interface HomeInput {
    */
   allCases?: readonly HomeCaseInput[];
   /** Today, "YYYY-MM-DD" Eastern. */
+  /** The case came without its personal-only facts (ForecastInput.partial). */
+  partial?: boolean;
   today: string;
 }
 
@@ -406,7 +408,7 @@ const POSTED_STEP: Readonly<Record<string, EstimateStep>> = {
   dacaBiometrics: "i821d", dacaDecision: "i821d", dacaWorkPermit: "dacaEad",
   n400Biometrics: "n400", n400Interview: "n400", n400Decision: "n400",
   i751Biometrics: "i751", i751Interview: "i751", i751Decision: "i751",
-  o1Decision: "o1", optDecision: "opt", h4Decision: "h4", h4StayDecision: "h4Stay", k1Decision: "k1",
+  o1Decision: "o1", optDecision: "opt", h4Decision: "h4", h4StayDecision: "h4Stay", k1Decision: "k1", k1GreenCard: "i485",
 };
 
 /**
@@ -477,7 +479,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   const ctx: CompareContext = { plan: input.plan, stepFigures, today: input.today };
   const forecast =
     main && !sample
-      ? homeForecast({ main: main.c, road, corpus: input.corpus, plan: input.plan, stepFigures, line: input.line, consulate: input.consulate, nvc: input.nvc, today: input.today })
+      ? homeForecast({ main: main.c, road, corpus: input.corpus, plan: input.plan, stepFigures, line: input.line, consulate: input.consulate, nvc: input.nvc, partial: input.partial, today: input.today })
       : null;
   // A road stopped by a denial goes no further until the denial is undone: no step after it is next, dated or not.
   const stopped = road.some((s) => s.state === "stopped");

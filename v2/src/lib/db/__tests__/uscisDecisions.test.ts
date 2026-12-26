@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * A decision's day is the one USCIS's own notice gives (decided_on). Rows loaded before that column was filled have
- * none yet, and the nightly redate fills them; until it does, those rows keep the day the sample saw them, so the page
- * is right before, during and after the fill (Dec 7 2026: 16,072 of Dec 5's rows were still unfilled at 2 PM).
+ * A decision's day is the one USCIS's own notice gives (decided_on). A change just loaded has none until its notice is
+ * read, and no day counts it until then: counted on the day the sample saw it, 10,027 approvals stood on Dec 24 2026, a
+ * day USCIS was closed, of which it had dated 57.
  */
 vi.mock("server-only", () => ({}));
 vi.mock("react", async (orig) => ({ ...(await orig<object>()), cache: <T>(f: T) => f }));
 const rows = vi.fn();
-vi.mock("../client", () => ({ rows }));
+const one = vi.fn();
+vi.mock("../client", () => ({ rows, one }));
+vi.mock("../uscisMonthly", () => ({ getUscisMonthly: async () => null }));
 const getBlockReceivedSpans = vi.fn();
 vi.mock("../uscisSample", () => ({ getBlockReceivedSpans }));
 
@@ -25,27 +27,28 @@ afterEach(() => {
 });
 
 describe("getDayDecisions", () => {
-  it("reads a day's decisions by USCIS's own date, and by the day seen where no date is stored yet", async () => {
+  it("reads a day's decisions by USCIS's own date, and counts none whose date hasn't been read", async () => {
     // Arrange
     rows.mockResolvedValueOnce([{ receipt: "R1", from_grp: "waiting", grp: "approved", status: "Case Was Approved", form: "I-140" }]);
     // Act
     const got = await getDayDecisions("2026-12-05");
     // Assert
     const [sql, args] = rows.mock.calls.at(-1)!;
-    expect(sql).toMatch(/\(decided_on = \? OR \(decided_on IS NULL AND on_day = \?\)\)/);
-    expect(args.slice(0, 2)).toEqual(["2026-12-05", "2026-12-05"]);
+    expect(sql).toMatch(/WHERE decided_on = \? AND/);
+    expect(sql).not.toMatch(/on_day/);
+    expect(args[0]).toBe("2026-12-05");
     expect(got).toEqual([{ receipt: "R1", grp: "approved", status: "Case Was Approved", form: "I-140" }]);
   });
 });
 
 describe("getDecisionDays", () => {
-  it("lists the days from both: USCIS's dates, and the days seen of rows not yet dated", async () => {
+  it("lists the days USCIS dated a decision, never a day the sample only saw one", async () => {
     rows.mockResolvedValueOnce([{ d: "2026-12-06" }, { d: "2026-12-05" }]);
     const got = await getDecisionDays();
     const [sql, args] = rows.mock.calls.at(-1)!;
     // Each calendar day asked of the index once: never a read of every event of three weeks.
     expect(sql).toMatch(/EXISTS \(SELECT 1 FROM uscis_sample_events WHERE decided_on = days\.d\)/);
-    expect(sql).toMatch(/on_day = days\.d AND decided_on IS NULL/);
+    expect(sql).not.toMatch(/on_day/);
     expect(sql).not.toMatch(/GROUP BY|>=/);
     expect(args).toHaveLength(23);
     expect(got).toEqual(["2026-12-06", "2026-12-05"]);
@@ -57,6 +60,29 @@ describe("getDecisionDays", () => {
  * so its reads are kept in the copy: read per request, they held the main database's two readers while the employer
  * pages' reads queued past their deadline. A new Eastern day still lists at once.
  */
+describe("getWholeDecisionDay", () => {
+  const doc = (settled: string) => ({ json: JSON.stringify({ form: "", from: "2026-12-01", to: "2026-12-24", settled, months: { "2026-12": Array.from({ length: 24 }, () => [1, 1]) } }) });
+  const days = ["2026-12-24", "2026-12-23", "2026-12-22", "2026-12-21", "2026-12-20", "2026-12-19", "2026-12-18", "2026-12-17", "2026-12-16"];
+
+  it("is the newest working day that's fully counted, past the listed seven when the checks run behind", async () => {
+    rows.mockResolvedValue(days.map((d) => ({ d })));
+    one.mockResolvedValue(doc("2026-12-19"));
+    expect(await decisions.getWholeDecisionDay()).toBe("2026-12-18");
+    decisions.forgetDecisions();
+    one.mockResolvedValue(doc("2026-12-16"));
+    expect(await decisions.getWholeDecisionDay()).toBe("2026-12-16");
+  });
+
+  it("is no day when none is known to be whole", async () => {
+    rows.mockResolvedValue(days.map((d) => ({ d })));
+    one.mockResolvedValue(null);
+    expect(await decisions.getWholeDecisionDay()).toBeNull();
+    decisions.forgetDecisions();
+    one.mockResolvedValue(doc("2026-12-01"));
+    expect(await decisions.getWholeDecisionDay()).toBeNull();
+  });
+});
+
 describe("the page's reads, kept in this copy", () => {
   it("reads the listed days once, and again as soon as the Eastern day turns", async () => {
     // Arrange: 11:55 PM Eastern on Dec 15

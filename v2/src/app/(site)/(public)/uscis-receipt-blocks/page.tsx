@@ -373,14 +373,14 @@ export default async function UscisReceiptBlocksPage() {
           <>
             {moved && movesDoc ? (
               <section id="moved-day" className="mt-12 max-sm:mt-0 scroll-mt-24" aria-labelledby="moved-title">
-                <SectionFold headingId="moved-title" title={`What moved on ${movedOn}`} line={`${formatInt(movesDoc.total)} cases changed status, block by block.`}>
+                <SectionFold headingId="moved-title" title={`New in our sample on ${movedOn}`} line={`${formatInt(movesDoc.total)} cases had a new status, block by block.`}>
                 <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                  {`The sample saw ${formatInt(movesDoc.total)} cases change status that day, in ${formatInt(moved.rows.length + movesDoc.more)} blocks. ${
+                  {`The sample found a new status on ${formatInt(movesDoc.total)} cases that day, in ${formatInt(moved.rows.length + movesDoc.more)} blocks. USCIS may have made the change a few days before. ${
                     movedAt ? `Counted ${checkedLabel(movedAt)}, once the day was whole. ` : ""
                   }Each bar shows what they changed to.`}
                 </p>{" "}
-                <ChartTips label={`Every case the sample saw change status on ${movedOn}`} className="mt-4 max-w-3xl">
-                  <BlockMixBar mix={moved.mix} label={`Every case the sample saw change status on ${movedOn}`} />
+                <ChartTips label={`Every case the sample found with a new status on ${movedOn}`} className="mt-4 max-w-3xl">
+                  <BlockMixBar mix={moved.mix} label={`Every case the sample found with a new status on ${movedOn}`} />
                 </ChartTips>{" "}
                 <ul className="mt-2 flex max-w-3xl flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Key">
                   {moved.mix.groups.map((g) => (

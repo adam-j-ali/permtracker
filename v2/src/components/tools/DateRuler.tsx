@@ -104,7 +104,7 @@ export function DateRuler({
       <div aria-hidden="true" className="relative mt-4 h-10 border-input border">
         {ready ? (
           <>
-            <div className="absolute inset-y-0 left-0 bg-foreground" style={{ width: `${todayPct ?? 0}%` }} />
+            <div className="absolute inset-y-0 left-0 bg-chart-blue" style={{ width: `${todayPct ?? 0}%` }} />
             <div
               className="absolute inset-y-0 right-0 bg-primary"
               style={{ width: `${todayPct === null ? 100 : 100 - todayPct}%` }}

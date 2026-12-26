@@ -46,6 +46,7 @@ import {
   decisionsFormFields,
   decisionsHref,
   goneDay,
+  listedDays,
   openingDay,
   monthsNewestFirst,
   pickDecisions,
@@ -121,12 +122,13 @@ function Choice({ href, picked, children }: { href: string; picked: boolean; chi
 /** Everything that reads the day's decisions: streamed behind the page's own skeleton (DecisionsShell.tsx). */
 async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }) {
   const q = await searchParams;
-  const [days, overTime] = await Promise.all([
+  const [read, overTime] = await Promise.all([
     getDecisionDays(),
     getFormDecisions(EVERY_FORM).catch(softFail("uscisDecisions.overTime", null)),
   ]);
   const finished = overTime?.days ? settledThrough(overTime.days) : null;
-  const opens = openingDay(days, finished);
+  const opens = openingDay(read, finished);
+  const days = listedDays(read, opens);
   const ask = readDecisionsAsk(q, days, opens);
   const gone = goneDay(q, days);
   const [rows, spans, weekdays, weeks, countedForms, moves, rfe, letters] = await Promise.all([
@@ -202,6 +204,9 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
                   </Link>
                 ) : null}
               </p>
+            ) : finished && ask.day === opens && days[0]! > finished ? (
+              // Opened days back with no reason given, the page reads as out of date.
+              <p className="mt-2 max-w-2xl text-base">The newest workday that&apos;s fully counted. Later days are still filling in.</p>
             ) : null}{" "}
             <ul className="mt-3 grid grid-cols-1 gap-2 min-[380px]:grid-cols-3 sm:gap-3 [&>*]:min-w-0">
               {TILES.map((t) => {
