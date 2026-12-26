@@ -96,7 +96,7 @@ interface TimelineCaseData extends GreenCardDates {
 interface TimelineGridProps {
   cases: TimelineCaseData[];
   timeRange: number;
-  /** Dynamic row height based on case count (48-80px) */
+  /** Dynamic row height based on case count (52-80px) */
   rowHeight?: number;
   /** Callback when case name is clicked (navigate to detail) */
   onCaseNameClick?: (caseId: string) => void;
@@ -113,7 +113,7 @@ interface TimelineGridProps {
 export function TimelineGrid({
   cases,
   timeRange,
-  rowHeight = 48,
+  rowHeight = 52,
   onCaseNameClick,
   onRowClick,
   start: fitted = null,

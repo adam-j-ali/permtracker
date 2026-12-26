@@ -28,7 +28,7 @@ export function DecisionsByYear({ months, from, through, className }: { months: 
       label: `FY${y.fy}`,
       value: y.total,
       partial: filling,
-      tip: [`FY${y.fy}${filling ? " so far" : ""}`, `${formatInt(y.total)} decided`, ...short(y.uncounted), "Tap for its months"].join("\n"),
+      tip: [`FY${y.fy}${filling ? " so far" : ""}`, `${formatInt(y.total)} decided`, ...short(y.uncounted), "Open it for its months"].join("\n"),
     };
   });
   const most = columns.reduce((a, c, i) => (c.value > columns[a]!.value ? i : a), 0);

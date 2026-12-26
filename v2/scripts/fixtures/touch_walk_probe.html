@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Probe</title>
+<style>
+body{margin:0;font:16px/1.4 sans-serif}main{padding:16px}section{margin:0 0 220px}
+.bars{display:flex;align-items:flex-end;height:160px;gap:4px;border-bottom:2px solid}.bars>div{flex:1;background:#8c8}
+.chart-tip{position:absolute;background:#111;color:#fff;padding:8px 12px;z-index:9;pointer-events:none;width:max-content}
+.chart-tip span{display:block}td,th{padding:8px 24px;white-space:nowrap;text-align:left}.wide{overflow-x:auto}.pin{position:sticky;left:0}
+</style></head><body><main>
+<h1>Probe</h1>
+<section><h2>good chart</h2><div class="chart-tips" data-kind="good"><div class="bars"></div></div></section>
+<section><h2>tip cut</h2><div style="overflow:hidden;position:relative"><div class="chart-tips" data-kind="cut" style="position:relative"><div class="bars"></div></div></div></section>
+<section><h2>tip silent</h2><div class="chart-tips" data-kind="silent"><div class="bars"></div></div></section>
+<section><h2>lift</h2><div class="chart-tips" data-kind="lift"><div class="bars"></div></div></section>
+<section><h2>other words</h2><div class="chart-tips" data-kind="other"><div class="bars"></div></div></section>
+<section><h2>chart scrolls</h2><div class="wide"><div style="width:900px"><div class="chart-tips" data-kind="good"><div class="bars"></div></div></div></div></section>
+<section><h2>see through</h2><div class="wide"><table><tr><th class="pin">Day</th><th>Accounts made</th><th>Cases saved</th><th>Alerts confirmed</th><th>Page views</th></tr><tr><td class="pin" style="background:#fff">Mon</td><td>1</td><td>2</td><td>3</td><td>4</td></tr></table></div></section>
+<section><h2>good table</h2><div class="wide"><table><tr><th class="pin" style="background:#fff">Day</th><th>Accounts made</th><th>Cases saved</th><th>Alerts confirmed</th><th>Page views</th></tr></table></div></section>
+<section><h2>overlap</h2><p style="margin:0">One line of words here</p><p style="margin:-20px 0 0">Another line over it</p></section>
+<section><h2>covered, so no overlap</h2><p style="margin:0">Hidden words here now</p><p style="margin:-24px 0 0;background:#fff;position:relative">Words on their own ground</p></section>
+<section><h2>layer</h2><button aria-expanded="false" aria-haspopup="menu" id="open">Open the menu</button><div id="menu" hidden style="position:absolute;left:120px;width:400px;background:#fff;border:1px solid">A menu wider than its room</div></section>
+</main><script>
+for (const box of document.querySelectorAll(".chart-tips")) {
+  const bars = box.querySelector(".bars"), kind = box.dataset.kind;
+  [40, 90, 60, 100, 70, 30].forEach((h, i) => { const d = document.createElement("div"); d.style.height = h + "%"; d.dataset.tip = "Day " + (i + 1) + "\n" + h + " decided"; bars.append(d); });
+  let tip = null;
+  const show = (mark, words) => {
+    tip?.remove(); tip = document.createElement("div"); tip.className = "chart-tip";
+    for (const w of (words ?? mark.dataset.tip).split("\n")) { const s = document.createElement("span"); s.textContent = w; tip.append(s); }
+    const cut = kind === "cut"; (cut ? box : document.body).append(tip);
+    const r = mark.getBoundingClientRect(), o = cut ? box.getBoundingClientRect() : { left: -scrollX, top: -scrollY };
+    const left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, (r.left + r.right) / 2 - tip.offsetWidth / 2));
+    tip.style.left = left - o.left + "px"; tip.style.top = r.top - tip.offsetHeight - 10 - o.top + "px";
+  };
+  if (kind === "silent") continue;
+  bars.addEventListener("pointerdown", (e) => show(e.target, kind === "other" ? "Day 9\n0 decided" : undefined));
+  if (kind === "lift") bars.addEventListener("pointerup", () => show(bars.children[0], "Day 1\n40 decided, again"));
+  box.addEventListener("keydown", (e) => { if (e.key === "Escape") { tip?.remove(); tip = null; } });
+}
+const b = document.getElementById("open"), m = document.getElementById("menu");
+b.onclick = () => { m.hidden = !m.hidden; b.setAttribute("aria-expanded", String(!m.hidden)); };
+</script></body></html>
