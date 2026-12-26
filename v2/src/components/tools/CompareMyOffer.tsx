@@ -125,7 +125,7 @@ export function CompareMyOffer({ occupations, states }: Props) {
   }
 
   return (
-    <div className="object p-5 sm:p-8">
+    <div className="ph-no-capture object p-5 sm:p-8" data-ph-no-capture>
       <form onSubmit={run} className="grid grid-cols-1 gap-5 [&>*]:min-w-0 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor={ids.soc} className={label}>Occupation </label>{" "}

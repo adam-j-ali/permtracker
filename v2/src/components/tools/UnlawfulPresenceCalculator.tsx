@@ -109,7 +109,7 @@ export function UnlawfulPresenceCalculator() {
   };
 
   return (
-    <div className="object p-5 sm:p-8">
+    <div className="ph-no-capture object p-5 sm:p-8" data-ph-no-capture>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 [&>*]:min-w-0">
         <ChoiceRow
           label="How did you last come into the US?"

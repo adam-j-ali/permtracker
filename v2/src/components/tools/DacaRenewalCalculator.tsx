@@ -42,7 +42,7 @@ export function DacaRenewalCalculator({ record = null }: { record?: FilingRecord
   const lines = [...(facts ? dacaRenewalLines(facts, today, dated) : []), ...(left ? [left] : [])];
 
   return (
-    <div className="object p-5 sm:p-8">
+    <div className="ph-no-capture object p-5 sm:p-8" data-ph-no-capture>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
         <div>
           <Label htmlFor={ids.ends}>The day your DACA ends</Label>{" "}

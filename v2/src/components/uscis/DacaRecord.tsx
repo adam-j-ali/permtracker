@@ -67,7 +67,7 @@ export function DacaFiledWeek({ record }: { record: FilingRecord }) {
   const shownMonth = wholeMonth ? month : null;
   const drawn = got?.kind === "week" ? got.week : shownMonth;
   return (
-    <div className="object mt-4 max-w-3xl p-5 sm:p-8">
+    <div className="ph-no-capture object mt-4 max-w-3xl p-5 sm:p-8" data-ph-no-capture>
       <div className="max-w-sm">
         <Label htmlFor={ids.filed}>The day USCIS received your request</Label>{" "}
         <DateInput

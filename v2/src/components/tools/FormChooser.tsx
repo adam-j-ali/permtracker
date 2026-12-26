@@ -109,7 +109,7 @@ export function FormChooser({ info }: { info: FormInfo }) {
   };
 
   return (
-    <div className="object p-5 sm:p-8">
+    <div className="ph-no-capture object p-5 sm:p-8" data-ph-no-capture>
       {question ? (
         <div key={question.id}>
           <p className="text-sm text-muted-foreground">{`Question ${path.length}`}</p>{" "}
