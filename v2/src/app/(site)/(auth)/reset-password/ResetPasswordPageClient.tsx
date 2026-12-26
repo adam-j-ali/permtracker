@@ -6,7 +6,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { authPageHref } from "@/lib/auth/returnTo";
+import { askWaitingTab } from "@/lib/auth/codeTabs";
+import { takeEmailedCode } from "@/lib/auth/emailedCode";
+import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,6 +52,7 @@ import {
 import { authRateLimitText } from "@/lib/auth/rateLimitText";
 import { AnotherCode } from "@/components/auth/AnotherCode";
 import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
+import { useWaitingForCode } from "@/hooks/useWaitingForCode";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { APP_PAGE_TITLE } from "@/lib/pageTitle";
@@ -105,6 +108,26 @@ export function ResetPasswordPageClient() {
   const emailFormRef = useFormDomSync({ email: setEmail });
   const resetFormRef = useFormDomSync({ resetEmail: setEmail, code: setCode, newPassword: setNewPassword, confirmPassword: setConfirmPassword });
   const [confirmTouched, setConfirmTouched] = useState(false);
+
+  // Opened by the button in the code's email (src/lib/auth/emailedCode.ts): the code is here, and the address comes from
+  // the tab that asked for it, or from the person.
+  const [codeFilled, setCodeFilled] = useState(false);
+  useEffect(() => {
+    const linked = takeEmailedCode("reset-code");
+    if (!linked) return;
+    setCode(linked);
+    setCodeFilled(true);
+    setCodeFirst(true);
+    setStep("reset");
+  }, []);
+  useEffect(() => {
+    if (codeFilled) return askWaitingTab("reset-code", (tab) => setEmail((now) => now || tab.email));
+  }, [codeFilled]);
+  useWaitingForCode(step === "reset" && !codeFirst && !finished, "reset-code", () => ({
+    email,
+    page: "reset",
+    onward: afterSignIn("login"),
+  }));
 
   const emailValidation = validateEmailValue(email, emailTouched);
   const newPasswordValidation = validatePasswordValue(newPassword, newPasswordTouched);
@@ -301,7 +324,9 @@ export function ResetPasswordPageClient() {
         <CardContent className="space-y-6">
           {codeFirst ? (
             <p className="text-base leading-relaxed text-muted-foreground">
-              Enter the email you asked with, the code from our email, and a new password.
+              {codeFilled
+                ? "Your code is filled in. It needs the email address it was sent to, and a new password."
+                : "Enter the email you asked with, the code from our email, and a new password."}
             </p>
           ) : (
             <p id="code-sent" className="text-base leading-relaxed text-muted-foreground">

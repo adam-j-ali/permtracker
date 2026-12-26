@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { NavLink } from "@/components/ui/nav-link";
 import { analyticsOffHere } from "@/lib/analytics";
 import { countNewAccount } from "@/lib/ga4Counts";
+import { readSignupSide } from "@/lib/onboarding/signupSide";
 import { toast } from "@/lib/toast";
 import { captureError, captureMessage } from "@/lib/sentry";
 import { handleStaleDeployment } from "@/components/error/auth-error";
@@ -34,6 +35,7 @@ import {
 } from "@/lib/auth/auth-errors";
 import {
   trackLoginSucceeded,
+  trackSignupSucceeded,
   trackLoginFailed,
   trackAbuseEvent,
   authBreadcrumb,
@@ -47,6 +49,8 @@ import { openIdleClock } from "@/lib/auth/idleClock";
 import { sessionOf, signedOutReason } from "@/lib/auth/signedOut";
 import { maySendOn, sendOn } from "@/lib/auth/sendOn";
 import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
+import { askWaitingTab, type WaitingTab } from "@/lib/auth/codeTabs";
+import { takeEmailedCode } from "@/lib/auth/emailedCode";
 import { takeHandedEmail } from "@/lib/auth/handedEmail";
 import { loginHrefWithReturn } from "@/lib/auth/signInFrom";
 import { markSignedIn } from "@/lib/search/ownNumbers";
@@ -59,6 +63,7 @@ import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { GoogleWindowNote } from "@/components/auth/GoogleWindowNote";
 import { AnotherCode, anotherCodeSent } from "@/components/auth/AnotherCode";
 import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
+import { useWaitingForCode } from "@/hooks/useWaitingForCode";
 import { askToKeep, dropOldAsk, KEEP_SIGNED_IN_OPEN } from "@/lib/auth/keepSignedIn";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -77,11 +82,29 @@ export function LoginPageClient() {
   const [emailTouched, setEmailTouched] = useState(false);
   const sentCode = useRefusedCode(step === "verification");
   const codeWentTo = useRef("");
+  // Opened by the button in a code's email (src/lib/auth/emailedCode.ts): the code is here, and the address comes from
+  // the tab that asked for it, or from the person.
+  const [linkCode, setLinkCode] = useState<string | null>(null);
+  const askedBy = useRef<WaitingTab | null>(null);
+  useEffect(() => {
+    const code = takeEmailedCode("code");
+    if (!code) return;
+    setLinkCode(code);
+    setStep("verification");
+  }, []);
+  useEffect(() => {
+    if (linkCode === null) return;
+    return askWaitingTab("code", (tab) => {
+      askedBy.current = tab;
+      setEmail((now) => now || tab.email);
+    });
+  }, [linkCode]);
+  useWaitingForCode(step === "verification" && linkCode === null, "code", () => ({ email, page: "login", onward: afterSignIn("login") }));
   const backToForm = useCodeStepHistory(
     step === "verification",
     () => setStep("login"),
     () => {
-      setEmail(codeWentTo.current);
+      if (linkCode === null) setEmail(codeWentTo.current);
       setStep("verification");
     },
   );
@@ -212,6 +235,7 @@ export function LoginPageClient() {
         // Email not verified — provider re-sent a verification code
         if (step === "verification") return anotherCodeSent();
         codeWentTo.current = email;
+        setLinkCode(null);
         setStep("verification");
         trackLoginFailed("unverified_email");
         toast.info("Your email isn’t verified yet. We’ve sent a new verification code.");
@@ -294,8 +318,11 @@ export function LoginPageClient() {
       recordMyLogin({ analyticsOff: analyticsOffHere() }).then(countNewAccount).catch((err) => console.warn("[recordMyLogin] failed:", err));
       // The page to come back to may be a public one, which can't see the session.
       markSignedIn();
-      trackLoginSucceeded("email_password");
-      pushWithProgress(router, afterSignIn("login"));
+      // The tab that asked for this code says which page it was, and where it would have gone.
+      const asker = askedBy.current?.email === email ? askedBy.current : null;
+      if (asker?.page === "signup") trackSignupSucceeded("email_password", readSignupSide() !== null);
+      else trackLoginSucceeded("email_password");
+      pushWithProgress(router, asker?.onward ?? afterSignIn("login"));
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 
@@ -360,7 +387,11 @@ export function LoginPageClient() {
           </h1>
         </CardHeader>
         <CardContent className="space-y-6">
-          {sentCode.refused ? (
+          {linkCode !== null ? (
+            <p id="code-sent" className="text-base leading-relaxed text-muted-foreground">
+              Your code is filled in. It needs the email address it was sent to.
+            </p>
+          ) : sentCode.refused ? (
             <RefusedCode address={email} onChangeAddress={changeAddress} />
           ) : (
             <p id="code-sent" className="text-base leading-relaxed text-muted-foreground">
@@ -371,7 +402,27 @@ export function LoginPageClient() {
           )}
 
           <form method="post" onSubmit={handleVerificationSubmit} className="space-y-5">
-            <input type="hidden" name="email" value={email} />
+            {linkCode !== null ? (
+              <AuthField
+                id="linkEmail"
+                name="email"
+                label="Email"
+                type="email"
+                autoComplete="username"
+                inputMode="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={setEmail}
+                onBlur={() => setEmailTouched(true)}
+                state={emailValidation.state}
+                error={fieldMessage(emailValidation)}
+                disabled={isLoading}
+                autoFocus
+                required
+              />
+            ) : (
+              <input type="hidden" name="email" value={email} />
+            )}
             <input type="hidden" name="flow" value="email-verification" />
 
             <div className="space-y-2">
@@ -385,7 +436,8 @@ export function LoginPageClient() {
                 autoComplete="one-time-code"
                 placeholder="XXXXXXXXXXXX"
                 maxLength={CODE_BOX_LENGTH}
-                autoFocus
+                defaultValue={linkCode ?? undefined}
+                autoFocus={linkCode === null}
                 aria-describedby={sentCode.refused ? undefined : "code-sent"}
                 required
                 disabled={isLoading}
@@ -404,7 +456,8 @@ export function LoginPageClient() {
             </Button>
           </form>
 
-          {!sentCode.refused && <AnotherCode onAsk={() => sendPassword(setAsking)} asking={asking} />}
+          {/* Another code takes the password, which a tab the email opened doesn't have: it's asked for on the form. */}
+          {!sentCode.refused && <AnotherCode onAsk={linkCode === null ? () => sendPassword(setAsking) : backToForm} asking={asking} />}
           {!sentCode.refused && (
             <div className="pt-4 text-center border-t-2 border-border">
               <button

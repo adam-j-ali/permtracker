@@ -60,6 +60,7 @@ import { charLimitMessage } from "@/components/ui/char-limit";
 import { authRateLimitText } from "@/lib/auth/rateLimitText";
 import { AnotherCode, anotherCodeSent } from "@/components/auth/AnotherCode";
 import { useCodeStepHistory } from "@/hooks/useCodeStepHistory";
+import { useWaitingForCode } from "@/hooks/useWaitingForCode";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
 import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
 import { RefusedCode, useRefusedCode } from "@/components/auth/RefusedCode";
@@ -151,6 +152,7 @@ export function SignupPageClient() {
   // Verification step only needs the email
   const [verificationEmail, setVerificationEmail] = useState("");
   const sentCode = useRefusedCode(step === "verification");
+  useWaitingForCode(step === "verification", "code", () => ({ email: verificationEmail, page: "signup", onward: afterSignIn("signup") }));
   const backToForm = useCodeStepHistory(
     step === "verification",
     () => setStep("credentials"),

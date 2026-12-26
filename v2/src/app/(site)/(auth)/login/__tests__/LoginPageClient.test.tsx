@@ -47,6 +47,7 @@ vi.mock("@/lib/sentry", () => ({ captureError: vi.fn(), captureMessage: vi.fn(),
 import { REFUSED_BEFORE_WAIT, REPEATED_REFUSALS_TEXT } from "@/lib/auth/rateLimitText";
 import { AUTH_MAIL_NOT_SENT, AUTH_MAIL_REFUSED } from "@convex/lib/authMailGate";
 import { ACCOUNT_LOCKED_TEXT } from "@convex/lib/suspension";
+import { answerCodeTab } from "@/lib/auth/codeTabs";
 import { idleTimeLeft, startIdleClock } from "@/lib/auth/idleClock";
 import { noteSignInPress } from "@/lib/auth/signInFrom";
 import { LoginPageClient } from "../LoginPageClient";
@@ -239,5 +240,43 @@ describe("coming from a public page", () => {
     await trySignIn("follower@example.com");
     expect(push).toHaveBeenCalledWith(expect.anything(), "/visa-bulletin");
     window.history.replaceState({}, "", "/");
+  });
+});
+
+describe("the button in a code's email", () => {
+  const openWithCode = () => {
+    (window as unknown as Record<string, unknown>).__ptEmailedCode = { use: "code", code: "K7MP4XWQ9RTH" };
+    render(<LoginPageClient />);
+    return screen.findByLabelText("Verification code");
+  };
+
+  it("fills the code in, asks for the address, and sends nothing until it's pressed", async () => {
+    signIn.mockResolvedValue({ signingIn: true });
+    expect(await openWithCode()).toHaveValue("K7MP4XWQ9RTH");
+    const email = screen.getByLabelText("Email");
+    expect(email).toHaveValue("");
+    expect(signIn).not.toHaveBeenCalled();
+    fireEvent.change(email, { target: { value: "person@example.com" } });
+    fireEvent.submit(email.closest("form")!);
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const sent = signIn.mock.calls[0]![1] as FormData;
+    expect([sent.get("flow"), sent.get("code"), sent.get("email")]).toEqual(["email-verification", "K7MP4XWQ9RTH", "person@example.com"]);
+  });
+
+  it("takes the address, and the page to go on to, from the tab that asked for the code", async () => {
+    signIn.mockResolvedValue({ signingIn: true });
+    const stop = answerCodeTab("code", () => ({ email: "waiting@example.com", page: "signup", onward: "/cases" }), () => {});
+    await openWithCode();
+    await waitFor(() => expect(screen.getByLabelText("Email")).toHaveValue("waiting@example.com"));
+    fireEvent.submit(screen.getByLabelText("Email").closest("form")!);
+    await waitFor(() => expect(push).toHaveBeenCalledWith(expect.anything(), "/cases"));
+    stop();
+  });
+
+  it("goes back to the form for another code, since that takes the password", async () => {
+    await openWithCode();
+    fireEvent.click(screen.getByRole("button", { name: "Ask for another code" }));
+    expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(signIn).not.toHaveBeenCalled();
   });
 });
