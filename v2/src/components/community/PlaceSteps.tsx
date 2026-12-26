@@ -96,7 +96,7 @@ export function PlaceSteps({
                         <td className="py-2 pr-2 sm:whitespace-nowrap sm:pr-3">{formatDays(r.median!)} </td>
                         <td className="py-2 pr-2 sm:whitespace-nowrap sm:pr-3">{r.p90 === null ? "Too few" : formatDays(r.p90)} </td>
                         <td className="py-2 whitespace-nowrap">
-                          {formatInt(r.n)}
+                          {formatInt(r.n)}{" "}
                           {!time && (r.windowDays ?? 0) > 200 ? <span className="block text-sm text-muted-foreground">12 months</span> : null}{" "}
                         </td>
                       </tr>
