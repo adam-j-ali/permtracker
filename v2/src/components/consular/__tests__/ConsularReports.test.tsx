@@ -16,7 +16,7 @@ import FIXTURES from "./fixtures/report-views.json";
  * without the count still waiting; the index panel names only consulates State lists.
  */
 
-const views = FIXTURES as unknown as Record<"two" | "three" | "after", StoredReportView>;
+const views = FIXTURES as unknown as Record<"two" | "three" | "after" | "answers", StoredReportView>;
 const view = (name: keyof typeof views) => reportView(views[name]);
 
 // The form has its own test; here only whether the section starts it open.
@@ -43,6 +43,25 @@ describe("the engine and the words agree", () => {
       { id: "221g", label: "221(g), more processing", count: 1 },
     ]);
     expect(v.categories.find((c) => c.id === "employment")).toMatchObject({ label: "Employment green card", count: null, open: false, byOutcome: [] });
+  });
+});
+
+describe("what a refusal and a 221(g) slip said", () => {
+  it("shows once three people answer, and is absent below that and in a view stored before it was counted", () => {
+    const { unmount } = render(<ConsularReports post="mumbai" name="Mumbai" view={view("answers")} />);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Why a visa was refused");
+    expect(text).toContain("214(b)");
+    expect(text).toContain("H-1B 3");
+    expect(text).toContain("1 cleared so far");
+    expect(text).toContain("Asked to email documents after a 221(g): yes 3.");
+    unmount();
+    const { answers: _, ...older } = views.answers;
+    for (const v of [view("three"), reportView(older)]) {
+      const r = render(<ConsularReports post="mumbai" name="Mumbai" view={v} />);
+      expect(document.body.textContent).not.toContain("What the refusal or the 221(g) slip said");
+      r.unmount();
+    }
   });
 });
 

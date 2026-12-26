@@ -185,6 +185,8 @@ export function ConsularReports({
         ? `Nobody has reported an interview in ${name} in the last 90 days yet.`
         : `Fewer than ${floor} people have reported an interview in ${name} in the last 90 days, too few to show.`
       : null;
+  const said = view?.answers;
+  const saidMore = !!said && said.grounds.length + said.slips.length + said.emailDocs.length > 0;
   // Nothing here holds anything, so no box is drawn at all.
   const nothing =
     sparse !== null &&
@@ -198,7 +200,8 @@ export function ConsularReports({
     !view.months.length &&
     !view.slots &&
     !view.expedites &&
-    !view.results.holdReasons.length;
+    !view.results.holdReasons.length &&
+    !saidMore;
   // On a computer a folded section's closed line carries the sentence, so it isn't printed again under it.
   const sparseLine = sparse ? <p className={cn("mt-2 max-w-3xl text-base leading-relaxed", foldOnWide && "sm:hidden")}>{sparse}</p> : null;
   const search = (
@@ -350,6 +353,43 @@ export function ConsularReports({
                 }))}
                 label={`Why interviews in ${name} ended in 221(g), last ${view.results.days} days`}
               />
+            </FigurePlate>
+          ) : null}
+
+          {said && saidMore ? (
+            <FigurePlate
+              title="What the refusal or the 221(g) slip said"
+              subject={`Interviews with a result, last ${said.days} days`}
+              caption={`As the people who got one report it. An answer shows once ${MIN_REPORTS} people give it.`}
+              className="mt-10"
+            >
+              <div className="grid grid-cols-1 gap-8 md:grid-cols-2 [&>*]:min-w-0">
+                {said.grounds.length ? (
+                  <div>
+                    <p className="font-heading text-lg font-bold">Why a visa was refused</p>{" "}
+                    <BarRows
+                      className="mt-3"
+                      rows={said.grounds.map((c) => ({ key: c.id, label: c.label, value: c.count, text: plural(c.count, "report"), sub: c.kinds.map((k) => `${k.label} ${formatInt(k.count)}`).join(", ") || undefined, tone: "red" as const, tip: `${c.label}\n${plural(c.count, "report")}\n${SELF_REPORTED}` }))}
+                      label={`Why visas were refused in ${name}, last ${said.days} days`}
+                    />
+                  </div>
+                ) : null}{" "}
+                {said.slips.length ? (
+                  <div>
+                    <p className="font-heading text-lg font-bold">The colour of the 221(g) slip</p>{" "}
+                    <BarRows
+                      className="mt-3"
+                      rows={said.slips.map((c) => ({ key: c.id, label: c.label, value: c.count, text: plural(c.count, "report"), sub: `${formatInt(c.cleared)} cleared so far`, tone: "yellow" as const, tip: `${c.label}\n${plural(c.count, "report")}, ${formatInt(c.cleared)} cleared so far\n${SELF_REPORTED}` }))}
+                      label={`221(g) slip colours in ${name}, last ${said.days} days`}
+                    />
+                  </div>
+                ) : null}
+              </div>{" "}
+              {said.emailDocs.length ? (
+                <p className="mt-6 text-base">
+                  {`Asked to email documents after a 221(g): ${said.emailDocs.map((c) => `${c.label.toLowerCase()} ${formatInt(c.count)}`).join(", ")}.`}
+                </p>
+              ) : null}
             </FigurePlate>
           ) : null}
 

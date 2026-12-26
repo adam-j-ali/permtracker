@@ -350,7 +350,7 @@ describe("an office's row and its medians", () => {
   });
 
   it("names only an RFE on the I-485", () => {
-    expect(toOfficeRow(rec({ i485FiledOn: "2025-05-01", rfeForm: "i485", rfeOutcome: "approved" })).rfe).toEqual({ outcome: "approved" });
+    expect(toOfficeRow(rec({ i485FiledOn: "2025-05-01", rfeForm: "i485", rfeOutcome: "approved" })).rfe).toEqual({ outcome: "approved", issuedDay: null, answeredDay: null });
     expect(toOfficeRow(rec({ i485FiledOn: "2025-05-01", rfeForm: "i140" })).rfe).toBeNull();
   });
 

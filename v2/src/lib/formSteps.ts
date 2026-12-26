@@ -25,7 +25,7 @@ export const FORM_SIDE: Readonly<Partial<Record<string, readonly string[]>>> = {
   "N-400": ["n400-interview", "n400"],
   "I-730": ["i730"],
   "I-821": ["i821-bio", "i821"],
-  "I-821D": ["i821d-first", "i821d-renewal"],
+  "I-821D": ["i821d-bio", "i821d-first", "i821d-renewal"],
   "I-129": ["o1-premium", "o1-regular"],
   "I-765": ["opt-premium", "opt-regular", "opt-card", "stem-premium", "stem-regular", "stem-card", "h4-ead-together", "h4-ead-alone",
     ...["asylum", "tps", "parole"].flatMap((k) => ["first", "renewal", "card"].map((t) => `ead-${k}-${t}`))],

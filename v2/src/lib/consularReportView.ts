@@ -9,8 +9,11 @@ import {
   CANCELLED_BY,
   EXPEDITE_ANSWERS,
   HOLD_REASONS,
+  REFUSAL_GROUNDS,
   REPORT_CATEGORIES,
   REPORT_OUTCOMES,
+  SLIP_COLORS,
+  YES_NO_UNSURE,
   linesFor,
   type ReportCategoryId,
 } from "@/lib/consularReport";
@@ -82,6 +85,8 @@ export interface ReportView {
   months: ReportMonth[];
   /** Interviews with a result, and how many were a 221(g); null under the floor. */
   results: { days: number; n: number | null; g221: number | null; share: number | null; holdReasons: ReportCount[] };
+  /** What refusals and 221(g)s said in the same days; each empty under the floor, and for a view stored before they were counted. */
+  answers: { days: number; grounds: (ReportCount & { kinds: ReportCount[] })[]; slips: (ReportCount & { cleared: number })[]; emailDocs: ReportCount[] };
   /** Interviews cancelled or moved, and who did it among the reports that say; empty under the floor. */
   moved: { days: number; n: number | null; byWho: ReportCount[] };
   /** NVC's month to the interview, over interviews held in the window; null under the floor. */
@@ -157,6 +162,8 @@ export interface StoredReportView {
   months?: (Omit<ReportMonth, "byOutcome"> & { byOutcome: Counts })[];
   postMonths?: PostReportMonths;
   results: Omit<ReportView["results"], "holdReasons"> & { holdReasons: Counts };
+  /** Absent from a view stored before they were counted. */
+  answers?: { days: number; grounds: Readonly<Record<string, { n: number; kinds: Counts }>>; slips: Readonly<Record<string, { n: number; cleared: number }>>; emailDocs: Counts };
   moved: Omit<ReportView["moved"], "byWho"> & { byWho: Counts };
   wait: ReportView["wait"];
   /** Absent from a view stored before open slots and expedite requests were counted. */
@@ -200,6 +207,18 @@ export function reportView(s: StoredReportView): ReportView {
     weeks: s.weeks,
     months: (s.months ?? []).map((m) => ({ ...m, byOutcome: labelled(m.byOutcome, REPORT_OUTCOMES) })),
     results: { ...s.results, holdReasons: labelled(s.results.holdReasons, HOLD_REASONS) },
+    answers: {
+      days: s.answers?.days ?? s.results.days,
+      grounds: REFUSAL_GROUNDS.flatMap((x) => {
+        const got = s.answers?.grounds[x.id];
+        return got ? [{ id: x.id, label: x.label, count: got.n, kinds: labelled(got.kinds, REPORT_CATEGORIES) }] : [];
+      }),
+      slips: SLIP_COLORS.flatMap((x) => {
+        const got = s.answers?.slips[x.id];
+        return got ? [{ id: x.id, label: x.label, count: got.n, cleared: got.cleared }] : [];
+      }),
+      emailDocs: labelled(s.answers?.emailDocs ?? {}, YES_NO_UNSURE),
+    },
     moved: { ...s.moved, byWho: labelled(s.moved.byWho, CANCELLED_BY) },
     wait: s.wait,
     slots: s.slots && s.slots.newest ? { days: s.slots.days, count: s.slots.count, newest: s.slots.newest } : null,

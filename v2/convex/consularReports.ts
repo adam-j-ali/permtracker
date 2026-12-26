@@ -352,6 +352,9 @@ export const exportReports = internalQuery({
       resolvedOn: v.optional(v.string()),
       holdReason: v.optional(v.string()),
       cancelledBy: v.optional(v.string()),
+      refusalGround: v.optional(v.string()),
+      slipColor: v.optional(v.string()),
+      askedToEmailDocs: v.optional(v.string()),
       slotSeenOn: v.optional(v.string()),
       expediteAskedOn: v.optional(v.string()),
       expediteAnswer: v.optional(v.string()),
@@ -383,6 +386,9 @@ export const exportReports = internalQuery({
         resolvedOn: r.resolvedOn,
         holdReason: r.holdReason,
         cancelledBy: r.cancelledBy,
+        refusalGround: r.refusalGround,
+        slipColor: r.slipColor,
+        askedToEmailDocs: r.askedToEmailDocs,
       }));
   },
 });

@@ -5,6 +5,7 @@ import {
   CATEGORIES,
   COUNTRIES,
   DATE_FIELDS,
+  DETAIL_DATES,
   METRIC_MIN_N,
   CONTACT_KINDS,
   RECENT_MIN,
@@ -54,6 +55,7 @@ const STOPS = [
   { id: "permFiledOn", short: "PERM filed" },
   { id: "permCertifiedOn", short: "PERM certified" },
   ...DATE_FIELDS.map((f) => ({ id: f.id as string, short: f.short as string })),
+  ...DETAIL_DATES.map((f) => ({ id: f.id as string, short: f.short as string })),
   { id: "i140DeniedOn", short: "I-140 denied" },
   { id: "i485DeniedOn", short: "I-485 denied" },
   { id: "i130InterviewOn", short: "I-130 interview" },
@@ -86,6 +88,9 @@ const DOT: Record<string, string> = {
   i485jApprovedOn: "bg-chart-blue",
   interviewOn: "bg-card",
   greenCardOn: "bg-primary",
+  premiumOn: "bg-chart-yellow",
+  officeMovedOn: "bg-chart-blue",
+  cardArrivedOn: "bg-data-good-ink",
   i140DeniedOn: "bg-data-bad",
   i485DeniedOn: "bg-data-bad",
   i130InterviewOn: "bg-card",
@@ -342,6 +347,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
                 {r.premium ? <span className="block text-sm text-muted-foreground"><KeepWhole>{"premium I-140"}</KeepWhole></span> : null}{" "}
                 {r.applicant === "dependent" ? <span className="block text-sm text-muted-foreground">a dependent&apos;s case</span> : null}{" "}
                 {r.interview === "waived" ? <span className="block text-sm text-muted-foreground">interview waived</span> : null}{" "}
+                {r.covered ? <span className="block text-sm text-muted-foreground"><KeepWhole>{"one interview for the I-130 and the I-485"}</KeepWhole></span> : null}{" "}
                 {r.contacts ? <span className="block text-sm text-muted-foreground">{`${contactsText(r.contacts)} `}</span> : null}{" "}
                 {/* Optional: a backend older than Nov 18 2026 sends no H-4. */}
                 {r.h4 ? <span className="block text-sm text-muted-foreground">{keepWhole(`${h4Text(r.h4)} `)}</span> : null}{" "}
@@ -386,7 +392,7 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
                 {/* Optional: a backend older than Nov 18 2026 sends only the first RFE. */}
                 {rfes.map((e, j) => (
                   <span key={`${e.form}-${j}`} className="mt-1 block text-sm text-muted-foreground">
-                    {keepWhole(`RFE on the ${e.form === "i140" ? "I-140" : "I-485"}${e.outcome === "approved" ? ", approved after it" : e.outcome === "denied" ? ", denied" : ""} `)}
+                    {keepWhole(`${rfeText(e)} `)}
                   </span>
                 ))}{" "}
                 {r.updates ? <span className="mt-1 block text-sm text-muted-foreground">{keepWhole(`${updatesText(r.updates, "PERM filing")} `)}</span> : null}
@@ -397,6 +403,14 @@ export function BoardTable({ rows }: { rows: readonly BoardRow[] }) {
       />
     </ChartTips>
   );
+}
+
+/** "RFE on the I-140 day 120, answered day 160, approved after it". The days are optional: a backend older than Dec 26 2026 sends none. */
+export function rfeText(e: { form: string; outcome: string | null; issuedDay?: number | null; answeredDay?: number | null }): string {
+  const day = (n: number | null | undefined) => (n === null || n === undefined ? "" : ` day ${n.toLocaleString("en-US")}`);
+  const answered = day(e.answeredDay);
+  const end = e.outcome === "approved" ? ", approved after it" : e.outcome === "denied" ? ", denied" : "";
+  return `RFE on the ${e.form === "i140" ? "I-140" : "I-485"}${day(e.issuedDay)}${answered ? `, answered${answered}` : ""}${end}`;
 }
 
 /**

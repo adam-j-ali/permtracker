@@ -619,6 +619,8 @@ const h4V = v.union(
   v.object({ extensionDays: v.union(v.number(), v.null()), workPermitDays: v.union(v.number(), v.null()), together: v.boolean() }),
 );
 const codeTallyV = v.array(v.object({ code: v.string(), timelines: v.number(), listed: v.boolean() }));
+const rfeDaysV = { issuedDay: v.union(v.number(), v.null()), answeredDay: v.union(v.number(), v.null()) };
+const rowRfeV = v.object({ form: v.string(), reason: v.union(v.string(), v.null()), outcome: v.union(v.string(), v.null()), ...rfeDaysV });
 const boardRowV = v.object({
   filedMonth: v.union(v.string(), v.null()),
   category: v.union(v.string(), v.null()),
@@ -626,6 +628,7 @@ const boardRowV = v.object({
   route: v.union(v.string(), v.null()),
   applicant: v.union(v.string(), v.null()),
   interview: v.union(v.string(), v.null()),
+  covered: v.union(v.string(), v.null()),
   contacts: contactsV,
   h4: h4V,
   premium: v.union(v.boolean(), v.null()),
@@ -639,11 +642,8 @@ const boardRowV = v.object({
     }),
   ),
   permVerified: v.boolean(),
-  rfe: v.union(
-    v.null(),
-    v.object({ form: v.string(), reason: v.union(v.string(), v.null()), outcome: v.union(v.string(), v.null()) }),
-  ),
-  rfes: v.array(v.object({ form: v.string(), reason: v.union(v.string(), v.null()), outcome: v.union(v.string(), v.null()) })),
+  rfe: v.union(v.null(), rowRfeV),
+  rfes: v.array(rowRfeV),
   office: v.union(v.string(), v.null()),
   center: v.union(v.string(), v.null()),
   updates: updatesV,
@@ -779,11 +779,12 @@ const officeRowV = v.object({
   country: v.union(v.string(), v.null()),
   applicant: v.union(v.string(), v.null()),
   interview: v.union(v.string(), v.null()),
+  covered: v.union(v.string(), v.null()),
   contacts: contactsV,
   h4: h4V,
   stops: v.array(v.object({ id: v.string(), day: v.union(v.number(), v.null()), month: v.union(v.string(), v.null()) })),
   figures: v.array(v.object({ id: v.string(), day: v.number() })),
-  rfe: v.union(v.null(), v.object({ outcome: v.union(v.string(), v.null()) })),
+  rfe: v.union(v.null(), v.object({ outcome: v.union(v.string(), v.null()), ...rfeDaysV })),
   updates: updatesV,
 });
 

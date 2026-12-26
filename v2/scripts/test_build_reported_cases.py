@@ -265,6 +265,7 @@ def main() -> int:
     check(rep == {"post": "manila", "category": "k1", "mode": "interview", "line": None, "outcome": "221g",
                   "nvc_month": "2026-08", "scheduled": "2026-10-01", "interview": "2026-11-03", "approved": None,
                   "resolved": None, "hold_reason": "public-charge", "cancelled_by": None, "saved": "2026-11-19",
+                  "refusal_ground": None, "slip": None, "email_docs": None,
                   "slot_seen": None, "expedite_asked": None, "expedite_answer": None,
                   "petition_filed": None, "petition_approved": None},
           f"a report row keeps what its figures read, and the Eastern day it was saved: {rep}")

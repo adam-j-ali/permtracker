@@ -137,6 +137,7 @@ SAVED_STEPS = (
     _s("n400-interview", "N-400, filed to the interview", "n400_filed", "n400_interview", "side"),
     _s("i821", "TPS on Form I-821, filed to approved", "i821_filed", "i821_approved", "side"),
     _s("i821-bio", "TPS on Form I-821, filed to biometrics", "i821_filed", "i821_biometrics", "side"),
+    _s("i821d-bio", "DACA on Form I-821D, filed to biometrics", "i821d_filed", "i821d_biometrics", "side"),
     _s("i821d-first", "DACA on Form I-821D, a first request, filed to approved", "i821d_filed", "i821d_approved", "side",
        round=("i821d_round", "first")),
     _s("i821d-renewal", "DACA on Form I-821D, a renewal, filed to approved", "i821d_filed", "i821d_approved", "side",
@@ -1006,7 +1007,8 @@ def prepared(cases: list[dict]) -> list[dict]:
 # were convex/lib/consularReport.ts summarizeReports until Nov 25 2026 (D7); the medians are now this module's own.
 #
 # A report row (scripts/build_reported_cases.py report_row): post, category, mode, line, outcome, nvc_month,
-# scheduled, interview, approved, resolved, hold_reason, cancelled_by, saved (the Eastern day it was last saved), and,
+# scheduled, interview, approved, resolved, hold_reason, cancelled_by, refusal_ground, slip (a 221(g) slip's
+# colour), email_docs (asked to email documents), saved (the Eastern day it was last saved), and,
 # only while Convex's CONSULAR_REPORT_EXTRAS_OPEN is on, slot_seen (the day an open appointment slot was seen there),
 # expedite_asked and expedite_answer (an expedited appointment asked for, and approved, refused or pending). A K-1's
 # petition_filed and petition_approved (its I-129F) come only while K1_PETITION_DATES_OPEN is on.
@@ -1116,6 +1118,23 @@ def report_months(reports: list[dict], today: dt.date) -> list[dict]:
     return out
 
 
+def answer_view(decided: list[dict]) -> dict:
+    """What a refusal and a 221(g) said, over the results of the last RESULT_WINDOW days: the ground each refusal gave,
+    with the kinds of visa it was given for, each slip colour with how many of its 221(g)s cleared, and whether the
+    officer asked for documents by email. An answer shows only from REPORT_FLOOR reports of its own, so no line here is
+    ever one person's."""
+    held = [r for r in decided if r["outcome"] == "221g"]
+    refused = [r for r in decided if r["outcome"] == "refused"]
+    enough = lambda c: {k: n for k, n in c.items() if n >= REPORT_FLOOR}  # noqa: E731
+    slips = enough(_counts(held, "slip"))
+    return {"days": RESULT_WINDOW,
+            "grounds": {g: {"n": n, "kinds": enough(_counts([r for r in refused if r.get("refusal_ground") == g], "category"))}
+                        for g, n in enough(_counts(refused, "refusal_ground")).items()},
+            "slips": {c: {"n": n, "cleared": sum(1 for r in held if r.get("slip") == c and r.get("resolved"))}
+                      for c, n in slips.items()},
+            "emailDocs": enough(_counts(held, "email_docs"))}
+
+
 def report_view(reports: list[dict], today: dt.date) -> dict:
     """The figures for one set of reports (one consulate's, or every one's). Only what a page may print: every
     breakdown, cell, week and median under REPORT_FLOOR comes back empty or None, so no page can print one by mistake.
@@ -1176,6 +1195,7 @@ def report_view(reports: list[dict], today: dt.date) -> dict:
                   "byWho": _counts(moved, "cancelled_by") if shown(len(moved)) else {}},
         "wait": {"days": WAIT_WINDOW, "n": len(waits) if shown(len(waits)) else None,
                  "median": _median(waits) if shown(len(waits)) else None},
+        "answers": answer_view(decided),
         "slots": slot_view(reports, today),
         "expedites": expedite_view(reports, today),
         "k1": k1_view(reports, today),
