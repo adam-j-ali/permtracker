@@ -37,7 +37,7 @@ vi.mock("../publicData", () => ({ doc: vi.fn() }));
 const keepLinkableSlugs = vi.fn(async <T,>(items: T[]) => items);
 vi.mock("../entityLinks", () => ({ keepLinkableSlugs }));
 
-const { getChangeCalendar, getChangeDay, getChangeActivity, DAY_ROW_CAP } =
+const { clearSettledDays, getChangeCalendar, getChangeDay, getChangeActivity, getPermMoveDays, DAY_ROW_CAP } =
   await import("../changes");
 
 /** Every SQL string the module issued, whitespace collapsed for matching. */
@@ -230,6 +230,52 @@ describe("the change feed's two filters", () => {
       rows.mockClear();
       const day = await getChangeDay(d.date);
       expect([d.date, day?.total]).toEqual([d.date, d.total]);
+    }
+  });
+});
+
+describe("the days with a PERM move, for the daily page", () => {
+  const stamp = (day: string) => ms(day) + 3_600_000;
+
+  it("reads PERM alone, the settled days once in six hours and the newest three finished days each time", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    clearSettledDays();
+    // An old day, and a finished one a late move reaches between the two renders.
+    const held = new Map([[stamp("2026-11-10"), 5], [stamp("2026-11-23"), 7]]);
+    rows.mockImplementation(async (sql: string, args: unknown[] = []) => {
+      if (/MIN\(changed_at\)/.test(sql)) return [{ lo: stamp("2026-08-27") }];
+      const [lo, hi = Infinity] = args.filter((a) => typeof a === "number") as number[];
+      return [...held].filter(([t]) => t >= lo! && t < hi).map(([ts, n]) => ({ ts, n, expiries: 0 }));
+    });
+    try {
+      vi.setSystemTime(new Date("2026-11-25T19:30:00Z"));
+      expect(await getPermMoveDays()).toEqual({ days: ["2026-11-23", "2026-11-10"], since: "2026-08-27" });
+      held.set(stamp("2026-11-22"), 1);
+      vi.setSystemTime(new Date("2026-11-25T20:30:00Z"));
+      expect((await getPermMoveDays()).days).toEqual(["2026-11-23", "2026-11-22", "2026-11-10"]);
+      expect(issued().every((q) => q.includes("perm_case_events"))).toBe(true);
+      const settled = rows.mock.calls.filter((c) => /changed_at < \?/.test(String(c[0])));
+      expect(settled).toHaveLength(1);
+      expect(settled[0]![1]!.slice(-2)).toEqual([ms("2026-08-27"), ms("2026-11-22")]);
+      // Past six hours the settled days are read again.
+      vi.setSystemTime(new Date("2026-11-26T01:31:00Z"));
+      await getPermMoveDays();
+      expect(rows.mock.calls.filter((c) => /changed_at < \?/.test(String(c[0])))).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves out the days the calendar leaves out", async () => {
+    clearSettledDays();
+    mockDb();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-09-03T20:00:00Z"));
+      const calendar = await getChangeCalendar();
+      expect((await getPermMoveDays()).days).toEqual(calendar.days.filter((d) => d.byProgram.perm > 0).map((d) => d.date));
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

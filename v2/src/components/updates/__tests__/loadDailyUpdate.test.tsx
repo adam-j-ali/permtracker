@@ -8,12 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 vi.mock("@/lib/db/changes", () => ({
-  getChangeCalendar: vi.fn(async () => ({
-    days: [{ date: "2026-11-20", total: 900, byProgram: { perm: 900, pwd: 0, lca: 0, seasonal: 0 } }],
-    observedSince: "2026-08-28",
-    programSince: { perm: "2026-08-28", pwd: "2026-08-28", lca: null, seasonal: null },
-    truncated: false,
-  })),
+  getPermMoveDays: vi.fn(async () => ({ days: ["2026-11-20"], since: "2026-08-28" })),
   getPermDayMoves: vi.fn(async () => []),
   getChangeDay: vi.fn(async (date: string) => ({ date, changes: [], total: 0, byProgram: { perm: 0, pwd: 0, lca: 0, seasonal: 0 }, transitions: [], expiriesExcluded: 0, bulkExcluded: 0 })),
 }));
