@@ -25,6 +25,8 @@ describe("a step nothing dates", () => {
     const wed = { caseBasis: "k1", k1EntryDate: "2026-11-01", k1MarriageDate: "2026-12-01" };
     expect(words(wed)?.text).toBe("The I-485 can be filed now, after the wedding.");
     expect(words({ caseBasis: "k1", k1EntryDate: "2026-11-01" })).toBeNull();
+    expect(words({ ...wed, k1EntryDate: "2026-09-02" })?.text).toMatch(/can be filed now/);
+    expect(words({ ...wed, k1EntryDate: "2026-09-01" })?.text).toMatch(/^The wedding was more than 90 days after the entry, so talk to an immigration attorney/);
     expect(words({ ...wed, householdRole: "child", derivative: true, householdOf: "main" })?.text ?? "").not.toMatch(/wedding/i);
   });
 

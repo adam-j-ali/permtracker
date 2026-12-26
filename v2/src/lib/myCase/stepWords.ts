@@ -14,8 +14,10 @@
 import { DACA_PAGE, INITIAL_REQUESTS_WORDS, initialRequestWaiting } from "@convex/lib/daca";
 import { asylumClaimNext, asylumStanding } from "@convex/lib/caseOutcomes";
 import { isDerivative } from "@convex/lib/derivative";
+import { K1_MARRIAGE_DAYS } from "@convex/lib/perm/calculators/k1Marriage";
 import { standingVisaRefusal } from "@convex/lib/visaRefusal";
 import { caseRoadView, stepAt, type CaseRoadStepId, type RoadCase } from "@convex/lib/road/caseRoadView";
+import { daysBetween } from "@convex/lib/time";
 import { tpsCountryNote, tpsDesignationOf } from "@convex/lib/tps";
 
 import { afterVisa } from "@/lib/afterVisa";
@@ -84,6 +86,17 @@ function k1Interview(c: Facts, today: string, day: (iso: string) => string): Ste
   return say("Next are the online DS-160, the medical exam and the interview at the consulate.", K1_STEPS);
 }
 
+/** After the wedding: the I-485 rests on a marriage within 90 days of the entry (8 CFR 245.1(c)(6)(i)), so a later one isn't told to file. */
+function k1Filing(c: Facts): StepWords | null {
+  const wed = dateIn(c, "k1MarriageDate");
+  if (!wed || isDerivative(c)) return null;
+  const entered = dateIn(c, "k1EntryDate");
+  if (entered && daysBetween(entered, wed) > K1_MARRIAGE_DAYS) {
+    return say("The wedding was more than 90 days after the entry, so talk to an immigration attorney before filing the I-485.", K1_STEPS);
+  }
+  return say("The I-485 can be filed now, after the wedding.", K1_STEPS);
+}
+
 const WORDS: Partial<Record<CaseRoadStepId, Rule>> = {
   // A special immigrant's I-360: USCIS posts a time for each kind, and the case doesn't keep the kind.
   i140: (c) => (c.ebCategory === "EB-4" && !c.i140ApprovalDate && !c.i140DenialDate ? say("USCIS posts its I-360 time by the kind of special immigrant, such as a religious worker.", { href: "/uscis-processing-times/i-360", words: "USCIS's posted I-360 times" }) : null),
@@ -94,7 +107,7 @@ const WORDS: Partial<Record<CaseRoadStepId, Rule>> = {
   k1Visa: k1Interview,
   k1Entry: () => say("Next is the trip to the US. The wedding has to be within 90 days, counting the day of entry as the first.", K1_STEPS),
   // The child's wedding step is the parent's, so a K-2 has none to have passed.
-  k1GreenCard: (c) => (dateIn(c, "k1MarriageDate") && !isDerivative(c) ? say("The I-485 can be filed now, after the wedding.", K1_STEPS) : null),
+  k1GreenCard: k1Filing,
   optCard: () => say(CARD_TRACKING_WORDS),
   h4Card: () => say(CARD_TRACKING_WORDS),
   dacaDecision: (c) => (initialRequestWaiting(c) ? say(`USCIS says it “${INITIAL_REQUESTS_WORDS.replace(/^USCIS /, "").replace(/\.$/, "")}.”`, { href: DACA_PAGE.url, words: "USCIS's DACA page" }) : null),
