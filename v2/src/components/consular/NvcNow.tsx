@@ -5,6 +5,7 @@
  * NVC Timeframes page (perm_docs['nvc_timeframes'], scripts/ingest_nvc_timeframes.py, the reader the planner and /today
  * use). Nothing at all when no reading has been stored: a page this sits on answers its own question without it.
  */
+import { PhonePart } from "@/components/ui/phone-part";
 import Link from "next/link";
 import { ChatCircleTextIcon, FilesIcon, FolderPlusIcon } from "@phosphor-icons/react/ssr";
 import type { Icon } from "@phosphor-icons/react";
@@ -34,7 +35,7 @@ const LOOK: Record<FigureTrend["tone"], { tile: string; now: string; before: str
 };
 
 /** `own` on NVC's own page, where the weeks are drawn in full further down; everywhere else the box leads there. */
-export async function NvcNow({ className, own = false }: { className?: string; own?: boolean }) {
+export async function NvcNow({ className, own = false, foldOnPhone = false }: { className?: string; own?: boolean; foldOnPhone?: boolean }) {
   const readings = await getNvcReadings().catch(softFail("NvcNow.getNvcReadings", []));
   const r = readings[0];
   if (!r) return null;
@@ -43,7 +44,7 @@ export async function NvcNow({ className, own = false }: { className?: string; o
     const weeks = nvcWeeks(s, readings, WEEKS);
     return { key: s.key, icon: ICON[s.key], label: s.doing, day: s.through(r)!, lag: s.lag(r)!, trend: nvcDirection(weeks), weeks: weeks.reverse() };
   });
-  return (
+  const box = (
     <section aria-labelledby="nvc-now-h" className={cn("object p-5 sm:p-6", className)}>
       <h2 id="nvc-now-h" className={SECTION_TITLE}>
         Where the National Visa Center is this week
@@ -84,6 +85,12 @@ export async function NvcNow({ className, own = false }: { className?: string; o
         </Link>
       )}
     </section>
+  );
+  if (!foldOnPhone) return box;
+  return (
+    <PhonePart title="Where the National Visa Center is this week" line={rows[0] ? `${rows[0].label}: ${formatDays(rows[0].lag)} behind.` : undefined} className="max-sm:mt-3">
+      <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">{box}</div>
+    </PhonePart>
   );
 }
 

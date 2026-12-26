@@ -183,7 +183,7 @@ export default async function NvcProcessingTimesPage() {
             </FigurePlate>
           </PageSection>
 
-          <PageSection id="steps" title="What NVC does, in order">
+          <PageSection id="steps" title="What NVC does, in order" foldOnPhone foldLine={`${STEPS.length} steps, from the approved petition to the interview.`}>
             <ol className="grid grid-cols-1 gap-3 md:grid-cols-3 [&>*]:min-w-0">
               {STEPS.map((s, i) => (
                 <li key={s.head} className="flex gap-3 border-2 border-foreground bg-card p-4">
@@ -207,7 +207,7 @@ export default async function NvcProcessingTimesPage() {
             </div>
           </PageSection>
 
-          <StepBothSources groups={["consular"]} here={NVC_TIMES_PATH} />
+          <StepBothSources groups={["consular"]} here={NVC_TIMES_PATH} foldOnPhone />
 
           <PageSection id="every-week" title="Every week" foldOnPhone foldLine={`${readings.length} weeks, newest first`}>
             <ScrollBox label="The National Visa Center's dates, week by week" cue className="border-2 border-border">
@@ -257,7 +257,7 @@ export default async function NvcProcessingTimesPage() {
             </ScrollBox>
           </PageSection>
 
-          <PageSection id="questions" title="Common questions">
+          <PageSection id="questions" title="Common questions" foldOnPhone foldLine={`${questions.length} questions, answered.`}>
             <FaqList items={questions} openFirst={false} />
           </PageSection>
         </>

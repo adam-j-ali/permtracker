@@ -201,7 +201,7 @@ export default async function ConsularPostsPage() {
         the State Department&apos;s own records. In fiscal 2024, about one employment green card in three ended with an
         interview at a consulate abroad.
       </p>{" "}
-      <InterviewsSincePause data={sincePause} posts={posts} className="mt-10" />
+      <InterviewsSincePause foldOnPhone data={sincePause} posts={posts} className="mt-10" />
 
       <FigureRow className="mt-8">
         <Figure kind="official"
@@ -312,26 +312,30 @@ export default async function ConsularPostsPage() {
       ) : null}
 
       <NivByPost pages={new Map([...posts, ...workPosts].map((p) => [p.key, p.slug]))} className="mt-10" />{" "}
-      {reports ? <ReportedPosts busiest={reports.busiest} postMonths={reports.postMonths} today={reports.all.today} posts={posts} className="mt-10" /> : null}{" "}
+      {reports ? <ReportedPosts foldOnPhone busiest={reports.busiest} postMonths={reports.postMonths} today={reports.all.today} posts={posts} className="mt-10" /> : null}{" "}
       {consularSteps.some((st) => st.median !== null) ? (
-        <section className="mt-10" aria-labelledby="reported-steps-h">
-          <h2 id="reported-steps-h" className={SECTION_TITLE}>
-            How long the consulate steps took, as people report it
-          </h2>{" "}
-          <StepFigures
-            steps={consularSteps}
-            allHref="/green-card-timelines"
-            placeNames={Object.fromEntries(posts.map((p) => [p.slug, p.name]))}
-            className="mt-5"
-          />{" "}
-          <FinePrint summary="How these are counted" className="mt-3">
-            <p>
-              Every consulate together, from what people posted publicly and shared here, each person once, over the cases that
-              finished each step in the last 6 months (12 when 6 hold too few). When more than half of a step&apos;s cases
-              are at one consulate, the step names it. Each consulate&apos;s page has its own.
-            </p>
-          </FinePrint>
-        </section>
+        <PhonePart title="How long the consulate steps took, as people report it" line={`${consularSteps.filter((s) => s.median !== null).length} steps timed from people's cases.`} row className="sm:mt-0">
+          <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
+            <section className="mt-10" aria-labelledby="reported-steps-h">
+              <h2 id="reported-steps-h" className={SECTION_TITLE}>
+                How long the consulate steps took, as people report it
+              </h2>{" "}
+              <StepFigures
+                steps={consularSteps}
+                allHref="/green-card-timelines"
+                placeNames={Object.fromEntries(posts.map((p) => [p.slug, p.name]))}
+                className="mt-5"
+              />{" "}
+              <FinePrint summary="How these are counted" className="mt-3">
+                <p>
+                  Every consulate together, from what people posted publicly and shared here, each person once, over the cases that
+                  finished each step in the last 6 months (12 when 6 hold too few). When more than half of a step&apos;s cases
+                  are at one consulate, the step names it. Each consulate&apos;s page has its own.
+                </p>
+              </FinePrint>
+            </section>
+          </div>
+        </PhonePart>
       ) : null}
 
       <PhonePart title="Every consulate" className="max-sm:mt-3">
@@ -395,7 +399,7 @@ export default async function ConsularPostsPage() {
         {index.issuedTo ? ` through ${monthName(index.issuedTo)}` : ""}.
       </p>
       {/* Before a case reaches a consulate it waits at the National Visa Center: NVC's own two figures this week. */}
-      <NvcNow className="mt-12" />{" "}
+      <NvcNow foldOnPhone className="mt-12" />{" "}
       <PhonePart title="Questions about the interview" className="max-sm:mt-3">
         <div className="max-sm:[&>section]:mt-4 max-sm:[&>section>h2]:sr-only">
           <section aria-labelledby="interview-questions" className="mt-12">
