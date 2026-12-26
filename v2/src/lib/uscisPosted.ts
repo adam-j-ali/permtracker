@@ -347,6 +347,47 @@ export function leadRowsWords(doc: UscisPosted | null, today: string, form: stri
   return { words, published: doc.published };
 }
 
+/** What an H-1B petition asks for, each a row USCIS posts a time of its own for, in the order the I-129 page says them. */
+const H1B_KINDS = [
+  { subtype: "137-H1B2", label: "Change of status in the US", first: "an H-1B change of status", then: "a change of status" },
+  { subtype: "137-H1B3", label: "Extension of stay in the US", first: "an H-1B extension", then: "an extension" },
+  { subtype: "137-H1B1", label: "Visa issued abroad", first: "an H-1B with the visa issued abroad", then: "a visa issued abroad" },
+] as const;
+
+export interface H1bTime {
+  subtype: string;
+  label: string;
+  /** The office's code where one office posts the row, for its history; null where several do. */
+  office: string | null;
+  min: number;
+  max: number;
+}
+
+export interface H1bTimes {
+  published: string;
+  rows: H1bTime[];
+  /** "USCIS posts 6 months for an H-1B change of status, 12 for an extension and 16 for a visa issued abroad." */
+  sentence: string;
+}
+
+/** USCIS's newest posted time for each kind of H-1B petition, while that posting is current; else null. */
+export function h1bTimes(doc: UscisPosted | null, today: string): H1bTimes | null {
+  if (!doc || !isCurrent(doc, today)) return null;
+  const parts: string[] = [];
+  const held = H1B_KINDS.flatMap((k): H1bTime[] => {
+    const at = doc.newest.filter((r) => r.form === "I-129" && r.subtype === k.subtype && r.posted !== null);
+    if (at.length === 0) return [];
+    const months = at.map((r) => r.posted!);
+    const [min, max] = [Math.min(...months), Math.max(...months)];
+    const figure = min === max ? `${min}` : `${min} to ${max}`;
+    parts.push(parts.length === 0 ? `${figure} ${max === 1 ? "month" : "months"} for ${k.first}` : `${figure} for ${k.then}`);
+    return [{ subtype: k.subtype, label: k.label, office: at.length === 1 ? at[0]!.office : null, min, max }];
+  });
+  if (held.length === 0) return null;
+  const said = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return { published: doc.published, rows: held, sentence: `USCIS posts ${said}.` };
+}
+
 /** One case's own reading of its form's posted time: USCIS's figure, and when that lands from the month it was received. */
 export interface OwnPostedTime {
   /** "14 months", or "12 to 20.5 months, depending on the office". */
